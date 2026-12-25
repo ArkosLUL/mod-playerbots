@@ -102,14 +102,19 @@ bool TormentWaveOnMainTank(Player* bot)
 }
 }
 
-int32 FlameBreathLeftMs(Player* bot)
+Spell* FlameBreathCast(Unit* boss)
 {
-    Unit* boss = GetSartharion(bot);
     Spell* cast = boss ? boss->GetCurrentSpell(CURRENT_GENERIC_SPELL) : nullptr;
     if (!cast || cast->GetSpellInfo()->Id != sSpellMgr->GetSpellIdForDifficulty(SpellId::SartharionFlameBreath, boss))
-        return -1;
+        return nullptr;
 
-    return std::max(cast->GetCastTimeRemaining(), 0);
+    return cast;
+}
+
+int32 FlameBreathLeftMs(Player* bot)
+{
+    Spell* cast = FlameBreathCast(GetSartharion(bot));
+    return cast ? std::max(cast->GetCastTimeRemaining(), 0) : -1;
 }
 
 bool SartharionDamageImmune(Player* bot)

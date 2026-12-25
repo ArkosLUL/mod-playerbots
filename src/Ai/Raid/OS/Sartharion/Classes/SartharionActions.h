@@ -175,6 +175,24 @@ public:
     bool Execute(Event event) override;
 };
 
+class SartharionSpikeHealAction : public Action
+{
+public:
+    static constexpr char const* Name = "sartharion spike heal";
+
+    SartharionSpikeHealAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class SartharionHealAheadAction : public Action
+{
+public:
+    static constexpr char const* Name = "sartharion heal ahead";
+
+    SartharionHealAheadAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class SartharionWaveHotAction : public Action
 {
 public:

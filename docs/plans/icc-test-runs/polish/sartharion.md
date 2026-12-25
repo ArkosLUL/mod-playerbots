@@ -6,7 +6,8 @@ at (3236, 500), engaged on the main tank with all three drakes up. Tanks (main
 / off / second off): A prot paladin / prot warrior / blood DK, B prot warrior /
 prot paladin / bear, C prot paladin / blood DK / bear; five healers, a hunter
 or two. Reader `tools/botobs/bosses/sartharion.py` (`--summary`; `--across
-<trace>...` judges a window, `--finishes`, `--overlap`, `--drag` one pull),
+<trace>...` judges a window, `--finishes`, `--overlap`, `--drag` one pull;
+`--ahead --window <reports or traces>` the heals ahead),
 tests in `tools/botobs/tests/test_obsidian_sanctum.py`. Mechanics and
 decisions: `docs/raids/obsidian-sanctum/sartharion.md`, the drakes alone
 `drakes.md`. Older rounds: `history/sartharion.md`.
@@ -28,7 +29,8 @@ on the raid, the main tank under Gift and Torment breaths.
 **Status on `e6b08333b`** (window 208): clean A/B/C 10/10/10, median 4:00 (A
 4:00, B 4:01, C 3:58; 3:58 on `f77e72c6e`), median 0 deaths; every r5 aim met,
 no back-out. The user polishes on for kill time and against two drakes alive at
-once (decisions 381, 387, 389, 391), so the Polished stop is waived.
+once (decisions 381, 387, 389, 391), so the Polished stop is waived. r6 is
+untested; it is for raids in lower gear (decisions 415, 421).
 
 **Open failures, by pulls**:
 
@@ -67,11 +69,15 @@ once (decisions 381, 387, 389, 391), so the Polished stop is waived.
   Works.
 - r5: the off-tank takes a drake out of his front (`sartharion.haul`), melee
   never follow one in there (391). Not needed once in window 208.
+- r6: one healer heals the main tank ahead of his swings and Flame Breath, all
+  answer a hit that would kill a tank (`SartharionPredict.cpp`). Untested.
 
 **Ideas tried and rejected**:
 
 - Ranged and healers spread over the raid band in X slots (369c): rejected by
   the user.
+- Counting the breath alone, without his swings, for the heals ahead (r6
+  replay): one tank saved of 27.
 - `TENEBRON_BURST_PCT` 95 to 90 (r4's back-out, met: his swings killed in 8
   pulls): not done, the drake brake answers the same deaths (389).
 
@@ -113,90 +119,66 @@ once (decisions 381, 387, 389, 391), so the Polished stop is waived.
    (10,000 with one off-tank), at most 20 s, in good pulls too. Without it a
    taunt alone lost him again in 3 s. Recommended: yes, if the next window
    shows it ending by 0:06 in the pulls that had their Misdirections.
+3. In lower gear, spend a main tank button on a Flame Breath whose forecast is
+   over his whole health? With r6 in place the replay has him dead in 2 pulls of
+   60 instead of 4 at 200, 14 instead of 16 at 183. In our gear it would
+   press one 18 times in 60 pulls and so have fewer left for Torment.
+   Recommended: no, unless a raid in lower gear asks for it.
 
-## Round 5 (2026-12-22, on `f77e72c6e`)
+## Round 6 (2026-12-25, on `e6b08333b`)
 
-**Read**: `w207-sartharion.md` (30/30 valid); decisions 389, 391; all 30 traces
-through `--across`, `--flamebreath`, `--loose`, `--drag` and scratch scripts,
-the 30 before them for what hunters and rogues carried over; the core's aura
-save and cooldown code.
+**Read**: `g-predict.PLAN.md` part 3; no new window. The 60 valid traces of
+`e6b08333b` and `f77e72c6e`, replayed second by second on the main tank.
 
-**Deaths by mechanic**: Flame Breath 64 (4 pulls), Sartharion's melee 13 (4),
-Tenebron's 12 (8), Shadron's 9 (5), Vesperon's 8 (6), Twilight Shift 8 (2),
-Torment 3, blaze 2, four others 1 each.
+**Replay** (scratch `dragons/`: `extract.py`, `sim.py`, `run1.py`). The recorded
+hits land on a tank with less health and armor, the recorded heals come as they
+did, and the healers also do what bots do for a tank lower than the recorded
+one was: a cast under 65%, instants under 45%, his 25% button, Ardent Defender.
+The second arm adds a port of the shared forecast, spikes and heals ahead.
 
-**(391) No Misdirection at the pull.** Every one of the 9 that failed was a
-hunter who had cast one, unspent, as the pool's previous pull ended; so had the
-4 failed rogues, no other hunter had. At his death the encounter's block opens
-and the class nodes `low tank threat` and `misdirection on main tank` fire. The
-aura is saved at logout and does not run down offline
-(`Player::_LoadAuras`), its target is lost, and the 30 s cooldown starts
-only when it ends, about 3 s before the pull: next cast at 0:26.5-0:31. Now
-`OsRedirectsKeptForPull` zeroes the class casts on the platform outside a live
-fight, and one still waiting on arrival is dropped, so it is back 0-3 s in.
-**For the orchestrator**: DC's `DcTestRunJob::ClearCarriedAuras` keeps positive
-auras; dropping 34477 and 57934 there, before its cooldown reset, would close
-those seconds too. Real raids have the same case after a relog.
+- **Scaled** by our own tanks: paladin and warrior main tanks have 44.1k at item
+  level 213, 50.1k at 226, 54k at 245, 58.2k at 256, so 0.9% of the 213 pool a
+  level: 88% at 200, 73% at 183. Armor by the items' own: 97% and 92%, against
+  the level 83 constant. Breaths take no armor. Healing stays as recorded.
+- **Check**: unscaled it gives the recorded tank deaths.
 
-**(391) The pull without them.** `os26`, `os27`: 0 and 4k redirected by 0:05,
-against 18-50k in the kills. Taunted back, he left for the next hit in 3 s, and
-the main tank dragged on. `os15`: a pet held him at home to 0:05.7, then he
-turned to the main tank through the raid line, 10-33 degrees off his front.
-Fix: `MainTankMustRegain` before the drag and `MainTankAwaitsBoss`;
-`PullHoldsDealer` until 20,000 threat, 10,000 with one off-tank (10-man: half the
-redirecters, total damage on him 12-45k by 0:05, never lost for 2 s in 30 pulls
-on `4bb675a19`); `SartharionPullFrontAction` from 0:05.
+| Main tank dead, of 60 pulls | 213 | 200 | 183 |
+|---|---|---|---|
+| without / with | 2 / 1 | 6 / 4 | 19 / 16 |
+| healing 20% weaker too | 3 / 2 | 8 / 5 | 25 / 17 |
+| healers slow to answer (recorded casts only) | 2 / 1 | 7 / 4 | 28 / 16 |
 
-**(391) `os6`.** Both rogues put Tricks on the main tank between the drakes
-(1:06, 1:08); it went off on Shadron as he landed, the off-tank's Dark Command
-spent at 1:09.7. He walked to (3226, 529), 34 degrees off Sartharion's front,
-melee at 38-42. 18 of 30 pulls spent such a redirect on a drake. Fix: none goes
-onto the main tank from 0:20 until no drake lives; `UpdateOffTankHaul` (existing
-pickup spot, no new coordinate); `DrakeLeadsIntoHisFront`, `DrakeFrontExit`.
+Five of the six saves are his swings after a breath. 14 of the last 16 at 183 are
+one breath of 24-31k at 1:29-1:42 (Shadron's power and the Gift) into 20-26k: not
+a heal's to stop. Floors 25, 40 and 60% and 1, 2 or 3 healers ahead save the same; 25% and
+one cost least: 4.1 heals ahead a minute at 213, 1.6 of them let go, one answer
+to a killing hit a minute.
 
-**(389) Drake brake.** `UpdateDrakeThreatBrake`. 13 of the 16 fell in the first
-2 s, before the off-tank had threat to take 90% of, so nobody but a redirecting
-bot hits a drake until he has 8,000. Pets go on: they held a landing drake
-0.2-0.6 s and nobody died of it. A braked bot keeps the drake as target and
-its big cooldowns. No brake without a living off-tank: the main tank never
-builds threat on a drake. With two landed (10-man, every pull) the one the bot
-is on counts first.
+**Built** (Fixes, r6). The breath counts from its cast's start (2 s) at its top
+roll through the tank's auras (the Gift is on him, Shadron's power on the tank)
+and resistance, only inside its 82 degrees and 60 yd. Healers: the beacon's
+paladin first, on the lowest raider he reaches, then shaman, druid, priest; one
+ahead with two or more healers on the platform; none while dodging or in the
+realm. A dying raider comes before a heal ahead unless the tank is about to die.
+Rows over the class heals, under Guardian Spirit, beacon and walks. Same code at
+10 and 25.
 
-**Reader**: `--pull` (in `--summary`), `--landings` with pace, dead and brake,
-both in `--across`. No code shared with other raids changed. The redirect rule
-sits in OS's `RaidWide/` and `Shared/`, which the solo drakes use too: it acts
-only inside his room with no OS fight live, so never in theirs.
+**Reader**: `--ahead`, `--ahead --window`: tank deaths, the health a breath left,
+the breath against its forecast; `raidobs/hits.py`.
 
-**Next window should show** (30 pulls, `--across` unless named):
+**Next window should show** (30 pulls at 213, `--ahead --window`):
 
-| | `f77e72c6e` | aim |
+| | `e6b08333b` | aim |
 |---|---|---|
-| no Misdirection on the main tank at the pull | 3 | 0 |
-| he off the main tank over 2 s before 0:20 | 5, longest 7.6 s | 2, none lost |
-| breaths on the raid that kill | 4 pulls, 50 dead | 0 |
-| dead to a drake within 12 s of landing | 16 in 13 pulls | under 5 pulls |
-| landing to 80%, Tenebron / Shadron / Vesperon | 10.5 / 9.5 / 11.2 s | no more than 3 s over |
-| landing to death | 33.5 / 32.4 / 38.2 s | the same |
-| seconds braked on a drake, a damage dealer | 0 | under 4 |
-| damage dealers held at the pull until | no hold | 5-6 s, never past 8 |
-| Tenebron and Shadron both alive | 3, all lost | 0 |
-| redirects on the main tank with a drake alive | 58 in 24 pulls | 0 |
-| hauls (`--landings`) | 2 by place (`os6`, `os11`) | 3 pulls at most |
-| kills, clean (A / B / C) | 27, 26 (10 / 9 / 7) | 30, 29 |
-| median kill | 3:58 | no slower |
+| kills | 30 | 30, back out under 28 |
+| a tank dead within 4 s from 60% or more | 0 | 0 |
+| a cast heal under way at his hits of 8k or more | 36% | 45% or more |
+| healer mana at +60 / +120 / +180 s | 73 / 65 / 58% | back out under 50% at +180 s |
+| raid deaths before the first tank death | 0 | back out over 0.50 a pull |
+| health a Flame Breath left a tank, lowest tenth / lowest | 39 / 6% | no lower |
+| a breath over its forecast | - | none, else its size is read wrong |
+| heals ahead a minute, let go | - | about 4, under half |
+| median kill | 4:00 | no slower |
 
-**Back-outs**: `DRAKE_THREAT_FLOOR` 8,000 to 4,000 if any drake's median time
-to 80% is over 3 s longer; the drake brake out if the median kill passes 4:05
-or healers die at landings in 3 or more pulls, unless landing deaths fall under
-5 pulls. `PULL_THREAT_FLOOR` 20,000 to 12,000 if holds run past 0:08 in 2 or
-more pulls that had their Misdirections. `PULL_FRONT_FROM_MS` 5 to 7 s if more
-than 3 bots step in a pull that had him at once. The haul out if it starts in
-more than 3 pulls with no drake on the main tank.
-
-**Verdict on the previous fix** (r4): works in every composition. Two drakes
-together 13 pulls to 3, all three lost already; big cooldowns 1:09.7 to 0:35,
-Heroism 1:09.6; pull redirects on a melee 8 to 0; off his place 1 to 1 (`os27`,
-4 yd). 387b's back-out not met: Shadron outlived Vesperon's first damage in one
-pull, `os15`, lost. `MainTankAwaitsBoss`: off the main tank after the latch once,
-2.7 s (`os27`), not met. Missed: Tenebron's swings killed in 8 pulls (aim 4), and
-the kill is no faster, 3:55 to 3:58 (A 3:56, B 3:57, C 4:02).
+**Back out**: the ahead row only (answers to killing hits stay) if mana or raid
+deaths trip; both rows if kills do.

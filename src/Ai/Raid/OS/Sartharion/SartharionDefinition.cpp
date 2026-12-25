@@ -95,6 +95,8 @@ void DefineSartharion(EncounterBuilder& e)
     e.Node<SartharionRaidHoldTrigger, SartharionRaidHoldAction>(ACTION_RAID + 1, EncounterRow::Mover);
     e.Node<SartharionPortalEnterTrigger, SartharionEnterTwilightPortalAction>(ACTION_RAID + 1, EncounterRow::Mover);
     e.Node<SartharionRealmExitTrigger, SartharionExitTwilightPortalAction>(ACTION_RAID + 1, EncounterRow::Mover);
+    e.Node<SartharionSpikeHealTrigger, SartharionSpikeHealAction>(ACTION_RAID + 0.6f);
+    e.Node<SartharionHealAheadTrigger, SartharionHealAheadAction>(ACTION_RAID + 0.5f);
     e.Node<SartharionTargetTrigger, SartharionAttackTargetAction>(ACTION_RAID);
     e.Node<SartharionDrakeRearTrigger, SartharionDrakeRearAction>(ACTION_MOVE + 6, EncounterRow::Mover);
     e.Node<SartharionFlankTrigger, SartharionFlankAction>(ACTION_MOVE + 5, EncounterRow::Mover);

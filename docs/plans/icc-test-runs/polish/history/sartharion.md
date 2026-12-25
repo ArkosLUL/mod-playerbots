@@ -300,3 +300,90 @@ Torment (6); after the drakes 91 to 69 s; ranged on him 96% / 88% over and under
 10% (aim 85 / 65); a blaze loose 3% / 14% of the time; nobody dead there. The
 main tank's lowest under Gift 34% (9% in C), one death under it, `os11`, already
 lost. No back-out met: one Vesperon at 25-35% took over 15 s (`os2`, 15.1).
+
+## Round 5 (2026-12-22, on `f77e72c6e`)
+
+**Read**: `w207-sartharion.md` (30/30 valid); decisions 389, 391; all 30 traces
+through `--across`, `--flamebreath`, `--loose`, `--drag` and scratch scripts,
+the 30 before them for what hunters and rogues carried over; the core's aura
+save and cooldown code.
+
+**Deaths by mechanic**: Flame Breath 64 (4 pulls), Sartharion's melee 13 (4),
+Tenebron's 12 (8), Shadron's 9 (5), Vesperon's 8 (6), Twilight Shift 8 (2),
+Torment 3, blaze 2, four others 1 each.
+
+**(391) No Misdirection at the pull.** Every one of the 9 that failed was a
+hunter who had cast one, unspent, as the pool's previous pull ended; so had the
+4 failed rogues, no other hunter had. At his death the encounter's block opens
+and the class nodes `low tank threat` and `misdirection on main tank` fire. The
+aura is saved at logout and does not run down offline
+(`Player::_LoadAuras`), its target is lost, and the 30 s cooldown starts
+only when it ends, about 3 s before the pull: next cast at 0:26.5-0:31. Now
+`OsRedirectsKeptForPull` zeroes the class casts on the platform outside a live
+fight, and one still waiting on arrival is dropped, so it is back 0-3 s in.
+**For the orchestrator**: DC's `DcTestRunJob::ClearCarriedAuras` keeps positive
+auras; dropping 34477 and 57934 there, before its cooldown reset, would close
+those seconds too. Real raids have the same case after a relog.
+
+**(391) The pull without them.** `os26`, `os27`: 0 and 4k redirected by 0:05,
+against 18-50k in the kills. Taunted back, he left for the next hit in 3 s, and
+the main tank dragged on. `os15`: a pet held him at home to 0:05.7, then he
+turned to the main tank through the raid line, 10-33 degrees off his front.
+Fix: `MainTankMustRegain` before the drag and `MainTankAwaitsBoss`;
+`PullHoldsDealer` until 20,000 threat, 10,000 with one off-tank (10-man: half the
+redirecters, total damage on him 12-45k by 0:05, never lost for 2 s in 30 pulls
+on `4bb675a19`); `SartharionPullFrontAction` from 0:05.
+
+**(391) `os6`.** Both rogues put Tricks on the main tank between the drakes
+(1:06, 1:08); it went off on Shadron as he landed, the off-tank's Dark Command
+spent at 1:09.7. He walked to (3226, 529), 34 degrees off Sartharion's front,
+melee at 38-42. 18 of 30 pulls spent such a redirect on a drake. Fix: none goes
+onto the main tank from 0:20 until no drake lives; `UpdateOffTankHaul` (existing
+pickup spot, no new coordinate); `DrakeLeadsIntoHisFront`, `DrakeFrontExit`.
+
+**(389) Drake brake.** `UpdateDrakeThreatBrake`. 13 of the 16 fell in the first
+2 s, before the off-tank had threat to take 90% of, so nobody but a redirecting
+bot hits a drake until he has 8,000. Pets go on: they held a landing drake
+0.2-0.6 s and nobody died of it. A braked bot keeps the drake as target and
+its big cooldowns. No brake without a living off-tank: the main tank never
+builds threat on a drake. With two landed (10-man, every pull) the one the bot
+is on counts first.
+
+**Reader**: `--pull` (in `--summary`), `--landings` with pace, dead and brake,
+both in `--across`. No code shared with other raids changed. The redirect rule
+sits in OS's `RaidWide/` and `Shared/`, which the solo drakes use too: it acts
+only inside his room with no OS fight live, so never in theirs.
+
+**Next window should show** (30 pulls, `--across` unless named):
+
+| | `f77e72c6e` | aim |
+|---|---|---|
+| no Misdirection on the main tank at the pull | 3 | 0 |
+| he off the main tank over 2 s before 0:20 | 5, longest 7.6 s | 2, none lost |
+| breaths on the raid that kill | 4 pulls, 50 dead | 0 |
+| dead to a drake within 12 s of landing | 16 in 13 pulls | under 5 pulls |
+| landing to 80%, Tenebron / Shadron / Vesperon | 10.5 / 9.5 / 11.2 s | no more than 3 s over |
+| landing to death | 33.5 / 32.4 / 38.2 s | the same |
+| seconds braked on a drake, a damage dealer | 0 | under 4 |
+| damage dealers held at the pull until | no hold | 5-6 s, never past 8 |
+| Tenebron and Shadron both alive | 3, all lost | 0 |
+| redirects on the main tank with a drake alive | 58 in 24 pulls | 0 |
+| hauls (`--landings`) | 2 by place (`os6`, `os11`) | 3 pulls at most |
+| kills, clean (A / B / C) | 27, 26 (10 / 9 / 7) | 30, 29 |
+| median kill | 3:58 | no slower |
+
+**Back-outs**: `DRAKE_THREAT_FLOOR` 8,000 to 4,000 if any drake's median time
+to 80% is over 3 s longer; the drake brake out if the median kill passes 4:05
+or healers die at landings in 3 or more pulls, unless landing deaths fall under
+5 pulls. `PULL_THREAT_FLOOR` 20,000 to 12,000 if holds run past 0:08 in 2 or
+more pulls that had their Misdirections. `PULL_FRONT_FROM_MS` 5 to 7 s if more
+than 3 bots step in a pull that had him at once. The haul out if it starts in
+more than 3 pulls with no drake on the main tank.
+
+**Verdict on the previous fix** (r4): works in every composition. Two drakes
+together 13 pulls to 3, all three lost already; big cooldowns 1:09.7 to 0:35,
+Heroism 1:09.6; pull redirects on a melee 8 to 0; off his place 1 to 1 (`os27`,
+4 yd). 387b's back-out not met: Shadron outlived Vesperon's first damage in one
+pull, `os15`, lost. `MainTankAwaitsBoss`: off the main tank after the latch once,
+2.7 s (`os27`), not met. Missed: Tenebron's swings killed in 8 pulls (aim 4), and
+the kill is no faster, 3:55 to 3:58 (A 3:56, B 3:57, C 4:02).

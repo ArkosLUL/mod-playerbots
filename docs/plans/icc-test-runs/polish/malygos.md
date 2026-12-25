@@ -5,7 +5,8 @@ A/B/C by (n−1) mod 3), DC scenario `eoe-malygos`: the raid drops at the
 entrance's landing point and the main tank uses the Focusing Iris. Comps: 25
 2 tanks, 5 healers. Reader `tools/botobs/bosses/malygos.py` (`--summary` runs
 `--breath` and `--aggro`; `--guide` for the decision 354 tactics, `--sparks`,
-`--brake`, `--tricks`, `--deaths`, `--speed` for the speed kill), tests in
+`--brake`, `--tricks`, `--deaths`, `--speed` for the speed kill, `--ahead` the
+breaths on the tank), tests in
 `tools/botobs/tests/test_malygos.py`. Mechanics and decisions:
 `docs/raids/eye-of-eternity.md`. Map 616 has no navmesh, vmaps or terrain:
 every spot comes from the floor tiers in the boss doc, never navprobe.
@@ -16,6 +17,9 @@ Two Phase 1s: the normal one, and at 25 the speed kill behind
 `Playerbots.MalygosSpeedKill` (default 0, header key `malygos-speed-kill`).
 Pulls of the two never share a window or a verdict. Both now hold Treants, Army
 of the Dead and Shadowfiend for the Nexus Lords.
+
+Round 3 is still to judge: its aims ("Next window must show") and back-outs are
+in [history](history/malygos.md). Round 4 changed no strategy code.
 
 ### Normal Phase 1
 
@@ -52,9 +56,11 @@ only onto the main tank; damage dealers into Power Spark pools; tanks off grip
 duty. Round 2 (worked): the brake ends at 50%. Round 3, untested: the held
 summons.
 
-**Rejected:** the flank on his right (clockwise): a breath there would have
-caught a stack member in 4.7% of P1 samples against 4.1% on the left. Victim
-walks to the tank spot (the old rule): it dragged the cone through the stack.
+**Rejected:** heals ahead of the breath, in both Phase 1s (Round 4: they save
+nobody at item level 213, 200 or 183). The flank on his right (clockwise): a
+breath there would have caught a stack member in 4.7% of P1 samples against
+4.1% on the left. Victim walks to the tank spot (the old rule): it dragged the
+cone through the stack.
 
 **User answers in force** (decision 354, `icc-test-runs.PLAN.md`): (a)
 non-tank damage dealers shift into a Power Spark pool near him, the corpse
@@ -115,89 +121,47 @@ side place (no gain).
 
 **Open questions:** none blocking.
 
-## Round 3
+## Round 4 (2026-12-25)
 
-**Read:** `w216-malygos-25n-job3.md` with its 30 traces (`616_64`-`616_93`,
-`17981193*`), `w216-malygos-10n-job4.md`, `w217-malygos.md` (56 traces, 30
-valid), `boss_malygos.cpp`, `Spell::EffectPullTowards`.
+**Read**: `g-predict.PLAN.md` part 3; no new window. Phase 1 of the 30 valid
+normal pulls at 25 of `9bf26f496` and the 30 of 2026-12-21, and of the 30 speed
+kills and 30 normal pulls at 10 of `d0bdaba21`. 26 of the 56 on `9bf26f496`
+froze 4-5 s and are left out.
 
-**Round 2's verdict:** the brake ending at 50% did what it should, and the
-normal Phase 1 lost nothing (29 kills against 28). The speed kill ran in all 30
-and kills whenever it burns (24 of 24); it burns too seldom with four pools.
-Its Banish refreshes were on time, its back-out for sparks reaching him while
-collecting (pool −18 to −20) triggered.
+**Asked**: heals ahead of Arcane Breath on his tank, for raids in lower gear,
+unless a replay shows they save nobody.
 
-**Deaths by mechanic**, 25 speed kill: Arcane Storm 94 (5 pulls), Arcane Breath
-14, Arcane Barrage 10, the explosion 7.
+**Replay**, as in Sartharion's Round 6 ([log](sartharion.md), scale included:
+health 88% at item level 200, 73% at 183). His breath from its cast's start, the
+explosion from its aura and his swings counted.
 
-**Why sparks reached him** (`--speed`, positions at each grip):
-
-- **Grips flew past him.** Death Grip pulls in a straight line at about 30
-  yd/s; from ±45° to the pool spot that passes about 6 yd from him, and he takes
-  the buff within 12. Of 46 grips passing within 8 yd, 21 fed him inside 1.5 s
-  and 12 were noted as missed; of 105 that stayed 12 yd clear, none did. All
-  the bad ones came from the tank's side.
-- **Banish where they walk aimed too near**: `PlanWalking` clamped to 15.5-22 yd
-  and the Banish landed at a median 13. 50 of the 62 on the tank's side were
-  lost.
-- **A loose spark does not stand still in a Vortex** (the plan said so): 9 of 9
-  walked all 16 s, one from 103 yd to 11. Nobody banished those beyond 27 yd.
-- **He lands on held sparks.** Every Vortex ends on the centre, but the regrip
-  measured from where he had parked, up to 12 yd toward the tank. 12 sparks
-  held at the pool spot lay 10-13 yd from the centre when he landed. A renewal
-  with no Chains and no second warlock lets one drift 4-7 yd.
-
-**Built** (user order 414 d-g):
-
-- d: no grip whose flight passes within 14 yd of him unless it only moves away;
-  a side place for sparks from the tank's side; Banish at 22-30 yd; before a
-  Vortex every loose spark banished; regrip under 16 yd from him or the centre;
-  a rune kept for Chains; at the release, sparks no ready grip can bring stay
-  banished.
-- e: `why=sparks` is gone; from 5:00 after the landing the release needs no
-  number of pools.
-- f: `MalygosHoldsSummons` and `malygos summon`, both strategies.
-- g: 25 players only, conf text with it.
-
-Reader: `--speed` and `sparks kept from him` name each spark's side, new checks
-`grips clear of him` and `summons for the Lords`. Fixed: it took the speed
-kill's bearing from where he was at his first lost health, 90° off in about ten
-pulls, and failed `off-tank on the flank` for it (16 of 30; now 6, all of them
-pulls that fell back).
-
-**Planner model** (scratch Python, 160-300 pulls a setup; the old rules in it
-lose 3.7-3.9 of 6.5 sparks a pull, the window 3.1 of 5.8). New rules, three
-Death Knights: 96% with four pools, 0.2 sparks a pull reaching him, burn at
-2:37. Two: 61% with four and the rest three but for a few, 0.7, 3:16. Expect
-worse in the game.
-
-**New spots** for the four bearings in State's order, all on the 266.10 tier.
-navprobe cannot answer map 616; bots stood at r 20-25 all round in the traces of
-both windows. The side places are for him on the centre and move with him,
-within r 28; forward stands are capped at r 40, where every 30° sector has
-samples.
-
-| | pool r 20 | knights r 21 | side places r 23.5 |
+| Main tank dead in Phase 1, without / with heals ahead | 213 | 200 | 183 |
 |---|---|---|---|
-| −135.95° | (754.06, 1281.27) | (754.04, 1280.27) | (733.85, 1289.86), (774.55, 1289.18) |
-| +46.51° | (753.87, 1321.26) | (753.84, 1322.26) | (774.43, 1313.55), (733.74, 1312.48) |
-| +134.45° | (734.40, 1301.46) | (733.40, 1301.47) | (742.84, 1321.73), (742.45, 1281.03) |
-| −44.60° | (774.39, 1301.41) | (775.39, 1301.42) | (766.29, 1281.00), (766.00, 1321.70) |
+| normal, 25, 60 pulls | 2 / 2 | 3 / 3 | 5 / 5 |
+| speed kill, 25, 30 pulls | 0 / 0 | 0 / 0 | 1 / 1 |
+| normal, 10, 30 pulls | 0 / 0 | 0 / 0 | 0 / 0 |
 
-**Next window must show**, setting on, 25: no `back why=sparks`; `grips clear of
-him` passing everywhere; `to=side` grips followed by a `hold` within 3 s; far
-fewer sparks reaching him than 92 of 175, the tank's side no worse than the
-pool's; four pools at most burns. Either setting: `summons for the Lords`
-passing, no explosion by a summon, `malygos summon` casting in P2.
+The same with healing 20 and 40% weaker, healers slow to answer, no 25% button,
+floors 25-70% and 0-2 healers ahead. Why:
 
-**Back out or retune if:**
+- The breath's cast is 1.0 s, less than any heal, so an answer starts late.
+- He was at full health before 93-98% of the breaths: a heal ahead has nothing
+  to add.
+- He died to a breath over his whole health (33-37k after a Power Spark), to
+  two or more carriers blowing up at once or to an Arcane Storm on top, not
+  between two heals.
+- The explosion on him alone comes 5 s after the breath, and ordinary heals had
+  him up by then.
 
-- Sparks gripped to a side place still reach him: `SPEED_KILL_SIDE_DISTANCE`
-  23.5 to 26.
-- Death Knights reach the side place too late (`grip` under 24 yd from him):
-  `SPEED_KILL_FORWARD_FROM` 70 to 85.
-- A Banish where they walk is late or out of reach: `SPEED_KILL_WALK_BANISH_NEAR`
-  and `FAR` 22/30 to 20/26.
-- Melee lose damage before 55%: pool spot −20 back to −18, knights to −19,
-  `SPEED_KILL_MELEE_SLIDE` 7 to 5.
-- Burns from 5:00 leave him over 30%: a question for the user, not a retune.
+**Decided**: left out in both Phase 1s; no strategy code changed. A heal ahead
+would have cost 1-1.5 casts a minute at 213.
+
+**Reader**: `--ahead`, `--ahead --window`: tank deaths to the breath, the health it
+left, a cast heal under way, each beside the older builds' figures.
+
+**Figures to compare** (`--ahead --window`): no tank dead within 4 s from 60% or
+more in any set; the breath left him, lowest tenth and lowest, 39% and 21% on
+`9bf26f496`, 45% and 18% in the speed kills, 63% and 37% at 10.
+
+**Take it up again** if a pull shows him dead to a breath from under full health
+with no cast heal under way.
