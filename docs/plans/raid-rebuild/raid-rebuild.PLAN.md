@@ -19,8 +19,9 @@ The user gave the go for "What the go covers" on 2026-12-25. Workflow scripts an
 | 6 timing before | done in `rebuild-before-2/`: 160 pulls on mod-playerbots `b41aa01fd`, core `cf27b0149`, mod-dungeon-clear `d660699`. The run in `rebuild-before/` is void, its pmon made every map thread wait for one lock |
 | Lane 1, Hodir and XT-002 | merged (`65135a6dc`): 2,785 lines of code became 1,905 and 2,332 became 1,522. Its 60 pulls are in window 227 (`rebuild-pulls-1.json`) |
 | Lanes 2, 4 and 5 | reviewed, "plays the same", and merged (`040d98edf`, `18b9dd23e`, `3f9715bde`): Auriaya 1,325 lines of code to 769, Razorscale 1,589 to 780, Ignis 1,004 to 575, Kologarn 739 to 388, Assembly of Iron 4,817 to 3,112, Mimiron 6,598 to 4,402. Pulls: window 228 runs `rebuild-pulls-2.json` (Razorscale, Assembly of Iron, Auriaya, Kologarn), then Ignis and Mimiron |
-| Lane 3 | rewritten, in review |
-| Lanes 7, 9 and 10 | run since 20:25, on branches from `Custom` with `rr/hodir-xt002` merged in, so they merge after lane 1. References for Freya and Anub'arak: `build-toc-wt/perf/_pmon/rebuild-refs/` |
+| Lanes 3, 7 and 9 | reviewed, "plays the same", and merged (`defce4696`, `794a3dec5`, `ce2cc5527`): General Vezax 2,589 to 1,718, Flame Leviathan 4,019 to 2,982, Northrend Beasts 7,005 to 4,549, Freya 4,715 to 2,685. Pulls: `rebuild-pulls-4.json`, no window yet. Freya's older references: `build-toc-wt/perf/_pmon/rebuild-refs/` |
+| Lane 10, Anub'arak | rewritten on `rr/anubarak` (`92337648e`, compiles, contract check clean), **not merged**: 15,338 lines of code became 13,148, 14% less, which is under the 15% limit of "A lane may stop". So the user decides whether it merges. Reviewed, "plays the same". The merge conflicts in two files. `AnubarakTargets.cpp`: keep the lane's side, his crash fix is in `Custom` on its own (`6d50afbcd`). `AnubarakDefinition.cpp`: carry over the rule "anubarak class shout hold" that Halion's round added (`8bae2a109`). Then check again and pull 30 at 25 heroic. Reference: `build-toc-wt/perf/_pmon/rebuild-refs/` |
+| Compile check of `Custom` with all merged bosses | done at `79cf53b7c`: the ten bosses merged after `f1275fc03` and every file that joins several bosses; Hodir and XT-002 are in the server build of `f1275fc03` |
 | Lanes 6 and 8 | wait for `raid-pre-pull` |
 
 **The server is shared with the progression loop's session.** Agreed on 2026-12-25: it runs this plan's pulls inside its
@@ -157,5 +158,14 @@ Copied into the new code. Nobody checked a recording for what they cost.
 | Assembly of Iron | `IronAssemblyState.cpp` | the heading of the stack's shift is cleared only once the stack is clear, not at the fight's end | clear it at the end |
 | Mimiron | `MimironActions.cpp`, `MidCast` | counts Auto Shot and wands as a cast, so a hunter or wand user who carries the core while no melee damage dealer lives never uses it while shooting | `IsNonMeleeSpellCast(false, false, true)` |
 | Mimiron | `MimironActions.cpp`, `MarkAcu` | marks the Aerial Command Unit with a skull, which outlives its target; the 25-man tanks may depend on it | direct target and `OwnTargeting` |
+| Freya | `FreyaTanks.cpp`, `BringFreyaBack` | does not ask whether the main tank can walk, so a rooted one loses up to 3 s | ask |
+| Freya | `FreyaRoots.cpp`, `BreakRoots` | stops a rooted hunter's Auto Shot even when it already aims at the root | stop it only for another target |
+| Freya | `FreyaTargets.cpp`, `TrioAssignment` | counts damage dealers who are not on this map | count those on the map |
+| Freya | `FreyaDodges.cpp`, `DragOffNatureBomb` | has no fallback when the floor lookup finds nothing | use the room's fixed floor height |
+| Freya | spores and redirects | with two Ancient Conservators up they take the first one found, the target pick the most damaged | one shared pick |
+| Flame Leviathan | `FlameLeviathanVents.cpp`, `MayShock` | a real player in a spare siege engine seat can outrank its driver, and then that engine does not interrupt the vents | also ask for the driver |
+| Flame Leviathan | `FlameLeviathanTargets.cpp`, `WeaponTarget` | picks the nearest attacker and throws it away while the boss fights; costs only server time | look only when he does not fight |
+| Northrend Beasts | `JormungarsCommon.cpp`, `WormSpewHalfArc` | uses Acidic Spew's cone for both worms (nobody compared the two cones) | use the spewing worm's own spell |
+| Anub'arak | `AnubarakPursuit.h`, `TeleportBuyS` | only its native test calls it | delete both |
 | Mimiron | `MimironBuffs.cpp` | picks the Fire Resistance paladin without asking whether he lives or is on the map | ask |
 | XT-002 | `XT002Carrier.cpp` | `parked` stays set after the debuff ends, so a carrier still in the lot may stop 5 yd from its cell instead of 2 | clear it when the bot carries nothing |
