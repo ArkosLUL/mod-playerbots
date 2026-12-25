@@ -7,460 +7,234 @@
 #include "HodirStands.h"
 
 #include <algorithm>
-#include <cmath>
 #include <cstdio>
-#include <list>
-#include <optional>
 #include <string>
-#include <vector>
 
-#include "AiObjectContext.h"
 #include "Creature.h"
-#include "Player.h"
-#include "PlayerbotAI.h"
-#include "Playerbots.h"
-#include "RaidObs.h"
-#include "SpellAuras.h"
-#include "Timer.h"
-#include "HodirCommon.h"
 #include "HodirIcicles.h"
 #include "HodirShed.h"
-#include "HodirState.h"
 #include "HodirStorm.h"
 #include "HodirTanks.h"
+#include "HodirTargets.h"
 #include "HodirThreat.h"
-#include "UldTargets.h"
-
-using namespace EncounterHelpers;
+#include "RaidObs.h"
+#include "Timer.h"
 
 namespace UldHodir
 {
-static float HodirBuffWalk(Player* bot)
+namespace
 {
-    return bot->HasAura(SPELL_HODIR_STARLIGHT) || bot->HasAura(SPELL_HODIR_TOASTY_FIRE_AURA)
-               ? ULDUAR_HODIR_BUFF_WALK
-               : ULDUAR_HODIR_BUFF_WALK_UNBUFFED;
+char const* StandRejected(Player* bot, Position const& stand, bool fire)
+{
+    Unit* hodir = ViewOf(bot).hodir;
+    float const gap = stand.GetExactDist2d(hodir);
+    if (gap < (fire ? ULDUAR_HODIR_RANGED_MIN_BOSS_GAP : hodir->GetMeleeRange(bot)) ||
+        gap > ULDUAR_HODIR_CASTER_MAX_BOSS_GAP)
+        return "noreach";
+
+    return !fire && ThreatKeptOut(bot, stand) ? "threat" : nullptr;
 }
 
-static bool FindHodirStarlightStand(PlayerbotAI* botAI, Player* bot, Position& out)
+std::string LatchBuffStand(Player* bot, std::vector<HodirBuffLatch> const& buffs, bool fire,
+                           std::optional<HodirBuffLatch>& held)
 {
-    std::optional<HodirStarlightLatch>& held = Mine(bot).starlight;
-
-    std::vector<Position> const zones =
-        GetDynamicObjectPositions(bot, ULDUAR_HODIR_STARLIGHT_SEARCH_RADIUS, SPELL_HODIR_STARLIGHT);
-    if (zones.empty())
+    auto const isHeld = [&](HodirBuffLatch const& buff)
     {
-        held.reset();
-
-        if (RaidObs::Active())
-            RaidObs::NoteDerived(bot, "hodir.starlight", "none");
-
-        return false;
-    }
-
-    Unit* hodir = GetHodir(botAI);
-
-    char const* how = "none";
-
-    auto standRejects = [&](Position const& stand) -> char const*
-    {
-        if (hodir)
-        {
-            float const gap = stand.GetExactDist2d(hodir);
-            if (gap < hodir->GetMeleeRange(bot) || gap > ULDUAR_HODIR_CASTER_MAX_BOSS_GAP)
-                return "noreach";
-
-            if (IsHodirThreatKeptOut(botAI, bot, stand))
-                return "threat";
-        }
-
-        return nullptr;
+        return fire ? buff.fire == held->fire
+                    : buff.at.GetExactDist2d(&held->at) <= ULDUAR_HODIR_STARLIGHT_ZONE_MATCH;
     };
-
-    if (held)
+    if (held && std::ranges::any_of(buffs, isHeld))
     {
-        bool stillUp = false;
-        for (Position const& zone : zones)
-        {
-            if (zone.GetExactDist2d(&held->zone) <= ULDUAR_HODIR_STARLIGHT_ZONE_MATCH)
-            {
-                stillUp = true;
-                break;
-            }
-        }
-
-        if (stillUp)
-        {
-            if (char const* reject = standRejects(held->stand))
-            {
-                uint32 const now = getMSTime();
-                if (!held->rejectedSince)
-                    held->rejectedSince = now;
-
-                if (getMSTimeDiff(held->rejectedSince, now) < ULDUAR_HODIR_STAND_REJECT_DROP_MS)
-                {
-                    if (RaidObs::Active())
-                        RaidObs::NoteDerived(bot, "hodir.starlight", std::string("held ") + reject);
-
-                    return false;
-                }
-            }
-            else
-            {
-                held->rejectedSince = 0;
-                out = held->stand;
-
-                if (RaidObs::Active())
-                    RaidObs::NoteDerived(bot, "hodir.starlight", "stand " + RaidObs::DescribeDerived(held->zone));
-
-                return true;
-            }
-        }
-
-        held.reset();
-    }
-
-    bool found = false;
-    float bestWalk = 0.0f;
-    Position bestZone;
-
-    for (Position const& zone : zones)
-    {
-        float const walk = bot->GetExactDist2d(&zone);
-        if (walk > HodirBuffWalk(bot))
-        {
-            if (!found)
-                how = "far";
-
-            continue;
-        }
-
-        if (found && walk >= bestWalk)
-            continue;
-
-        float const bearing = std::atan2(bot->GetPositionY() - zone.GetPositionY(),
-                                         bot->GetPositionX() - zone.GetPositionX());
-
-        Position const stand = ValidateStaticFloorPoint(
-            bot, Position(zone.GetPositionX() + std::cos(bearing) * ULDUAR_HODIR_STARLIGHT_STAND_RADIUS,
-                          zone.GetPositionY() + std::sin(bearing) * ULDUAR_HODIR_STARLIGHT_STAND_RADIUS,
-                          zone.GetPositionZ()));
-
-        if (char const* reject = standRejects(stand))
-        {
-            if (!found)
-                how = reject;
-
-            continue;
-        }
-
-        out = stand;
-        bestZone = zone;
-        bestWalk = walk;
-        found = true;
-    }
-
-    if (found)
-        held = HodirStarlightLatch{bestZone, out};
-
-    if (RaidObs::Active())
-        RaidObs::NoteDerived(bot, "hodir.starlight",
-                             found ? "stand " + RaidObs::DescribeDerived(bestZone) : std::string(how));
-
-    return found;
-}
-
-static bool FindHodirFireStand(PlayerbotAI* botAI, Player* bot, Position& out)
-{
-    std::optional<HodirFireLatch>& held = Mine(bot).fireStand;
-
-    std::list<Creature*> found;
-    bot->GetCreatureListWithEntryInGrid(found, NPC_TOASTY_FIRE, ULDUAR_HODIR_ROOM_SEARCH_RADIUS);
-
-    Unit* hodir = GetHodir(botAI);
-
-    auto standRejects = [&](Position const& stand)
-    {
-        if (!hodir)
-            return false;
-
-        float const gap = stand.GetExactDist2d(hodir);
-        return gap < ULDUAR_HODIR_RANGED_MIN_BOSS_GAP || gap > ULDUAR_HODIR_CASTER_MAX_BOSS_GAP;
-    };
-
-    auto standFor = [&](Creature* fire)
-    {
-        float const gap = bot->GetExactDist2d(fire);
-        if (gap <= ULDUAR_HODIR_FIRE_STAND_RADIUS)
-            return bot->GetPosition();
-
-        float const bearing = std::atan2(bot->GetPositionY() - fire->GetPositionY(),
-                                         bot->GetPositionX() - fire->GetPositionX());
-        return ValidateStaticFloorPoint(
-            bot, Position(fire->GetPositionX() + std::cos(bearing) * ULDUAR_HODIR_FIRE_STAND_RADIUS,
-                          fire->GetPositionY() + std::sin(bearing) * ULDUAR_HODIR_FIRE_STAND_RADIUS,
-                          fire->GetPositionZ()));
-    };
-
-    if (held)
-    {
-        bool const burning = std::any_of(found.begin(), found.end(), [&](Creature* fire)
-                                         { return fire && fire->IsAlive() && fire->GetGUID() == held->fire; });
-        if (burning && !standRejects(held->stand))
-        {
+        char const* reject = StandRejected(bot, held->stand, fire);
+        uint32 const now = getMSTime();
+        if (!reject)
             held->rejectedSince = 0;
-            out = held->stand;
+        else if (!held->rejectedSince)
+            held->rejectedSince = now;
 
-            if (RaidObs::Active())
-                RaidObs::NoteDerived(bot, "hodir.firestand", "stand " + RaidObs::DescribeAssignment(held->fire));
-
-            return true;
-        }
-
-        if (burning)
-        {
-            uint32 const now = getMSTime();
-            if (!held->rejectedSince)
-                held->rejectedSince = now;
-
-            if (getMSTimeDiff(held->rejectedSince, now) < ULDUAR_HODIR_STAND_REJECT_DROP_MS)
-            {
-                if (RaidObs::Active())
-                    RaidObs::NoteDerived(bot, "hodir.firestand", "held noreach");
-
-                return false;
-            }
-        }
-
-        held.reset();
+        if (!reject || getMSTimeDiff(held->rejectedSince, now) < ULDUAR_HODIR_STAND_REJECT_DROP_MS)
+            return reject ? std::string("held ") + reject : std::string("stand ");
     }
 
-    bool picked = false;
-    float bestWalk = 0.0f;
-    ObjectGuid bestFire;
-
-    for (Creature* fire : found)
+    held.reset();
+    std::string why = "none";
+    float const farthest = bot->HasAura(SPELL_HODIR_STARLIGHT) || bot->HasAura(SPELL_HODIR_TOASTY_FIRE_AURA)
+                               ? ULDUAR_HODIR_BUFF_WALK
+                               : ULDUAR_HODIR_BUFF_WALK_UNBUFFED;
+    float const ring = fire ? ULDUAR_HODIR_FIRE_STAND_RADIUS : ULDUAR_HODIR_STARLIGHT_STAND_RADIUS;
+    for (HodirBuffLatch const& buff : buffs)
     {
-        if (!fire || !fire->IsAlive())
+        float const walk = bot->GetExactDist2d(&buff.at);
+        if (held && walk >= bot->GetExactDist2d(&held->at))
             continue;
 
-        float const walk = bot->GetExactDist2d(fire);
-        if (walk > HodirBuffWalk(bot) + ULDUAR_HODIR_FIRE_STAND_RADIUS)
+        if (walk > farthest + (fire ? ring : 0.0f))
+        {
+            why = "far";
             continue;
+        }
 
-        if (picked && walk >= bestWalk)
-            continue;
-
-        Position const stand = standFor(fire);
-        if (bot->GetExactDist2d(&stand) > HodirBuffWalk(bot) || standRejects(stand))
-            continue;
-
-        out = stand;
-        bestFire = fire->GetGUID();
-        bestWalk = walk;
-        picked = true;
+        Position const stand = fire && walk <= ring ? bot->GetPosition()
+                                                    : FloorAhead(bot, buff.at, BearingTo(buff.at, *bot), ring);
+        char const* reject =
+            fire && bot->GetExactDist2d(&stand) > farthest ? "far" : StandRejected(bot, stand, fire);
+        if (reject)
+            why = reject;
+        else
+            held = HodirBuffLatch{buff.fire, buff.at, stand};
     }
+    return held ? "stand " : why;
+}
 
-    if (picked)
-        held = HodirFireLatch{bestFire, out};
+std::optional<HodirAnchor> StarlightStand(Player* bot)
+{
+    std::vector<HodirBuffLatch> zones;
+    for (Position const& zone : StarlightZones(bot))
+        zones.push_back({ObjectGuid::Empty, zone, {}});
 
+    std::optional<HodirBuffLatch>& held = Mine(bot).starlight;
+    std::string const found = LatchBuffStand(bot, zones, false, held);
+    bool const stands = found == "stand ";
+    if (RaidObs::Active())
+        RaidObs::NoteDerived(bot, "hodir.starlight", stands ? found + RaidObs::DescribeDerived(held->at) : found);
+
+    return stands ? std::optional(HodirAnchor{held->stand, ULDUAR_HODIR_STARLIGHT_STAND_TOLERANCE}) : std::nullopt;
+}
+
+std::optional<HodirAnchor> FireStand(Player* bot)
+{
+    std::vector<HodirBuffLatch> fires;
+    for (Creature* fire : CreaturesNear(bot))
+        if (fire->GetEntry() == NPC_TOASTY_FIRE)
+            fires.push_back({fire->GetGUID(), fire->GetPosition(), {}});
+
+    std::optional<HodirBuffLatch>& held = Mine(bot).fireStand;
+    std::string const found = LatchBuffStand(bot, fires, true, held);
+    bool const stands = found == "stand ";
     if (RaidObs::Active())
         RaidObs::NoteDerived(bot, "hodir.firestand",
-                             picked ? "stand " + RaidObs::DescribeAssignment(bestFire) : std::string("none"));
+                             stands ? found + RaidObs::DescribeAssignment(held->fire) : held ? found : "none");
 
-    return picked;
+    return stands ? std::optional(HodirAnchor{held->stand, ULDUAR_HODIR_FIRE_STAND_TOLERANCE}) : std::nullopt;
 }
 
-bool GetHodirDodgePreference(PlayerbotAI* botAI, Player* bot, Position& out)
+std::optional<HodirAnchor> FindAnchor(Player* bot)
 {
-    if (!PlayerbotAI::IsMelee(bot))
+    if (!ViewOf(bot).hodir)
+        return std::nullopt;
+
+    if (TankSeatOf(bot) != TankSeat::None)
     {
-        float tolerance = 0.0f;
-        return GetHodirAnchor(botAI, bot, out, tolerance);
+        HodirHoldLatch const* hold = HoldOf(bot);
+        return hold ? std::optional(HodirAnchor{TankSpot(bot, *hold), ULDUAR_HODIR_TANK_HOLD_TOLERANCE}) : std::nullopt;
     }
 
-    Unit* boss = GetHodir(botAI);
-    if (!boss)
-        return false;
+    if (!ViewOf(bot).ranged)
+        return std::nullopt;
 
-    out = boss->GetPosition();
-    return true;
-}
-
-static bool DeriveHodirAnchor(PlayerbotAI* botAI, Player* bot, Position& out, float& tolerance)
-{
-    if (!GetHodir(botAI))
-        return false;
-
-    bool const mainTank = PlayerbotAI::IsMainTank(bot);
-    if (mainTank || PlayerbotAI::IsAssistTankOfIndex(bot, 0, true))
+    char const* kind = "starlight";
+    std::optional<HodirAnchor> anchor = StarlightStand(bot);
+    if (!anchor)
     {
-        HodirHoldLatch const* hold = HodirHoldOf(botAI, bot);
-        if (!hold)
-            return false;
-
-        out = HodirTankSpot(bot, GetHodir(botAI), *hold, !mainTank);
-        tolerance = ULDUAR_HODIR_TANK_HOLD_TOLERANCE;
-        return true;
-    }
-
-    if (!PlayerbotAI::IsRanged(bot))
-        return false;
-
-    bool found = false;
-    char const* kind = "none";
-    Position stand;
-    if (FindHodirStarlightStand(botAI, bot, stand))
-    {
-        out = stand;
-        tolerance = ULDUAR_HODIR_STARLIGHT_STAND_TOLERANCE;
-        kind = "starlight";
-        found = true;
-    }
-    else if (FindHodirFireStand(botAI, bot, stand))
-    {
-        out = stand;
-        tolerance = ULDUAR_HODIR_FIRE_STAND_TOLERANCE;
         kind = "fire";
-        found = true;
+        anchor = FireStand(bot);
     }
+    NoteDerived(bot, "hodir.stand", anchor ? kind : "none");
+    return anchor;
+}
 
+std::optional<HodirAnchor> const& AnchorOf(Player* bot)
+{
+    HodirView& view = ViewOf(bot);
+    if (view.anchor)
+        return *view.anchor;
+
+    std::optional<HodirAnchor> const& anchor = view.anchor.emplace(FindAnchor(bot));
     if (RaidObs::Active())
-        RaidObs::NoteDerived(bot, "hodir.stand", kind);
+    {
+        char suffix[16] = "";
+        if (anchor)
+            snprintf(suffix, sizeof(suffix), " ~%.1f", anchor->tolerance);
 
-    return found;
+        RaidObs::NoteDerived(bot, "hodir.anchor", anchor ? RaidObs::DescribeDerived(anchor->at) + suffix : "none");
+    }
+    return anchor;
 }
 
-bool GetHodirAnchor(PlayerbotAI* botAI, Player* bot, Position& out, float& tolerance)
-{
-    UldTargetReadScope const share(botAI);
-    bool const found = DeriveHodirAnchor(botAI, bot, out, tolerance);
-
-    if (RaidObs::Active())
-    {
-        std::string value = "none";
-        if (found)
-        {
-            char suffix[16];
-            snprintf(suffix, sizeof(suffix), " ~%.1f", tolerance);
-            value = RaidObs::DescribeDerived(out) + suffix;
-        }
-
-        RaidObs::NoteDerived(bot, "hodir.anchor", value);
-    }
-
-    return found;
+bool IsCaster(Player* ally) { return PlayerbotAI::IsRanged(ally) || PlayerbotAI::IsHeal(ally); }
 }
 
-bool IsHodirStandWalkDue(PlayerbotAI* botAI, Player* bot)
+std::optional<Position> DodgePreference(Player* bot)
 {
-    AiObjectContext* context = botAI->GetAiObjectContext();
-    if (!IsHodirEngaged(botAI))
-        return false;
+    HodirView const& view = ViewOf(bot);
+    if (!view.ranged)
+        return view.hodir ? std::optional(view.hodir->GetPosition()) : std::nullopt;
 
-    if (bot->HasAura(SPELL_HODIR_FLASH_FREEZE_TRAPPED))
-        return false;
-
-    if (PlayerbotAI::IsRanged(bot) && !PlayerbotAI::IsHeal(bot))
-    {
-        Unit* target = AI_VALUE(Unit*, "current target");
-        if (target && target->IsAlive() &&
-            (target->GetEntry() == NPC_HODIR_FLASH_FREEZE_BLOCK || target->GetEntry() == NPC_HODIR_FLASH_FREEZE_PLAYER))
-        {
-            if (RaidObs::Active())
-                RaidObs::NoteDerived(bot, "hodir.stand", "block");
-
-            return false;
-        }
-    }
-
-    if (IsHodirShelterWalkDue(botAI, bot))
-        return false;
-
-    if (IsHodirIcicleDodgeDue(botAI, bot))
-        return false;
-
-    if (IsHodirBitingColdShedArmed(botAI, bot))
-        return false;
-
-    if (IsHodirStormCloudSpreadDue(botAI, bot))
-        return false;
-
-    HodirStormGather gather;
-    if (GetHodirStormGather(botAI, bot, gather))
-        return false;
-
-    Position anchor;
-    float tolerance = 0.0f;
-    if (GetHodirAnchor(botAI, bot, anchor, tolerance))
-    {
-        if (IsHodirWalkThroughLiveIcicle(bot, anchor, ULDUAR_HODIR_ICE_SHARDS_CLEAR,
-                                         ULDUAR_HODIR_BIG_SHARDS_CLEAR))
-            return false;
-
-        return bot->GetExactDist2d(&anchor) > tolerance;
-    }
-
-    if (!PlayerbotAI::IsRanged(bot))
-        return false;
-
-    Unit* hodir = GetHodir(botAI);
-    if (hodir && bot->GetExactDist2d(hodir) < ULDUAR_HODIR_RANGED_MIN_BOSS_GAP)
-        return true;
-
-    if (hodir && bot->GetExactDist2d(hodir) > ULDUAR_HODIR_CASTER_MAX_BOSS_GAP)
-        return true;
-
-    for (ObjectGuid const& guid : AI_VALUE(GuidVector, "nearest friendly players"))
-    {
-        Unit* ally = botAI->GetUnit(guid);
-        if (!ally || ally == bot || !ally->IsAlive() || !ally->IsPlayer())
-            continue;
-
-        if (!PlayerbotAI::IsRanged(ally->ToPlayer()) && !PlayerbotAI::IsHeal(ally->ToPlayer()))
-            continue;
-
-        if (bot->GetExactDist2d(ally) < ULDUAR_HODIR_DECLUMP_RADIUS)
-            return true;
-    }
-
-    return false;
+    std::optional<HodirAnchor> const& anchor = AnchorOf(bot);
+    return anchor ? std::optional(anchor->at) : std::nullopt;
 }
 
-Position FindHodirRangedSpot(PlayerbotAI* botAI, Player* bot)
+std::vector<HazardCircle> StandHazards(Player* bot, bool casters, float declump, IcicleBerth berth)
 {
-    AiObjectContext* context = botAI->GetAiObjectContext();
-    std::vector<HazardCircle> hazards;
+    std::vector<HazardCircle> hazards = IcicleHazards(bot, berth);
+    for (Player* ally : AlliesNear(bot))
+        if ((!casters || IsCaster(ally)) && bot->GetExactDist2d(ally) <= ULDUAR_HODIR_DODGE_LEASH)
+            hazards.emplace_back(ally->GetPosition(), declump);
 
-    for (ObjectGuid const& guid : AI_VALUE(GuidVector, "nearest friendly players"))
+    HodirView const& view = ViewOf(bot);
+    if (view.hodir && (casters || view.ranged))
+        hazards.emplace_back(view.hodir->GetPosition(), ULDUAR_HODIR_RANGED_MIN_BOSS_GAP);
+
+    return hazards;
+}
+
+bool StandWalkDue(Player* bot)
+{
+    HodirView const& view = ViewOf(bot);
+    if (!view.engaged || bot->HasAura(SPELL_HODIR_FLASH_FREEZE_TRAPPED))
+        return false;
+
+    Unit* target = view.ranged && !view.heal ? CurrentTargetOf(bot) : nullptr;
+    if (IsIceBlock(target) && target->IsAlive())
     {
-        Unit* ally = botAI->GetUnit(guid);
-        if (!ally || ally == bot || !ally->IsAlive() || !ally->IsPlayer())
-            continue;
-
-        if (!PlayerbotAI::IsRanged(ally->ToPlayer()) && !PlayerbotAI::IsHeal(ally->ToPlayer()))
-            continue;
-
-        if (bot->GetExactDist2d(ally) <= ULDUAR_HODIR_DODGE_LEASH)
-            hazards.emplace_back(ally->GetPosition(), ULDUAR_HODIR_DECLUMP_RADIUS);
+        NoteDerived(bot, "hodir.stand", "block");
+        return false;
     }
 
-    for (HazardCircle const& icicle : CollectHodirIcicleHazards(bot, ULDUAR_HODIR_ROOM_SEARCH_RADIUS,
-                                                               ULDUAR_HODIR_ICE_SHARDS_CLEAR,
-                                                               ULDUAR_HODIR_BIG_SHARDS_CLEAR))
-        hazards.push_back(icicle);
+    if (ShelterWalkDue(bot) || IcicleDodgeDue(bot) || BitingColdShedArmed(bot) || StormCloudSpreadDue(bot) ||
+        StormGatherOf(bot))
+        return false;
 
-    Unit* hodir = GetHodir(botAI);
-    if (hodir)
-        hazards.emplace_back(hodir->GetPosition(), ULDUAR_HODIR_RANGED_MIN_BOSS_GAP);
+    if (std::optional<HodirAnchor> const& anchor = AnchorOf(bot))
+        return !WalkCrossesIcicle(bot, anchor->at, CLEAR_OF_ICICLES) &&
+               bot->GetExactDist2d(&anchor->at) > anchor->tolerance;
 
-    auto inBand = [&](float x, float y)
-    { return !hodir || hodir->GetExactDist2d(x, y) <= ULDUAR_HODIR_CASTER_MAX_BOSS_GAP; };
+    if (!view.ranged)
+        return false;
 
-    Position const dest = FindNearestPositionClearOfHazards(
-        bot, hazards, ULDUAR_HODIR_CASTER_MAX_BOSS_GAP, ULDUAR_HODIR_SWEEP_STEP, ULDUAR_HODIR_SWEEP_ANGLE_STEP, nullptr,
-        inBand);
+    float const gap = bot->GetExactDist2d(view.hodir);
+    return gap < ULDUAR_HODIR_RANGED_MIN_BOSS_GAP || gap > ULDUAR_HODIR_CASTER_MAX_BOSS_GAP ||
+           std::ranges::any_of(AlliesNear(bot),
+                               [bot](Player* ally) {
+                                   return IsCaster(ally) &&
+                                          bot->GetExactDist2d(ally) < ULDUAR_HODIR_DECLUMP_RADIUS;
+                               });
+}
 
-    return dest;
+bool WalkToStand(RaidWalkAction& act, Player* bot)
+{
+    if (std::optional<HodirAnchor> const& anchor = AnchorOf(bot))
+        return bot->GetExactDist2d(&anchor->at) > anchor->tolerance && act.WalkTo(anchor->at);
+
+    Unit* hodir = ViewOf(bot).hodir;
+    Position const dest = ClearSpot(
+        bot, StandHazards(bot, true, ULDUAR_HODIR_DECLUMP_RADIUS, CLEAR_OF_ICICLES), ULDUAR_HODIR_CASTER_MAX_BOSS_GAP,
+        ULDUAR_HODIR_SWEEP_STEP, std::nullopt, [hodir](float x, float y)
+        { return !hodir || hodir->GetExactDist2d(x, y) <= ULDUAR_HODIR_CASTER_MAX_BOSS_GAP; });
+    if (IsEmptyPosition(dest))
+        return false;
+
+    act.ReleaseStalledWalk(ULDUAR_HODIR_STALL_MS);
+    return act.WalkTo(dest);
 }
 }

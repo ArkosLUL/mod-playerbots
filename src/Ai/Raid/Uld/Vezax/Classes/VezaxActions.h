@@ -7,7 +7,7 @@
 #include "MovementActions.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
-#include "UldTriggers.h"
+#include "VezaxTriggers.h"
 #include "Vehicle.h"
 #include "VezaxState.h"
 

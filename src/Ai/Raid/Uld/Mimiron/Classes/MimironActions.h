@@ -10,7 +10,7 @@
 #include "RaidRedirectThreat.h"
 #include "Playerbots.h"
 #include "MimironCommon.h"
-#include "UldTriggers.h"
+#include "MimironTriggers.h"
 #include "Vehicle.h"
 
 #include <optional>

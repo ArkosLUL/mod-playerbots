@@ -8,15 +8,7 @@
 #define PLAYERBOTS_ULDMULTIPLIERS_H
 
 #include "UldSharedMultipliers.h"
-#include "IronAssemblyMultipliers.h"
-#include "IgnisMultipliers.h"
-#include "XT002Multipliers.h"
-#include "AuriayaMultipliers.h"
-#include "HodirMultipliers.h"
-#include "FreyaMultipliers.h"
 #include "ThorimMultipliers.h"
-#include "MimironMultipliers.h"
-#include "VezaxMultipliers.h"
 #include "YoggSaronMultipliers.h"
 #include "AlgalonMultipliers.h"
 

@@ -6,120 +6,131 @@
 
 #include "HodirCommon.h"
 
-#include <algorithm>
 #include <cmath>
-#include <list>
-#include <utility>
 
 #include "Creature.h"
-#include "Player.h"
-#include "PlayerbotAI.h"
+#include "Playerbots.h"
 #include "SpellAuras.h"
 #include "SpellMgr.h"
-#include "TemporarySummon.h"
 #include "UldScripts.h"
 #include "UldTargets.h"
-#include "Unit.h"
-
-using namespace EncounterHelpers;
 
 namespace UldHodir
 {
 const Position ULDUAR_HODIR_CENTRE = Position(1998.0f, -235.5f, 432.687f);
 
-Unit* GetHodir(PlayerbotAI* botAI) { return GetUldUnitByEntry(botAI, NPC_HODIR); }
-
-bool IsHodirEngaged(PlayerbotAI* botAI)
+namespace
 {
-    Unit* boss = GetHodir(botAI);
-    return boss && boss->IsInCombat();
+constexpr float ROOM_LIST_RADIUS = 150.0f;
+
+RaidTickViews<HodirView> tickViews;
+RaidCreatureList roomCreatures(ULDUAR_HODIR_CENTRE, ROOM_LIST_RADIUS,
+                               {NPC_HODIR_ICICLE_SMALL, NPC_HODIR_ICICLE_DRIFT, NPC_SNOWPACKED_ICICLE,
+                                NPC_TOASTY_FIRE, NPC_HODIR_FLASH_FREEZE_BLOCK, NPC_HODIR_FLASH_FREEZE_PLAYER});
+
+HodirView Look(Player* bot)
+{
+    HodirView view;
+    view.tank = PlayerbotAI::IsTank(bot);
+    view.heal = PlayerbotAI::IsHeal(bot);
+    view.ranged = PlayerbotAI::IsRanged(bot);
+    view.hodir = GetUldUnitByEntry(AiOf(bot), NPC_HODIR);
+    if (!view.hodir)
+        return view;
+
+    view.engaged = view.hodir->IsInCombat();
+    view.freezing =
+        view.hodir->HasUnitState(UNIT_STATE_CASTING) && view.hodir->FindCurrentSpellBySpellId(SPELL_FLASH_FREEZE);
+    view.frozenBlows = view.hodir->GetAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_HODIR_FROZEN_BLOWS, bot));
+    return view;
+}
 }
 
-bool IsHodirFlashFreezeIncoming(PlayerbotAI* botAI)
-{
-    Unit* boss = GetHodir(botAI);
+HodirView& ViewOf(Player* bot) { return tickViews.Of(bot, &Look); }
 
-    return boss && boss->HasUnitState(UNIT_STATE_CASTING) &&
-           boss->FindCurrentSpellBySpellId(SPELL_FLASH_FREEZE) != nullptr;
+void ForgetView(Player* bot) { tickViews.Forget(bot); }
+
+TankSeat TankSeatOf(Player* bot)
+{
+    return Once(ViewOf(bot).seat,
+                [bot]
+                {
+                    return PlayerbotAI::IsMainTank(bot)                         ? TankSeat::Main
+                           : PlayerbotAI::IsAssistTankOfIndex(bot, 0, true) ? TankSeat::Off
+                                                                            : TankSeat::None;
+                });
 }
 
-Aura const* HodirFrozenBlowsAura(PlayerbotAI* botAI, Player* bot)
+std::vector<Creature*> const& CreaturesNear(Player* bot)
 {
-    Unit* boss = GetHodir(botAI);
-    return boss && bot ? boss->GetAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_HODIR_FROZEN_BLOWS, bot)) : nullptr;
+    return Once(ViewOf(bot).creatures,
+                [bot]
+                {
+                    return roomCreatures.Near(
+                        bot, {NPC_HODIR_ICICLE_SMALL, NPC_HODIR_ICICLE_DRIFT, NPC_SNOWPACKED_ICICLE, NPC_TOASTY_FIRE},
+                        ULDUAR_HODIR_ROOM_SEARCH_RADIUS);
+                });
 }
 
-bool HodirFrozenBlowsActive(PlayerbotAI* botAI, Player* bot) { return HodirFrozenBlowsAura(botAI, bot) != nullptr; }
-
-bool IsHodirIcicleLethal(Creature* icicle)
+std::vector<Creature*> IceBlocks(Player* bot, uint32 entry)
 {
-    if (!icicle || !icicle->IsAlive())
-        return false;
-
-    TempSummon* summon = icicle->ToTempSummon();
-    uint32 const remaining = summon ? summon->GetTimer() : 0;
-
-    return !remaining || remaining > ULDUAR_HODIR_ICICLE_SPENT_MS;
+    return roomCreatures.Near(bot, {entry}, 2.0f * ROOM_LIST_RADIUS);
 }
 
-std::vector<HazardCircle> CollectHodirIcicleHazards(Player* bot, float radius, float smallClear, float bigClear)
+Creature* NearestCreature(Player* bot, WorldObject const* from, uint32 entry, float range)
 {
-    std::vector<HazardCircle> hazards;
-
-    for (auto const& entry : {std::make_pair(static_cast<uint32>(NPC_HODIR_ICICLE_SMALL), smallClear),
-                              std::make_pair(static_cast<uint32>(NPC_HODIR_ICICLE_DRIFT), bigClear)})
-    {
-        std::list<Creature*> found;
-        bot->GetCreatureListWithEntryInGrid(found, entry.first, radius);
-        for (Creature* icicle : found)
-            if (IsHodirIcicleLethal(icicle))
-                hazards.emplace_back(icicle->GetPosition(), entry.second);
-    }
-
-    return hazards;
+    return Lowest(
+        CreaturesNear(bot),
+        [&](Creature* creature) { return creature->GetEntry() == entry && from->IsWithinDist(creature, range); },
+        [&](Creature* creature) { return from->GetDistance(creature); });
 }
 
-static float DistToSegment2d(Position const& point, Position const& from, Position const& to)
+std::vector<Player*> const& AlliesNear(Player* bot)
 {
-    float const dx = to.GetPositionX() - from.GetPositionX();
-    float const dy = to.GetPositionY() - from.GetPositionY();
-    float const lengthSq = dx * dx + dy * dy;
-
-    float t = 0.0f;
-    if (lengthSq > 0.0f)
-    {
-        t = ((point.GetPositionX() - from.GetPositionX()) * dx +
-             (point.GetPositionY() - from.GetPositionY()) * dy) /
-            lengthSq;
-        t = std::clamp(t, 0.0f, 1.0f);
-    }
-
-    float const nearestX = from.GetPositionX() + dx * t;
-    float const nearestY = from.GetPositionY() + dy * t;
-    return std::hypot(point.GetPositionX() - nearestX, point.GetPositionY() - nearestY);
+    return Once(ViewOf(bot).allies,
+                [bot]
+                {
+                    AiObjectContext* context = AiOf(bot)->GetAiObjectContext();
+                    std::vector<Player*> allies;
+                    for (ObjectGuid const& guid : AI_VALUE(GuidVector, "nearest friendly players"))
+                    {
+                        Unit* ally = AiOf(bot)->GetUnit(guid);
+                        if (ally && ally->IsAlive() && ally->IsPlayer() && ally != bot)
+                            allies.push_back(ally->ToPlayer());
+                    }
+                    return allies;
+                });
 }
 
-bool IsHodirWalkThroughLiveIcicle(Player* bot, Position const& dest, float smallRadius, float bigRadius)
+std::vector<Position> const& StarlightZones(Player* bot)
 {
-    if (!bot)
-        return false;
-
-    Position const self = bot->GetPosition();
-    for (auto const& entry : {std::make_pair(static_cast<uint32>(NPC_HODIR_ICICLE_SMALL), smallRadius),
-                              std::make_pair(static_cast<uint32>(NPC_HODIR_ICICLE_DRIFT), bigRadius)})
-    {
-        std::list<Creature*> icicles;
-        bot->GetCreatureListWithEntryInGrid(icicles, entry.first, ULDUAR_HODIR_ROOM_SEARCH_RADIUS);
-        for (Creature* icicle : icicles)
-            if (IsHodirIcicleLethal(icicle) && DistToSegment2d(icicle->GetPosition(), self, dest) < entry.second)
-                return true;
-    }
-
-    return false;
+    return Once(ViewOf(bot).starlight,
+                [bot]
+                {
+                    return EncounterHelpers::GetDynamicObjectPositions(bot, ULDUAR_HODIR_STARLIGHT_SEARCH_RADIUS,
+                                                                       SPELL_HODIR_STARLIGHT);
+                });
 }
 
-bool IsEmptyPosition(Position const& position)
+bool IsEmptyPosition(Position const& position) { return !position.GetPositionX() && !position.GetPositionY(); }
+
+float BearingTo(Position const& from, Position const& to)
 {
-    return !position.GetPositionX() && !position.GetPositionY();
+    return std::atan2(to.GetPositionY() - from.GetPositionY(), to.GetPositionX() - from.GetPositionX());
+}
+
+Position FloorAhead(Player* bot, Position const& from, float bearing, float yards)
+{
+    return EncounterHelpers::ValidateStaticFloorPoint(
+        bot, Position(from.GetPositionX() + std::cos(bearing) * yards, from.GetPositionY() + std::sin(bearing) * yards,
+                      from.GetPositionZ()));
+}
+
+Position ClearSpot(Player* bot, std::vector<HazardCircle> const& hazards, float maxRadius, float step,
+                   std::optional<Position> const& preferNear, std::function<bool(float, float)> const& accept)
+{
+    return EncounterHelpers::FindNearestPositionClearOfHazards(bot, hazards, maxRadius, step,
+                                                               ULDUAR_HODIR_SWEEP_ANGLE_STEP,
+                                                               preferNear ? &*preferNear : nullptr, accept);
 }
 }

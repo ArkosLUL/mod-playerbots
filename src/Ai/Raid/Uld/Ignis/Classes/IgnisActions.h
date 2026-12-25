@@ -7,7 +7,7 @@
 #include "MovementActions.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
-#include "UldTriggers.h"
+#include "IgnisTriggers.h"
 #include "Vehicle.h"
 
 class IgnisScorchedGroundAction : public MovementAction

@@ -40,7 +40,7 @@ RE_CONSTANT = re.compile(r"\bconstexpr\s+[\w:<> ]+?\s(\w+)\s*=\s*([^;]+);")
 RE_NUMBER = re.compile(r"(?<![\w.])(\d+(?:\.\d+)?)f?\b")
 
 MAKER_BASE = {
-    "MoveTo": "MovementAction", "UsePortal": "MovementAction", "Tank": "AttackAction",
+    "MoveTo": "MovementAction", "Walk": "MovementAction", "UsePortal": "MovementAction", "Tank": "AttackAction",
     "AttackPick": "RaidDirectAttackAction", "Redirect": "RaidRedirectThreatAction", "Do": "Action", "Press": "Action",
     "Cast": "Action",
 }

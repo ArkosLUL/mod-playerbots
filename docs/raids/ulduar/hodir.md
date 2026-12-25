@@ -66,7 +66,7 @@ cast finish. **Never during the Flash Freeze cast**, where leaving the shelter f
 would only drag him off the hold. Nothing walks such a bot back in: Starlight stands and Storm Cloud rallies there are
 refused or pushed out.
 
-**Ranged and healers have no home spot**, only a **buff stand or nothing** (`DeriveHodirAnchor`): Starlight first, else
+**Ranged and healers have no home spot**, only a **buff stand or nothing** (`AnchorOf`): Starlight first, else
 a live fire. It is never gated on holding the aura, which would re-target the bot once the buff landed, and the walk
 targets the exact point, as `MoveInside`'s follow angle parks it outside the zone. Two concentric rings were deleted:
 they walked bots off zones they had reached.
@@ -137,9 +137,9 @@ drift stands from +0.0 exactly where its target will spawn.
 pool, so the aura decides whether a swing kills. Every tank killing blow in that trace landed with it off, the
 retribution paladin 44-60 yd away.
 
-So `GetHodirResistancePaladin` prefers a **paladin tank**, then any non-healer, then whoever is left. The aura reaches
-40 yd and a tank never leaves the hold point: 100% cover for the two bots that need it against 82%. The raid loses about
-ten points of coverage, the right trade.
+So `HoldsFrostResistance` prefers a **paladin tank**, then any non-healer, then whoever is left. The aura reaches 40 yd
+and a tank never leaves the hold point: 100% cover for the two bots that need it against 82%. The raid loses about ten
+points of coverage, the right trade.
 
 **Not the shared `BossFrostResistanceTrigger`**: it takes the first paladin whatever its spec and raises the aura
 through a strategy that outlives the fight ([why](../../engine/action-selection.md#strategy-assignment)). `hodir paladin
@@ -192,10 +192,9 @@ isn't worth its two ticks.
   ran 1.70M against 0.84-1.41M. 3 everywhere is the next step if deaths stay high in Frozen Blows.
 - A fire's aura short-circuits it. It is not the bulk of the problem: 57% of what the raid takes is the `64545` tick
   nothing avoids.
-- **Ask `IsHodirBitingColdShedArmed`, never `HodirBitingColdTrigger`, before standing a node down for the shed.** The
-  trigger fires on *any* stack, as the action owns the latch, and bots hold exactly one for a third of the fight:
-  deferring to it kept ranged out of Starlight. The Hodir actions carry no `isUseful`, which would build a trigger copy
-  without the state it holds.
+- **Ask `BitingColdShedArmed`, never the row's `BitingColdUp`, before standing a node down for the shed.** The row fires
+  on *any* stack, as the action owns the latch, and bots hold exactly one for a third of the fight: deferring to it kept
+  ranged out of Starlight.
 
 **The shed hops on the spot, timed to the ticks. User call**: walking 6 yd legs shed as fast but ended a median 6-17 yd
 off the bot's spot.
@@ -218,16 +217,16 @@ off the bot's spot.
 
 - **Three icicle entries, and confusing them breaks the fight.** 33169 is dodged always. 33173, the drift, **only while
   falling** and inside 7.5 yd, because the run parks on it at 9. 33174 is the shelter, never dodged.
-- **Positioning, targeting and every guard rule wait for the pull** (`IsHodirEngaged`, his own combat, so whoever pulls
-  flips it for the whole raid): on sight, an anchor walked the raid to its spots, the targeting's own `Attack()` pulled
-  him, and a guard roots bots with no target.
+- **Positioning, targeting and every guard rule wait for the pull** (`HodirView::engaged`, his own combat, so whoever
+  pulls flips it for the whole raid): on sight, an anchor walked the raid to its spots, the targeting's own `Attack()`
+  pulled him, and a guard roots bots with no target.
 - **Damage on a helper block before the pull pulls Hodir** onto the attacker: a Starfall from the old drop spot did.
   Hence the southern drop, 46 yd from the nearest block, which the user kept: a real raid enters from the south door
   too.
 - **A wipe drops the whole `HodirState`** at the evade; a kept hold or `blockRank` re-pulls on the last pull's spots.
-  Never key it on `GetHodir` returning null, which a bot over 100 yd away gets mid-fight. No test pull wiped, so the
-  reset is untested live.
-- **He is resolved by entry (`GetHodir`), never `"find target"`** ([threat
+  Never key it on a bot not finding him, which happens over 100 yd away mid-fight. No test pull wiped, so the reset is
+  untested live.
+- **He is resolved by entry (`ViewOf`), never `"find target"`** ([threat
   list](../../engine/pitfalls.md#things-the-bot-cannot-see)): a bot parked on an ice block would lose him, and its
   shelter with him.
 - **Anchored bots (tanks, ranged, healers) are under `OwnMovement`**, or the anchor oscillates; it keeps attack, reach
@@ -293,7 +292,7 @@ separate and easy to reintroduce.
 - **Rank the ice-block breakers on latched positions** (`blockRank`): live distances re-shuffle every tick, and a guid
   rotation hands blocks to bots across the room. The opening's blocks stay out of it, or one left priest block keeps the
   first wave's spots for the second.
-- **Nothing walks a bot back into a pool the dodge just left** (`IsHodirWalkThroughLiveIcicle`), toward **any** current
+- **Nothing walks a bot back into a pool the dodge just left** (`WalkCrossesIcicle`), toward **any** current
   target: with the check on Hodir only, `reach spell` toward ice blocks still did it 50 times a pull. Not for tanks or
   healers.
 - **Tanks do not run the icicle dodge**: they walked ~50 yd round the room and took Hodir along. They eat the 14,000.
@@ -398,7 +397,7 @@ short of the cache.
 
 ## What it costs
 
-**`GetHodir` is a `"possible targets no los"` sweep**, and the helpers ask for him again and again: over 30 sweeps a bot
-pass unshared, nearly 15% of bot update time. So they share one read ([shared](README.md#what-it-costs)) per trigger
-pass and in a `UldTargetReadScope`, which the actions `reset()` before they act. **A rule predicate's scope covers only
-itself**: an action can run between two multiplier calls.
+**Read him and the room through `HodirCommon.h`, never by a search in a job.** Finding him is a `"possible targets no
+los"` sweep: over 30 a bot pass unshared, nearly 15% of bot update time. So each bot looks once a world tick
+(`HodirView`, dropped as its tick starts, costly fields filled on first ask), and icicles, fires and ice come from one
+list for the whole raid.

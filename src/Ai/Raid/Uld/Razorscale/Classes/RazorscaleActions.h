@@ -7,7 +7,7 @@
 #include "MovementActions.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
-#include "UldTriggers.h"
+#include "RazorscaleTriggers.h"
 #include "Vehicle.h"
 
 class RazorscaleAvoidDevouringFlameAction : public MovementAction

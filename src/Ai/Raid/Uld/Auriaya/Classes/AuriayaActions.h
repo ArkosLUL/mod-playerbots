@@ -10,7 +10,7 @@
 #include "RaidAntiFear.h"
 #include "RaidDirectTargeting.h"
 #include "AuriayaCommon.h"
-#include "UldTriggers.h"
+#include "AuriayaTriggers.h"
 #include "Vehicle.h"
 
 class AuriayaFallFromFloorAction : public Action
