@@ -41,7 +41,7 @@ What the generic views miss here:
 - **`sg.tank` is a role per tank**: `1` the holder at her tank stand, `2` free, at her flank and off her
   on the ground and between last-phase swaps, `0` off. The roles flip at each last-phase
   swap, and `sg.swap` is the free tank's steps through it, `missed` when she stayed on the holder a
-  second past its taunt. `sg.breath` counts her breaths, the swap's clock. `sg.cover` is the external a
+  second past its taunt, `hurt` while the swap waits for a hurt free tank. `sg.breath` counts her breaths, the swap's clock. `sg.cover` is the external a
   healer owes a holder no swap relieves before a last-phase breath, at 5 Mystic Buffet stacks or more
   (3 for a warrior or druid with no button of its own ready), the one it owes a last-phase holder under 35%
   health, a carrier too, and the one it owes from 1.5 s before each ground Blistering Cold lands to 4 s after,
@@ -214,6 +214,8 @@ NONE = "n/a"
 SINDRAGOSA_ENTRY = 36853
 ICE_TOMB_ENTRY = 36980
 ICE_TOMB = 70157
+ICE_GUARD = 69700
+GUARD_SLACK_MS = 500
 FROST_BEACON = 70126
 ASPHYXIATION = 71665
 AURA_MASTERY = 31821
@@ -354,6 +356,8 @@ BLINK = 1953
 LEAP_COOLDOWN_MS = {DISENGAGE: 25000, BLINK: 15000}
 TOMB_AOE_NAMES = frozenset({"Blizzard", "Rain of Fire", "Hurricane", "Volley", "Flamestrike", "Death and Decay"})
 SWAP_AFTER_BREATH_MS = 10000
+SWAP_HURT_PCT = 75.0
+SWAP_LOST_MS = 15000
 FREE_CONE_DEG = 30.0
 TANK_HEAL_PCT = 50.0
 TANK_HEAL_REACH = 38.0
@@ -1410,6 +1414,7 @@ def show_last(trace: Trace) -> None:
         f"{clock(swap.at)} {trace.name(swap.out)} {swap.out_stacks} > {trace.name(swap.into)} {swap.in_stacks}, "
         + (f"reset {swap.reset / 1000:.0f}s" if swap.reset is not None else "no reset")
         for swap in last_swaps(trace)) or "none"))
+    print(f"    swap health  {swap_health_text([swap_health(trace)])}")
     print("    free hides  " + (", ".join(
         f"{trace.name(hide.bot)} {clock(hide.landed)} hid {(hide.start - hide.landed) / 1000:+.0f}s "
         + (f"there {(hide.arrived - hide.landed) / 1000:+.0f}s" if hide.arrived is not None else "never there")
@@ -2676,6 +2681,35 @@ def guide_asphyxiation(trace: Trace) -> GuideLine:
     worst = max(ticks for *_, ticks in stays)
     return GuideLine("asphyxiation", f"worst {worst} over {len(stays)} tomb(s), air {air}, ground {total - air}",
                      verdict(worst <= ASPHYXIATION_TICKS), rule)
+
+
+def lost_guards(trace: Trace) -> tuple[list[tuple[int, int, int]], int]:
+    """`(prisoner, t, s it still had)` per bot in an Ice Tomb whose shield against Frost (69700) went before the tomb
+    broke or its Asphyxiation began, and how many bot prisoners had the shield."""
+    guards = aura_windows(trace, (ICE_GUARD,))
+    choked = aura_windows(trace, (ASPHYXIATION,))
+    lost, shielded = [], 0
+    for guid, tombed, freed, _ in tomb_stays(trace):
+        gone = next((stop for who, start, stop in guards if who == guid and tombed <= start < freed), None)
+        if gone is None or guid in trace.humans:
+            continue
+        shielded += 1
+        ends = min([start for who, start, _ in choked if who == guid and tombed <= start <= freed] + [freed])
+        if gone < ends - GUARD_SLACK_MS:
+            lost.append((guid, gone, ends - gone))
+    return lost, shielded
+
+
+def guide_ice_guard(trace: Trace) -> GuideLine:
+    tactic = "ice guard"
+    rule = ("every bot in an Ice Tomb keeps the tomb's shield against Frost damage (69700) until the tomb breaks or "
+            "Asphyxiation begins: an attack order from inside strips it")
+    lost, shielded = lost_guards(trace)
+    if not shielded:
+        return GuideLine(tactic, "no shielded prisoner", NONE, rule)
+    roles = collections.Counter(trace.roles.get(guid) for guid, _, _ in lost)
+    return GuideLine(tactic, f"{len(lost)} of {shielded} lost it early" + (f": {counted(roles)}" if lost else ""),
+                     verdict(not lost), rule)
 
 
 def asphyxiations(trace: Trace) -> list[tuple[int, int, int]]:
@@ -4187,18 +4221,59 @@ def show_light(trace: Trace) -> None:
         print(f"    {line}")
 
 
+class SwapHealth(NamedTuple):
+    swaps: int
+    hurt: int
+    lost: int
+    waits: list[int]
+    wait_deaths: int
+
+
+def swap_health(trace: Trace) -> SwapHealth | None:
+    """The last phase's swaps, those onto a tank under SWAP_HURT_PCT with the outgoing one healthier, the tanks of
+    those dead within SWAP_LOST_MS, how long each swap waited for a hurt tank (sg.swap hurt), and the holders that died
+    in a wait."""
+    start = last_start(trace)
+    if start is None:
+        return None
+    tanks = spans_of(trace, "sg.tank")
+    pos = Positions(trace, set(tanks))
+    died = [(rec.get("g"), rec["t"]) for rec in death_records(trace)]
+    swaps = last_swaps(trace)
+    hurt = [swap for swap in swaps
+            if (into := pos.at(swap.into, swap.at)) and (out := pos.at(swap.out, swap.at))
+            and into[4] < min(SWAP_HURT_PCT, out[4])]
+    lost = sum(any(who == swap.into and swap.at <= when <= swap.at + SWAP_LOST_MS for who, when in died)
+               for swap in hurt)
+    waits = [(at, until) for spans in spans_of(trace, "sg.swap").values() for value, at, until in spans
+             if value == "hurt" and at >= start]
+    dead = sum(any(who == holder_at(tanks, at) and at <= when <= until + TICK_MS for who, when in died)
+               for at, until in waits)
+    return SwapHealth(len(swaps), len(hurt), lost, [until - at for at, until in waits], dead)
+
+
+def swap_health_text(rows: list[SwapHealth]) -> str:
+    waits = [wait / 1000 for row in rows for wait in row.waits]
+    return (f"{sum(row.swaps for row in rows)} swap(s), {sum(row.hurt for row in rows)} onto a tank under "
+            f"{SWAP_HURT_PCT:g}% with the outgoing one healthier, {sum(row.lost for row in rows)} of those dead within "
+            f"{SWAP_LOST_MS // 1000} s; {len(waits)} wait(s) for a hurt tank"
+            + (f", median {statistics.median(waits):.1f} s, {sum(row.wait_deaths for row in rows)} with the holder "
+               f"dead in it" if waits else ""))
+
+
 class WindowRow(NamedTuple):
     guide: list[tuple[str, str]]
     aims: Aims | None
     ahead: dict
     cleave: dict | None
     light: dict | None
+    swaps: SwapHealth | None
 
 
 def window_row(path: pathlib.Path) -> WindowRow:
     trace = Trace(path)
     return WindowRow([(line.tactic, line.verdict) for line in guide_lines(trace)], aims_of(trace), ahead_row(trace),
-                     cleave_row(trace), light_row(trace))
+                     cleave_row(trace), light_row(trace), swap_health(trace))
 
 
 def show_window(arguments: list[str]) -> int:
@@ -4224,6 +4299,9 @@ def show_window(arguments: list[str]) -> int:
         if cleaves:
             print(f"  cleave: {len(cleaves)} last phase(s)")
             print("\n".join(f"    {line}" for line in cleave_text(cleaves)))
+        swaps = [pull.swaps for pull in pulls.values() if pull.swaps]
+        if swaps:
+            print(f"  swap health  {swap_health_text(swaps)}")
         lights = [pull.light for pull in pulls.values() if pull.light]
         if lights:
             print(f"  the paladin's beacon: {len(lights)} pull(s)")
@@ -4346,19 +4424,19 @@ def guide_places(trace: Trace) -> GuideLine:
 def guide_swap_breath(trace: Trace) -> GuideLine:
     tactic = "357 swap"
     rule = (f"each last-phase swap comes after a Frost Breath's cast ends and within "
-            f"{SWAP_AFTER_BREATH_MS // 1000} s of it, and no last-phase breath hits both tanks")
+            f"{SWAP_AFTER_BREATH_MS // 1000} s of it, or of the phase's start where that breath came before it, and no "
+            f"last-phase breath hits both tanks")
     start = last_start(trace)
     if start is None:
         return GuideLine(tactic, "no last phase", NONE, rule)
-    breaths = [(rec["t"], rec["t"] + (rec.get("ct") or 0)) for rec in casts_of(trace, FROST_BREATH)
-               if rec["t"] >= start]
+    breaths = [(rec["t"], rec["t"] + (rec.get("ct") or 0)) for rec in casts_of(trace, FROST_BREATH)]
     swaps = last_swaps(trace)
-    if not swaps and not breaths:
+    if not swaps and not any(begin >= start for begin, _ in breaths):
         return GuideLine(tactic, "no last-phase swap or breath", NONE, rule)
     timely = 0
     for swap in swaps:
         ended = max((end for _, end in breaths if end <= swap.at), default=None)
-        timely += (ended is not None and swap.at - ended <= SWAP_AFTER_BREATH_MS
+        timely += (ended is not None and swap.at - max(ended, start) <= SWAP_AFTER_BREATH_MS
                    and not any(begin <= swap.at < end for begin, end in breaths))
     victims = collections.defaultdict(set)
     for when, _, tank in breath_victims(trace, start):
@@ -4659,25 +4737,31 @@ def guide_holder_cold(trace: Trace) -> GuideLine:
 
 
 def carrier_returns(trace: Trace) -> list[float]:
-    """Per bot whose Unchained Magic ended on the ground and that carried it again within 6 s: how far it went from
-    where the first one ended, before the second."""
+    """Per bot whose Unchained Magic ended on the ground and that carried it again within 6 s, no Blistering Cold
+    between: how much farther from its place it went before the second, its place where the first one ended, or where
+    it stood before the grip of a Cold landing up to 6 s before that."""
     ground = phase_windows(trace, "ground")
+    colds = [(row["start"] - GRIP_LEAD_MS, row["land"]) for row in cold_rows(trace)]
     carried = aura_windows(trace, (UNCHAINED_MAGIC,))
     who = bots(trace, ("melee", "ranged", "heal"))
     pos = Positions(trace, who)
     out = []
     for guid, _, stop in carried:
         again = next((start for one, start, _ in carried if one == guid and 0 < start - stop <= NEXT_CARRY_MS), None)
-        home = pos.at(guid, stop) if guid in who and again and inside(ground, stop) else None
-        if home:
-            out.append(max((apart(home, row) for row in pos.rows[guid] if stop <= row[0] <= again), default=0.0))
+        if guid not in who or not again or not inside(ground, stop) or not pos.rows[guid] or any(
+                grip <= again and stop <= land for grip, land in colds):
+            continue
+        place = pos.at(guid, next((grip for grip, land in colds if land < stop <= land + HOLDER_COLD_MS), stop))
+        left = apart(place, pos.at(guid, stop))
+        out.append(max((apart(place, row) - left for row in pos.rows[guid] if stop <= row[0] <= again), default=0.0))
     return out
 
 
 def guide_carrier_wait(trace: Trace) -> GuideLine:
     tactic = "383 carrier wait"
     rule = (f"on heroic a carrier bot picked again within {NEXT_CARRY_MS // 1000} s of its Unchained Magic running out "
-            f"on the ground stayed within {CARRY_WALK_YD:g} yd of its place in between")
+            f"on the ground went {CARRY_WALK_YD:g} yd or less farther from its place in between, its way back to it "
+            f"from a Blistering Cold aside; not graded with a Cold in between")
     if trace.header.get("diff") not in HEROIC:
         return GuideLine(tactic, "not heroic", NONE, rule)
     gone = carrier_returns(trace)
@@ -4858,7 +4942,7 @@ GUIDE = (guide_opening, guide_first_swing, guide_fly_in, guide_flank, guide_free
          guide_backlash, guide_places, guide_carrier_wait, guide_unchained_grip, guide_air_covers, guide_last_covers,
          guide_cover_deals,
          guide_heroism, guide_cooldowns, guide_tomb_hold, guide_break, guide_tomb_aoe, guide_old_tomb,
-         guide_melee_wear, guide_asphyxiation, guide_prisoner_heals, guide_tomb_victim,
+         guide_melee_wear, guide_asphyxiation, guide_ice_guard, guide_prisoner_heals, guide_tomb_victim,
          guide_melee_tombs, guide_tomb_spot, guide_hide_walk, guide_moving, guide_frozen, guide_holder_sight,
          guide_last_cold, guide_ticks, guide_hide_heals,
          guide_buffet_cover, guide_buffet_peak, guide_swap_stacks, guide_swap_rhythm, guide_swap_breath,
