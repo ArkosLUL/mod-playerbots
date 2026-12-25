@@ -90,20 +90,17 @@ bool RealmAddsAlive(Player* bot) { return NearestTarget(bot, RealmAddsWorthKilli
 
 bool SquadLostMember(SartharionEncounterState const& state, Player* bot)
 {
-    bool sentHealer = false;
-    bool livingHealer = false;
+    bool healed = state.squadHealers.empty();
     for (ObjectGuid const& guid : state.portalSquad)
     {
         Player* member = ObjectAccessor::GetPlayer(*bot, guid);
         bool const lives = member && member->IsAlive();
-        bool const healer = member && PlayerbotAI::IsHeal(member);
-        if (!healer && !lives)
+        if (state.squadHealers.count(guid))
+            healed = healed || lives;
+        else if (!lives)
             return true;
-
-        sentHealer = sentHealer || healer;
-        livingHealer = livingHealer || (healer && lives);
     }
-    return sentHealer && !livingHealer;
+    return !healed;
 }
 
 float RealmRetreatPct(Player* bot)
@@ -305,8 +302,15 @@ void ElectPortalSquad(SartharionEncounterState& state, Player* bot)
 
     for (ObjectGuid const& member :
          OsPortalSquadOf(bot, beacon ? beacon->GetGUID() : ObjectGuid::Empty, PLATFORM_HEALERS))
-        if (member != dealer)
-            state.portalSquad.insert(member);
+    {
+        if (member == dealer)
+            continue;
+
+        state.portalSquad.insert(member);
+        Player* player = ObjectAccessor::GetPlayer(*bot, member);
+        if (player && PlayerbotAI::IsHeal(player))
+            state.squadHealers.insert(member);
+    }
 
     state.portalSquadElected = true;
 }

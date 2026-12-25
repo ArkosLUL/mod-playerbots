@@ -1270,7 +1270,7 @@ off-tank the `sartharion.offtank` holder. Schema and probe rules: [../../systems
 | `sartharion.humancall` | a button called to a human tank |
 | `sartharion.drag` | `walking` / `onpoint` / `settled` / `timeout` |
 | `sartharion.realm` | `enter` / `notworth` / `ignored` (Shadron's acolyte, at 10 a later one) / `noportal` / `tenebron` (waiting for him) / `lasthealer` / `hurt` (under the entry health) / `short` (a short squad skips Vesperon's acolyte) / `shadron`, `vesperon` (finishing him first) / `retreat` (leaving shifted) / `giveup` (leaving it for a short squad) |
-| `sartharion.squadshort` | a squad damage dealer or all its healers dead, `1`/`0` |
+| `sartharion.squadshort` | a squad damage dealer or all its healers dead or offline, `1`/`0`; who heals is settled at the election |
 | `sartharion.vesperontrip` | Vesperon's first acolyte is over, `1`/`0`, restated every tick |
 | `sartharion.finishshadron` | a later acolyte of Vesperon's met Shadron at 25% or less: the squad stays out until he dies, `1`/`0`, restated every tick |
 | `sartharion.finishvesperon` | at 25, Torment came with only Vesperon alive at 35% or less: the squad stays out until he dies, `1`/`0`, restated every tick |
