@@ -36,6 +36,7 @@ std::optional<Point> OffTankPileStand(Player* bot);
 std::optional<Stand> DrakeRear(Player* bot);
 std::optional<Stand> DrakeLanding(Player* bot);
 bool DrakeLeadsIntoHisFront(Player* bot);
+bool WalksToStand(Player* bot);
 
 bool StandsInPullFront(Player* bot);
 bool PullFrontKeepsOffLine(Player* bot);

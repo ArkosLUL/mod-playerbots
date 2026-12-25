@@ -156,8 +156,6 @@ GameObject* DrakeExitPortal(Player* bot, SoloDrake const& drake)
     return leaves ? bot->FindNearestGameObject(GoId::NormalPortal, PORTAL_SEARCH_RANGE) : nullptr;
 }
 
-bool DrakePortalInReach(Player* bot, GameObject* portal) { return portal->IsAtInteractDistance(bot); }
-
 Unit* DrakeTarget(Player* bot, SoloDrake const& drake)
 {
     if (!IsRaidDpsBot(bot) || !DrakeLive(bot, drake))

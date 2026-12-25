@@ -25,7 +25,6 @@ bool VetoDrakeTank(Player* bot, Action* action, SoloDrake const& drake);
 
 GameObject* DrakeEntryPortal(Player* bot, SoloDrake const& drake);
 GameObject* DrakeExitPortal(Player* bot, SoloDrake const& drake);
-bool DrakePortalInReach(Player* bot, GameObject* portal);
 
 Unit* DrakeTarget(Player* bot, SoloDrake const& drake);
 bool HasDrakeTarget(Player* bot, SoloDrake const& drake);
