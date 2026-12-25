@@ -14,6 +14,7 @@ refresh, since only DC's record says so.
 """
 from __future__ import annotations
 
+import collections
 import datetime
 import functools
 import hashlib
@@ -48,6 +49,8 @@ DC_MULTIPLIERS = ("dungeon clear", "dungeon clear combat")
 FREEZE_MS = 2000
 CACHE_ROOT = pathlib.Path(tempfile.gettempdir()) / "raidtest" / "facts"
 CACHE_KEEP_S = 14 * 86400
+HISTORY_BUILDS = 6
+HISTORY_PULLS = 10
 SNAP_HEALTH = 5
 DONE_DEATHS = 5
 VEHICLE_FIGHTS = frozenset({"flame-leviathan", "icecrown-gunship-battle"})
@@ -438,7 +441,7 @@ class Corpus:
         self.boss = canonical_boss(boss)
         self.roots = roots or [LOG_ROOT]
         self._cache: dict[pathlib.Path, TraceFacts] = {}
-        self._built: dict[pathlib.Path, int] = {}
+        self._built: dict[pathlib.Path, tuple[int, int | None]] = {}
         self._by_instance: dict[int, list[tuple[int, int, pathlib.Path]]] | None = None
         self._disk = FactsCache(self.boss, cache_root or CACHE_ROOT)
 
@@ -459,6 +462,25 @@ class Corpus:
         self._disk.flush()
 
     def built_ms(self, path: pathlib.Path) -> int | None:
+        built = self._build_of(path)
+        return built[0] if built else None
+
+    def history_start(self, diff_id: int, head: datetime.datetime, before: int) -> datetime.datetime | None:
+        """The build after which a report's pulls begin, off first lines alone: HISTORY_BUILDS builds of HISTORY_PULLS
+        pulls or more come after it, `before` of them older than `head`. None where the disk holds fewer."""
+        pulled: collections.Counter = collections.Counter()
+        for path in self.paths():
+            built = self._build_of(path)
+            if built and built[1] == diff_id:
+                pulled[built[0]] += 1
+                if pulled[built[0]] == HISTORY_PULLS:
+                    known = [when for when, count in pulled.items() if count >= HISTORY_PULLS]
+                    if len(known) > HISTORY_BUILDS and sum(when < head.timestamp() * 1000 for when in known) > before:
+                        return datetime.datetime.fromtimestamp(min(known) / 1000, datetime.timezone.utc)
+        return None
+
+    def _build_of(self, path: pathlib.Path) -> tuple[int, int | None] | None:
+        """(build time in ms, difficulty) from the trace's first line."""
         if path not in self._built:
             try:
                 with path.open("r", encoding="utf-8", errors="replace") as handle:
@@ -468,7 +490,7 @@ class Corpus:
             built = header.get("bin") if isinstance(header, dict) and header.get("e") == "hdr" else None
             if not isinstance(built, (int, float)) or built <= 0:
                 return None
-            self._built[path] = int(built)
+            self._built[path] = int(built), header.get("diff")
         return self._built[path]
 
     def paths(self) -> list[pathlib.Path]:

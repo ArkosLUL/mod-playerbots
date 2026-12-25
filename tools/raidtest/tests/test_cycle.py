@@ -40,6 +40,9 @@ class FakeCorpus:
         self.traces: list[TraceFacts] = []
         self.build = AFTER
 
+    def history_start(self, *_) -> None:
+        return None
+
     def add(self, instance: int, start: int, built: datetime.datetime, valid: bool) -> None:
         trace = TraceFacts(path=pathlib.Path(f"603_{instance}_xt-002_{start}.ndjson"), encounter="xt-002",
                            built=built, diff=1, warnings=[] if valid else [("raid-dead", "dead")],

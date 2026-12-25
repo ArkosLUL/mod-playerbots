@@ -61,6 +61,9 @@ class FakeCorpus:
         self.traces: list[TraceFacts] = []
         self.read: list[pathlib.Path] = []
 
+    def history_start(self, *_) -> None:
+        return None
+
     def rescan(self) -> None:
         pass
 

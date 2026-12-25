@@ -280,6 +280,23 @@ class LedgerTest(TraceDir):
         self.assertEqual(ledger.baseline("uld1", HEAD, 1), [])
         self.assertEqual(len(full.baseline("uld1", HEAD, 1)), 1)
 
+    def test_a_report_starts_at_the_builds_it_shows(self):
+        def build(number: int, count: int, diff: int = 1) -> None:
+            for index in range(count):
+                self.trace(-1000 * number + index, 20 + index, built=-1000 * number - 10, diff=diff)
+        build(6, 2, diff=3)
+        for number, count in ((5, 2), (4, 2), (3, 1), (2, 2), (1, 2)):
+            build(number, count)
+
+        def start(head: datetime.datetime, before: int) -> datetime.datetime | None:
+            return Corpus("xt-002-deconstructor", [self.dir]).history_start(1, head, before)
+        with mock.patch.multiple(pulls, HISTORY_BUILDS=2, HISTORY_PULLS=2), \
+                mock.patch.object(pulls, "read_facts") as read:
+            self.assertEqual(start(HEAD, 1), at(-4010))
+            self.assertEqual(start(at(-1500), 2), at(-5010))
+            self.assertIsNone(start(HEAD, 4))
+        read.assert_not_called()
+
     def test_a_trace_outside_every_pool_run_counts_for_none(self):
         self.trace(31, 7)
         self.assertEqual(self.ledger([]).counted("uld1", HEAD), [])

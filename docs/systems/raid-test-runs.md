@@ -291,7 +291,9 @@ scheduling.
   Recurring analysis becomes a section of the boss reader
   (`tools/botobs/bosses/<boss>.py`), never a scratch script; its `SUMMARY`
   lists only sections that say what killed the raid and when. Parsed traces
-  are cached under `%TEMP%/raidtest/facts` for 14 days.
+  are cached under `%TEMP%/raidtest/facts` for 14 days, by the code that
+  reads them: after a change to `pulls.py`, `raidobs/` or a reader with hooks,
+  each boss's next report reads its newest 6 builds again.
 - **Defaults:** `uld`, `os`, `eoe`, `iccn`, `rsn` pull 25n (Ulduar hard mode
   from the toggles), `toc`, `icch`, `rsh` 25h. The 10-man check pulls the same
   difficulty at 10.

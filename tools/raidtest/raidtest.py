@@ -69,6 +69,7 @@ DC_RUNS_FILE = CORE / "env" / "dist" / "logs" / "dc" / "dc_testruns.jsonl"
 # A trace closes up to Obs.IdleCloseSeconds (30 s) after its pull, so wait that out before reading
 SETTLE_S = 45.0
 REPORT_WAIT_S = 900.0
+LEAST_BASELINE_BUILDS = 2
 # each report holds DC's whole run log in memory (~3 GB), so raising this can run the host out of RAM
 REPORTS_AT_ONCE = 2
 REPORT_POLL_S = 5.0
@@ -222,6 +223,10 @@ def finish(state: State, corpus: Corpus, ledger: Ledger, records: list[dict]) ->
     state.history = ledger.history()
 
 
+def history_start(corpus: Corpus, state: State) -> datetime.datetime | None:
+    return corpus.history_start(DIFF_IDS[state.diff], state.head_time, max(LEAST_BASELINE_BUILDS, state.wanted))
+
+
 def counted_pulls(state: State, ledger: Ledger) -> dict[str, list]:
     return pick({pool: ledger.counted(pool, state.head_time) for pool in state.pools}, state.wanted, state.quota)
 
@@ -373,7 +378,7 @@ def build_report(args, deps: Deps, out: TextIO) -> int:
     if not args.scenario:
         state.notes.append(f"Without --scenario this counts {corpus.boss} traces from every DC scenario's runs on "
                            "these pools, another boss's run included.")
-    ledger = Ledger(corpus, state.pools, args.diff, args.scenario)
+    ledger = Ledger(corpus, state.pools, args.diff, args.scenario, since=history_start(corpus, state))
     if not args.runs:
         ledger.load(records)
         counted = counted_pulls(state, ledger)
@@ -614,7 +619,8 @@ def run_window(args, deps: Deps) -> int:
         print("\n".join(reports.wait()), file=deps.out)
     else:
         for job in jobs:
-            finish(job.state, job.corpus, Ledger(job.corpus, job.pools, job.diff, job.scenario), records)
+            finish(job.state, job.corpus, Ledger(job.corpus, job.pools, job.diff, job.scenario,
+                                                 since=history_start(job.corpus, job.state)), records)
             print(file=deps.out)
             render(job.state, deps.run, deps.out)
     render_window_load(summary, deps.out)
