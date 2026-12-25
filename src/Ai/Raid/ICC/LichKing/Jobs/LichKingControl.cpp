@@ -314,12 +314,19 @@ bool IsStunner(LkState const& st, Player* member)
     return IsLkDutyBot(member) && !UnableToAct(member) && member->GetGUID() != st.holder;
 }
 
-StunNeed NeedOf(LkState const& st, Player* bot, AddInfo const& add, std::vector<Player*> const& members)
+bool ShockwaveStunDue(LkState const& st, uint32 now)
+{
+    return st.phase == IccLichKingPhaseId::One || IsWinter(st.phase) ||
+           (st.quakeMs && getMSTimeDiff(st.quakeMs, now) < WAY_IN_MS);
+}
+
+StunNeed NeedOf(LkState const& st, Player* bot, AddInfo const& add, std::vector<Player*> const& members, uint32 now)
 {
     if (add.entry != NPC_LK_SHAMBLING_HORROR || !add.inCombat)
         return StunNeed::None;
 
-    if (add.enraging || (add.shocking && ShockwaveCatches(st, bot, add, members, add.castLeftMs)))
+    if (add.enraging ||
+        (add.shocking && ShockwaveStunDue(st, now) && ShockwaveCatches(st, bot, add, members, add.castLeftMs)))
         return StunNeed::Cast;
 
     return add.frenzied || (add.enraged && !Tranquilized(st, add.guid)) ? StunNeed::Chain : StunNeed::None;
@@ -439,8 +446,7 @@ bool Shockwaving(Unit* shambling)
 
 void AssignStunKeeper(LkState& st, Player* bot, std::vector<Player*> const& members, uint32 now)
 {
-    bool const due = st.phase == IccLichKingPhaseId::One || IsWinter(st.phase) ||
-                     (st.quakeMs && getMSTimeDiff(st.quakeMs, now) < WAY_IN_MS);
+    bool const due = ShockwaveStunDue(st, now);
     Player* keeper = nullptr;
     auto best = std::make_tuple(true, true, 0.0f, ObjectGuid::Empty);
     for (AddInfo const& add : st.adds)
@@ -474,7 +480,7 @@ void AssignStuns(LkState& st, Player* bot, std::vector<Player*> const& members, 
 {
     std::unordered_map<ObjectGuid, StunNeed> needs;
     for (AddInfo const& add : st.adds)
-        if (StunNeed const need = NeedOf(st, bot, add, members); need != StunNeed::None)
+        if (StunNeed const need = NeedOf(st, bot, add, members, now); need != StunNeed::None)
             needs[add.guid] = need;
 
     std::vector<ObjectGuid> dropped;
@@ -524,6 +530,7 @@ void AssignStuns(LkState& st, Player* bot, std::vector<Player*> const& members, 
             continue;
 
         bool const cast = need->second == StunNeed::Cast;
+        bool const shockwave = cast && add.shocking;
         size_t const want = cast ? CAST_STUNNERS : 1;
         size_t have = 0;
         for (auto const& entry : st.stun)
@@ -548,7 +555,7 @@ void AssignStuns(LkState& st, Player* bot, std::vector<Player*> const& members, 
 
         Player* kept = nullptr;
         for (Player* member : stunners)
-            if (!add.shocking && member->GetGUID() == st.stunKeeper.Get())
+            if (!shockwave && member->GetGUID() == st.stunKeeper.Get())
                 kept = member;
             else
                 consider(member);

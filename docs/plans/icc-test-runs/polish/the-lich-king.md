@@ -263,8 +263,9 @@ not aim; his tank dead with a heal landing on time is the size of a hasted pair.
 - *423 a, the stun:* `AssignStunKeeper` (`LichKingControl.cpp`) keeps one melee bot's single
   target stun, tank or DPS but not his tank: the keeper so far, the Shambling's victim, the
   nearest. Nobody walks for it, and with the first dead or its stun down the next ready one
-  keeps his. A Shockwave that will catch anyone but its victim calls it plus a second stunner
-  in reach, from a row above the Quake and trap walks (`lk.stunkeep`, `lk.stun`).
+  keeps his. In phase one, the winters and 14 s from a Quake cast a Shockwave that will catch
+  anyone but its victim calls it plus a second stunner in reach, from a row above the Quake and
+  trap walks (`lk.stunkeep`, `lk.stun`); later the stuns are the Val'kyrs'.
 - *When both are due the Shockwave wins.* The kept stun goes on an Enrage or Frenzy only if
   no hunter and no other stunner takes it and nobody crosses that Shambling's front in the
   next 5 s. Everyone else's stuns still go on the 1 s Enrage cast as before.
@@ -297,7 +298,9 @@ not aim; his tank dead with a heal landing on time is the size of a hasted pair.
 **What would point to another cause:** a stun kept and called but the cast landing: the
 keeper's global cooldown outlasts the 1.25 s cast (up to a third of the time, reasoned);
 then it keeps that free too. No keeper in reach: melee DPS too far off, a question for the
-user, since a detour was ruled out.
+user, since a detour was ruled out. The kept stun spent on a Shockwave that hit nobody: the
+call's cone (70°, 22 yd; the spell's is 52°, 20) is wide, replayed on `9bf26f496` it calls 85
+of 517, all 10 that hit past their victim among them; then narrow it.
 
 **Navprobe:** no new coordinate. **Missed, not coded:** State's open failures. **Questions:**
 none. **Shared code:** none changed.

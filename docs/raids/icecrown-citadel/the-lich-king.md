@@ -223,11 +223,12 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   Kept stun (`lk.stunkeep`, plan decision 423): in phase one, the winters and the 14 s after a
   Quake's cast one melee bot but the holder keeps a Hammer of Justice, Concussion Blow, Bash or
   Kidney Shot that is ready and in reach of a Shambling: the keeper so far, else that Shambling's
-  victim, else the nearest. A Shockwave cast that would land on anyone but its victim, everyone led
-  along their walk, draws two stunners as an Enrage does, the keeper with them, by a row above the
-  Quake and trap walks, which a stun doesn't stop. The Shockwave comes first: the kept stun goes on
-  an Enrage or Frenzy only with no hunter or other stunner for it and nobody crossing that
-  Shambling's front within 5 s.
+  victim, else the nearest. A Shockwave cast in those spans that would land on anyone but its
+  victim, everyone led along their walk, draws two stunners as an Enrage does, the keeper with
+  them, by a row above the Quake and trap walks, which a stun doesn't stop; later ones draw none,
+  leaving the stuns to the Val'kyrs. The Shockwave comes first: the kept stun goes on an Enrage or
+  Frenzy only with no hunter or other stunner for it and nobody crossing that Shambling's front
+  within 5 s.
   Heroic melee DPS kill a Frenzied Shambling. Every other DPS stays on him all phase one but for the
   ranged help: the plagues kill the Shamblings, and the free tank keeps a leftover through the first
   winter.
