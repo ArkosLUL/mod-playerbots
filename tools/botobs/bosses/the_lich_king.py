@@ -296,7 +296,7 @@ from raidobs.paths import LOG_ROOT  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, latch_spans, resolve_guids, silent_keys  # noqa: E402
 from raidobs.records import STRIP_AT_DEATH_MS  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, notes, roster_guids  # noqa: E402
-from raidobs.walks import Area, around, circle, cone  # noqa: E402
+from raidobs.areas import Area, around, circle, cone  # noqa: E402
 
 ENCOUNTER = "the-lich-king"
 TITLE = "Lich King"

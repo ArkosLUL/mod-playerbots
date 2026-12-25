@@ -366,8 +366,9 @@ A walking bot neither casts nor heals, so every walk needs a reason: a new
 or changed strategy stands still by default. `raidobs/walks.py` judges each
 walk, one movement rule's run of steps, by standing still where it began:
 
-- `hit`: an area would have hit the bot within 8 s, and spares the walk's
-  end;
+- `hit`: within 8 s a danger area would have hit the bot, but not at the
+  walk's end; or an enemy chasing it would have caught it; or an area cast on
+  it would have hit more of the others;
 - `reach`: what it then had to hit, or most of what it healed, would have
   been out of reach within 3 s;
 - `job`: the rule is in the reader's `WALK_JOBS`, `{rule: job}`. Each bot is
@@ -380,11 +381,20 @@ walk, one movement rule's run of steps, by standing still where it began:
 boss with its reasons; `--rule "<rule>"` lists that rule's walks in one trace
 with their places. Before trusting a boss's figures:
 
-- **Areas:** the script knows only swept dynamic objects and the reader's
-  `walk_areas(trace)` (`the_lich_king.py` has one). Without that function a
-  dodge reads as not needed, and the report says so. Build the areas from the
-  boss's facts sheet, a trap's from the reach that sets it off and not its
-  blast, then hand-check a sample with `--rule`.
+- **Danger areas:** the report lists the ones it knows; a dodge of anything
+  else reads as not needed. `tools/botobs/learn_grounds.py --boss <slug>`
+  learns them from pulls of every build on disk into `raidobs/grounds.json`:
+  who was hit, who was not and where they stood give each enemy ability's
+  centre, shape, reach and timing, used at every raid size and difficulty.
+  Run it for a new boss, or once his pulls reach a phase they had not;
+  `--test` learns on half the pulls and prints how many victims in the other
+  half stood on the areas. `--jobs` above 1 only while no raid is fighting.
+- **What it cannot learn** goes into the reader's `walk_areas(trace)`, from
+  the boss's facts sheet: an ability no recorded bot was hit by (the Lich
+  King's Shadow Trap, drawn at the reach that sets it off, not its blast),
+  ground without a unit (the platform edge that falls), an ability that does
+  no damage or hits most of the raid at once. Hand-check a sample with
+  `--rule`.
 - **Targets are taken as given:** running to a badly chosen one counts as
   needed.
 - **A needed walk can still be too long or avoidable:** a stacked camp needs

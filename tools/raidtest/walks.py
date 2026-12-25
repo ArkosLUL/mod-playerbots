@@ -15,8 +15,9 @@ import pathlib
 import sys
 from concurrent.futures import ProcessPoolExecutor
 
-from checks import low_priority, pulls_in
+from checks import pulls_in
 from pulls import LOG_ROOT, Trace, fought_until, hook_reader, read_facts
+from raidobs.corpus import low_priority
 from raidobs.walks import VERDICTS, judge_of, rule_rows, share, show_walks
 from score import cell, table, walk_lines
 from server import LOCK_DIR

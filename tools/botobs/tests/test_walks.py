@@ -14,9 +14,10 @@ import unittest
 BOTOBS = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BOTOBS))
 from bosses import the_lich_king  # noqa: E402
+from raidobs.areas import Area, circle, cone  # noqa: E402
 from raidobs.trace import Trace  # noqa: E402
 from raidobs.walks import (  # noqa: E402
-    EARLY, HIT, JOB, NOT, REACH, UNJUDGED, UNORDERED, Judge, circle, cone, judge_of, rule_rows, walking_of)
+    EARLY, HIT, JOB, NOT, REACH, UNJUDGED, UNORDERED, Judge, judge_of, rule_rows, swept_areas, walking_of)
 
 BOSS = (1 << 32) | 50
 TRAP = (1 << 32) | 51
@@ -38,6 +39,8 @@ class Fight:
                        WARRIOR: (-3.0, 1.0), BOSS: (0.0, 0.0)}
         self.more: list[dict] = []
         self.riders: tuple[int, int, int] | None = None
+        self.ground: list[list] = []
+        self.targets = {TANK: BOSS, PRIEST: 0, BOSS: TANK}
 
     def walk(self, guid: int, second: float, to: tuple, rule: str = "stand", speed: float = SPEED) -> Fight:
         when = int(second * 1000)
@@ -72,11 +75,11 @@ class Fight:
             units = []
             for guid in self.starts:
                 x, y = self.at(guid, when)
-                target = {TANK: BOSS, PRIEST: 0, BOSS: TANK}.get(guid, BOSS)
+                target = self.targets.get(guid, BOSS)
                 units.append([guid, x, y, 0.0, 0.0, 100, 100, target, 0, 0, 0, 0])
             if self.riders and self.riders[1] <= when < self.riders[2]:
                 units.append([DRAKE, 0.0, 0.0, 0.0, 0.0, 100, 100, 0, 0, 0, 0, 0])
-            rows.append({"e": "snap", "t": when, "u": units})
+            rows.append({"e": "snap", "t": when, "u": units, "hz": self.ground})
         lines += sorted(rows, key=lambda row: row["t"])
         with tempfile.TemporaryDirectory() as folder:
             path = pathlib.Path(folder) / "631_1_the-lich-king_1.ndjson"
@@ -90,6 +93,12 @@ def verdicts(fight: Fight, *areas, jobs=None) -> list[tuple]:
 
 
 class WalkTest(unittest.TestCase):
+    def test_swept_ground_that_helps_who_stands_in_it_is_no_danger(self):
+        fight = Fight(10)
+        fight.ground = [[50, -20.0, 0.0, 0.0, 5.0, 1], [51, -20.0, 0.0, 0.0, 6.0, 1], [52, -20.0, 0.0, 0.0, 7.0, 0]]
+        fight.more.append({"e": "aura", "t": 1000, "s": BOSS, "d": MAGE, "sp": 51, "p": 1})
+        self.assertEqual([area.covers((-15.5, 0.0), 1000) for area in swept_areas(fight.trace())], [True])
+
     def test_a_walk_out_of_an_area_is_needed_and_one_into_the_next_yard_of_it_is_not(self):
         pool = circle("pool", 4000, 9000, (-20.0, 0.0), 5.0)
         self.assertEqual(verdicts(Fight(20).walk(MAGE, 2, (-20.0, 12.0)), pool), [(MAGE, HIT, "pool")])
@@ -143,6 +152,20 @@ class WalkTest(unittest.TestCase):
             fight.cast(WARRIOR, second, BOSS)
         self.assertEqual(Judge(fight.trace(), fight.stop).reach.of(ROGUE, BOSS), 5.0)
 
+    def test_an_enemy_that_would_have_caught_the_bot_makes_the_walk_needed(self):
+        fight = Fight(20)
+        fight.starts[TRAP] = (30.0, 0.0)
+        fight.targets[TRAP] = MAGE
+        fight.walk(TRAP, 2, (-20.0, 0.0), "").walk(MAGE, 2, (-20.0, 30.0), "kite")
+        self.assertEqual(verdicts(fight), [(MAGE, HIT, "chased by Shadow Trap")])
+        fight.targets[TRAP] = TANK
+        self.assertEqual(verdicts(fight), [(MAGE, NOT, "")])
+
+    def test_who_carries_an_area_only_needs_to_walk_away_from_the_others(self):
+        carried = Area("Blood Nova", 5000, 5000, lambda point, when: True, MAGE, 8.0)
+        self.assertEqual(verdicts(Fight(20).walk(MAGE, 2, (-20.0, 14.0)), carried), [(MAGE, HIT, "Blood Nova on others")])
+        self.assertEqual(verdicts(Fight(20).walk(MAGE, 2, (-20.0, 4.0)), carried), [(MAGE, NOT, "")])
+
     def test_a_cone_covers_only_its_front(self):
         front = cone("wave", 10, (0.0, 0.0), 0.0, 20.0, 90.0)
         self.assertTrue(front.covers((10.0, 5.0), 10))
@@ -159,7 +182,7 @@ class WalkingTest(unittest.TestCase):
         for second in range(12, 21):
             fight.cast(MAGE, second, BOSS, ct=1000)
         out = walking_of(None, fight.trace(), fight.stop)
-        self.assertFalse(out["areas"])
+        self.assertEqual(out["areas"], [])
         mage = out["roles"]["ranged"]
         self.assertEqual((mage["n"], mage["alive"], mage["walking"], mage["needless"]), (1, 20_000, 2000, 2000))
         self.assertEqual(mage["busy"][0], 1.0)
@@ -174,7 +197,7 @@ class WalkingTest(unittest.TestCase):
         reader = types.SimpleNamespace(
             walk_areas=lambda trace: [circle("pool", 0, 20_000, (-20.0, 0.0), 5.0)], WALK_JOBS={"carry": "the plague"})
         fight = Fight(20).walk(MAGE, 2, (-20.0, 12.0)).walk(WARRIOR, 2, (-3.0, 12.0), "carry")
-        self.assertTrue(walking_of(reader, fight.trace(), fight.stop)["areas"])
+        self.assertEqual(walking_of(reader, fight.trace(), fight.stop)["areas"], ["pool"])
         self.assertEqual({walk.verdict for walk in judge_of(reader, fight.trace(), fight.stop).run()}, {HIT, JOB})
 
 

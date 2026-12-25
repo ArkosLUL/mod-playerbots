@@ -37,6 +37,7 @@ from raidobs.encounter import canonical_boss, slugify  # noqa: E402
 from raidobs.paths import LOG_ROOT  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, death_records, own_blow, own_blow_spell  # noqa: E402
 from raidobs.validity import inspect  # noqa: E402
+from raidobs import grounds  # noqa: E402
 from raidobs.walks import walking_of  # noqa: E402
 
 # RaidObs `hdr.diff`, the core's raid difficulty ids
@@ -335,6 +336,9 @@ def code_stamp(boss: str = "") -> str:
     for source in sources + ([pathlib.Path(reader.__file__)] if reader else []):
         digest.update(source.name.encode())
         digest.update(source.read_bytes())
+    for ground in sorted(grounds.known().values(), key=lambda ground: ground.spell):
+        if ground.boss == boss:
+            digest.update(repr(ground).encode())
     return digest.hexdigest()[:16]
 
 

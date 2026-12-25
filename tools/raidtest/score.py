@@ -278,9 +278,13 @@ def walk_lines(pulls: list[TraceFacts]) -> list[str]:
     lines = [f"\nWalking, over {len(read)} pull{'' if len(read) == 1 else 's'}. A walk is not needed when the bot, "
              "standing still, would not have been hit nor out of reach within seconds. Casting time lost is what those "
              "walks cost against standing.\n"]
-    if not all(pull["areas"] for pull in read):
-        lines.append("This boss's reader names no areas (`walk_areas`), so a walk out of one counts as not needed "
-                     "here.\n")
+    areas = sorted({name for pull in read for name in pull["areas"]})
+    if areas:
+        lines.append(f"Danger areas it knows here: {', '.join(map(cell, areas))}. A dodge of anything else counts as not "
+                     "needed.\n")
+    else:
+        lines.append("It knows no danger area of this boss (`tools/botobs/learn_grounds.py` learns them), so every dodge "
+                     "counts as not needed.\n")
     rows = []
     for role in WALKERS:
         mine = [pull["roles"][role] for pull in read if role in pull["roles"]]

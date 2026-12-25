@@ -21,13 +21,13 @@ from dataclasses import dataclass, field
 
 from pulls import LOG_ROOT, Trace, TraceFacts, boss_reader, read_facts
 from raidobs.checks import FAIL, NONE, guide_checks, has_checks
+from raidobs.corpus import low_priority
 from score import cell, meets_done_rule, middle, minutes, newest_build, table
 from server import LOCK_DIR
 
 TITLE = re.compile(r"^# Raid test: (\S+) (\S+)", re.MULTILINE)
 COUNTED = re.compile(r"^\| \d+ \| (\S+)(?: \(\w\))? \|.*\| counts \| (\S+\.ndjson) \|$", re.MULTILINE)
 SIDE_MIN = 5
-BELOW_NORMAL = 0x00004000
 
 
 @dataclass
@@ -54,14 +54,6 @@ class Check:
     @property
     def cost_s(self) -> float | None:
         return middle(read.seconds.get(self.name) for read in self.failing)
-
-
-def low_priority() -> None:
-    if os.name == "nt":
-        import ctypes
-        ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), BELOW_NORMAL)
-    else:
-        os.nice(10)
 
 
 def read_pull(boss: str, path: pathlib.Path) -> Read:

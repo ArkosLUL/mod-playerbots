@@ -178,11 +178,11 @@ class Board(unittest.TestCase):
                 self.assertTrue(all(60 < seconds <= 900 for seconds in diffs.values()))
 
 
-def walking(lost: int, areas: bool = True) -> dict:
+def walking(lost: int, areas: tuple = ("Shadow Trap", "Defile")) -> dict:
     role = {"n": 5, "alive": 500_000, "walking": 100_000, "busy": [0.9, 0.4], "needless": 60_000, "lost": lost}
     rule = {"rule": "stand", "role": "heal", "walks": 20, "yards": 200, "lost": lost,
             "verdicts": {"hit": 40_000, "not": 50_000, "early": 10_000}, "why": {"Shadow Trap": 40_000}}
-    return {"areas": areas, "roles": {"heal": role}, "rules": [rule, {**rule, "rule": "dodge", "lost": 0}]}
+    return {"areas": list(areas), "roles": {"heal": role}, "rules": [rule, {**rule, "rule": "dodge", "lost": 0}]}
 
 
 class Walking(unittest.TestCase):
@@ -191,10 +191,11 @@ class Walking(unittest.TestCase):
         self.assertIn("Walking, over 2 pulls.", lines[0])
         self.assertIn("| healers | 20% | 60% | 90% / 40% | 9 s |", lines)
         self.assertIn("| stand | heal | 20 | 60% | 45 s |", lines)
-        self.assertFalse(any("dodge" in line or "names no areas" in line for line in lines))
+        self.assertTrue(any("knows here: Defile, Shadow Trap." in line for line in lines))
+        self.assertFalse(any("dodge |" in line or "knows no danger area" in line for line in lines))
 
     def test_it_says_when_the_boss_has_no_areas_and_is_silent_without_figures(self):
-        self.assertTrue(any("names no areas" in line for line in score.walk_lines([pull(walking=walking(1, False))])))
+        self.assertTrue(any("knows no danger area" in line for line in score.walk_lines([pull(walking=walking(1, ()))])))
         self.assertEqual(score.walk_lines([pull()]), [])
 
     def test_the_command_lists_every_rule_with_its_reasons(self):

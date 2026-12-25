@@ -18,8 +18,9 @@ import sys
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 
-from checks import TITLE, low_priority, pulls_in
+from checks import TITLE, pulls_in
 from pulls import LOG_ROOT, boss_reader, canonical_boss, read_facts
+from raidobs.corpus import low_priority
 from raidobs.walks import UNORDERED
 from score import newest_build, render_scoreboard
 from server import LOCK_DIR

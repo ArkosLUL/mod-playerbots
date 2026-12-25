@@ -4,27 +4,28 @@ A walk is a run of steps of one living bot on foot under one movement rule, the 
 accepted `move` order. Throws, charges and blinks are no walks. Each walk is judged by standing still: had the
 bot stayed where the walk began, would it have been hit, or out of reach of what it then had to hit or heal?
 
-    hit     inside an enemy area within LOOK_MS, and the walk's end was not
+    hit     inside an enemy area within LOOK_MS, and the walk's end was not; or caught by an enemy that chases the bot;
+            or about to bring an area down on more of the others than where the walk ended
     reach   out of reach within REACH_SOON_MS, for longer than the walk took, and the walk brought it nearer
     job     the rule is one of the reader's WALK_JOBS
     early   hit or out of reach only later, before its next walk
     not     none of these
 
-Only the areas this module is told of count: the enemy ones among the swept dynamic objects, and what the boss
-reader's walk_areas(trace) gives. Without that function "not" says nothing about hits. A bot's target is taken as
-given, so a walk to a badly chosen one counts as needed. Tanks are not judged: where a tank stands moves the boss.
+The areas are those raidobs.grounds learned from pulls, the enemy ones among the swept dynamic objects, and what the
+boss reader's walk_areas(trace) adds. A dodge of anything else reads as not needed. A bot's target is taken as given, so
+a walk to a badly chosen one counts as needed. Tanks are not judged: where a tank stands moves the boss.
 """
 from __future__ import annotations
 
 import bisect
-import math
 import statistics
 from collections import Counter, defaultdict
-from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from .areas import Area, circle
 from .damage import CASTING, DEALT, HEALTH, STEP_LIMIT_MS, TARGET, VEHICLE_TAG
 from .geometry import at, dist2, frames
+from .grounds import areas_of
 from .trace import Trace, clock, is_player, roster_guids
 
 HIT, REACH, JOB, EARLY, NOT, UNJUDGED = "hit", "reach", "job", "early", "not", "unjudged"
@@ -53,36 +54,8 @@ MELEE_LEAST_YD = 5.0
 MELEE_SLACK_YD = 4.0
 REACH_CASTS = 20
 CAST_MS = 1250
-
-
-@dataclass(frozen=True)
-class Area:
-    """Ground that hits whoever stands on it from `start` to `stop`; `covers(point, when)` tells where it is."""
-    name: str
-    start: int
-    stop: int
-    covers: Callable[[tuple, int], bool]
-
-
-def circle(name: str, start: int, stop: int, centre: tuple, radius: float) -> Area:
-    return Area(name, start, stop, lambda point, when: dist2(point, centre) <= radius)
-
-
-def around(trace: Trace, name: str, start: int, stop: int, guid: int, radius: float) -> Area:
-    """A circle that follows a unit."""
-    def covers(point: tuple, when: int) -> bool:
-        centre = at(trace, guid, when)
-        return centre is not None and dist2(point, centre) <= radius
-    return Area(name, start, stop, covers)
-
-
-def cone(name: str, when: int, centre: tuple, facing: float, radius: float, degrees: float) -> Area:
-    """What lands at `when` in front of a unit, `degrees` wide in all."""
-    def covers(point: tuple, _: int) -> bool:
-        turn = math.atan2(point[1] - centre[1], point[0] - centre[0]) - facing
-        off = abs((turn + math.pi) % (2 * math.pi) - math.pi)
-        return dist2(point, centre) <= radius and math.degrees(off) <= degrees / 2
-    return Area(name, when, when, covers)
+CAUGHT_YD = 5.0
+CHASE_YD = 3.0
 
 
 @dataclass
@@ -249,6 +222,7 @@ class Judge:
         self.areas = sorted([*areas, *swept_areas(trace)], key=lambda area: area.start)
         self.jobs = jobs or {}
         self.reach = Reach(trace)
+        self.hunters = hunters_of(trace)
         self.heals = defaultdict(list)
         for rec in trace.of("cast"):
             target = rec.get("tgt")
@@ -261,14 +235,14 @@ class Judge:
         index = bisect.bisect_right(bot.times, when) - 1 if bot else -1
         return bot.spots[index] if index >= 0 and when - bot.times[index] <= STEP_LIMIT_MS else None
 
-    def hit_at(self, point: tuple, start: int, stop: int) -> tuple[int, str] | None:
+    def hit_at(self, point: tuple, start: int, stop: int, guid: int = 0) -> tuple[int, str] | None:
         """When and by what a bot standing at `point` is first hit."""
         first = None
         for area in self.areas:
             if area.start > stop:
                 break
             since, until = max(start, area.start), min(stop, area.stop)
-            if first and since >= first[0]:
+            if since > until or first and since >= first[0] or area.bearer and area.bearer == guid:
                 continue
             for when in range(since, until + 1, SAMPLE_MS):
                 if area.covers(point, when):
@@ -276,6 +250,31 @@ class Judge:
                         first = (when, area.name)
                     break
         return first
+
+    def carried(self, walk: Walk) -> tuple[int, str] | None:
+        """What this bot is about to bring down on itself and more of the others where the walk began than where it
+        ended."""
+        for area in self.areas:
+            if area.bearer == walk.guid and walk.start <= area.start <= walk.start + LOOK_MS:
+                others = [spot for other in self.bots if other != walk.guid and (spot := self.spot(other, area.start))]
+                before, after = (sum(dist2(point, spot) <= area.yards for spot in others)
+                                 for point in (walk.origin, walk.end))
+                if before > after:
+                    return area.start, f"{area.name} on others"
+        return None
+
+    def chased(self, walk: Walk) -> tuple[int, str] | None:
+        """The enemy that would have caught the bot where the walk began, going straight there at its own pace."""
+        for name, times, spots, targets in self.hunters.get(walk.guid, ()):
+            first = bisect.bisect_left(times, walk.start)
+            last = bisect.bisect_right(times, walk.start + LOOK_MS) - 1
+            if first >= last or targets[first] != walk.guid:
+                continue
+            run = sum(dist2(spots[index], spots[index + 1]) for index in range(first, last))
+            away = dist2(spots[first], walk.origin) - CAUGHT_YD
+            if away > 0 and run >= max(CHASE_YD, away):
+                return times[first] + int(away * (times[last] - times[first]) / run), f"chased by {name}"
+        return None
 
     def gap(self, guid: int, point: tuple, when: int) -> float | None:
         """Yards a damage dealer standing at `point` is short of the target it had then; None without one."""
@@ -327,9 +326,12 @@ class Judge:
             return JOB, self.jobs[walk.rule]
         stop = min(max(walk.start + LOOK_MS, following), walk.start + FAR_LOOK_MS, self.stop_ms)
         found = []
-        hit = self.hit_at(walk.origin, walk.start, stop)
+        for threat in (self.carried(walk), self.chased(walk)):
+            if threat:
+                found.append((threat[0], HIT, threat[1]))
+        hit = self.hit_at(walk.origin, walk.start, stop, walk.guid)
         if hit:
-            after = self.hit_at(walk.end, walk.stop, max(stop, walk.stop))
+            after = self.hit_at(walk.end, walk.stop, max(stop, walk.stop), walk.guid)
             if after is None or after[0] > hit[0] + NO_SAFER_MS or after[1] != hit[1]:
                 found.append((hit[0], HIT if hit[0] - walk.start <= LOOK_MS else EARLY, hit[1]))
         short = self.short_at(walk.guid, walk.origin, walk.start, stop, max(REACH_HOLD_MS, walk.ms))
@@ -346,11 +348,33 @@ class Judge:
         return sorted((walk for bot in self.bots.values() for walk in bot.walks), key=lambda walk: walk.start)
 
 
+def hunters_of(trace: Trace) -> dict[int, list[tuple]]:
+    """guid -> (name, times, spots, targets) of each enemy but the bosses that ever had that roster member as target."""
+    roster, out = roster_guids(trace), defaultdict(list)
+    seen: dict[int, tuple[list, list, list]] = defaultdict(lambda: ([], [], []))
+    for snap in frames(trace):
+        for row in snap.get("u", []):
+            guid = row[0]
+            if len(row) > TARGET and row[HEALTH] > 0 and not (is_player(guid) or guid in trace.bosses or
+                                                             trace.owners.get(guid)):
+                times, spots, targets = seen[guid]
+                times.append(snap["t"])
+                spots.append((row[1], row[2]))
+                targets.append(row[TARGET])
+    for guid, (times, spots, targets) in seen.items():
+        for victim in set(targets) & roster:
+            out[victim].append((trace.names.get(guid, "an enemy"), times, spots, targets))
+    return out
+
+
 def swept_areas(trace: Trace) -> list[Area]:
-    """The enemy dynamic objects of the snapshots, one area for as long as one stays where it is."""
+    """The enemy dynamic objects of the snapshots that do not help who stands in them, one area for as long as one stays
+    where it is."""
+    helpful = {rec.get("sp") for rec in trace.of("aura") if rec.get("p")}
     out, open_at = [], {}
     for snap in frames(trace):
-        now = {(row[0], round(row[1], 1), round(row[2], 1)): row for row in snap.get("hz") or [] if row[5]}
+        now = {(row[0], round(row[1], 1), round(row[2], 1)): row for row in snap.get("hz") or []
+               if row[5] and row[0] not in helpful}
         for key in [key for key in open_at if key not in now]:
             start, last, row = open_at.pop(key)
             out.append(circle(trace.spell(row[0]), start, last, (row[1], row[2]), row[4]))
@@ -361,7 +385,7 @@ def swept_areas(trace: Trace) -> list[Area]:
 
 
 def judge_of(reader, trace: Trace, stop_ms: int) -> Judge:
-    areas = reader.walk_areas(trace) if hasattr(reader, "walk_areas") else []
+    areas = areas_of(trace) + (reader.walk_areas(trace) if hasattr(reader, "walk_areas") else [])
     return Judge(trace, stop_ms, areas, getattr(reader, "WALK_JOBS", {}))
 
 
@@ -370,7 +394,7 @@ def share(part: float, whole: float) -> float:
 
 
 def walking_of(reader, trace: Trace, stop_ms: int) -> dict:
-    """`areas`, whether the reader names the boss's; per role `n`, `alive` and `walking` ms, the share of standing and
+    """`areas`, the names of those laid over this pull; per role `n`, `alive` and `walking` ms, the share of standing and
     of walking time with a cast under way (`busy`), `needless` walking ms and the casting ms it cost (`lost`); and per
     rule and role, costliest first, `walks`, `yards`, `lost`, and ms by verdict and by reason (`verdicts`, `why`)."""
     judge = judge_of(reader, trace, stop_ms)
@@ -384,7 +408,7 @@ def walking_of(reader, trace: Trace, stop_ms: int) -> dict:
                 mine["standing"][index] += bot.standing[index]
                 mine["walking"][index] += bot.walking[index]
             mine["needless"] += sum(walk.ms for walk in bot.walks if walk.verdict in NEEDLESS)
-    out: dict = {"areas": hasattr(reader, "walk_areas"), "roles": {}, "rules": []}
+    out: dict = {"areas": sorted({area.name for area in judge.areas}), "roles": {}, "rules": []}
     price = {}
     for role, mine in roles.items():
         busy = [share(mine[name][1], mine[name][0]) for name in ("standing", "walking")]

@@ -229,7 +229,13 @@ class OutcomeTest(unittest.TestCase):
             source.write_text("two", encoding="utf-8")
             self.assertNotEqual(pulls.code_stamp("freya"), before)
         self.assertNotEqual(pulls.code_stamp("freya"), pulls.code_stamp("xt-002"))
-        self.assertEqual(pulls.code_stamp("xt-002"), pulls.code_stamp())
+
+    def test_new_danger_areas_read_only_their_boss_again(self):
+        with mock.patch.object(pulls.grounds, "known", return_value={}):
+            self.assertEqual(pulls.code_stamp("xt-002"), pulls.code_stamp())
+        with mock.patch.object(pulls.grounds, "known", return_value={1: mock.Mock(spell=1, boss="xt-002")}):
+            self.assertNotEqual(pulls.code_stamp("xt-002"), pulls.code_stamp())
+            self.assertEqual(pulls.code_stamp("auriaya"), pulls.code_stamp())
 
 
 def boss_unit(guid: int, name: str, flagged: bool = True) -> dict:
