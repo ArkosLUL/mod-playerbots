@@ -6,18 +6,16 @@ the user picks. Delete an entry once it is fixed or refused, the folder with the
 
 `python -I tools/pblint/pblint.py --warnings --only <check>` prints a check's current lines with the fix in each message.
 
-## Can crash the server
+## Stale cast targets
 
-`cast-target-pointer`, 19 places: `m_targets.GetUnitTarget()` keeps the pointer from the caster's last update, so a
-target that despawned since is freed memory. Fix everywhere:
-`ObjectAccessor::GetUnit(*caster, spell->m_targets.GetUnitTargetGUID())`.
+15 places compare `m_targets.GetUnitTarget()` with a unit and never use it further. The core still reads the old target's
+type there, so a target that despawned since is a read of freed memory. Fix: compare
+`GetUnitTargetGUID()` with the unit's guid.
 
-| Where | Lines |
-|---|---|
-| Every raid | `RaidPredictiveHealing.cpp:115,794`, `EncounterHelpers.cpp:1476`, `PlayerbotAI.cpp:374` (the bot's own cast) |
-| ICC | `BloodPrincesTargets.cpp:170`, `LichKingActions.cpp:302`, `LichKingPlague.cpp:461`, `SindragosaTargets.cpp:712`, `SindragosaDrakesHazards.cpp:71`, `ValithriaHealers.cpp:210` |
-| Ulduar | `FreyaHazards.cpp:185`, `IronAssemblyPredict.cpp:43`, `MimironTanks.cpp:257,348` |
-| Other raids | `OnyEncounter.cpp:334`, `BTHelpers.cpp:2113`, `BTTriggers.cpp:64`, `Aq40Helpers.cpp:1887`, `HyjalHelpers.cpp:367` |
+`OCActions.cpp:274`, `BTTriggers.cpp` (3), `BloodPrincesActions.cpp:232`, `BloodPrincesTriggers.cpp:66`,
+`FestergutActions.cpp:248`, `FestergutTriggers.cpp:73`, `MarrowgarActions.cpp:60`, `MarrowgarTriggers.cpp:27`,
+`SindragosaDrakesTanks.cpp:39`, `SartharionTargets.cpp:172`, `FreyaActions.cpp:835`, `IronAssemblyDefensives.cpp:53`,
+`YoggSaronActions.cpp:81`.
 
 ## By boss
 

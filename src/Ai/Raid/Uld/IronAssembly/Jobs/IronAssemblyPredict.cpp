@@ -40,7 +40,8 @@ void IronAssemblyTickPrediction(IronAssemblyEncounterState& state, PlayerbotAI* 
     Player* bot = botAI->GetBot();
     Group* group = bot->GetGroup();
     Spell* punch = group ? IronAssemblyFusionPunchCast(steelbreaker) : nullptr;
-    Unit* target = punch ? punch->m_targets.GetUnitTarget() : nullptr;
+    Unit* target =
+        punch ? ObjectAccessor::GetUnit(*steelbreaker, punch->m_targets.GetUnitTargetGUID()) : nullptr;
     Player* tank = target ? target->ToPlayer() : nullptr;
     uint32 const inMs = punch ? static_cast<uint32>(std::max(punch->GetCastTimeRemaining(), 0)) : 0;
     if (!IronAssemblyMemberCounts(tank, bot->GetInstanceId()) || DiesFirst(tank, inMs))

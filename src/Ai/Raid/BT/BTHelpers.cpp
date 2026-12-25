@@ -2110,7 +2110,8 @@ bool IsIllidanPickupChannelHeld(Player* bot, Unit* illidan, Spell const* channel
         return false;
 
     return !IsIllidanPickupExemptTarget(
-        channel->m_targets.GetUnitTarget(), channel->GetSpellInfo()->IsAffectingArea());
+        ObjectAccessor::GetUnit(*bot, channel->m_targets.GetUnitTargetGUID()),
+        channel->GetSpellInfo()->IsAffectingArea());
 }
 
 // The point's angle from the grate center: 0 north, increasing counterclockwise.

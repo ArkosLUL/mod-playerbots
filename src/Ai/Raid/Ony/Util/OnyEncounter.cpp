@@ -331,7 +331,7 @@ Unit* FireballTarget(Creature* boss)
     if (!spell || !spell->m_spellInfo || !IsFireballSpell(spell->m_spellInfo->Id))
         return nullptr;
 
-    return spell->m_targets.GetUnitTarget();
+    return ObjectAccessor::GetUnit(*boss, spell->m_targets.GetUnitTargetGUID());
 }
 
 std::string DescribeReasons(uint8 reasons)

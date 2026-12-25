@@ -18,6 +18,7 @@
 #include "LichKingSight.h"
 #include "LichKingTanks.h"
 #include "LichKingTraps.h"
+#include "ObjectAccessor.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Spell.h"
@@ -458,7 +459,7 @@ bool IsLkChannelSplashing(PlayerbotAI* botAI)
     Position centre = bot->GetPosition();
     if (WorldLocation const* dst = channel->m_targets.HasDst() ? channel->m_targets.GetDstPos() : nullptr)
         centre = dst->GetPosition();
-    else if (Unit* target = channel->m_targets.GetUnitTarget())
+    else if (Unit* target = ObjectAccessor::GetUnit(*bot, channel->m_targets.GetUnitTargetGUID()))
         centre = target->GetPosition();
 
     std::vector<Position> adds;

@@ -6,6 +6,7 @@
 
 #include "HyjalHelpers.h"
 #include "EncounterHelpers.h"
+#include "ObjectAccessor.h"
 #include "Playerbots.h"
 #include <algorithm>
 #include <cmath>
@@ -364,7 +365,7 @@ Player* GetInfernoTarget(Unit* anetheron)
     if (!inferno)
         return nullptr;
 
-    Unit* target = inferno->m_targets.GetUnitTarget();
+    Unit* target = ObjectAccessor::GetUnit(*anetheron, inferno->m_targets.GetUnitTargetGUID());
     return target ? target->ToPlayer() : nullptr;
 }
 

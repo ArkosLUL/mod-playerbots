@@ -207,7 +207,7 @@ Unit* HealUnderway(Player* caster)
     {
         Spell* spell = caster->GetCurrentSpell(type);
         if (spell && spell->GetSpellInfo()->IsPositive())
-            if (Unit* target = spell->m_targets.GetUnitTarget())
+            if (Unit* target = ObjectAccessor::GetUnit(*caster, spell->m_targets.GetUnitTargetGUID()))
                 return target;
     }
 

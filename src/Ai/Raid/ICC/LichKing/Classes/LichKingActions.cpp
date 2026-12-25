@@ -26,6 +26,7 @@
 #include "LichKingTanks.h"
 #include "LichKingTraps.h"
 #include "LichKingWalks.h"
+#include "ObjectAccessor.h"
 #include "Playerbots.h"
 #include "RaidCombatHelpers.h"
 #include "RaidDefensive.h"
@@ -299,7 +300,8 @@ bool IccLichKingBrakeStopAction::Execute(Event /*event*/)
     }
 
     Spell* autoRepeat = bot->GetCurrentSpell(CURRENT_AUTOREPEAT_SPELL);
-    if (autoRepeat && IsLkBrakedOn(botAI, autoRepeat->m_targets.GetUnitTarget()))
+    if (autoRepeat &&
+        IsLkBrakedOn(botAI, ObjectAccessor::GetUnit(*bot, autoRepeat->m_targets.GetUnitTargetGUID())))
     {
         bot->InterruptSpell(CURRENT_AUTOREPEAT_SPELL);
         stopped = true;

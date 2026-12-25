@@ -371,7 +371,7 @@ void PlayerbotAI::UpdateAI(uint32 elapsed, bool minimal)
             SpellInfo const* spellInfo = currentSpell->GetSpellInfo();
             if (spellInfo)
             {
-                Unit* spellTarget = currentSpell->m_targets.GetUnitTarget();
+                Unit* spellTarget = ObjectAccessor::GetUnit(*bot, currentSpell->m_targets.GetUnitTargetGUID());
                 // Interrupt if target is dead or spell can't target dead units
                 if (spellTarget && !spellTarget->IsAlive() && !spellInfo->IsAllowingDeadTarget())
                 {
@@ -380,7 +380,8 @@ void PlayerbotAI::UpdateAI(uint32 elapsed, bool minimal)
                     return;
                 }
 
-                GameObject* goSpellTarget = currentSpell->m_targets.GetGOTarget();
+                GameObject* goSpellTarget =
+                    ObjectAccessor::GetGameObject(*bot, currentSpell->m_targets.GetGOTargetGUID());
 
                 if (goSpellTarget && !goSpellTarget->isSpawned())
                 {

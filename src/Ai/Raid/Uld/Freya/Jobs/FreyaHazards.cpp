@@ -9,6 +9,7 @@
 #include "FreyaLashers.h"
 #include "GameObject.h"
 #include "Map.h"
+#include "ObjectAccessor.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -182,7 +183,7 @@ Unit* GetFreyaSunbeamTarget(Unit* boss)
     if (spell->m_spellInfo->Id != SPELL_FREYA_SUNBEAM_10 && spell->m_spellInfo->Id != SPELL_FREYA_SUNBEAM_25)
         return nullptr;
 
-    return spell->m_targets.GetUnitTarget();
+    return ObjectAccessor::GetUnit(*boss, spell->m_targets.GetUnitTargetGUID());
 }
 
 Position const* GetFreyaBeamEscapeBias(PlayerbotAI* botAI)

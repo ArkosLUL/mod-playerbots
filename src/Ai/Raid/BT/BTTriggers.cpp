@@ -61,7 +61,8 @@ bool ShadowmoonReaverWandBuildsChargesTrigger::IsActive()
     if (!wand || GetChaoticChargeReach(wand->m_spellInfo) == ChaoticChargeReach::None)
         return false;
 
-    return IsShadowmoonReaverUnsafeForMagic(wand->m_targets.GetUnitTarget());
+    return IsShadowmoonReaverUnsafeForMagic(
+        ObjectAccessor::GetUnit(*bot, wand->m_targets.GetUnitTargetGUID()));
 }
 
 // A pet keeps its victim when its owner switches (PetAI::OwnerAttacked), so it needs commanding.

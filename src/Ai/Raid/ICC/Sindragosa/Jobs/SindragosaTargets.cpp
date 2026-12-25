@@ -709,7 +709,8 @@ SgHoldUnits GetSgHoldUnits(PlayerbotAI* botAI)
     Player* bot = botAI->GetBot();
     SgHoldUnits units;
     units.autoRepeat = bot->GetCurrentSpell(CURRENT_AUTOREPEAT_SPELL);
-    units.shot = units.autoRepeat ? units.autoRepeat->m_targets.GetUnitTarget() : nullptr;
+    if (units.autoRepeat)
+        units.shot = ObjectAccessor::GetUnit(*bot, units.autoRepeat->m_targets.GetUnitTargetGUID());
     // don't clear a healer's target, dps assist puts it right back and the two eat every tick it could heal in
     if (TargetsByRule(bot))
         units.target = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();

@@ -15,6 +15,7 @@
 #include "Map.h"
 #include "MimironState.h"
 #include "MimironTargets.h"
+#include "ObjectAccessor.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -254,7 +255,7 @@ Unit* GetMimironPlasmaVictim(Player* bot)
     if (!spell)
         return nullptr;
 
-    Unit* victim = spell->m_targets.GetUnitTarget();
+    Unit* victim = ObjectAccessor::GetUnit(*cannon, spell->m_targets.GetUnitTargetGUID());
     return victim && victim->IsAlive() ? victim : nullptr;
 }
 
@@ -345,7 +346,7 @@ bool IsMimironPlasmaDefensiveDue(PlayerbotAI* botAI, Player* bot)
     if (!spell)
         return false;
 
-    Unit* victim = spell->m_targets.GetUnitTarget();
+    Unit* victim = ObjectAccessor::GetUnit(*cannon, spell->m_targets.GetUnitTargetGUID());
     return victim && victim->IsAlive() && (victim == bot || PlayerbotAI::IsHeal(bot));
 }
 

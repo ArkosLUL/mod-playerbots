@@ -12,6 +12,7 @@
 
 #include "Creature.h"
 #include "EncounterHelpers.h"
+#include "ObjectAccessor.h"
 #include "SindragosaDrakesCommon.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -68,7 +69,7 @@ void ScanDrakes(DrakeState& st, Player* bot, uint32 now)
     bool casting = Casting(rimefang, SPELL_SG_DRAKE_ICY_BLAST, &spell);
     if (casting)
     {
-        target = spell->m_targets.GetUnitTarget();
+        target = ObjectAccessor::GetUnit(*rimefang, spell->m_targets.GetUnitTargetGUID());
         if (spell->m_targets.HasDst())
             st.blastSpot = spell->m_targets.GetDstPos()->GetPosition();
         else if (target)

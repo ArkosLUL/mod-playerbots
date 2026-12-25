@@ -167,7 +167,7 @@ std::vector<Creature*> MinionsOnHandsOff(BpcState const& st, Player* bot)
 Unit* AutoRepeatTarget(Player* bot)
 {
     Spell* autoRepeat = bot->GetCurrentSpell(CURRENT_AUTOREPEAT_SPELL);
-    return autoRepeat ? autoRepeat->m_targets.GetUnitTarget() : nullptr;
+    return autoRepeat ? ObjectAccessor::GetUnit(*bot, autoRepeat->m_targets.GetUnitTargetGUID()) : nullptr;
 }
 
 bool PetSpellSplashes(SpellInfo const* info)

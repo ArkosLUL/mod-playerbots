@@ -111,8 +111,10 @@ uint32 CastLeftMs(Spell* spell) { return static_cast<uint32>(std::max(0, spell->
 
 Player* HealTarget(Spell* cast)
 {
-    Unit* target =
-        cast && cast->m_spellInfo->HasEffect(SPELL_EFFECT_HEAL) ? cast->m_targets.GetUnitTarget() : nullptr;
+    if (!cast || !cast->m_spellInfo->HasEffect(SPELL_EFFECT_HEAL))
+        return nullptr;
+
+    Unit* target = ObjectAccessor::GetUnit(*cast->GetCaster(), cast->m_targets.GetUnitTargetGUID());
     return target ? target->ToPlayer() : nullptr;
 }
 
@@ -791,7 +793,7 @@ void FollowAheads(Prediction& prediction, Player* bot, uint32 now)
 
         cast.seenMs = now;
         cast.leftMs = CastLeftMs(spell);
-        Unit* target = spell->m_targets.GetUnitTarget();
+        Unit* target = ObjectAccessor::GetUnit(*healer, spell->m_targets.GetUnitTargetGUID());
         if (cast.leftMs > LET_GO_MS ||
             !SpareAhead(prediction, healer, target ? target->ToPlayer() : nullptr, cast.leftMs))
         {

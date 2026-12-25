@@ -26,6 +26,7 @@
 #include "GameObject.h"
 #include "IVMapMgr.h"
 #include "LastMovementValue.h"
+#include "ObjectAccessor.h"
 #include "PathGenerator.h"
 #include "PerfMonitor.h"
 #include "Playerbots.h"
@@ -4548,7 +4549,7 @@ bool BGTactics::atFlag(std::vector<BattleBotPath*> const& vPaths, std::vector<ui
             return false;
 
         // If the capture target is no longer available (another bot already captured it), stop channeling
-        GameObject* targetFlag = currentSpell->m_targets.GetGOTarget();
+        GameObject* targetFlag = ObjectAccessor::GetGameObject(*bot, currentSpell->m_targets.GetGOTargetGUID());
         if (!targetFlag || !targetFlag->isSpawned() || targetFlag->GetGoState() != GO_STATE_READY)
         {
             bot->CastStop();
