@@ -489,9 +489,18 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
   lanes were each green on their own, their merges were not checked together.
 - Not started: the three lanes of 421 (Putricide r39 with Festergut r15, XT-002 r15 with
   Assembly of Iron r13, Sartharion r6 with Malygos r4), and Putricide's seven changes (422).
-  They wait for a measurement of the shared prediction (2026-12-25, the user: "we need to
-  make it properly", for an upstream PR). The Lich King r44 and Sindragosa r36 (423) start
-  at once.
+  The lanes of 421 wait for fixes to the shared prediction (2026-12-25, the user: "we need to
+  make it properly", for an upstream PR). Measured over 103 pulls with it and 150 before:
+  it works, but (1) a second healer answers a hit another's heal lands just after
+  (`PlanAhead`: a gain later than the hit does not count), (2) `FollowAheads` takes a later
+  cast of the same spell for the early one (20 heals cancelled wrongly), (3) a spike answer
+  may break a heal on a dying raid member (`OptionFor`), (4) Thorim's Lightning Charge and
+  the Shamblings' Shockwave are not forecast, (5) the Lich King's discipline priest heals
+  ahead before paladins and druids and casts 24% fewer shields, (6) copies of Beacon of Light
+  that cannot land count (about 5%). 1-5 and a comparison with it on and off on one build
+  are proposed to the user, no answer yet.
+- Built after the four questions: Sindragosa r36 (423). Being built: the Lich King r44 (423)
+  and Putricide r39 (422).
 - Then window 219 on everything above, some in lower gear (421), and again on what window
   218 could not judge, with the 25H recordings (408); Ruby Sanctum's first 8 jobs join it
   (423, [rs-tests.PLAN.md](../rs-rebuild/rs-tests.PLAN.md); its rosters are made first, by its
@@ -4331,12 +4340,13 @@ proposal of the study is agreed.
     back-outs, and the doc and reader rows to correct with the build:
     [the study](../putricide-video-study/putricide-video-study.PLAN.md) § Results; its figures
     for 2 to 6 come from a replay, not from pulls.
-    - Three rounds, each with a window before the next, so a window can tell them apart (the
-      study's order, the user did not comment on it): r39 takes 1 (never cross 80 or 35% from
-      an experiment's cast until its add is dead, hold from 2% before) and 7 (bite within 13 yd
-      of the slime's middle) beside 421's part; then 2 and 3 together (the raid's place in the
-      heroic transitions, the ooze's stack called up to 12); then 4 to 6 (stand where a dodge
-      ends, melee at any point behind him, he moves only for a slime, bomb or goo).
+    - **All seven in one round, r39** (the user: "Have all Putricide changes in one round", not
+      the study's three): 1 (never cross 80 or 35% from an experiment's cast until its add is
+      dead, hold from 2% before), 2 and 3 (the raid's place in the heroic transitions, the ooze's
+      stack called up to 12), 4 to 6 (stand where a dodge ends, melee at any point behind him, he
+      moves only for a slime, bomb or goo), 7 (bite within 13 yd of the slime's middle). Each
+      gets its own reader line, so its back-out can fire alone. 421's part for him and Festergut
+      follows on top.
     - 1 replaces r38's push within 1%, whose back-out fired (8 of 44 crossings at 25H with an
       add up). 2 replaces 365's and 377's "no waiting spot" for the heroic transitions, 6
       replaces 376's way back to the spot; the user was told of 2 before picking.
