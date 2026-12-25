@@ -130,6 +130,19 @@ class TraceStart(PullTrace):
         self.assertEqual(self.start(self.START, self.START), self.START)
 
 
+class RecordArgs(unittest.TestCase):
+    def parse(self, raid: str, *extra: str):
+        return pov.parse_args(["record", "--boss", "b", "--scenario", "s", "--camera", "Cam", "--raid", raid, *extra])
+
+    def test_each_raid_films_on_its_recording_pool(self):
+        self.assertEqual((self.parse("icch").pool, self.parse("icch").diff), ("icch31", "25h"))
+        self.assertEqual((self.parse("naxx").pool, self.parse("naxx").diff), ("os31", "25n"))
+
+    def test_naxxramas_has_no_heroic_to_film(self):
+        with self.assertRaises(SystemExit), mock.patch("sys.stderr", io.StringIO()):
+            self.parse("naxx", "--diff", "10h")
+
+
 class Redraw(PullTrace):
     def test_an_old_recording_is_corrected_once_and_only_once(self):
         trace = self.write(self.START, self.START + 60640)
