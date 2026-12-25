@@ -23,6 +23,8 @@
     professor_putricide.py <file> --gate     each hold before a transition: its states with his health, adds and the abomination's energy, the experiments cast, the adds up as he crossed
     professor_putricide.py <file> --guide    one line per video guide tactic, pass or fail against its rule
     professor_putricide.py <file> --cheats   this encounter's cheat uses
+    professor_putricide.py --window [--traces <folder>] <report>...  the --guide fails and the pooled figures of a
+                                                          window report's pulls, by size and composition
 
 What the generic views miss here:
 
@@ -50,7 +52,7 @@ What the generic views miss here:
   it stood up again, a soulstone's rise reading 0.2-0.6 s, and splits the Slime Puddle damage on the
   abomination by the duty noted before each tick: from the puddle an `eat` or `trim` names; from another
   whose estimated radius covers every spot within the meal's eating depth (its estimated radius less 1.5 yd,
-  1 at least) of the meal's centre; or neither. It counts the Eat Ooze casts at over 96 energy in the
+  1 to 13) of the meal's centre; or neither. It counts the Eat Ooze casts at over 96 energy in the
   snapshot before, whose 4 energy overflows 100.
 - **`pp.reserve` is the saved slime**, `0` none: of the first pair the one farther from the room's centre,
   if it lies within 8 yd of the wall stack W, else a later pair's, 20+ yd off his table; settled 1.5 s after
@@ -58,8 +60,9 @@ What the generic views miss here:
   to 20 yd at full energy, eaten whole from 35% (on normal from the 37% hold, since Tear Gas stuns the rider).
 - **`--puddles` estimates stacks**, which no row carries: 7 at a puddle's first snapshot, +1 every 1.5 s to
   50 but none while Tear Gas stuns the raid (the players' auras merged, each 20 s at most), 3 off per Eat
-  Ooze cast put on the live puddle nearest the abomination's snapshot before it; the radius is 2.5 yd ×
-  (1 + 0.2 × stacks). A puddle is gone at the first snapshot without it.
+  Ooze cast put on the live puddle nearest the abomination's snapshot before it, none if its middle is over
+  16 yd away: the spell reaches 15; the radius is 2.5 yd × (1 + 0.2 × stacks). A puddle is gone at the first
+  snapshot without it.
 - **`pp.swap` is per tank, sharer or guard**: `take` before the next Mutated Plague, `share` (a damage
   dealer taking one), `back` (a tank taking him back from it), `pickup` off anyone else (a Death Knight or
   paladin damage dealer when no tank is left), `none`. `pp.sharehp` is the health share a would-be sharer's
@@ -190,7 +193,8 @@ What the generic views miss here:
   slime line follows the first pair's saved one to 35%, its estimated radius over those snapshots. The cloud
   pick line reads each Gaseous Bloat landing against the ridden abomination's energy in the snapshot before,
   up to his resuming after 35%: under 45 it can't spit, unridden counting as 0. The ooze spawn line measures
-  him from (4388, 3213) from the first pair's landing to 35%, between 80% and his resuming left out. The
+  him from (4380.4, 3206.6), where the ooze appears and stands 4 s, 10 yd in from its vessel, from the first
+  pair's landing to 35%, between 80% and his resuming left out. The
   steps line reads each accepted walk over 0.5 yd against the bot's last one within 3 s, the dodge one of the
   two: turned back when the headings are over 101 degrees apart with the bot within 6 yd of a live slime's
   estimated edge, a streak running while they come 4 s apart or less. The kiter line reads every Gaseous
@@ -209,6 +213,9 @@ What the generic views miss here:
   8 yd, or 10 s after his target first shows, whichever is first: a swing the tank avoids writes no `dmg`
   row), his first snapshot at 37% to 35% and his 35% transition; the Bloodlust line the last Tear Gas removal within
   50 s of 35%, else his first swing 10 s on.
+  The 422 lines pool: `--window` adds their counts up over the pulls. Their walks are each snapshot gap up to
+  2 s of a living bot seen at both ends, straight between them, with no Gaseous Bloat on it, not riding and
+  no eruption hit on it in the 2 s before; phases and transitions split at his crossings and his return.
   The taunt range line reads each unit's own last snapshot row up to 5 s old, 1.5 s before each phase 3
   Mutated Plague application after the first, judging only those with him and another living tank bot
   seen: no swap comes before the first, and on normal it lands 0.1-1.5 s after Tear Gas lets the raid move.
@@ -229,12 +236,17 @@ What the generic views miss here:
 """
 from __future__ import annotations
 
+import argparse
 import bisect
 import collections
+import functools
 import math
 import pathlib
+import re
 import statistics
 import sys
+from concurrent.futures import ProcessPoolExecutor
+from typing import Callable, NamedTuple
 
 # Run as a script from bosses/, so the raidobs package one level up is not on the path yet.
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
@@ -242,6 +254,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from bosses import icecrown_citadel as icc  # noqa: E402
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
+from raidobs.paths import LOG_ROOT  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, latch_spans, resolve_guids, silent_keys  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, notes, roster_guids  # noqa: E402
 
@@ -345,7 +358,7 @@ SPOT_HOLD = 35
 SPOT_WALL = 36
 SPOT_NAMES = {"34": "table", "35": "hold", "36": "wall"}
 WALL_STACK = (4399.00, 3231.50)
-OOZE_SPAWN = (4388.00, 3213.00)
+OOZE_SPAWN = (4380.40, 3206.60)
 SPOT_RING_FIRST = 10
 SPOT_WALL_FIRST = 18
 SPOT_WALL_STEP_DEG = 22.5
@@ -416,6 +429,8 @@ LUST_SLACK_MS = 500
 TEAR_GAS_MS = 20000
 TABLE_FOUL_YD = 11.0
 EAT_INSIDE_YD = 1.5
+EAT_DEPTH_YD = 13.0
+EAT_BITE_YD = 16.0
 GAS_VARIABLE = (70353, 74119)
 CLOUD_SPAWN_MS = 15000
 VIDEO_SPIT_MS = 52000
@@ -474,6 +489,23 @@ WALL_STACK_PCT = 90
 WALL_SLIME_YD = 8.0
 SLIME_DRAWN_YD = 6.0
 SLIME_FLIGHT_MS = 4000
+THROWN_MS = 2000
+WINDOW_WORKERS = 3
+REPORT_PULL = re.compile(r"\((\w)\) \|.*?(631_\d+_professor-putricide_\d+\.ndjson)")
+
+
+class Pool(NamedTuple):
+    name: str
+    count: Callable[[Trace], collections.Counter]
+    text: Callable[[collections.Counter], str]
+
+
+class Stretch(NamedTuple):
+    part: str
+    when: int
+    ms: int
+    yards: float
+    row: list
 
 
 def mine(trace: Trace) -> bool:
@@ -675,7 +707,7 @@ def puddle_wear(trace: Trace) -> tuple[int, int, int]:
         if meal is not None and meal == source:
             own += amount
         elif meal in lives and source in lives and math.dist(lives[meal][2], lives[source][2]) + \
-                max(1.0, radius(meal, rec["t"]) - EAT_INSIDE_YD) <= radius(source, rec["t"]):
+                min(EAT_DEPTH_YD, max(1.0, radius(meal, rec["t"]) - EAT_INSIDE_YD)) <= radius(source, rec["t"]):
             twin += amount
         else:
             stray += amount
@@ -1973,17 +2005,26 @@ def puddle_lives(trace: Trace) -> dict[int, tuple[int, int | None, tuple[float, 
     return {guid: (born, gone, spot) for guid, (born, gone, spot) in lives.items()}
 
 
-def puddle_eats(trace: Trace, lives: dict) -> dict[int, list[int]]:
+def bite_rows(trace: Trace, lives: dict) -> list[tuple[int, int | None]]:
+    """`(when, puddle)` per Eat Ooze cast, the puddle None with no live one's middle within reach."""
     at = positions_before(trace)
-    eats: dict[int, list[int]] = collections.defaultdict(list)
+    bites = []
     for rec in trace.of("cast"):
         if rec.get("sp") not in EAT_OOZE:
             continue
         where = at(rec["t"]).get(rec.get("s"))
         live = [(math.dist(where, spot), guid) for guid, (born, gone, spot) in lives.items()
                 if where and born <= rec["t"] and (gone is None or rec["t"] < gone)]
-        if live:
-            eats[min(live)[1]].append(rec["t"])
+        yards, guid = min(live, default=(EAT_BITE_YD, None))
+        bites.append((rec["t"], guid if yards < EAT_BITE_YD else None))
+    return bites
+
+
+def puddle_eats(trace: Trace, lives: dict) -> dict[int, list[int]]:
+    eats: dict[int, list[int]] = collections.defaultdict(list)
+    for when, guid in bite_rows(trace, lives):
+        if guid is not None:
+            eats[guid].append(when)
     return eats
 
 
@@ -2069,7 +2110,8 @@ def show_puddles(trace: Trace) -> None:
     print(f"  estimated: {PUDDLE_STACKS} stacks at spawn, +1 every {GROW_MS / 1000} s to {PUDDLE_MAX_STACKS} "
           f"(none under Tear Gas), {EAT_STACKS} off per Eat Ooze at the puddle nearest the abomination")
     print(f"  {len(lives)} puddle(s), {gone} gone before the pull's end; {sum(row[1] for row in totals)} stack(s) "
-          f"grown, {sum(row[2] for row in totals)} eaten by {sum(map(len, eats.values()))} Eat Ooze cast(s)")
+          f"grown, {sum(row[2] for row in totals)} eaten by {sum(map(len, eats.values()))} Eat Ooze cast(s), "
+          f"{sum(guid is None for _, guid in bite_rows(trace, lives))} more out of reach of every puddle")
     over, ridden = capped_ride(trace)
     if ridden:
         print(f"  abomination over {FULL_ENERGY - EAT_ENERGY} energy in {100 * over // ridden}% of its snapshots")
@@ -2178,6 +2220,53 @@ def pull_parts(trace: Trace) -> list[tuple[str, int, int]]:
             back = min(resume_mark(trace, when), stop)
             parts += [(name, when, back), (after, back, stop)]
     return parts
+
+
+def own_stretches(trace: Trace, roles: tuple[str, ...]) -> list[Stretch]:
+    """Each snapshot gap up to `STILL_GAP_MS` of a living bot of `roles` seen at both ends, by the later row, while
+    it walks for itself: no Gaseous Bloat on it, not riding, no Ooze Eruption hit on it in the 2 s before."""
+    parts = pull_parts(trace)
+    bloats = windows_by_victim(aura_windows(trace, GASEOUS_BLOAT))
+    thrown: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
+    for burst in burst_rows(trace):
+        if burst["spell"] in OOZE_ERUPTION:
+            for guid in burst["hit"]:
+                thrown[guid].append((burst["when"], burst["when"] + THROWN_MS))
+    last: dict[int, tuple[int, list]] = {}
+    out = []
+    for rec in trace.of("snap"):
+        when = rec["t"]
+        part = next((name for name, start, stop in parts if start <= when < stop), None)
+        if part is None:
+            continue
+        rows = rec.get("u", [])
+        aboms = [row for row in rows if trace.entries.get(row[0]) in ABOMINATIONS and len(row) > HEALTH
+                 and row[HEALTH] > 0]
+        for row in living_bots(trace, rows, roles):
+            before = last.get(row[0])
+            last[row[0]] = (when, row)
+            gap = when - before[0] if before else 0
+            if not 0 < gap <= STILL_GAP_MS or inside_any(bloats.get(row[0], []), when) \
+                    or inside_any(thrown.get(row[0], []), when) \
+                    or any(math.dist(row[1:3], abom[1:3]) <= RIDER_YD for abom in aboms):
+                continue
+            out.append(Stretch(part, when, gap, math.dist(before[1][1:3], row[1:3]), row))
+    return out
+
+
+def share_of(part: float, whole: float) -> str:
+    return f"{100 * part / whole:.0f}%" if whole else "-"
+
+
+def pace(yards: float, ms: float) -> str:
+    return f"{yards * 60000 / ms:.0f}" if ms else "-"
+
+
+def guide_pool(pool: Pool, good: Callable[[collections.Counter], bool], none: str, trace: Trace) -> tuple[str, str]:
+    counts = pool.count(trace)
+    if not counts:
+        return "n/a", none
+    return ("pass" if good(counts) else "FAIL"), pool.text(counts)
 
 
 def guide_pick_energy(trace: Trace) -> tuple[str, str]:
@@ -3376,6 +3465,9 @@ def guide_receivers(trace: Trace) -> tuple[str, str]:
     return ("pass" if share >= RECEIVER_SHARE_PCT else "FAIL"), f"{share}% healers or ranged of {len(picks)}: {shown}"
 
 
+POOLS: tuple[Pool, ...] = ()
+
+
 GUIDE = (
     ("no add at a transition", "no ooze, cloud or experiment cast in the 8.5 s before 35% and, on heroic, 80%",
      guide_gate),
@@ -3492,6 +3584,47 @@ def show_guide(trace: Trace) -> None:
         print(f"    {name:<29} {verdict:<4}  [{rule}] {measured}")
 
 
+def window_row(path: pathlib.Path) -> tuple[str, list[tuple[str, str]], list[collections.Counter]]:
+    trace = Trace(path)
+    return icc.DIFFICULTIES.get(trace.header.get("diff"), "?"), \
+        [(name, outcome) for name, _, outcome, _ in guide_rows(trace)], [pool.count(trace) for pool in POOLS]
+
+
+def show_window(arguments: list[str]) -> int:
+    parser = argparse.ArgumentParser(description="the --guide fails and pooled figures of a window report's pulls")
+    parser.add_argument("--window", action="store_true", required=True)
+    parser.add_argument("--traces", type=pathlib.Path, default=LOG_ROOT)
+    parser.add_argument("reports", type=pathlib.Path, nargs="+")
+    args = parser.parse_args(arguments)
+    comps = {found[2]: found[1] for report in args.reports
+             for found in REPORT_PULL.finditer(report.read_text(encoding="utf-8"))}
+    names = sorted(name for name in comps if (args.traces / name).is_file())
+    with ProcessPoolExecutor(WINDOW_WORKERS) as pool:
+        pulls = dict(zip(names, pool.map(window_row, [args.traces / name for name in names])))
+    print(f"{len(pulls)} of {len(comps)} pulls read")
+    groups: dict[str, list] = collections.defaultdict(list)
+    for name, row in pulls.items():
+        groups[row[0]].append(row)
+        groups[f"{row[0]} {comps[name]}"].append(row)
+    for group, rows in sorted(groups.items()):
+        size, _, comp = group.partition(" ")
+        if comp and len(rows) == len(groups[size]):
+            continue
+        fails: collections.Counter = collections.Counter()
+        graded: collections.Counter = collections.Counter()
+        for _, guide, _ in rows:
+            for name, outcome in guide:
+                fails[name] += outcome == "FAIL"
+                graded[name] += outcome != "n/a"
+        print(f"\n  {group}: {len(rows)} pull(s)")
+        print("    --guide fails  " + ", ".join(f"{name} {count}/{graded[name]}"
+                                                for name, count in fails.most_common() if count))
+        for index, pooled in enumerate(POOLS):
+            counts = sum((row[2][index] for row in rows), collections.Counter())
+            print(f"    {pooled.name}  {pooled.text(counts) if counts else 'n/a'}")
+    return 0
+
+
 def show_cheats(trace: Trace) -> None:
     if refuse(trace, "CHEATS"):
         return
@@ -3547,6 +3680,8 @@ SUMMARY = ("wear", "bursts")
 
 
 def main() -> int:
+    if "--window" in sys.argv:
+        return show_window(sys.argv[1:])
     return run_sections(__doc__, SECTIONS, show_banner, SUMMARY)
 
 

@@ -14,6 +14,8 @@ import pathlib
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from unittest import mock
 
 BOTOBS = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BOTOBS))
@@ -1044,10 +1046,21 @@ class Puddles(unittest.TestCase):
                          {PUDDLE: (10000, 70000, (4356.0, 3232.0)), CREATURE | 804: (10000, None, (4380.0, 3200.0)),
                           CREATURE | 805: (40000, None, (4330.0, 3200.0))})
 
-    def test_eats_go_to_the_nearest_live_puddle(self):
+    def test_eats_go_to_the_nearest_live_puddle_in_reach(self):
         trace = load(growing(*self.EATS))
-        self.assertEqual(pp.puddle_eats(trace, pp.puddle_lives(trace)),
-                         {PUDDLE: [41000, 42000, 43000], CREATURE | 804: [80000]})
+        self.assertEqual(pp.puddle_eats(trace, pp.puddle_lives(trace)), {PUDDLE: [41000, 42000, 43000]})
+        self.assertEqual(pp.bite_rows(trace, pp.puddle_lives(trace))[-1], (80000, None))
+
+    def test_a_big_meal_is_eaten_from_13_yards_of_its_middle(self):
+        def ate(yards: float) -> tuple[int, int, int]:
+            near = [rec for rec in growing() if rec["e"] != "snap"] + [
+                riding(10000, (PUDDLE, 4356.0, 3232.0), (CREATURE | 804, 4356.0 + yards, 3232.0)),
+                note(80000, AEGIS, "pp.abom", f"eat {PUDDLE}"),
+                hit(81000, ABOMINATION, 72869, CREATURE | 804, 1000)]
+            return pp.puddle_wear(load([rec for rec in near if rec.get("t") != 80000 or rec.get("txt") != "exit"]))
+
+        self.assertEqual(ate(14.0), (0, 1000, 0))
+        self.assertEqual(ate(15.0), (0, 0, 1000))
 
     def test_stacks_grow_to_fifty_less_the_eats(self):
         self.assertEqual(pp.puddle_stacks(10000, 40000, []), (27, 20, 0))
@@ -1071,7 +1084,8 @@ class Puddles(unittest.TestCase):
             "PUDDLES\n"
             "  estimated: 7 stacks at spawn, +1 every 1.5 s to 50 (none under Tear Gas), 3 off per Eat Ooze at "
             "the puddle nearest the abomination\n"
-            "  3 puddle(s), 1 gone before the pull's end; 129 stack(s) grown, 12 eaten by 4 Eat Ooze cast(s)\n"
+            "  3 puddle(s), 1 gone before the pull's end; 126 stack(s) grown, 9 eaten by 3 Eat Ooze cast(s), 1 more out "
+            "of reach of every puddle\n"
             "  abomination over 96 energy in 100% of its snapshots\n"
             "  live every 30 s, biggest radius:  0:30 2 (12 yd), 1:00 3 (22 yd), 1:30 2 (28 yd), 2:00 2 (28 yd), "
             "2:30 2 (28 yd), 3:00 2 (28 yd), 3:30 2 (28 yd), 4:00 2 (28 yd)\n"
@@ -1325,13 +1339,13 @@ class Guide(unittest.TestCase):
             return snap(when, (PUTRICIDE, x, 3213.0), (ARCANE, x, 3223.0), (PUDDLE, 4399.0, 3231.5))
 
         bare = [rec for rec in pull() if rec["e"] != "snap"]
-        near = [held(9000, 4300.0), held(12000, 4390.0), held(20000, 4395.0)]
+        near = [held(9000, 4300.0), held(12000, 4390.0), held(20000, 4380.0)]
         self.assertEqual(pp.guide_ooze_spawn(load(bare + [snap(1000, (PUTRICIDE, 4300.0, 3213.0)), *near[1:]])),
-                         ("pass", "100% of his time within 12 yd of the ooze's spawn, a median 4 yd off, the ranged and "
+                         ("pass", "100% of his time within 12 yd of the ooze's spawn, a median 9 yd off, the ranged and "
                                   "healers a median 10 yd from him"))
         away = near[1:] + [held(30000, 4360.0), held(40000, 4360.0), held(95000, 4356.0)]
         self.assertEqual(pp.guide_ooze_spawn(load(bare + away + [hit(100000, BULWARK, 0, PUTRICIDE, 1)])),
-                         ("pass", "50% of his time within 12 yd of the ooze's spawn, a median 18 yd off, the ranged and "
+                         ("pass", "50% of his time within 12 yd of the ooze's spawn, a median 16 yd off, the ranged and "
                                   "healers a median 10 yd from him"))
         self.assertEqual(pp.guide_ooze_spawn(load(bare + [*away, held(50000, 4360.0)]))[0], "FAIL")
         self.assertEqual(pp.guide_ooze_spawn(load(pull())), ("n/a", "no slime landed"))
@@ -1965,6 +1979,42 @@ class Guide(unittest.TestCase):
 
     def test_guide_stays_out_of_the_summary(self):
         self.assertNotIn("guide", pp.SUMMARY)
+
+
+class Changes(unittest.TestCase):
+    """The lines numbered 422, each poolable over a window."""
+
+    def test_own_stretches_leave_out_a_kiter_a_rider_and_the_thrown(self):
+        steps = [snap(when, (MEND, 4356.0 + (when - 36000) / 100, 3201.0), (ARCANE, 4356.0, 3200.0))
+                 for when in (36500, 37500, 38500, 39500)]
+        rows = [(gap.part, gap.when, gap.ms, round(gap.yards, 1), gap.row[0])
+                for gap in pp.own_stretches(load(pull() + steps), ("heal",))]
+        self.assertEqual(rows, [("P1", 30500, 600, 7.0, MEND), ("P1", 38500, 1000, 10.0, MEND),
+                                ("P1", 39500, 1000, 10.0, MEND)])
+        bloated = pull() + [snap(71000, (SHIV, 4356.0, 3200.0)), snap(72000, (SHIV, 4366.0, 3200.0))]
+        self.assertEqual(pp.own_stretches(load(bloated), ("melee",)), [])
+        records = pull() + [{"t": 1, "e": "unit", "g": ABOMINATION, "en": 38285, "n": "Mutated Abomination"},
+                            riding(10000, (SHIV, 4356.0, 3230.0)), riding(11000, (SHIV, 4356.0, 3230.0))]
+        self.assertEqual(pp.own_stretches(load(records), ("melee",)), [])
+
+    def test_a_window_pools_the_pulls_its_reports_list(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            names = [f"631_{index}_professor-putricide_{index}.ndjson" for index in (1, 2, 3)]
+            for name, diff in zip(names, (3, 3, 1)):
+                (root / name).write_text("".join(json.dumps(rec) + "\n" for rec in pull(diff=diff)), encoding="utf-8")
+            (root / names[2]).unlink()
+            report = root / "w1.md"
+            report.write_text("".join(f"| {index} | x ({comp}) | {name} |\n"
+                                      for index, (comp, name) in enumerate(zip("ABA", names))), encoding="utf-8")
+            with mock.patch.object(pp, "ProcessPoolExecutor", ThreadPoolExecutor):
+                out = printed(pp.show_window, ["--window", "--traces", folder, str(report)])
+        self.assertIn("2 of 3 pulls read\n\n  25H: 2 pull(s)\n    --guide fails  ", out)
+        self.assertIn("abomination rides 2/2", out)
+        self.assertIn("\n  25H A: 1 pull(s)\n", out)
+        self.assertIn("\n  25H B: 1 pull(s)\n", out)
+        for pool in pp.POOLS:
+            self.assertEqual(out.count(f"    {pool.name}  "), 3)
 
 
 class EveryView(unittest.TestCase):
