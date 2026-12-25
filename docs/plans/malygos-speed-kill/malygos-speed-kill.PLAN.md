@@ -216,7 +216,7 @@ Window 216 (`d0bdaba21`, 2026-12-24), setting on, 30 pulls each:
 
 Window 221 (`7a4835dc6`, 2026-12-25), setting on, 25, 47 pulls read: 45 kills, both wipes to one breath in the
 first 20 s. Pools at the burn 4 / 3 / 2 in 21 / 22 / 2 pulls; 1 health in 13 of the 21, 1 of the 22, none of the
-2. By group, 1 health: A 8 of 18, B 6 of 13, C 0 of 14, which brings nine ranged damage dealers, not ten. What the
+two. By group, 1 health: A 8 of 18, B 6 of 13, C 0 of 14, which brings nine ranged damage dealers, not ten. What the
 three ideas above would be worth on these pulls:
 
 - **A fifth spark** would cover all six four-pool burns that missed (they lacked 0.3 to 5.5 s of damage, stalled
