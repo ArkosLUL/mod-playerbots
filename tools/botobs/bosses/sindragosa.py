@@ -44,8 +44,8 @@ What the generic views miss here:
   second past its taunt, `hurt` while the swap waits for a hurt free tank. `sg.breath` counts her breaths, the swap's clock. `sg.cover` is the external a
   healer owes a holder no swap relieves before a last-phase breath, at 5 Mystic Buffet stacks or more
   (3 for a warrior or druid with no button of its own ready), the one it owes a last-phase holder under 35%
-  health, a carrier too, and the one it owes from 1.5 s before each ground Blistering Cold lands to 4 s after,
-  and for 8 s from her first landing.
+  health, a carrier too, a retribution paladin's Hand of Sacrifice once no healer can press one, and the one it owes
+  from 1.5 s before each ground Blistering Cold lands to 4 s after, and for 8 s from her first landing.
 - **`sg.brake` is `1` while braked**, past 90% of the holder's threat until under 80%;
   `sg.drake.brake` the same against the drake's holder, for a tank holding no drake all fight and for
   anyone else while Rimefang is up (`sg.drake.air` `1`). `sg.drake.tank` is the drake a tank holds:
@@ -86,8 +86,8 @@ What the generic views miss here:
   marker, ` wait` while a ranged bot casts where it stands until its walk there must start,
   `buffet <tomb>` from Mystic Buffet, `wait` the last-phase free tank just outside a beacon's
   splash, to step behind its tomb as it lands. `sg.tick` counts the last phase's Mystic Buffet
-  casts, the clock those hides follow: behind the tomb 0.5 s before the next one it covers and out
-  after it (builds up to 9cf70b507: at 3 stacks, until they ran out). `sg.tombcover` (builds up to
+  casts, the clock those hides follow, read off her own aura's timer: behind the tomb 0.5 s before the next
+  one it covers and out after it (builds up to 9cf70b507: at 3 stacks, until they ran out). `sg.tombcover` (builds up to
   1d5de4ee3) is `1` while a last-phase tomb is held 10 points over its floor for a bot or player hiding
   behind it from Mystic Buffet, 8 s per hide at most. `sg.tombbreak` is `1` on the newest last-phase
   tomb once it is let go for the next landing, `0` once it is gone. `sg.tombhands` is `1` on a ranged DPS bot
@@ -253,6 +253,12 @@ START_BURST_MS = 5500
 COVER_LOW_PCT = 35.0
 COVER_REARM_PCT = 15.0
 LOW_COVER_MS = 2000
+SPEC_RETRIBUTION = 2
+SACRIFICE_REACH = 31.5
+SACRIFICE_MIN_PCT = 50.0
+HIDE_UNDONE_YD = 1.2
+HIDE_STALE_YD = 0.5
+STALE_HIDES = 0.01
 BURST_SOURCE = SRC_ROOT / "Ai" / "Base" / "Strategy" / "BurstWindowStrategy.cpp"
 NOT_BURSTS = frozenset({"bloodlust", "heroism", "shadowfiend"})
 RAID_25 = (1, 3)
@@ -329,7 +335,7 @@ MOVING_YD = 0.5
 SIGHT_SHARE = 0.10
 FROZEN_MS = 1000
 HOLD_SLACK = 3.0
-HOLD_PULL_SLACK = 6.0
+HOLD_PULL_SLACK = 10.0
 HOLD_FACING_DEG = 270.0
 HOLD_FACING_SLACK_DEG = 45.0
 HOLD_FROM_MS = 5000
@@ -404,6 +410,11 @@ UNCHAINED_HEALER_STACKS = 4
 PURGE_WITHIN_MS = 8000
 PURGE_COOLDOWN_MS = 300000
 FREE_CAST_MIN_MS = 3000
+LAST_GRIP_FROM_MS = 36000
+LAST_GRIP_AGAIN_MS = 60000
+LAST_GRIP_LEAD_MS = 5500
+LAST_GRIP_SPREAD_MS = 19000
+GRIP_BEFORE_COLD_MS = 1000
 LAST_TOMB_DEG = 338.0
 LAST_TOMB_OFF = 19.0
 LAST_TOMB_NEAR = 3.0
@@ -2103,16 +2114,57 @@ def guide_purge(trace: Trace) -> GuideLine:
     return GuideLine(tactic, f"{met} of {graded}", verdict(met == graded), rule)
 
 
+def grip_stops(trace: Trace) -> list[tuple[int, int]]:
+    """Heroic: when the last phase's carriers stop casting for an Icy Grip, from before its earliest time to its
+    Blistering Cold's landing."""
+    start = last_start(trace)
+    if start is None or trace.header.get("diff") not in HEROIC:
+        return []
+    out = []
+    due = start + LAST_GRIP_FROM_MS
+    for cold in cold_rows(trace):
+        if cold["start"] >= start:
+            out.append((due - LAST_GRIP_LEAD_MS, cold["land"]))
+            due = cold["land"] + LAST_GRIP_AGAIN_MS
+    return out + [(due - LAST_GRIP_LEAD_MS, due + LAST_GRIP_SPREAD_MS)]
+
+
+def guide_grip_stop(trace: Trace) -> GuideLine:
+    tactic = "432 grip stop"
+    rule = (f"on heroic no bot gains Instability from {(LAST_GRIP_LEAD_MS - IN_FLIGHT_MS) / 1000:g} s before a "
+            f"last-phase Icy Grip under {FREE_CAST_PCT:g}% of her health until its Blistering Cold lands")
+    start = last_start(trace)
+    boss = boss_guid(trace)
+    if start is None or boss is None or trace.header.get("diff") not in HEROIC:
+        return GuideLine(tactic, "no heroic last phase", NONE, rule)
+    pos = Positions(trace, {boss})
+    grips = [(cold["start"] - GRIP_BEFORE_COLD_MS, cold["land"]) for cold in cold_rows(trace)
+             if cold["start"] >= start and 0 < pos.at(boss, cold["start"])[4] < FREE_CAST_PCT]
+    if not grips:
+        return GuideLine(tactic, f"no Icy Grip under {FREE_CAST_PCT:g}%", NONE, rule)
+    roster = bots(trace, ("tank", "heal", "melee", "ranged"))
+    casts = sum(1 for rec in trace.of("aura")
+                if rec.get("sp") == INSTABILITY and not rec.get("r") and rec.get("d") in roster
+                and any(grip - LAST_GRIP_LEAD_MS + IN_FLIGHT_MS <= rec["t"] <= land for grip, land in grips))
+    return GuideLine(tactic, f"{casts} cast(s) over {len(grips)} grip(s)", verdict(not casts), rule)
+
+
 def guide_free_cast(trace: Trace) -> GuideLine:
     tactic = "244 free cast"
     rule = (f"under {FREE_CAST_PCT:g}% of her health in the last phase, each bot carrying Unchained Magic for "
-            f"{FREE_CAST_MIN_MS // 1000} s or more gains Instability there: it casts freely")
+            f"{FREE_CAST_MIN_MS // 1000} s or more gains Instability there: it casts freely, on heroic outside the "
+            f"stop for an Icy Grip")
     free = free_start(trace)
     if free is None:
         return GuideLine(tactic, f"she never read under {FREE_CAST_PCT:g}% in the last phase", NONE, rule)
     roster = bots(trace, ("tank", "heal", "melee", "ranged"))
-    rows = [(row["carrier"], max(free, row["start"]), row["stop"]) for row in unchained_rows(trace)
-            if row["carrier"] in roster and row["stop"] - max(free, row["start"]) >= FREE_CAST_MIN_MS]
+    stops = grip_stops(trace)
+    rows = []
+    for row in unchained_rows(trace):
+        low, high = max(free, row["start"]), row["stop"]
+        stopped = sum(max(min(high, until) - max(low, at), 0) for at, until in stops)
+        if row["carrier"] in roster and high - low - stopped >= FREE_CAST_MIN_MS:
+            rows.append((row["carrier"], low, high))
     if not rows:
         return GuideLine(tactic, "no bot carried it there", NONE, rule)
     stacks = [(rec["d"], rec["t"]) for rec in trace.of("aura") if rec.get("sp") == INSTABILITY and not rec.get("r")]
@@ -2861,13 +2913,82 @@ def last_stop(trace: Trace, falls: list[Fall]) -> int:
     return falls[SIXTH - 1].at if len(falls) >= SIXTH else icc.pull_end(trace)
 
 
-def buffet_ticks(trace: Trace, stop: int) -> Ticks:
-    """The last phase's Mystic Buffet casts before `stop`, those a tomb covers, standing TICK_MS or more by then, and
-    at these the living, untombed bots they missed and hit by role, of the tanks the free one alone."""
+def tick_times(trace: Trace, stop: int) -> tuple[list[int], list[int]]:
+    """The last phase's Mystic Buffet casts before `stop`, and those a tomb covers, standing TICK_MS or more."""
     start = last_start(trace)
     ticks = [rec["t"] for rec in casts_of(trace, MYSTIC_BUFFET) if start is not None and start <= rec["t"] < stop]
     lives = last_lives(trace) if ticks else []
-    covered = [at for at in ticks if any(life.landed + TICK_MS <= at <= life.gone for life in lives)]
+    return ticks, [at for at in ticks if any(life.landed + TICK_MS <= at <= life.gone for life in lives)]
+
+
+def buffet_marks(trace: Trace) -> dict[int, list[int]]:
+    marks = collections.defaultdict(list)
+    for rec in trace.of("aura"):
+        if rec.get("sp") in MYSTIC_BUFFET and not rec.get("r"):
+            marks[rec["d"]].append(rec["t"])
+    return marks
+
+
+class HideHits(NamedTuple):
+    hiding: int
+    walking: int
+    stale: int
+    other: int
+
+
+def hide_hits(trace: Trace, stop: int) -> HideHits:
+    """The living, untombed bots hiding at each covered Mystic Buffet cast before `stop`, and those it hit: still over
+    HIDE_UNDONE_YD from where their walk ends, parked where they went before she moved over HIDE_STALE_YD, or neither."""
+    covered = tick_times(trace, stop)[1]
+    boss = boss_guid(trace)
+    members = bots(trace, ("melee", "ranged", "heal", "tank"))
+    if not covered or boss is None:
+        return HideHits(0, 0, 0, 0)
+    pos = Positions(trace, members | {boss})
+    hides, tombed, marks = spans_of(trace, "sg.hide"), aura_windows(trace, (ICE_TOMB,)), buffet_marks(trace)
+    walks = collections.defaultdict(list)
+    for rec in sorted(trace.of("move"), key=lambda rec: rec["t"]):
+        if rec.get("g") in members and "x" in rec and rec.get("ok"):
+            walks[rec["g"]].append((rec["t"], rec["x"], rec["y"]))
+    counts: collections.Counter = collections.Counter()
+    for at in covered:
+        for guid in members:
+            me = pos.at(guid, at)
+            if (not me or me[4] <= 0 or held_at(tombed, guid, at)
+                    or not span_value(hides, guid, at).startswith("buffet ")):
+                continue
+            counts["hiding"] += 1
+            if not any(0 <= when - at <= BUFFET_HIT_MS for when in marks[guid]):
+                continue
+            walk = next((row for row in reversed(walks[guid]) if row[0] <= at), None)
+            if walk and apart(me, walk) > HIDE_UNDONE_YD:
+                counts["walking"] += 1
+            elif walk and apart(pos.at(boss, walk[0]), pos.at(boss, at)) > HIDE_STALE_YD:
+                counts["stale"] += 1
+            else:
+                counts["other"] += 1
+    return HideHits(counts["hiding"], counts["walking"], counts["stale"], counts["other"])
+
+
+def hide_hits_text(hits: HideHits) -> str:
+    return (f"{hits.walking + hits.stale + hits.other} of {hits.hiding} hiding at a covered cast hit: "
+            f"{hits.walking} still walking, {hits.stale} parked before she moved, {hits.other} else")
+
+
+def guide_hide_hits(trace: Trace) -> GuideLine:
+    tactic = "407 stale hides"
+    rule = (f"until the last phase's {SIXTH}th death at most {STALE_HIDES:.0%} of the bots hiding at a Mystic Buffet "
+            f"cast a tomb covers are hit parked where they went before she moved over {HIDE_STALE_YD:g} yd")
+    hits = hide_hits(trace, last_stop(trace, last_falls(trace)))
+    if not hits.hiding:
+        return GuideLine(tactic, "nobody hid at a covered cast", NONE, rule)
+    return GuideLine(tactic, hide_hits_text(hits), verdict(hits.stale <= STALE_HIDES * hits.hiding), rule)
+
+
+def buffet_ticks(trace: Trace, stop: int) -> Ticks:
+    """The last phase's Mystic Buffet casts before `stop`, those a tomb covers, and at these the living, untombed bots
+    they missed and hit by role, of the tanks the free one alone."""
+    ticks, covered = tick_times(trace, stop)
     hidden, hit = collections.Counter(), collections.Counter()
     if not covered:
         return Ticks(len(ticks), 0, hidden, hit)
@@ -2875,10 +2996,7 @@ def buffet_ticks(trace: Trace, stop: int) -> Ticks:
     pos = Positions(trace, members)
     tombed = aura_windows(trace, (ICE_TOMB,))
     tanks = spans_of(trace, "sg.tank")
-    marks = collections.defaultdict(list)
-    for rec in trace.of("aura"):
-        if rec.get("sp") in MYSTIC_BUFFET and not rec.get("r"):
-            marks[rec["d"]].append(rec["t"])
+    marks = buffet_marks(trace)
     for at in covered:
         for guid in members:
             role, me = trace.roles[guid], pos.at(guid, at)
@@ -3415,7 +3533,7 @@ class HealSight:
         self.rules = spans_of(trace, "sg.unchained")
         self.carried = aura_windows(trace, (UNCHAINED_MAGIC,))
         self.tombed = aura_windows(trace, (ICE_TOMB,))
-        self.pos = Positions(trace, self.healers | set(self.tanks))
+        self.pos = Positions(trace, self.healers | set(self.tanks) | bots(trace, ("melee",)))
 
     def holder(self, when: int) -> tuple[int, float] | None:
         guid = holder_at(self.tanks, when)
@@ -3443,7 +3561,8 @@ def external_casts(trace: Trace) -> list[tuple[int, int, int, int]]:
 
 
 def ready_externals(trace: Trace, sight: HealSight, casts, when: int, holder: int) -> list[tuple[int, int, str]]:
-    """`(healer, spell, state)` per external off cooldown on a living healer in reach of the holder and no tomb."""
+    """`(healer, spell, state)` per external off cooldown on a living healer in reach of the holder and no tomb, Hand of
+    Sacrifice with the reach and health it needs."""
     out = []
     for member in trace.header.get("roster", []):
         guid, spec = member.get("g"), member.get("s")
@@ -3452,13 +3571,34 @@ def ready_externals(trace: Trace, sight: HealSight, casts, when: int, holder: in
         state = sight.state(guid, when, holder)
         if state not in ("able", "silent"):
             continue
-        if apart(sight.pos.at(guid, when), sight.pos.at(holder, when)) > HOLDER_REACH:
+        me = sight.pos.at(guid, when)
+        off = apart(me, sight.pos.at(holder, when))
+        if off > HOLDER_REACH:
             continue
         out += [(guid, spell, state) for spell in EXTERNAL_CLASS.get(member.get("c"), ())
                 if EXTERNAL_SPEC.get(spell, spec) == spec
+                and (spell != HAND_OF_SACRIFICE or (off <= SACRIFICE_REACH and me[4] >= SACRIFICE_MIN_PCT))
                 and not any(who == guid and used == spell and at <= when < at + EXTERNAL_COOLDOWN_MS[spell]
                             for at, who, used, _ in casts)]
     return out
+
+
+def ready_sacrifice(trace: Trace, sight: HealSight, casts, when: int, holder: int) -> bool:
+    """Hand of Sacrifice off cooldown on a living retribution paladin bot in reach of the holder, in no tomb and at
+    SACRIFICE_MIN_PCT or more of its health."""
+    for member in trace.header.get("roster", []):
+        guid = member.get("g")
+        if (guid in trace.humans or member.get("c") != CLASS_PALADIN or member.get("s") != SPEC_RETRIBUTION
+                or trace.roles.get(guid) != "melee"):
+            continue
+        me = sight.pos.at(guid, when)
+        if (me and me[4] >= SACRIFICE_MIN_PCT and not held_at(sight.tombed, guid, when)
+                and apart(me, sight.pos.at(holder, when)) <= SACRIFICE_REACH
+                and not any(who == guid and used == HAND_OF_SACRIFICE
+                            and at <= when < at + EXTERNAL_COOLDOWN_MS[HAND_OF_SACRIFICE]
+                            for at, who, used, _ in casts)):
+            return True
+    return False
 
 
 def healer_backlash(trace: Trace, start: int, stop: int) -> list[tuple[int, int, int]]:
@@ -4246,8 +4386,8 @@ def swap_picked(steps: dict[int, list[tuple[str, int, int]]], swap: Swap) -> int
 
 def swap_health(trace: Trace) -> SwapHealth | None:
     """The last phase's swaps, those onto a tank picked under SWAP_HURT_PCT with the outgoing one healthier, the tanks
-    of those dead within SWAP_LOST_MS of the hand-over, how long each swap waited for a hurt tank (sg.swap hurt), and
-    the holders that died in a wait."""
+    of those dead within SWAP_LOST_MS of the hand-over, how long each swap waited for a hurt tank (sg.swap hurt, to that
+    tank's own death at most), and the holders that died in a wait."""
     start = last_start(trace)
     if start is None:
         return None
@@ -4261,7 +4401,8 @@ def swap_health(trace: Trace) -> SwapHealth | None:
             and into[4] < min(SWAP_HURT_PCT, out[4])]
     lost = sum(any(who == swap.into and swap.at <= when <= swap.at + SWAP_LOST_MS for who, when in died)
                for swap in hurt)
-    waits = [(at, until) for spans in steps.values() for value, at, until in spans if value == "hurt" and at >= start]
+    waits = [(at, min([until] + [when for who, when in died if who == guid and at <= when <= until]))
+             for guid, spans in steps.items() for value, at, until in spans if value == "hurt" and at >= start]
     dead = sum(any(who == holder_at(tanks, at) and at <= when <= until + TICK_MS for who, when in died)
                for at, until in waits)
     return SwapHealth(len(swaps), len(hurt), lost, [until - at for at, until in waits], dead)
@@ -4283,12 +4424,14 @@ class WindowRow(NamedTuple):
     cleave: dict | None
     light: dict | None
     swaps: SwapHealth | None
+    hides: HideHits
 
 
 def window_row(path: pathlib.Path) -> WindowRow:
     trace = Trace(path)
     return WindowRow([(line.tactic, line.verdict) for line in guide_lines(trace)], aims_of(trace), ahead_row(trace),
-                     cleave_row(trace), light_row(trace), swap_health(trace))
+                     cleave_row(trace), light_row(trace), swap_health(trace),
+                     hide_hits(trace, last_stop(trace, last_falls(trace))))
 
 
 def show_window(arguments: list[str]) -> int:
@@ -4317,6 +4460,9 @@ def show_window(arguments: list[str]) -> int:
         swaps = [pull.swaps for pull in pulls.values() if pull.swaps]
         if swaps:
             print(f"  swap health  {swap_health_text(swaps)}")
+        hides = [pull.hides for pull in pulls.values() if pull.hides.hiding]
+        if hides:
+            print(f"  hide hits  {hide_hits_text(HideHits(*map(sum, zip(*hides))))}")
         lights = [pull.light for pull in pulls.values() if pull.light]
         if lights:
             print(f"  the paladin's beacon: {len(lights)} pull(s)")
@@ -4334,9 +4480,10 @@ def show_window(arguments: list[str]) -> int:
     return 0
 
 
-def low_covers(trace: Trace) -> list[tuple[int, int, int | None]]:
+def low_covers(trace: Trace, retribution: bool = False) -> list[tuple[int, int, int | None]]:
     """`(when, holder, wait)` per last-phase dip of the holder under COVER_LOW_PCT, once until it is COVER_REARM_PCT
-    over it, with no external on it and one ready: how long until an external landed on it, None if none did."""
+    over it, with no external on it and a healer's ready, or none and a retribution paladin's: how long until an
+    external landed on it, None if none did."""
     start = last_start(trace)
     if start is None:
         return []
@@ -4354,7 +4501,12 @@ def low_covers(trace: Trace) -> list[tuple[int, int, int | None]]:
         if not armed or not 0 < held[1] < COVER_LOW_PCT:
             continue
         armed = False
-        if not held_at(running, held[0], when) and ready_externals(trace, sight, pressed, when, held[0]):
+        if held_at(running, held[0], when):
+            continue
+        ready = bool(ready_externals(trace, sight, pressed, when, held[0]))
+        if retribution:
+            ready = not ready and ready_sacrifice(trace, sight, pressed, when, held[0])
+        if ready:
             out.append((when, held[0], next((at - when for at, _, _, target in pressed
                                              if at >= when - TICK_MS and target == held[0]), None)))
     return out
@@ -4364,8 +4516,22 @@ def guide_low_cover(trace: Trace) -> GuideLine:
     tactic = "399 low cover"
     rule = (f"in the last phase Pain Suppression, Guardian Spirit or Hand of Sacrifice lands on the holder within "
             f"{LOW_COVER_MS / 1000:g} s of its health falling under {COVER_LOW_PCT:g}%, from a carrier too; graded "
-            f"with none running on it and one ready on a living, untombed healer within {HOLDER_REACH:g} yd")
+            f"with none running on it and one ready on a living, untombed healer within {HOLDER_REACH:g} yd, "
+            f"Hand of Sacrifice within {SACRIFICE_REACH:g} yd at {SACRIFICE_MIN_PCT:g}% health or more")
     dips = low_covers(trace)
+    if not dips:
+        return GuideLine(tactic, "no such dip", NONE, rule)
+    met = sum(1 for _, _, wait in dips if wait is not None and wait <= LOW_COVER_MS)
+    return GuideLine(tactic, f"{met} of {len(dips)}", verdict(met == len(dips)), rule)
+
+
+def guide_sacrifice(trace: Trace) -> GuideLine:
+    tactic = "432 sacrifice"
+    rule = (f"in the last phase Hand of Sacrifice or a healer's own save lands on the holder within "
+            f"{LOW_COVER_MS / 1000:g} s of its health falling under {COVER_LOW_PCT:g}% with none running and none ready "
+            f"on a healer; graded with Hand of Sacrifice ready on a retribution paladin bot within "
+            f"{SACRIFICE_REACH:g} yd, at {SACRIFICE_MIN_PCT:g}% health or more")
+    dips = low_covers(trace, retribution=True)
     if not dips:
         return GuideLine(tactic, "no such dip", NONE, rule)
     met = sum(1 for _, _, wait in dips if wait is not None and wait <= LOW_COVER_MS)
@@ -4954,15 +5120,16 @@ GUIDE = (guide_opening, guide_first_swing, guide_fly_in, guide_flank, guide_free
          guide_cold_healers,
          guide_cold_aura, guide_cold_cover, guide_grip_hots, guide_chilled_ground, guide_chilled_reset,
          guide_chilled_last, guide_cloak, guide_unchained_ground, guide_unchained_last, guide_purge, guide_free_cast,
+         guide_grip_stop,
          guide_backlash, guide_places, guide_carrier_wait, guide_unchained_grip, guide_air_covers, guide_last_covers,
          guide_cover_deals,
          guide_heroism, guide_cooldowns, guide_tomb_hold, guide_break, guide_tomb_aoe, guide_old_tomb,
          guide_melee_wear, guide_asphyxiation, guide_ice_guard, guide_prisoner_heals, guide_tomb_victim,
          guide_melee_tombs, guide_tomb_spot, guide_hide_walk, guide_moving, guide_frozen, guide_holder_sight,
-         guide_last_cold, guide_ticks, guide_hide_heals,
+         guide_last_cold, guide_ticks, guide_hide_hits, guide_hide_heals,
          guide_buffet_cover, guide_buffet_peak, guide_swap_stacks, guide_swap_rhythm, guide_swap_breath,
-         guide_breath_buttons, guide_low_cover, guide_last_beacons, guide_hold, guide_floor, guide_air_damage,
-         guide_air_tombs, guide_tomb_pairs, guide_heal_split, guide_tank_heal, guide_nitro, guide_spare_mastery)
+         guide_breath_buttons, guide_low_cover, guide_sacrifice, guide_last_beacons, guide_hold, guide_floor,
+         guide_air_damage, guide_air_tombs, guide_tomb_pairs, guide_heal_split, guide_tank_heal, guide_nitro, guide_spare_mastery)
 
 
 def guide_lines(trace: Trace) -> list[GuideLine]:

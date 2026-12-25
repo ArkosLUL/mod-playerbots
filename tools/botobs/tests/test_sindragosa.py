@@ -932,6 +932,26 @@ class LastHealing(unittest.TestCase):
                                         cast(150000, MEND, sg.PAIN_SUPPRESSION, target=BULWARK)),
                          (sg.NONE, "no such dip"))
 
+    def sacrifice(self, *extra: dict, healers_ready: bool = False, hp: int = 80) -> tuple[str, str]:
+        used = [] if healers_ready else [cast(150000, GROVE, sg.HAND_OF_SACRIFICE, target=BULWARK),
+                                         cast(150000, MEND, sg.PAIN_SUPPRESSION, target=BULWARK)]
+        records = self.pull(*used, snap(199500, row(SHIV, spot(290, 17), hp=hp)), *extra)
+        member = next(member for member in records[0]["roster"] if member["g"] == SHIV)
+        member["c"], member["s"] = sg.CLASS_PALADIN, sg.SPEC_RETRIBUTION
+        line = sg.guide_sacrifice(load(records))
+        return line.verdict, line.value
+
+    def test_a_retribution_paladins_sacrifice_once_the_healers_are_spent_passes(self):
+        self.assertEqual(self.sacrifice(cast(219500, SHIV, sg.HAND_OF_SACRIFICE, target=BULWARK)),
+                         (sg.PASS, "1 of 1"))
+
+    def test_a_retribution_paladin_keeping_its_sacrifice_fails(self):
+        self.assertEqual(self.sacrifice(), (sg.FAIL, "0 of 1"))
+
+    def test_no_retribution_sacrifice_is_due_with_a_healers_ready_or_the_paladin_hurt(self):
+        self.assertEqual(self.sacrifice(healers_ready=True), (sg.NONE, "no such dip"))
+        self.assertEqual(self.sacrifice(hp=40), (sg.NONE, "no such dip"))
+
 
 FROST_AURA = 71052
 
@@ -1069,6 +1089,26 @@ class LastAims(unittest.TestCase):
         self.assertEqual((line.verdict, line.value),
                          (sg.PASS, "ranged 100%, heal 100%, free tank 100% over 2 of 3 tick(s)"))
 
+    def hides(self, *extra: dict) -> sg.HideHits:
+        return sg.hide_hits(load(self.pull(aura(210010, ARCANE, 72530, 2), *extra)), 222000)
+
+    @staticmethod
+    def hide_walk(to: tuple[float, float]) -> dict:
+        return {"t": 209000, "e": "move", "g": ARCANE, "by": "icc sindragosa buffet hide", "ok": 1, "x": to[0],
+                "y": to[1]}
+
+    def test_a_hider_hit_is_told_by_its_cause(self):
+        there, behind = snap(209800, row(ARCANE, spot(335, 28))), self.hide_walk(spot(335, 28))
+        self.assertEqual(self.hides(), sg.HideHits(1, 0, 0, 1))
+        self.assertEqual(self.hides(behind), sg.HideHits(1, 1, 0, 0))
+        self.assertEqual(self.hides(behind, there), sg.HideHits(1, 0, 0, 1))
+        moved = snap(209500, row(SINDRAGOSA, spot(90, 6), EAST, hp=33))
+        self.assertEqual(self.hides(behind, there, moved), sg.HideHits(1, 0, 1, 0))
+        line = sg.guide_hide_hits(load(self.pull(aura(210010, ARCANE, 72530, 2), behind, there, moved)))
+        self.assertEqual((line.verdict, line.value),
+                         (sg.FAIL, "1 of 1 hiding at a covered cast hit: 0 still walking, 1 parked before she moved, "
+                                   "0 else"))
+
     def test_a_pull_without_a_last_phase(self):
         records = [rec for rec in self.pull() if rec.get("txt") != "last"]
         self.assertEqual(printed(sg.show_aims, load(records)), "AIMS\n  no last phase in sg.phase\n")
@@ -1091,6 +1131,7 @@ class LastAims(unittest.TestCase):
         self.assertIn("407 ticks 2/2", out)
         self.assertIn("  cleave: 2 last phase(s)\n    melee time  on her ", out)
         self.assertIn("  swap health  ", out)
+        self.assertIn("  hide hits  0 of 2 hiding at a covered cast hit: 0 still walking,", out)
         self.assertIn("  heals ahead: 2 pull(s)\n    a tank dead within 4 s from 60% or more, the raid up  0 of 2 pulls",
                       out)
 
@@ -1490,7 +1531,9 @@ class Guide(unittest.TestCase):
             "not graded where it cast either in the 5 min before, or was beaconed or tombed as it began]\n"
             "  244 free cast      n/a   she never read under 5% in the last phase  [under 5% of her health in the "
             "last phase, each bot carrying Unchained Magic for 3 s or more gains Instability there: it casts "
-            "freely]\n"
+            "freely, on heroic outside the stop for an Icy Grip]\n"
+            "  432 grip stop      n/a   no Icy Grip under 5%  [on heroic no bot gains Instability from 5 s before a "
+            "last-phase Icy Grip under 5% of her health until its Blistering Cold lands]\n"
             "  backlash           PASS  0 hit(s)  [no Backlash on a player carrying nothing]\n"
             "  368 places         n/a   no carrier place  [on heroic every carrier bot's place (sg.unchained spot N) "
             "is one of the balcony's six slots or the last-phase tomb's far shadow: healers 1, 2, 3, far (1 and 3 one "
@@ -1554,6 +1597,9 @@ class Guide(unittest.TestCase):
             "  407 ticks          n/a   no tick a tomb covered  [until the last phase's 6th death 70% of the ranged "
             "bots, 60% of the healers and 70% of the free tanks stand out of her sight at each Mystic Buffet cast a "
             "tomb covers, one up 1 s or more; melee skip some and are named]\n"
+            "  407 stale hides    n/a   nobody hid at a covered cast  [until the last phase's 6th death at most 1% "
+            "of the bots hiding at a Mystic Buffet cast a tomb covers are hit parked where they went before she moved "
+            "over 0.5 yd]\n"
             "  388 hide heals     n/a   no healer bot sampled standing both in a hide and outside  [standing in a "
             "last-phase Mystic Buffet hide the healer bots cast at least 85% of what they cast standing outside one, "
             "by the share of half seconds with a cast running]\n"
@@ -1577,11 +1623,16 @@ class Guide(unittest.TestCase):
             "ready; not graded where its ladder noted none ready and no external was due and ready]\n"
             "  399 low cover      n/a   no such dip  [in the last phase Pain Suppression, Guardian Spirit or Hand of "
             "Sacrifice lands on the holder within 2 s of its health falling under 35%, from a carrier too; graded with "
-            "none running on it and one ready on a living, untombed healer within 41.5 yd]\n"
+            "none running on it and one ready on a living, untombed healer within 41.5 yd, Hand of Sacrifice within "
+            "31.5 yd at 50% health or more]\n"
+            "  432 sacrifice      n/a   no such dip  [in the last phase Hand of Sacrifice or a healer's own save "
+            "lands on the holder within 2 s of its health falling under 35% with none running and none ready on a "
+            "healer; graded with Hand of Sacrifice ready on a retribution paladin bot within 31.5 yd, at 50% health or "
+            "more]\n"
             "  last beacons       FAIL  1 of 2  [every last-phase Frost Beacon on a bot sends it to the one tomb "
             "spot (sg.beacon 7)]\n"
             "  334 hold           FAIL  0 of 2  [from 5 to 15 s after the pull and after each landing she stands "
-            "within 3 yd of her landing spot (6 yd after the pull, where her fly-in ends east of it), facing within "
+            "within 3 yd of her landing spot (10 yd after the pull, where her fly-in ends east of it), facing within "
             "45 deg of east: her side to the balcony]\n"
             "  balcony floor      PASS  0 death(s)  [no bot dies below the balcony floor (z under 150): no walk "
             "takes one off its edge]\n"
@@ -1900,6 +1951,25 @@ class Guide(unittest.TestCase):
     def test_a_silent_carrier_under_five_percent_fails_the_free_cast(self):
         records = [rec for rec in guide_pull() if not (rec.get("e") == "aura" and rec["t"] == 215000)]
         records.append(snap(214000, row(SINDRAGOSA, LAND, FACING, hp=4.5)))
+        self.assertEqual(self.guide_line(records, "244 free cast"), (sg.FAIL, "0 of 1 carrier(s) cast"))
+
+    @staticmethod
+    def low_grip(*extra: dict) -> list[dict]:
+        records = [rec for rec in guide_pull() if not (rec["t"] == 250000 if "t" in rec else False)]
+        return records + [cast(241000, SINDRAGOSA, 71049, 5000),
+                          snap(212000, row(SINDRAGOSA, LAND, FACING, hp=4.5)), *extra]
+
+    def test_a_carrier_casting_into_an_icy_grip_under_five_percent_fails_the_grip_stop(self):
+        self.assertEqual(self.guide_line(self.low_grip(), "432 grip stop"), (sg.PASS, "0 cast(s) over 1 grip(s)"))
+        for at in (235500, 244000):
+            self.assertEqual(self.guide_line(self.low_grip(aura(at, ARCANE, sg.INSTABILITY)), "432 grip stop"),
+                             (sg.FAIL, "1 cast(s) over 1 grip(s)"))
+
+    def test_a_carrier_silent_for_an_icy_grip_is_not_asked_to_cast_freely(self):
+        records = [rec for rec in self.low_grip() if not (rec.get("e") == "aura" and rec["t"] in (210000, 215000))]
+        records.append(aura(231000, ARCANE, sg.UNCHAINED_MAGIC))
+        self.assertEqual(self.guide_line(records, "244 free cast"), (sg.NONE, "no bot carried it there"))
+        records[0]["diff"] = 1
         self.assertEqual(self.guide_line(records, "244 free cast"), (sg.FAIL, "0 of 1 carrier(s) cast"))
 
     @staticmethod
@@ -2371,10 +2441,10 @@ class Guide(unittest.TestCase):
         self.assertEqual(self.held_line(LAND, 0.0), (sg.FAIL, "0 of 2"))
 
     def test_her_off_her_landing_spot_fails_the_hold(self):
-        self.assertEqual(self.held_line(HOLD, EAST), (sg.FAIL, "0 of 2"))
+        self.assertEqual(self.held_line(spot(270, 11), EAST), (sg.FAIL, "0 of 2"))
 
     def test_her_fly_in_stop_east_of_her_spot_holds_after_the_pull_only(self):
-        self.assertEqual(self.held_line(spot(270, 5), EAST), (sg.FAIL, "1 of 2"))
+        self.assertEqual(self.held_line(spot(270, 9), EAST), (sg.FAIL, "1 of 2"))
 
     @staticmethod
     def pairs_line(spots: tuple[tuple[float, float], ...]) -> tuple[str, str]:
@@ -2588,6 +2658,14 @@ class Guide(unittest.TestCase):
         self.assertEqual(sg.swap_health(load(records)).wait_deaths, 1)
         self.assertIn("1 wait(s) for a hurt tank, median 2.5 s, 1 with the holder dead in it",
                       sg.swap_health_text([sg.swap_health(load(records))]))
+
+    def test_a_wait_ends_with_the_hurt_tank(self):
+        records = guide_pull() + [
+            note(236500, AEGIS, "sg.swap", "hurt"),
+            {"t": 237500, "e": "death", "g": AEGIS, "killer": SINDRAGOSA},
+            {"t": 239500, "e": "death", "g": BULWARK, "killer": SINDRAGOSA}]
+        health = sg.swap_health(load(records))
+        self.assertEqual((health.waits, health.wait_deaths), ([1000], 0))
 
     def test_a_tank_hit_on_its_walk_to_the_swap_is_not_a_hurt_pick(self):
         records = guide_pull() + [
