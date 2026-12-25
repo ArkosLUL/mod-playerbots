@@ -18,7 +18,8 @@ The user gave the go for "What the go covers" on 2026-12-25. Workflow scripts an
 | 2 to 4 shared parts, contract check, brief | merged (`c74c460fd`) |
 | 6 timing before | done in `rebuild-before-2/`: 160 pulls on mod-playerbots `b41aa01fd`, core `cf27b0149`, mod-dungeon-clear `d660699`. The run in `rebuild-before/` is void, its pmon made every map thread wait for one lock |
 | Lane 1, Hodir and XT-002 | merged (`65135a6dc`): 2,785 lines of code became 1,905 and 2,332 became 1,522. Its 60 pulls are in window 227 (`rebuild-pulls-1.json`) |
-| Lanes 2 to 5 | run since 2026-12-25 19:25, on branches from `rr/hodir-xt002` |
+| Lanes 2, 4 and 5 | reviewed, "plays the same", and merged (`040d98edf`, `18b9dd23e`, `3f9715bde`): Auriaya 1,325 lines of code to 769, Razorscale 1,589 to 780, Ignis 1,004 to 575, Kologarn 739 to 388, Assembly of Iron 4,817 to 3,112, Mimiron 6,598 to 4,402. Pulls: window 228 runs `rebuild-pulls-2.json` (Razorscale, Assembly of Iron, Auriaya, Kologarn), then Ignis and Mimiron |
+| Lane 3 | rewritten, in review |
 | Lanes 7, 9 and 10 | run since 20:25, on branches from `Custom` with `rr/hodir-xt002` merged in, so they merge after lane 1. References for Freya and Anub'arak: `build-toc-wt/perf/_pmon/rebuild-refs/` |
 | Lanes 6 and 8 | wait for `raid-pre-pull` |
 
@@ -146,4 +147,15 @@ Copied into the new code. Nobody checked a recording for what they cost.
 | Hodir | `HodirBuffs.cpp`, `HoldsFrostResistance` | can choose a real player's paladin for the Frost Resistance Aura, and then no bot raises it | choose among bots |
 | Hodir | `tools/botobs/bosses/hodir.py` | reads the note `hodir.centre`, which no code writes | remove it from the reader |
 | XT-002 | `XT002Targets.cpp`, `PickOf` | can settle on an add out of reach while another one is in reach, and then skips that kind of add | choose among adds the bot may attack |
+| Kologarn | `KologarnCommon.cpp`, `RidesStoneGrip` | tests the cast ids 62166/63981, which seem to leave no aura, so its rule never holds (DBC not checked) | test the ride or stun aura (64290/64292) |
+| Kologarn | the eyebeam chase check | looks only at the nearest eye | check all eyes |
+| Kologarn | off-tank checks | `IsAssistTankOfIndex(bot, 0)` counts dead tanks | ignore the dead |
+| Razorscale | `RazorscaleHazards.cpp`, `LeaveWhirlwind` | steps away from the first Sentinel in reach, not the whirling one | pick the whirling one |
+| Razorscale | `RazorscaleTanks.cpp`, `SwapMainTank` | returns true when no swap happens (10 s throttle, or every tank with Fuse Armor), so the tanks lose their turn | return whether a tank was picked |
+| Razorscale | `RazorscaleActions.cpp` | marks targets with skull and moon raid icons | direct targeting |
+| Assembly of Iron | `IronAssemblyStands.cpp`, `HeldRuneSpot` | with Steelbreaker alone, a ranged that turns down the last rune keeps the rune's stopping distance for its ring slot | use the slot's 3 yd |
+| Assembly of Iron | `IronAssemblyState.cpp` | the heading of the stack's shift is cleared only once the stack is clear, not at the fight's end | clear it at the end |
+| Mimiron | `MimironActions.cpp`, `MidCast` | counts Auto Shot and wands as a cast, so a hunter or wand user who carries the core while no melee damage dealer lives never uses it while shooting | `IsNonMeleeSpellCast(false, false, true)` |
+| Mimiron | `MimironActions.cpp`, `MarkAcu` | marks the Aerial Command Unit with a skull, which outlives its target; the 25-man tanks may depend on it | direct target and `OwnTargeting` |
+| Mimiron | `MimironBuffs.cpp` | picks the Fire Resistance paladin without asking whether he lives or is on the map | ask |
 | XT-002 | `XT002Carrier.cpp` | `parked` stays set after the debuff ends, so a carrier still in the lot may stop 5 yd from its cell instead of 2 | clear it when the bot carries nothing |
