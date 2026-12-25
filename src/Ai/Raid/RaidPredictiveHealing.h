@@ -21,6 +21,8 @@ class Spell;
 
 namespace PredictiveHealing
 {
+constexpr float BEACON_RANGE = 60.0f;
+
 struct TankHit
 {
     ObjectGuid by;
@@ -124,6 +126,7 @@ struct Fight
 
 bool InHealReach(Player* healer, Player* member);
 bool HoldsBeacon(Player* healer, Player* member);
+bool BeaconCopies(Player* healer, Player* healed, Player* tank);
 
 bool BeginRun(Prediction& prediction, uint32 now);
 void Run(Prediction& prediction, Player* bot, Fight const& fight, uint32 now);

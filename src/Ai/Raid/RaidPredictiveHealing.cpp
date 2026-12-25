@@ -54,6 +54,7 @@ constexpr uint32 BREAK_FROM_MS = 300;
 constexpr float UNREAD_HEAL_PCT = 15.0f;
 
 constexpr uint32 SPELL_BEACON_OF_LIGHT = 53563;
+constexpr uint32 SPELL_LIGHTS_BEACON = 53651;
 constexpr uint32 SPELL_WEAKENED_SOUL = 6788;
 constexpr uint32 SPELL_GUARDIAN_SPIRIT = 47788;
 constexpr uint32 SWIFTMEND_HOTS = 0x50;
@@ -231,7 +232,10 @@ uint32 HealAmount(Player* healer, SpellInfo const* info, Player* target)
     return static_cast<uint32>(target->GetMaxHealth() * UNREAD_HEAL_PCT / 100.0f);
 }
 
-bool Helps(Player* healer, Player* target, Player* tank) { return target == tank || HoldsBeacon(healer, tank); }
+bool Helps(Player* healer, Player* target, Player* tank)
+{
+    return target == tank || BeaconCopies(healer, target, tank);
+}
 
 void AddGain(Prediction& prediction, Player* healer, Player* target, uint32 inMs, uint32 amount)
 {
@@ -518,14 +522,15 @@ Player* AheadTarget(Prediction const& prediction, Fight const& fight, Player* he
     if (!HoldsBeacon(healer, tank))
         return InHealReach(healer, tank) ? tank : nullptr;
 
-    if (Player* feed = fight.beaconFeed ? fight.beaconFeed(healer) : nullptr)
+    if (Player* feed = fight.beaconFeed ? fight.beaconFeed(healer) : nullptr;
+        feed && BeaconCopies(healer, feed, tank))
         return feed;
 
     Player* lowest = nullptr;
     for (TankForecast const& forecast : prediction.forecast)
         if (Player* other = LivePlayer(healer, forecast.tank);
             other && other != tank && (!lowest || other->GetHealthPct() < lowest->GetHealthPct()) &&
-            InHealReach(healer, other))
+            InHealReach(healer, other) && BeaconCopies(healer, other, tank))
             lowest = other;
 
     return lowest ? lowest : InHealReach(healer, tank) ? tank : nullptr;
@@ -708,6 +713,12 @@ bool InHealReach(Player* healer, Player* member)
 bool HoldsBeacon(Player* healer, Player* member)
 {
     return healer->getClass() == CLASS_PALADIN && member->HasAura(SPELL_BEACON_OF_LIGHT, healer->GetGUID());
+}
+
+bool BeaconCopies(Player* healer, Player* healed, Player* tank)
+{
+    return HoldsBeacon(healer, tank) && healed->HasAura(SPELL_LIGHTS_BEACON, tank->GetGUID()) &&
+           healer->IsWithinCombatRange(tank, BEACON_RANGE) && healer->IsWithinLOSInMap(tank);
 }
 
 bool BeginRun(Prediction& prediction, uint32 now)
