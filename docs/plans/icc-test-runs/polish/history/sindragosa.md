@@ -2881,3 +2881,99 @@ value, aim and back-out. **Code:** Sindragosa's `Predict` (new), `Common`, `Unch
 `Walks`, `Targets`, `Actions`, `Triggers`, `Definition`, `State`, `Tick`.
 **Shared code:** `RaidPredictiveHealing.cpp` (the swing after a cast). No new
 coordinates.
+
+## Round 35 (420, the user's order; built before round 34 was judged)
+
+**Read:** decisions 420 and 388, both window 215 reports (60 last phases on
+0a1cfda74, the build before r34), the core's area target search. No verdict on
+r34: its aims and back-outs stay (below).
+
+**What the traces say of 0a1cfda74.** Melee at 25H could hit her for 55% of the
+last phase, a tomb for 9%, neither for 35%: 11 hidden, 7 chilled before the
+first tomb, 5 chilled beside one, 4 between two, 4 walking, 3 in the Cold. The
+order's 19% counted chilled time only. Before the first tomb, between two and in
+the Cold no place helps, so the aim is 28%, not 8%. Ranged were on her for 33%:
+every one of them wore each new tomb.
+
+**Built**
+
+- *(a)* The tomb spot 5° and 1 yd nearer melee, 338°/19: both of 384's margins
+  are used up.
+- *(b)* `MT`, 4 yd along her flank from M2: 19.0 yd off her, 8.2 off the tomb,
+  93° off her facing. Open once a tomb stands, shut 3 s before the next lands
+  and while she stands over 21 yd off it. Both places and the way between them
+  reach her.
+- *(c)* A chilled melee dealer hits the tomb from there, and no longer waits at
+  M2 while anyone is beaconed (414 h kept it off the old tomb for the splash:
+  the 3 s cover that).
+- *(b), from the review:* no Killing Spree while anyone is beaconed. From MT the tomb is always in its
+  10 yd, and on 0a1cfda74 it left 2 of the 7 frozen on the old tomb. A walk begun during one stood
+  still up to 4.7 s (28 times, 60 pulls), as each refused retry restarted the wait of the stall
+  release (`IccSindragosaBossWalkAction::WalkTo`); now 0.5 s.
+- *(d)* Ranged stay on her. Only those hiding, chilled or without sight of her
+  wear the new tomb, plus as many `hands` as it needs to be gone 4 s before the
+  next lands: its health over the time left, less 3000 a second per melee dealer
+  and 1500 per ranged one, one hand per 5000. The break call counts with the
+  same rates, so it comes earlier.
+
+**Cleave.** Area attacks reached the tomb from M2 already: the core adds the
+tomb's 6 yd to the spell's radius. Melee's splash took about 2k a second off it,
+so the slide gives time on target, not cleave. What cost cleave was the hold: from
+65% of the tomb's health, about 5 s after a landing, no area attack near it ran,
+on her neither. One that hits at once now runs to 50%, one that lasts still
+stops at 65%. A tomb should reach 40% about 8 s after landing (7), be let go
+about 11 s after it (14), mostly to melee and hiders, and go 4 s before the next
+as now.
+
+**Checked on paper** (all sizes, her drift from 4 yd west to 14 east): the
+holder's healers reach T at 26 yd and Tout at 30 from their hide, their line 6.4
+yd or more past the tomb; every stand but MT and F is 12 yd or more off a
+landing; every hide but melee's 28 off her; no carrier place lost that was not
+already. The far shadow kept its place, 0.5 yd beside the line instead of 5: 5
+beside the turned line lost place 3.
+
+**Unprobed, at L:** tomb (4436.81, 2477.45); MT (4438.16, 2485.56); M2 (4439.10,
+2489.43); S2 (4444.71, 2468.03), normal (4445.35, 2468.60); HT heroic (4444.92,
+2464.41); far shadow (4466.66, 2465.93); hides: melee (4440.94, 2477.08), ranged
+(4445.15, 2474.08), Cold (4445.66, 2475.45), holder's healers (4444.57,
+2472.74); places 3 (4473.52, 2486.30), 4 (4443.13, 2510.55), 5 and 6 (4463.74,
+2505.45).
+
+**Next window must show** (`--window`, its `cleave` block; 25H, 25N in brackets):
+
+| | 0a1cfda74 | Expected | Back out |
+|---|---|---|---|
+| melee on neither | 35% (33) | 28 (26) or less | over 35 (33) |
+| melee on her | 55% (56) | more | under 50 |
+| ranged on her | 33% (41) | 39 (47) | under 33 (41) |
+| damage a second on her | 145k (109k) | 155k (116k) | under 145k (109k) |
+| tombs gone under 3 s before the next | 28 of 130 (14 of 164) | no more | over a third (a fifth) |
+| frozen without a beacon | 7 in 3 pulls (0) | 5 or fewer (0) | over 7 (3) |
+
+Back out what fired: melee time or frozen players, MT; ranged time or damage,
+the hands; late tombs, 5000 a hand down to 3500 first, then the hands.
+
+**From round 34, still to judge** (`--ahead`, `--aims`; its text is in the
+history). Expected at 25H: 5 pulls or fewer of 30 with a tank dead from 60% in 4
+s (12), a cast heal under way at 60% of last-phase swings and breaths (30, 23),
+needless dodges 5-8 a pull (19.8; 25N 18.1), Backlash on others 7-8 (11.4), 12
+kills or more (10; 25N 30). Back-outs:
+
+- Heals ahead, spikes kept: healer mana at the sixth death under 50% or the
+  lowest healer's median under 10% (62, 23; 25N 45, 20); deaths before the first
+  tank's over 2.2 a minute (1.63; 25N 0.6); or tanks still dying so in over 8.
+- (h): first tank death before 70 s (80), or `384 frozen` over 8 of 30 (3).
+- (i): Backlash on others from `spot park` over 4 a pull (2.7), or from her 7%
+  down over 6 a pull that gets there (3.9).
+- (j): 25H kills under 6 or the sixth death before 93 s (98).
+- (k): Backlash from the far shadow over 2 a pull (1.1).
+
+**Question 1** (from round 34). *The holy paladin's Beacon of Light copies his
+heals to one tank.* Half of the time it sits on the tank she is not hitting, so
+his heals on the raid do not reach the one who needs them. May he keep it on the
+tank that holds her, as for the Lich King, moved at each swap (one instant cast)?
+Yes: his heals on hurt players then heal that tank too.
+
+**Reader:** `--cleave`, also in `--window`; `sg.tombhands`. **Code:** Sindragosa's
+`Common`, `Targets`, `Walks`, `Unchained`, `Multipliers`, `Actions`, `Definition`, `State`, `Tick`.
+**Shared code:** none.

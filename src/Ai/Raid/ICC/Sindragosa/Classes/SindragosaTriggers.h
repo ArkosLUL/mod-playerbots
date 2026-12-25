@@ -137,6 +137,15 @@ public:
     bool IsActive() override;
 };
 
+class IccSindragosaLightBeaconTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc sindragosa light beacon";
+
+    IccSindragosaLightBeaconTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccSindragosaFlyInShieldTrigger : public Trigger
 {
 public:

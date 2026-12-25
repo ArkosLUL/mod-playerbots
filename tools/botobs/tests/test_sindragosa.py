@@ -1174,6 +1174,105 @@ class Cleave(unittest.TestCase):
         self.assertEqual(printed(sg.show_cleave, load(records)), "CLEAVE\n  no last phase in sg.phase\n")
 
 
+class Light(unittest.TestCase):
+    """Mend as a holy paladin. His beacon is on Bulwark, her tank, from 0:40.1; Aegis takes her at 3:30, Mend is silent
+    from 3:31 to 3:32 and his beacon moves at 3:33."""
+
+    @staticmethod
+    def pull(*extra: dict) -> list[dict]:
+        def beacon(when: int, guid: int, removed: int = 0) -> dict:
+            return {**aura(when, guid, sg.BEACON_OF_LIGHT, removed=removed), "s": MEND}
+
+        def heal(when: int, guid: int, spell: int) -> dict:
+            return {"t": when, "e": "heal", "s": MEND, "d": guid, "sp": spell, "a": 9000, "oh": 0}
+
+        def health(when: int, mana: int) -> dict:
+            mend = row(MEND, spot(340, 22))
+            mend[6] = mana
+            return snap(when, row(BULWARK, spot(270, 18)), row(AEGIS, spot(90, 18)), mend)
+
+        head, *rest = opening(3, "bossstate")
+        roster = [{**member, "c": sg.CLASS_PALADIN if member["g"] == MEND else member["c"]} for member in head["roster"]]
+        return sorted([
+            {**head, "roster": roster}, *rest,
+            {"t": 1, "e": "unit", "g": SINDRAGOSA, "en": 36853, "n": "Sindragosa", "lvl": 83, "b": 1},
+            {"t": 1, "e": "spell", "sp": 48782, "n": "Holy Light"},
+            {"t": 1, "e": "spell", "sp": sg.INFUSION_HOT, "n": "Flash of Light"},
+            {"t": 1, "e": "spell", "sp": 53652, "n": "Holy Light"},
+            note(50, BULWARK, "sg.tank", "1"),
+            note(50, AEGIS, "sg.tank", "2"),
+            note(100, BULWARK, "sg.phase", "ground"),
+            health(100, 100),
+            cast(40100, MEND, sg.BEACON_OF_LIGHT, target=BULWARK),
+            beacon(40100, BULWARK),
+            heal(100000, SHIV, 48782),
+            heal(100010, BULWARK, 53652),
+            heal(101000, SHIV, sg.INFUSION_HOT),
+            health(199500, 80),
+            note(200000, BULWARK, "sg.phase", "last"),
+            note(210000, BULWARK, "sg.tank", "2"),
+            note(210000, AEGIS, "sg.tank", "1"),
+            note(211000, MEND, "sg.unchained", "carrier hold"),
+            heal(210500, SHIV, 48782),
+            heal(210510, BULWARK, 53652),
+            note(212000, MEND, "sg.unchained", "none"),
+            cast(213000, MEND, sg.BEACON_OF_LIGHT, target=AEGIS),
+            beacon(213000, BULWARK, 1),
+            beacon(213000, AEGIS),
+            heal(214000, AEGIS, 48782),
+            heal(215000, SHIV, 48782),
+            health(219000, 45),
+            *extra,
+            {"t": 220000, "e": "end", "out": "wipe"},
+        ], key=lambda rec: rec.get("t", 0))
+
+    def test_section(self):
+        marks = sg.LIGHT_MARKS["25H"]
+        self.assertEqual(printed(sg.show_light, load(self.pull())), (
+            "LIGHT\n"
+            f"    ground  on her tank 80% of the paladin's time alive, off it able 20% [{marks['ground']}]\n"
+            "    last  on her tank 85% of the paladin's time alive, off it able 10%, silent 5% "
+            f"[{marks['last']}]\n"
+            f"    new holders without it  2, it came to 2 after a median 21.5 s [{marks['waits']}]\n"
+            f"    beacon casts  2.0 a paladin, 0 on the tank that had it for under 50 s [{marks['casts']}]\n"
+            "    his 4 direct heals  50% reach her tank, 25% as a copy; 25% copied to the other, 25% without a copy "
+            f"[{marks['heals']}]\n"
+            f"    his mana  80% as the last phase starts, 45% at its 6th death or the end [{marks['mana']}]\n"))
+
+    def test_a_beacon_cast_again_on_the_same_tank(self):
+        casts = [cast(when, MEND, sg.BEACON_OF_LIGHT, target=BULWARK) for when in (70000, 125000)]
+        self.assertEqual(sg.light_row(load(self.pull(*casts)))["again"], 1)
+
+    def test_what_kept_it_off(self):
+        low = snap(211900, row(AEGIS, spot(90, 18), hp=50))
+        far = snap(211900, row(AEGIS, spot(90, 90)))
+        blocks = {"in an ice block": aura(211900, MEND, sg.ICE_TOMB), "her tank out of reach": far, "her tank low": low}
+        for why, record in blocks.items():
+            with self.subTest(why):
+                self.assertEqual(sg.light_row(load(self.pull(record)))["time"]["last", why], 1000)
+
+    def test_a_dead_paladin_or_tank_is_not_timed(self):
+        fallen = snap(215000, row(MEND, spot(340, 22), hp=0))
+        self.assertEqual(sg.light_row(load(self.pull(fallen)))["time"]["last", "up"], 16000)
+
+    def test_a_raid_without_a_holy_paladin(self):
+        records = [{**rec, "roster": opening(3, "")[0]["roster"]} if rec.get("e") == "hdr" else rec
+                   for rec in self.pull()]
+        self.assertEqual(printed(sg.show_light, load(records)), "LIGHT\n  no holy paladin bot\n")
+
+    def test_a_window_reads_it_with_the_jobs_it_is_given(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            name = "631_1_sindragosa_1.ndjson"
+            (root / name).write_text("".join(json.dumps(rec) + "\n" for rec in self.pull()), encoding="utf-8")
+            report = root / "w1.md"
+            report.write_text(f"| 1 | icch1 (A) | tr-1 | wipe | {name} |\n", encoding="utf-8")
+            with mock.patch.object(sg, "ProcessPoolExecutor", side_effect=ThreadPoolExecutor) as pool:
+                out = printed(sg.show_window, ["--window", "--jobs", "2", "--traces", folder, str(report)])
+        pool.assert_called_once_with(2)
+        self.assertIn("  the paladin's beacon: 1 pull(s)\n    ground  on her tank 80%", out)
+
+
 class HealsAhead(unittest.TestCase):
     """The last phase from 3:20: Mend's timed Holy Light is under way at a swing on Bulwark at 3:21.8, the breath read
     at 30000 lands for 27000 at 3:25.6 and two swings with it kill Bulwark at 3:28 from 90%."""

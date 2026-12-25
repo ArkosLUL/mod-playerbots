@@ -241,6 +241,12 @@ bool IccSindragosaBeaconHealAction::Execute(Event /*event*/)
     return target && botAI->CastSpell(spell, target);
 }
 
+bool IccSindragosaLightBeaconAction::Execute(Event /*event*/)
+{
+    Player* tank = GetSgLightBeaconTarget(botAI);
+    return tank && botAI->CastSpell("beacon of light", tank);
+}
+
 bool IccSindragosaFlyInShieldAction::Execute(Event /*event*/)
 {
     std::string spell;

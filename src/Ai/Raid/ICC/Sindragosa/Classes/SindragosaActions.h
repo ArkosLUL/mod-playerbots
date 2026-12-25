@@ -161,6 +161,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccSindragosaLightBeaconAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc sindragosa light beacon";
+
+    IccSindragosaLightBeaconAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccSindragosaFlyInShieldAction : public Action
 {
 public:

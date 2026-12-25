@@ -20,8 +20,11 @@
     sindragosa.py <file> --ahead      the heals timed before her hits, how her breath's read size fits, burst deaths
     sindragosa.py <file> --cleave     the last phase to the 6th death: damage dealers' time on her, on a tomb and on
                                       neither, their damage on each, each tomb's life, players frozen without a beacon
-    sindragosa.py --window <report>...  --aims, --cleave, --ahead and the --guide fails over every pull a window
-                                      report lists, by composition (--traces <dir> for another log dir)
+    sindragosa.py <file> --light      the holy paladin's Beacon of Light: time on her tank by phase and what kept it
+                                      off, the wait after a swap, its casts, where his heals' copies land, his mana
+    sindragosa.py --window <report>...  --aims, --cleave, --light, --ahead and the --guide fails over every pull a
+                                      window report lists, by composition (--traces <dir> for another log dir,
+                                      --jobs <n> to read that many traces at once)
     sindragosa.py <file> --targets    per bot: the resolver rules it was handed
     sindragosa.py <file> --drakes     Rimefang and Spinestalker: tanks, flights, brake, dodges, buttons
     sindragosa.py <file> --cheats     this encounter's cheat uses
@@ -148,7 +151,8 @@ from bosses import icecrown_citadel as icc  # noqa: E402
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
 from raidobs.geometry import frames  # noqa: E402
-from raidobs.healing import UnderWay, ahead_line, burst_deaths, prediction_row, spike_line  # noqa: E402
+from raidobs.healing import (  # noqa: E402
+    BEACON_OF_LIGHT, UnderWay, ahead_line, beacons, burst_deaths, prediction_row, spike_line)
 from raidobs.paths import LOG_ROOT, SRC_ROOT  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, latch_spans, resolve_guids, silent_keys  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, death_records, notes, roster_guids  # noqa: E402
@@ -449,6 +453,22 @@ CLEAVE_MARKS = {
             "dealt": "was 55.6k, 10.3k, 53.5k, 17.5k; aim 116k on her together; back out under 109k",
             "tombs": "was 16.2 s, 7.1 s, 4.1 s, 14 of 164; back out over a fifth under 3 s",
             "frozen": "was 0 in 30; back out over 3"},
+}
+BEACON_HEALS = frozenset({"Holy Light", "Flash of Light", "Holy Shock"})
+BEACON_COPIES = frozenset({53652, 53653, 53654})
+INFUSION_HOT = 66922
+COPY_MS = 60
+LIGHT_YD = 60.0
+LIGHT_EARLY_MS = 50000
+LIGHT_MARKS = {
+    "25H": {"ground": "was 65%; aim 90%; back out under 70%", "last": "was 48%; aim 75%; back out under 55%",
+            "waits": "was 21 of 46, 2.2 s; aim 3 s or less",
+            "casts": "was 7.0 and 0; back out over 10, or over 1 a pull",
+            "heals": "was 77%; aim 88%; back out under 75%", "mana": "was 72%, 39%; back out under 55% or 20%"},
+    "25N": {"ground": "was 58%; aim 95%; back out under 75%", "last": "was 56%; aim 88%; back out under 65%",
+            "waits": "was 35 of 58, 5.5 s; aim 3 s or less",
+            "casts": "was 9.1 and 0; back out over 14, or over 1 a pull",
+            "heals": "was 72%; aim 88%; back out under 70%", "mana": "was 76%, 47%; back out under 60% or 30%"},
 }
 REPORT_PULL = re.compile(r"\((\w)\) \|.*?(631_\d+_sindragosa_\d+\.ndjson)")
 
@@ -4041,30 +4061,155 @@ def show_cleave(trace: Trace) -> None:
         print(f"    tomb {life_text(life)}")
 
 
+def light_row(trace: Trace) -> dict | None:
+    """Where the holy paladins' Beacon of Light sits, one pull to the last phase's SIXTHth death: each living paladin's
+    time by phase with it on her tank and, without, by what kept it off; the wait from each new holder to its beacon,
+    the beacon casts, whom his direct heals reach and his mana as the last phase starts and stops."""
+    paladins = {guid for guid in bots(trace, ("heal",)) if classes(trace).get(guid) == CLASS_PALADIN}
+    if not paladins:
+        return None
+    start = last_start(trace)
+    stop = last_stop(trace, last_falls(trace)) if start is not None else icc.pull_end(trace)
+    tanks = {guid for guid in roster_guids(trace) if trace.roles.get(guid) == "tank"}
+    held = beacons(trace, stop)
+    lit = lambda paladin, tank, when: any(at <= when < until for at, until in held.get((paladin, tank), []))
+    roles = spans_of(trace, "sg.tank")
+    play = Play(trace, paladins | tanks)
+
+    def kept_off(paladin: int, tank: int, when: int) -> str:
+        me, her_tank = play.pos.at(paladin, when), play.pos.at(tank, when)
+        if held_at(play.tombed, paladin, when):
+            return "in an ice block"
+        if play.silent(paladin, when):
+            return "silent"
+        if held_at(play.tombed, tank, when) or apart(me, her_tank) > LIGHT_YD:
+            return "her tank out of reach"
+        return "her tank low" if her_tank[4] < HOLDER_FIRST_PCT else "able"
+
+    time: collections.Counter = collections.Counter()
+    for phase, at, until in icc.phase_steps(trace):
+        for when in range(at, min(until, stop), PLAY_STEP_MS):
+            tank = holder_at(roles, when)
+            row = play.pos.at(tank, when)
+            if not row or row[4] <= 0:
+                continue
+            for paladin in paladins:
+                if play.pos.at(paladin, when)[4] > 0:
+                    time[phase, "up"] += PLAY_STEP_MS
+                    time[phase, "her tank" if lit(paladin, tank, when) else kept_off(paladin, tank, when)] += PLAY_STEP_MS
+
+    holds = sorted((at, tank) for tank, spans in roles.items() for value, at, _ in spans if value == "1" and at < stop)
+    waits = []
+    for (at, tank), (until, _) in zip(holds, [*holds[1:], (stop, None)]):
+        for paladin in paladins:
+            if at > 0 and not lit(paladin, tank, at):
+                waits.append(next((max(began, at) - at for began, _ in held.get((paladin, tank), [])
+                                   if at <= began < until), None))
+
+    casts: dict[int, list[dict]] = collections.defaultdict(list)
+    for rec in trace.of("cast"):
+        if rec.get("sp") == BEACON_OF_LIGHT and rec.get("s") in paladins and 0 <= rec["t"] < stop:
+            casts[rec["s"]].append(rec)
+    again = sum(later["t"] - early["t"] < LIGHT_EARLY_MS and later.get("tgt") == early.get("tgt")
+                and lit(paladin, early.get("tgt"), later["t"] - 1)
+                for paladin, rows in casts.items() for early, later in zip(rows, rows[1:]))
+
+    copies: dict[int, list[dict]] = collections.defaultdict(list)
+    for rec in trace.of("heal"):
+        if rec.get("sp") in BEACON_COPIES and rec.get("s") in paladins:
+            copies[rec["s"]].append(rec)
+    heals: collections.Counter = collections.Counter()
+    for rec in trace.of("heal"):
+        paladin, when = rec.get("s"), rec["t"]
+        if paladin not in paladins or not 0 <= when < stop or rec.get("sp") == INFUSION_HOT:
+            continue
+        if rec.get("sp") in BEACON_COPIES or trace.spells.get(rec.get("sp")) not in BEACON_HEALS:
+            continue
+        tank = holder_at(roles, when)
+        copied = next((copy.get("d") for copy in copies[paladin] if abs(copy["t"] - when) <= COPY_MS), None)
+        heals["all"] += 1
+        heals["directly" if rec.get("d") == tank else "copied" if copied == tank else "other copy" if copied
+              else "no copy"] += 1
+
+    mana = []
+    for when in (start, stop) if start is not None else ():
+        snap = next((snap for snap in reversed(list(frames(trace))) if snap["t"] <= when), {})
+        mana.append([row[6] for row in snap.get("u", []) if row[0] in paladins and len(row) > 6 and row[5] > 0])
+    return {"size": icc.difficulty(trace), "ms": stop, "paladins": len(paladins), "time": time, "waits": waits,
+            "casts": sum(map(len, casts.values())), "again": again, "heals": heals, "mana": mana or [[], []]}
+
+
+def light_text(rows: list[dict]) -> list[str]:
+    """`light_row` over pulls of one difficulty, each figure beside its value before the beacon followed her tank, its
+    aim and its back-out."""
+    marks = LIGHT_MARKS.get(rows[0]["size"], {})
+    mark = lambda key: f" [{marks[key]}]" if key in marks else ""
+    time, heals = (sum((row[key] for row in rows), collections.Counter()) for key in ("time", "heals"))
+    share = lambda phase, what: time[phase, what] / time[phase, "up"]
+    lines = []
+    for phase in ("ground", "last", "air"):
+        if time[phase, "up"]:
+            off_her = sorted(((share(phase, why), why) for part, why in time
+                              if part == phase and why not in ("up", "her tank")), reverse=True)
+            lines.append(f"{phase}  on her tank {share(phase, 'her tank'):.0%} of the paladin's time alive"
+                         + (", off it " + ", ".join(f"{why} {part:.0%}" for part, why in off_her) if off_her else "")
+                         + mark(phase))
+    waits = [wait for row in rows for wait in row["waits"]]
+    came = [wait for wait in waits if wait is not None]
+    per = max(sum(row["paladins"] for row in rows), 1)
+    part = lambda *what: f"{sum(heals[kind] for kind in what) / heals['all']:.0%}" if heals["all"] else "-"
+    mana = ["{:.0f}%".format(statistics.median(seen)) if seen else "-"
+            for seen in ([power for row in rows for power in row["mana"][index]] for index in (0, 1))]
+    return [
+        *lines,
+        f"new holders without it  {len(waits)}, it came to {len(came)}"
+        + (f" after a median {statistics.median(came) / 1000:.1f} s" if came else "") + mark("waits"),
+        f"beacon casts  {sum(row['casts'] for row in rows) / per:.1f} a paladin, "
+        f"{sum(row['again'] for row in rows)} on the tank that had it for under {LIGHT_EARLY_MS // 1000} s"
+        + mark("casts"),
+        f"his {heals['all']} direct heals  {part('directly', 'copied')} reach her tank, {part('copied')} as a copy; "
+        f"{part('other copy')} copied to the other, {part('no copy')} without a copy" + mark("heals"),
+        f"his mana  {mana[0]} as the last phase starts, {mana[1]} at its {SIXTH}th death or the end" + mark("mana"),
+    ]
+
+
+def show_light(trace: Trace) -> None:
+    if refuse(trace, "LIGHT"):
+        return
+    row = light_row(trace)
+    if row is None:
+        print("  no holy paladin bot")
+        return
+    for line in light_text([row]):
+        print(f"    {line}")
+
+
 class WindowRow(NamedTuple):
     guide: list[tuple[str, str]]
     aims: Aims | None
     ahead: dict
     cleave: dict | None
+    light: dict | None
 
 
 def window_row(path: pathlib.Path) -> WindowRow:
     trace = Trace(path)
     return WindowRow([(line.tactic, line.verdict) for line in guide_lines(trace)], aims_of(trace), ahead_row(trace),
-                     cleave_row(trace))
+                     cleave_row(trace), light_row(trace))
 
 
 def show_window(arguments: list[str]) -> int:
     parser = argparse.ArgumentParser(
-        description="--aims, --cleave, --ahead and the --guide fails over a window report's pulls")
+        description="--aims, --cleave, --light, --ahead and the --guide fails over a window report's pulls")
     parser.add_argument("--window", action="store_true", required=True)
     parser.add_argument("--traces", type=pathlib.Path, default=LOG_ROOT)
+    parser.add_argument("--jobs", type=int, help="traces read at once, every core by default")
     parser.add_argument("reports", type=pathlib.Path, nargs="+")
     args = parser.parse_args(arguments)
     for report in args.reports:
         comps = {found[2]: found[1] for found in REPORT_PULL.finditer(report.read_text(encoding="utf-8"))}
         names = sorted(name for name in comps if (args.traces / name).is_file())
-        with ProcessPoolExecutor() as pool:
+        with ProcessPoolExecutor(args.jobs) as pool:
             pulls = dict(zip(names, pool.map(window_row, [args.traces / name for name in names])))
         print(f"{report.stem}: {len(pulls)} of {len(comps)} pulls read")
         for comp in ("all", *sorted(set(comps.values()))):
@@ -4076,6 +4221,10 @@ def show_window(arguments: list[str]) -> int:
         if cleaves:
             print(f"  cleave: {len(cleaves)} last phase(s)")
             print("\n".join(f"    {line}" for line in cleave_text(cleaves)))
+        lights = [pull.light for pull in pulls.values() if pull.light]
+        if lights:
+            print(f"  the paladin's beacon: {len(lights)} pull(s)")
+            print("\n".join(f"    {line}" for line in light_text(lights)))
         if pulls:
             print(f"  heals ahead: {len(pulls)} pull(s)")
             print("\n".join(f"    {line}" for line in ahead_text([pull.ahead for pull in pulls.values()])))
@@ -4748,6 +4897,8 @@ SECTIONS = (
      "on her and healing by what a bot does, Backlash, swaps, deaths", show_aims),
     ("cleave", "the last phase to the 6th death: damage dealers' time on her, on a tomb and on neither, their damage on "
      "each, each tomb's life, players frozen without a beacon", show_cleave),
+    ("light", "the holy paladin's Beacon of Light: time on her tank by phase, what kept it off, casts, copies, his "
+     "mana", show_light),
     ("ahead", "the heals timed before her hits: heals under way at them, her breath against its read size, tanks dead "
      "from health, mana", show_ahead),
     ("targets", "per bot: the resolver rules it was handed", show_targets),

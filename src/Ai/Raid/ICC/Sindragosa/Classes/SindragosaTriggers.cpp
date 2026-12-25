@@ -87,6 +87,8 @@ bool IccSindragosaBeaconHealTrigger::IsActive()
     return GetSgBeaconHealTarget(botAI, spell) != nullptr;
 }
 
+bool IccSindragosaLightBeaconTrigger::IsActive() { return GetSgLightBeaconTarget(botAI) != nullptr; }
+
 bool IccSindragosaFlyInShieldTrigger::IsActive()
 {
     std::string spell;
