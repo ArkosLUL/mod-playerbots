@@ -503,10 +503,6 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
   `ec63cfd84`; Blood Prince Council r22 (427; changes 1, 2, 3's first half, 4 and 6) `7a4835dc6`, its nodes
   43-47 navprobed: 5 and the looser threat brake are round 23. The comparison's setting
   `Playerbots.RaidPredictiveHealingAlternate` `a2aea4f09` goes out with `51aca15d6` before the upstream PR.
-- For the next report, questions: Pain Suppression or Hand of Sacrifice for the Assembly's tank
-  that has no button left for a Fusion Punch (27 and 26 of 31 deaths from full health at 213
-  in the replay); a main tank's cooldown on a Flame Breath over his whole health (4 to 2
-  deaths at 200; the lane recommends no).
 - Merged 2026-12-25, pulled first in window 222: Sindragosa r37 `9e5afc2f4` (healers in ice blocks kept
   attacking and lost the aura that shields them; tank swap waits for a hurt free tank; hides 21 yd off
   the far shadow), its hides navprobed.
@@ -4500,6 +4496,8 @@ proposal of the study is agreed.
     follow for ranged and healers (7), 414 (9), 227 (8), 232 and 410 (16). 2 only together with 1, and in 1 the
     tank leaves at the cast itself. 25H is judged by how far it gets, 25N by kills. The Val'kyrs keep the 1.3
     health modifier until 4 is tested, then the user decides.
+434. **The Assembly stays as it is** (2026-12-25, the user: "No, Iron Assembly is good"): no Pain Suppression or
+    Hand of Sacrifice on a tank with no button left for a Fusion Punch, and no more rounds.
 
 ## Facts
 
