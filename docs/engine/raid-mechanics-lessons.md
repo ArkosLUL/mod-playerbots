@@ -603,7 +603,7 @@ Cheap per bot, ruinous per raid — and invisible in single-bot testing.
 - **A value built with the default `checkInterval` recomputes on every `Get()`**
   (`CalculatedValue::Get`), so each `GetFirstAliveUnitByEntry` or `"nearest npcs"` read is a fresh
   sight-range sweep, and Ulduar code took 20-60 of them per bot per tick. One **per-bot scan stamped
-  with `getMSTime()`** collapses them (`RazorscaleScan`, `IronAssemblyScan`): a bot never ticks twice
+  with `getMSTime()`** collapses them (`RazorscaleScan`): a bot never ticks twice
   in one ms. A multiplier is per bot and asked once per action, so its boss lookup or sweep caches
   the same way (`IccLadyDeathwhisperMultiplier`, the Dominate Mind splash hold). `FindTargetValue` (`"find target"`) is built with interval 1 too, and every read runs
   `Utf8toWStr` + `wstrToLower` + `Utf8FitTo` on each entry of the bot's threat list

@@ -4,24 +4,16 @@
  * or (at your option) any later version.
  */
 
-#include "IronAssemblyState.h"
-
-#include "Group.h"
 #include "IronAssemblyBattleRez.h"
 #include "IronAssemblyLastRune.h"
 #include "IronAssemblyMeltdown.h"
 #include "IronAssemblyNature.h"
-#include "IronAssemblyPredict.h"
+#include "IronAssemblyPunch.h"
 #include "IronAssemblyRebuff.h"
 #include "IronAssemblyStands.h"
 #include "IronAssemblyStateWrite.h"
-#include "Map.h"
-#include "Player.h"
 #include "PlayerbotAI.h"
-#include "RaidObs.h"
 #include "Timer.h"
-#include "UldHardMode.h"
-#include "Unit.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -30,133 +22,84 @@ namespace UldIronAssembly
 {
 namespace
 {
-void NoteIronAssemblyCircle(Map* map, uint32 spellId, Position const& origin, float radius, float clearance)
+void NoteCircle(uint32 spellId, Unit* origin, float radius, float clearance)
 {
     char params[48];
     snprintf(params, sizeof(params), "\"rad\":%.1f,\"clear\":%.1f", radius, clearance);
-
-    RaidObs::NoteHazard(map, spellId, origin, "circle", params,
+    RaidObs::NoteHazard(origin->GetMap(), spellId, origin->GetPosition(), "circle", params,
                         ULDUAR_IRON_ASSEMBLY_HAZARD_NOTE_INTERVAL_MS);
 }
 
-void TickIronAssemblyObs(IronAssemblyEncounterState& state, Player* bot, IronAssemblyTargets const& targets)
+void NoteFight(IronAssemblyEncounterState& state, Player* bot)
 {
     if (!RaidObs::Active())
         return;
 
-    uint8 alive = 0;
-    if (targets.steelbreaker)
-        alive |= 1;
-    if (targets.molgeim)
-        alive |= 2;
-    if (targets.brundir)
-        alive |= 4;
+    CouncilView const& view = ViewOf(bot);
+    IronAssemblyTargets const& members = view.members;
+    state.membersAlive =
+        static_cast<uint8>((members.steelbreaker ? 1 : 0) | (members.molgeim ? 2 : 0) | (members.brundir ? 4 : 0));
 
-    state.membersAlive = alive;
-
-    if (state.hazardNoteMs &&
-        GetMSTimeDiffToNow(state.hazardNoteMs) < ULDUAR_IRON_ASSEMBLY_HAZARD_NOTE_INTERVAL_MS)
+    if (state.hazardNoteMs && GetMSTimeDiffToNow(state.hazardNoteMs) < ULDUAR_IRON_ASSEMBLY_HAZARD_NOTE_INTERVAL_MS)
         return;
 
     state.hazardNoteMs = getMSTime();
+    if (view.overload)
+        NoteCircle(SPELL_OVERLOAD_DAMAGE, members.brundir, ULDUAR_IRON_ASSEMBLY_OVERLOAD_RADIUS,
+                   ULDUAR_IRON_ASSEMBLY_OVERLOAD_CLEARANCE);
 
-    Map* map = bot->GetMap();
+    if (view.tendrils)
+        NoteCircle(members.brundir->HasAura(SPELL_LIGHTNING_TENDRILS_25_MAN) ? SPELL_LIGHTNING_TENDRILS_DAMAGE_25_MAN
+                                                                             : SPELL_LIGHTNING_TENDRILS_DAMAGE_10_MAN,
+                   members.brundir, ULDUAR_IRON_ASSEMBLY_TENDRILS_RADIUS, ULDUAR_IRON_ASSEMBLY_TENDRILS_CLEARANCE);
 
-    if (targets.brundir)
-    {
-        if (IronAssemblyOverloadActive(targets.brundir))
-            NoteIronAssemblyCircle(map, SPELL_OVERLOAD_DAMAGE, targets.brundir->GetPosition(),
-                                   ULDUAR_IRON_ASSEMBLY_OVERLOAD_RADIUS,
-                                   ULDUAR_IRON_ASSEMBLY_OVERLOAD_CLEARANCE);
-
-        uint32 tendrils = 0;
-        if (targets.brundir->HasAura(SPELL_LIGHTNING_TENDRILS_25_MAN))
-            tendrils = SPELL_LIGHTNING_TENDRILS_DAMAGE_25_MAN;
-        else if (targets.brundir->HasAura(SPELL_LIGHTNING_TENDRILS_10_MAN))
-            tendrils = SPELL_LIGHTNING_TENDRILS_DAMAGE_10_MAN;
-
-        if (tendrils)
-            NoteIronAssemblyCircle(map, tendrils, targets.brundir->GetPosition(),
-                                   ULDUAR_IRON_ASSEMBLY_TENDRILS_RADIUS,
-                                   ULDUAR_IRON_ASSEMBLY_TENDRILS_CLEARANCE);
-    }
-
-    Group* group = bot->GetGroup();
-    if (!group)
-        return;
-
-    uint32 const instanceId = bot->GetInstanceId();
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        if (IronAssemblyMemberCounts(member, instanceId) && IronAssemblyHasOverwhelmingPower(member))
-            NoteIronAssemblyCircle(map, SPELL_MELTDOWN, member->GetPosition(),
-                                   ULDUAR_IRON_ASSEMBLY_MELTDOWN_RADIUS,
-                                   ULDUAR_IRON_ASSEMBLY_MELTDOWN_CLEARANCE);
-    }
-}
-
-void UpdateIronAssemblyEngage(IronAssemblyEncounterState& state, IronAssemblyTargets const& targets)
-{
-    if (!IronAssemblyTargetsEngaged(targets))
-        return;
-
-    if (!state.engagedAtMs && targets.AliveCount() == 3)
-        state.engagedAtMs = std::max<uint32>(getMSTime(), 1);
+    for (Player* member : Raid(bot))
+        if (PowerLeftMs(member))
+            NoteCircle(SPELL_MELTDOWN, member, ULDUAR_IRON_ASSEMBLY_MELTDOWN_RADIUS,
+                       ULDUAR_IRON_ASSEMBLY_MELTDOWN_CLEARANCE);
 }
 }
 
 void TickIronAssembly(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    if (!bot || bot->GetMapId() != ULDUAR_MAP_ID || !bot->GetInstanceId() || !IronAssemblyBotInHall(bot))
+    if (!bot || bot->GetMapId() != ULDUAR_MAP_ID || !bot->GetInstanceId())
         return;
 
-    IronAssemblyTargets targets;
-    GatherIronAssemblyTargets(botAI, targets);
+    ForgetView(bot);
+    if (!InHall(bot))
+        return;
 
     IronAssemblyEncounterState& state = ironAssemblyStates.For(bot->GetInstanceId());
-    state.refreshMs = std::max<uint32>(getMSTime(), 1);
-    UpdateIronAssemblyEngage(state, targets);
-    if (!IronAssemblyTargetsEngaged(targets))
+    uint32 const now = std::max<uint32>(getMSTime(), 1);
+    state.refreshMs = now;
+
+    CouncilView const& view = ViewOf(bot);
+    if (!view.active)
         return;
 
-    TickIronAssemblyObs(state, bot, targets);
-    UpdateIronAssemblyLastRune(state, botAI, bot, targets);
-    IronAssemblyTickPrediction(state, botAI, targets.steelbreaker);
+    if (!state.engagedAtMs && view.members.AliveCount() == 3)
+        state.engagedAtMs = now;
+
+    NoteFight(state, bot);
+    UpdateLastRune(state, bot);
+    TickPrediction(state, bot);
 
     if (bot->getClass() == CLASS_SHAMAN)
-        ElectIronAssemblyNatureTotem(state, bot);
+        ElectNatureTotem(state, bot);
 
-    if (IronAssemblyTakesRaidSpot(botAI, bot))
+    if (view.ranged)
     {
-        UpdateIronAssemblyStackShift(state, botAI);
-        if (IsSteelbreakerEmpowered(botAI, targets.steelbreaker, targets.molgeim, targets.brundir))
-            EnsureIronAssemblySpreadSlot(state, botAI, bot);
+        state.stackShiftHeading = StackOf(bot).heading;
+        if (view.empowered)
+            EnsureSpreadSlot(state, bot);
     }
 
-    if (PlayerbotAI::IsTank(bot))
-        UpdateIronAssemblyMeltdownRunner(state, botAI, bot, targets);
+    if (view.tank)
+        UpdateMeltdownRunner(state, bot);
+    else if (bot->getClass() == CLASS_DRUID)
+        UpdateRez(state, bot);
 
-    if (bot->getClass() == CLASS_DRUID && !PlayerbotAI::IsTank(bot))
-        ElectIronAssemblyRez(state, botAI, bot, targets);
-
-    UpdateIronAssemblyTankRises(state, bot);
-}
-
-void ResetIronAssemblyEncounter(PlayerbotAI* botAI)
-{
-    IronAssemblyEncounterState* state = ironAssemblyStates.Find(botAI->GetBot()->GetInstanceId());
-    if (!state)
-        return;
-
-    state->engagedAtMs = 0;
-    state->meltdownRunners.clear();
-    state->rezDruid = ObjectGuid::Empty;
-    state->rezTank = ObjectGuid::Empty;
-    state->tankUpAtMs.clear();
-    state->lastRune = IronAssemblyLastRune();
-    state->steelbreakerAloneAtMs = 0;
-    PredictiveHealing::Stop(state->prediction);
+    UpdateTankRises(state, bot);
 }
 }
