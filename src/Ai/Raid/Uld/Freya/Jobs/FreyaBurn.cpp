@@ -137,6 +137,12 @@ void UpdateBurnSpore(FreyaBurnState& burn, Unit* freya, BurnField const& field)
     }
 }
 
+FreyaBurnState const* BurnOf(Player* bot)
+{
+    FreyaBurnState const* burn = BurnStateOf(bot);
+    return burn && burn->burning ? burn : nullptr;
+}
+
 Position FlankIn(Unit* freya, Position const& spore, float side)
 {
     Point const flank = Ahead(At(freya), freya->GetOrientation() + side, MELEE_FLANK_RANGE);
@@ -195,15 +201,19 @@ void UpdateBurn(FreyaBurnState& burn, Player* bot)
 
 bool IsFreyaBurn(PlayerbotAI* botAI) { return Burning(botAI->GetBot()); }
 
-bool Burning(Player* bot)
+bool Burning(Player* bot) { return BurnOf(bot); }
+
+bool TakesFreyaInBurn(Player* bot)
 {
-    FreyaBurnState const* burn = BurnStateOf(bot);
-    return burn && burn->burning;
+    FreyaBurnState const* burn = BurnOf(bot);
+    return burn && !(burn->apart && ViewOf(bot).melee);
 }
 
-bool TakesFreyaInBurn(Player* bot) { return Burning(bot) && !(BurnStateOf(bot)->apart && ViewOf(bot).melee); }
-
-Position BurnSpore(Player* bot) { return Burning(bot) ? BurnStateOf(bot)->spore.Get() : Position(); }
+Position BurnSpore(Player* bot)
+{
+    FreyaBurnState const* burn = BurnOf(bot);
+    return burn ? burn->spore.Get() : Position();
+}
 
 bool BossParked(Player* tank, Unit* freya, Position const& spore)
 {
@@ -227,7 +237,8 @@ bool BurnTankSpotOpen(Player* bot, Position const& spot)
 
 std::optional<Position> BurnMeleeSpot(Player* bot)
 {
-    if (ViewOf(bot).tank || !ViewOf(bot).melee || !Burning(bot) || !BurnStateOf(bot)->sporeMs)
+    FreyaBurnState const* burn = ViewOf(bot).melee && !ViewOf(bot).tank ? BurnOf(bot) : nullptr;
+    if (!burn || !burn->sporeMs)
         return std::nullopt;
 
     Unit* freya = Hostile(bot, NPC_FREYA);
@@ -235,7 +246,7 @@ std::optional<Position> BurnMeleeSpot(Player* bot)
         bot->HasAura(SPELL_NATURES_FURY_25))
         return std::nullopt;
 
-    return Once(ViewOf(bot).burnSpot, [&] { return MeleeSpotOn(bot, freya, *BurnStateOf(bot)); });
+    return Once(ViewOf(bot).burnSpot, [&] { return MeleeSpotOn(bot, freya, *burn); });
 }
 
 bool OffBurnSpot(Player* bot, Position const& spot)

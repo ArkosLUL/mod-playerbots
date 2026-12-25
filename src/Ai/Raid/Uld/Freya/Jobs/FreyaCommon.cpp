@@ -51,6 +51,9 @@ FreyaView Look(Player* bot)
 
 std::vector<Creature*> InSight(Player* bot, std::vector<uint32> const& entries)
 {
+    if (!bot->GetInstanceId())
+        return {};
+
     std::vector<Creature*> seen = conservatory.All(bot, entries);
     std::erase_if(seen,
                   [bot](Creature* creature)
@@ -156,6 +159,9 @@ std::vector<Creature*> CreaturesAround(Player* bot, WorldObject const* from, flo
 
 std::vector<GameObject*> NatureBombs(Player* bot)
 {
+    if (!bot->GetInstanceId())
+        return {};
+
     BombLists& lists = bombLists.For(bot->GetInstanceId());
     if (lists.tick != WorldTick())
         lists = {WorldTick(), {}};
