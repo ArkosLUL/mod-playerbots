@@ -6,112 +6,75 @@
 
 #include "NorthrendBeastsTargets.h"
 
-#include <string>
-
 #include "GormokSnobolds.h"
 #include "JormungarsCommon.h"
 #include "NorthrendBeastsState.h"
 #include "NorthrendBeastsTanks.h"
-#include "Player.h"
-#include "PlayerbotAI.h"
-#include "RaidCombatHelpers.h"
-#include "RaidDirectTargeting.h"
-#include "RaidObs.h"
 
 namespace ToCNorthrendBeasts
 {
 namespace
 {
-bool IsBeastsSkullTarget(Unit* unit)
+BeastsDpsPick PickTarget(Player* bot)
 {
-    switch (static_cast<ToCNpcs>(unit->GetEntry()))
-    {
-        case ToCNpcs::NPC_GORMOK:
-        case ToCNpcs::NPC_ACIDMAW:
-        case ToCNpcs::NPC_DREADSCALE:
-        case ToCNpcs::NPC_ICEHOWL:
-        case ToCNpcs::NPC_SNOBOLD_VASSAL:
-            return true;
-        default:
-            return false;
-    }
-}
-
-char const* DpsBranchName(BeastsDpsBranch branch)
-{
-    switch (branch)
-    {
-        case BeastsDpsBranch::Skull:
-            return "skull";
-        case BeastsDpsBranch::Snobold:
-            return "snobold";
-        case BeastsDpsBranch::Gormok:
-            return "gormok";
-        case BeastsDpsBranch::Acidmaw:
-            return "acidmaw";
-        case BeastsDpsBranch::MobileWorm:
-            return "mobile";
-        case BeastsDpsBranch::Icehowl:
-            return "icehowl";
-        default:
-            return "none";
-    }
-}
-
-BeastsDpsPick ResolveDpsPick(PlayerbotAI* botAI)
-{
-    if (Unit* skull = GetRaidHumanSkull(botAI, &IsBeastsSkullTarget))
+    if (Unit* skull = GetRaidHumanSkull(AiOf(bot), [](Unit* unit) { return StageOf(unit) != 0; }))
     {
         if (RaidObs::Active())
-            GetGormokSnoboldPick(botAI);
-
-        return {skull, BeastsDpsBranch::Skull};
+            SnoboldPick(bot);
+        return {skull, "skull "};
     }
 
-    if (Unit* snobold = GetGormokSnoboldPick(botAI))
-        return {snobold, BeastsDpsBranch::Snobold};
+    if (Unit* snobold = SnoboldPick(bot))
+        return {snobold, "snobold "};
 
-    if (Unit* gormok = GetEngagedBeast(botAI, NorthrendBeast::Gormok))
-        return {gormok, BeastsDpsBranch::Gormok};
+    if (Unit* gormok = EngagedBeast(bot, GORMOK))
+        return {gormok, "gormok "};
 
-    Unit* worm = GetBeastOfDuty(botAI, BeastsTankDuty::WormMobile);
-    Unit* acidmaw = GetEngagedBeast(botAI, NorthrendBeast::Acidmaw);
-    if (acidmaw && !IsWormSubmerged(acidmaw))
-    {
-        Map* map = nullptr;
-        BeastsState const* state = BeastsStateOf(botAI, map);
-        bool const dreadscaleLower =
-            !GetEngagedBeast(botAI, NorthrendBeast::Dreadscale) || (state && state->meleeOnAcidmaw);
-        if (PlayerbotAI::IsRanged(botAI->GetBot()) || acidmaw == worm || dreadscaleLower)
-            return {acidmaw, BeastsDpsBranch::Acidmaw};
-    }
+    Unit* worm = BeastOf(bot, HOLD_MOBILE_WORM);
+    Unit* acidmaw = EngagedBeast(bot, ACIDMAW);
+    BeastsState const* state = FreshPart(bot, &BeastsFight::beasts);
+    if (acidmaw && !IsWormSubmerged(acidmaw) &&
+        (ViewOf(bot).ranged || acidmaw == worm || !EngagedBeast(bot, DREADSCALE) || (state && state->meleeOnAcidmaw)))
+        return {acidmaw, "acidmaw "};
 
     if (worm && !IsWormSubmerged(worm))
-        return {worm, BeastsDpsBranch::MobileWorm};
+        return {worm, "mobile "};
 
-    if (Unit* icehowl = GetEngagedBeast(botAI, NorthrendBeast::Icehowl))
-        return {icehowl, BeastsDpsBranch::Icehowl};
+    if (Unit* icehowl = EngagedBeast(bot, ICEHOWL))
+        return {icehowl, "icehowl "};
 
     return {};
 }
 }
 
-BeastsDpsPick GetBeastsDpsTarget(PlayerbotAI* botAI)
+uint32 StageOf(Unit* unit)
 {
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!bot || bot->GetMapId() != TRIAL_OF_THE_CRUSADER_MAP_ID || !IsRaidDpsBot(bot))
-        return {};
-
-    BeastsDpsPick const pick = ResolveDpsPick(botAI);
-    if (RaidObs::Active())
+    switch (static_cast<ToCNpcs>(unit->GetEntry()))
     {
-        std::string note = "none";
-        if (pick.unit)
-            note = std::string(DpsBranchName(pick.branch)) + " " + RaidObs::DescribeAssignment(pick.unit->GetGUID());
-
-        RaidObs::NoteDerived(bot, "nb.dps", note);
+        case ToCNpcs::NPC_GORMOK:
+        case ToCNpcs::NPC_SNOBOLD_VASSAL:
+            return BEASTS_STAGE_GORMOK;
+        case ToCNpcs::NPC_ACIDMAW:
+        case ToCNpcs::NPC_DREADSCALE:
+            return BEASTS_STAGE_WORMS;
+        case ToCNpcs::NPC_ICEHOWL:
+            return BEASTS_STAGE_ICEHOWL;
+        default:
+            return 0;
     }
+}
 
-    return pick;
+Unit* DpsPick(Player* bot)
+{
+    auto const pick = [bot]
+    {
+        if (!IsRaidDpsBot(bot))
+            return BeastsDpsPick();
+
+        BeastsDpsPick const picked = PickTarget(bot);
+        NoteDerivedUnit(bot, "nb.dps", picked.why, picked.unit);
+        return picked;
+    };
+    return Once(ViewOf(bot).pick, pick).unit;
 }
 }

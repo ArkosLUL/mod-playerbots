@@ -11,13 +11,6 @@
 #include "RaidDirectTargeting.h"
 #include "Timer.h"
 
-class NorthrendBeastsDpsTargetAction : public RaidDirectAttackAction
-{
-public:
-    NorthrendBeastsDpsTargetAction(PlayerbotAI* botAI, std::string const name) : RaidDirectAttackAction(botAI, name) {}
-    bool Execute(Event event) override;
-};
-
 class NorthrendBeastsWalkAction : public MovementAction
 {
 public:
