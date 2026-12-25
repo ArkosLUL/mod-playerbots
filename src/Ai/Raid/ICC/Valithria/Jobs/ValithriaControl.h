@@ -17,6 +17,7 @@ namespace IccValithria
 {
 void AssignSnares(VdState& st, Player* bot, Creature* valithria, std::vector<Player*> const& members);
 void AssignKicks(VdState& st, Player* bot, std::vector<Player*> const& members);
+void CoverBursts(VdState& st, Player* bot, std::vector<Player*> const& members);
 void AssignBurstKicks(VdState& st, Player* bot, std::vector<Player*> const& members);
 void AssignFreedom(VdState& st, std::vector<Player*> const& members);
 void AssignDistracts(VdState& st, Player* bot, std::vector<Player*> const& members);

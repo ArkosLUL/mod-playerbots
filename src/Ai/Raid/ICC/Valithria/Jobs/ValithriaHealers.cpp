@@ -42,6 +42,7 @@ namespace IccValithria
 namespace
 {
 constexpr float PORTAL_AT = 2.0f;
+constexpr float PORTAL_SKIP_PCT = 97.0f;
 constexpr float HEAL_CHECK_RANGE = 40.0f;
 constexpr float RAID_TANK_TOPPED_PCT = 85.0f;
 constexpr float RAID_HURT_PCT = 65.0f;
@@ -279,8 +280,31 @@ void AssignHealers(VdState& st, std::vector<Player*> const& members)
         st.healer.Set(healers[i]->GetGUID(), i < raid ? HEALER_RAID : HEALER_PORTAL);
 }
 
+void LatchPortalSkip(VdState& st, Creature* valithria)
+{
+    bool const open = !st.portals.empty();
+    if (open == st.portalsOpen)
+        return;
+
+    st.portalsOpen = open;
+    float const pct = valithria->GetHealthPct();
+    st.portalSkip = open && pct >= PORTAL_SKIP_PCT ? static_cast<uint8>(pct) : 0;
+    if (!st.portalSkip)
+        return;
+
+    std::vector<ObjectGuid> claimed;
+    for (auto const& [guid, portal] : st.portalClaim)
+        claimed.push_back(guid);
+    for (ObjectGuid const& guid : claimed)
+        st.portalClaim.erase(guid);
+    st.claimSpot.clear();
+}
+
 void AssignPortals(VdState& st, Player* bot, std::vector<Player*> const& members)
 {
+    if (st.portalSkip)
+        return;
+
     std::vector<ObjectGuid> lapsed;
     for (auto const& [guid, portal] : st.portalClaim)
     {

@@ -7,6 +7,7 @@
 #include "ValithriaTargets.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <iterator>
 #include <tuple>
@@ -18,10 +19,12 @@
 #include "Creature.h"
 #include "ICCSharedHelpers.h"
 #include "Map.h"
+#include "ObjectDefines.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "RaidCombatHelpers.h"
 #include "RaidDirectTargeting.h"
+#include "SpellAuraEffects.h"
 #include "Timer.h"
 #include "ValithriaHazards.h"
 #include "ValithriaKite.h"
@@ -36,6 +39,8 @@ namespace
 constexpr float ADD_RANGE = 50.0f;
 constexpr float SUPPRESSER_RANGE = 80.0f;
 constexpr float SPLASH_GUARD = 10.0f;
+constexpr float TANK_PICK_RANGE = 12.0f;
+constexpr float REACH_KEEP = 3.0f;
 
 constexpr float DOOR_X_NORTH = 4241.0f;
 constexpr float DOOR_X_SOUTH = 4166.0f;
@@ -46,6 +51,7 @@ constexpr float DOOR_STAND_FAR = 35.0f;
 constexpr float DOOR_STAND_STEP = 2.5f;
 constexpr float DOOR_STAND_SLACK = 5.0f;
 constexpr float DOOR_STAND_REACH_PAD = 3.0f;
+constexpr int32 DOOR_STAND_LEAD_MS = 10000;
 
 struct TargetMemo
 {
@@ -54,7 +60,11 @@ struct TargetMemo
     std::unordered_map<ObjectGuid, Unit*> picks;
 };
 
-int8 TierOf(uint32 entry, bool zombiesFirst = false)
+using PickRank = std::array<int32, 3>;
+
+constexpr int32 LONG_WORM_TIER = 2;
+
+int32 TierOf(uint32 entry, bool zombiesFirst = false)
 {
     switch (entry)
     {
@@ -63,12 +73,12 @@ int8 TierOf(uint32 entry, bool zombiesFirst = false)
         case NPC_SUPPRESSER:
             return 1;
         case NPC_RISEN_ARCHMAGE:
-            return zombiesFirst ? 3 : 2;
+            return zombiesFirst ? 4 : 3;
         case NPC_BLISTERING_ZOMBIE:
-            return zombiesFirst ? 2 : 3;
+            return zombiesFirst ? 3 : 4;
         case NPC_GLUTTONOUS_ABOMINATION:
         case NPC_ROT_WORM:
-            return 4;
+            return 5;
         default:
             return -1;
     }
@@ -106,6 +116,14 @@ bool SuppresserOnHalf(VdState const& st, Player* bot, int8 side)
     std::vector<Creature*> const suppressers = Resolve(bot, st.suppressers);
     return std::any_of(suppressers.begin(), suppressers.end(),
                        [&](Creature* suppresser) { return AddSideOf(st, suppresser->GetGUID()) == side; });
+}
+
+bool WaveDue(Player* bot)
+{
+    Creature* controller = SlotCreature(bot, VD_DATA_LICH_KING_GUID);
+    AuraEffect const* timer =
+        controller ? controller->GetAuraEffect(SPELL_VD_TIMER_SUPPRESSER, EFFECT_0) : nullptr;
+    return timer && timer->GetPeriodicTimer() <= DOOR_STAND_LEAD_MS;
 }
 
 bool SeesFrom(Player* bot, Position const& spot, Unit* unit)
@@ -162,6 +180,9 @@ Unit* ResolveTarget(PlayerbotAI* botAI, VdState const& st, Creature* valithria)
     bool const melee = !PlayerbotAI::IsRanged(bot);
     bool const zombiesFirst = !melee && IcecrownHelpers::IsHeroic(bot);
     int8 const side = SideOf(st, bot->GetGUID());
+    uint32 const now = getMSTime();
+    Unit* current = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
+    Position const stand = SideStand(valithria, side);
     auto const reach = [&](Creature* add)
     {
         bool const meets =
@@ -176,14 +197,28 @@ Unit* ResolveTarget(PlayerbotAI* botAI, VdState const& st, Creature* valithria)
         if (entry == NPC_BLISTERING_ZOMBIE)
             return !melee && add->GetHealth() > 1;
         if (entry == NPC_GLUTTONOUS_ABOMINATION)
-            return !tank && add->GetVictim() && IsTankPlayer(add->GetVictim()->ToPlayer());
-        return true;
+        {
+            auto const watch = st.watch.find(add->GetGUID());
+            return !tank && watch != st.watch.end() && watch->second.engaged;
+        }
+        return !tank || !side || stand.GetExactDist2d(add) <= TANK_PICK_RANGE;
     };
 
     auto const group = [&](Creature* add)
     {
         int8 const addSide = AddSideOf(st, add->GetGUID());
-        return std::make_pair(TierOf(add->GetEntry(), zombiesFirst), side && addSide && addSide != side);
+        int32 const across = side && addSide && addSide != side;
+        int32 const tier =
+            WormBitesLong(st, add->GetGUID(), now) ? LONG_WORM_TIER : TierOf(add->GetEntry(), zombiesFirst);
+        if (tank)
+            return PickRank{tier, across, 0};
+        if (melee)
+            return PickRank{across, tier, 0};
+
+        float const range = botAI->GetRange("spell") + CONTACT_DISTANCE + (add == current ? REACH_KEEP : 0.0f);
+        int32 const outOfReach =
+            add->GetEntry() != NPC_BLAZING_SKELETON && !bot->IsWithinCombatRange(add, range);
+        return PickRank{outOfReach, tier, across};
     };
     auto const rank = [&](Creature* add) { return std::make_tuple(group(add), valithria->GetExactDist2d(add)); };
 
@@ -192,7 +227,6 @@ Unit* ResolveTarget(PlayerbotAI* botAI, VdState const& st, Creature* valithria)
         if (usable(add) && (!best || rank(add) < rank(best)))
             best = add;
 
-    Unit* current = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
     Creature* held = current ? current->ToCreature() : nullptr;
     if (best && held && held != best && held->IsAlive() && IsVdAdd(held) && group(held) == group(best) &&
         std::find(st.adds.begin(), st.adds.end(), held->GetGUID()) != st.adds.end() && usable(held))
@@ -250,7 +284,7 @@ bool GetVdRangedStand(PlayerbotAI* botAI, Position& spot)
 
     int8 const side = SideOf(*st, bot->GetGUID());
     bool walk = false;
-    if (side && !Dreaming(bot) && !Kiting(*st, bot) && !SuppresserOnHalf(*st, bot, side))
+    if (side && !Dreaming(bot) && !Chased(*st, bot) && WaveDue(bot) && !SuppresserOnHalf(*st, bot, side))
     {
         spot = DoorStand(*st, bot, valithria, side);
         if (bot->GetExactDist2d(spot) > DOOR_STAND_SLACK && !SpotInHazard(*st, bot, spot))

@@ -28,7 +28,9 @@ namespace IccValithria
 {
 namespace
 {
-constexpr float KITE_RANGE = 45.0f;
+constexpr float CHASE_RANGE = 45.0f;
+constexpr float KITE_START = 20.0f;
+constexpr float KITE_STOP = 22.0f;
 constexpr float KITE_END_CLEAR = 12.0f;
 constexpr float KITE_CLOSING_SLACK = 0.1f;
 constexpr float NITRO_MARGIN = 3.0f;
@@ -51,6 +53,11 @@ struct OwnedMemos
 float ZombieReach(Creature* zombie, Player* bot, float pad = CLEAR_PAD)
 {
     return zombie->GetMeleeRange(bot) + LEEWAY_BONUS_RANGE + pad;
+}
+
+bool InKiteRange(VdState const& st, Player* bot, Creature* zombie)
+{
+    return bot->GetExactDist2d(zombie) <= (st.kiteDir.count(bot->GetGUID()) ? KITE_STOP : KITE_START);
 }
 
 bool EscapesToPortal(VdState const& st, Player* bot, Creature* zombie)
@@ -83,12 +90,14 @@ int8 KiteDirection(Creature* valithria, Player* bot, Creature* zombie)
 
 Creature* ChasingZombie(VdState const& st, Player* bot)
 {
+    Creature* nearest = nullptr;
     for (Creature* zombie : Resolve(bot, st.zombies))
         if (zombie->GetVictim() == bot && !zombie->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) &&
-            bot->GetExactDist2d(zombie) <= KITE_RANGE)
-            return zombie;
+            bot->GetExactDist2d(zombie) <= CHASE_RANGE &&
+            (!nearest || bot->GetExactDist2d(zombie) < bot->GetExactDist2d(nearest)))
+            nearest = zombie;
 
-    return nullptr;
+    return nearest;
 }
 
 bool ReachesPortal(VdState const& st, Player* bot, Creature* zombie, Creature* portal)
@@ -107,13 +116,19 @@ bool ReachesPortal(VdState const& st, Player* bot, Creature* zombie, Creature* p
     return !SegmentCrossesCircle(bot->GetPosition(), portal->GetPosition(), chaser);
 }
 
-bool Kiting(VdState const& st, Player* bot)
+bool Chased(VdState const& st, Player* bot)
 {
     if (Dreaming(bot) || OwnedAbomination(st, bot))
         return false;
 
     Creature* zombie = ChasingZombie(st, bot);
     return zombie && !EscapesToPortal(st, bot, zombie);
+}
+
+bool Kiting(VdState const& st, Player* bot)
+{
+    Creature* zombie = Chased(st, bot) ? ChasingZombie(st, bot) : nullptr;
+    return zombie && InKiteRange(st, bot, zombie);
 }
 
 void UpdateKites(VdState& st, Creature* valithria, std::vector<Player*> const& members)
@@ -131,6 +146,9 @@ void UpdateKites(VdState& st, Creature* valithria, std::vector<Player*> const& m
             escaping.insert(member->GetGUID());
             continue;
         }
+
+        if (!InKiteRange(st, member, zombie))
+            continue;
 
         auto const itr = st.kiteDir.find(member->GetGUID());
         kept[member->GetGUID()] = itr != st.kiteDir.end() ? itr->second : KiteDirection(valithria, member, zombie);

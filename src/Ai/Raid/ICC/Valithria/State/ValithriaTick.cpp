@@ -171,6 +171,11 @@ void TickVdEncounter(PlayerbotAI* botAI)
         Scan(st, valithria, now);
         LatchAddSides(st, bot, valithria);
         std::vector<Player*> const members = MembersOnMap(bot);
+        LatchPortalSkip(st, valithria);
+        WatchAbominations(st, bot, members, now);
+        WatchWorms(st, bot, now);
+        UpdatePillarTanks(st, valithria, members);
+        CoverBursts(st, bot, members);
         AssignSnares(st, bot, valithria, members);
         UpdateKites(st, valithria, members);
         AssignNovas(st, bot, valithria, members);
