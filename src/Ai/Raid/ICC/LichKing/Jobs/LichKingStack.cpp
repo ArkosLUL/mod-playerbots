@@ -74,10 +74,7 @@ bool EdgeDue(LateState const& st, Creature* boss)
     if (boss->HealthAbovePct(EDGE_FROM_PCT) || !boss->HealthAbovePct(EDGE_TO_PCT))
         return false;
 
-    if (st.frameFor != FRAME_EDGE)
-        return st.valkyrs.empty();
-
-    return std::none_of(st.valkyrs.begin(), st.valkyrs.end(), [](ValkyrInfo const& info) { return info.carrier; });
+    return st.homeFor == FRAME_EDGE || st.valkyrs.empty();
 }
 
 bool PointFouled(LateState const& st, Player* bot, Position const& p)
@@ -255,7 +252,7 @@ void UpdateStack(LateState& st, Player* bot, Creature* boss, std::vector<Player*
 
     bool const two = phase == IccLichKingPhaseId::Two;
     ValkyrInfo const* drag = two ? DragValkyr(st) : nullptr;
-    bool const edge = two && !drag && EdgeDue(st, boss);
+    bool const edge = two && EdgeDue(st, boss);
     uint8 const homeFor = edge ? FRAME_EDGE : two ? 1 : (st.side.Get() == SIDE_WEST ? 3 : 2);
     float const homeFrame = two ? 0.0f : SideDeg(st.side.Get());
     Position const centre(LK_CENTER.GetPositionX(), LK_CENTER.GetPositionY(), FloorZ());

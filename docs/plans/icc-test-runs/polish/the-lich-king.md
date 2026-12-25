@@ -194,7 +194,8 @@ their 1.3 health modifier until 4 is tested;
 Every mechanic is polished until bots do it in every pull.
 
 **Open questions:** (150, 12) as the first camp, its grabs with 7.2 yd to spare against 4.8 at (250,
-10); recommended only if under 70% of waves fly on one line.
+10); recommended only if under 70% of waves fly on one line. The edge stand from 43% to 40% at 345°
+instead of 0° (round 47).
 
 ## Round 47 (decision 433: phase two on one spot)
 
@@ -232,9 +233,10 @@ Every mechanic is polished until bots do it in every pull.
    moves the set to (300, 12), then (150, 12). Reason to walk: once from the winter, then only for a puddle. No row for
    area spells: the classes' own rotations put 29-70% of their casts into three within 8 yd.
 2. *Standing in a carry.* Ranged and healers keep the camp; only he, the tanks and melee go with her, him at most 34 yd
-   from it. A ranged walks past 38 yd, to 10 yd inside its reach. Carried members get heals and shields.
-3. *Defile.* The target runs 12 yd, towards C first; whoever is within 13 yd steps off. All spread only from a player's or a
-   stunned bot. The timer model is gone.
+   from it. A ranged walks past 38 yd, to 10 yd inside its reach. Carried members get heals and shields. From 43%
+   the edge place is the camp until 40%, through a carry too, or healers would walk 34 yd to (250, 10) in it.
+3. *Defile.* The target runs 12 yd, towards C first; whoever is within 13 yd steps off. All spread only from a player or a
+   stunned bot, ranged and healers round the camp in a carry. The timer model is gone.
 4. *Siphoners* after him, but over 6 up or under 10%.
 5. *First swing.* No tank taunts a ghoul in a winter. New `icc lich king spirit throw`: a tank's class throw at a
    spirit it holds, until in melee reach.
@@ -266,5 +268,7 @@ camp: the run goes to 16 yd. His tank dies in a carry: 34 yd down to 28.
 him 5 yd at +x of each, (505.21, -2134.06), (514.63, -2135.05), (498.24, -2118.66), the holder 3 yd more. All lie within 20 yd
 of C.
 
-**Question:** should (150, 12) be the first camp? Its grabs have 7.2 yd to spare against 4.8, the flight is as long.
-Recommended only if under 70% of waves fly on one line. **Shared code:** none.
+**Questions:** (1) Should (150, 12) be the first camp? Its grabs have 7.2 yd to spare against 4.8, the flight is as long.
+Recommended only if under 70% of waves fly on one line. (2) Should the edge stand, 43% to 40%, move from (0, 34) to
+(345, 34), 9 yd? At 0° the camp lies halfway between the drop spots at 343 and 15, so a wave grabbed there splits, and in
+28 of 59 pulls at 25N one was. Recommended. **Shared code:** none.

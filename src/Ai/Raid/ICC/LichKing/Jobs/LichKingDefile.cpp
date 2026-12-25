@@ -40,6 +40,7 @@ constexpr float PUDDLE_SWEEP = 25.0f;
 constexpr float SIDE_UNDEFINED = 5.0f;
 constexpr float SPREAD_STEP = 8.0f;
 constexpr int SPREAD_RINGS = 3;
+constexpr float SPREAD_DEALT_GAP = 5.0f;
 constexpr float SPREAD_TANK_GAP = 5.0f;
 constexpr float SPREAD_RANGED_SLACK = 3.0f;
 constexpr uint32 VALKYR_FIRST_MS = 20000;
@@ -156,8 +157,15 @@ bool Spreads(LateState const& st, LateBot const& bs, Player* bot, Creature* carr
     return !bs.chase || (carrier && InReach(bot, carrier));
 }
 
-void LatchSpread(LateState& st, Player* bot)
+void DealSpread(LateState& st, Player* bot, std::vector<Player*>& members, Position const& around,
+                Position const& anchor)
 {
+    auto const dealt = [&](Position const& p)
+    {
+        return std::any_of(st.spreadSpots.begin(), st.spreadSpots.end(),
+                           [&](auto const& entry) { return entry.second.GetExactDist2d(p) < SPREAD_DEALT_GAP; });
+    };
+
     std::vector<std::pair<float, Position>> spots;
     float const rowHeight = SPREAD_STEP * std::sqrt(3.0f) / 2.0f;
     for (int j = -SPREAD_RINGS; j <= SPREAD_RINGS; ++j)
@@ -168,16 +176,22 @@ void LatchSpread(LateState& st, Player* bot)
             if (std::sqrt(ox * ox + oy * oy) > SPREAD_STEP * SPREAD_RINGS + 0.01f)
                 continue;
 
-            Position const p(st.stackCentre.GetPositionX() + ox, st.stackCentre.GetPositionY() + oy, FloorZ());
+            Position const p(around.GetPositionX() + ox, around.GetPositionY() + oy, FloorZ());
             if (p.GetExactDist2d(st.holderSpot) < SPREAD_TANK_GAP || p.GetExactDist2d(st.freeSpot) < SPREAD_TANK_GAP ||
-                !PlatformAccepts(bot, p) || PuddleFouls(st, p))
+                !PlatformAccepts(bot, p) || PuddleFouls(st, p) || dealt(p))
                 continue;
 
-            spots.emplace_back(p.GetExactDist2d(st.anchor), p);
+            spots.emplace_back(p.GetExactDist2d(anchor), p);
         }
 
     std::stable_sort(spots.begin(), spots.end(), [](auto const& a, auto const& b) { return a.first < b.first; });
+    std::sort(members.begin(), members.end(), IccGuidLess());
+    for (size_t rank = 0; rank < members.size() && rank < spots.size(); ++rank)
+        st.spreadSpots[members[rank]->GetGUID()] = spots[rank].second;
+}
 
+void LatchSpread(LateState& st, Player* bot)
+{
     std::vector<Player*> melee;
     std::vector<Player*> others;
     for (Player* member : LkMembersOnMap(bot))
@@ -189,13 +203,9 @@ void LatchSpread(LateState& st, Player* bot)
         (PlayerbotAI::IsRanged(member) || IsLkHealer(member) ? others : melee).push_back(member);
     }
 
-    std::sort(melee.begin(), melee.end(), IccGuidLess());
-    std::sort(others.begin(), others.end(), IccGuidLess());
-    melee.insert(melee.end(), others.begin(), others.end());
-
     st.spreadSpots.clear();
-    for (size_t rank = 0; rank < melee.size() && rank < spots.size(); ++rank)
-        st.spreadSpots[melee[rank]->GetGUID()] = spots[rank].second;
+    DealSpread(st, bot, melee, st.stackCentre, st.anchor);
+    DealSpread(st, bot, others, st.camp, st.home);
 }
 
 bool FindPuddleExit(LateState const& st, Player* bot, Position const* prefer, Position& out)
