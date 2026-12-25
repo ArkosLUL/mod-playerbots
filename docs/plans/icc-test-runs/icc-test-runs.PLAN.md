@@ -510,8 +510,10 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
 - Merged 2026-12-25, pulled first in window 222: Sindragosa r37 `9e5afc2f4` (healers in ice blocks kept
   attacking and lost the aura that shields them; tank swap waits for a hurt free tank; hides 21 yd off
   the far shadow), its hides navprobed.
-- Lanes running: Halion r1 (`rt/polish-halion-r1` in `rt-polish-vezax`), Valithria r21
-  (`rt/polish-valithria-dreamwalker-r21` in `rt-polish-sindragosa`, 429).
+- Merged 2026-12-25, for window 223: Halion r1 `50e0707f4` (his mouth off the raid, one lead home, heals
+  at the entry), its places navprobed on map 724.
+- Lanes running: Valithria r21 (`rt/polish-valithria-dreamwalker-r21` in `rt-polish-sindragosa`, 429),
+  Lady Deathwhisper's first half of 431 (`rt-polish-vezax`).
 - **Windows of 250-300 raids, back to back, with two lanes beside them** (426), job files in the
   scratchpad's `window219/` to `window222/`:
   - **219**, 2026-12-25 09:52-10:46 on `0cbe79887`. Freezes at 07:56 and 08:11-08:14 UTC voided pulls,
@@ -553,18 +555,14 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     strategy simplification" on the same build, then its `rt/os-rebuild` merges and 223 pulls Sartharion
     again.
   - **223**: Malygos r4 with the speed kill off, Sartharion on the rebuild, Halion r1, whatever merged.
-  - Next lanes as one gets free: Lady Deathwhisper (431), the Lich King (Infest under predictive healing, then phase one),
+  - Next lanes as one gets free: Sindragosa r38 (432 a, b, on 222's pulls), Halion r2 (432 c, on 223's), Lady
+    Deathwhisper's second half (2a with 3b and 7, 10), the Lich King (Infest under predictive healing, then phase one),
     Yogg-Saron's Immortal Guardians with Freya and with no Keeper, Malygos' speed kill r5, the Council
     r23, Algalon, Thorim's bursts, Blood-Queen normal (damage).
   - The 25H recordings of the Lich King, Putricide and Sindragosa (408) go beside them.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
   constellation kite at (1602, -279), Halion's note `hal.burstlet` flipping every tick.
-- Questions from Sindragosa r37 for the next report: may retribution paladins put Hand of Sacrifice on
-  her tank under 35% health, after the healers' spells (ready in range at 11 of 16 first last-phase
-  tank deaths; costs them 30% of his damage for 12 s; recommended); under her 5%, may Unchained Magic
-  carriers stop casting from just before an Icy Grip until the Cold lands (Backlash in that heap killed
-  24 in 5 of 28 last phases; costs six players 10-16 s of casts; recommended).
 - For the lower gear, probed 2026-12-25, the `uld` (not 7, 13 and 15, whose templates disagree with
   their characters), `toc` and `os` rosters stand at tier 16, 16 and 14. Put them back to 14, 15
   and 13 once 421 is judged (`tier` line of the template, then `.dc test roster create <pool>`).
@@ -4470,6 +4468,13 @@ proposal of the study is agreed.
     group is chosen by who is nearest the threat stop, never by guid. `LDW_THREAT_CAP` is shared with
     the fanatic cap, so 3a's ranged need a constant of their own. 1: only bystanders wait for the
     unroot. 9: check first that bots see a fanatic's last cleave.
+432. **Three saves and holds** (2026-12-25, the user: "Yes to all 3"):
+    - a) Sindragosa's last phase: retribution paladins put Hand of Sacrifice on her tank under 35% health,
+      once the healers' own saves are used.
+    - b) Under her 5%, Unchained Magic carriers stop casting from just before an Icy Grip until Blistering
+      Cold has hit. Else they still cast freely there (244).
+    - c) Halion: a player a dragon turns on after his tank died runs to the tank's place until another
+      tank taunts him.
 
 ## Facts
 
