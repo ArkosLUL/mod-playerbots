@@ -13,10 +13,7 @@ A raid is a folder under `src/Ai/Raid/<Raid>/` mirroring `src/Ai/Raid/Gruul/`, t
 implementation: `<X>Strategy`, `<X>Triggers` + `<X>TriggerContext.h`, `<X>Actions` +
 `<X>ActionContext.h`, `<X>Multipliers`, `<X>Helpers`, and `<X>ValueContext.h` for cached lookups.
 Ulduar, ToC, ICC, OS and RS give each boss a folder ([shape](#boss-folder-shape)), put what no encounter
-owns in `Shared/` and the raid-wide stems in `RaidWide/`, and keep thin umbrella headers
-(`UldActions.h`) at the raid root that include the parts, so contexts and registration maps need no
-edits. There is
-no `CMakeLists.txt`: the core globs `src/**` and puts every source subdirectory on the include path,
+owns in `Shared/` and the raid-wide stems in `RaidWide/`. There is no `CMakeLists.txt`: the core globs `src/**` and puts every source subdirectory on the include path,
 so a new directory needs no build file and includes stay flat (`#include "EoEData.h"`).
 
 Four registration sites: `RaidStrategyContext.h` (key → strategy), `BuildSharedTriggerContexts.cpp`,
@@ -188,8 +185,9 @@ rows.Node("sartharion drake rear", When(&DrakeRearStand), "sartharion drake rear
 All in `src/Ai/Raid/`, namespace `RaidRows`:
 
 - `RaidRows.h`: the triggers `When(&Fn, checkInterval)`, `WhenOffPick` (bot or pet is on another target) and
-  `WhenReady` (a button); the actions `MoveTo`, `Cast`, `Press`, `Do`, `AttackPick`, `Tank`, `Redirect` and
-  `UsePortal`, each on the base class the [rules](#encounter-rules) sort it by; `Rule<&Fn>` for a rule's
+  `WhenReady` (a button); the actions `MoveTo` (to one stand), `Walk` (a function that drives the walk itself:
+  several stands, a booked or stalled walk, a jump), `Cast`, `Press`, `Do`, `AttackPick`, `Tank`, `Redirect`
+  and `UsePortal`, each on the base class the [rules](#encounter-rules) sort it by; `Rule<&Fn>` for a rule's
   predicate and `RaidVeto` for a hand-written multiplier.
 - `RaidFight.h`: `RaidTickViews<View>`, what a bot reads built once per bot and world tick, a costly field
   through `Once(view.field, find)`; `RaidCreatureList`, one creature search per instance and phase;

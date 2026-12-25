@@ -70,6 +70,13 @@ public:
     template <class Look>
     View& Of(Player* bot, Look const& look)
     {
+        if (!bot->GetInstanceId())
+        {
+            thread_local View none;
+            none = View();
+            return none;
+        }
+
         Views& known = _views.For(bot->GetInstanceId());
         if (known.tick != WorldTick())
         {
@@ -102,6 +109,7 @@ public:
     RaidCreatureList(Position const& center, float radius, std::vector<uint32> entries)
         : _center(center), _radius(radius), _entries(std::move(entries)) {}
 
+    std::vector<Creature*> All(Player* bot, std::vector<uint32> const& entries);
     std::vector<Creature*> Near(Player* bot, std::vector<uint32> const& entries, float range);
 
 private:

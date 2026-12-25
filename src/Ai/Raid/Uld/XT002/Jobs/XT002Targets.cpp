@@ -7,244 +7,149 @@
 #include "XT002Targets.h"
 
 #include <string>
-#include <utility>
-#include <vector>
 
-#include "Creature.h"
-#include "PlayerbotAI.h"
-#include "Playerbots.h"
+#include "EncounterHelpers.h"
 #include "RaidObs.h"
 #include "UldHardMode.h"
 #include "UldScripts.h"
 #include "UldTargets.h"
-#include "Unit.h"
-#include "XT002Common.h"
 #include "XT002Tanks.h"
+#include "XT002Threat.h"
 
 namespace UldXT002
 {
 namespace
 {
-bool IsAllowedTarget(PlayerbotAI* botAI, Player* bot, Unit* unit, Unit* xt002)
+constexpr float SWITCH_MARGIN = 10.0f;
+
+std::vector<uint32> KillOrder(Player* bot)
 {
-    if (!unit || !unit->IsAlive() || unit->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE))
+    bool const hardMode = IsXT002HardModeActive(AiOf(bot));
+    if (ViewOf(bot).tank)
+    {
+        XT002TankRoles const& roles = TankRolesOf(bot);
+        std::vector<uint32> order;
+        if (roles.pummeller == bot && roles.holder != bot)
+            order.push_back(PB_NPC_XT002_PUMMELLER);
+
+        if (hardMode)
+            order.push_back(NPC_HEART_OF_DECONSTRUCTOR);
+
+        order.push_back(NPC_XT002);
+        return order;
+    }
+
+    if (hardMode)
+        return {NPC_HEART_OF_DECONSTRUCTOR, PB_NPC_XT002_LIFE_SPARK, NPC_XS013_SCRAPBOT,
+                PB_NPC_XT002_BOOMBOT,       PB_NPC_XT002_PUMMELLER,  NPC_XT002};
+
+    return {PB_NPC_XT002_LIFE_SPARK, NPC_XS013_SCRAPBOT,         PB_NPC_XT002_BOOMBOT,
+            PB_NPC_XT002_PUMMELLER,  NPC_HEART_OF_DECONSTRUCTOR, NPC_XT002};
+}
+
+bool SparkUp(Player* bot)
+{
+    return Once(ViewOf(bot).sparkUp,
+                [bot] { return GetUldUnitByEntry(AiOf(bot), PB_NPC_XT002_LIFE_SPARK) != nullptr; });
+}
+
+bool MayAttack(Player* bot, Unit* unit)
+{
+    if (!unit || !unit->IsAlive() || !Selectable(unit))
         return false;
 
-    float const reach = PlayerbotAI::IsMelee(bot) ? ULDUAR_XT002_MELEE_ENGAGE_RANGE
-                                            : ULDUAR_XT002_RANGED_ENGAGE_RANGE;
-    bool const inReach = PlayerbotAI::IsTank(bot) || unit->GetExactDist2d(bot) <= reach;
-
+    XT002View const& view = ViewOf(bot);
+    float const yards = unit->GetExactDist2d(bot);
+    float const reach = view.melee ? ULDUAR_XT002_MELEE_ENGAGE_RANGE : ULDUAR_XT002_RANGED_ENGAGE_RANGE;
+    bool const hittable = (view.tank || yards <= reach) && !Evading(unit);
     switch (unit->GetEntry())
     {
         case PB_NPC_XT002_LIFE_SPARK:
-            return inReach && !IsXT002AddEvading(unit);
-
+            return hittable;
         case NPC_XS013_SCRAPBOT:
         case PB_NPC_XT002_PUMMELLER:
-            return inReach && IsXT002AddEngageable(xt002, unit) && !IsXT002AddEvading(unit);
-
+            return hittable && LeftItsPile(view.xt002, unit);
         case PB_NPC_XT002_BOOMBOT:
-            return !PlayerbotAI::IsMelee(bot) && unit->GetExactDist2d(bot) >= ULDUAR_XT002_BOOMBOT_AVOID_RADIUS &&
-                   inReach && IsXT002AddEngageable(xt002, unit) && !IsXT002AddEvading(unit);
-
+            return hittable && LeftItsPile(view.xt002, unit) && !view.melee &&
+                   yards >= ULDUAR_XT002_BOOMBOT_AVOID_RADIUS;
         case NPC_HEART_OF_DECONSTRUCTOR:
-            if (!unit->HasAura(SPELL_XT002_EXPOSED_HEART))
-                return false;
-
-            if (GetUldUnitByEntry(botAI, PB_NPC_XT002_LIFE_SPARK))
-                return false;
-
-            if (IsXT002HardModeActive(botAI))
-                return true;
-
-            return unit->GetHealthPct() > ULDUAR_XT002_HEART_SAFE_HP_PCT;
-
-        case NPC_XT002:
-            return !IsXT002Submerged(xt002);
-
+            return unit->HasAura(SPELL_XT002_EXPOSED_HEART) && !SparkUp(bot) &&
+                   (IsXT002HardModeActive(AiOf(bot)) || unit->GetHealthPct() > ULDUAR_XT002_HEART_SAFE_HP_PCT);
         default:
-            return true;
+            return !Submerged(view.xt002);
     }
 }
 
-Unit* SelectByEntry(Player* bot, Unit* currentTarget, uint32 entry, std::vector<Unit*> const& candidates)
+Unit* PickOf(Player* bot, uint32 entry, Unit* current)
 {
-    Unit* selected = nullptr;
-    if (currentTarget && currentTarget->IsAlive() && currentTarget->GetEntry() == entry &&
-        !IsXT002AddEvading(currentTarget))
-        selected = currentTarget;
+    XT002View const& view = ViewOf(bot);
+    if (entry == NPC_XT002)
+        return view.xt002;
 
-    float const switchMargin = 10.0f;
-    for (Unit* candidate : candidates)
-    {
-        if (!candidate || candidate == selected || IsXT002AddEvading(candidate))
-            continue;
+    if (entry == NPC_HEART_OF_DECONSTRUCTOR)
+        return view.heart;
 
-        if (!selected)
-        {
-            selected = candidate;
-            continue;
-        }
+    bool const sticks = current && current->IsAlive() && current->GetEntry() == entry && !Evading(current);
+    Unit* pick = sticks ? current : nullptr;
+    for (Unit* add : view.npcs)
+        if (add->GetEntry() == entry && !Evading(add) &&
+            (!pick || add->GetExactDist2d(bot) + SWITCH_MARGIN < pick->GetExactDist2d(bot)))
+            pick = add;
 
-        if (candidate->GetExactDist2d(bot) + switchMargin < selected->GetExactDist2d(bot))
-            selected = candidate;
-    }
-
-    return selected;
+    return pick;
 }
 
-bool IsPriorityEntry(uint32 entry)
+Unit* TargetOf(Player* bot)
 {
-    switch (entry)
+    Unit* current = CurrentTargetOf(bot);
+    for (uint32 entry : KillOrder(bot))
     {
-        case NPC_XT002:
-        case NPC_HEART_OF_DECONSTRUCTOR:
-        case PB_NPC_XT002_LIFE_SPARK:
-        case NPC_XS013_SCRAPBOT:
-        case PB_NPC_XT002_BOOMBOT:
-        case PB_NPC_XT002_PUMMELLER:
-            return true;
-        default:
-            return false;
+        if (current && current->GetEntry() == entry && MayAttack(bot, current))
+            return current;
+
+        Unit* pick = PickOf(bot, entry, current);
+        if (MayAttack(bot, pick))
+            return pick;
     }
+
+    return nullptr;
 }
 
-std::vector<std::pair<uint32, Unit*>> BuildPriorityList(PlayerbotAI* botAI, Player* bot, Unit*& xt002)
+void NoteEvadingSparks(Player* bot)
 {
-    AiObjectContext* context = botAI->GetAiObjectContext();
-    Unit* boss = nullptr;
-    Unit* heart = nullptr;
-    std::vector<Unit*> lifeSparks;
-    std::vector<Unit*> scrapbots;
-    std::vector<Unit*> boombots;
-    std::vector<Unit*> pummellers;
-    xt002 = nullptr;
-    bool const probing = RaidObs::Active();
-    std::string evadingSparks;
+    if (!RaidObs::Active())
+        return;
 
-    GuidVector const& npcs = AI_VALUE(GuidVector, "nearest npcs");
-    for (ObjectGuid const& guid : npcs)
-    {
-        if (!IsPriorityEntry(guid.GetEntry()))
-            continue;
+    std::string sparks;
+    for (Unit* unit : ViewOf(bot).npcs)
+        if (unit->GetEntry() == PB_NPC_XT002_LIFE_SPARK && Evading(unit))
+            sparks += (sparks.empty() ? "" : " ") + RaidObs::DescribeAssignment(unit->GetGUID());
 
-        Unit* unit = botAI->GetUnit(guid);
-        if (!unit || !unit->IsAlive())
-            continue;
-
-        switch (unit->GetEntry())
-        {
-            case NPC_XT002:
-                boss = unit;
-                if (!xt002)
-                    xt002 = unit;
-                break;
-            case NPC_HEART_OF_DECONSTRUCTOR:
-                heart = unit;
-                break;
-            case PB_NPC_XT002_LIFE_SPARK:
-                lifeSparks.push_back(unit);
-                if (probing && IsXT002AddEvading(unit))
-                    evadingSparks += (evadingSparks.empty() ? "" : " ") + RaidObs::DescribeAssignment(unit->GetGUID());
-                break;
-            case NPC_XS013_SCRAPBOT:
-                scrapbots.push_back(unit);
-                break;
-            case PB_NPC_XT002_BOOMBOT:
-                boombots.push_back(unit);
-                break;
-            case PB_NPC_XT002_PUMMELLER:
-                pummellers.push_back(unit);
-                break;
-            default:
-                break;
-        }
-    }
-
-    if (probing)
-        RaidObs::NoteDerived(bot, "xt002.evading", evadingSparks.empty() ? "none" : evadingSparks);
-
-    Unit* currentTarget = AI_VALUE(Unit*, "current target");
-
-    if (PlayerbotAI::IsTank(bot))
-    {
-        std::vector<std::pair<uint32, Unit*>> tankPriority;
-
-        XT002TankRoles const roles = GetXT002TankRoles(bot, xt002);
-        if (roles.pummeller == bot && roles.holder != bot)
-            tankPriority.emplace_back(PB_NPC_XT002_PUMMELLER,
-                                      SelectByEntry(bot, currentTarget, PB_NPC_XT002_PUMMELLER, pummellers));
-
-        if (IsXT002HardModeActive(botAI))
-            tankPriority.emplace_back(NPC_HEART_OF_DECONSTRUCTOR, heart);
-
-        tankPriority.emplace_back(NPC_XT002, boss);
-        return tankPriority;
-    }
-
-    bool const hardMode = IsXT002HardModeActive(botAI);
-
-    std::vector<std::pair<uint32, Unit*>> priority;
-    if (hardMode)
-        priority.emplace_back(NPC_HEART_OF_DECONSTRUCTOR, heart);
-
-    priority.emplace_back(PB_NPC_XT002_LIFE_SPARK,
-                          SelectByEntry(bot, currentTarget, PB_NPC_XT002_LIFE_SPARK, lifeSparks));
-    priority.emplace_back(NPC_XS013_SCRAPBOT, SelectByEntry(bot, currentTarget, NPC_XS013_SCRAPBOT, scrapbots));
-    if (!PlayerbotAI::IsMelee(bot))
-        priority.emplace_back(PB_NPC_XT002_BOOMBOT,
-                              SelectByEntry(bot, currentTarget, PB_NPC_XT002_BOOMBOT, boombots));
-    priority.emplace_back(PB_NPC_XT002_PUMMELLER,
-                          SelectByEntry(bot, currentTarget, PB_NPC_XT002_PUMMELLER, pummellers));
-    if (!hardMode)
-        priority.emplace_back(NPC_HEART_OF_DECONSTRUCTOR, heart);
-
-    priority.emplace_back(NPC_XT002, boss);
-
-    return priority;
+    NoteDerived(bot, "xt002.evading", sparks.empty() ? "none" : sparks);
 }
 }
 
-Unit* GetXT002DpsTarget(PlayerbotAI* botAI, Player* bot, Unit* currentTarget)
+bool TargetsXT002(Player* bot)
 {
-    Unit* xt002 = nullptr;
-    std::vector<std::pair<uint32, Unit*>> const priority = BuildPriorityList(botAI, bot, xt002);
-
-    Unit* target = nullptr;
-    for (auto const& candidate : priority)
-    {
-        if (IsAllowedTarget(botAI, bot, candidate.second, xt002))
-        {
-            target = candidate.second;
-            break;
-        }
-    }
-
-    auto const priorityIndex = [&](Unit* unit) -> size_t
-    {
-        if (!IsAllowedTarget(botAI, bot, unit, xt002))
-            return priority.size();
-
-        for (size_t index = 0; index < priority.size(); ++index)
-        {
-            if (priority[index].first == unit->GetEntry())
-                return index;
-        }
-
-        return priority.size();
-    };
-
-    size_t const currentIndex = priorityIndex(currentTarget);
-    if (currentIndex < priority.size() && currentIndex <= priorityIndex(target))
-        target = currentTarget;
-
-    return target;
+    Unit* target = CurrentTargetOf(bot);
+    return target && target->GetEntry() == NPC_XT002;
 }
 
-bool IsXT002DpsPriorityDue(PlayerbotAI* botAI)
+bool AttackKillOrder(RaidTankAction& fighter, Player* bot)
 {
-    Unit* xt002 = GetXT002(botAI);
+    NoteEvadingSparks(bot);
+    Unit* target = TargetOf(bot);
+    if (!target)
+        return false;
 
-    return xt002 && xt002->IsInCombat();
+    if (target->GetEntry() == NPC_XT002 && ThreatBraked(bot, target))
+    {
+        bool const selected = EncounterHelpers::SelectTarget(AiOf(bot), target);
+        EncounterHelpers::StopAttackingTarget(bot, target);
+        return selected;
+    }
+
+    bool const swinging = !ViewOf(bot).melee || bot->HasUnitState(UNIT_STATE_MELEE_ATTACKING);
+    return (CurrentTargetOf(bot) != target || !swinging) && fighter.Attack(target);
 }
 }

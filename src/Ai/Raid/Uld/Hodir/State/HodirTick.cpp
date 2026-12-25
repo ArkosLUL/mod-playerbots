@@ -6,47 +6,44 @@
 
 #include "HodirState.h"
 
-#include "Player.h"
-#include "PlayerbotAI.h"
-#include "UldData.h"
 #include "HodirCommon.h"
 #include "HodirStateWrite.h"
 #include "HodirStorm.h"
 #include "HodirTanks.h"
 #include "HodirTargets.h"
 #include "HodirThreat.h"
-#include "UldTargets.h"
 
 namespace UldHodir
 {
 void TickHodirEncounter(PlayerbotAI* botAI)
 {
-    UldTargetReadScope const share(botAI);
     Player* bot = botAI->GetBot();
-    if (!bot || bot->GetMapId() != ULDUAR_MAP_ID || !bot->GetInstanceId() || !GetHodir(botAI))
+    if (!bot || bot->GetMapId() != ULDUAR_MAP_ID || !bot->GetInstanceId())
+        return;
+
+    ForgetView(bot);
+    HodirView const& view = ViewOf(bot);
+    if (!view.hodir)
         return;
 
     HodirState& state = hodirStates.For(bot->GetInstanceId());
-    LatchHodirStormReceivers(state, bot);
-    if (!PlayerbotAI::IsTank(bot))
-        SeedHodirStormRally(state, bot, bot);
-
-    if (!IsHodirEngaged(botAI))
+    LatchStormReceivers(state, bot);
+    if (!view.engaged)
         return;
 
-    if (!PlayerbotAI::IsTank(bot))
+    if (!view.tank)
     {
-        PushHodirStormRallyOutOfReach(state, botAI, bot);
-        NoteHodirThreatStepOut(botAI, bot);
+        PushStormRallyOutOfReach(state, bot);
+        NoteThreatStepOut(bot);
     }
 
-    if (PlayerbotAI::IsMainTank(bot) || PlayerbotAI::IsAssistTankOfIndex(bot, 0, true))
-        UpdateHodirHold(state, botAI, bot);
+    if (TankSeatOf(bot) != TankSeat::None)
+        UpdateHold(state, bot);
 
-    if (!PlayerbotAI::IsHeal(bot) && !PlayerbotAI::IsTank(bot))
+    if (!view.heal && !view.tank)
     {
-        AssignHodirOpeningBlock(state, botAI, bot);
-        RankHodirBreakers(state, botAI, bot);
+        AssignOpeningBlock(state, bot);
+        RankBreakers(state, bot);
     }
 }
 

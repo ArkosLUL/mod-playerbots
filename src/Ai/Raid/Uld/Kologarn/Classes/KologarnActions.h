@@ -7,7 +7,7 @@
 #include "MovementActions.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
-#include "UldTriggers.h"
+#include "KologarnTriggers.h"
 #include "Vehicle.h"
 
 class KologarnBodyTankAction : public AttackAction

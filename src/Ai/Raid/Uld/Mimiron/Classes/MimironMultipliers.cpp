@@ -26,14 +26,14 @@
 #include "Spell.h"
 #include "SpellMgr.h"
 #include "Timer.h"
-#include "UldActions.h"
+#include "MimironActions.h"
 #include "MimironCommon.h"
 #include "MimironTanks.h"
 #include "MimironTargets.h"
 #include "UldHardMode.h"
 #include "UldScripts.h"
 #include "UldTargets.h"
-#include "UldTriggers.h"
+#include "MimironTriggers.h"
 #include "VehicleActions.h"
 
 #include <set>

@@ -25,13 +25,13 @@
 #include "Spell.h"
 #include "SpellMgr.h"
 #include "Timer.h"
-#include "UldActions.h"
+#include "IgnisActions.h"
 #include "UldData.h"
 #include "IgnisCommon.h"
 #include "IgnisHazards.h"
 #include "UldHardMode.h"
 #include "UldScripts.h"
-#include "UldTriggers.h"
+#include "IgnisTriggers.h"
 #include "VehicleActions.h"
 
 #include <set>

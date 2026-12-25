@@ -660,7 +660,7 @@ unit goes through `DescribeAssignment(guid)`, the trace's guid form, so `resolve
 **Do not probe what another stream already says.** An action that succeeds is an `OK` in the act stream
 and one that fails a `FAILED` — a note per attempt re-adds what that stream latches. Hodir's tank swap
 retries at tick rate whenever the 8 s taunt cooldown is not up, so it is unprobed; so is
-`IsHodirTrappedAllyBreaker`, which is asked about every block in range and comes back true for several
+`BreaksTrappedAlly`, which is asked about every block in range and comes back true for several
 in one pass, while the one the bot goes for is already in `hodir.dpstarget`.
 
 Prefix every note key with the encounter that owns it — that is what `--notes KEY` filters on, and Iron

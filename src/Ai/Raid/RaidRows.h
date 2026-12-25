@@ -19,12 +19,15 @@
 #include "RaidSplash.h"
 #include "Trigger.h"
 
+#include <cstddef>
 #include <functional>
 #include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
 class GameObject;
+class LastMovement;
 
 namespace RaidRows
 {
@@ -156,6 +159,33 @@ private:
     Where _where;
 };
 
+class RaidWalkAction : public MovementAction
+{
+public:
+    using Walk = std::function<bool(RaidWalkAction&, Player*)>;
+
+    RaidWalkAction(PlayerbotAI* botAI, std::string const& name, Walk walk, bool onFreeLegs)
+        : MovementAction(botAI, name), _walk(std::move(walk)), _onFreeLegs(onFreeLegs) {}
+    bool isPossible() override { return !_onFreeLegs || bot->CanFreeMove(); }
+    bool Execute(Event /*event*/) override { return bot->GetInstanceId() && _walk(*this, bot); }
+
+    using MovementAction::JumpTo;
+    using MovementAction::MoveInside;
+    using MovementAction::MoveTo;
+    using MovementAction::TryMoveTo;
+    bool WalkTo(Position const& dest, MovementPriority priority = MovementPriority::MOVEMENT_COMBAT,
+                bool lessDelay = false);
+    MoveOutcome TakeFirst(std::vector<Position> const& stands, std::size_t attempts);
+    bool Take(std::vector<Position> const& stands, std::size_t attempts);
+    void BreakPinningCast();
+    LastMovement& Booked();
+    void ReleaseStalledWalk(uint32 stallMs);
+
+private:
+    Walk _walk;
+    bool _onFreeLegs;
+};
+
 class RaidPortalAction : public MovementAction
 {
 public:
@@ -270,6 +300,10 @@ RowAction Cast(Spell spell, Target target)
 }
 inline Unit* Self(Player* bot) { return bot; }
 inline RowAction MoveTo(RaidMoveAction::Where where) { return MakeRow<RaidMoveAction>(where); }
+inline RowAction Walk(RaidWalkAction::Walk walk, bool onFreeLegs = false)
+{
+    return MakeRow<RaidWalkAction>(walk, onFreeLegs);
+}
 inline RowAction Tank(RaidTankAction::Hold hold) { return MakeRow<RaidTankAction>(hold); }
 inline RowAction Redirect(RaidRedirectAction::Tank tank, RaidRedirectAction::Dump dump)
 {

@@ -3,9 +3,9 @@
 Strategy key `ulduar`, one strategy for all 14 encounters. Cross-raid conventions are in
 [../README.md](../README.md).
 
-Each boss has its folder `<Boss>/` ([shape](../README.md#boss-folder-shape)); `UldActions.h` and
-`UldTriggers.h` at the raid root are **thin umbrella headers** including every boss's parts, so
-`UldActionContext.h`, `UldTriggerContext.h` and the registration maps include one header each.
+Each boss has its folder `<Boss>/` ([shape](../README.md#boss-folder-shape)). The umbrella headers
+`UldActions.h`, `UldTriggers.h` and `UldMultipliers.h` at the raid root take no new boss: his files include
+what they use.
 
 Every boss is an [encounter definition](../README.md#file-layout-and-wiring) in
 `<Boss>/<Boss>Definition.cpp`, listed in `UldDefinitions.h`; the two contexts
@@ -110,7 +110,7 @@ shaman-only.
 | Freya | same as `allowLust` | no `SPELL_ATTUNED_TO_NATURE` 62519, HP ≤ 25%, **or** [the burn](freya.md#the-burn-under-a-conservator-sixth) on | 150 stacks of +8% healing received, so damage lands only once the adds have stripped most of it; they are not boss-flagged |
 | Thorim | arena floor (`Z <= 429.6`) | same, then the corridor's ranged damage dealers down or 25 s | Largely redundant, but cheap insurance against a stray lust while he is immune. The wait is a definition rule (`thorim lust hold`, [why](thorim.md#the-opening)) |
 | Hodir | — | first Toasty Fire, or 30 s in | A definition rule (`hodir lust hold`), not this multiplier. Cast at the pull it ran on a no-fire opener and out before the freeze; see [hodir.md](hodir.md) |
-| XT-002 | the exposed Heart | same | `XT002BurstWindowMultiplier`, a definition multiplier: bursting the Heart kills it and starts hard mode, so the config decides |
+| XT-002 | the exposed Heart | same | `XT002BurstWindow`, a definition multiplier: bursting the Heart kills it and starts hard mode, so the config decides |
 | Vezax | — | hard mode: a tank has held the Animus 5 s (cap 10 s), or a vapor death | Definition rules (`vezax hard mode hold`, Starfall too; `vezax animus lust hold`) |
 | Algalon, Ignis, Auriaya, Kologarn, Flame Leviathan | — | — | No change; the pull is the right window |
 
@@ -166,7 +166,7 @@ redirect helps.
 target and the only gain would be redirecting *adds*: Auriaya, Kologarn, Yogg-Saron, Ignis.
 **No** — Vezax (one tank, no swap, no reset), Flame Leviathan (vehicle combat, neither spell castable).
 
-XT-002 is covered by `XT002TargetGuardMultiplier`, which vetoes for the whole encounter because the
+XT-002 is covered by `XT002TargetGuard`, which vetoes for the whole encounter because the
 main tank is the wrong sink while a Pummeller is out.
 
 Iron Assembly leaves the veto off on purpose: its own redirect node at `ACTION_RAID + 2` outranks the
@@ -181,9 +181,9 @@ A pull-window redirect uses BT's stateless `boss->GetHealthPct() > 95.0f`, not a
 needs no new state and doubles as the fresh-spawn / fresh-phase test. Use `GetUldUnitByEntry`, not
 `"find target"`, for multi-tank detection: a bot parked on boss A never resolves boss B.
 
-Hodir subclasses `RaidRedirectThreatAction` as `HodirRedirectThreatAction`, feeding whichever tank
-currently holds him. The proc-aura id `35079` still sits in nine per-raid helper headers including
-Ulduar's `UldData.h`; `SPELL_MISDIRECTION_PROC` on the shared header is the one to converge on.
+Hodir's redirect (`RedirectTank`) feeds whichever tank currently holds him. The proc-aura id `35079`
+still sits in nine per-raid helper headers including Ulduar's `UldData.h`; `SPELL_MISDIRECTION_PROC`
+on the shared header is the one to converge on.
 
 ## Normal-mode gaps still open
 
