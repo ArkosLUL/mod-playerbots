@@ -29,6 +29,7 @@ constexpr float RANGED_TAKE = 28.0f;
 constexpr float RANGED_KEEP = 31.0f;
 constexpr float HUNTER_TAKE = 32.0f;
 constexpr float HUNTER_KEEP = 35.0f;
+constexpr float FLOOR_SLACK = 2.5f;
 
 uint32 InvocationOf(uint8 bit)
 {
@@ -82,6 +83,18 @@ Creature* EmpoweredPrince(Player* bot)
 }
 
 Position const& NodeSpot(uint8 id) { return ICC_BPC_NODES[id - 1]; }
+
+bool OnRoomFloor(Player* bot, float x, float y, Position& spot)
+{
+    float const low = ICC_BPC_ROOM_CENTER.GetPositionZ() - FLOOR_SLACK;
+    float const high = ICC_BPC_VALANAR_SPOT.GetPositionZ() + FLOOR_SLACK;
+    float const z = bot->GetMapHeight(x, y, high);
+    if (z < low || z > high)
+        return false;
+
+    spot.Relocate(x, y, z);
+    return true;
+}
 
 float RangedReach(Player* member, bool keep)
 {

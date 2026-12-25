@@ -778,6 +778,7 @@ class Climb(unittest.TestCase):
             "  2 bombs, highest peak 27.0 yd, casts above the window 2 of 3\n"
             "    0:22.000  peak 27.0 yd  above 2: Arcane 1, Volley 1\n"
             "  off the floor (over 20 yd up): Wolf (Volley) 30.0 yd from 0:24.000\n"
+            "  under the floor (over 5 yd down): none\n"
             "  Light's Hammer Teleport: 2 units from 1:50.000\n"))
 
     def test_normal_window_is_ten_yards(self):
@@ -791,7 +792,16 @@ class Climb(unittest.TestCase):
             "CLIMB\n"
             "  no Kinetic Bomb in this trace\n"
             "  off the floor (over 20 yd up): none\n"
+            "  under the floor (over 5 yd down): none\n"
             "  Light's Hammer Teleport: none\n"))
+
+    def test_a_member_through_the_floor_is_named_and_the_raised_stage_is_not(self):
+        trace = load(bare_pull(snap(30000, lifted(AEGIS, 2.9), lifted(SHIV, -2.0)),
+                               snap(31000, lifted(AEGIS, -70.0), lifted(SHIV, -2.0))))
+        self.assertIn("  under the floor (over 5 yd down): Aegis 70.0 yd from 0:31.000\n",
+                      printed(bpc.show_climb, trace))
+        self.assertIn("1 of 1 (100%) pulls with a member or pet under the floor, 1 fell",
+                      printed(bpc.show_changes, trace))
 
 
 def placed(guid: int, x: float, y: float, height: float = 0.0) -> list:
@@ -1507,6 +1517,49 @@ class GuideNitro(unittest.TestCase):
     def test_a_use_without_a_note_fails(self):
         trace = self.uses(note(60000, SHIV, "bpc.nitro", "thrown"), aura(70000, SHIV, SHIV, bpc.NITRO_SPEED))
         self.assertEqual(bpc.guide_nitro(trace), (False, "3 uses: thrown 1, bomb 1, other 1"))
+
+
+def change_line(name: str, trace: Trace) -> str:
+    line = next(line for line in printed(bpc.show_changes, trace).splitlines() if line.strip().startswith(name))
+    return line.strip()[len(name):].strip()
+
+
+class Changes(unittest.TestCase):
+    def test_every_change_names_what_it_was_and_its_back_out(self):
+        for change in bpc.CHANGES:
+            self.assertIn("was ", change.marks)
+            self.assertIn("back out", change.marks)
+
+    def test_window_totals_every_pull_the_report_lists_by_composition(self):
+        with tempfile.TemporaryDirectory() as folder:
+            names = ["631_5_blood-prince-council_1789800000.ndjson", "631_6_blood-prince-council_1789800001.ndjson"]
+            for name, height in zip(names, (-70.0, 0.0)):
+                records = bare_pull(snap(31000, lifted(AEGIS, height)))
+                (pathlib.Path(folder) / name).write_text("".join(json.dumps(rec) + "\n" for rec in records),
+                                                         encoding="utf-8")
+            report = pathlib.Path(folder) / "w1-blood-prince-council.md"
+            report.write_text(f"| 1 | icch1 (A) | tr | kill | {names[0]} |\n| 2 | icch2 (B) | tr | kill | {names[1]} |\n"
+                              "| 3 | icch3 (C) | tr | kill | 631_7_blood-prince-council_1789800002.ndjson |\n",
+                              encoding="utf-8")
+            with mock.patch.object(bpc, "ProcessPoolExecutor", InlinePool):
+                out = printed(bpc.show_window, ["--window", "--traces", folder, str(report)])
+        self.assertIn("w1-blood-prince-council: 2 of 3 pulls read\n  all: 2 pull(s)\n", out)
+        self.assertIn("nucleus floor    1 of 2 (50%) pulls with a member or pet under the floor, 1 fell", out)
+        self.assertIn("  B: 1 pull(s)\n    nucleus floor    0 of 1 (0%)", out)
+        self.assertIn("  --guide fails  ", out)
+
+
+class InlinePool:
+    def __init__(self, _jobs: int) -> None:
+        pass
+
+    def __enter__(self) -> "InlinePool":
+        return self
+
+    def __exit__(self, *_exc) -> None:
+        pass
+
+    map = staticmethod(map)
 
 
 class EveryView(unittest.TestCase):

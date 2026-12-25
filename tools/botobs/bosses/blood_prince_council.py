@@ -32,6 +32,8 @@
     blood_prince_council.py <file> --defensives  tank buttons and calls to a human tank
     blood_prince_council.py <file> --cheats    this encounter's cheat uses
     blood_prince_council.py <file> --guide     one line per guide tactic: pass or FAIL against its threshold
+    blood_prince_council.py <file> --changes   one line per change under test: its value, was, aim, back-out
+    blood_prince_council.py --window <report>...  --changes and the --guide fails over a window report's pulls
 
 What the generic views miss here:
 
@@ -125,8 +127,9 @@ What the generic views miss here:
 - **`--climb` is each Kinetic Bomb's height over the council floor**: every damaging hit lifts it, so a
   cast landing above the shot window (5 s of fall: 10 yd normal, 15 yd heroic) climbs it. A member
   or pet more than 20 yd up (a bomb's spawn height; an Ebon Gargoyle hovers at 15) has left the floor:
-  the gallery is 23 yd up, the Blood-Queen's floor 40. Light's Hammer Teleport is her moving a raid
-  that reached her.
+  the gallery is 23 yd up, the Blood-Queen's floor 40. One more than 5 yd down fell through it: the
+  stage's floor is 3 yd up, and a walk aimed under it drops the walker 70 yd and more. Light's Hammer
+  Teleport is her moving a raid that reached her.
 - **`--landings` is each Kinetic Bomb that went off**: its hits, split where a second passes without
   one, matched to the lowest bomb under 6 yd whose snapshots end from 1.6 s before to 6.5 s after (a
   spent bomb stays about 6 s, some leave 1.6 s early; `bomb not sampled` when none does). The duty bot's
@@ -198,14 +201,23 @@ What the generic views miss here:
   Lance under 3 stacks; `hymn on landing` Divine Hymn casts within 5 s after a Kinetic Bomb landing that
   hit 3 or more; `nitro boosts` each 54861 applied to a member against its `bpc.nitro` row; `idle
   princes` the `--idle` casts.
+- **`--changes` is each tactic change still under test**, one line of its own: this pull's value, then in
+  brackets the value before it over the 30 valid 25H pulls of `9aed8c1b4` (28 kills), its aim and the
+  value it is backed out at. `--window` prints the same line over every pull a window report lists, all
+  and per composition, so read the verdict there: the numbers in brackets are 25H and over 30 pulls.
 """
 from __future__ import annotations
 
+import argparse
 import bisect
 import collections
 import math
 import pathlib
+import re
 import sys
+from collections.abc import Callable
+from concurrent.futures import ProcessPoolExecutor
+from typing import Any, NamedTuple
 
 # Run as a script from bosses/, so the raidobs package one level up is not on the path yet.
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
@@ -214,6 +226,7 @@ from bosses import icecrown_citadel as icc  # noqa: E402
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
 from raidobs.geometry import anchor, at, first_seen, frames, guids_of_entry, radius, track  # noqa: E402
+from raidobs.paths import LOG_ROOT  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, silent_keys  # noqa: E402
 from raidobs.space import role_held  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, notes, roster_guids  # noqa: E402
@@ -256,6 +269,7 @@ SHOT_LEAD_S = radius("BOMB_SHOOT_LEAD_S")
 BOMB_FALL_SPEED = {False: 2.0, True: 3.0}
 HEROIC_DIFFICULTIES = (2, 3)
 OFF_FLOOR_YD = 20.0
+UNDER_FLOOR_YD = 5.0
 BOMB_EXPLOSIONS = frozenset({72052, 72800, 72801, 72802})
 EXPLOSION_GAP_MS = 1000
 LANDING_BEFORE_MS = 1600
@@ -361,6 +375,8 @@ IDLE_SWAP_GRACE_MS = 1500
 SEARING_TOTEMS = frozenset({2523, 3902, 3903, 3904, 7400, 7402, 15480, 31162, 31164, 31165})
 IDLE_SPELLS_LISTED = 8
 GUIDE_IDLE_CASTS = 10
+REPORT_PULL = re.compile(r"\((\w)\) \|.*?(631_\d+_blood-prince-council_\d+\.ndjson)")
+WINDOW_JOBS = 2
 
 
 def mine(trace: Trace) -> bool:
@@ -1324,14 +1340,15 @@ def climb_rows(trace: Trace) -> list[dict]:
     return sorted(rows.values(), key=lambda row: row["first"])
 
 
-def off_floor(trace: Trace) -> list[tuple[int, float, int]]:
+def off_floor(trace: Trace, under: bool = False) -> list[tuple[int, float, int]]:
+    side, line = (-1, UNDER_FLOOR_YD) if under else (1, OFF_FLOOR_YD)
     roster = roster_guids(trace)
     members = roster | {pet for pet, owner in trace.owners.items() if owner in roster}
     out = []
     for guid, samples in track(trace, members, ("t", "z")).items():
-        above = [(when, z - FLOOR_Z) for when, z in samples if z - FLOOR_Z > OFF_FLOOR_YD]
-        if above:
-            out.append((guid, max(height for _, height in above), above[0][0]))
+        gone = [(when, side * (z - FLOOR_Z)) for when, z in samples if side * (z - FLOOR_Z) > line]
+        if gone:
+            out.append((guid, max(far for _, far in gone), gone[0][0]))
     return sorted(out, key=lambda row: row[2])
 
 
@@ -1351,8 +1368,13 @@ def show_climb(trace: Trace) -> None:
                       f" {counted(row['high'])}")
     else:
         print("  no Kinetic Bomb in this trace")
-    raised = ", ".join(f"{trace.name(guid)} {peak:.1f} yd from {clock(start)}" for guid, peak, start in off_floor(trace))
-    print(f"  off the floor (over {OFF_FLOOR_YD:.0f} yd up): {raised or 'none'}")
+
+    def gone(under: bool) -> str:
+        return ", ".join(f"{trace.name(guid)} {far:.1f} yd from {clock(start)}"
+                         for guid, far, start in off_floor(trace, under)) or "none"
+
+    print(f"  off the floor (over {OFF_FLOOR_YD:.0f} yd up): {gone(False)}")
+    print(f"  under the floor (over {UNDER_FLOOR_YD:.0f} yd down): {gone(True)}")
     moved = sorted((rec["t"], rec.get("s")) for rec in trace.of("cast") if rec.get("sp") == LIGHTS_HAMMER_TELEPORT)
     teleported = f"{len({guid for _, guid in moved})} units from {clock(moved[0][0])}" if moved else "none"
     print(f"  Light's Hammer Teleport: {teleported}")
@@ -2465,6 +2487,66 @@ def show_guide(trace: Trace) -> None:
         print(f"    {name:<16} {verdict:<4}  {value}  [{threshold}]")
 
 
+class Change(NamedTuple):
+    name: str
+    marks: str
+    read: Callable[[Trace], Any]
+    say: Callable[[list], str]
+
+
+def say_floor(rows: list) -> str:
+    return (f"{share(sum(bool(fell) for fell in rows), len(rows))} pulls with a member or pet under the floor,"
+            f" {sum(len(fell) for fell in rows)} fell")
+
+
+CHANGES = (
+    Change("nucleus floor", "was 4 of 30 pulls, 3 holders dead; aim none; back out at any",
+           lambda trace: off_floor(trace, under=True), say_floor),
+)
+
+
+def print_changes(rows: list[list]) -> None:
+    for index, change in enumerate(CHANGES):
+        print(f"    {change.name:<16} {change.say([row[index] for row in rows])}  [{change.marks}]")
+
+
+def show_changes(trace: Trace) -> None:
+    if refuse(trace, "CHANGES"):
+        return
+    print("  per change under test: this pull, then what it was over 30 pulls at 25H, its aim, its back-out\n")
+    print_changes([[change.read(trace) for change in CHANGES]])
+
+
+def window_row(path: pathlib.Path) -> tuple[list, list[tuple[str, bool | None]]]:
+    trace = Trace(path)
+    return [change.read(trace) for change in CHANGES], [(name, measure(trace)[0]) for name, _, measure in GUIDE]
+
+
+def show_window(arguments: list[str]) -> int:
+    parser = argparse.ArgumentParser(description="--changes and the --guide fails over a window report's pulls")
+    parser.add_argument("--window", action="store_true", required=True)
+    parser.add_argument("--traces", type=pathlib.Path, default=LOG_ROOT)
+    parser.add_argument("--jobs", type=int, default=WINDOW_JOBS, help="traces read at once")
+    parser.add_argument("reports", type=pathlib.Path, nargs="+")
+    args = parser.parse_args(arguments)
+    for report in args.reports:
+        comps = {found[2]: found[1] for found in REPORT_PULL.finditer(report.read_text(encoding="utf-8"))}
+        names = sorted(name for name in comps if (args.traces / name).is_file())
+        with ProcessPoolExecutor(args.jobs) as pool:
+            pulls = dict(zip(names, pool.map(window_row, [args.traces / name for name in names])))
+        print(f"{report.stem}: {len(pulls)} of {len(comps)} pulls read")
+        for comp in ("all", *sorted(set(comps.values()))):
+            rows = [changes for name, (changes, _) in pulls.items() if comp in ("all", comps[name])]
+            if rows:
+                print(f"  {comp}: {len(rows)} pull(s)")
+                print_changes(rows)
+        verdicts = [verdict for _, guide in pulls.values() for verdict in guide]
+        fails = collections.Counter(name for name, passed in verdicts if passed is False)
+        graded = collections.Counter(name for name, passed in verdicts if passed is not None)
+        print("  --guide fails  " + (", ".join(f"{name} {n}/{graded[name]}" for name, n in fails.most_common()) or "none"))
+    return 0
+
+
 SECTIONS = (
     ("phases", "bpc.phase, the empowered prince", show_phases),
     ("targets", "per bot: the resolver branches it was handed", show_targets),
@@ -2500,11 +2582,14 @@ SECTIONS = (
     ("defensives", "tank buttons and calls to a human tank", show_defensives),
     ("cheats", "this encounter's cheat uses", show_cheats),
     ("guide", "one line per guide tactic, its measured value against a stated threshold", show_guide),
+    ("changes", "one line per change under test: its value, what it was, its aim, its back-out", show_changes),
 )
 SUMMARY = ("swings", "lances", "climb", "landings")
 
 
 def main() -> int:
+    if "--window" in sys.argv:
+        return show_window(sys.argv[1:])
     return run_sections(__doc__, SECTIONS, show_banner, SUMMARY)
 
 

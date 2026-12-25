@@ -119,6 +119,7 @@ Creature* EmpoweredPrince(Player* bot);
 using IcecrownHelpers::MembersOnMap;
 using IcecrownHelpers::Resolve;
 Position const& NodeSpot(uint8 id);
+bool OnRoomFloor(Player* bot, float x, float y, Position& spot);
 float RangedReach(Player* member, bool keep);
 bool IsBpcLive(PlayerbotAI* botAI);
 Creature* GetBpcValanar(PlayerbotAI* botAI);

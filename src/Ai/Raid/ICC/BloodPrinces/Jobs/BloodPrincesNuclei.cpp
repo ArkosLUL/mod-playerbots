@@ -211,10 +211,10 @@ bool GetBpcNucleusWalk(PlayerbotAI* botAI, Position& spot)
 
     float const step = bot->GetExactDist2d(nucleus) - NUCLEUS_HIT_FROM + 1.0f;
     float const angle = bot->GetAngle(nucleus);
-    spot.Relocate(bot->GetPositionX() + step * std::cos(angle), bot->GetPositionY() + step * std::sin(angle),
-                  bot->GetPositionZ());
-    NoteDerived(bot, "bpc.nucleus", "walk");
-    return true;
+    bool const floor = OnRoomFloor(bot, bot->GetPositionX() + step * std::cos(angle),
+                                   bot->GetPositionY() + step * std::sin(angle), spot);
+    NoteDerived(bot, "bpc.nucleus", floor ? "walk" : "no floor");
+    return floor;
 }
 
 bool IsBpcStandIn(PlayerbotAI* botAI)

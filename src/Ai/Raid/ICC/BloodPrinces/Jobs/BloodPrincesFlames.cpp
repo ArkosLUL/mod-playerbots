@@ -97,11 +97,9 @@ SoakPlace PlaceOnPath(Creature* ball, Unit* chased, Player* member, Position& sp
         Position const point(from.GetPositionX() + dx * along, from.GetPositionY() + dy * along,
                              member->GetPositionZ());
         float const walk = member->GetExactDist2d(point);
-        if (walk <= SOAK_MAX_WALK && walk / BOT_SPEED <= along / BALL_SPEED)
-        {
-            spot = point;
+        if (walk <= SOAK_MAX_WALK && walk / BOT_SPEED <= along / BALL_SPEED &&
+            OnRoomFloor(member, point.GetPositionX(), point.GetPositionY(), spot))
             return SoakPlace::Walk;
-        }
     }
 
     return SoakPlace::None;
