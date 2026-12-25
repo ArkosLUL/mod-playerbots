@@ -37,6 +37,8 @@ namespace IccLichKing
 namespace
 {
 constexpr float VILE_SHOOT_RANGE = 20.0f;
+constexpr int SIPHONERS_BEFORE_HIM = 6;
+constexpr float SIPHONER_LOW_PCT = 10.0f;
 constexpr float WALKBACK_MIN = 2.0f;
 constexpr float GHOUL_BY_HIM = 15.0f;
 constexpr float SPHERE_DUE = 18.0f;
@@ -552,7 +554,7 @@ Unit* Resolve(PlayerbotAI* botAI, LateState const& st, Creature* boss, char cons
     if (bs->phase == IccLichKingPhaseId::Two)
     {
         if (Unit* valkyr = Pickable(bot, FocusFor(st, bot)))
-            if (bs->chase == valkyr->GetGUID() || InReach(bot, valkyr))
+            if (InReach(bot, valkyr) || (bs->chase == valkyr->GetGUID() && (!ranged || bs->ledge)))
             {
                 rule = "valkyr";
                 return valkyr;
@@ -561,10 +563,13 @@ Unit* Resolve(PlayerbotAI* botAI, LateState const& st, Creature* boss, char cons
         if (!dps || !ranged || !IsHeroic(bot) || st.push)
             return nullptr;
 
+        bool const crowded = std::count_if(st.valkyrs.begin(), st.valkyrs.end(), [](ValkyrInfo const& info)
+                                           { return info.siphoner; }) > SIPHONERS_BEFORE_HIM;
         Unit* best = nullptr;
         for (ValkyrInfo const& info : st.valkyrs)
         {
-            if (!info.siphoner || (best && info.healthPct >= best->GetHealthPct()))
+            if (!info.siphoner || (!crowded && info.healthPct >= SIPHONER_LOW_PCT) ||
+                (best && info.healthPct >= best->GetHealthPct()))
                 continue;
 
             if (Unit* unit = Pickable(bot, CreatureOf(bot, info.guid)))

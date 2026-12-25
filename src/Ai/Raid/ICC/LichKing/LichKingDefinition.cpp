@@ -80,6 +80,7 @@ void DefineLichKing(EncounterBuilder& e)
                    });
     e.Node<IccLichKingTankDefensiveTrigger, IccLichKingCastTankDefensiveAction>(ACTION_RAID + 14);
     e.Node<IccLichKingTauntTrigger, IccLichKingTauntAction>(ACTION_RAID + 13);
+    e.Node<IccLichKingSpiritThrowTrigger, IccLichKingSpiritThrowAction>(ACTION_RAID + 12.85f);
     e.Node<IccLichKingGhoulPickupTrigger, IccLichKingGhoulPickupAction>(ACTION_RAID + 12.75f);
     e.Node<IccLichKingReaperExternalTrigger, IccLichKingReaperExternalAction>(ACTION_RAID + 12.5f);
     e.Node<IccLichKingSiphonTauntTrigger, IccLichKingSiphonTauntAction>(ACTION_RAID + 12);

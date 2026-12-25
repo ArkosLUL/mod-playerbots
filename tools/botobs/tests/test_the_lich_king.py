@@ -280,9 +280,7 @@ def phase_two() -> list[dict]:
         note(150100, MEND, "lk.external", str(counter(BULWARK))),
         note(160000, ARCANE, "lk.target", tag("boss", LICH_KING)),
         note(160000, SHIV, "lk.target", tag("boss", LICH_KING)),
-        # Defile on Arcane: Mend spread before it, Arcane runs, Mend and Shiv clear off it, the human
-        # stands in the puddle.
-        note(167000, MEND, "lk.defilerun", "prespread"),
+        # Defile on Arcane: Arcane runs, Mend and Shiv clear off it, the human stands in the puddle.
         note(170000, ARCANE, "lk.defile", "72762"),
         note(170100, ARCANE, "lk.defilerun", "run"),
         note(170200, MEND, "lk.defilerun", "clear"),
@@ -1210,21 +1208,22 @@ class Defile(unittest.TestCase):
     def test_section(self):
         self.assertEqual(printed(lk.show_defile, load(pull())), (
             "DEFILE\n"
-            "  2 Defile cast(s): the target, its lk.defilerun steps, the others who cleared off it, the bots that "
-            "spread before it\n"
-            "     2:50.000  Arcane  run  cleared Mend, Shiv  prespread 1\n"
-            "     6:15.000  Shiv  run  cleared nobody  prespread 0\n"
+            "  2 Defile cast(s): the target, its lk.defilerun steps, the others who cleared off it\n"
+            "     2:50.000  Arcane  run  cleared Mend, Shiv\n"
+            "     6:15.000  Shiv  run  cleared nobody\n"
             "  puddle step-outs: Arcane 1, Mend 1\n"
             "  Defile hits: Arkos human 2, Mend 1\n"))
 
-    def test_landing_crowds_by_duty(self):
-        self.assertIn("  members under 5 yd of another at a Defile landing, by duty: tank 2 of 2, clear 0 of 1,"
-                      " run 0 of 1\n", printed(lk.show_defile, load(guide_pull())))
-
-    def test_a_member_beside_another_is_crowded(self):
-        west = spot(90, 30)
-        crowded, seen = lk.defile_crowds(load(guide_pull() + [unit_row(171500, SHIV, west[0] + 3.0, west[1])]))
-        self.assertEqual((crowded["clear"], crowded["run"], seen["clear"]), (1, 1, 1))
+    def test_the_others_hit_as_it_lands_and_the_walk_round_it(self):
+        records = two_pull(cast(50000, LICH_KING, 72762, ARCANE), dmg(53000, ARCANE, 73710, PUDDLE),
+                           dmg(53000, MEND, 73710, PUDDLE), dmg(53200, SHIV, 73710, PUDDLE),
+                           dmg(54000, BULWARK, 73710, PUDDLE),
+                           *(frame(when, ((MEND, (500.0 + yards, -2120.0), 0, 100.0), (SHIV, CENTRE, 0, 100.0)))
+                             for when, yards in ((45000, 0.0), (47000, 0.0), (52000, 6.0), (58000, 0.0), (70000, 9.0))))
+        self.assertEqual([(land["others"], land["yards"]) for land in lk.defile_lands(load(records))], [(2, 6.0)])
+        self.assertIn("  others hit as each lands: 2; yards walked a member round it: 6\n",
+                      printed(lk.show_defile, load(records)))
+        self.assertIn("2 others hit as 1 Defile(s) land  [1 a Defile or fewer]  FAIL", guide_line(records, "defile others"))
 
 
 class Vile(unittest.TestCase):
@@ -1441,7 +1440,7 @@ class Guide(unittest.TestCase):
             "    push          41% at 4:50.000, phase two over 10.0 s later; 0 DPS still on a Val'kyr after it"
             "  [no bucket after 41%]  PASS\n"
             "    edge walk     him 33.0 yd from C at 40% (6:10.000)  [25 yd or more]  PASS\n"
-            "    defile spread a median 12.0 yd to the nearest member at 1 Defile landing(s)  [5 yd or more]  PASS\n"
+            "    defile others 0 others hit as 1 Defile(s) land  [1 a Defile or fewer]  PASS\n"
             "    sacrifice     1 of 1 Vile Spirits waves with a Divine Sacrifice  [one or more]  PASS\n"
             "    side          him a median 33.0 yd from C in phase three  [28 yd or more]  PASS\n"
             "    nitro         3 Nitro Boosts: winter 1, plague 1, Defile 1, other 0  [other 0]  PASS\n"
@@ -1642,18 +1641,6 @@ class Guide(unittest.TestCase):
         records = guide_pull() + [unit_row(299000, LICH_KING, *CENTRE, health=40.0)]
         self.assertIn("    edge walk     him 0.0 yd from C at 40% (4:59.000)  [25 yd or more]  FAIL\n",
                       printed(lk.show_guide, load(records)))
-
-    def test_a_stack_at_a_defile_landing_fails_the_spread(self):
-        west = spot(90, 30)
-        records = guide_pull() + [unit_row(171500, SHIV, west[0] + 3.0, west[1])]
-        self.assertIn("    defile spread a median 3.0 yd to the nearest member at 1 Defile landing(s)  [5 yd or more]"
-                      "  FAIL\n", printed(lk.show_guide, load(records)))
-
-    def test_a_dead_member_is_no_neighbour(self):
-        west = spot(90, 30)
-        records = guide_pull() + [unit_row(171500, MEND, west[0] + 3.0, west[1], health=0.0)]
-        self.assertIn("    defile spread a median 12.0 yd to the nearest member at 1 Defile landing(s)  [5 yd or more]"
-                      "  PASS\n", printed(lk.show_guide, load(records)))
 
     def test_no_divine_sacrifice_fails(self):
         records = [rec for rec in guide_pull() if not (rec.get("e") == "cast" and rec.get("sp") == 64205)]
@@ -2809,6 +2796,62 @@ class Carries(unittest.TestCase):
         told = lk.aims_text([lk.aims_row(load(wave_pull())), lk.aims_row(load(short_pull()))])
         self.assertTrue(any(line.startswith("phase two, tank deaths") for line in told))
         self.assertTrue(any(line.startswith("Val'kyrs, first wave: 1 of 2") for line in told))
+
+
+def grabs(*starts: tuple[int, int, tuple[float, float], tuple[float, float], float]) -> list[dict]:
+    """Carries of 8 s from 42 s as `(valkyr, member, grabbed at, let go at, her health then)`."""
+    held = [rec for valkyr, member, *_ in starts for rec in carried(valkyr, member, 42000, 50000)]
+    return [*held, frame(41900, [(valkyr, place, 0, 100.0) for valkyr, _, place, _, _ in starts]),
+            frame(41950, [(member, place, 0, 100.0) for _, member, place, _, _ in starts]),
+            frame(49900, [(valkyr, place, 0, health) for valkyr, _, _, place, health in starts]),
+            {"t": 1, "e": "unit", "g": VALKYR_C, "en": 36609, "n": "Val'kyr Shadowguard"}]
+
+
+class Still(unittest.TestCase):
+    def test_three_grabbed_in_one_place_fly_on_one_line(self):
+        camp, south = spot(250, 10), spot(264, 40)
+        trace = load(two_pull(*grabs((VALKYR_A, MEND, camp, south, 45.0), (VALKYR_B, SHIV, camp, south, 90.0),
+                                     (VALKYR_C, ARCANE, camp, spot(249, 12), 90.0))))
+        self.assertEqual(lk.full_waves(trace), [{"lines": 1, "freed": 1, "apart": 0.0}])
+        self.assertIn("Val'kyr waves with 3 carried: 100% of 1 on one line, 1.00 freed a wave, the grabbed a median"
+                      " 0.0 yd apart", lk.still_text([lk.still_row(trace)]))
+
+    def test_two_drop_spots_are_two_lines(self):
+        south = spot(241, 30)
+        trace = load(two_pull(*grabs((VALKYR_A, MEND, CENTRE, south, 90.0), (VALKYR_B, SHIV, CENTRE, south, 90.0),
+                                     (VALKYR_C, ARCANE, spot(125, 6), spot(125, 30), 90.0))))
+        wave = lk.full_waves(trace)[0]
+        self.assertEqual((wave["lines"], wave["freed"], round(wave["apart"])), (2, 0, 6))
+
+    def test_a_wave_of_two_is_no_full_one(self):
+        self.assertEqual(lk.full_waves(load(wave_pull())), [])
+
+    def test_his_damage_the_infests_and_the_siphoners(self):
+        def above(when: int, his: float) -> dict:
+            row = frame(when, ((LICH_KING, CENTRE, 0, his),
+                               *((CREATURE | 990 + index, CENTRE, 0, 40.0) for index in range(7))))
+            for unit in row["u"][1:]:
+                unit[3] = 857.0
+            return row
+
+        units = [{"t": 1, "e": "unit", "g": CREATURE | 990 + index, "en": 36609, "n": "Val'kyr Shadowguard"}
+                 for index in range(7)]
+        records = two_pull(*units, *(above(when, his) for when, his
+                                     in ((40000, 60.0), (41000, 59.0), (42000, 59.5), (43000, 58.5))),
+                           cast(38500, LICH_KING, 73781), aura(41000, MEND, 73781), blow(45000, MEND, LICH_KING, 73781),
+                           aura(45000, MEND, 73781, 1), blow(50000, BULWARK, LICH_KING))
+        records.insert(1, {"t": 1, "e": "unit", "g": LICH_KING, "en": 36597, "n": "The Lich King", "mhp": 60000000})
+        row = lk.still_row(load(records))
+        self.assertEqual((row["damage"], row["ms"], row["tanks"], row["infests"]), (1200000.0, 60000, 1, [(1, True)]))
+        self.assertGreater(row["crowded"], 0)
+        told = lk.still_text([row, row])
+        self.assertTrue(told[0].startswith("phase two: 20k damage a second on him; 1.00 tank deaths a minute; Infest"
+                                           " deaths 1.00 a minute, "))
+        self.assertEqual(told[1], "phase two Infest deaths by number: 1: 2 in 2")
+
+    def test_the_aims_carry_it(self):
+        told = lk.aims_text([lk.aims_row(load(two_pull())), lk.aims_row(load(short_pull()))])
+        self.assertTrue(any(line.startswith("phase two: 0k damage a second on him") for line in told))
 
 
 def shockwave_cast(when: int) -> dict:

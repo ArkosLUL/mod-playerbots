@@ -407,7 +407,7 @@ Unit* GetLkInfestShieldTarget(PlayerbotAI* botAI, uint32& spellId)
                        (member->GetHealth() == lowest->GetHealth() && lowest->GetGUID() < member->GetGUID())))
             continue;
 
-        if (member->GetVehicle() || member->HasAura(SPELL_WEAKENED_SOUL) ||
+        if (IsTakenAway(member) || member->HasAura(SPELL_WEAKENED_SOUL) ||
             (member != bot && (bot->GetExactDist(member) > range || !bot->IsWithinLOSInMap(member))))
             continue;
 

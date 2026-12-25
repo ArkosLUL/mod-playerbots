@@ -182,6 +182,7 @@ SpellInfo const* KnownReady(Player* member, uint32 spellId);
 Aura* PlagueAura(Unit* unit);
 bool HasPlague(Unit* unit);
 bool UnableToAct(Player* member);
+bool IsTakenAway(Player* member);
 bool RingStandable(Player* bot);
 FloorContext FloorContextOf(Player* bot);
 bool FloorAccepts(Player* bot, float x, float y, FloorContext const& ctx);

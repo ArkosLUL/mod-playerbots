@@ -139,13 +139,12 @@ What the generic views miss here:
   stun for one, `0` nobody. The first winter's held cooldowns are the `icc lich king wave hold` vetoes, a bot and a
   name counted once, and one went on the first wave when that bot cast it, or noted it in `lk.burst`, from its first
   grip to its last let-go; the 2-3 minute ones cast in the winter are the figure older builds have too.
-- **Phase two's `lk.stack` reads `p2 drag N`** while the stack follows a carrying Val'kyr and `p2 edge N`
-  from 43% to 40%. `lk.target` `walkback` is him walking back to C before a winter.
+- **Phase two's `lk.stack` reads `p2 drag N`** for the tanks and melee while they follow a carrying Val'kyr, and
+  `p2 edge N` from 43% to 40%. `lk.target` `walkback` is him walking back to C before a winter.
 - **`lk.defile` is the Defile listener's**, one note per cast on its target; `lk.defilerun` is what
-  each bot did about it, `spread` a bot leaving the stack for it, `prespread` the same walk in the 3 s
-  before a cast is due. `--defile` counts the members on the platform at each landing by their duty
-  1.5 s before (`tank`, the `lk.defilerun` rule, `valkyr`, else `stack`) and those within 5 yd of
-  another. `lk.vile` `sacrifice` is the paladin picked for Divine Sacrifice.
+  each bot did about it, `clear` a step off its landing spot, `spread` a bot leaving the stack for a target
+  that does not run. `--defile` counts the others hit in the 1.5 s after each landing and the yards a member
+  walked round it. `lk.vile` `sacrifice` is the paladin picked for Divine Sacrifice.
 - **`lk.defensive` is the tank ladder's pick**, a cast name, `idle` outside a window. `lk.humancall`
   is a call to a human tank. `--tanks` also counts Pain Suppression, Hand of Sacrifice and Guardian
   Spirit casts by their target's `lk.tank` role at the cast, the holder split by a Soul Reaper cast on
@@ -374,8 +373,6 @@ TANK_BUTTONS = frozenset({"Last Stand", "Shield Wall", "Divine Protection", "Bar
 DEFILE_CAST_MS = 2000
 # the duty tick that notes a run can trail the cast's end
 DEFILE_TAIL_MS = 1000
-PRESPREAD_LOOK_MS = 6000
-DUTY_LOOK_MS = 1500
 TRAP_RETURN_MS = 1500
 TRAP_DODGE_WALK = "icc lich king shadow trap"
 STAND_WALK = "icc lich king stand"
@@ -499,7 +496,6 @@ HEAL_SHARE = 0.5
 SOULSTONES = (20707, 20762, 20763, 20764, 20765, 27239, 47883)
 DIVINE_SACRIFICE = (64205,)
 DEFILE_CAST = (72762,)
-DEFILE_SPREAD_YD = 5.0
 VALKYR_SHADOWGUARD = 36609
 DRAG_YD = 10.0
 CARRY = 68985
@@ -507,6 +503,19 @@ FREED_PCT = 51.0
 OVER_EDGE_YD = 38.0
 OVER_EDGE_PCT = 50.0
 OVER_EDGE = 5
+# npc_valkyr_shadowguard's EVENT_CHARGE sends her to the World Trigger nearest the grab
+DROP_SPOTS = ((466.25, -2071.3), (470.72, -2183.84), (486.092, -2061.76), (500.323, -2188.93), (515.104, -2058.46),
+              (530.698, -2182.86), (542.776, -2071.84), (554.196, -2166.77), (567.837, -2144.41), (568.533, -2106.96))
+FULL_WAVE = 3
+LINE_LOOK_MS = 600
+LINE_FLOWN_YD = 8.0
+SIPHON_Z = 850.0
+SIPHONERS_BEFORE_HIM = 6
+DEFILE_BEFORE_MS = 4300
+DEFILE_AFTER_MS = 7000
+DEFILE_FIRST_MS = 1500
+DEFILE_KILLS_MS = 1000
+DEFILE_OTHERS = 1
 RIDER_LEAD_MS = 1000
 RIDER_DEATH_MS = 20000
 FOCUS_SHARE = 0.8
@@ -2342,8 +2351,7 @@ def show_valkyrs(trace: Trace) -> None:
 
 def defile_rows(trace: Trace) -> list[dict]:
     """Per lk.defile cast: `t`, `target`, `steps`, the target's lk.defilerun rules until the cast lands,
-    `cleared`, the other bots that noted `clear` then, and `prespread`, how many noted `prespread` in
-    the PRESPREAD_LOOK_MS before it."""
+    and `cleared`, the other bots that noted `clear` then."""
     rows = []
     for rec in sorted(notes(trace, "lk.defile"), key=lambda rec: rec["t"]):
         start = rec["t"]
@@ -2351,10 +2359,8 @@ def defile_rows(trace: Trace) -> list[dict]:
         runs = notes_inside(trace, "lk.defilerun", start, start + DEFILE_CAST_MS + DEFILE_TAIL_MS)
         cleared = [guid for guid, values in runs.items()
                    if guid != target and any(rule_of(value) == "clear" for value in values)]
-        before = notes_inside(trace, "lk.defilerun", start - PRESPREAD_LOOK_MS, start)
-        prespread = sum(1 for values in before.values() if any(rule_of(value) == "prespread" for value in values))
         rows.append({"t": start, "target": target, "steps": [rule_of(value) for value in runs.get(target, [])],
-                     "cleared": sorted(cleared, key=trace.name), "prespread": prespread})
+                     "cleared": sorted(cleared, key=trace.name)})
     return rows
 
 
@@ -2363,52 +2369,22 @@ def show_defile(trace: Trace) -> None:
         return
     rows = defile_rows(trace)
     if rows:
-        print(f"  {len(rows)} Defile cast(s): the target, its lk.defilerun steps, the others who cleared off it, "
-              "the bots that spread before it")
+        print(f"  {len(rows)} Defile cast(s): the target, its lk.defilerun steps, the others who cleared off it")
         for row in rows:
             cleared = ", ".join(icc.who(trace, guid) for guid in row["cleared"]) or "nobody"
             print(f"    {clock(row['t']):>9}  {icc.who(trace, row['target'])}  "
-                  f"{' -> '.join(row['steps']) or 'no run'}  cleared {cleared}  prespread {row['prespread']}")
+                  f"{' -> '.join(row['steps']) or 'no run'}  cleared {cleared}")
     else:
         print("  lk.defile never noted a cast")
     puddles = collections.Counter({guid: rules["puddle"] for guid, (rules, _) in duties(trace, "lk.defilerun").items()
                                    if rules["puddle"]})
     print(f"  puddle step-outs: {icc.ranked(trace, puddles) or 'none'}")
-    crowded, seen = defile_crowds(trace)
-    if seen:
-        print(f"  members under {DEFILE_SPREAD_YD:.0f} yd of another at a Defile landing, by duty: "
-              + ", ".join(f"{duty} {crowded[duty]} of {seen[duty]}" for duty, _ in seen.most_common()))
+    lands = defile_lands(trace)
+    yards = [land["yards"] for land in lands if land["yards"] is not None]
+    if lands:
+        print(f"  others hit as each lands: {' '.join(str(land['others']) for land in lands)};"
+              f" yards walked a member round it: {' '.join(f'{yard:.0f}' for yard in yards) or '-'}")
     print(f"  Defile hits: {icc.ranked(trace, hits(trace, DEFILE)) or 'none'}")
-
-
-def defile_crowds(trace: Trace) -> tuple[collections.Counter, collections.Counter]:
-    """Per member alive on the platform at each Defile landing, its duty DUTY_LOOK_MS before: `tank` holding an
-    lk.tank role, else its lk.defilerun rule, else `valkyr` on an lk.valkyr duty, else `stack`. `seen` counts
-    every such member, `crowded` those with another member under DEFILE_SPREAD_YD."""
-    lands = [rec["t"] + (rec.get("ct") or DEFILE_CAST_MS) for rec in trace.of("cast") if rec.get("sp") in DEFILE_CAST]
-    roster = roster_guids(trace)
-    alive = alive_check(trace, roster)
-    keys = {key: spans_of(trace, key) for key in ("lk.tank", "lk.defilerun", "lk.valkyr")}
-
-    def held(key: str, guid: int, when: int) -> str | None:
-        return next((value for value, start, stop in keys[key].get(guid, [])
-                     if start <= when < stop and not off(value)), None)
-
-    crowded: collections.Counter = collections.Counter()
-    seen: collections.Counter = collections.Counter()
-    for land in lands:
-        spots = {guid: spot for guid in roster if alive(guid, land) for spot in [at(trace, guid, land)]
-                 if spot and spot[2] >= FLOOR_Z and dist2(spot, LK_CENTRE) <= DROP_REACH_YD}
-        if len(spots) < 2:
-            continue
-        when = land - DUTY_LOOK_MS
-        for guid, spot in spots.items():
-            run = held("lk.defilerun", guid, when)
-            duty = ("tank" if held("lk.tank", guid, when) else rule_of(run) if run
-                    else "valkyr" if held("lk.valkyr", guid, when) else "stack")
-            seen[duty] += 1
-            crowded[duty] += min(dist2(spot, other) for mate, other in spots.items() if mate != guid) < DEFILE_SPREAD_YD
-    return crowded, seen
 
 
 def side_flips(trace: Trace) -> int:
@@ -2865,6 +2841,140 @@ def carry_text(rows: list[dict]) -> list[str]:
     ]
 
 
+def flight_line(rows: list[tuple[int, list]], start: int, stop: int) -> tuple[float, float] | None:
+    """The drop spot a carry from `start` to `stop` flies to by the way she moved, else the nearest to the grab."""
+    flown = [row for when, row in rows if start - LINE_LOOK_MS <= when <= stop]
+    if not flown:
+        return None
+    first, last = flown[0], flown[-1]
+    if dist2((first[1], first[2]), (last[1], last[2])) < LINE_FLOWN_YD:
+        return min(DROP_SPOTS, key=lambda spot: dist2(spot, (first[1], first[2])))
+    way = math.atan2(last[2] - first[2], last[1] - first[1])
+    return min(DROP_SPOTS, key=lambda spot: abs(math.remainder(
+        math.atan2(spot[1] - first[2], spot[0] - first[1]) - way, math.tau)))
+
+
+def full_waves(trace: Trace) -> list[dict]:
+    """Per wave with FULL_WAVE carried: `lines`, how many drop spots they fly to, `freed`, and `apart`, the most yards
+    between two of them at their grabs."""
+    seen: dict[int, list[tuple[int, list]]] = {}
+    for when, row in samples_of(trace, VALKYR_SHADOWGUARD):
+        seen.setdefault(row[0], []).append((when, row))
+    waves: dict[int, list[dict]] = {}
+    for carry in carry_rows(trace):
+        waves.setdefault(carry["wave"], []).append(carry)
+    out = []
+    for carries in waves.values():
+        if len(carries) < FULL_WAVE:
+            continue
+        lines = {flight_line(seen[carry["valkyr"]], carry["t"], carry["stop"]) for carry in carries} - {None}
+        spots = [spot for carry in carries for spot in [at(trace, carry["g"], carry["t"])] if spot]
+        out.append({"lines": len(lines), "freed": sum(carry["freed"] for carry in carries),
+                    "apart": max((dist2(one, other) for one in spots for other in spots), default=0.0)})
+    return out
+
+
+def walked(trace: Trace, roster: set[int], start: int, stop: int) -> float | None:
+    """The yards a living member on foot walks from `start` to `stop`, a mean over them."""
+    aboard = {row["g"] for row in carry_rows(trace) if row["t"] < stop and row["stop"] > start}
+    was: dict[int, list] = {}
+    yards: dict[int, float] = {}
+    for rec in trace.of("snap"):
+        if not start <= rec["t"] <= stop:
+            continue
+        for row in rec.get("u", []):
+            if row[0] not in roster or row[0] in aboard or len(row) <= SNAP_HEALTH or row[SNAP_HEALTH] <= 0:
+                continue
+            if row[0] in was:
+                yards[row[0]] = yards.get(row[0], 0.0) + dist2(was[row[0]], row[1:3])
+            was[row[0]] = row[1:3]
+    return sum(yards.values()) / len(yards) if yards else None
+
+
+def defile_hits(trace: Trace) -> list[dict]:
+    roster = roster_guids(trace)
+    return [rec for rec in trace.of("dmg") if rec.get("sp") in DEFILE and rec.get("d") in roster]
+
+
+def defile_lands(trace: Trace) -> list[dict]:
+    """Per Defile cast: `t`, its `land`, `others`, the members but its target hit in the DEFILE_FIRST_MS after it, and
+    `yards`, what a member walked from DEFILE_BEFORE_MS before the cast to DEFILE_AFTER_MS after the landing."""
+    roster = roster_guids(trace)
+    puddles = defile_hits(trace)
+    out = []
+    for rec in trace.of("cast"):
+        if rec.get("sp") not in DEFILE_CAST:
+            continue
+        land = rec["t"] + (rec.get("ct") or DEFILE_CAST_MS)
+        struck = {hit["d"] for hit in puddles if land <= hit["t"] <= land + DEFILE_FIRST_MS}
+        out.append({"t": rec["t"], "land": land, "others": len(struck - {rec.get("tgt")}),
+                    "yards": walked(trace, roster, rec["t"] - DEFILE_BEFORE_MS, land + DEFILE_AFTER_MS)})
+    return out
+
+
+def still_row(trace: Trace) -> dict | None:
+    """What decision 433's second build is judged by, one pull that reached phase two."""
+    twos = [(start, stop) for value, start, stop in icc.phase_steps(trace) if value == "two"]
+    if not twos:
+        return None
+
+    def inside(when: int) -> bool:
+        return any(start <= when < stop for start, stop in twos)
+
+    puddles = [rec for rec in defile_hits(trace) if inside(rec["t"])]
+    defiles = [land for land in defile_lands(trace) if inside(land["t"]) and inside(land["land"] + DEFILE_AFTER_MS)]
+    siphoners: dict[int, int] = collections.Counter()
+    for when, row in samples_of(trace, VALKYR_SHADOWGUARD):
+        if inside(when) and row[3] >= SIPHON_Z and row[SNAP_HEALTH] > 0:
+            siphoners[when] += 1
+    stamps = [rec["t"] for rec in trace.of("snap") if inside(rec["t"])]
+    crowded = [when for when in stamps if siphoners[when] > SIPHONERS_BEFORE_HIM]
+    infests = [row for row in infest_rows(trace) if inside(row["land"])]
+    his = [(when, row[0], row[SNAP_HEALTH]) for when, row in samples_of(trace, THE_LICH_KING) if inside(when)]
+    lost = sum(max(before[2] - after[2], 0.0) for before, after in zip(his, his[1:]))
+    gaps = {when: min(after - when, SNAP_GAP_MS) for when, after in zip(stamps, stamps[1:])}
+    return {"waves": full_waves(trace), "defiles": defiles, "puddles": len(puddles),
+            "killed": sum(any(hit["d"] == death.get("g") and 0 <= death["t"] - hit["t"] <= DEFILE_KILLS_MS
+                              for hit in puddles) for death in combat_deaths(trace)),
+            "damage": lost / 100 * trace.maxhp.get(his[0][1], 0) if his else 0.0,
+            "ms": sum(stop - start for start, stop in twos), "crowded": sum(gaps.get(when, 0) for when in crowded),
+            "infests": [(row["died"], any(abs(when - row["land"]) <= SNAP_GAP_MS for when in crowded)) for row in infests],
+            "tanks": sum(death["up"] for death in tank_deaths(trace, "two")[0])}
+
+
+def still_text(rows: list[dict]) -> list[str]:
+    """Decision 433's second build over `rows`' pulls."""
+    waves = [wave for row in rows for wave in row["waves"]]
+    defiles = [defile for row in rows for defile in row["defiles"]]
+    minutes = max(sum(row["ms"] for row in rows) / 60000, 1 / 60)
+    crowded = sum(row["crowded"] for row in rows) / 60000
+    numbers: dict[int, list[int]] = {}
+    for row in rows:
+        for number, (died, _) in enumerate(row["infests"], 1):
+            numbers.setdefault(number, []).append(died)
+    died = sum(sum(deaths) for deaths in numbers.values())
+    thick = sum(count for row in rows for count, many in row["infests"] if many)
+    lines = []
+    if waves:
+        lines.append(f"Val'kyr waves with {FULL_WAVE} carried: {share(sum(wave['lines'] == 1 for wave in waves), len(waves))}"
+                     f" of {len(waves)} on one line, {sum(wave['freed'] for wave in waves) / len(waves):.2f} freed a wave,"
+                     f" the grabbed a median {median([wave['apart'] for wave in waves]):.1f} yd apart")
+    yards = [defile["yards"] for defile in defiles if defile["yards"] is not None]
+    if defiles:
+        lines.append(f"phase two Defiles: {len(defiles)}, {sum(defile['others'] for defile in defiles) / len(defiles):.2f}"
+                     f" others hit as one lands, {sum(yards) / max(len(yards), 1):.0f} yd walked a member round it; puddles"
+                     f" hit {sum(row['puddles'] for row in rows) / len(defiles):.1f} times a Defile and killed"
+                     f" {sum(row['killed'] for row in rows)}")
+    lines.append(f"phase two: {sum(row['damage'] for row in rows) / minutes / 60000:.0f}k damage a second on him;"
+                 f" {sum(row['tanks'] for row in rows) / minutes:.2f} tank deaths a minute; Infest deaths"
+                 f" {died / minutes:.2f} a minute, {f'{thick / crowded:.2f}' if crowded else '-'} with more than"
+                 f" {SIPHONERS_BEFORE_HIM} siphoners up ({crowded:.1f} min)")
+    if numbers:
+        lines.append("phase two Infest deaths by number: "
+                     + ", ".join(f"{number}: {sum(deaths)} in {len(deaths)}" for number, deaths in sorted(numbers.items())))
+    return lines
+
+
 def guide_focus(trace: Trace) -> tuple[str, bool | None]:
     aims = carry_aims(trace, carry_rows(trace))
     if not aims["valkyr"]:
@@ -3095,24 +3205,11 @@ def guide_edge_walk(trace: Trace) -> tuple[str, bool | None]:
     return f"him {yards:.1f} yd from C at {EDGE_WALK_PCT}% ({clock(when)})", yards >= EDGE_WALK_YD
 
 
-def guide_defile_spread(trace: Trace) -> tuple[str, bool | None]:
-    lands = [rec["t"] + (rec.get("ct") or DEFILE_CAST_MS) for rec in trace.of("cast") if rec.get("sp") in DEFILE_CAST]
-    if not lands:
+def guide_defile_others(trace: Trace) -> tuple[str, bool | None]:
+    others = [land["others"] for land in defile_lands(trace)]
+    if not others:
         return "no Defile cast", None
-    roster = roster_guids(trace)
-    alive = alive_check(trace, roster)
-    gaps = []
-    for land in lands:
-        spots = [spot for guid in roster if alive(guid, land) for spot in [at(trace, guid, land)]
-                 if spot and spot[2] >= FLOOR_Z and dist2(spot, LK_CENTRE) <= DROP_REACH_YD]
-        near = [min(dist2(spot, other) for index, other in enumerate(spots) if index != mine)
-                for mine, spot in enumerate(spots) if len(spots) > 1]
-        if near:
-            gaps.append(median(near))
-    if not gaps:
-        return "no two members on the platform at a Defile landing", None
-    return (f"a median {median(gaps):.1f} yd to the nearest member at {len(gaps)} Defile landing(s)",
-            median(gaps) >= DEFILE_SPREAD_YD)
+    return (f"{sum(others)} others hit as {len(others)} Defile(s) land", sum(others) <= DEFILE_OTHERS * len(others))
 
 
 def guide_sacrifice(trace: Trace) -> tuple[str, bool | None]:
@@ -5207,7 +5304,7 @@ def aims_row(trace: Trace) -> dict:
             "up": shamblings_up(trace), "seventy": first, "born": len(born), "pulled": ranged_pulls(trace),
             "ranged": winter_targets(trace), "leftover": leftover_ends(trace), "burst": ice_burst_deaths(trace),
             "pets": winter_pets(trace), "tolls": winter_tolls(trace), "ahead": ahead_row(trace),
-            "two": two_row(trace), "carry": carry_row(trace), "moves": move_shockwaves(trace),
+            "two": two_row(trace), "carry": carry_row(trace), "still": still_row(trace), "moves": move_shockwaves(trace),
             "cooldowns": cooldown_row(trace), "spent": spent_row(trace), "entrance": entrance_row(trace),
             "swings": first_swings(trace), "unhealed": unhealed_row(trace)}
 
@@ -5265,6 +5362,7 @@ def aims_text(rows: list[dict]) -> list[str]:
     if twos:
         lines += [f"phase two, {line}" for line in two_text(twos)]
         lines += carry_text([row["carry"] for row in rows if row["carry"]])
+        lines += still_text([row["still"] for row in rows if row["still"]])
     return lines + spent_text([row["spent"] for row in rows])
 
 
@@ -5342,7 +5440,7 @@ GUIDE = (
     ("edge casters", "every wave", guide_edge_casters),
     ("push", f"no bucket after {PUSH_PCT}%", guide_push),
     ("edge walk", f"{EDGE_WALK_YD:.0f} yd or more", guide_edge_walk),
-    ("defile spread", f"{DEFILE_SPREAD_YD:.0f} yd or more", guide_defile_spread),
+    ("defile others", f"{DEFILE_OTHERS} a Defile or fewer", guide_defile_others),
     ("sacrifice", "one or more", guide_sacrifice),
     ("side", f"{SIDE_MIN_YD:.0f} yd or more", guide_side),
     ("nitro", "other 0", guide_nitro),
@@ -5410,7 +5508,7 @@ def show_guide(trace: Trace) -> None:
 
 
 WALK_JOBS = {"icc lich king plague walk": "carries the plague", "icc lich king frostmourne": "inside Frostmourne",
-             "icc lich king defile": "spreads for Defile"}
+             "icc lich king defile": "clears a Defile"}
 
 
 def walk_areas(trace: Trace) -> list[Area]:

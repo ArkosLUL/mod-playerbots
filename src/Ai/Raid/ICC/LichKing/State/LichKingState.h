@@ -430,7 +430,6 @@ struct LateBot
     bool defileSpread = false;
     Position defileSpot;
     uint32 defileBlockedMs = 0;
-    Position preSpreadSpot;
 
     ObjectGuid puddle;
     bool puddleValid = false;
@@ -489,6 +488,9 @@ struct LateState
     ObjectGuid holder;
     ObjectGuid freeTank;
 
+    uint8 homeFor = 0;
+    Position home;
+    Position camp;
     uint8 frameFor = 0;
     float frame = 0.0f;
     Position anchor;
@@ -499,6 +501,7 @@ struct LateState
     Position stackCentre;
     bool stackValid = false;
     std::vector<Position> nodes;
+    std::vector<Position> campNodes;
     std::unordered_map<ObjectGuid, size_t> node;
 
     RaidObs::ObsValue<uint8> side{"lk.side"};
@@ -511,10 +514,7 @@ struct LateState
     bool defileRunValid = false;
     Position defileRunSpot;
     uint32 quakeMs = 0;
-    uint32 defileDueMs = 0;
     uint32 valkyrDueMs = 0;
-    bool defileOnReturn = false;
-    bool preSpread = false;
     bool spreading = false;
     std::unordered_map<ObjectGuid, Position> spreadSpots;
 

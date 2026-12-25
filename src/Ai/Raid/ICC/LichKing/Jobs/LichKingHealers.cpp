@@ -62,7 +62,7 @@ Player* InfestedFirst(PlayerbotAI* botAI, LkState const& st)
     size_t count = 0;
     for (Player* member : LkMembersOnMap(bot))
     {
-        if (!member->IsAlive() || member->GetVehicle() || !IsLkInfested(member) || !InHealReach(bot, member))
+        if (!member->IsAlive() || IsTakenAway(member) || !IsLkInfested(member) || !InHealReach(bot, member))
             continue;
 
         ++count;
@@ -183,7 +183,7 @@ Player* LkBeaconFeed(LkState const& st, Player* bot)
     Player* lowest = nullptr;
     for (Player* member : LkMembersOnMap(bot))
     {
-        if (member == holder || !member->IsAlive() || member->GetVehicle() || InFrostmourne(member) ||
+        if (member == holder || !member->IsAlive() || IsTakenAway(member) || InFrostmourne(member) ||
             (lowest && member->GetHealthPct() >= lowest->GetHealthPct()))
             continue;
 
@@ -285,7 +285,7 @@ Player* GetLkSplitHealTarget(PlayerbotAI* botAI)
     for (Player* member : LkMembersOnMap(bot))
     {
         float const health = member->GetHealthPct();
-        if (IsLkTankPlayer(member) != tanks || health >= below || member->GetVehicle() || InFrostmourne(member) ||
+        if (IsLkTankPlayer(member) != tanks || health >= below || IsTakenAway(member) || InFrostmourne(member) ||
             (lowest && health >= lowest->GetHealthPct()))
             continue;
 

@@ -65,6 +65,15 @@ public:
     bool IsActive() override;
 };
 
+class IccLichKingSpiritThrowTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lich king spirit throw";
+
+    IccLichKingSpiritThrowTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccLichKingReaperTauntTrigger : public Trigger
 {
 public:

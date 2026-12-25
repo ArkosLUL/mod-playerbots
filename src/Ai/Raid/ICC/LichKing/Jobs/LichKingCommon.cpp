@@ -287,6 +287,12 @@ bool UnableToAct(Player* member)
     return !member->IsAlive() || member->GetVehicle() || IccLichKingInFrostmourne(member) || HarvestStunned(member);
 }
 
+bool IsTakenAway(Player* member)
+{
+    Unit const* ride = member->GetVehicleBase();
+    return ride && ride->GetEntry() != NPC_LK_VALKYR;
+}
+
 bool RingStandable(Player* bot) { return PlatformState(bot) == GO_DESTRUCTIBLE_INTACT; }
 
 FloorContext FloorContextOf(Player* bot)
