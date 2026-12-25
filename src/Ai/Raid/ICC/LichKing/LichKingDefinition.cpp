@@ -60,6 +60,9 @@ bool OnFrozenThrone(PlayerbotAI* botAI)
 void DefineLichKing(EncounterBuilder& e)
 {
     e.Node<IccLichKingShockwaveTrigger, IccLichKingStunAction>(ACTION_EMERGENCY + 7);
+    // above the Quake walk, which takes every tick until it arrives
+    e.Node<IccLichKingAsideTauntTrigger, IccLichKingTauntAction>(ACTION_EMERGENCY + 6.5f);
+    e.Node<IccLichKingAsideDefensiveTrigger, IccLichKingCastTankDefensiveAction>(ACTION_EMERGENCY + 6.25f);
     e.Node<IccLichKingQuakeTrigger, IccLichKingQuakeAction>(ACTION_EMERGENCY + 6, EncounterRow::Mover);
     e.Node<IccLichKingShadowTrapTrigger, IccLichKingShadowTrapAction>(ACTION_EMERGENCY + 5, EncounterRow::Mover);
     e.Node<IccLichKingReaperTauntTrigger, IccLichKingTauntAction>(ACTION_EMERGENCY + 4.5f);

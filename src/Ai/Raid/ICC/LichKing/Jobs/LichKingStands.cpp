@@ -139,7 +139,8 @@ bool LeashedFace(LkState const& st, Player* bot, std::vector<Position> const& he
                std::all_of(held.begin(), held.end(),
                            [&](Position const& at) { return at.GetExactDist2d(spot) >= FACE_CLOSE; });
     };
-    if (kept && kept->GetExactDist2d(place) <= FACE_LEASH + FACE_LEASH_SLACK && stands(*kept) && !HeldHits(held, camps, *kept))
+    if (kept && kept->GetExactDist2d(place) <= FACE_LEASH + FACE_LEASH_SLACK && stands(*kept) &&
+        !HeldHits(held, camps, *kept))
     {
         out = *kept;
         return true;

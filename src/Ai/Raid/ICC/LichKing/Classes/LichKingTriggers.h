@@ -74,6 +74,24 @@ public:
     bool IsActive() override;
 };
 
+class IccLichKingAsideTauntTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lich king aside taunt";
+
+    IccLichKingAsideTauntTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccLichKingAsideDefensiveTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lich king aside defensive";
+
+    IccLichKingAsideDefensiveTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccLichKingPlagueCureTrigger : public Trigger
 {
 public:

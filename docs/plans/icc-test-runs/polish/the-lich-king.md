@@ -243,7 +243,8 @@ and 30 valid ones of `9bf26f496`. All but 8 of the 150 had a freeze over 2 s.
    taunt, the second one 8 s later as the cooldown allows. It walks to (180, 38) at the cast, waits
    there until each has shrieked since the cast (read off the silence it leaves), 15.5 s at most, with a
    button, and then takes 324's place. A walking Shambling counts for it no longer as a reason to leave
-   the spirits. Melee leave its adds alone meanwhile.
+   the spirits. With only a Shambling it goes there too, until phase two. Its taunt and button outrank the
+   walk, which takes every tick (review). Melee leave its adds alone meanwhile.
 2. *Straight in.* Everybody else stands 3 s and walks to its own phase two spot. Spheres come first
    for ranged; one within 25 yd stops a ranged dealer, within 12 yd melee and healers. Nitro only for a
    bot the ring would drop.

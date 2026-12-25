@@ -98,7 +98,7 @@ is judged in 2D: its creatures hang up to 20 yd above the floor.
 | sphere step | own bearing ± 3-20°, own r held to 50-61 | an Ice Sphere's target once it is within 10 yd, ring standing: the nearest spot 11 yd off every other member, latched while that sphere chases it. Only a side group has one, on its far side |
 | spurs | stand's bearing, 46 | every winter stand while the ring is down or the floor gone |
 | Quake hold | own bearing, 38 | the second winter: anyone past 40 yd |
-| aside | (180, 38) | from the first Quake's cast, for 15.5 s at most: the free tank with every Raging Spirit, until each has shrieked. With one still to take past 27 yd, that far from it, 28-40 yd out |
+| aside | (180, 38) | from the first Quake's cast, for 15.5 s at most: the free tank with every Raging Spirit, until each has shrieked; with only a Shambling, until phase two. With one still to take past 27 yd, that far from it, 28-40 yd out |
 | phase two | him at C | the holder (0, 3), the free tank (20, 4), while a Raging Spirit or Shambling lives on the leftover spot: B beside him at (90, 5), else (-90, 5), the tank 2.5 yd past the leftovers within 8 yd of B and not on its stack side (none: B) on the line from the stack centre through their centroid, so Soul Shriek points off the stack and the holder, the holder there too while one is on it and another tank, bot or player, can act, the rest on 19 nodes 2 yd apart within 4 yd of K2 (180, 5), melee nearest him |
 | drag | called carrier's bearing, up to 32 | him while a Val'kyr carries: the phase two set turned to point 0° at it |
 | edge | 0, 34 | him from 43% to 40%, from when no Val'kyr lives until one carries: the phase two set |
@@ -371,6 +371,8 @@ User call (405): no snap puts a bot back on the platform.
   The ring breaks 6.6 s after the cast. Led in through the raid, the spirits' Soul Shriek and melee and the
   spheres cost 4.8 members a pull at 25H from 7 s before phase two to 20 s after it.
   - The free tank leaves at the cast: at 3.8 s it is still past the edge as the ring breaks.
+    Its taunt and button outrank the Quake walk (`aside taunt`, `aside defensive`), which takes every tick until
+    it arrives: on a 3 s one neither tank did anything else.
   - Ranged DPS shoot spheres first. One within 25 yd stops a ranged DPS, within 12 yd melee and healers: with
     only the ranged stopping, a replay had 9 and 20 bursts in 15 and 28 pulls, against 1 and 4.
   - `aside` is where 25 pulls stood in phase two; the mirror place (290, 38) is out of the healers' reach.

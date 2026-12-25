@@ -50,6 +50,17 @@ bool IccLichKingTauntTrigger::IsActive()
 
 bool IccLichKingReaperTauntTrigger::IsActive() { return IsLkReaperTauntDue(botAI); }
 
+bool IccLichKingAsideTauntTrigger::IsActive()
+{
+    uint32 aoeSpell = 0;
+    return IsLkQuakeAside(botAI) && GetLkTauntTarget(botAI, aoeSpell);
+}
+
+bool IccLichKingAsideDefensiveTrigger::IsActive()
+{
+    return IsLkQuakeAside(botAI) && GetLkTankDefensive(botAI, "lk.defensive");
+}
+
 bool IccLichKingGhoulPickupTrigger::IsActive()
 {
     PickupDuty duty;

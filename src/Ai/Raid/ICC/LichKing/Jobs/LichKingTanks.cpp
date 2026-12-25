@@ -986,6 +986,12 @@ bool IsLkReaperTauntDue(PlayerbotAI* botAI)
     return st && TakesReaper(*st, botAI->GetBot()) && GetLkTauntTarget(botAI, aoeSpell);
 }
 
+bool IsLkQuakeAside(PlayerbotAI* botAI)
+{
+    LkState const* st = LiveStateOf(botAI);
+    return st && st->quake && st->freeTank == botAI->GetBot()->GetGUID() && IsAside(*st, getMSTime());
+}
+
 bool IsLkReaperTauntKept(PlayerbotAI* botAI)
 {
     LkState const* st = LiveStateOf(botAI);
