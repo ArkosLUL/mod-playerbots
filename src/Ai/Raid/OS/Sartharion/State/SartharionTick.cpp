@@ -9,18 +9,13 @@
 #include "EncounterHelpers.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
-#include "RaidObs.h"
-#include "SartharionCommon.h"
 #include "SartharionDefensives.h"
-#include "SartharionDrakes.h"
 #include "SartharionHealing.h"
-#include "SartharionPredict.h"
 #include "SartharionRealm.h"
 #include "SartharionStateWrite.h"
 #include "SartharionTanks.h"
 #include "SartharionTargets.h"
-#include "SartharionTsunami.h"
-#include "SartharionWindows.h"
+#include "SartharionWaves.h"
 #include "Timer.h"
 
 namespace OsSartharion
@@ -31,6 +26,7 @@ void TickSartharion(PlayerbotAI* botAI)
     if (!bot || !bot->IsAlive() || bot->GetMapId() != OS_MAP_ID)
         return;
 
+    ForgetView(bot);
     SartharionEncounterState& state = sartharionEncounterStates.For(bot->GetInstanceId());
     uint32 const now = getMSTime();
     if (!state.fightStartMs)
@@ -39,14 +35,7 @@ void TickSartharion(PlayerbotAI* botAI)
     if (HasTwilightShift(bot))
         state.shiftedMs[bot->GetGUID()] = now;
 
-    if (OnThePlatform(bot))
-        UpdateSartharionWindows(state, bot);
-    else
-    {
-        state.burstWindowOpen = bool(state.burstWindowOpen);
-        state.lustWindowOpen = bool(state.lustWindowOpen);
-        state.tormentWaveReached = bool(state.tormentWaveReached);
-    }
+    UpdateSartharionWindows(state, bot);
     state.mainTankDragged = bool(state.mainTankDragged);
 
     if (!state.portalSquadElected)
@@ -55,18 +44,18 @@ void TickSartharion(PlayerbotAI* botAI)
         ElectPortalSquad(state, bot);
     }
     state.loneOffTank = bool(state.loneOffTank);
-    state.drakesGone = EveryDrakeGone(bot);
+    state.drakesGone = DrakeGone(bot, OS_DATA_TENEBRON) && DrakeGone(bot, OS_DATA_SHADRON) &&
+                       DrakeGone(bot, OS_DATA_VESPERON);
     UpdateTenebronWait(state, bot);
     UpdateShadronTrip(state, bot);
     UpdateVesperonTrip(state, bot);
-    UpdateSquadShort(state, bot);
     UpdateRealmRetreat(state, bot);
 
-    UpdateSartharionThreatBrake(state, bot);
+    UpdateBossThreatBrake(state, bot);
     UpdateDrakeThreatBrake(state, bot);
     UpdateOffTankChase(state, bot);
     UpdateOffTankHaul(state, bot);
-    UpdateTsunamiClock(state, bot);
+    UpdateWaveClock(state, bot);
 
     WarnWithoutOffTank(state, bot);
     InterruptForGuardianSpirit(bot);
@@ -80,6 +69,6 @@ void TickSartharion(PlayerbotAI* botAI)
     UpdateLooseBlazes(state, bot);
 
     if (RaidObs::Active())
-        NoteTsunamiHazards(bot, state.tsunamiTraced);
+        NoteWaveHazards(bot, state.tsunamiTraced);
 }
 }

@@ -7,27 +7,27 @@
 #include "SartharionHealing.h"
 
 #include "AiObjectContext.h"
-#include "EncounterHelpers.h"
-#include "Group.h"
-#include "GroupReference.h"
-#include "OSShared.h"
+#include "Creature.h"
+#include "ObjectAccessor.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
 #include "RaidObs.h"
 #include "RaidTankDefensive.h"
-#include "SartharionDrakes.h"
+#include "SartharionDefensives.h"
 #include "SartharionState.h"
-#include "SartharionTsunami.h"
-#include "SartharionWindows.h"
+#include "SartharionWaves.h"
 #include "Spell.h"
 #include "SpellAuras.h"
 #include "SpellHistory.h"
-#include "Value.h"
+#include "SpellInfo.h"
+#include "Timer.h"
 
+#include <algorithm>
+#include <string>
 #include <string_view>
-#include <vector>
+#include <tuple>
 
 namespace OsSartharion
 {
@@ -44,6 +44,10 @@ constexpr float WAVE_HOT_MIN_MANA_PCT = 35.0f;
 constexpr float GUARDIAN_SPIRIT_REACH = 40.0f;
 constexpr int32 GUARDIAN_SPIRIT_REACT_MS = 500;
 
+constexpr float AHEAD_FLOOR_PCT = 25.0f;
+constexpr float LATER_SWING_SHARE = 0.6f;
+constexpr std::size_t HEALERS_FOR_ONE_AHEAD = 2;
+
 struct WaveHot
 {
     char const* name;
@@ -51,6 +55,41 @@ struct WaveHot
     int32 keepMs;
     uint8 charges;
 };
+
+struct WaveHotCast
+{
+    Player* tank = nullptr;
+    uint32 spellId = 0;
+};
+
+struct AheadCall
+{
+    Player* target = nullptr;
+    PredictiveHealing::HealAhead plan;
+    bool hold = false;
+};
+
+struct SpikeCall
+{
+    Player* tank = nullptr;
+    PredictiveHealing::SpikeAnswer answer;
+};
+
+bool IsDue(std::string_view call) { return call == "due"; }
+
+bool HolyPaladin(Player* player)
+{
+    return player->getClass() == CLASS_PALADIN && player->HasSpell(SPELL_BEACON_OF_LIGHT) &&
+           PlayerbotAI::IsHeal(player);
+}
+
+bool HoldsBeaconDuty(Player* bot) { return HolyPaladin(bot) && BeaconDutyBot(bot) == bot; }
+
+Player* BeaconTank(Player* bot)
+{
+    Player* tank = SartharionStateOf(bot).fightStartMs ? MainTankOf(bot) : nullptr;
+    return tank && tank != bot && tank->IsInMap(bot) ? tank : nullptr;
+}
 
 std::vector<WaveHot> const& WaveHotsOf(Player* bot)
 {
@@ -77,17 +116,9 @@ std::vector<WaveHot> const& WaveHotsOf(Player* bot)
     }
 }
 
-bool WaveHotWindow(TsunamiForecast const& wave)
+bool HotRunsOut(PlayerbotAI* botAI, Player* tank, WaveHot const& hot, WaveForecast const& wave)
 {
-    if (wave.side == TsunamiWave::None)
-        return wave.dueMs <= WAVE_HOT_LEAD_MS;
-
-    return wave.side == TsunamiWave::Right && wave.dueMs >= -WAVE_HOT_LEAVE_MS;
-}
-
-bool WaveHotDue(PlayerbotAI* botAI, Player* tank, WaveHot const& hot, TsunamiForecast const& wave)
-{
-    if (wave.side == TsunamiWave::None && wave.dueMs >= hot.leadMs)
+    if (wave.side == Wave::None && wave.dueMs >= hot.leadMs)
         return false;
 
     if (Aura const* own = botAI->GetAura(hot.name, tank, true))
@@ -96,27 +127,57 @@ bool WaveHotDue(PlayerbotAI* botAI, Player* tank, WaveHot const& hot, TsunamiFor
     return !hot.charges || !botAI->GetAura(hot.name, tank);
 }
 
-bool HolyPaladin(Player* player)
+WaveHotCast WaveHotFor(Player* bot)
 {
-    return player->getClass() == CLASS_PALADIN && player->HasSpell(SPELL_BEACON_OF_LIGHT) &&
-           PlayerbotAI::IsHeal(player);
-}
+    std::vector<WaveHot> const& hots = WaveHotsOf(bot);
+    if (hots.empty() || !PlayerbotAI::IsHeal(bot))
+        return {};
 
-bool HoldsBeaconDuty(Player* bot) { return HolyPaladin(bot) && BeaconDutyBot(bot) == bot; }
+    WaveForecast const wave = ForecastFor(bot);
+    bool const open = wave.side == Wave::None ? wave.dueMs <= WAVE_HOT_LEAD_MS
+                                              : wave.side == Wave::Right && wave.dueMs >= -WAVE_HOT_LEAVE_MS;
+    Player* tank = MainTankOf(bot);
+    char const* call = "open";
+    if (!open)
+        call = "shut";
+    else if (!tank || tank == bot || !tank->IsInMap(bot))
+        call = "free";
+    else if (!OnThePlatform(bot) || !OnThePlatform(tank))
+        call = "realm";
+    else if (bot->GetPowerPct(POWER_MANA) < WAVE_HOT_MIN_MANA_PCT)
+        call = "mana";
+    else if (!bot->IsWithinCombatRange(tank, WAVE_HOT_REACH))
+        call = "reach";
+
+    OsNote(bot, "sartharion.wavehot", call);
+    if (std::string_view(call) != "open")
+        return {};
+
+    PlayerbotAI* botAI = GET_PLAYERBOT_AI(bot);
+    for (WaveHot const& hot : hots)
+    {
+        if (!HotRunsOut(botAI, tank, hot, wave))
+            continue;
+
+        uint32 const spellId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", hot.name)->Get();
+        if (botAI->CanCastSpell(spellId, tank))
+            return {tank, spellId};
+    }
+    return {};
+}
 
 Player* GuardianSpiritTank(Player* bot)
 {
-    if (!PlayerbotAI::IsHeal(bot) || !IsOsDutyBot(bot) || !bot->HasSpell(SPELL_GUARDIAN_SPIRIT) ||
-        !OnThePlatform(bot))
-    {
-        return nullptr;
-    }
-
-    Player* tank = EncounterHelpers::GetGroupMainTank(bot);
-    if (!tank || tank == bot || !tank->IsAlive() || !tank->IsInMap(bot) || !OnThePlatform(tank))
+    if (!PlayerbotAI::IsHeal(bot) || !IsOsDutyBot(bot) || !bot->HasSpell(SPELL_GUARDIAN_SPIRIT) || !OnThePlatform(bot))
         return nullptr;
 
-    return tank;
+    Player* tank = MainTankOf(bot);
+    return tank && tank != bot && tank->IsAlive() && tank->IsInMap(bot) && OnThePlatform(tank) ? tank : nullptr;
+}
+
+bool HasButton(Player* tank, uint32 forMs)
+{
+    return RunningTankDefensive(tank, false, forMs) || ReadyTankDefensiveSpell(tank, false, 0, 0);
 }
 
 char const* GuardianSpiritCall(Player* bot, Player* tank)
@@ -128,34 +189,25 @@ char const* GuardianSpiritCall(Player* bot, Player* tank)
     if (tank->HasAura(SPELL_GUARDIAN_SPIRIT))
         return "up";
 
-    if (RunningTankDefensive(tank, false, static_cast<uint32>(left)) || ReadyTankDefensiveSpell(tank, false, 0, 0))
+    if (HasButton(tank, static_cast<uint32>(left)))
         return "button";
 
     if (ArdentDefenderReady(tank))
         return "ardent";
 
-    if (!bot->IsWithinCombatRange(tank, GUARDIAN_SPIRIT_REACH) || !bot->IsWithinLOSInMap(tank))
-        return "reach";
-
-    return "due";
+    return bot->IsWithinCombatRange(tank, GUARDIAN_SPIRIT_REACH) && bot->IsWithinLOSInMap(tank) ? "due" : "reach";
 }
 
-bool GuardianSpiritYieldsToOffTank(PlayerbotAI* botAI)
+bool GuardianSpiritYieldsToOffTank(Player* bot)
 {
-    Player* bot = botAI->GetBot();
-    Player* tank = EncounterHelpers::GetGroupMainTank(bot);
-    Player* offTank = GetOffTank(bot);
+    Player* tank = MainTankOf(bot);
+    Player* offTank = OffTankOf(bot);
     if (!tank || !offTank || offTank == tank || !tank->IsAlive() || !offTank->IsAlive() ||
         offTank->GetHealthPct() >= static_cast<float>(sPlayerbotAIConfig.CriticalHealth))
-    {
-        return false;
-    }
-
-    if (botAI->GetAiObjectContext()->GetValue<Unit*>("party member to heal")->Get() != offTank)
         return false;
 
-    bool const buttoned = RunningTankDefensive(tank, false, 0) || ReadyTankDefensiveSpell(tank, false, 0, 0);
-    return buttoned && ArdentDefenderReady(tank);
+    AiObjectContext* context = GET_PLAYERBOT_AI(bot)->GetAiObjectContext();
+    return AI_VALUE(Unit*, "party member to heal") == offTank && HasButton(tank, 0) && ArdentDefenderReady(tank);
 }
 
 bool CastOutlastsBreath(Player* bot, int32 breathLeftMs)
@@ -168,179 +220,251 @@ bool CastOutlastsBreath(Player* bot, int32 breathLeftMs)
            cast->GetCastTimeRemaining() + GUARDIAN_SPIRIT_REACT_MS >= breathLeftMs;
 }
 
-Player* BeaconTank(Player* bot)
+uint8 AheadRank(Player* healer)
 {
-    if (!SartharionStateOf(bot))
-        return nullptr;
+    switch (healer->getClass())
+    {
+        case CLASS_PALADIN:
+            return 0;
+        case CLASS_SHAMAN:
+            return 1;
+        case CLASS_DRUID:
+            return 2;
+        default:
+            return 3;
+    }
+}
 
-    Player* tank = EncounterHelpers::GetGroupMainTank(bot);
-    return tank && tank != bot && tank->IsInMap(bot) ? tank : nullptr;
+bool Dodges(Player* healer) { return !GET_PLAYERBOT_AI(healer) || MechanicOf(healer) != SartharionMechanic::None; }
+
+std::vector<PredictiveHealing::Healer> PredictedHealers(std::vector<Player*> const& members, Player* kept)
+{
+    std::vector<Player*> bots = members;
+    std::erase_if(bots, [](Player* member) { return !PlayerbotAI::IsHeal(member) || PlayerbotAI::IsTank(member); });
+    bool open = kept && bots.size() >= HEALERS_FOR_ONE_AHEAD;
+    std::erase_if(bots, [](Player* member) { return !IsOsDutyBot(member); });
+
+    auto const order = [kept](Player* healer)
+    {
+        bool const beacon = kept && PredictiveHealing::HoldsBeacon(healer, kept);
+        return std::make_tuple(!beacon, AheadRank(healer), healer->GetGUID());
+    };
+    std::sort(bots.begin(), bots.end(), [&order](Player* a, Player* b) { return order(a) < order(b); });
+
+    std::vector<PredictiveHealing::Healer> healers;
+    for (Player* healer : bots)
+    {
+        bool const ahead =
+            open && !Dodges(healer) &&
+            (PredictiveHealing::HoldsBeacon(healer, kept) || PredictiveHealing::InHealReach(healer, kept));
+        open = open && !ahead;
+        healers.push_back({healer, ahead});
+    }
+    return healers;
+}
+
+void AddFlameBreath(PredictiveHealing::Fight& fight, Unit* boss)
+{
+    Spell* cast = FlameBreathCast(boss);
+    uint32 const inMs = cast ? static_cast<uint32>(std::max(cast->GetCastTimeRemaining(), 0)) : 0;
+    for (Player* tank : fight.tanks)
+    {
+        uint32 const size = cast && InFrontArc(StanceOf(boss), At(tank), 0.0f)
+                                ? PredictiveHealing::AddCast(fight, boss, tank, cast->GetSpellInfo(), inMs)
+                                : 0;
+        OsNote(tank, "sartharion.breathhit", size ? std::to_string(size) : "none");
+    }
+}
+
+bool IsDying(Player* member)
+{
+    return !PlayerbotAI::IsTank(member) && member->GetHealthPct() < sPlayerbotAIConfig.CriticalHealth;
+}
+
+bool FreeToHeal(Player* bot) { return bot->IsAlive() && OnThePlatform(bot) && !Dodges(bot); }
+
+Player* LiveOnPlatform(Player* bot, ObjectGuid guid)
+{
+    Player* member = ObjectAccessor::GetPlayer(*bot, guid);
+    return member && member->IsAlive() && OnThePlatform(member) ? member : nullptr;
+}
+
+AheadCall AheadFor(Player* bot)
+{
+    AheadCall call;
+    if (bot->isMoving() || !FreeToHeal(bot))
+        return call;
+
+    if (PredictiveHealing::HealAhead const* due =
+            PredictiveHealing::DueAhead(SartharionStateOf(bot).prediction, bot, call.hold))
+    {
+        call.plan = *due;
+        call.target = LiveOnPlatform(bot, due->target);
+    }
+    return call;
+}
+
+SpikeCall SpikeFor(Player* bot)
+{
+    SpikeCall call;
+    PredictiveHealing::SpikeAnswer const* due =
+        FreeToHeal(bot) ? PredictiveHealing::DueSpike(SartharionStateOf(bot).prediction, bot) : nullptr;
+    Player* tank = due ? LiveOnPlatform(bot, due->tank) : nullptr;
+    if (tank && PredictiveHealing::InHealReach(bot, tank))
+        call = {tank, *due};
+
+    return call;
 }
 }
 
 Player* BeaconDutyBot(Player* bot)
 {
-    Group* group = bot ? bot->GetGroup() : nullptr;
-    if (!group)
-        return nullptr;
-
-    Player* duty = nullptr;
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        if (!member || !member->IsAlive() || member->GetMapId() != OS_MAP_ID || !IsOsDutyBot(member) ||
-            !HolyPaladin(member))
-            continue;
-
-        if (!duty || member->GetGUID() < duty->GetGUID())
-            duty = member;
-    }
-    return duty;
+    return Lowest(OsLivingRaiders(bot), [](Player* member) { return IsOsDutyBot(member) && HolyPaladin(member); },
+                  [](Player* member) { return member->GetGUID(); });
 }
 
-bool BeaconOnMainTank(PlayerbotAI* botAI)
-{
-    Player* bot = botAI->GetBot();
-    return HoldsBeaconDuty(bot) && BeaconTank(bot);
-}
+bool BeaconOnMainTank(Player* bot) { return HoldsBeaconDuty(bot) && BeaconTank(bot); }
 
-Player* BeaconDueOn(PlayerbotAI* botAI)
+Player* BeaconDue(Player* bot)
 {
-    Player* bot = botAI->GetBot();
     if (!HoldsBeaconDuty(bot))
         return nullptr;
 
-    Player* due = nullptr;
-    char const* note = "free";
-    if (Player* tank = BeaconTank(bot))
-    {
-        Aura const* beacon = tank->GetAura(SPELL_BEACON_OF_LIGHT, bot->GetGUID());
-        if (beacon && beacon->GetDuration() >= BEACON_REFRESH_MS)
-            note = "held";
-        else if (!OnThePlatform(bot))
-            note = "realm";
-        else if (!botAI->CanCastSpell(SPELL_BEACON_OF_LIGHT, tank))
-            note = beacon ? "held" : "unable";
-        else
-        {
-            due = tank;
-            note = "due";
-        }
-    }
+    Player* tank = BeaconTank(bot);
+    Aura const* beacon = tank ? tank->GetAura(SPELL_BEACON_OF_LIGHT, bot->GetGUID()) : nullptr;
+    char const* call = "due";
+    if (!tank)
+        call = "free";
+    else if (beacon && beacon->GetDuration() >= BEACON_REFRESH_MS)
+        call = "held";
+    else if (!OnThePlatform(bot))
+        call = "realm";
+    else if (!GET_PLAYERBOT_AI(bot)->CanCastSpell(SPELL_BEACON_OF_LIGHT, tank))
+        call = beacon ? "held" : "unable";
 
-    if (RaidObs::Active())
-        RaidObs::NoteDerived(bot, "sartharion.beacon", note);
-
-    return due;
+    OsNote(bot, "sartharion.beacon", call);
+    return IsDue(call) ? tank : nullptr;
 }
 
-WaveHotCast WaveHotFor(PlayerbotAI* botAI)
+bool GuardianSpiritKept(Player* bot)
 {
-    WaveHotCast cast;
-    Player* bot = botAI->GetBot();
-    std::vector<WaveHot> const& hots = WaveHotsOf(bot);
-    if (hots.empty() || !PlayerbotAI::IsHeal(bot))
-        return cast;
-
-    TsunamiForecast const wave = TsunamiForecastFor(bot);
-    char const* note = "shut";
-    if (WaveHotWindow(wave))
-    {
-        Player* tank = EncounterHelpers::GetGroupMainTank(bot);
-        if (!tank || tank == bot || !tank->IsInMap(bot))
-            note = "free";
-        else if (!OnThePlatform(bot) || !OnThePlatform(tank))
-            note = "realm";
-        else if (bot->GetPowerPct(POWER_MANA) < WAVE_HOT_MIN_MANA_PCT)
-            note = "mana";
-        else if (!bot->IsWithinCombatRange(tank, WAVE_HOT_REACH))
-            note = "reach";
-        else
-        {
-            note = "open";
-            for (WaveHot const& hot : hots)
-            {
-                if (!WaveHotDue(botAI, tank, hot, wave))
-                    continue;
-
-                uint32 const spellId =
-                    botAI->GetAiObjectContext()->GetValue<uint32>("spell id", hot.name)->Get();
-                if (!botAI->CanCastSpell(spellId, tank))
-                    continue;
-
-                cast.tank = tank;
-                cast.spellId = spellId;
-                break;
-            }
-        }
-    }
-
-    if (RaidObs::Active())
-        RaidObs::NoteDerived(bot, "sartharion.wavehot", note);
-
-    return cast;
-}
-
-bool GuardianSpiritKept(PlayerbotAI* botAI)
-{
-    Player* bot = botAI->GetBot();
-    if (!IsOsDutyBot(bot) || !bot->HasSpell(SPELL_GUARDIAN_SPIRIT) || !LoneOffTankRaid(bot) || ShadronGone(bot) ||
-        VesperonGone(bot))
-    {
+    if (!IsOsDutyBot(bot) || !bot->HasSpell(SPELL_GUARDIAN_SPIRIT) || !SartharionStateOf(bot).loneOffTank ||
+        DrakeGone(bot, OS_DATA_SHADRON) || DrakeGone(bot, OS_DATA_VESPERON))
         return false;
-    }
 
-    bool const yields = GuardianSpiritYieldsToOffTank(botAI);
-    if (RaidObs::Active())
-        RaidObs::NoteDerived(bot, "sartharion.spiritkeep", yields ? "offtank" : "keep");
-
+    bool const yields = GuardianSpiritYieldsToOffTank(bot);
+    OsNote(bot, "sartharion.spiritkeep", yields ? "offtank" : "keep");
     return !yields;
 }
 
-Player* GuardianSpiritDueOn(PlayerbotAI* botAI)
+Player* GuardianSpiritDue(Player* bot)
 {
-    Player* bot = botAI->GetBot();
     Player* tank = GuardianSpiritTank(bot);
     char const* call = tank ? GuardianSpiritCall(bot, tank) : nullptr;
     if (!call)
         return nullptr;
 
-    bool const due = std::string_view(call) == "due";
-    if (due && !botAI->CanCastSpell(SPELL_GUARDIAN_SPIRIT, tank))
+    if (IsDue(call) && !GET_PLAYERBOT_AI(bot)->CanCastSpell(SPELL_GUARDIAN_SPIRIT, tank))
         call = "unable";
 
-    if (RaidObs::Active())
-        RaidObs::NoteDerived(bot, "sartharion.guardianspirit", call);
-
-    return std::string_view(call) == "due" ? tank : nullptr;
+    OsNote(bot, "sartharion.guardianspirit", call);
+    return IsDue(call) ? tank : nullptr;
 }
 
 void InterruptForGuardianSpirit(Player* bot)
 {
-    Group* group = bot->GetGroup();
-    if (!group || !LoneOffTankRaid(bot))
-        return;
-
-    int32 const left = FlameBreathLeftMs(bot);
+    int32 const left = SartharionStateOf(bot).loneOffTank ? FlameBreathLeftMs(bot) : -1;
     if (left < 0)
         return;
 
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    for (Player* member : OsLivingRaiders(bot))
     {
-        Player* member = ref->GetSource();
-        PlayerbotAI* memberAI =
-            member && member->IsAlive() && member->IsInMap(bot) ? GET_PLAYERBOT_AI(member) : nullptr;
+        PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
         Player* tank = memberAI ? GuardianSpiritTank(member) : nullptr;
         if (!tank || member->GetSpellHistory()->HasCooldown(SPELL_GUARDIAN_SPIRIT) || !CastOutlastsBreath(member, left))
             continue;
 
         char const* call = GuardianSpiritCall(member, tank);
-        if (!call || std::string_view(call) != "due")
+        if (!call || !IsDue(call))
             continue;
 
         memberAI->RequestSpellInterrupt();
-        if (RaidObs::Active())
-            RaidObs::NoteDerived(member, "sartharion.guardianspirit", "interrupt");
+        OsNote(member, "sartharion.guardianspirit", "interrupt");
     }
+}
+
+bool WaveHotDue(Player* bot) { return WaveHotFor(bot).spellId != 0; }
+
+bool CastWaveHot(Player* bot)
+{
+    WaveHotCast const cast = WaveHotFor(bot);
+    return cast.spellId && GET_PLAYERBOT_AI(bot)->CastSpell(cast.spellId, cast.tank);
+}
+
+void UpdatePrediction(SartharionEncounterState& state, Player* bot)
+{
+    uint32 const now = getMSTime();
+    if (!PredictiveHealing::BeginRun(state.prediction, now))
+        return;
+
+    FightView const& view = ViewOf(bot);
+    if (!view.active)
+    {
+        PredictiveHealing::Stop(state.prediction);
+        return;
+    }
+
+    PredictiveHealing::Fight fight;
+    fight.members = OsLivingRaiders(bot);
+    std::erase_if(fight.members, [](Player* member) { return !OnThePlatform(member); });
+    for (Player* tank : {MainTankOf(bot), OffTankOf(bot)})
+        if (tank && std::find(fight.members.begin(), fight.members.end(), tank) != fight.members.end())
+            fight.tanks.push_back(tank);
+
+    Player* const kept = fight.tanks.empty() ? nullptr : fight.tanks.front();
+    fight.attackers.push_back({view.boss->ToCreature(), LATER_SWING_SHARE});
+    AddFlameBreath(fight, view.boss);
+    fight.healers = PredictedHealers(fight.members, kept);
+    fight.floorPct = AHEAD_FLOOR_PCT;
+    fight.busy = &Dodges;
+    fight.dying = &IsDying;
+    fight.beaconFeed = [&fight, kept](Player* healer)
+    {
+        Player* lowest = nullptr;
+        for (Player* member : fight.members)
+            if (member != kept && (!lowest || member->GetHealthPct() < lowest->GetHealthPct()) &&
+                PredictiveHealing::InHealReach(healer, member))
+                lowest = member;
+
+        return lowest;
+    };
+    PredictiveHealing::Run(state.prediction, bot, fight, now);
+}
+
+bool SpikeHealDue(Player* bot) { return SpikeFor(bot).tank; }
+
+bool CastSpikeHeal(Player* bot)
+{
+    SpikeCall const call = SpikeFor(bot);
+    if (!call.tank || !PredictiveHealing::CastSpike(GET_PLAYERBOT_AI(bot), call.answer, call.tank, false))
+        return false;
+
+    SartharionNoteSpikeHeal(bot, call.answer);
+    return true;
+}
+
+bool HealAheadDue(Player* bot) { return AheadFor(bot).target; }
+
+bool CastHealAhead(Player* bot)
+{
+    AheadCall const call = AheadFor(bot);
+    if (!call.target || call.hold)
+        return call.target;
+
+    if (!PredictiveHealing::CastAhead(GET_PLAYERBOT_AI(bot), call.plan, call.target))
+        return false;
+
+    SartharionNoteHealAhead(bot, call.plan);
+    return true;
 }
 }

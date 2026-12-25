@@ -7,33 +7,59 @@
 #ifndef _PLAYERBOT_DRAKESSTATE_H
 #define _PLAYERBOT_DRAKESSTATE_H
 
-#include "DrakesCommon.h"
+#include "OSShared.h"
 #include "RaidObs.h"
 
-class Player;
 class PlayerbotAI;
 
 namespace OsDrakes
 {
+using namespace ObsidianSanctum;
+
+struct DrakeSquad
+{
+    RaidObs::ObsGuidSet members;
+    bool elected = false;
+};
+
 struct DrakesEncounterState
 {
-    uint32 fightStartMs = 0;
     uint32 refreshedMs = 0;
-
-    bool shadronSquadElected = false;
-    bool vesperonSquadElected = false;
-    RaidObs::ObsGuidSet shadronSquad{"shadron.squad"};
-    RaidObs::ObsGuidSet vesperonSquad{"vesperon.squad"};
-
+    DrakeSquad shadronSquad{RaidObs::ObsGuidSet{"shadron.squad"}};
+    DrakeSquad vesperonSquad{RaidObs::ObsGuidSet{"vesperon.squad"}};
     bool offTankWarned = false;
 };
 
-DrakesEncounterState const* DrakesStateOf(Player* bot, SoloDrake drake);
+struct SoloDrake
+{
+    uint32 dataId;
+    uint32 entry;
+    uint32 disciple;
+    DrakeSquad DrakesEncounterState::*squad;
+    char const* targetKey;
+    char const* realmKey;
+    char const* defensiveKey;
+};
 
-void TickTenebron(PlayerbotAI* botAI);
-void TickShadron(PlayerbotAI* botAI);
-void TickVesperon(PlayerbotAI* botAI);
+inline constexpr SoloDrake TENEBRON = {
+    OS_DATA_TENEBRON, NpcId::Tenebron, 0, nullptr, "tenebron.target", nullptr, "tenebron.defensive"};
+inline constexpr SoloDrake SHADRON = {OS_DATA_SHADRON,
+                                      NpcId::Shadron,
+                                      NpcId::DiscipleOfShadron,
+                                      &DrakesEncounterState::shadronSquad,
+                                      "shadron.target",
+                                      "shadron.realm",
+                                      "shadron.defensive"};
+inline constexpr SoloDrake VESPERON = {OS_DATA_VESPERON,
+                                       NpcId::Vesperon,
+                                       NpcId::DiscipleOfVesperon,
+                                       &DrakesEncounterState::vesperonSquad,
+                                       "vesperon.target",
+                                       "vesperon.realm",
+                                       "vesperon.defensive"};
 
+bool InDrakeSquad(Player* bot, SoloDrake const& drake);
+void TickSoloDrake(PlayerbotAI* botAI, SoloDrake const& drake);
 void ResetDrakesEncounter(PlayerbotAI* botAI);
 }
 
