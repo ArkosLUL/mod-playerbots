@@ -50,6 +50,9 @@ void Scan(BpcState& st, Player* bot, uint32 now)
     if (st.scanned && getMSTimeDiff(st.scanMs, now) < SCAN_MS)
         return;
 
+    if (!st.scanned)
+        st.pullMs = now;
+
     st.scanned = true;
     st.scanMs = now;
     auto const collect = [bot](uint32 entry, std::vector<ObjectGuid>& out)
@@ -108,6 +111,7 @@ void RefreshDuties(BpcState& st, Player* bot, Creature* valanar, uint32 now)
     st.dutyMs = now;
     std::vector<Player*> const members = MembersOnMap(bot);
     AssignTanks(st, members, SplitsPrincePair(bot));
+    AssignMisdirect(st, bot, members, now);
     UpdateScatter(st, members, valanar, now);
 
     Creature* empowered = EmpoweredPrince(bot);
@@ -202,6 +206,7 @@ void TickBpcEncounter(PlayerbotAI* botAI)
     uint32 const now = getMSTime();
     Scan(st, bot, now);
     RefreshDuties(st, bot, boss, now);
+    EndMisdirect(st, bot, now);
     UpdateBrake(st, bot);
     HoldPetSplash(st, bot);
     CallHumanTank(st, bot, now);

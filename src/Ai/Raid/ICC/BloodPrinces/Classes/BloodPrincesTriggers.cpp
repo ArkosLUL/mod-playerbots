@@ -110,6 +110,10 @@ bool IccBpcNitroTrigger::IsActive() { return GetBpcNitroWalk(botAI) && Encounter
 
 bool IccBpcKelesethHealTrigger::IsActive() { return GetBpcKelesethHeal(botAI) != nullptr; }
 
+bool IccBpcFrostPresenceTrigger::IsActive() { return IsBpcFrostPresenceDue(botAI); }
+
+bool IccBpcMisdirectTrigger::IsActive() { return GetBpcMisdirectTarget(botAI) != nullptr; }
+
 bool IccBpcHolderBuffTrigger::IsActive()
 {
     char const* spell = nullptr;

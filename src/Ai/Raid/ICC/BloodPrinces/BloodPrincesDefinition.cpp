@@ -13,10 +13,12 @@
 #include "BloodPrincesNuclei.h"
 #include "BloodPrincesStands.h"
 #include "BloodPrincesState.h"
+#include "BloodPrincesTanks.h"
 #include "BloodPrincesTargets.h"
 #include "BloodPrincesTriggers.h"
 #include "BloodPrincesVortex.h"
 #include "ICCEncounterGate.h"
+#include "ICCRaidWideActions.h"
 #include "ICCSeams.h"
 #include "RaidTankDefensive.h"
 #include "Strategy.h"
@@ -44,9 +46,14 @@ void DefineBloodPrinces(EncounterBuilder& e)
     e.Node<IccBpcPrinceTauntTrigger, IccBpcPrinceTauntAction>(ACTION_RAID + 8);
     e.Node<IccBpcNucleusTrigger, IccBpcNucleusAction>(ACTION_RAID + 7, EncounterRow::Mover);
     e.Node<IccBpcSoakTrigger, IccBpcSoakAction>(ACTION_RAID + 6, EncounterRow::Mover);
+    e.Node<IccBpcMisdirectTrigger, IccBpcMisdirectAction>(ACTION_RAID + 5.5f);
     e.Node<IccBpcTargetTrigger, IccBpcTargetAction>(ACTION_RAID + 5);
-    e.BetweenPulls(&InBpcRoom, [](EncounterBuilder& s)
-                   { s.Node<IccBpcStandTrigger, IccBpcStandAction>(ACTION_RAID + 4, EncounterRow::Mover); });
+    e.BetweenPulls(&InBpcRoom,
+                   [](EncounterBuilder& s)
+                   {
+                       s.Node<IccBpcFrostPresenceTrigger, IccBpcFrostPresenceAction>(ACTION_RAID + 4.5f);
+                       s.Node<IccBpcStandTrigger, IccBpcStandAction>(ACTION_RAID + 4, EncounterRow::Mover);
+                   });
     e.Node<IccBpcBrakeTrigger, IccBpcBrakeStopAction>(ACTION_RAID + 3);
     e.Node<IccBpcHandsOffTrigger, IccBpcHandsOffAction>(ACTION_RAID + 2);
     e.Node<IccBpcHolderBuffTrigger, IccBpcHolderBuffAction>(ACTION_RAID + 1.5f);
@@ -98,6 +105,7 @@ void DefineBloodPrinces(EncounterBuilder& e)
             {"soulshatter", "fade", "feign death", "invisibility", "misdirection on main tank"});
     e.Block("icc bpc ball redirects", Role::Any, &IsBpcLive, 0,
             {"misdirection on main tank", "tricks of the trade", "tricks of the trade on main tank"});
+    e.Block("icc bpc opener misdirect", Role::NonTank, &IsBpcMisdirector, 0, {IccOpenerRedirectAction::Name});
     e.Block("icc bpc owner protection hold", Role::Any, &IsBpcProtectOnOwner, 0, {"hand of protection on party"});
     e.Block("icc bpc holder buffs", Role::Any, &IsBpcHolderBuffer, 0,
             {"beacon of light on tank", "beacon of light on main tank", "sacred shield on tank",
@@ -109,6 +117,8 @@ void DefineBloodPrinces(EncounterBuilder& e)
     e.BetweenPulls(&InBpcRoom,
                    [](EncounterBuilder& s)
                    {
+                       s.Block("icc bpc presence hold", Role::NonTank, &IsBpcFrostHolder, 0,
+                               {"blood presence", "unholy presence"});
                        s.OwnMovement("icc bpc opening still", Role::Any, &IsBpcOpeningStill, Family::Follow,
                                      {IccBpcStandAction::Name});
                        s.Tick(&TickBpcEncounter);

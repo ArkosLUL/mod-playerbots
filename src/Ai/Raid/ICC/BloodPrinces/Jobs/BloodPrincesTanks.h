@@ -20,6 +20,13 @@ void AssignTanks(BpcState& st, std::vector<Player*> const& members, bool split);
 Creature* OwnedPick(PlayerbotAI* botAI, uint8 owned, char const*& why);
 Unit* GetBpcPrinceToTaunt(PlayerbotAI* botAI);
 Player* GetBpcDefenseTarget(PlayerbotAI* botAI);
+bool IsBpcFrostHolder(PlayerbotAI* botAI);
+bool IsBpcFrostPresenceDue(PlayerbotAI* botAI);
+void AssignMisdirect(BpcState& st, Player* bot, std::vector<Player*> const& members, uint32 now);
+void EndMisdirect(BpcState const& st, Player* bot, uint32 now);
+Creature* MisdirectPick(BpcState const& st, Player* bot);
+Player* GetBpcMisdirectTarget(PlayerbotAI* botAI);
+bool IsBpcMisdirector(PlayerbotAI* botAI);
 }
 
 #endif

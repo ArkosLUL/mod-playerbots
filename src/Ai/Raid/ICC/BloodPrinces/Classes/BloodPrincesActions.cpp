@@ -396,6 +396,14 @@ bool IccBpcKelesethHealAction::Execute(Event /*event*/)
     return owner && CastRaidThroughputHeal(botAI, owner);
 }
 
+bool IccBpcFrostPresenceAction::Execute(Event /*event*/) { return botAI->CastSpell("frost presence", bot); }
+
+bool IccBpcMisdirectAction::Execute(Event /*event*/)
+{
+    Player* holder = GetBpcMisdirectTarget(botAI);
+    return holder && botAI->CastSpell("misdirection", holder);
+}
+
 bool IccBpcHolderBuffAction::Execute(Event /*event*/)
 {
     char const* spell = nullptr;

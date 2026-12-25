@@ -90,6 +90,12 @@ Unit* ResolveTarget(PlayerbotAI* botAI, BpcState const& st)
         return bomb;
     }
 
+    if (Creature* keleseth = MisdirectPick(st, bot))
+    {
+        NoteDerived(bot, "bpc.target", "misdirect");
+        return keleseth;
+    }
+
     Creature* empowered = EmpoweredPrince(bot);
     bool const braked = empowered && st.brake.count(bot->GetGUID());
     if (Unit* skull = GetRaidHumanSkull(botAI, &IsEmpoweredPrinceUnit))
@@ -122,7 +128,7 @@ bool HandsOff(BpcState const& st, Player* bot, Unit* unit)
         case NPC_BPC_VALANAR:
         case NPC_BPC_KELESETH:
         case NPC_BPC_TALDARAM:
-            return !(OwnedBy(st, bot) & PrinceBit(unit)) && IdlePrince(unit);
+            return !(OwnedBy(st, bot) & PrinceBit(unit)) && IdlePrince(unit) && MisdirectPick(st, bot) != unit;
         default:
             return false;
     }

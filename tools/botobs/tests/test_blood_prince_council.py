@@ -206,6 +206,8 @@ def pull(boss: str = "blood-prince-council") -> list[dict]:
         note(60000, BULWARK, "bpc.lead", "go"),
         note(60000, AEGIS, "bpc.walkin", "none"),
         note(60000, AEGIS, "bpc.regain", "none"),
+        note(60000, AEGIS, "bpc.presence", "none"),
+        note(60000, VOLLEY, "bpc.misdirect", "0"),
         note(61000, MEND, "bpc.hymn", "1"),
         note(64000, MEND, "bpc.hymn", "0"),
         note(61000, MEND, "bpc.hymncast", "due"),
@@ -1581,6 +1583,21 @@ class Changes(unittest.TestCase):
         self.assertIn("Beacon 62%, Sacred Shield 25% of his phases on his owner; first owner dead in one in"
                       " 1 of 1 (100%) pulls, other tanks 1  [", change_line("holder buffs", trace))
         self.assertIn("nobody owned Keleseth while he was empowered", change_line("holder buffs", load(bare_pull())))
+
+    def test_keleseth_threat_weighs_the_turns_the_brake_and_the_holders_two_threat_buttons(self):
+        records = bare_pull(
+            note(100, BULWARK, "bpc.phase", "valanar"), note(40000, BULWARK, "bpc.phase", "keleseth"),
+            note(90000, BULWARK, "bpc.phase", "taldaram"), note(50, SHIV, "bpc.tank", "2"),
+            note(100, SHIV, "bpc.presence", "due"), note(20100, SHIV, "bpc.presence", "frost"),
+            note(3000, VOLLEY, "bpc.misdirect", str(SHIV)), note(10000, VOLLEY, "bpc.misdirect", "0"),
+            cast(3500, VOLLEY, 34477, SHIV), cast(5000, VOLLEY, 75, KELESETH), cast(12000, VOLLEY, 75, KELESETH),
+            note(81000, ARCANE, "bpc.brake", "1"), note(86000, ARCANE, "bpc.brake", "0"),
+            snap(50000, prince(KELESETH, ARCANE), at(SHIV, bpc.VALANAR_SPOT), at(ARCANE, bpc.VALANAR_SPOT)))
+        trace = load(records)
+        self.assertIn("he turned off his holder in 1 of 1 (100%) kills; 25% of the dealers braked from 0:40;"
+                      " Frost Presence 83% of a death knight's hold; opener Misdirection on him 1 of 1 (100%) pulls",
+                      change_line("keleseth threat", trace))
+        self.assertEqual([when for when, _, _ in bpc.idle_casts(trace)], [12000])
 
 
 class InlinePool:

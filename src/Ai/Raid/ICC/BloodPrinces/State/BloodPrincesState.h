@@ -46,6 +46,7 @@ struct BombSeen
 
 struct BpcState
 {
+    uint32 pullMs = 0;
     uint32 scanMs = 0;
     bool scanned = false;
     std::vector<ObjectGuid> bombs;
@@ -60,6 +61,8 @@ struct BpcState
     uint32 dutyMs = 0;
     bool dutiesRan = false;
     RaidObs::ObsGuidMap<uint8> tank{"bpc.tank"};
+    RaidObs::ObsGuidMap<ObjectGuid> misdirect{"bpc.misdirect"};
+    bool misdirected = false;
     RaidObs::ObsGuidMap<uint8> slot{"bpc.slot"};
     RaidObs::ObsGuidMap<ObjectGuid> bomb{"bpc.bomb"};
     RaidObs::ObsGuidMap<ObjectGuid> petBomb{"bpc.petbomb"};
@@ -88,6 +91,7 @@ struct BpcState
 bool InVortex(BpcState const& st, Position const& pos, float reach);
 BpcState const* LiveState(PlayerbotAI* botAI);
 BpcState const* OpeningState(PlayerbotAI* botAI);
+BpcState const* StandState(PlayerbotAI* botAI);
 uint8 OwnedBy(BpcState const& st, Player* bot);
 void TickBpcEncounter(PlayerbotAI* botAI);
 void ResetBpcEncounter(PlayerbotAI* botAI);

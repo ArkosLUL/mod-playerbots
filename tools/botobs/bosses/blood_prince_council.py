@@ -43,7 +43,12 @@ What the generic views miss here:
 - **`bpc.target` is the resolver branch**: `nucleus` (Keleseth's stand-in hitting one), `owned` (an
   owner on its own prince), `recover` (its prince is on somebody else), `lead` (an owner of two on the
   idle one whose threat lead over anyone else fell under 1.5, kept until 2), `bomb`, `skull`, `brake`
-  (the threat brake holds it off the empowered prince), `empowered`, `none`.
+  (the threat brake holds it off the empowered prince), `misdirect` (the opener's Misdirection runs, so
+  its hunter shoots Keleseth), `empowered`, `none`.
+- **`bpc.misdirect` is the hunter dealt the opener's Misdirection** when a damage dealer holds
+  Keleseth, its value that holder, `0` once it is spent, uncast at 0:08, or taken off unspent at 0:15 (a
+  live one would pass the first ball on). `bpc.presence` is a death knight's: `frost` while it holds him
+  in Frost Presence, `due` while it holds him without, `none` otherwise.
 - **`bpc.tank` is a bit mask per owner**: 1 Valanar, 2 Keleseth, 4 Taldaram; `0` when it lost them.
   Two tanks split 2 (the blood DK where there is one) and 5, at 25H 1 and 4 with a DPS bot holding 2 as
   Keleseth's stand-in; three hold 1, 2 and 4. With one living tank it holds 5 and a DPS bot holds 2. `--tanks`
@@ -207,6 +212,8 @@ What the generic views miss here:
   and per composition, so read the verdict there: the numbers in brackets are 25H and over 30 pulls.
   `holder buffs` weighs Beacon of Light and Sacred Shield on whoever owns Keleseth over the time he is
   empowered, and counts the pulls whose first owner died in his phase apart from the other tanks' deaths in it.
+  `keleseth threat` counts the kills where he turned on a member that did not hold him in his phase
+  (`--flicks`), and the living dealers braked from 0:40 into it.
 """
 from __future__ import annotations
 
@@ -242,7 +249,7 @@ DOUBLE_SWING_MS = 300
 SWING_KILL_MS = 200
 SWING_SHOWN_SHARE = 0.8
 SWING_LINES = 6
-TARGET_BRANCHES = ("nucleus", "owned", "recover", "lead", "bomb", "skull", "brake", "empowered", "none")
+TARGET_BRANCHES = ("nucleus", "owned", "recover", "lead", "bomb", "misdirect", "skull", "brake", "empowered", "none")
 DEFENSIVE = "bpc.defensive"
 HUMAN_CALL = "bpc.humancall"
 # a button counts for a window from this long before it opens until this long after it closes
@@ -325,6 +332,10 @@ DIVINE_GUARDIAN = 70940
 INFERNO_BALL, PLAIN_BALL = 38451, 38332
 REDIRECT_AURAS = frozenset({35079, 59628})
 REDIRECT_CASTS = frozenset({34477, 57934})
+MISDIRECT = "bpc.misdirect"
+PRESENCE = "bpc.presence"
+OPENER_REDIRECT_MS = 15000
+BRAKE_LATE_MS = 40000
 BALL_CLEAR_YD = 16.5
 WAIT = "bpc.wait"
 PRISON = "bpc.prison"
@@ -1932,6 +1943,8 @@ def idle_casts(trace: Trace, totems: bool = False) -> list[tuple[int, int, int]]
     names = dict(PRINCES)
     steps = icc.phase_steps(trace)
     owners = {bit: owned_intervals(trace, bit) for bit, _ in PRINCES}
+    opener = {guid: [(start, stop) for value, start, stop in spans if value != "0"]
+              for guid, spans in holder_spans(trace, MISDIRECT, icc.pull_end(trace)).items()}
     roster = roster_guids(trace)
     out = []
     for rec in trace.of("cast"):
@@ -1945,6 +1958,8 @@ def idle_casts(trace: Trace, totems: bool = False) -> list[tuple[int, int, int]]
         if step is None or step[0] == names[bit] or rec["t"] - step[1] < IDLE_SWAP_GRACE_MS:
             continue
         if caster == member and within(owners[bit].get(member, []), rec["t"]):
+            continue
+        if caster == member and bit == KELESETH_BIT and within(opener.get(member, []), rec["t"]):
             continue
         out.append((rec["t"], caster, rec.get("sp")))
     return out
@@ -2572,11 +2587,51 @@ def say_holder_buffs(rows: list) -> str:
             f" other tanks {total['tanks']}")
 
 
+def read_threat(trace: Trace) -> dict:
+    end = icc.pull_end(trace)
+    owners = owned_intervals(trace, KELESETH_BIT)
+    row: dict = {"kill": any(rec.get("out") == "kill" for rec in trace.of("end")), "turned": bool(flick_rows(trace)[0]), "held": 0, "frost": 0,
+                 "braked": 0, "dealing": 0}
+    for guid, spans in holder_spans(trace, PRESENCE, end).items():
+        for value, start, stop in spans:
+            row["held"] += stop - start if value in ("frost", "due") else 0
+            row["frost"] += stop - start if value == "frost" else 0
+    row["misdirected"] = any(
+        rec.get("sp") in REDIRECT_CASTS and rec["t"] <= OPENER_REDIRECT_MS and
+        trace.role(rec.get("tgt")) != "tank" and within(owners.get(rec.get("tgt"), []), rec["t"])
+        for rec in trace.of("cast"))
+    died = {death["g"]: death["t"] for death in reversed(combat_deaths(trace))}
+    brakes = {guid: [(start, stop) for value, start, stop in spans if value == "1"]
+              for guid, spans in holder_spans(trace, "bpc.brake", end).items()}
+    late = [(start + BRAKE_LATE_MS, stop) for value, start, stop in icc.phase_steps(trace)
+            if value == "keleseth" and stop > start + BRAKE_LATE_MS]
+    for guid in roster_guids(trace):
+        if trace.role(guid) not in ("melee", "ranged"):
+            continue
+        for start, stop in late:
+            stop = min(stop, died.get(guid, stop))
+            if start < stop:
+                row["dealing"] += stop - start - overlap(owners.get(guid, []), start, stop)
+                row["braked"] += overlap(brakes.get(guid, []), start, stop)
+    return row
+
+
+def say_threat(rows: list) -> str:
+    kills = [row for row in rows if row["kill"]]
+    total = {key: sum(row[key] for row in rows) for key in ("held", "frost", "braked", "dealing")}
+    return (f"he turned off his holder in {share(sum(row['turned'] for row in kills), len(kills))} kills;"
+            f" {percent(total['braked'], total['dealing'])} of the dealers braked from 0:40; Frost Presence"
+            f" {percent(total['frost'], total['held'])} of a death knight's hold; opener Misdirection on him"
+            f" {share(sum(row['misdirected'] for row in rows), len(rows))} pulls")
+
+
 CHANGES = (
     Change("nucleus floor", "was 4 of 30 pulls, 3 holders dead; aim none; back out at any",
            lambda trace: off_floor(trace, under=True), say_floor),
     Change("bloodlust", "was 2 of 30 pulls; aim every pull, 5 to 10 s in; back out on one such dealer",
            read_lust, say_lust),
+    Change("keleseth threat", "was 19 of 28 kills, 45 to 51%, 0%, 0; aim 9 of 28, 25%; back out over 19 of 28 kills",
+           read_threat, say_threat),
     Change("holder buffs", "was neither, 5 of 30 pulls, 2; aim 90%, 60%, 2 pulls; back out over 5 pulls or over 5 tanks",
            read_holder_buffs, say_holder_buffs),
 )

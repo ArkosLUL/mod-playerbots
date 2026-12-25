@@ -380,12 +380,6 @@ bool TankStandClear(BpcState const& st, Player* bot, Stand const& held, Position
     return false;
 }
 
-BpcState const* StandState(PlayerbotAI* botAI)
-{
-    BpcState const* st = LiveState(botAI);
-    return st ? st : OpeningState(botAI);
-}
-
 Stand const* HeldStand(PlayerbotAI* botAI)
 {
     BpcState const* st = StandState(botAI);
