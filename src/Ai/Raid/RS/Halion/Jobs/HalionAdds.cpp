@@ -10,6 +10,7 @@
 #include <tuple>
 
 #include "Creature.h"
+#include "EncounterHelpers.h"
 #include "HalionCommon.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -267,18 +268,12 @@ Creature* PickStrayEmber(HalionState const& state, Player* bot)
     return best;
 }
 
-char const* GetHalionAreaTaunt(PlayerbotAI* botAI)
+bool HalionAreaTauntDue(PlayerbotAI* botAI)
 {
     HalionState const* state = LiveState(botAI);
     Player* bot = botAI->GetBot();
-    if (!state || !IsDutyBot(bot) || !CollectsEmbers(*state, bot))
-        return nullptr;
-
-    char const* name = bot->getClass() == CLASS_WARRIOR ? "challenging shout"
-                       : bot->getClass() == CLASS_DRUID ? "challenging roar"
-                                                        : nullptr;
-    if (!name)
-        return nullptr;
+    if (!state || !IsDutyBot(bot) || !CollectsEmbers(*state, bot) || !EncounterHelpers::ReadyAreaShout(bot))
+        return false;
 
     uint32 strays = 0;
     EachAdd(*state, NPC_LIVING_EMBER,
@@ -286,6 +281,6 @@ char const* GetHalionAreaTaunt(PlayerbotAI* botAI)
             {
                 strays += IsStrayEmber(*state, ember) && Distance(At(bot), ember.at) <= AREA_TAUNT_REACH ? 1 : 0;
             });
-    return strays >= AREA_TAUNT_FROM && botAI->CanCastSpell(name, bot) ? name : nullptr;
+    return strays >= AREA_TAUNT_FROM;
 }
 }
