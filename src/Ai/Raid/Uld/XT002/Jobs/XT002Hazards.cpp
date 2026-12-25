@@ -6,57 +6,73 @@
 
 #include "XT002Hazards.h"
 
-#include "Creature.h"
-#include "Player.h"
-#include "PlayerbotAI.h"
-#include "Playerbots.h"
-#include "Unit.h"
-#include "XT002Common.h"
-
 namespace UldXT002
 {
-bool InsideXT002Hazard(PlayerbotAI* botAI, Player* bot)
+namespace
 {
-    GuidVector const& npcs = botAI->GetAiObjectContext()->GetValue<GuidVector>("nearest npcs")->Get();
-    for (ObjectGuid const& guid : npcs)
-    {
-        if (guid.GetEntry() != PB_NPC_XT002_VOID_ZONE && guid.GetEntry() != PB_NPC_XT002_BOOMBOT)
-            continue;
+constexpr int CLEAR_DIRECTIONS = 8;
+constexpr float CLEAR_STEP = 3.0f;
+constexpr float CLEAR_SEARCH_MARGIN = 5.0f;
 
-        Unit* unit = botAI->GetUnit(guid);
-        if (!unit || !unit->IsAlive())
-            continue;
+std::vector<Berth> HazardBerths(Player* bot, float puddleYards)
+{
+    XT002View const& view = ViewOf(bot);
+    std::vector<Berth> berths;
+    for (Unit* unit : view.npcs)
+        if (unit->GetEntry() == PB_NPC_XT002_BOOMBOT && view.melee)
+            berths.emplace_back(At(unit), ULDUAR_XT002_BOOMBOT_AVOID_RADIUS);
+        else if (unit->GetEntry() == PB_NPC_XT002_VOID_ZONE && !view.Carrying())
+            berths.emplace_back(At(unit), puddleYards);
 
-        if (unit->GetEntry() == PB_NPC_XT002_VOID_ZONE &&
-            unit->GetExactDist2d(bot) < ULDUAR_XT002_VOID_ZONE_RADIUS)
-            return true;
-
-        if (unit->GetEntry() == PB_NPC_XT002_BOOMBOT && PlayerbotAI::IsMelee(bot) &&
-            unit->GetExactDist2d(bot) < ULDUAR_XT002_BOOMBOT_AVOID_RADIUS)
-            return true;
-    }
-
-    return false;
+    return berths;
+}
 }
 
-bool IsXT002DebuffCarrierDue(PlayerbotAI* botAI, Player* bot)
+bool HazardDodgeDue(Player* bot)
 {
-    if (!bot->HasAura(GetXT002GravityBombSpellId(bot)) && !bot->HasAura(GetXT002SearingLightSpellId(bot)))
+    XT002View const& view = ViewOf(bot);
+    return view.xt002 &&
+           ((view.melee && CreatureWithin(bot, PB_NPC_XT002_BOOMBOT, ULDUAR_XT002_BOOMBOT_AVOID_RADIUS)) ||
+            (!view.Carrying() && CreatureWithin(bot, PB_NPC_XT002_VOID_ZONE, ULDUAR_XT002_VOID_ZONE_RADIUS)));
+}
+
+bool InsideHazard(Player* bot)
+{
+    return std::ranges::any_of(HazardBerths(bot, ULDUAR_XT002_VOID_ZONE_RADIUS), [bot](Berth const& berth)
+                               { return Distance(berth.first, At(bot)) < berth.second; });
+}
+
+bool DodgeHazards(XT002WalkAction& walker, Player* bot)
+{
+    return WalkClearOf(walker, bot, HazardBerths(bot, ULDUAR_XT002_VOID_ZONE_RADIUS + ULDUAR_XT002_BOMB_CELL_ARRIVED));
+}
+
+bool WalkClearOf(XT002WalkAction& walker, Player* bot, std::vector<Berth> const& berths)
+{
+    if (berths.empty())
         return false;
 
-    return GetXT002(botAI) != nullptr;
-}
+    auto const shortfall = [&berths](Point at)
+    {
+        float worst = 0.0f;
+        for (auto const& [from, yards] : berths)
+            worst = std::max(worst, yards - Distance(from, at));
 
-bool IsXT002HazardDodgeDue(PlayerbotAI* botAI, Player* bot)
-{
-    bool hazardNear = false;
+        return worst;
+    };
+    float const reach = std::ranges::max(berths, {}, &Berth::second).second + CLEAR_SEARCH_MARGIN;
+    float const standing = shortfall(At(bot));
 
-    if (PlayerbotAI::IsMelee(bot) && bot->FindNearestCreature(PB_NPC_XT002_BOOMBOT, ULDUAR_XT002_BOOMBOT_AVOID_RADIUS))
-        hazardNear = true;
-    else if (!bot->HasAura(GetXT002SearingLightSpellId(bot)) && !bot->HasAura(GetXT002GravityBombSpellId(bot)) &&
-             bot->FindNearestCreature(PB_NPC_XT002_VOID_ZONE, ULDUAR_XT002_VOID_ZONE_RADIUS))
-        hazardNear = true;
+    std::vector<std::pair<std::pair<float, float>, Position>> options;
+    for (int direction = 0; direction < CLEAR_DIRECTIONS; ++direction)
+        for (float yards = CLEAR_STEP; yards <= reach; yards += CLEAR_STEP)
+        {
+            Point const spot = Ahead(At(bot), 2.0f * RAID_PI * direction / CLEAR_DIRECTIONS, yards);
+            float const left = shortfall(spot);
+            if (left < standing)
+                options.push_back({{left, yards}, Position(spot.x, spot.y, bot->GetPositionZ())});
+        }
 
-    return hazardNear && GetXT002(botAI) != nullptr;
+    return walker.Take(BestFirst(std::move(options)));
 }
 }

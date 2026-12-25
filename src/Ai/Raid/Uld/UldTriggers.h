@@ -5,7 +5,6 @@
 #include "RazorscaleTriggers.h"
 #include "IronAssemblyTriggers.h"
 #include "IgnisTriggers.h"
-#include "XT002Triggers.h"
 #include "KologarnTriggers.h"
 #include "AuriayaTriggers.h"
 #include "FreyaTriggers.h"

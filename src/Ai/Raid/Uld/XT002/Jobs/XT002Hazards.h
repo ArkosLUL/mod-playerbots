@@ -7,16 +7,16 @@
 #ifndef PLAYERBOTS_ULDXT002HAZARDS_H
 #define PLAYERBOTS_ULDXT002HAZARDS_H
 
-class Player;
-class PlayerbotAI;
+#include "XT002Walk.h"
 
 namespace UldXT002
 {
-bool InsideXT002Hazard(PlayerbotAI* botAI, Player* bot);
+using Berth = std::pair<Point, float>;
 
-bool IsXT002DebuffCarrierDue(PlayerbotAI* botAI, Player* bot);
-
-bool IsXT002HazardDodgeDue(PlayerbotAI* botAI, Player* bot);
+bool HazardDodgeDue(Player* bot);
+bool InsideHazard(Player* bot);
+bool DodgeHazards(XT002WalkAction& walker, Player* bot);
+bool WalkClearOf(XT002WalkAction& walker, Player* bot, std::vector<Berth> const& berths);
 }
 
 #endif

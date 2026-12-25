@@ -10,7 +10,6 @@
 #include "UldSharedMultipliers.h"
 #include "IronAssemblyMultipliers.h"
 #include "IgnisMultipliers.h"
-#include "XT002Multipliers.h"
 #include "AuriayaMultipliers.h"
 #include "FreyaMultipliers.h"
 #include "ThorimMultipliers.h"
