@@ -17,20 +17,7 @@ void RaidNaxxStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
     NaxxFaerlinaDefinition().AddTriggerNodes(triggers);
     NaxxMaexxnaDefinition().AddTriggerNodes(triggers);
     NaxxGothikDefinition().AddTriggerNodes(triggers);
-
-    // Patchwerk
-    // triggers.push_back(new TriggerNode("patchwerk tank",
-    //     { NextAction("tank face", ACTION_RAID + 2) }
-    // ));
-
-    // triggers.push_back(new TriggerNode("patchwerk ranged",
-    //     { NextAction("patchwerk ranged position", ACTION_RAID + 2) }
-    // ));
-
-    // triggers.push_back(new TriggerNode("patchwerk non-tank",
-    //     { NextAction("rear flank", ACTION_RAID + 1) }
-    // ));
-
+    NaxxPatchwerkDefinition().AddTriggerNodes(triggers);
     NaxxThaddiusDefinition().AddTriggerNodes(triggers);
     NaxxRazuviousDefinition().AddTriggerNodes(triggers);
     NaxxFourHorsemenDefinition().AddTriggerNodes(triggers);
@@ -53,6 +40,7 @@ void RaidNaxxStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)
     NaxxFourHorsemenDefinition().AddMultipliers(botAI, multipliers);
     NaxxGluthDefinition().AddMultipliers(botAI, multipliers);
     NaxxGothikDefinition().AddMultipliers(botAI, multipliers);
+    NaxxPatchwerkDefinition().AddMultipliers(botAI, multipliers);
     multipliers.push_back(new NaxxThreatRedirectMultiplier(botAI));
     multipliers.push_back(new NaxxBurstWindowMultiplier(botAI));
     NaxxNothDefinition().AddMultipliers(botAI, multipliers);

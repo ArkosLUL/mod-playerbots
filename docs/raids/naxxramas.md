@@ -1,8 +1,8 @@
 # Naxxramas (map 533)
 
 Cross-raid conventions are in [README.md](README.md). Strategy key `naxx`, auto-applied by map id.
-Every boss but Patchwerk (no nodes) is declared in `Definition/NaxxDefinition_<Boss>.cpp`, behind
-its encounter gate; `NaxxThreatRedirectMultiplier` and `NaxxBurstWindowMultiplier` span bosses, so
+Every boss is declared in `<Boss>/<Boss>Definition.cpp` (Patchwerk's has no rows), behind its
+encounter gate; `NaxxThreatRedirectMultiplier` and `NaxxBurstWindowMultiplier` span bosses, so
 they stay raid-wide.
 
 Noth, Heigan and Gothik were once fully commented out and were rebuilt rather than un-commented: the
@@ -51,8 +51,8 @@ Razuvious have no meaningful DPS check.
 
 **The Loatheb fallback is load-bearing**: Fungal Creep (29232) is *not referenced anywhere* in this
 core's `boss_loatheb.cpp` — only `SPELL_SUMMON_SPORE = 29234`. Without the 45s timer the cooldowns
-would be held for the entire fight. `EvaluateWindow()` must call `loatheb.UpdateBossAI()` **first**
-and clear `loathebFightStartMs` when it is false, before any other boss can take an early return —
+would be held for the entire fight. `EvaluateWindow()` must call `loatheb.Refresh()` **first**,
+which clears `fightStartMs` with no Loatheb up, before any other boss can take an early return —
 otherwise the timer survives into a later attempt and is already expired at the pull.
 
 ## Anub'rekhan

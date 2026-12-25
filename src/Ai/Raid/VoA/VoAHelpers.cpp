@@ -9,7 +9,7 @@
 #include "Creature.h"
 #include "Group.h"
 #include "GroupReference.h"
-#include "NaxxBossHelper.h"
+#include "NaxxRoleGroups.h"
 #include "Playerbots.h"
 #include "EncounterHelpers.h"
 #include "Unit.h"
