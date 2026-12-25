@@ -546,9 +546,9 @@ Source, then the choice:
   third on its walk and had 6-7 by its next breath. 25H holds begun in the first 32 s lost their
   tank 5 of 62 times from 0-1 stacks, 9 of 13 from 2-3; shedding takes it 4-10 s, the holder
   meanwhile staying at 4 or less.
-- The user (357) lets the taunt move to 8-10 s after the breath if holder deaths rise: of 132 swaps
-  before the first tank death on 0cbe79887's 25H, 20 went to a tank under 75%, 4 of them dead in 8 s
-  (1 of the other 112), the holder healthier in 13.
+- The user (357) lets the taunt move to 8-10 s after the breath if holder deaths rise: of 160
+  last-phase swaps on 0cbe79887's 25H, 25 picked a tank under 75% with the holder healthier, 15 of
+  them resurrected earlier, and 13 died within 15 s (15 of the other 135).
 - Tricks of the Trade held off non-tanks at the pull: the holder stands 27 yd from the melee, past
   its 20, so every rogue gave it to the strongest melee at 0:02.6, and in 2 of the 14 25H pulls of
   0cbe79887 where both picked the same one she turned to him at 0:09 and breathed on the raid (0 of
@@ -1397,7 +1397,7 @@ before the first tank's, the heals ahead and spikes, each with its value before 
 back-out), `--targets`, `--drakes`, `--cheats`, `--guide`; `--window <report>...` pools `--aims`,
 `--cleave`, `--light`, `--ahead` and the `--guide` fails over every pull of a window report, by
 composition, `--jobs <n>` traces at once, with `--last`'s swap health: swaps onto a tank under 75%
-with the outgoing one healthier, those dead within 15 s, the waits for a hurt one. A
+as picked, the outgoing one healthier, those dead within 15 s, the waits for a hurt one. A
 `sindragosa` trace is a drakes pull (`sg.drake.*`) or a boss pull (`sg.phase`); the banner names
 only the silent keys of its kind, never `sg.gauntlet.*` or the unused `IccInstanceState` keys
 `sg.group`, `sg.tomb`, `sg.freedfallback`, `sg.flaredblue`.

@@ -801,8 +801,8 @@ class Last(unittest.TestCase):
             "    tombs  none\n"
             "    holds  Bulwark 3:20.000 16s peak 0, Aegis 3:36.000 84s peak 0\n"
             "    swaps  3:36.000 Bulwark 0 > Aegis 0, no reset\n"
-            "    swap health  1 swap(s), 0 onto a tank under 75% with the outgoing one healthier, 0 of those dead "
-            "within 15 s; 0 wait(s) for a hurt tank\n"
+            "    swap health  1 swap(s), 0 onto a tank picked under 75% with the outgoing one healthier, 0 of those "
+            "dead within 15 s; 0 wait(s) for a hurt tank\n"
             "    free hides  none\n"
             "    Arcane  hides 0, 0:00.000 hidden  peak 2\n"
             "    Shiv  hides 1, 0:08.000 hidden  peak 4\n"))
@@ -2555,6 +2555,10 @@ class Guide(unittest.TestCase):
         self.assertEqual(self.guarded(aura(79600, SHIV, sg.ASPHYXIATION), until=79600),
                          (sg.PASS, "0 of 1 lost it early"))
 
+    def test_a_shield_gone_as_a_late_asphyxiation_is_cast_passes_the_ice_guard(self):
+        self.assertEqual(self.guarded(cast(79600, SHIV, sg.ASPHYXIATION), aura(81200, SHIV, sg.ASPHYXIATION),
+                                      until=79600), (sg.PASS, "0 of 1 lost it early"))
+
     def test_a_prisoner_losing_its_shield_fails_the_ice_guard(self):
         self.assertEqual(self.guarded(until=59000), (sg.FAIL, "1 of 1 lost it early: melee 1"))
 
@@ -2576,13 +2580,21 @@ class Guide(unittest.TestCase):
     def test_swaps_onto_a_hurt_tank_and_waits_for_one_are_counted(self):
         records = guide_pull() + [
             note(236500, AEGIS, "sg.swap", "hurt"), note(239000, AEGIS, "sg.swap", "walk"),
-            snap(239900, row(BULWARK, spot(270, 18), hp=90), row(AEGIS, spot(320, 14), hp=50)),
+            note(239500, AEGIS, "sg.swap", "taunt"),
+            snap(238900, row(BULWARK, spot(270, 18), hp=90), row(AEGIS, spot(320, 14), hp=50)),
             {"t": 251000, "e": "death", "g": AEGIS, "killer": SINDRAGOSA}]
         self.assertEqual(sg.swap_health(load(records)), sg.SwapHealth(1, 1, 1, [2500], 0))
         records.append({"t": 238000, "e": "death", "g": BULWARK, "killer": SINDRAGOSA})
         self.assertEqual(sg.swap_health(load(records)).wait_deaths, 1)
         self.assertIn("1 wait(s) for a hurt tank, median 2.5 s, 1 with the holder dead in it",
                       sg.swap_health_text([sg.swap_health(load(records))]))
+
+    def test_a_tank_hit_on_its_walk_to_the_swap_is_not_a_hurt_pick(self):
+        records = guide_pull() + [
+            note(239000, AEGIS, "sg.swap", "walk"),
+            snap(238900, row(BULWARK, spot(270, 18), hp=90), row(AEGIS, spot(320, 14), hp=100)),
+            snap(239900, row(BULWARK, spot(270, 18), hp=90), row(AEGIS, spot(270, 18), hp=50))]
+        self.assertEqual(sg.swap_health(load(records)), sg.SwapHealth(1, 0, 0, [], 0))
 
     @staticmethod
     def leap_line(*extra: dict, cls: int = sg.CLASS_MAGE) -> tuple[str, str]:

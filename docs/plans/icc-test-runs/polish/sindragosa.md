@@ -232,8 +232,9 @@ her (415); the holy paladin's Beacon of Light on that tank, moved at each swap
   rogues gave Tricks of the Trade to a melee; in the 14 pulls where it was the
   same one, she turned on the raid at 0:09 in 2 (the two opening wipes). Held off
   non-tanks for 15 s.
-- *Retune, the swap (357's 8-10 s).* Of 132 swaps before the first tank death 20
-  went to a tank under 75%, 4 of them dead in 8 s (1 of the other 112). It waits up
+- *Retune, the swap (357's 8-10 s).* Of 160 swaps 25 picked a tank under 75%
+  with the holder healthier, 15 of them resurrected earlier; 13 died in 15 s (15 of the
+  other 135). It waits up
   to 8 s after the breath while the free tank is under 75% and the holder is
   healthier (`sg.swap` `hurt`).
 - *Retune, the tomb break (lane may tune 3-5 s).* Broken a median 6.1-6.3 s
@@ -250,8 +251,8 @@ her (415); the holy paladin's Beacon of Light on that tank, moved at each swap
 |---|---|---|---|
 | prisoners that lose 69700 (`ice guard`) | 92 of 505 (101 of 630) | 0 | - |
 | wipes in the first 30 s | 2 | 0 | - |
-| swaps onto a tank under 75%, dead in 15 s | 43 of 160, 15 (9 of 192, 0) | under 25, 6 | holders dead in a wait over 4, or first tank death before 80 s |
-| tomb gone before the next | 6.1 s, 3 of 105 under 3 s (5.7, 13 of 151) | 5.4 s (5) | over a third (a fifth) under 3 s |
+| swaps onto a tank picked under 75%, the holder healthier, dead in 15 s | 25 of 160, 13 (0 of 192) | under 12, 6 | holders dead in a wait over 4, or first tank death before 80 s |
+| tomb gone before the next | 5.9 s, 3 of 105 under 3 s (5.7, 13 of 151) | 5.4 s (5) | over a third (a fifth) under 3 s |
 | Backlash on others from the far shadow | 3.6 a pull | 1.8 | no fall, or out of sight at covered casts ranged under 65%, healers 55% (79, 60) |
 
 **Two questions for the user**

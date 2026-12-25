@@ -358,6 +358,7 @@ TOMB_AOE_NAMES = frozenset({"Blizzard", "Rain of Fire", "Hurricane", "Volley", "
 SWAP_AFTER_BREATH_MS = 10000
 SWAP_HURT_PCT = 75.0
 SWAP_LOST_MS = 15000
+SWAP_STEPS = ("walk", "taunt", "missed")
 FREE_CONE_DEG = 30.0
 TANK_HEAL_PCT = 50.0
 TANK_HEAL_REACH = 38.0
@@ -2687,14 +2688,15 @@ def lost_guards(trace: Trace) -> tuple[list[tuple[int, int, int]], int]:
     """`(prisoner, t, s it still had)` per bot in an Ice Tomb whose shield against Frost (69700) went before the tomb
     broke or its Asphyxiation began, and how many bot prisoners had the shield."""
     guards = aura_windows(trace, (ICE_GUARD,))
-    choked = aura_windows(trace, (ASPHYXIATION,))
+    choked = [(rec.get("s"), rec["t"]) for rec in casts_of(trace, (ASPHYXIATION,))]
+    choked += [(who, start) for who, start, _ in aura_windows(trace, (ASPHYXIATION,))]
     lost, shielded = [], 0
     for guid, tombed, freed, _ in tomb_stays(trace):
         gone = next((stop for who, start, stop in guards if who == guid and tombed <= start < freed), None)
         if gone is None or guid in trace.humans:
             continue
         shielded += 1
-        ends = min([start for who, start, _ in choked if who == guid and tombed <= start <= freed] + [freed])
+        ends = min([start for who, start in choked if who == guid and tombed <= start <= freed] + [freed])
         if gone < ends - GUARD_SLACK_MS:
             lost.append((guid, gone, ends - gone))
     return lost, shielded
@@ -4229,24 +4231,37 @@ class SwapHealth(NamedTuple):
     wait_deaths: int
 
 
+def swap_picked(steps: dict[int, list[tuple[str, int, int]]], swap: Swap) -> int:
+    """When the bots picked the incoming tank, its sg.swap steps' start, or the hand-over where it took none."""
+    picked = None
+    for value, start, _ in steps.get(swap.into, []):
+        if start > swap.at:
+            break
+        if value not in SWAP_STEPS:
+            picked = None
+        elif picked is None:
+            picked = start
+    return swap.at if picked is None else picked
+
+
 def swap_health(trace: Trace) -> SwapHealth | None:
-    """The last phase's swaps, those onto a tank under SWAP_HURT_PCT with the outgoing one healthier, the tanks of
-    those dead within SWAP_LOST_MS, how long each swap waited for a hurt tank (sg.swap hurt), and the holders that died
-    in a wait."""
+    """The last phase's swaps, those onto a tank picked under SWAP_HURT_PCT with the outgoing one healthier, the tanks
+    of those dead within SWAP_LOST_MS of the hand-over, how long each swap waited for a hurt tank (sg.swap hurt), and
+    the holders that died in a wait."""
     start = last_start(trace)
     if start is None:
         return None
     tanks = spans_of(trace, "sg.tank")
+    steps = spans_of(trace, "sg.swap")
     pos = Positions(trace, set(tanks))
     died = [(rec.get("g"), rec["t"]) for rec in death_records(trace)]
     swaps = last_swaps(trace)
-    hurt = [swap for swap in swaps
-            if (into := pos.at(swap.into, swap.at)) and (out := pos.at(swap.out, swap.at))
+    hurt = [swap for swap in swaps for picked in [swap_picked(steps, swap)]
+            if (into := pos.at(swap.into, picked)) and (out := pos.at(swap.out, picked))
             and into[4] < min(SWAP_HURT_PCT, out[4])]
     lost = sum(any(who == swap.into and swap.at <= when <= swap.at + SWAP_LOST_MS for who, when in died)
                for swap in hurt)
-    waits = [(at, until) for spans in spans_of(trace, "sg.swap").values() for value, at, until in spans
-             if value == "hurt" and at >= start]
+    waits = [(at, until) for spans in steps.values() for value, at, until in spans if value == "hurt" and at >= start]
     dead = sum(any(who == holder_at(tanks, at) and at <= when <= until + TICK_MS for who, when in died)
                for at, until in waits)
     return SwapHealth(len(swaps), len(hurt), lost, [until - at for at, until in waits], dead)
@@ -4254,9 +4269,9 @@ def swap_health(trace: Trace) -> SwapHealth | None:
 
 def swap_health_text(rows: list[SwapHealth]) -> str:
     waits = [wait / 1000 for row in rows for wait in row.waits]
-    return (f"{sum(row.swaps for row in rows)} swap(s), {sum(row.hurt for row in rows)} onto a tank under "
-            f"{SWAP_HURT_PCT:g}% with the outgoing one healthier, {sum(row.lost for row in rows)} of those dead within "
-            f"{SWAP_LOST_MS // 1000} s; {len(waits)} wait(s) for a hurt tank"
+    return (f"{sum(row.swaps for row in rows)} swap(s), {sum(row.hurt for row in rows)} onto a tank picked "
+            f"under {SWAP_HURT_PCT:g}% with the outgoing one healthier, {sum(row.lost for row in rows)} of those dead "
+            f"within {SWAP_LOST_MS // 1000} s; {len(waits)} wait(s) for a hurt tank"
             + (f", median {statistics.median(waits):.1f} s, {sum(row.wait_deaths for row in rows)} with the holder "
                f"dead in it" if waits else ""))
 
