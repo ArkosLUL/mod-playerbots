@@ -166,6 +166,11 @@ bool Covers(TankForecast const* forecast, uint32 cutPct, uint32 healthPct)
                static_cast<uint64>(forecast->shortBy) * 100;
 }
 
+uint32 ShellAbsorb(uint32 size, uint32 maxHealth)
+{
+    return std::min(CalculatePct(size, SHELL_CUT_PCT), CalculatePct(maxHealth, SHELL_CAP_PCT));
+}
+
 bool ButtonCovers(TankForecast const* forecast, ButtonWorth const& button)
 {
     if (button.spell == SPELL_ANTI_MAGIC_SHELL && forecast &&
@@ -266,17 +271,6 @@ Aura* ReaperOn(Player* member, Creature* boss)
 }
 
 bool HasReaper(Player* member, Creature* boss) { return ReaperOn(member, boss) != nullptr; }
-
-bool ShellLasts(Player* tank, uint32 forMs)
-{
-    Aura const* shell = tank->GetAura(SPELL_ANTI_MAGIC_SHELL);
-    return shell && shell->GetDuration() >= static_cast<int32>(forMs);
-}
-
-uint32 ShellAbsorb(uint32 size, uint32 maxHealth)
-{
-    return std::min(CalculatePct(size, SHELL_CUT_PCT), CalculatePct(maxHealth, SHELL_CAP_PCT));
-}
 
 bool ReaperKills(LkState const& st, Player* tank, Creature* boss, uint32 staleMs)
 {

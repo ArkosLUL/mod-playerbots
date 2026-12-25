@@ -75,12 +75,9 @@ void AddReaperTick(PredictiveHealing::Fight& fight, Player* tank, Creature* boss
             size = tick->GetAmount() * tank->GetTotalAuraMultiplierByMiscMask(SPELL_AURA_MOD_DAMAGE_PERCENT_TAKEN,
                                                                              SPELL_SCHOOL_MASK_SHADOW);
 
-    if (size <= 0.0f)
-        return;
-
-    uint32 const hit = static_cast<uint32>(size);
-    uint32 const absorbed = ShellLasts(tank, inMs) ? ShellAbsorb(hit, tank->GetMaxHealth()) : 0;
-    fight.casts.push_back({tank->GetGUID(), {boss->GetGUID(), inMs, hit - absorbed, false}});
+    if (size > 0.0f)
+        fight.casts.push_back(
+            {tank->GetGUID(), {boss->GetGUID(), inMs, static_cast<uint32>(size), SPELL_SCHOOL_MASK_SHADOW}});
 }
 
 void AddShockwaves(PredictiveHealing::Fight& fight, LkState const& st, Player* bot)

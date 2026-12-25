@@ -60,6 +60,8 @@ constexpr uint32 SPELL_BEACON_OF_LIGHT = 53563;
 constexpr uint32 SPELL_LIGHTS_BEACON = 53651;
 constexpr uint32 SPELL_WEAKENED_SOUL = 6788;
 constexpr uint32 SPELL_GUARDIAN_SPIRIT = 47788;
+constexpr uint32 SPELL_ANTI_MAGIC_SHELL = 48707;
+constexpr uint32 SPELL_ANTI_MAGIC_ZONE = 50461;
 constexpr uint32 SWIFTMEND_HOTS = 0x50;
 
 constexpr char const* AHEAD_HEALS[] = {"holy light", "greater heal", "healing wave", "nourish"};
@@ -138,23 +140,55 @@ SpellInfo const* ReadyHeal(Fight const& fight, Player* healer, char const* name)
     return info;
 }
 
-uint32 PhysicalAbsorb(Player* tank)
+std::vector<TankAbsorb> AbsorbsOn(Player* tank)
 {
-    int64 sum = 0;
+    std::vector<TankAbsorb> absorbs;
     for (AuraEffect const* shield : tank->GetAuraEffectsByType(SPELL_AURA_SCHOOL_ABSORB))
-        if (shield->GetMiscValue() & SPELL_SCHOOL_MASK_NORMAL)
-            sum += std::max(0, shield->GetAmount());
+    {
+        if (shield->GetAmount() <= 0)
+            continue;
 
-    return static_cast<uint32>(std::min<int64>(sum, tank->GetMaxHealth()));
+        TankAbsorb absorb{static_cast<uint32>(shield->GetMiscValue()), static_cast<uint32>(shield->GetAmount())};
+        if (shield->GetId() == SPELL_ANTI_MAGIC_SHELL || shield->GetId() == SPELL_ANTI_MAGIC_ZONE)
+            absorb.pctOfHit = std::clamp(shield->GetSpellInfo()->Effects[EFFECT_0].CalcValue(shield->GetCaster()), 0, 100);
+
+        if (int32 const leftMs = shield->GetBase()->GetDuration(); leftMs >= 0)
+            absorb.lastsMs = static_cast<uint32>(leftMs);
+
+        absorbs.push_back(absorb);
+    }
+
+    return absorbs;
+}
+
+uint32 SoakHit(std::vector<TankAbsorb>& absorbs, TankHit& hit)
+{
+    uint32 left = hit.size;
+    for (TankAbsorb& absorb : absorbs)
+    {
+        if (!(absorb.schools & hit.schools) || absorb.lastsMs < hit.inMs)
+            continue;
+
+        uint32 const soaked = std::min(absorb.amount, CalculatePct(left, absorb.pctOfHit));
+        absorb.amount -= soaked;
+        left -= soaked;
+        if (absorb.pctOfHit < 100)
+            hit.size -= soaked;
+    }
+
+    return left;
 }
 
 uint32 SwingSize(Unit* unit, Player* tank, WeaponAttackType hand)
 {
     uint16 const field = hand == OFF_ATTACK ? UNIT_FIELD_MAXOFFHANDDAMAGE : UNIT_FIELD_MAXDAMAGE;
-    uint32 const armored = Unit::CalcArmorReducedDamage(
-        unit, tank, static_cast<uint32>(unit->GetFloatValue(field)), nullptr, 0, hand);
-    return static_cast<uint32>(armored * tank->GetTotalAuraMultiplierByMiscMask(SPELL_AURA_MOD_DAMAGE_PERCENT_TAKEN,
-                                                                                SPELL_SCHOOL_MASK_NORMAL));
+    uint32 const most = static_cast<uint32>(unit->GetFloatValue(field));
+    SpellSchoolMask const schools = unit->GetMeleeDamageSchoolMask(hand);
+    uint32 const armored = Unit::IsDamageReducedByArmor(schools)
+                               ? Unit::CalcArmorReducedDamage(unit, tank, most, nullptr, 0, hand)
+                               : most;
+    return static_cast<uint32>(
+        armored * tank->GetTotalAuraMultiplierByMiscMask(SPELL_AURA_MOD_DAMAGE_PERCENT_TAKEN, schools));
 }
 
 uint32 CastSize(Unit* caster, Player* tank, SpellInfo const* info)
@@ -219,15 +253,16 @@ void AddHandSwings(TankForecast& forecast, Attacker const& attacker, Player* tan
         return;
 
     uint32 const size = SwingSize(unit, tank, hand);
+    uint32 const schools = unit->GetMeleeDamageSchoolMask(hand);
     float const queued = hand == BASE_ATTACK ? QueuedSwingFactor(unit) : 1.0f;
-    forecast.hits.push_back({unit->GetGUID(), inMs, static_cast<uint32>(size * queued), false, period});
+    forecast.hits.push_back({unit->GetGUID(), inMs, static_cast<uint32>(size * queued), schools, false, period});
 
     uint32 const share = static_cast<uint32>(size * attacker.laterShare);
     if (!period || !share)
         return;
 
     for (uint32 at = inMs + period; at <= FORECAST_MS; at += period)
-        forecast.hits.push_back({unit->GetGUID(), at, share, true});
+        forecast.hits.push_back({unit->GetGUID(), at, share, schools, true});
 }
 
 void AddSwings(TankForecast& forecast, Attacker const& attacker, Player* tank)
@@ -281,7 +316,7 @@ void BuildForecast(Prediction& prediction, Fight const& fight)
         forecast.tank = tank->GetGUID();
         forecast.health = tank->GetHealth();
         forecast.maxHealth = std::max<uint32>(tank->GetMaxHealth(), 1);
-        forecast.absorb = PhysicalAbsorb(tank);
+        forecast.absorbs = AbsorbsOn(tank);
         for (Attacker const& attacker : fight.attackers)
             AddSwings(forecast, attacker, tank);
 
@@ -307,15 +342,15 @@ int64 PlayForecast(TankForecast const& forecast, uint32 untilMs, bool laterToo, 
 {
     std::vector<HealGain> gains = forecast.gains;
     std::sort(gains.begin(), gains.end(), [](HealGain const& a, HealGain const& b) { return a.inMs < b.inMs; });
+    std::vector<TankAbsorb> absorbs = forecast.absorbs;
     int64 health = forecast.health;
-    int64 absorb = forecast.absorb;
     auto gain = gains.begin();
     auto const healUntil = [&](uint32 atMs)
     {
         for (; gain != gains.end() && gain->inMs <= atMs; ++gain)
             health = std::min<int64>(forecast.maxHealth, health + gain->amount);
     };
-    for (TankHit const& hit : forecast.hits)
+    for (TankHit hit : forecast.hits)
     {
         if (hit.inMs > untilMs)
             break;
@@ -324,9 +359,7 @@ int64 PlayForecast(TankForecast const& forecast, uint32 untilMs, bool laterToo, 
             continue;
 
         healUntil(hit.inMs);
-        int64 const soaked = std::min<int64>(absorb, hit.size);
-        absorb -= soaked;
-        health -= hit.size - soaked;
+        health -= SoakHit(absorbs, hit);
         if (stops(hit, health))
             return health;
     }
@@ -753,7 +786,7 @@ uint32 AddCast(Fight& fight, Unit* caster, Player* tank, SpellInfo const* info, 
 {
     uint32 const size = CastSize(caster, tank, info);
     if (size)
-        fight.casts.push_back({tank->GetGUID(), {caster->GetGUID(), inMs, size}});
+        fight.casts.push_back({tank->GetGUID(), {caster->GetGUID(), inMs, size, info->GetSchoolMask()}});
 
     return size;
 }

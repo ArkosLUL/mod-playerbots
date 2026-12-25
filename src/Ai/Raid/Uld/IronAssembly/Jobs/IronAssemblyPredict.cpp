@@ -18,26 +18,12 @@
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "Spell.h"
-#include "SpellAuraEffects.h"
-#include "SpellInfo.h"
 #include "Timer.h"
 
 namespace UldIronAssembly
 {
 namespace
 {
-constexpr uint32 SPELL_ANTI_MAGIC_SHELL = 48707;
-
-uint32 ShellSoak(Player* tank, uint32 hit)
-{
-    AuraEffect const* shell = tank->GetAuraEffect(SPELL_ANTI_MAGIC_SHELL, EFFECT_0);
-    if (!shell)
-        return 0;
-
-    return std::min(CalculatePct(hit, shell->GetSpellInfo()->Effects[EFFECT_0].CalcValue(tank)),
-                    static_cast<uint32>(std::max(shell->GetAmount(), 0)));
-}
-
 bool DiesFirst(Player* tank, uint32 inMs)
 {
     uint32 const left = IronAssemblyOverwhelmingPowerLeftMs(tank);
@@ -77,9 +63,6 @@ void IronAssemblyTickPrediction(IronAssemblyEncounterState& state, PlayerbotAI* 
 
     fight.tanks.push_back(tank);
     PredictiveHealing::AddCast(fight, steelbreaker, tank, punch->GetSpellInfo(), inMs);
-    for (PredictiveHealing::CastHit& cast : fight.casts)
-        cast.hit.size -= ShellSoak(tank, cast.hit.size);
-
     fight.busy = [](Player* healer) { return IronAssemblyMemberMustMove(GET_PLAYERBOT_AI(healer), healer); };
     PredictiveHealing::Run(state.prediction, bot, fight, now);
 }
