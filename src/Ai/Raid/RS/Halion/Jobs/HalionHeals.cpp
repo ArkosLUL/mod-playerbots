@@ -11,9 +11,15 @@
 #include "PlayerbotAI.h"
 #include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
+#include "Timer.h"
 
 namespace RsHalion
 {
+namespace
+{
+constexpr uint32 HEAL_AFTER_TANK_MS = 1500;
+}
+
 Player* GetHalionRealmHealTarget(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
@@ -32,5 +38,17 @@ Player* GetHalionRealmHealTarget(PlayerbotAI* botAI)
             lowest = member;
 
     return lowest;
+}
+
+bool IsHalionHealEarly(PlayerbotAI* botAI)
+{
+    HalionState const* state = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!state || state->stage != HalionStage::Physical || !IsDutyBot(bot) || !IsHealer(bot))
+        return false;
+
+    HalionDragon const& dragon = state->physical;
+    bool const tanked = dragon.heldMs && getMSTimeDiff(dragon.heldMs, getMSTime()) >= HEAL_AFTER_TANK_MS;
+    return !dragon.released && !tanked;
 }
 }

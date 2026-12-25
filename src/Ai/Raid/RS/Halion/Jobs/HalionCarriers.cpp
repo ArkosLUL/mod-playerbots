@@ -47,12 +47,28 @@ constexpr uint32 LAST_MS = 12500;
 constexpr float DISPEL_RANGE = 39.0f;
 constexpr float FREEDOM_RANGE = 29.0f;
 constexpr uint32 SPELL_HAND_OF_FREEDOM = 1044;
-constexpr std::array<Point, 4> GATES = {Point{3191.04f, 533.27f}, Point{3121.04f, 533.27f}, Point{3156.04f, 568.27f},
-                                        Point{3156.04f, 498.27f}};
+constexpr std::array<Point, 2> GATES_IN = {Point{3191.04f, 533.27f}, Point{3121.04f, 533.27f}};
+constexpr std::array<Point, 2> GATES_OUT = {Point{3156.04f, 568.27f}, Point{3156.04f, 498.27f}};
 
 bool Carries(Player* player, HalionRealm realm)
 {
     return realm == HalionRealm::Physical ? HasCombustion(player) : HasConsumption(player);
+}
+
+std::vector<Circle> GatesToSpare(HalionState const& state)
+{
+    std::vector<Circle> gates;
+    if (state.stage == HalionStage::Physical)
+        return gates;
+
+    for (Point const& gate : GATES_OUT)
+        gates.push_back({gate, SLOT_APART});
+
+    if (state.stage == HalionStage::Both)
+        for (Point const& gate : GATES_IN)
+            gates.push_back({gate, SLOT_APART});
+
+    return gates;
 }
 
 std::vector<Circle> SlotHazards(HalionState const& state, Player* player, std::vector<Player*> const& members,
@@ -70,10 +86,8 @@ std::vector<Circle> SlotHazards(HalionState const& state, Player* player, std::v
         if (guid != player->GetGUID())
             hazards.push_back({carrier.slot, SLOT_APART});
 
-    if (state.stage == HalionStage::Both)
-        for (Point const& gate : GATES)
-            hazards.push_back({gate, SLOT_APART});
-
+    std::vector<Circle> const gates = GatesToSpare(state);
+    hazards.insert(hazards.end(), gates.begin(), gates.end());
     return hazards;
 }
 
@@ -105,10 +119,6 @@ void AimInside(HalionState& state, HalionCarrier& carrier, Player* player, std::
     for (Circle& hazard : hazards)
         hazard.radius += PATCH_APART;
 
-    if (state.stage == HalionStage::Both)
-        for (Point const& gate : GATES)
-            hazards.push_back({gate, SLOT_APART});
-
     Point const from = At(player);
     RimRules rules;
     rules.centre = MIDDLE;
@@ -120,7 +130,8 @@ void AimInside(HalionState& state, HalionCarrier& carrier, Player* player, std::
     if (!fresh && RsHalionPlan::RimPointServes(cutter, volley, from, carrier.slot, speed, rules, hazards, others))
         return;
 
-    carrier.slot = RsHalionPlan::RimPoint(cutter, volley, from, speed, rules, hazards, others);
+    carrier.slot =
+        RsHalionPlan::RimPointOffGates(cutter, volley, from, speed, rules, hazards, GatesToSpare(state), others);
     state.slot.Set(player->GetGUID(), Spot(carrier.slot));
 }
 

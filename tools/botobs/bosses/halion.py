@@ -6,6 +6,7 @@
     halion.py <file> --phases        physical realm, twilight realm, both at once
     halion.py <file> --tanks         who held each dragon, swing sizes, lowest health, cooldowns
     halion.py <file> --cones         Cleaves and breaths on others: who held him; how far each dragon left home
+    halion.py <file> --opening       whom Halion was on in the first seconds, each area taunt, who followed the tank in
     halion.py <file> --falls         each tank who fell with a dragon on him: last hits, cooldowns left, whom it took next
     halion.py <file> --meteors       each marker: on whom, whom it hit, whom the flames burned
     halion.py <file> --adds          adds left at each meteor, how long each wave lived, Ember health, Death Grips
@@ -116,6 +117,7 @@ CONES = {CLEAVE: "Cleave", **{spell: "breath" for spell in BREATHS}}
 DRAGONS = {HALION: PHYSICAL, TWILIGHT_HALION: TWILIGHT}
 DRAGON_PHASES = {PHYSICAL: ("1", "3"), TWILIGHT: ("2", "3")}
 EXTERNALS = (33206, 47788, 6940)
+AREA_TAUNTS = (1161, 5209)
 DEBUFFS = {
     74562: {"name": "Combustion", "mark": 74567, "blast": 74607, "patch": (74630, 75882, 75883, 75884)},
     74792: {"name": "Consumption", "mark": 74795, "blast": 74799, "patch": (74802, 75874, 75875, 75876)},
@@ -161,6 +163,11 @@ TANK_COOLDOWNS = {
 }
 LUST_LEAD_MS = 30_000
 EXTERNAL_CAST_MS = 3000
+CUTTER_TAIL_MS = 500
+SHOUT_TURNS_MS = 3000
+OPENING_MS = 9000
+OPENING_LOOSE_MS = 500
+HEALERS_WITHIN_MS = 5000
 
 
 def live(trace: Trace) -> bool:
@@ -424,6 +431,46 @@ def fall_rows(trace: Trace) -> list[dict]:
     return rows
 
 
+def shout_rows(trace: Trace) -> list[dict]:
+    """Each area taunt of a tank, and whether Halion turned on him for it."""
+    track = dragon_tracks(trace)[PHYSICAL]
+    rows = []
+    for rec in trace.of("cast"):
+        if rec.get("sp") not in AREA_TAUNTS:
+            continue
+        before = next((row[rs.SNAP_TARGET] for when, row in reversed(track) if when < rec["t"]), 0)
+        rows.append({"t": rec["t"], "by": rec.get("s"), "turned": before != rec.get("s") and any(
+            row[rs.SNAP_TARGET] == rec.get("s") for when, row in track if rec["t"] <= when <= rec["t"] + SHOUT_TURNS_MS)})
+    return rows
+
+
+def opening_row(trace: Trace) -> dict:
+    """The first seconds: how long Halion was on a player who is no tank, whom his Cleaves hit, who died."""
+    track = [(when, row[rs.SNAP_TARGET]) for when, row in dragon_tracks(trace)[PHYSICAL] if when <= OPENING_MS]
+    loose = collections.Counter()
+    for (start, target), (stop, _) in zip(track, track[1:]):
+        if target and is_player(target) and trace.role(target) != "tank":
+            loose[target] += stop - start
+    return {"loose": loose,
+            "hit": sorted({guid for row in cone_rows(trace) if row["t"] <= OPENING_MS for guid in row["hit"]}),
+            "died": [death.get("g") for death in combat_deaths(trace) if death["t"] <= OPENING_MS]}
+
+
+def entry_row(trace: Trace) -> dict | None:
+    """The way into the twilight realm at 75%: when the tank was in, and how long after him the others came."""
+    phases = rs.steps(trace, PHASE_KEY)
+    second = next(((start, stop) for value, start, stop in phases if value == "2"), None)
+    ways = [(when, guid) for when, guid, realm in crossings(trace)
+            if realm == TWILIGHT and second and second[0] <= when <= second[1]]
+    if not ways:
+        return None
+    first, tank = ways[0]
+    after = {role: [when - first for when, guid in ways[1:] if trace.role(guid) in roles]
+             for role, roles in (("healers", ("heal",)), ("damage", ("melee", "ranged")))}
+    fell = next((death["t"] - first for death in combat_deaths(trace) if death.get("g") == tank and death["t"] >= first), None)
+    return {"tank": tank, "t": first, "after": first - second[0], "fell": fell, **after}
+
+
 def turn_rows(trace: Trace) -> list[dict]:
     """How far the planned facing turned between two volleys, all turns added up, and how much of that it needed."""
     faces = [(start, int(value)) for value, start, _ in rs.steps(trace, FACE_KEY) if value.isdigit()]
@@ -609,7 +656,7 @@ def cutter_rows(trace: Trace) -> list[dict]:
     for value, start, stop in rs.steps(trace, CUTTER_KEY):
         if value != "1":
             continue
-        caught = [rec for rec in hits if start - STEP_LAG_MS <= rec["t"] <= stop]
+        caught = [rec for rec in hits if start - STEP_LAG_MS <= rec["t"] <= stop + CUTTER_TAIL_MS]
         doing = {}
         for rec in caught:
             doing.setdefault(rec["d"], rs.value_at(walks.get(rec["d"], []), rec["t"]))
@@ -747,6 +794,25 @@ def show_cones(trace: Trace) -> None:
         settled = f"first settled after {row['settled'] / 1000:.0f} s" if row["settled"] is not None else "never settled"
         print(f"  {row['realm']} dragon: over {STRAYED:.0f} yd off home {row['away'] / 1000:.0f} of "
               f"{row['of'] / 1000:.0f} s, farthest {row['farthest']:.0f} yd, {settled}, led home {row['led']}x")
+
+
+def show_opening(trace: Trace) -> None:
+    if not live(trace):
+        return
+    row = opening_row(trace)
+    loose = ", ".join(f"{rs.who(trace, guid)} {ms / 1000:.1f} s" for guid, ms in row["loose"].most_common()) or "nobody"
+    print(f"opening, until {clock(OPENING_MS)}: Halion on someone who is no tank: {loose}")
+    print(f"  his cones hit {people(trace, row['hit']) if row['hit'] else 'nobody else'}, "
+          f"dead: {people(trace, row['died']) if row['died'] else 'nobody'}")
+    for shout in shout_rows(trace):
+        print(f"  {clock(shout['t'])}  area taunt by {rs.who(trace, shout['by'])}, "
+              f"Halion {'turned on him' if shout['turned'] else 'stayed'}")
+    entry = entry_row(trace)
+    if entry:
+        came = ", ".join(f"{role} {statistics.median(entry[role]) / 1000:.1f} s" for role in ("healers", "damage") if entry[role])
+        fell = f", he fell {entry['fell'] / 1000:.1f} s after it" if entry["fell"] is not None else ""
+        print(f"  {clock(entry['t'])}  {rs.who(trace, entry['tank'])} first inside, {entry['after'] / 1000:.1f} s after 75%, "
+              f"then in the middle {came or 'nobody'}{fell}")
 
 
 def show_falls(trace: Trace) -> None:
@@ -1114,7 +1180,30 @@ def guide_adds(trace: Trace):
     return not late, f"{late} of {len(marks)} meteors came on a living wave"
 
 
+def guide_opening(trace: Trace):
+    row = opening_row(trace)
+    worst = max(row["loose"].values(), default=0)
+    others = len(row["hit"])
+    return worst < OPENING_LOOSE_MS and not others, f"{worst / 1000:.1f} s on one who is no tank, cones hit {others} others"
+
+
+def guide_shouts(trace: Trace):
+    turned = [row for row in shout_rows(trace) if row["turned"]]
+    return not turned, f"{len(turned)} turned Halion"
+
+
+def guide_followers(trace: Trace):
+    row = entry_row(trace)
+    if not row or row["t"] > standing_until(trace):
+        return None, "nobody went in"
+    first = min(row["healers"], default=None)
+    return first is not None and first <= HEALERS_WITHIN_MS, \
+        "no healer followed" if first is None else f"first healer {first / 1000:.1f} s after the tank"
+
+
 GUIDE = (
+    ("opening", f"tanks only until {clock(OPENING_MS)}", guide_opening),
+    ("area taunts", "none that turns Halion", guide_shouts),
     ("home outside", f"{HOME_SHARE:.0%} of the time from 0:15", guide_home(PHYSICAL)),
     ("home inside", f"{HOME_SHARE:.0%} of the time", guide_home(TWILIGHT)),
     ("cones", "tanks only while a tank holds him", guide_cones),
@@ -1123,6 +1212,7 @@ GUIDE = (
     ("meteors", "nobody under one", guide_meteors),
     ("carriers", f"clean within {CARRY_MS / 1000:.1f} s, nobody caught", guide_carriers),
     ("entry", "an external on the twilight tank as he goes in", guide_entry),
+    ("followers", f"a healer inside {HEALERS_WITHIN_MS / 1000:.0f} s after the tank", guide_followers),
     ("heroism", "phase three, a cast per realm while two shamans live", guide_heroism),
     ("adds", "a wave dead before the next meteor", guide_adds),
 )
@@ -1148,6 +1238,7 @@ SECTIONS = (
     ("phases", "physical realm, twilight realm, both at once", show_phases),
     ("tanks", "who held each dragon, swing sizes, lowest health, cooldowns", show_tanks),
     ("cones", "Cleaves and breaths on others: who held him; how far each dragon left home", show_cones),
+    ("opening", "whom Halion was on in the first seconds, each area taunt, who followed the tank in", show_opening),
     ("falls", "each tank who fell with a dragon on him: last hits, cooldowns left, whom it took next", show_falls),
     ("meteors", "each marker: on whom, whom it hit, whom the flames burned", show_meteors),
     ("adds", "adds left at each meteor, how long each wave lived, Ember health, Death Grips", show_adds),

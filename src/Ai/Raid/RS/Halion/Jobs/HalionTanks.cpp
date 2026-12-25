@@ -73,6 +73,10 @@ constexpr uint32 SPELL_PAIN_SUPPRESSION = 33206;
 constexpr uint32 SPELL_GUARDIAN_SPIRIT = 47788;
 constexpr uint32 SPELL_HAND_OF_SACRIFICE = 6940;
 constexpr uint32 SPELL_WEAKENED_SOUL = 6788;
+constexpr uint32 SPELL_SHIELD_WALL = 871;
+constexpr uint32 SPELL_DIVINE_PROTECTION = 498;
+constexpr uint32 SPELL_BARKSKIN = 22812;
+constexpr uint32 SPELL_ICEBOUND_FORTITUDE = 48792;
 
 bool Holds(HalionState const& state, Player* player)
 {
@@ -125,6 +129,23 @@ Need NeedOf(HalionState const& state, Player* tank, uint32 now)
 
 bool HelpsOnlyBySwing(Need need) { return need != Need::Breath; }
 
+bool CutsHits(Player* tank)
+{
+    for (uint32 const spellId : {SPELL_SHIELD_WALL, SPELL_DIVINE_PROTECTION, SPELL_BARKSKIN, SPELL_ICEBOUND_FORTITUDE})
+        if (tank->HasAura(spellId))
+            return true;
+
+    return false;
+}
+
+bool IsCovered(HalionState const& state, Player* tank, Need need, uint32 now)
+{
+    if (!RunningTankDefensive(tank, HelpsOnlyBySwing(need), 0))
+        return false;
+
+    return need != Need::Low || !HitsHard(state, tank, now) || CutsHits(tank);
+}
+
 bool SavesForAdds(Player* tank, Need need)
 {
     RsHalionPlan::RaidSize const size = SizeOf(tank);
@@ -163,7 +184,7 @@ bool WantsExternal(HalionState const& state, Player* tank, uint32 now)
 
     bool const bySwing = HelpsOnlyBySwing(need);
     bool const own = (!SavesForAdds(tank, need) && ReadyTankDefensiveSpell(tank, bySwing, 0, 0)) ||
-                     RunningTankDefensive(tank, bySwing, 0);
+                     IsCovered(state, tank, need, now);
     return !own || (need == Need::Low &&
                     tank->GetHealthPct() < (HitsHard(state, tank, now) ? DESPERATE_HARD_PCT : DESPERATE_PCT));
 }
@@ -337,9 +358,23 @@ uint32 GetHalionTankDefensive(PlayerbotAI* botAI, char const* noteKind)
     if (!state || !IsDutyBot(bot))
         return 0;
 
-    Need const need = NeedOf(*state, bot, getMSTime());
+    uint32 const now = getMSTime();
+    Need const need = NeedOf(*state, bot, now);
     if (need != Need::None && !SavesForAdds(bot, need))
-        return NextTankDefensive(botAI, bot, noteKind, HelpsOnlyBySwing(need));
+    {
+        bool const bySwing = HelpsOnlyBySwing(need);
+        uint32 const second = RunningTankDefensive(bot, bySwing, 0) && !IsCovered(*state, bot, need, now) &&
+                                      !HasExternal(bot)
+                                  ? ReadyTankDefensiveSpell(bot, bySwing, 0, 0)
+                                  : 0;
+        if (!second || !botAI->CanCastSpell(second, bot))
+            return NextTankDefensive(botAI, bot, noteKind, bySwing);
+
+        if (noteKind)
+            NoteDerived(bot, noteKind, ReadyTankDefensive(bot, bySwing));
+
+        return second;
+    }
 
     if (noteKind)
         NoteDerived(bot, noteKind, "idle");

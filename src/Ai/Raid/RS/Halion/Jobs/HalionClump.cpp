@@ -43,6 +43,7 @@ constexpr float BEAM_KEEP = 4.0f;
 constexpr float BEAM_AHEAD = 1.0f;
 constexpr float CARRIER_APART = 13.0f;
 constexpr float SPREE_BEFORE = 6.0f;
+constexpr uint32 SPREE_AFTER_MS = 10000;
 
 ClumpRow RowOf(Player* player)
 {
@@ -249,7 +250,8 @@ bool IsHalionSpreeHeld(PlayerbotAI* botAI)
     if (!state || RealmOf(botAI->GetBot()) != HalionRealm::Twilight)
         return false;
 
-    Volley const volley = VolleyOf(*state, getMSTime());
-    return volley.startsIn <= SPREE_BEFORE && volley.endsIn > 0.0f;
+    uint32 const now = getMSTime();
+    uint32 const shotMs = state->cutter.shotMs;
+    return VolleyOf(*state, now).startsIn <= SPREE_BEFORE || (shotMs && getMSTimeDiff(shotMs, now) < SPREE_AFTER_MS);
 }
 }

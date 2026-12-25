@@ -395,6 +395,39 @@ class HalionReader(unittest.TestCase):
         self.assertIn("1:00.500  portal open for the twilight tank", text)
         self.assertIn("1:04.000  portal open for the raid", text)
 
+    def test_the_opening_says_whom_he_was_on_and_what_a_shout_did(self):
+        snapped = {"t": 2500, "e": "snap", "u": [row(HALION, target=PRIEST)], "hz": []}
+        shout = {"t": 6500, "e": "cast", "s": INNER, "sp": halion.AREA_TAUNTS[0], "tgt": 0}
+        late = {"t": 50_500, "e": "cast", "s": INNER, "sp": halion.AREA_TAUNTS[0], "tgt": 0}
+        turned = {"t": 7500, "e": "snap", "u": [row(HALION, target=INNER)], "hz": []}
+        trace = load(sorted([*pull(), snapped, shout, turned, late, hit(8000, ROGUE, halion.CLEAVE)],
+                            key=lambda rec: rec.get("t", -1)))
+        opening = halion.opening_row(trace)
+        self.assertEqual((dict(opening["loose"]), opening["hit"], opening["died"]), ({PRIEST: 500}, [ROGUE], []))
+        self.assertEqual([row["turned"] for row in halion.shout_rows(trace)], [True, False])
+        text = printed(halion.show_opening, trace)
+        self.assertIn("no tank: Mend (heal) 0.5 s", text)
+        self.assertIn("0:06.500  area taunt by Aegis (tank), Halion turned on him", text)
+        self.assertEqual(halion.guide_shouts(trace), (False, "1 turned Halion"))
+        self.assertFalse(halion.guide_opening(trace)[0])
+        self.assertTrue(halion.guide_opening(self.trace)[0])
+
+    def test_the_entry_says_who_followed_the_tank(self):
+        self.assertEqual(halion.guide_followers(self.trace), (False, "no healer followed"))
+        trace = load(sorted([*pull(), note(68_000, "hal.realm", "twilight", PRIEST)], key=lambda rec: rec.get("t", -1)))
+        entry = halion.entry_row(trace)
+        self.assertEqual((entry["tank"], entry["after"], entry["healers"], entry["damage"]),
+                         (INNER, 2000, [6000], [3000, 4000]))
+        self.assertIsNone(entry["fell"])
+        self.assertEqual(halion.guide_followers(trace), (False, "first healer 6.0 s after the tank"))
+        self.assertIn("then in the middle healers 6.0 s, damage 3.5 s", printed(halion.show_opening, trace))
+
+    def test_a_beam_that_lands_as_it_goes_out_counts(self):
+        trace = load(sorted([*pull(), hit(92_100, MAGE, halion.CUTTER_HITS[3], source=TWILIGHT)],
+                            key=lambda rec: rec.get("t", -1)))
+        cut, = halion.cutter_rows(trace)
+        self.assertEqual(cut["hit"], {ROGUE: 1, MAGE: 1})
+
     def test_a_pull_that_never_left_phase_one_prints_every_section(self):
         early = [rec for rec in pull() if rec.get("t", 0) < 20_000] + [{"t": 20_000, "e": "end", "out": "wipe"}]
         trace = load(early)

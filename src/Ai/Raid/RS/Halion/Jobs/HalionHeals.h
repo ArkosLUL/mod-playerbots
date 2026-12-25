@@ -13,6 +13,7 @@ class PlayerbotAI;
 namespace RsHalion
 {
 Player* GetHalionRealmHealTarget(PlayerbotAI* botAI);
+bool IsHalionHealEarly(PlayerbotAI* botAI);
 }
 
 #endif
