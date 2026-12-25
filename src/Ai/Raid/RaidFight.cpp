@@ -75,6 +75,10 @@ uint32 WorldTick() { return static_cast<uint32>(GameTime::GetGameTimeMS().count(
 
 GuidVector const& RaidCreatureList::Listed(Player* bot)
 {
+    static GuidVector const nothing;
+    if (!bot->GetInstanceId())
+        return nothing;
+
     Lists& lists = _lists.For(bot->GetInstanceId());
     if (lists.tick != WorldTick())
     {

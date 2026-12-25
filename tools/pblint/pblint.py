@@ -771,7 +771,7 @@ def check_spell_difficulty(sources, table: SpellDifficulty) -> list[Finding]:
     return out
 
 
-SHAPE_RAIDS = ("Uld", "ToC", "ICC", "OS", "RS")
+SHAPE_RAIDS = ("Uld", "ToC", "ICC", "OS", "RS", "Naxx")
 SIZE_WARN = 1500
 SIZE_FAIL = 3000
 BASE_REV = "HEAD"

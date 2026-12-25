@@ -7,13 +7,14 @@
 #ifndef PLAYERBOTS_ULDFREYASTATE_H
 #define PLAYERBOTS_ULDFREYASTATE_H
 
+#include <unordered_map>
+
 #include "Define.h"
 #include "ObjectGuid.h"
 #include "Position.h"
 #include "RaidObs.h"
 
-#include <unordered_map>
-
+class Player;
 class PlayerbotAI;
 
 namespace UldFreya
@@ -41,12 +42,59 @@ struct FreyaBurnState
     uint32 scanMs = 0;
 };
 
-FreyaArmyState const* FreyaArmyStateOf(PlayerbotAI* botAI);
+struct FreyaState
+{
+    FreyaArmyState army;
+    FreyaTankHealState heal;
+    FreyaBurnState burn;
+};
 
-FreyaTankHealState const* FreyaTankHealStateOf(PlayerbotAI* botAI);
+FreyaArmyState const* ArmyStateOf(Player* bot);
+FreyaTankHealState const* TankHealStateOf(Player* bot);
+FreyaBurnState const* BurnStateOf(Player* bot);
 
-FreyaBurnState const* FreyaBurnStateOf(PlayerbotAI* botAI);
+struct FreyaHop
+{
+    Position spot;
+    Position origin;
+    uint32 sinceMs = 0;
+    uint32 retryMs = 0;
+};
 
+class FreyaScan
+{
+public:
+    explicit FreyaScan(PlayerbotAI* /*botAI*/) {}
+
+    FreyaHop bomb;
+    FreyaHop tankBomb;
+    FreyaHop sunBeam;
+    FreyaHop sunbeam;
+    FreyaHop fury;
+    FreyaHop kite;
+    FreyaHop blast;
+    FreyaHop campBlast;
+    FreyaHop heldPack;
+    FreyaHop gift;
+    FreyaHop tankHeal;
+    FreyaHop army;
+    FreyaHop home;
+
+    ObjectGuid seenGift;
+    uint32 giftSeenMs = 0;
+    ObjectGuid filledGift;
+    ObjectGuid walkCutGift;
+
+    ObjectGuid seenSnaplasher;
+    uint32 snaplasherSeenMs = 0;
+    bool snaplasherShed = false;
+
+    ObjectGuid parkedSpore;
+    Position burnSpore;
+    Position burnStand;
+};
+
+FreyaScan& MemoryOf(Player* bot);
 void TickFreya(PlayerbotAI* botAI);
 }
 

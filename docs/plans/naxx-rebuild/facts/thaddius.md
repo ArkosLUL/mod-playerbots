@@ -1,6 +1,6 @@
 # Fact sheet: boss_thaddius
 
-Script `src/server/scripts/Northrend/Naxxramas/boss_thaddius.cpp`; data %TEMP%/botobs/gamedata/dbc + world DB cache %TEMP%/botobs/gamedata/worlddb (refreshed 2026-12-25T19:56:53).
+Script `src/server/scripts/Northrend/Naxxramas/boss_thaddius.cpp`; data %TEMP%/botobs/gamedata/dbc + world DB cache %TEMP%/botobs/gamedata/worlddb (refreshed 2026-12-25T22:39:32).
 
 ## Timers
 
@@ -75,7 +75,7 @@ First: where it is first scheduled and when. Repeat: re-scheduled from its own c
 
 ## Spells
 
-Script spells first, then the spells they trigger, link or force. Radii are DBC values: the real grab runs wider by both units' object size. Cones are the full arc, centred on the caster's facing (a rear cone on its back), `spell_cone` overrides apply to that exact id only, and a front cone also hits anyone inside the caster's boundary radius. A strip (CONE_LINE in `spell_custom_attr`) runs straight ahead of the caster and reads no angle. `core` lines are every mention of the id under src/server/game (corrections, special cases).
+Script spells first, then the spells they trigger, link or force. Radii are DBC values. A creature's area round a source, destination or target reaches exactly that far, centre to centre; a cone, a ground patch and an area aura on a unit reach further by the target's object size (1.5 yd for a player). Cones are the full arc, centred on the caster's facing (a rear cone on its back), `spell_cone` overrides apply to that exact id only, and a front cone also hits anyone inside the caster's boundary radius. A strip (CONE_LINE in `spell_custom_attr`) runs straight ahead of the caster and reads no angle. `core` lines are every mention of the id under src/server/game (corrections, special cases).
 
 ### BALL_LIGHTNING 28299 Ball Lightning
 - school nature, cast 1 s, range 50000 yd, speed 50 yd/s
@@ -196,13 +196,13 @@ Health is `ceil(basehp[expansion] x HealthModifier)` at the template's max level
 | 29448 | Thaddius | 25N | 30,400,100 | 2.50 | 11.76 | 2 s | 70 | - | - | - |
 | 15928 | Thaddius | 10H | 3,834,875 | 2.50 | 10.00 | 2 s | 35 | - | - | boss_thaddius |
 | 29448 | Thaddius | 25H | 30,400,100 | 2.50 | 11.76 | 2 s | 70 | - | - | - |
-| 15929 | Stalagg | 10N | 150 | 2.00 | 8.00 | 2.5 s | 43.88 | - | - | boss_thaddius_summon |
+| 15929 | Stalagg | 10N | 836,700 | 2.00 | 8.00 | 2 s | 35 | - | - | boss_thaddius_summon |
 | 29446 | Stalagg | 25N | 2,091,750 | 4.20 | 8.00 | 2 s | 70 | - | - | - |
-| 15929 | Stalagg | 10H | 150 | 2.00 | 8.00 | 2.5 s | 43.88 | - | - | boss_thaddius_summon |
+| 15929 | Stalagg | 10H | 836,700 | 2.00 | 8.00 | 2 s | 35 | - | - | boss_thaddius_summon |
 | 29446 | Stalagg | 25H | 2,091,750 | 4.20 | 8.00 | 2 s | 70 | - | - | - |
-| 15930 | Feugen | 10N | 150 | 2.00 | 8.00 | 2.5 s | 45 | - | - | boss_thaddius_summon |
+| 15930 | Feugen | 10N | 836,700 | 2.00 | 8.00 | 2 s | 35 | - | - | boss_thaddius_summon |
 | 29447 | Feugen | 25N | 2,091,750 | 4.20 | 8.00 | 2 s | 70 | - | - | - |
-| 15930 | Feugen | 10H | 150 | 2.00 | 8.00 | 2.5 s | 45 | - | - | boss_thaddius_summon |
+| 15930 | Feugen | 10H | 836,700 | 2.00 | 8.00 | 2 s | 35 | - | - | boss_thaddius_summon |
 | 29447 | Feugen | 25H | 2,091,750 | 4.20 | 8.00 | 2 s | 70 | - | - | - |
 | 16218 | Tesla Coil | 10N | 2 | 2.50 | 8.00 | 2 s | 4.2 | IMMUNE_TO_PC, NOT_SELECTABLE | Flight 1 | npc_tesla |
 

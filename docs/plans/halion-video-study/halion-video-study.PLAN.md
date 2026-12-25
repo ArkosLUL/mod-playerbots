@@ -47,7 +47,7 @@ tank lives through in a replay, today 12% (phase two), 0% (phase three inside), 
 
 | | Now | Change | Worth | Walking | Decisions |
 |---|---|---|---|---|---|
-| 1 | Healers start a big heal after the hit | **Predictive healing for the tank in each realm, heroic, from the entry at 75% on.** It sees the next swings (Halion's, the twilight dragon's, the Inferno's), the breath during its 2 s cast, and a Cleave that is due. The hits no heal can stop press his cooldown or an external | lives 61, 84, 82% | none | answers the loop's open question 1; Lay on Hands (its question 2) belongs to the same saves |
+| 1 | Healers start a big heal after the hit | **Predictive healing for the tank in each realm, heroic, from the entry at 75% on.** It sees the next swings (Halion's, the twilight dragon's, the Inferno's), the breath during its 2 s cast, and a Cleave that is due. The hits no heal can stop press his cooldown or an external | lives 61, 84, 82% | none | answers the loop's open question 1. Lay on Hands (its question 2) stays as it is: the user, "Let's wait for now" |
 | 2 | Holy paladin outside in phase two, idle; Discipline inside | **They change places for phase two.** The paladin goes in with the raid once the last add is dead, Beacon on the inside tank, Holy Light without a break on whoever is hurt. At 50% he walks out as Discipline does today | with 1: lives 96% in phase two | the same portal walks, another player | none |
 | 3 | A warrior or death knight tank fights a dragon at full strength | **A warrior tank keeps Demoralizing Shout up on a single boss too** (hits 15% smaller). Turned down: Vindication 2/2 for retribution paladins | 11 of the 23 inside deaths were warriors; with every tank covered 43% of all 23 live. Every raid boss gains | none | no change to default bot talents |
 | 4 | Inside, 60% of the melee time is in his front half | The tank rests 45 to 50 degrees ahead of the next beam, not 30, so the group ends up behind the shoulder | his hits up to 20% rarer; about 7% more damage from those melee | none | none |
@@ -88,8 +88,8 @@ after 50% in 51% of the replays, against 88% when they change places); forecasti
   `EarthShieldOnMainTankTrigger` and `BuffOnMainTankAction` take the *main tank*. Both need a realm check. `BeaconCopies` too, or a heal outside counts as a
   copy inside.
 - **3, no talents:** never change a `Playerbots.PremadeSpecLink` template for this or any other gain, the user's word. So the dragon of a death knight tank
-  stays at full strength (7 of the 23 inside deaths): no warrior deals damage inside in any pull that got there, and a cat would have to turn into a bear for the
-  roar.
+  stays at full strength (7 of the 23 inside deaths): no warrior deals damage inside in any pull that got there, and a cat would have to turn into a bear for
+  the roar.
 - **3, shout:** `TankWarriorStrategy::getDefaultActions` ranks it below Devastate and Revenge, so against one target it hardly comes. Trigger: none of
   Demoralizing Shout, Demoralizing Roar, Vindication, Curse of Weakness on the boss. `DebuffTrigger`s of the druid and the warlock already check that list.
 - **4:** `TANK_REST_LEAD` in `HalionPlan.h` (30 degrees). Prove it in `tools/nativetest/halion_plan_test.cpp`: no beam nearer than today, the tail side stays

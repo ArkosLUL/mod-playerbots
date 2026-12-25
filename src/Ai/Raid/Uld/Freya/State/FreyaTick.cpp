@@ -4,75 +4,31 @@
  * or (at your option) any later version.
  */
 
-#include "FreyaState.h"
-
+#include "FreyaArmy.h"
 #include "FreyaBurn.h"
-#include "FreyaCommon.h"
 #include "FreyaHealing.h"
 #include "FreyaStateWrite.h"
-#include "Group.h"
-#include "PetDefines.h"
-#include "Player.h"
 #include "PlayerbotAI.h"
-#include "Timer.h"
-#include "Unit.h"
-
-#include <algorithm>
 
 namespace UldFreya
 {
-namespace
-{
-void TickFreyaArmy(FreyaArmyState& army, Player* bot)
-{
-    Group* group = bot->GetGroup();
-    if (!group)
-        return;
-
-    uint32 ghoulMark = 0;
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        if (!member || !member->IsAlive() || member->GetMapId() != bot->GetMapId() ||
-            member->getClass() != CLASS_DEATH_KNIGHT)
-            continue;
-
-        for (Unit* minion : member->m_Controlled)
-        {
-            if (minion && minion->IsAlive() && minion->GetEntry() == NPC_ARMY_OF_THE_DEAD)
-                ghoulMark = std::max(ghoulMark, minion->GetGUID().GetCounter());
-        }
-    }
-
-    army.ghoulMark = std::max(army.ghoulMark, ghoulMark);
-    army.scanMs = getMSTime();
-}
-}
-
 void TickFreya(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
     if (!bot || !bot->GetInstanceId())
         return;
 
-    Unit* boss = GetFreyaScan(botAI).Boss();
-    if (!boss || !boss->IsAlive())
+    ForgetView(bot);
+    if (!ViewOf(bot).freya)
         return;
 
-    UpdateFreyaBurn(freyaBurnStates.For(bot->GetInstanceId()), boss);
+    FreyaState& state = freyaStates.For(bot->GetInstanceId());
+    UpdateBurn(state.burn, bot);
 
-    bool const armyScan = bot->getClass() == CLASS_DEATH_KNIGHT;
-    bool const healScan = IsFreyaTankHealer(bot);
-    if (!armyScan && !healScan)
-        return;
+    if (IsTankHealer(bot))
+        UpdateTankHeal(state.heal, bot);
 
-    FreyaWaveState state;
-    GatherFreyaWaveState(botAI, state);
-
-    if (healScan)
-        UpdateFreyaTankHeal(freyaTankHealStates.For(bot->GetInstanceId()), bot, state);
-
-    if (armyScan && !state.detonatingLashers.empty())
-        TickFreyaArmy(freyaArmyStates.For(bot->GetInstanceId()), bot);
+    if (bot->getClass() == CLASS_DEATH_KNIGHT && !Lashers(bot).empty())
+        UpdateGhoulMark(state.army, bot);
 }
 }

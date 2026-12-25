@@ -6,236 +6,143 @@
 
 #include "FreyaSpores.h"
 
+#include <algorithm>
+#include <functional>
+
 #include "Creature.h"
 #include "FreyaBurn.h"
 #include "FreyaHazards.h"
-#include "Group.h"
-#include "Player.h"
-#include "PlayerbotAI.h"
 #include "Playerbots.h"
-#include "Unit.h"
-
-#include <limits>
-#include <list>
-#include <vector>
-
-using namespace EncounterHelpers;
 
 namespace UldFreya
 {
 namespace
 {
-std::vector<Position> GetFreyaSporeBombs(Player* bot)
+constexpr float ULDUAR_FREYA_SPORE_SEARCH_RADIUS = 40.0f;
+constexpr uint32 ULDUAR_FREYA_SPORE_CROWD = 6;
+constexpr float ULDUAR_FREYA_NATURES_FURY_RADIUS = 8.0f;
+constexpr float ULDUAR_FREYA_NATURES_FURY_CLEAR = 11.0f;
+
+Position StandAt(Player* bot, Creature* spore) { return SporeStand(*bot, *spore, ULDUAR_FREYA_SPORE_STAND_RANGE); }
+
+auto Unbombed(Player* bot)
 {
-    return GetFreyaNatureBombPositions(bot, ULDUAR_FREYA_SPORE_SEARCH_RADIUS + ULDUAR_FREYA_NATURE_BOMB_AVOID_RADIUS);
+    return [bot, bombs = Bombs(bot, ULDUAR_FREYA_SPORE_SEARCH_RADIUS + ULDUAR_FREYA_NATURE_BOMB_AVOID_RADIUS,
+                               ULDUAR_FREYA_NATURE_BOMB_AVOID_RADIUS)](Creature* spore)
+    { return !WalkBombed(bot, StandAt(bot, spore), bombs); };
 }
 
-bool IsFreyaSporeBombed(Player* bot, Unit* spore, std::vector<Position> const& bombs)
+Creature* SporeToTake(Player* bot)
 {
-    Position const from = bot->GetPosition();
-    return IsFreyaWalkBombed(from, GetFreyaSporeStand(from, spore->GetPosition(), ULDUAR_FREYA_SPORE_STAND_RANGE),
-                             bombs);
-}
-}  // namespace
+    auto const unbombed = Unbombed(bot);
+    if (ViewOf(bot).melee && !TakesFreyaInBurn(bot))
+    {
+        Creature* parked = ConservatorSpore(bot, Hostile(bot, NPC_ANCIENT_CONSERVATOR));
+        if (parked && unbombed(parked))
+            return parked;
+    }
 
-Unit* GetFreyaConservatorSpore(Unit* conservator)
+    std::vector<Creature*> open = Spores(bot);
+    std::erase_if(open, std::not_fn(unbombed));
+    std::ranges::sort(open, {}, [bot](Creature* spore) { return bot->GetDistance2d(spore); });
+
+    Hazards const beams = Beams(bot, ULDUAR_FREYA_HAZARD_SEARCH_RADIUS, ULDUAR_FREYA_SPORE_RADIUS);
+    auto const clean = [&](Creature* spore) { return Clear(*spore, beams); };
+    auto const roomy = [&](Creature* spore)
+    { return clean(spore) && OthersNear(bot, *spore, ULDUAR_FREYA_SPORE_RADIUS).size() < ULDUAR_FREYA_SPORE_CROWD; };
+    auto pick = std::ranges::find_if(open, roomy);
+    if (pick == open.end())
+        pick = std::ranges::find_if(open, clean);
+
+    if (pick == open.end())
+        pick = open.begin();
+
+    return pick != open.end() ? *pick : nullptr;
+}
+
+Creature* FuryShelter(Player* bot)
 {
-    if (!conservator || !conservator->IsAlive())
+    auto const unbombed = Unbombed(bot);
+    return Lowest(
+        Spores(bot),
+        [&](Creature* spore)
+        { return OthersNear(bot, *spore, ULDUAR_FREYA_NATURES_FURY_RADIUS).empty() && unbombed(spore); },
+        [bot](Creature* spore) { return bot->GetDistance2d(spore); });
+}
+}
+
+Creature* ConservatorSpore(Player* bot, Unit* conservator)
+{
+    if (!conservator)
         return nullptr;
 
-    std::list<Creature*> found;
-    conservator->GetCreatureListWithEntryInGrid(found, NPC_HEALTHY_SPORE, ULDUAR_FREYA_SPORE_SEARCH_RADIUS);
-
-    Creature* best = nullptr;
-    float bestDist = 0.0f;
-    for (Creature* spore : found)
-    {
-        if (!spore || !spore->IsAlive())
-            continue;
-
-        float const dist = spore->GetExactDist2d(conservator);
-        if (!best || dist < bestDist)
-        {
-            best = spore;
-            bestDist = dist;
-        }
-    }
-
-    return best;
+    return Lowest(
+        CreaturesAround(bot, conservator, ULDUAR_FREYA_SPORE_SEARCH_RADIUS, {NPC_HEALTHY_SPORE}),
+        [](Creature*) { return true; }, [conservator](Creature* spore) { return spore->GetExactDist2d(conservator); });
 }
 
-std::vector<Unit*> GetFreyaSpores(PlayerbotAI* botAI)
+Position SporeStand(Position const& from, Position const& spore, float range)
 {
-    std::vector<Unit*> spores;
-    for (ObjectGuid const& guid : GetFreyaScan(botAI).Stalkers())
-    {
-        Unit* unit = botAI->GetUnit(guid);
-        if (unit && unit->IsAlive() && unit->GetEntry() == NPC_HEALTHY_SPORE)
-            spores.push_back(unit);
-    }
-
-    return spores;
-}
-
-Position GetFreyaSporeStand(Position const& from, Position const& spore, float range)
-{
-    float const distance = from.GetExactDist2d(&spore);
-    if (distance <= range)
-        return Position(from.GetPositionX(), from.GetPositionY(), spore.GetPositionZ());
-
-    float const ratio = range / distance;
+    float const distance = from.GetExactDist2d(spore);
+    float const ratio = distance <= range ? 1.0f : range / distance;
     return Position(spore.GetPositionX() + (from.GetPositionX() - spore.GetPositionX()) * ratio,
                     spore.GetPositionY() + (from.GetPositionY() - spore.GetPositionY()) * ratio, spore.GetPositionZ());
 }
 
-Unit* GetFreyaTargetSpore(PlayerbotAI* botAI)
+std::optional<Position> StandToWalkTo(Player* bot)
 {
-    Player* bot = botAI->GetBot();
-    std::vector<Position> const bombs = GetFreyaSporeBombs(bot);
+    if (!ViewOf(bot).freya || ViewOf(bot).tank)
+        return std::nullopt;
 
-    if (PlayerbotAI::IsMelee(bot) && !TakesFreyaInBurn(botAI))
-    {
-        Unit* parked = GetFreyaConservatorSpore(GetFreyaScanUnitByEntry(botAI, NPC_ANCIENT_CONSERVATOR));
-        if (parked && !IsFreyaSporeBombed(bot, parked, bombs))
-            return parked;
-    }
+    if (std::optional<Position> const burnSpot = BurnMeleeSpot(bot))
+        return OffBurnSpot(bot, *burnSpot) ? burnSpot : std::nullopt;
 
-    std::vector<Position> const beams = GetFreyaSunBeamPositions(botAI, ULDUAR_FREYA_HAZARD_SEARCH_RADIUS);
-    auto const pooled = [&beams](Unit* spore)
-    {
-        for (Position const& beam : beams)
-            if (spore->GetExactDist2d(beam.GetPositionX(), beam.GetPositionY()) < ULDUAR_FREYA_SPORE_RADIUS)
-                return true;
+    if (bot->HasAura(SPELL_POTENT_PHEROMONES) || !Hostile(bot, NPC_ANCIENT_CONSERVATOR))
+        return std::nullopt;
 
-        return false;
-    };
+    Creature* spore = SporeToTake(bot);
+    if (!spore || bot->GetExactDist2d(spore) <= ULDUAR_FREYA_SPORE_RADIUS - 1.0f)
+        return std::nullopt;
 
-    Unit* nearest = nullptr;
-    Unit* clean = nullptr;
-    Unit* roomy = nullptr;
-    float nearestDistance = std::numeric_limits<float>::max();
-    float cleanDistance = std::numeric_limits<float>::max();
-    float roomyDistance = std::numeric_limits<float>::max();
-    for (Unit* spore : GetFreyaSpores(botAI))
-    {
-        if (IsFreyaSporeBombed(bot, spore, bombs))
-            continue;
-
-        float const distance = bot->GetDistance2d(spore);
-        if (distance < nearestDistance)
-        {
-            nearestDistance = distance;
-            nearest = spore;
-        }
-
-        if (pooled(spore))
-            continue;
-
-        if (distance < cleanDistance)
-        {
-            cleanDistance = distance;
-            clean = spore;
-        }
-
-        if (distance < roomyDistance &&
-            CountFreyaRaidNear(botAI, spore->GetPosition(), ULDUAR_FREYA_SPORE_RADIUS, bot) <
-                ULDUAR_FREYA_SPORE_CROWD)
-        {
-            roomyDistance = distance;
-            roomy = spore;
-        }
-    }
-
-    if (roomy)
-        return roomy;
-
-    return clean ? clean : nearest;
+    return StandAt(bot, spore);
 }
 
-Unit* GetFreyaNaturesFuryShelter(PlayerbotAI* botAI)
+bool WalkToSpore(RaidWalkAction& walk, Player* bot)
 {
-    Player* bot = botAI->GetBot();
-
-    std::vector<Position> const bombs = GetFreyaSporeBombs(bot);
-
-    Unit* best = nullptr;
-    float bestDistance = std::numeric_limits<float>::max();
-    for (Unit* spore : GetFreyaSpores(botAI))
-    {
-        if (CountFreyaRaidNear(botAI, spore->GetPosition(), ULDUAR_FREYA_NATURES_FURY_RADIUS, bot) ||
-            IsFreyaSporeBombed(bot, spore, bombs))
-            continue;
-
-        float const distance = bot->GetDistance2d(spore);
-        if (distance < bestDistance)
-        {
-            bestDistance = distance;
-            best = spore;
-        }
-    }
-
-    return best;
+    std::optional<Position> const stand = StandToWalkTo(bot);
+    return stand && walk.MoveTo(bot->GetMapId(), stand->GetPositionX(), stand->GetPositionY(), stand->GetPositionZ(),
+                                false, false, false, true, MovementPriority::MOVEMENT_COMBAT);
 }
 
-std::vector<Position> GetFreyaAlliesNear(PlayerbotAI* botAI, float radius)
+bool FuryNearRaid(Player* bot)
 {
-    Player* bot = botAI->GetBot();
-    Group* group = bot->GetGroup();
-    if (!group)
-        return {};
-
-    std::vector<Position> allies;
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        if (!member || member == bot || !member->IsAlive() || member->GetMapId() != bot->GetMapId())
-            continue;
-
-        if (bot->GetExactDist2d(member) < radius)
-            allies.push_back(member->GetPosition());
-    }
-
-    return allies;
+    return ViewOf(bot).freya && !ViewOf(bot).tank &&
+           (bot->HasAura(SPELL_NATURES_FURY_10) || bot->HasAura(SPELL_NATURES_FURY_25)) &&
+           !OthersNear(bot, *bot, ULDUAR_FREYA_NATURES_FURY_RADIUS).empty();
 }
 
-bool IsFreyaHealingSporeDue(PlayerbotAI* botAI, Player* bot)
+bool CarryFuryAway(RaidWalkAction& walk, Player* bot)
 {
-    Unit* boss = GetFreyaScan(botAI).Boss();
-    if (!boss || !boss->IsAlive())
+    if (!FuryNearRaid(bot))
         return false;
 
-    if (PlayerbotAI::IsTank(bot))
-        return false;
+    FreyaHop& hop = MemoryOf(bot).fury;
+    if (CannotWalk(bot))
+        return Drop(hop);
 
-    Position const burnSpot = GetFreyaBurnMeleeSpot(botAI);
-    if (burnSpot != Position())
-        return IsFreyaBurnMeleeDue(botAI, burnSpot);
+    if (Hopping(bot, hop) && OthersNear(bot, hop.spot, ULDUAR_FREYA_NATURES_FURY_RADIUS).empty())
+        return true;
 
-    if (bot->HasAura(SPELL_POTENT_PHEROMONES))
-        return false;
+    Creature* shelter = FuryShelter(bot);
+    if (shelter && bot->GetExactDist2d(shelter) > ULDUAR_FREYA_SPORE_STAND_RANGE)
+        return HopTo(walk, bot, hop, StandAt(bot, shelter));
 
-    if (!GetFreyaScanUnitByEntry(botAI, NPC_ANCIENT_CONSERVATOR))
-        return false;
+    Hazards hazards = Bombs(bot, ULDUAR_FREYA_HAZARD_SEARCH_RADIUS);
+    for (Player* ally : OthersNear(bot, *bot, ULDUAR_FREYA_HAZARD_SEARCH_RADIUS))
+        hazards.emplace_back(ally->GetPosition(), ULDUAR_FREYA_NATURES_FURY_CLEAR);
 
-    Unit* spore = GetFreyaTargetSpore(botAI);
-    if (!spore)
-        return false;
-
-    return bot->GetExactDist2d(spore) > ULDUAR_FREYA_SPORE_RADIUS - 1.0f;
-}
-
-bool IsFreyaNaturesFuryBailDue(PlayerbotAI* botAI, Player* bot)
-{
-    Unit* boss = GetFreyaScan(botAI).Boss();
-    if (!boss || !boss->IsAlive())
-        return false;
-
-    if (PlayerbotAI::IsTank(bot))
-        return false;
-
-    if (!bot->HasAura(SPELL_NATURES_FURY_10) && !bot->HasAura(SPELL_NATURES_FURY_25))
-        return false;
-
-    return CountFreyaRaidNear(botAI, bot->GetPosition(), ULDUAR_FREYA_NATURES_FURY_RADIUS, bot) > 0;
+    FreyaSweep sweep(bot);
+    sweep.Or(hazards);
+    return HopTo(walk, bot, hop, sweep.spot);
 }
 }

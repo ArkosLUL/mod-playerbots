@@ -286,7 +286,7 @@ void AssignCover(SgState& st, Player* bot, std::vector<Player*> const& members, 
     bool const last = st.phase == IccSindragosaPhaseId::Last && !swapDue && window &&
                       BuffetStacks(holder, boss) >= CoverStacks(holder);
     st.coverLow = st.phase == IccSindragosaPhaseId::Last && holder->GetHealthPct() < COVER_LOW_PCT;
-    if (!last && !st.coverLow && !ColdLanding(st, boss, now) && !FirstLanding(st, now))
+    if (!last && !st.coverLow && !ColdCoverDue(st, holder, boss, now) && !FirstLanding(st, now))
         return;
 
     Player* best = nullptr;

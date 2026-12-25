@@ -56,7 +56,8 @@ free tank F, both round L, so she lands at L and chases a still tank.
 - **Her chase** (core `ChaseMovementGenerator`) stops 20.75 yd off a still victim, but she runs onto one that moves
   while she chase-moves, or that stands 20.75-21.6 yd off when she re-paths, as after every cast. So the holder stands
   still at T while she chase-moves at it or stands beyond her melee range, and T sits 18 yd out: her chase stop less the
-  2 yd the stands may lag her.
+  2 yd the stands may lag her. She stops only with him in her sight: behind an ice block she runs onto him, so a holder
+  hidden by one goes to T instead of standing still.
 - **Stands are polar from her latched spot** (θ from +x, north, toward +y, west; r in yd), latched again once she stands
   still 2 yd off it; round L through her fly-in and each air phase. S and H are ground: they stay where they are with
   her at L and move, once, only when she leaves S under 28 or over 36 yd off.
@@ -147,9 +148,12 @@ buffet or splash walk.
   her off the holder, but on a holder death she takes the top damage dealer until its taunt lands. It is held only until
   elected: held, the swapper's attack would stop as its taunt lands.
 - **The brake** (90% of the holder's threat until 80%) runs in air phases too, since her threat carries into the
-  landing. A rogue's Tricks of the Trade goes to a tank alone in the first 15 s: the holder stands 27 yd from the melee,
-  past its 20, so every rogue gave it to the strongest melee, and in 2 of 14 pulls where two picked the same one she
-  turned to him and breathed on the raid.
+  landing. A rogue's Tricks of the Trade goes to a tank alone in the first 45 s: the holder stands 27 yd from the melee,
+  past its 20, so every rogue gives it to the strongest melee. Held for 15 s only, all came at once as the hold ended:
+  56 of 60 targets had to brake within 9 s, and in 8 of 30 pulls she turned to one at 0:18-0:21; from 0:30 on 4 of 50
+  braked and she turned to none.
+- **No Intervene**: the free warrior tank charged 25 yd to a melee she had turned to and brought her Cleave with it, 8
+  dead.
 - **No damage dealer stands in for the swap** with one bot tank: her swings are about 29-40k raw on 10N and 56-77k on
   25N every 1.5 s with parry haste (creature damage scales with attack time), 15-21k and 30-41k through a damage
   dealer's armor for a whole breath cycle. The lone holder gets externals by stacks instead (WH).
@@ -180,11 +184,16 @@ buffet or splash walk.
 ### Holder externals and tank buttons
 
 - **An external** (Pain Suppression, Guardian Spirit, Hand of Sacrifice, all 8 s or more, one at a time) goes on the
-  holder: from 1.5 s before each ground Blistering Cold lands until 4 s after; 8 s from her first landing; in the last
+  holder: from 1.5 s before a ground Blistering Cold lands until 4 s after; 8 s from her first landing; in the last
   phase from 18 s after a breath or through one while no swap relieves it, at 5 Buffet stacks, at 3 on a warrior or
   druid with no button ready (**user call**); and under 35% health (**user call**, 399), then from a silenced carrier
   too. An external lay ready at 43 of 53 25H holder deaths, mostly on a silenced healer. Replayed, one pressed at 35%
   still ran at 17 of 55 deaths, at 40% 13, at 50% 6.
+- **After her first landing a ground Cold gets an external or tank button only once the holder is under 50%**: the last
+  such Cold lands some 10 s before the last phase. Spent on every one, 41 externals and 21 tank buttons in 30 25H pulls,
+  they left Pain Suppression ready in 7 of 29 last phases and Guardian Spirit in 4, and 7 of the 8 first tanks to die
+  there missed at least one. The 10 later Colds without any cover killed nobody; the holder fell to 11% in one and
+  stayed at 47% or more in the rest.
 - **Under 35% with no healer able to press one, a retribution paladin's Hand of Sacrifice** (**user call**, 432), the
   paladin at 50% health or more: it takes 30% of the holder's damage for 12 s. In 13 25H pulls 35 of 65 dips under 35%
   found only its Hand ready.
@@ -194,6 +203,8 @@ buffet or splash walk.
   24 times, at 0-2 8 of 47. Magic buttons such as Anti-Magic Shell count on a breath, physical ones only as a ground
   Cold lands and her swings resume. The holder's button is saved for the Cold, not her first swings: no tank died in the
   first 25 s of 60 pulls.
+- **A new last-phase holder over 5 yd from T drops the heal it is casting**: a paladin stood 2.5 s in a Holy Light with
+  her on the way to him.
 - **Hand of Freedom** on tanks carrying Frost Breath in the first 6 s of an air phase, and on the holder at 3 breath
   stacks (WH).
 
@@ -467,12 +478,17 @@ Tanks:
   while the free tank carries 3 stacks with no tomb to shed at.
 - The first last-phase tank death follows the holder's class, not the swap: a druid took 8.0k a second, a warrior 7.0k,
   a paladin or death knight 6.0-6.4k, and breaths at 3 stacks or more killed 7 of 48, 4 of 21 and 1 of 69.
+- A breath foreseen to kill (`sg.breathhit` at or over the holder's health) opens no button or external below their stack
+  and health limits, nor a second button over a running one: a warrior at 68% with 2 stacks died to one, a druid under
+  Barkskin with Survival Instincts ready. The read names all 7 tanks a last-phase breath killed in 30 25H pulls, and 44
+  who lived.
+- A healer paladin's own Hand of Sacrifice killed him in 3 of 46 casts, at 60-95% health as he cast it.
 - Externals spent on a low holder are missing at the breath: replayed, hard last-phase breaths with none left rise from
   29 to 50 of 130 at 25H and from 111 to 156 of 341 at 25N. Class actions still spend Pain Suppressions off the holder,
   mostly a dying discipline priest's own.
 - One bot tank: the lone holder takes every last-phase breath on its stacks, and each healer's external covers one per
   2-3 min.
-- A holder death while the free tank hides runs her 16-31 yd onto it. With her holder within a few yards her facing is
+- With her holder within a few yards her facing is
   noise (at 0 yd it flips 180° on a 0.2 yd step), so the Tail Smash zone swings onto bots clear a second before: 18 of
   251 last-phase casts with the holder within 5 yd hit bots 97 times, the other 233 50.
 - Cleave and Frost Breath hit non-tanks mostly with no tank alive and untombed or within 6 s of a holder death.
@@ -553,27 +569,30 @@ before these:
 | `24171ceaa` | heals timed ahead of her hits, the wider splash rule (415, 414) | 23 of 24 | 5 of 10 |
 | `0cbe79887` | the cleaved tomb, Beacon of Light on the holder (420, 423) | 30 | 15 |
 | `9e5afc2f4` | the prisoners' ice shield kept, no Tricks onto melee at the pull | - | 5 of 13 |
+| `f31924e91` | the hides' clock and re-pick, paladins' Hand of Sacrifice, carriers silent for the last grip (432) | - | 22 |
 
-**Now**: 25N all clean on `0cbe79887`, 10 deaths in all. 25H on `9e5afc2f4`: 3 of 13 clean (A 2 of 2, B 1 of 6, C 0 of
-5), closest wipes 3.5, 3.7 and 5%; deaths Frost Aura 138, Cleave 44, her melee 44, Frost Breath 29, Backlash 8. It
-wipes in the last phase: the first tank falls a median 98 s in, the sixth player at 103 s. A cast heal is under way at
-39% of her swings and 41% of her breaths (aim 60 of both), Backlash hits others 18.3 times a pull (aim 7-8), and 23% of
-the bots hiding at a Buffet cast a tomb covers are hit (11% on `0cbe79887`), two thirds still walking.
+**Now**: 25N all clean on `0cbe79887`, 10 deaths in all. 25H on `f31924e91`: 20 of 30 clean (A 9 of 10, B 4, C 7), kills
+at a median 6:16-6:22. Of the 8 wipes one comes from the opening, 8 dead to one Cleave; the others from the holder's
+death in the last phase. 11% of the bots hiding at a Buffet cast a tomb covers are hit, 6% still walking. A cast heal is
+under way at 40% of her swings and 55% of her breaths (aim 60 of both), Backlash hits others 15.8 times a pull (aim
+7-8).
 
-**Built since, not pulled**: the retribution paladins' Hand of Sacrifice, a silenced healer's external on the low holder
-(its hold had blocked 9 of 32), the carriers' stop under 5%, the hides' clock and re-pick.
+**Built since, not pulled**: Tricks of the Trade held to 0:45, no Intervene, the later Colds' cooldowns saved for the
+last phase, a new holder walking out from behind an ice block.
 
-**Open**, ranked by pulls missed on `0cbe79887` (25N/25H of 30; of those graded where fewer):
+**Open**, ranked by 25H pulls missed on `f31924e91` (of 30, or of those graded):
 
-1. The last phase: `buffet cover` 30/26, `407 ticks` 26/25, `buffet peak` 13/28, `swap rhythm` 20/24, `swap stacks`
-   18/23, `357 swap` 12/14, `399 low cover` 6 of 10/17 of 22, `384 tomb spot` 3/10, `384 moving` 0/9.
-2. `backlash` 1/29; `ice guard` 29/27, none of 233 prisoners on `9e5afc2f4`.
-3. Air tombs: `asphyxiation` 29/23, `359 hold` 28/14, `356 break` 26/12.
-4. `melee flank` 29/25, `338 circle` 29/24, `cold healers` 21/26, `383 healer ground` 21/15, `front hits` 0/10,
-   `244 purge` 3/9, `367 leap` 1/8, `249 cloak` 8/7, `cold hits` 5/7.
+1. The last phase: `buffet peak` 29, `407 ticks` 28, `buffet cover` 26, `swap stacks`, `swap rhythm` 20, `357 swap` 15,
+   `last covers` 8, `384 moving`, `384 tomb spot`, `388 old tomb`, `407 stale hides` 7.
+2. `backlash` 28, `244 free cast` 15 of 23, `244 purge` 11.
+3. Air tombs: `asphyxiation` 11, `359 hold` 6, `356 break` 3.
+4. `melee flank` 26, `383 healer ground` 25, `338 circle` 23, `front hits`, `tank heal` 7, `131 tail smash` 6.
 
-Before S stood still, `338 circle` misses mostly read `sg.circle` `0`, the circle 12-24 yd off her, too near. `--aims`,
-`--cleave`, `--light` and `--ahead` print each measure's aim and its back-out beside it.
+25N on `0cbe79887` misses the same lines, and `ice guard` before the prisoners kept their shield.
+
+`338 circle` misses are grips no warlock ported from; none was hit. Before S stood still they mostly read `sg.circle`
+`0`, the circle 12-24 yd off her, too near. `--aims`, `--cleave`, `--light` and `--ahead` print each measure's aim and
+its back-out beside it.
 
 ## What a trace answers
 
@@ -607,8 +626,8 @@ Before S stood still, `338 circle` misses mostly read `sg.circle` `0`, the circl
 Change-only per bot; per-bot keys read `none` when their duty ends. The docstring of `tools/botobs/bosses/sindragosa.py`
 explains each key at length, and what older builds wrote. Its `--help` lists the views, and `--guide` prints each
 tactic's threshold beside its result, `n/a` where the pull never met the condition; a number in a line's name is the
-plan decision it grades. `--window <report>...` pools `--aims`, `--cleave`, `--light`, `--ahead` and the `--guide` fails
-over a window report's pulls.
+plan decision it grades. `--window <report>...` pools `--aims`, `--cleave`, `--light`, `--ahead`, the opening's threat,
+the last phase's tank deaths and the `--guide` fails over a window report's pulls.
 
 What the rows don't say:
 

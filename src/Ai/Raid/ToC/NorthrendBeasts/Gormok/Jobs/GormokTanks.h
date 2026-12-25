@@ -8,19 +8,23 @@
 #define PLAYERBOTS_TOCGORMOKTANKS_H
 
 #include "GormokCommon.h"
+#include "NorthrendBeastsWalk.h"
 
 namespace ToCNorthrendBeasts
 {
 struct ImpaleResetState;
 
-uint32 GetGormokImpaleStacks(Unit* unit);
+bool HoldGormok(BeastsTankAction& tank, Player* bot);
+Unit* GormokToSwapOnto(Player* bot);
+Creature* GormokToTaunt(Player* bot);
+bool TauntForSwap(BeastsTankAction& tank, Player* bot);
+bool NeedsImpaleDefensive(Player* bot);
 
-Unit* GetGormokSwapTauntTarget(PlayerbotAI* botAI);
-
-bool GormokTankNeedsDefensive(PlayerbotAI* botAI);
-Player* GetGormokImpaleResetTarget(PlayerbotAI* botAI);
-bool GormokHandOfProtectionToCancel(PlayerbotAI* botAI);
-void RefreshImpaleReset(PlayerbotAI* botAI, Map* map, ImpaleResetState& state);
+void RefreshImpaleReset(Player* bot, ImpaleResetState& state);
+Player* ImpaleResetTarget(Player* bot);
+bool ResetImpale(Player* bot);
+bool ProtectionToCancel(Player* bot);
+bool CancelProtection(Player* bot);
 }
 
 #endif

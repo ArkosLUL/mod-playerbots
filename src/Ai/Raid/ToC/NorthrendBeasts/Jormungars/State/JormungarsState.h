@@ -7,29 +7,21 @@
 #ifndef PLAYERBOTS_TOCJORMUNGARSSTATE_H
 #define PLAYERBOTS_TOCJORMUNGARSSTATE_H
 
-#include <array>
-#include <functional>
-#include <optional>
+#include <algorithm>
 #include <unordered_map>
-#include <vector>
 
 #include "JormungarsCommon.h"
-#include "ObjectGuid.h"
-#include "Position.h"
-#include "RaidObs.h"
 
 namespace ToCNorthrendBeasts
 {
-constexpr float WALK_SPOT_TOLERANCE = 0.5f;
-
-enum class WormForm : uint8
+enum WormForm : uint8
 {
-    None = 0,
-    DreadscaleMobile = 1,
-    AcidmawMobile = 2,
-    Submerged = 3,
-    LoneDreadscale = 4,
-    LoneAcidmaw = 5,
+    WORMS_NONE,
+    WORMS_DREADSCALE_MOBILE,
+    WORMS_ACIDMAW_MOBILE,
+    WORMS_SUBMERGED,
+    WORMS_LONE_DREADSCALE,
+    WORMS_LONE_ACIDMAW
 };
 
 enum class WormRole : uint8
@@ -41,7 +33,7 @@ enum class WormRole : uint8
 };
 
 // order is the rule priority: FirstFailedRule compares these, the first rule a spot fails wins
-enum class WormMoveReason : uint8
+enum class WormReason : uint8
 {
     None,
     Cure,
@@ -57,7 +49,8 @@ enum class WormMoveReason : uint8
     Reach
 };
 
-enum class WormSpotTier : uint8
+// keep Detour and the tiers after it last, a bot parks only on a tier before Detour
+enum class WormTier : uint8
 {
     Stand,
     Full,
@@ -72,13 +65,93 @@ enum class WormSpotTier : uint8
     Cross
 };
 
-struct WormHoldView
+struct WormSpot
+{
+    Position at;
+    WormReason reason = WormReason::None;
+    WormTier tier = WormTier::Full;
+
+    bool Cures() const { return reason == WormReason::Cure || reason == WormReason::Run; }
+    bool Parks() const { return tier < WormTier::Detour && reason != WormReason::Spray; }
+};
+
+struct WormHold : WormSpot
+{
+    uint32 issuedMs = 0;
+    uint32 checkedMs = 0;
+    bool parked = false;
+    bool melee = false;
+    uint8 form = WORMS_NONE;
+    ObjectGuid target;
+    ObjectGuid partner;
+    ObjectGuid anchor;
+    Position anchorPos;
+};
+
+struct WormScatter
 {
     Position spot;
-    WormMoveReason reason = WormMoveReason::None;
-    WormSpotTier tier = WormSpotTier::Full;
+    uint32 dealtMs = 0;
+};
+
+struct WormCircle
+{
+    WormReason reason = WormReason::None;
+    Position centre;
+    float trigger = 0.0f;
+    float clearance = 0.0f;
+    uint8 uses = 0;
+};
+
+struct WormPeer
+{
+    Position spot;
+    bool walks = false;
+};
+
+struct WormPlan
+{
+    WormReason reason = WormReason::None;
+    WormReason standReason = WormReason::Melee;
+    bool urgent = false;
+    bool cureWalk = false;
+    bool escapeFirst = false;
+    bool spreadStrict = false;
+    bool reachCrossesPool = false;
+    float halfArc = 0.0f;
+    std::optional<HazardCircle> partner;
+    std::optional<Position> stand;
+    Position preferNear;
+    std::vector<WormCircle> circles;
+    std::vector<WormPeer> peers;
+    WormGround ground;
+    WormReach reach;
+};
+
+struct JormungarsMine
+{
+    std::optional<uint32> backoffMs;
+    std::optional<uint32> reachHoldMs;
+    std::optional<uint32> dragNeededMs;
+    std::optional<uint32> scatterTriedMs;
+    std::optional<WormScatter> scatter;
+    std::optional<WormHold> hold;
+    std::optional<WormPlan> plan;
+};
+
+enum WormLeg : uint8
+{
+    WORM_LEG_NONE,
+    WORM_LEG_APPROACH,
+    WORM_LEG_DRAG
+};
+
+struct WormTankLeg
+{
+    WormLeg kind = WORM_LEG_NONE;
+    Position spot;
+    Position approachFrom;
     uint32 issuedMs = 0;
-    bool parked = false;
 };
 
 struct WormRead
@@ -91,9 +164,13 @@ struct WormRead
     bool sweeping = false;
     bool settled = false;
     bool spewArmed = false;
+
+    bool Up() const { return guid && !submerged; }
+    bool UpMobile() const { return Up() && mobile; }
+    bool UpStationary() const { return Up() && !mobile; }
 };
 
-struct WormSlotClock
+struct WormClock
 {
     ObjectGuid guid;
     uint32 motionMs = 0;
@@ -108,8 +185,6 @@ struct WormSpray
 {
     ObjectGuid target;
     Position targetPos;
-    ObjectGuid worm;
-    bool burning = false;
 };
 
 struct WormMember
@@ -126,125 +201,96 @@ struct WormMember
     bool stationaryHolder = false;
     bool stuck = false;
     bool runner = false;
+
+    bool Clean() const { return !toxin && !bile; }
+    bool Casts() const { return role == WormRole::Ranged || role == WormRole::Heal; }
 };
 
-struct WormHold
+inline constexpr std::size_t SLOT_ACIDMAW = 0;
+inline constexpr std::size_t SLOT_DREADSCALE = 1;
+inline constexpr std::size_t SLOT_COUNT = 2;
+
+struct WormFight
 {
-    WormHoldView view;
-    uint32 checkedMs = 0;
-    ObjectGuid target;
-    uint8 worm = 0;
-    ObjectGuid anchor;
-    Position anchorPos;
-    ObjectGuid partner;
-    bool melee = false;
-};
-
-struct BileScatter
-{
-    Position spot;
-    uint32 dealtMs = 0;
-};
-
-struct WormMovePlan
-{
-    WormMoveReason reason = WormMoveReason::None;
-    bool urgent = false;
-    bool held = false;
-    WormHoldView hold;
-    bool escapeFirst = false;
-    bool hasStand = false;
-    Position stand;
-    Position preferNear;
-    ObjectGuid partner;
-    Position partnerPos;
-    float partnerReach = WORM_CURE_REACH;
-    std::vector<EncounterHelpers::HazardCircle> circles;
-    std::vector<EncounterHelpers::HazardCircle> spreadCircles;
-    std::vector<EncounterHelpers::HazardCircle> pairCircles;
-    bool pairable = false;
-    bool spreadStrict = false;
-    std::vector<EncounterHelpers::HazardCircle> urgentCircles;
-    std::vector<EncounterHelpers::HazardCircle> escapeCircles;
-    std::vector<EncounterHelpers::HazardCircle> looseCircles;
-    std::function<bool(float, float)> accept;
-    std::function<bool(Position const& via, float, float)> acceptVia;
-    std::function<bool(float, float)> escapeAccept;
-    std::function<bool(float, float)> crossAccept;
-    std::function<bool(float, float)> roleAccept;
-};
-
-struct JormungarsMine
-{
-    std::optional<uint32> backoffMs;
-    std::optional<uint32> reachHoldMs;
-    std::optional<uint32> dragNeededMs;
-    std::optional<WormMovePlan> plan;
-};
-
-struct JormungarsState
-{
-    RaidObs::ObsValue<uint8> worm{"nb.worm"};
-
-    uint32 memoMs = 0;
-    bool memoValid = false;
-    bool live = false;
-    bool engaged = false;
-
     std::array<WormRead, SLOT_COUNT> worms;
-    std::array<bool, SLOT_COUNT> spewNoted{};
-    std::array<WormSlotClock, SLOT_COUNT> clocks;
-    WormSpray spray;
-
-    uint32 poolSearchMs = 0;
-    bool poolSearched = false;
-    std::vector<ObjectGuid> poolGuids;
-    std::vector<WormPool> pools;
-    uint32 poolsReadMs = 0;
-
+    std::array<WormClock, SLOT_COUNT> clocks;
+    std::optional<WormSpray> spray;
     std::vector<WormMember> roster;
     std::unordered_map<ObjectGuid, ObjectGuid> runnerOf;
     std::unordered_map<ObjectGuid, ObjectGuid> carrierOf;
-
     std::unordered_map<ObjectGuid, WormRole> roles;
-    uint32 rolesMs = 0;
-    bool rolesRead = false;
-
-    std::unordered_map<ObjectGuid, WormHold> holds;
-    std::unordered_map<ObjectGuid, BileScatter> bileScatter;
-    std::unordered_map<ObjectGuid, uint32> bileScatterTried;
+    std::optional<uint32> rolesMs;
     std::unordered_map<ObjectGuid, JormungarsMine> mine;
-    RaidObs::ObsGuidMap<uint8> brake{"nb.brake"};
-    std::unordered_map<ObjectGuid, uint32> brakeReadMs;
+
+    WormMember const* Member(ObjectGuid const& guid) const
+    {
+        auto const member = std::ranges::find(roster, guid, &WormMember::guid);
+        return member != roster.end() ? &*member : nullptr;
+    }
+
+    template <class Keep>
+    std::vector<WormMember const*> Members(Keep const& keep) const
+    {
+        std::vector<WormMember const*> kept;
+        for (WormMember const& member : roster)
+            if (keep(member))
+                kept.push_back(&member);
+
+        return kept;
+    }
+
+    WormRead const* Worm(ObjectGuid const& guid) const
+    {
+        auto const worm = std::ranges::find(worms, guid, &WormRead::guid);
+        return worm != worms.end() ? &*worm : nullptr;
+    }
+
+    WormRead const* UpWorm(bool mobile) const
+    {
+        auto const worm =
+            std::ranges::find_if(worms, [mobile](WormRead const& read) { return read.Up() && read.mobile == mobile; });
+        return worm != worms.end() ? &*worm : nullptr;
+    }
+
+    JormungarsMine const* MineOf(ObjectGuid const& guid) const
+    {
+        auto const kept = mine.find(guid);
+        return kept != mine.end() ? &kept->second : nullptr;
+    }
 };
 
-struct ToxinHealState
+struct JormungarsState : RefreshStamp, WormFight
 {
-    uint32 memoMs = 0;
-    bool memoValid = false;
-    bool open = false;
+    RaidObs::ObsValue<uint8> form{"nb.worm"};
+    RaidObs::ObsGuidMap<uint8> brake{"nb.brake"};
+    bool live = false;
+    bool engaged = false;
+    std::optional<uint32> poolSearchMs;
+    GuidVector poolGuids;
+    std::vector<WormPool> pools;
+
+    bool IsFresh(WormHold const& hold) const { return getMSTimeDiff(hold.checkedMs, readMs) < WORM_HOLD_FRESH_MS; }
+
+    Position const& SpotOf(WormMember const& member) const
+    {
+        JormungarsMine const* kept = MineOf(member.guid);
+        if (kept && kept->scatter)
+            return kept->scatter->spot;
+
+        return kept && kept->hold && IsFresh(*kept->hold) ? kept->hold->at : member.pos;
+    }
+
+private:
+    static constexpr uint32 WORM_HOLD_FRESH_MS = 1000;
+};
+
+struct ToxinHealState : RefreshStamp
+{
     bool cureRuns = false;
     RaidObs::ObsGuidMap<ObjectGuid> carrierOf{"nb.toxinheal"};
 };
 
-JormungarsState const* JormungarsStateOf(Player* bot);
-ToxinHealState const* ToxinHealsOf(Player* bot);
-JormungarsMine* Mine(Player* self);
-JormungarsMine const* MineOf(Player* self);
-void SetWormHold(PlayerbotAI* botAI, Position const& spot, WormMoveReason reason, WormSpotTier tier, bool parked);
-void BackOffWormSearch(PlayerbotAI* botAI);
-void TickJormungars(PlayerbotAI* botAI);
-void TickJormungarsToxinHeals(PlayerbotAI* botAI);
-
-bool IsUp(WormRead const& worm);
-WormRole RoleOf(Player* bot);
-bool IsCaster(WormRole role);
-WormMember const* FindMember(JormungarsState const& state, ObjectGuid const& guid);
-WormRead const* FindWorm(JormungarsState const& state, ObjectGuid const& guid);
-WormRead const* UpWorm(JormungarsState const& state, bool mobile);
-WormRead const* AnchorWorm(JormungarsState const& state);
-bool IsFresh(WormHold const& hold, uint32 now);
-Position HeldSpotOf(JormungarsState const& state, WormMember const& member, uint32 now);
+void RefreshWorms(Player* bot, JormungarsState& state);
 }
 
 #endif

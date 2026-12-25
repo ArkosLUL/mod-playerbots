@@ -11,34 +11,23 @@
 
 namespace UldIronAssembly
 {
-bool TryGetIronAssemblyRaidSpot(PlayerbotAI* botAI, Player* bot, Position& position, float* tolerance = nullptr);
+struct IronAssemblyEncounterState;
 
-bool IronAssemblyFillsRing(Player* bot, Position const& centre);
+std::optional<Position> MiddleOf(Player* bot, bool healersOnly);
+bool FillsRing(Player* bot, Position const& centre);
 
-struct IronAssemblySoakRune
-{
-    Position centre;
-    Position stand;
-    float tolerance = ULDUAR_IRON_ASSEMBLY_RUNE_OF_POWER_SLOT_TOLERANCE;
-    float leftS = 0.0f;
-};
+SoakRune const& SoakRuneOf(Player* bot);
+StackSpot const& StackOf(Player* bot);
+void EnsureSpreadSlot(IronAssemblyEncounterState& state, Player* bot);
 
-bool TryGetIronAssemblySoakRune(PlayerbotAI* botAI, IronAssemblySoakRune& soak);
-bool IronAssemblyRuneRepaysWalk(Unit* walker, IronAssemblySoakRune const& soak, float distance);
-bool IronAssemblyTakesRuneOfPower(Player* bot);
-bool IronAssemblyOnRuneOfPower(PlayerbotAI* botAI);
-bool IronAssemblyCasterWalking(PlayerbotAI* botAI);
-bool IronAssemblyHealerStands(PlayerbotAI* botAI);
+std::optional<CouncilSpot> const& RaidSpotOf(Player* bot);
+bool RaidSpotDue(Player* bot);
+bool WalkToRaidSpot(RaidWalkAction& walker, Player* bot);
+bool OnRuneOfPower(Player* bot);
+bool CasterWalking(Player* bot);
 
-bool TryGetIronAssemblyMeleeRuneSpot(PlayerbotAI* botAI, Player* bot, Position& spot);
-
-bool IsIronAssemblyMeleeRuneDue(PlayerbotAI* botAI, Player* bot);
-bool IsIronAssemblyRaidPositionDue(PlayerbotAI* botAI, Player* bot);
-
-bool IronAssemblyOnFloor(Player* bot, float x, float y, float floorZ);
-bool IronAssemblyTakesRaidSpot(PlayerbotAI* botAI, Player* member);
-void UpdateIronAssemblyStackShift(IronAssemblyEncounterState& state, PlayerbotAI* botAI);
-void EnsureIronAssemblySpreadSlot(IronAssemblyEncounterState& state, PlayerbotAI* botAI, Player* bot);
+std::optional<Position> MeleeRuneSpot(Player* bot);
+bool WalkToMeleeRune(RaidWalkAction& walker, Player* bot);
 }
 
 #endif

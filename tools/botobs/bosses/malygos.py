@@ -19,8 +19,10 @@ What the generic views miss here:
   `--sparks` says where each corpse came to rest and how many damage dealers it buffed.
 - **The speed kill is another phase one.** With `cfg.hardmode["malygos-speed-kill"]` on, `--speed`
   follows each spark, by the side of the main tank it came from, through its grips (how clear of him each
-  flew) and Banishes and names the release, the burn and his health when the adds come; `--guide` adds its
-  rules and reads the flank from its own places. A pull that fell back to the normal phase one says why
+  flew) and Banishes and names the release, the burn and his health when the adds come. It also names the
+  held sparks spent to free a warlock (`swap`) and the ground sparks lost while a Banish was renewed ahead
+  of a Vortex, with and without a new Chains of Ice; `--guide` adds its rules and reads the flank from its
+  own places. A pull that fell back to the normal phase one says why
   and is read by the normal rules.
 - **Treants, Army of the Dead and Shadowfiend wait for the Nexus Lords.** One that stands in his breath
   blows up on the raid, so `--guide` fails any cast before the Lords are there.
@@ -65,6 +67,7 @@ POOL_PULSE = 55849
 TRICKS = 57934
 MISDIRECTION = 34477
 DEATH_GRIP = 49576
+CHAINS_OF_ICE = 45524
 LUST = (2825, 32182)
 SUMMONS = {33831: "Treants", 42650: "Army of the Dead", 34433: "Shadowfiend"}
 HUNTER = 3
@@ -89,6 +92,9 @@ POOL_REST_MS = 10000
 REST_EPS = 0.5
 REFRESH_MS = 600
 REFRESH_SHARE = 0.9
+RENEW_MS = 6000
+RENEW_LOST = 4.0
+CHAINS_LEAD_MS = 300
 LUST_MS = 3000
 FULL_WARLOCKS = 3
 FULL_POOLS = 4
@@ -630,6 +636,25 @@ def spark_event(trace: Trace, event: tuple) -> str:
     return f"{clock(when)} {text}"
 
 
+def renewals(trace: Trace) -> list[dict]:
+    """Each Banish renewed ahead of a Vortex with no grip between: yards walked, a new Chains of Ice or none."""
+    chains = [rec for rec in trace.of("cast") if rec.get("sp") == CHAINS_OF_ICE]
+    rows = []
+    for spark in spark_story(trace):
+        for (freed, key, row), (held, following, _) in zip(spark["events"], spark["events"][1:]):
+            if key != "free" or row.get("why") != "vortex" or following != "hold" or held - freed > RENEW_MS:
+                continue
+            spots = spark_track(trace, row)
+            before = [spot for spot in spots if spot[0] <= freed]
+            after = [spot for spot in spots if spot[0] >= held]
+            if not before or not after:
+                continue
+            rows.append({"t": freed, "lost": dist(before[-1][1:3], after[0][1:3]),
+                         "chained": any(str(rec.get("tgt")) == row.get("spark")
+                                        and freed - CHAINS_LEAD_MS <= rec["t"] <= held for rec in chains)})
+    return rows
+
+
 def speed_health(row: dict) -> str:
     return f"{clock(row['t'])} at {row.get('hp', '?')}%"
 
@@ -658,6 +683,16 @@ def show_speed(trace: Trace) -> None:
         side = spark_side(trace, spark)
         print(f"  spark {index}{f' ({side} side)' if side else ''}: "
               + "; ".join(spark_event(trace, event) for event in spark["events"]))
+    swaps = [row["t"] for row in speed_notes(trace, "free") if row.get("why") == "swap"]
+    if swaps:
+        print(f"  {len(swaps)} held spark(s) spent for a loose one: " + ", ".join(map(clock, swaps)))
+    renewed = renewals(trace)
+    if renewed:
+        lost = [row for row in renewed if row["lost"] >= RENEW_LOST]
+        print(f"  {len(renewed)} renewal(s) ahead of a Vortex, {sum(row['chained'] for row in renewed)} with a new "
+              f"Chains of Ice, {len(lost)} lost {RENEW_LOST:.0f} yd or more"
+              + (": " + ", ".join(f"{clock(row['t'])} {row['lost']:.0f} yd{'' if row['chained'] else ' unchained'}"
+                                  for row in lost) if lost else ""))
     for row in speed_notes(trace, "release"):
         print(f"  release {speed_health(row)}: {row.get('held')} banished on the spot, {row.get('away')} elsewhere, "
               f"{row.get('loose')} loose, {row.get('kept', 0)} left banished, {row.get('pools')} pool(s) up, "

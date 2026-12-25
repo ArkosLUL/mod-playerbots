@@ -24,7 +24,7 @@ import server
 import soap
 import specicons
 import wowclient
-from pools import DEFAULT_DIFF, rows_for_run
+from pools import DEFAULT_DIFF, diff_refusal, pool_name, rows_for_run
 from povserve import LIVE_DIR, LIVE_TITLE, OUT_ROOT
 from pulls import Corpus
 from raidobs import geometry, overhead, subtitles
@@ -138,7 +138,7 @@ def server_busy(locks: pathlib.Path) -> str:
         owner = ""
     if not owner:
         return "the server lock has no owner yet"
-    return owner if "rebuild" in owner or "restart" in owner else ""
+    return owner if "rebuild for" in owner or "restart for" in owner else ""
 
 
 def windows_locked() -> bool:
@@ -829,7 +829,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     rec.add_argument("--views", type=views_arg, default=["heal"],
                      help="comma list of tank, heal, ranged, melee, overhead, bot:<Name>; one run each")
     rec.add_argument("--diff", choices=dc.DIFFS)
-    rec.add_argument("--pool", help=f"default <raid>{RECORDING_POOL}")
+    rec.add_argument("--pool", help=f"default <raid>{RECORDING_POOL}, os{RECORDING_POOL} for naxx")
     rec.add_argument("--pulls", type=int, default=1)
     rec.add_argument("--at", help="overhead centre: an anchor name or x,y,z[,o]")
     rec.add_argument("--height", type=float, help="overhead height above the centre, default 40")
@@ -860,7 +860,9 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     args = parser.parse_args(argv)
     if args.command == "record":
         args.diff = args.diff or DEFAULT_DIFF[args.raid]
-        args.pool = args.pool or f"{args.raid}{RECORDING_POOL}"
+        if refusal := diff_refusal(args.raid, args.diff):
+            parser.error(refusal)
+        args.pool = args.pool or pool_name(args.raid, RECORDING_POOL)
         if not dc.valid_pool(args.pool):
             parser.error(f"bad pool name {args.pool}")
     if args.command in ("subs", "keep"):

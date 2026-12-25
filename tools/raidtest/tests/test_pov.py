@@ -130,6 +130,19 @@ class TraceStart(PullTrace):
         self.assertEqual(self.start(self.START, self.START), self.START)
 
 
+class RecordArgs(unittest.TestCase):
+    def parse(self, raid: str, *extra: str):
+        return pov.parse_args(["record", "--boss", "b", "--scenario", "s", "--camera", "Cam", "--raid", raid, *extra])
+
+    def test_each_raid_films_on_its_recording_pool(self):
+        self.assertEqual((self.parse("icch").pool, self.parse("icch").diff), ("icch31", "25h"))
+        self.assertEqual((self.parse("naxx").pool, self.parse("naxx").diff), ("os31", "25n"))
+
+    def test_naxxramas_has_no_heroic_to_film(self):
+        with self.assertRaises(SystemExit), mock.patch("sys.stderr", io.StringIO()):
+            self.parse("naxx", "--diff", "10h")
+
+
 class Redraw(PullTrace):
     def test_an_old_recording_is_corrected_once_and_only_once(self):
         trace = self.write(self.START, self.START + 60640)
@@ -257,7 +270,9 @@ class ServerBusy(unittest.TestCase):
         self.assertEqual(self.owner(None), "")
 
     def test_a_running_window_doesnt_block_a_recording(self):
-        self.assertEqual(self.owner("raid polish loop orchestrator: w197"), "")
+        for text in ("raid polish loop orchestrator: w197", "raidtest window: job 5 (raid rebuild hodir 25n): w227"):
+            with self.subTest(text=text):
+                self.assertEqual(self.owner(text), "")
 
     def test_a_rebuild_or_restart_blocks_it(self):
         for text in ("raid polish loop orchestrator: rebuild for w197", "raid polish loop orchestrator: restart for w1"):

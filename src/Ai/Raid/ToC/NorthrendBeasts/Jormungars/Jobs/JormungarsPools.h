@@ -7,17 +7,16 @@
 #ifndef PLAYERBOTS_TOCJORMUNGARSPOOLS_H
 #define PLAYERBOTS_TOCJORMUNGARSPOOLS_H
 
-#include <vector>
-
 #include "JormungarsCommon.h"
 
 namespace ToCNorthrendBeasts
 {
-std::vector<EncounterHelpers::HazardCircle> GetSlimePoolCircles(PlayerbotAI* botAI, uint32 ticks, float pad);
+Circles PoolCircles(std::vector<WormPool> const& pools, uint32 ticks, float pad);
+Circles SlimePoolCircles(Player* bot, uint32 ticks, float pad);
 Position PushOutOfSlimePools(PlayerbotAI* botAI, Position const& spot);
-bool InSlimePoolWithoutWorms(PlayerbotAI* botAI);
-bool FindSlimePoolExit(PlayerbotAI* botAI, Position& spot);
 bool CorpseInSlimePool(Player* dead);
+bool InSlimePoolWithoutWorms(Player* bot);
+bool LeaveSlimePool(RaidWalkAction& walk, Player* bot);
 }
 
 #endif

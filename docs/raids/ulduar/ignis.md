@@ -46,8 +46,8 @@ latched per instance id, and Ignis' tick advances it only on the main tank Ignis
 would eat the rising edge. A reactive "step out once it lands" was rejected: it is the
 [dodge-and-hold oscillation](../../engine/raid-mechanics-lessons.md#movement-that-oscillates).
 
-Reaching the spot latches it: he moves again only past twice `ULDUAR_IGNIS_TANK_SPOT_TOLERANCE` (2 yd),
-since re-issuing a move on every drift inside the tolerance left him sliding and never landing a swing.
+He walks only from more than `ULDUAR_IGNIS_TANK_SPOT_TOLERANCE` (2 yd) off the spot: re-issuing a move on
+every drift inside it left him sliding and never landing a swing.
 
 **Nothing pre-positions**: the tank walks the boss to the anchor in combat, from wherever the pull
 happened. Ignis runs at 10 yd/s against a player's 7, so he keeps up with a tank at full speed, but
@@ -66,7 +66,7 @@ pulses and both Shatters in one spot.
 Kiting is **assist-tank only, on purpose**: a main tank pulled off Ignis drags the boss along behind
 the construct, and a DPS holding a Molten one dies. A raid without an assist tank skips the loop and
 lets the Strength stacks climb; with one, tank 1 never finds a construct anyway, since
-`ElectIgnisDrivenConstruct` excludes whatever the other tank holds.
+`ElectConstruct` excludes whatever the other tank holds.
 
 **A tank's construct is sticky**: kept until Brittle or dead, never handed to a closer new one, since
 Molten wiped its threat and letting go releases it into the raid. With no lit patch yet he holds it
@@ -86,10 +86,10 @@ construct fixates on whoever is nearest, so the tank taunts and walks it down wh
 land — every taunt in the game is 30 yd. Returning on the failed taunt instead froze a tank 15.7 s
 from a construct 81 yd away, in a pull that converted **zero** constructs.
 
-**Between constructs a construct tank is an ordinary tank again.** `IgnisPlacedTank` counts one only
+**Between constructs a construct tank is an ordinary tank again.** `IsPlacedTank` counts one only
 while it holds a construct, so the movement block lifts and `ignis attack boss trigger` puts it on
 the boss; keyed on the role instead, the activation gap left it standing still with every generic
-mover stripped. The held test, `GetIgnisHeldConstruct`, is a hash lookup and never walks the grid —
+mover stripped. The held test, `HeldConstruct`, is a hash lookup and never walks the grid —
 the rules ask it per popped action.
 
 ## Targeting is direct — no raid icons
@@ -152,9 +152,9 @@ Ignis has no hard mode. Heroic is free: the paired spell ids above are both chec
 remap of 62546 included (**`SPELL_IGNIS_SCORCH_25` = 63474**,
 [difficulty ids](../../engine/pitfalls.md#detection-that-never-fires)).
 
-Every node is gated on `IsIgnisEngaged` — alive **and** in combat, since the boss is visible from
+Every node is gated on `Engaged` — alive **and** in combat, since the boss is visible from
 the whole 200 yd room — but fire resistance, which runs on presence, between pulls too within 211 yd
-of `ULDUAR_IGNIS_BOSS_ANCHOR` (`NearIgnis`). Lookups go through `GetIgnis`, not `"find target"`: a
+of `ULDUAR_IGNIS_BOSS_ANCHOR` (`NearIgnis`). Lookups go through `ViewOf`, not `"find target"`: a
 bot parked on a construct never has Ignis on its threat list, and a dormant construct carries
 `UNIT_FLAG_NOT_SELECTABLE`, which drops it out of `"possible targets"` entirely, plus aura 38757
 (`SPELL_IGNIS_CONSTRUCT_INACTIVE`, stripped by Activate Construct); it counts as activated once both are
@@ -162,15 +162,15 @@ gone. The room is wider
 than SightDistance too, so the cached `"nearest npcs"` list goes blind at the pools: constructs spawn
 at x 543..631 / y 217..338 and Ignis starts at (586.5, 378.8), so a tank at a pool is ~120 yd from him,
 hence `ULDUAR_IGNIS_ROOM_SEARCH_RADIUS` 200. The Scorched Ground trigger and its action share
-`GetIgnisNearestScorchedGround`: an action on `"nearest npcs"` leaves the trigger hot on a patch it
+`PatchToFlee`: an action on `"nearest npcs"` leaves the trigger hot on a patch it
 cannot see, and the bot burns.
 
-Construct scans run `GetCreatureListWithEntryInGrid`'s own body into a vector: one allocation per scan,
-same visit order, so ties break the same. The Flame Jets multiplier runs against every candidate action,
-so it memoises the boss lookup for the tick.
+Constructs and patches come from one creature list per instance and world tick (`roomCreatures`, 300 yd
+round the anchor), so no bot walks the grid for them. The Flame Jets veto runs against every candidate
+spell, so it tests his cast before it looks at the action.
 
-**`GetIgnisIf` never searches the grid.** It reads `instance->GetCreature(ULD_BOSS_IGNIS)` through the
-acceptance test `FindNearestCreature` would apply
+**`ViewOf` never searches the grid.** Once per bot per world tick it reads
+`instance->GetCreature(ULD_BOSS_IGNIS)` through the acceptance test `FindNearestCreature` would apply
 ([instance lookups](../../engine/raid-mechanics-lessons.md#what-a-strategy-costs-per-raid)), with
 `InSamePhase` from both sides since it is not symmetric. That is sound because 33118 has exactly one DB
 spawn, nothing summons it, and `instance_ulduar` registers it through the base `OnCreatureCreate` /

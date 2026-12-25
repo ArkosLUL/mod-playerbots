@@ -8,42 +8,51 @@
 #define PLAYERBOTS_TOCICEHOWLSTATE_H
 
 #include <unordered_map>
-#include <vector>
 
-#include "EncounterHelpers.h"
-#include "IcehowlCommon.h"
-#include "ObjectGuid.h"
-#include "Position.h"
-#include "RaidObs.h"
+#include "NorthrendBeastsCommon.h"
 
 namespace ToCNorthrendBeasts
 {
-struct IcehowlChargeState
+enum IcehowlChargePhase : uint8
 {
-    RaidObs::ObsValue<uint8> phase{"nb.charge"};
-    RaidObs::ObsValue<ObjectGuid> gaze{"nb.gaze"};
+    CHARGE_NONE,
+    CHARGE_CRASH,
+    CHARGE_GAZE,
+    CHARGE_RUN,
+    CHARGE_DAZE,
+    CHARGE_RAGE
+};
 
-    uint32 memoMs = 0;
-    bool memoValid = false;
-
-    bool inCycle = false;
-    uint32 cycleMs = 0;
-    uint32 lastPassiveMs = 0;
-    ObjectGuid gazeTarget;
-    bool frozen = false;
-    bool latched = false;
-    bool expired = false;
-    uint32 latchMs = 0;
+struct ChargeLane
+{
     Position start;
     Position end;
 };
 
-// order is the deal order: melee before ranged, or ranged take the few bearings near his back
-enum class BreathRole : uint8
+struct ChargeCycle
 {
-    Healer,
-    Melee,
-    Ranged
+    uint32 startMs = 0;
+    uint32 passiveMs = 0;
+    ObjectGuid gaze;
+    bool running = false;
+    bool expired = false;
+    std::optional<uint32> latchMs;
+    ChargeLane lane;
+};
+
+struct IcehowlChargeState : RefreshStamp
+{
+    RaidObs::ObsValue<uint8> phase{"nb.charge"};
+    RaidObs::ObsValue<ObjectGuid> gaze{"nb.gaze"};
+    std::optional<ChargeCycle> cycle;
+};
+
+// order is the deal order: melee before ranged, or ranged take the few bearings near his back
+enum BreathRole : uint8
+{
+    BREATH_HEALER,
+    BREATH_MELEE,
+    BREATH_RANGED
 };
 
 struct BreathMember
@@ -57,51 +66,40 @@ struct BreathBearing
     int32 step;
     float room;
     bool meleeOnly;
+    uint32 occupants = 0;
+    uint32 healers = 0;
 };
 
-enum class BreathSpread : uint8
+enum BreathSpread : uint8
 {
-    Off = 0,
-    Up = 1,
-    Grace = 2,
-    Moving = 3,
-    Daze = 4,
+    BREATH_OFF,
+    BREATH_UP,
+    BREATH_GRACE,
+    BREATH_MOVING,
+    BREATH_DAZE
 };
 
-struct IcehowlBreathState
+struct BreathLatch
 {
-    RaidObs::ObsValue<uint32> arc{"nb.arc"};
-    RaidObs::ObsValue<uint8> breath{"nb.breath"};
-
-    uint32 memoMs = 0;
-    bool memoValid = false;
-
-    BreathSpread spread = BreathSpread::Off;
-    bool active = false;
-    bool latched = false;
-    bool victimOut = false;
-    uint32 victimOutMs = 0;
-    bool movedSeen = false;
-    uint32 lastMovingMs = 0;
     Position spot;
-    float front = 0.0f;
     float anchor = 0.0f;
     float stepDeg = 0.0f;
     std::vector<BreathBearing> bearings;
-    std::vector<EncounterHelpers::HazardCircle> pools;
+};
 
-    uint32 rosterMs = 0;
-    bool rosterValid = false;
+struct IcehowlBreathState : RefreshStamp
+{
+    RaidObs::ObsValue<uint32> arc{"nb.arc"};
+    RaidObs::ObsValue<uint8> breath{"nb.breath"};
+    std::optional<uint32> victimOutMs;
+    std::optional<uint32> movingMs;
+    std::optional<BreathLatch> latch;
+    Circles pools;
+    std::optional<uint32> rosterMs;
     std::vector<BreathMember> roster;
-
     std::unordered_map<ObjectGuid, int32> slots;
     bool dealDirty = false;
 };
-
-IcehowlChargeState const* ChargeStateOf(PlayerbotAI* botAI);
-IcehowlBreathState const* BreathStateOf(PlayerbotAI* botAI);
-void TickIcehowlCharge(PlayerbotAI* botAI);
-void TickIcehowlBreath(PlayerbotAI* botAI);
 }
 
 #endif

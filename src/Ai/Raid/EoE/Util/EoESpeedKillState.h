@@ -51,6 +51,7 @@ struct SparkTrack
     ObjectGuid gripper;
     ObjectGuid next;
     ObjectGuid fetcher;
+    ObjectGuid spentFor;
     uint32 seenAt = 0;
     uint32 grippedAt = 0;
     uint32 endsAt = 0;

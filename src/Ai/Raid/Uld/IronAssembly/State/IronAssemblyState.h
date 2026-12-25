@@ -33,30 +33,20 @@ struct IronAssemblyLastRune
 struct IronAssemblyEncounterState
 {
     RaidObs::ObsGuidMap<uint8> spreadSlots{"ironassembly.slot"};
-
     RaidObs::ObsValue<uint8> membersAlive{"ironassembly.alive"};
-
-    uint32 hazardNoteMs = 0;
-
-    int8 stackShiftHeading = -1;
-
-    uint32 engagedAtMs = 0;
-
     RaidObs::ObsGuidSet meltdownRunners{"ironassembly.meltdownrun"};
-
     RaidObs::ObsValue<ObjectGuid> rezDruid{"ironassembly.rezdruid"};
     RaidObs::ObsValue<ObjectGuid> rezTank{"ironassembly.reztank"};
-
-    std::unordered_map<ObjectGuid, uint32> tankUpAtMs;
-
     RaidObs::ObsValue<ObjectGuid> natureTotemShaman{"ironassembly.totem"};
-    uint32 natureTotemElectMs = 0;
-
-    IronAssemblyLastRune lastRune;
-    uint32 steelbreakerAloneAtMs = 0;
-
     PredictiveHealing::Prediction prediction{"ironassembly.ahead", "ironassembly.spike"};
 
+    IronAssemblyLastRune lastRune;
+    std::unordered_map<ObjectGuid, uint32> tankUpAtMs;
+    int8 stackShiftHeading = -1;
+    uint32 natureTotemElectTick = 0;
+    uint32 steelbreakerAloneAtMs = 0;
+    uint32 engagedAtMs = 0;
+    uint32 hazardNoteMs = 0;
     uint32 refreshMs = 0;
 };
 
@@ -64,13 +54,11 @@ IronAssemblyEncounterState const* IronAssemblyStateOf(Player const* bot);
 void TickIronAssembly(PlayerbotAI* botAI);
 void ResetIronAssemblyEncounter(PlayerbotAI* botAI);
 
-bool IronAssemblyOpenerBurstWindowOpen(PlayerbotAI* botAI);
+void NoteSpikeHeal(Player* healer, PredictiveHealing::SpikeAnswer const& answer);
 
-void IronAssemblyNoteSpikeHeal(Player* healer, PredictiveHealing::SpikeAnswer const& answer);
-
-void ResetIronAssemblyEncounterState(Player* bot, bool clearInstance);
-bool IronAssemblyEncounterStateIsStale(PlayerbotAI* botAI);
-bool IronAssemblyBotHasEncounterState(Player* bot);
+bool HoldsSpreadSlot(Player* bot);
+bool SpreadSlotStale(Player* bot);
+bool DropSpreadSlot(Player* bot);
 }
 
 #endif

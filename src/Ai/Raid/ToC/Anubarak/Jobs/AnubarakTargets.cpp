@@ -616,6 +616,9 @@ bool AnubarakMeleeNeedsBurrowerStand(PlayerbotAI* botAI)
     Player* bot = botAI->GetBot();
     Unit* burrower = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
     AnubarakState const* state = StateOf(botAI);
+    if (!state)
+        return false;
+
     std::vector<Position> const patches = PatchPositions(bot, *state);
     float const clearance = MeleeBurrowerRing(bot, *state, burrower).clearance;
     bool const clear = std::none_of(patches.begin(), patches.end(), [bot, clearance](Position const& patch)

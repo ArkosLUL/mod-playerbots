@@ -6,211 +6,148 @@
 
 #include "RazorscaleHazards.h"
 
+#include <algorithm>
+#include <list>
+
 #include "Creature.h"
 #include "EncounterHelpers.h"
-#include "Player.h"
-#include "PlayerbotAI.h"
-#include "Playerbots.h"
-#include "RazorscaleCommon.h"
-#include "Unit.h"
-
-#include <limits>
-#include <list>
-#include <vector>
+#include "Map.h"
+#include "UldEncounterGate.h"
 
 using namespace EncounterHelpers;
 
 namespace UldRazorscale
 {
-Unit* RazorscaleBossHelper::FindDevouringFlameNear(PlayerbotAI* botAI, float radius)
+namespace
 {
-    Player* bot = botAI->GetBot();
-
-    Unit* nearest = nullptr;
-    float best = std::numeric_limits<float>::max();
-
-    for (ObjectGuid const& guid : GetRazorscaleScan(botAI).Hostiles())
-    {
-        if (guid.GetEntry() != UNIT_DEVOURING_FLAME)
-            continue;
-
-        Unit* unit = botAI->GetUnit(guid);
-        if (!unit || !unit->IsAlive() || unit->GetEntry() != UNIT_DEVOURING_FLAME)
-            continue;
-
-        float const distance = bot->GetDistance2d(unit);
-        if (distance > radius)
-            continue;
-
-        if (!nearest || distance < best)
-        {
-            nearest = unit;
-            best = distance;
-        }
-    }
-
-    return nearest;
+Unit* NearestFlame(Player* bot, float radius)
+{
+    return Lowest(
+        Hostiles(bot, UNIT_DEVOURING_FLAME), [&](Unit* flame) { return bot->GetDistance2d(flame) <= radius; },
+        [bot](Unit* flame) { return bot->GetDistance2d(flame); });
 }
 
-void RazorscaleBossHelper::CollectDevouringFlames(Player* bot, float radius, std::vector<Position>& out)
+float FlameClearRadius(Player* bot)
 {
-    out.clear();
-    if (!bot)
-        return;
+    bool const holdsAdds = PlayerbotAI::IsMainTank(bot) && IsAirborne(ViewOf(bot).boss);
+    return DEVOURING_FLAME_CLEAR_RADIUS * (holdsAdds ? DEVOURING_FLAME_AIRBORNE_TANK_SCALE : 1.0f);
+}
 
+bool OnFire(std::vector<Creature*> const& flames, Point at)
+{
+    return std::ranges::any_of(
+        flames, [at](Creature* flame) { return flame->GetExactDist2d(at.x, at.y) < DEVOURING_FLAME_CLEAR_RADIUS; });
+}
+
+bool ReadHeldMovers(Player* bot)
+{
+    if (NearestFlame(bot, DEVOURING_FLAME_CLEAR_RADIUS))
+        return true;
+
+    Unit* target = PlayerbotAI::IsMelee(bot) ? CurrentTargetOf(bot) : nullptr;
+    return target &&
+           OnFire(FlamesAround(bot, DEVOURING_FLAME_CLEAR_RADIUS + bot->GetExactDist2d(target)), At(target));
+}
+
+std::vector<Unit*> CloseSentinels(Player* bot)
+{
+    std::vector<Unit*> sentinels = Hostiles(bot, UNIT_DARK_RUNE_SENTINEL);
+    std::erase_if(sentinels, [bot](Unit* sentinel) { return bot->GetDistance2d(sentinel) >= SENTINEL_AVOID_RADIUS; });
+    return sentinels;
+}
+
+bool IsWhirling(Unit* sentinel)
+{
+    return sentinel->HasAura(SPELL_SENTINEL_WHIRLWIND) || sentinel->GetCurrentSpell(CURRENT_CHANNELED_SPELL);
+}
+}
+
+std::vector<Creature*> FlamesAround(Player* bot, float radius)
+{
     std::list<Creature*> found;
     bot->GetCreatureListWithEntryInGrid(found, UNIT_DEVOURING_FLAME, radius);
-
-    out.reserve(found.size());
-    for (Creature* flame : found)
-    {
-        if (!flame || !flame->IsAlive())
-            continue;
-
-        out.push_back(flame->GetPosition());
-    }
+    std::vector<Creature*> flames(found.begin(), found.end());
+    std::erase_if(flames, [](Creature* flame) { return !flame->IsAlive(); });
+    return flames;
 }
 
-bool RazorscaleBossHelper::DevouringFlameBlocks(std::vector<Position> const& flames, float x, float y)
+Unit* FlameToLeave(Player* bot) { return ViewOf(bot).boss ? NearestFlame(bot, FlameClearRadius(bot)) : nullptr; }
+
+bool LeaveFlame(RazorscaleMove& act, Player* bot)
 {
-    for (Position const& flame : flames)
+    Unit* flame = FlameToLeave(bot);
+    if (!flame)
+        return false;
+
+    constexpr float TURN = RAID_PI / 8.0f;
+    constexpr int TURNS_PER_SIDE = 4;
+    float const step = std::max(FlameClearRadius(bot) - bot->GetDistance2d(flame) + 1.0f, 1.0f);
+    std::vector<Creature*> const flames = FlamesAround(bot, step + DEVOURING_FLAME_CLEAR_RADIUS);
+    for (float bearing : Fan(flame->GetAngle(bot), TURN, TURNS_PER_SIDE))
     {
-        if (flame.GetExactDist2d(x, y) < DEVOURING_FLAME_CLEAR_RADIUS)
+        Point to = Ahead(At(bot), bearing, step);
+        float z = bot->GetPositionZ();
+        if (bot->GetMap()->CheckCollisionAndGetValidCoords(bot, bot->GetPositionX(), bot->GetPositionY(),
+                                                           bot->GetPositionZ(), to.x, to.y, z) &&
+            !OnFire(flames, to) &&
+            act.MoveTo(bot->GetMapId(), to.x, to.y, z, false, false, true, true, MovementPriority::MOVEMENT_COMBAT))
             return true;
     }
 
-    return false;
+    return act.MoveAway(flame, step);
 }
 
-bool RazorscaleBossHelper::DevouringFlameBlocks(Player* bot, float x, float y)
+bool FlamesHoldMovers(Player* bot)
 {
-    if (!bot)
-        return false;
-
-    std::vector<Position> flames;
-    CollectDevouringFlames(bot, DEVOURING_FLAME_CLEAR_RADIUS + bot->GetExactDist2d(x, y), flames);
-
-    return DevouringFlameBlocks(flames, x, y);
+    return bot->GetMapId() == ULDUAR_MAP_ID && BossStateGateLive(AiOf(bot), ULD_BOSS_RAZORSCALE) &&
+           Once(ViewOf(bot).moversHeld, [bot] { return ReadHeldMovers(bot); });
 }
 
-bool IsRazorscaleDevouringFlameUp(PlayerbotAI* botAI)
+bool SentinelTooClose(Player* bot)
 {
-    RazorscaleScan& scan = GetRazorscaleScan(botAI);
-    Unit* boss = scan.Boss();
-    if (!boss)
-        return false;
-
-    for (ObjectGuid const& npc : scan.Hostiles())
-    {
-        if (npc.GetEntry() != RazorscaleBossHelper::UNIT_DEVOURING_FLAME)
-            continue;
-
-        Unit* unit = botAI->GetUnit(npc);
-        if (unit && unit->GetEntry() == RazorscaleBossHelper::UNIT_DEVOURING_FLAME)
-            return true;
-    }
-
-    return false;
+    return PlayerbotAI::IsRanged(bot) && ViewOf(bot).boss && !CloseSentinels(bot).empty();
 }
 
-bool IsRazorscaleSentinelUp(PlayerbotAI* botAI)
+bool LeaveSentinels(RazorscaleMove& act, Player* bot)
 {
-    RazorscaleScan& scan = GetRazorscaleScan(botAI);
-    Unit* boss = scan.Boss();
-    if (!boss)
+    if (!SentinelTooClose(bot))
         return false;
 
-    for (ObjectGuid const& npc : scan.Hostiles())
-    {
-        if (npc.GetEntry() != RazorscaleBossHelper::UNIT_DARK_RUNE_SENTINEL)
-            continue;
+    bool movedAway = false;
+    for (Unit* sentinel : CloseSentinels(bot))
+        movedAway = act.MoveAway(sentinel, SENTINEL_AVOID_RADIUS) || movedAway;
 
-        Unit* unit = botAI->GetUnit(npc);
-        if (unit && unit->GetEntry() == RazorscaleBossHelper::UNIT_DARK_RUNE_SENTINEL)
-            return true;
-    }
-
-    return false;
+    return movedAway;
 }
 
-bool IsRazorscaleSentinelWhirling(PlayerbotAI* botAI)
+bool WhirlwindTooClose(Player* bot)
 {
-    RazorscaleScan& scan = GetRazorscaleScan(botAI);
-    Unit* boss = scan.Boss();
-    if (!boss)
-        return false;
-
-    for (ObjectGuid const& npc : scan.Hostiles())
-    {
-        if (npc.GetEntry() != RazorscaleBossHelper::UNIT_DARK_RUNE_SENTINEL)
-            continue;
-
-        Unit* unit = botAI->GetUnit(npc);
-        if (unit && unit->GetEntry() == RazorscaleBossHelper::UNIT_DARK_RUNE_SENTINEL &&
-            (unit->HasAura(RazorscaleBossHelper::SPELL_SENTINEL_WHIRLWIND) ||
-             unit->GetCurrentSpell(CURRENT_CHANNELED_SPELL)))
-            return true;
-    }
-
-    return false;
+    return !PlayerbotAI::IsTank(bot) && ViewOf(bot).boss && std::ranges::any_of(CloseSentinels(bot), &IsWhirling);
 }
 
-bool IsRazorscaleInFlameBreath(PlayerbotAI* botAI, Player* bot)
+bool LeaveWhirlwind(RazorscaleMove& act, Player* bot)
 {
-    Unit* boss = GetRazorscaleScan(botAI).Boss();
-    if (!boss || !boss->IsAlive())
-        return false;
-
-    if (boss->GetPositionZ() >= RazorscaleBossHelper::RAZORSCALE_FLYING_Z_THRESHOLD)
-        return false;
-
-    if (PlayerbotAI::IsMainTank(bot) || PlayerbotAI::IsAssistTankOfIndex(bot, 0))
-        return false;
-
-    if (!RazorscaleBossHelper::IsGroundPhaseFor(boss) && !boss->HasUnitState(UNIT_STATE_CASTING))
-        return false;
-
-    return IsBotInFrontalCone(bot, boss, RazorscaleBossHelper::FLAME_BREATH_CONE,
-                              RazorscaleBossHelper::FLAME_BREATH_RANGE);
+    return WhirlwindTooClose(bot) && act.MoveAway(CloseSentinels(bot).front(), SENTINEL_AVOID_RADIUS);
 }
 
-bool IsRazorscaleSentinelTooClose(PlayerbotAI* botAI, Player* bot)
+bool InFlameBreath(Player* bot)
 {
-    if (!PlayerbotAI::IsRanged(bot))
+    Unit* boss = ViewOf(bot).boss;
+    if (!boss || IsAirborne(boss) || PlayerbotAI::IsMainTank(bot) || PlayerbotAI::IsAssistTankOfIndex(bot, 0))
         return false;
 
-    for (ObjectGuid const& npc : GetRazorscaleScan(botAI).Hostiles())
-    {
-        if (npc.GetEntry() != RazorscaleBossHelper::UNIT_DARK_RUNE_SENTINEL)
-            continue;
-
-        Unit* unit = botAI->GetUnit(npc);
-        if (unit && unit->GetEntry() == RazorscaleBossHelper::UNIT_DARK_RUNE_SENTINEL &&
-            bot->GetDistance2d(unit) < RazorscaleBossHelper::SENTINEL_AVOID_RADIUS)
-            return true;
-    }
-
-    return false;
+    bool const mayBreathe =
+        RazorscaleBossHelper::IsGroundPhaseFor(boss) || boss->HasUnitState(UNIT_STATE_CASTING);
+    return mayBreathe && IsBotInFrontalCone(bot, boss, Radians(FLAME_BREATH_CONE_DEG), FLAME_BREATH_RANGE);
 }
 
-bool IsRazorscaleWhirlwindTooClose(PlayerbotAI* botAI, Player* bot)
+bool LeaveFlameBreath(RazorscaleMove& act, Player* bot)
 {
-    if (PlayerbotAI::IsTank(bot))
+    if (!InFlameBreath(bot))
         return false;
 
-    for (ObjectGuid const& npc : GetRazorscaleScan(botAI).Hostiles())
-    {
-        if (npc.GetEntry() != RazorscaleBossHelper::UNIT_DARK_RUNE_SENTINEL)
-            continue;
-
-        Unit* unit = botAI->GetUnit(npc);
-        if (unit && unit->GetEntry() == RazorscaleBossHelper::UNIT_DARK_RUNE_SENTINEL &&
-            (unit->HasAura(RazorscaleBossHelper::SPELL_SENTINEL_WHIRLWIND) ||
-             unit->GetCurrentSpell(CURRENT_CHANNELED_SPELL)) &&
-            bot->GetDistance2d(unit) < RazorscaleBossHelper::SENTINEL_AVOID_RADIUS)
-            return true;
-    }
-
-    return false;
+    Position const to = GetPositionOutsideFrontalCone(bot, ViewOf(bot).boss, Radians(FLAME_BREATH_CONE_DEG));
+    return act.MoveTo(bot->GetMapId(), to.GetPositionX(), to.GetPositionY(), to.GetPositionZ(), false, false, false,
+                      true, MovementPriority::MOVEMENT_COMBAT);
 }
 }

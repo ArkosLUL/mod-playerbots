@@ -11,31 +11,23 @@
 
 namespace UldFreya
 {
-struct FreyaBurnState;
-
-void UpdateFreyaBurn(FreyaBurnState& burn, Unit* freya);
+void UpdateBurn(FreyaBurnState& burn, Player* bot);
 
 bool IsFreyaBurn(PlayerbotAI* botAI);
+bool Burning(Player* bot);
+bool TakesFreyaInBurn(Player* bot);
+Position BurnSpore(Player* bot);
 
-bool TakesFreyaInBurn(PlayerbotAI* botAI);
+bool BossParked(Player* tank, Unit* freya, Position const& spore);
+Position BurnTankSpot(Player* tank, Unit* freya, Position const& spore);
+bool BurnTankSpotOpen(Player* bot, Position const& spot);
 
-Position GetFreyaBurnSpore(PlayerbotAI* botAI);
+std::optional<Position> BurnMeleeSpot(Player* bot);
+bool OffBurnSpot(Player* bot, Position const& spot);
 
-bool IsFreyaBurnBossParked(Player* tank, Unit* boss, Position const& spore);
-
-Position GetFreyaBurnTankSpot(Player* tank, Unit* boss, Position const& spore);
-
-bool IsFreyaBurnTankSpotOpen(PlayerbotAI* botAI, Position const& spot);
-
-Position GetFreyaBurnMeleeSpot(PlayerbotAI* botAI);
-
-bool IsFreyaBurnMeleeDue(PlayerbotAI* botAI, Position const& spot);
-
-bool IsFreyaBurnMeleeStanding(PlayerbotAI* botAI);
-
-bool IsFreyaBurnReachHeld(PlayerbotAI* botAI);
-
-bool IsFreyaBurnTankStanding(PlayerbotAI* botAI);
+bool StandsInBurn(Player* bot);
+bool HoldsBurnReach(Player* bot);
+bool TanksBurn(Player* bot);
 }
 
 #endif

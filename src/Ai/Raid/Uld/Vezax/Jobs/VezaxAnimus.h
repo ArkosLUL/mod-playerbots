@@ -7,33 +7,27 @@
 #ifndef PLAYERBOTS_ULDVEZAXANIMUS_H
 #define PLAYERBOTS_ULDVEZAXANIMUS_H
 
-#include "Define.h"
-#include "Position.h"
-
-class Player;
-class PlayerbotAI;
-class Unit;
+#include "VezaxCommon.h"
 
 namespace UldVezax
 {
-struct VezaxEncounterState;
+struct VezaxState;
 
-void UpdateVezaxAnimusLead(VezaxEncounterState& state, PlayerbotAI* botAI);
+void UpdateAnimusLead(VezaxState& state, Player* bot);
 
-bool VezaxAnimusDue(PlayerbotAI* botAI);
-bool TryGetVezaxAnimusAge(PlayerbotAI* botAI, uint32& ageMs);
-char const* VezaxAnimusRedirectSpell(Player* bot);
-bool IsVezaxAnimusOnBot(Player* bot);
-bool VezaxAnimusPhaseActive(PlayerbotAI* botAI);
-bool VezaxTargetingAnimus(PlayerbotAI* botAI);
-bool VezaxAnimusOffAnchor(PlayerbotAI* botAI);
-float VezaxMeleeHoldDistance(Player* bot, Unit* vezax);
-bool TryGetVezaxAnimusMeleeSpot(Player* bot, Unit* animus, Position& spot);
+bool AnimusDue(Player* bot);
+bool AnimusPhase(Player* bot);
+bool AnimusIsOn(Player* bot);
+bool AnimusOffAnchor(Player* bot);
 
-bool IsVezaxAnimusSwitchDue(PlayerbotAI* botAI, Player* bot);
-bool IsVezaxAnimusRedirectDue(PlayerbotAI* botAI, Player* bot);
-bool IsVezaxAnimusBringBackDue(Player* bot);
-bool IsVezaxAnimusMeleeSpotDue(PlayerbotAI* botAI, Player* bot);
+Unit* AnimusToSwitchTo(Player* bot);
+bool AttackAnimus(RaidTankAction& act, Player* bot);
+Player* AnimusRedirectTank(Player* bot);
+bool RedirectAnimus(Player* bot);
+Player* TankToBringAnimusTo(Player* bot);
+bool BringAnimusBack(RaidWalkAction& walker, Player* bot);
+bool AnimusMeleeSpotDue(Player* bot);
+bool WalkToAnimusMeleeSpot(RaidWalkAction& walker, Player* bot);
 }
 
 #endif

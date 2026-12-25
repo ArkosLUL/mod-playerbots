@@ -1,42 +1,57 @@
 #include "ToCDefinitions.h"
 
+#include "JormungarsMoves.h"
+#include "JormungarsPools.h"
+#include "JormungarsTanks.h"
+#include "JormungarsThreat.h"
+#include "JormungarsToxin.h"
+#include "NorthrendBeastsMultipliers.h"
+#include "NorthrendBeastsState.h"
+#include "NorthrendBeastsTanks.h"
+#include "NorthrendBeastsTargets.h"
 #include "Strategy.h"
-#include "JormungarsActions.h"
-#include "NorthrendBeastsActions.h"
 #include "ToCEncounterGate.h"
-#include "JormungarsMultipliers.h"
-#include "JormungarsTriggers.h"
-#include "NorthrendBeastsTriggers.h"
+
+using namespace ToCNorthrendBeasts;
 
 namespace Family = RaidEncounterRules::Family;
 
 namespace
 {
+bool FightsWorms(Player* bot) { return GetBeastsStageMask(AiOf(bot)) & BEASTS_STAGE_WORMS; }
+
+bool WormsRedirectHere(Player* bot)
+{
+    return (bot->getClass() == CLASS_HUNTER || bot->getClass() == CLASS_ROGUE) && FightsWorms(bot);
+}
+
 void DefineJormungars(EncounterBuilder& e)
 {
-    e.Node<NorthrendWormsMobileTankDutyTrigger, NorthrendWormsTankHoldMobileWormAction>(ACTION_RAID + 1);
-    e.Node<NorthrendWormsStationaryTankDutyTrigger, NorthrendWormsTankHoldStationaryWormAction>(ACTION_RAID + 1);
-    e.Node<NorthrendWormsRedirectThreatTrigger, NorthrendWormsRedirectThreatAction>(ACTION_RAID + 1);
-    e.Node(
-        "northrend worms dps target",
-        [](PlayerbotAI* botAI) -> Trigger*
-        {
-            return new NorthrendBeastsDpsTargetTrigger(botAI, "northrend worms dps target", NorthrendBeastsStem::Worms);
-        },
-        "northrend worms dps target",
-        [](PlayerbotAI* botAI) -> Action*
-        { return new NorthrendBeastsDpsTargetAction(botAI, "northrend worms dps target"); },
-        ACTION_RAID + 2);
-    e.Node<NorthrendWormsMisplacedTrigger, NorthrendWormsRepositionAction>(ACTION_EMERGENCY + 6);
-    e.Node<NorthrendWormsPoolAfterWormsTrigger, NorthrendWormsLeavePoolAction>(ACTION_EMERGENCY + 6);
-    e.Node<NorthrendWormsToxinStuckTrigger, NorthrendWormsPurgeToxinAction>(ACTION_EMERGENCY + 5);
+    RaidRowBuilder rows(e);
+    rows.Node("northrend worms mobile tank duty", When(&HasDuty<HOLD_MOBILE_WORM>),
+              "northrend worms tank hold mobile worm", BeastsTank(&HoldMobileWorm), ACTION_RAID + 1);
+    rows.Node("northrend worms stationary tank duty", When(&HasDuty<HOLD_STATIONARY_WORM>),
+              "northrend worms tank hold stationary worm", BeastsTank(&HoldStationaryWorm), ACTION_RAID + 1);
+    rows.Node("northrend worms redirect threat", When(&RedirectTank), "northrend worms redirect threat",
+              Redirect(&RedirectTank, &RedirectDump), ACTION_RAID + 1);
+    rows.Node("northrend worms dps target", WhenOffPick(&DpsPickIn<BEASTS_STAGE_WORMS>), "northrend worms dps target",
+              AttackPick(&DpsPick), ACTION_RAID + 2);
+    rows.Node("northrend worms misplaced", When(&IsWormMisplaced), "northrend worms reposition",
+              Walk(&RepositionForWorms), ACTION_EMERGENCY + 6);
+    rows.Node("northrend worms pool after worms", When(&InSlimePoolWithoutWorms), "northrend worms leave pool",
+              Walk(&LeaveSlimePool), ACTION_EMERGENCY + 6);
+    rows.Node("northrend worms toxin stuck", When(&ToxinPurgeDue), "northrend worms purge toxin", Do(&PurgeToxin),
+              ACTION_EMERGENCY + 5);
+    rows.Node("northrend worms toxin carrier hurt", When(&ToxinCarrierHurt), "northrend worms heal toxin carrier",
+              Do(&HealToxinCarrier), ACTION_RAID + 3);
 
-    e.Node<NorthrendWormsToxinCarrierHurtTrigger, NorthrendWormsHealToxinCarrierAction>(ACTION_RAID + 3);
-
-    e.LiveMultiplier<NorthrendWormsMoveGuardMultiplier>(Family::AnyMovement | Family::Spell);
-    e.LiveMultiplier<NorthrendWormsBileReachGuardMultiplier>(Family::AnyMovement | Family::Spell);
-    e.LiveMultiplier<NorthrendWormsRedirectGuardMultiplier>(Family::Spell);
-    e.LiveMultiplier<NorthrendWormsThreatBrakeMultiplier>(Family::Spell | Family::Melee);
+    e.LiveMultiplier<NorthrendBeastsVeto>(Family::AnyMovement | Family::Spell, "northrend worms move guard",
+                                          &LeavesWormWalk, &IsWormWalkInFlight);
+    e.LiveMultiplier<NorthrendBeastsVeto>(Family::AnyMovement | Family::Spell, "northrend worms bile reach guard",
+                                          &RunsIntoMelee, &IsBileCarrierHeldOut);
+    e.LiveMultiplier<NorthrendBeastsVeto>(Family::Spell, "northrend worms redirect guard", &RedirectsByClass,
+                                          &WormsRedirectHere);
+    e.LiveMultiplier<RaidVeto>(Family::Spell | Family::Melee, "northrend worms threat brake", &BrakesWormThreat);
 }
 }
 

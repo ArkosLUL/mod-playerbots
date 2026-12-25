@@ -8,7 +8,7 @@ fire `SPELL_HARPOON_SHOT_1..4` cast by `NPC_RAZORSCALE_CONTROLLER` out of
 10-man, four in 25-man): every take-off breaks them all, the engineers wait out the 22 s fire aura
 62696, then rebuild each as a **new GameObject with a new guid**, and at permanent ground (50%) they
 are removed. `OnGossipHello` sets `GO_FLAG_NOT_SELECTABLE` only once the harpoon actually fires, so
-readiness is that flag plus `GO_STATE_READY` (`IsHarpoonReady`), and the scan re-reads the guids every
+readiness is that flag plus `GO_STATE_READY` (`IsReady`), and the guns are looked up anew every
 tick. Hits count up with no time window: the 2nd (10-man) / 4th (25-man) grounds her however far apart.
 `IsHarpoonFired()` and `HarpoonData::chainSpellId` were removed for testing an aura that could never
 be present.
@@ -16,18 +16,18 @@ be present.
 The tank debuff also moved: **Fuse Armor is 64821**, not 64771 (64774 is still the 5-stack `Fused
 Armor`). 64771 is gone from the core, so the tank-swap check never fired. Threshold stays at 2 stacks.
 
-Airborne, the raid kills the Dark Rune adds while the harpoon crews (`IsRazorscaleHarpoonCrew`: ranged
+Airborne, the raid kills the Dark Rune adds while the harpoon crews (`IsHarpoonCrew`: ranged
 dps, never healers) fire the harpoons; the last hit grounds her, and the ground phase, knockdowns included, is the only
-damage window. **The main tank is picked by max health, not spec**: `AssignRolesBasedOnHealth` flags
+damage window. **The main tank is picked by max health, not spec**: `PickMainTank` flags
 the living spec tank with the most, skipping anyone at `FUSEARMOR_THRESHOLD`, and runs while nobody
 holds the flag and again once the main tank reaches the threshold. A pick is throttled to one per
-`_roleSwapCooldown` (10 s) per bot, held in `RazorscaleInstanceState` (set by `NoteRazorscaleRoleSwap`,
+`MAIN_TANK_PICK_COOLDOWN` (10 s) per bot, held in `RazorscaleState` (set by `NoteMainTankPick`,
 read only while she is in progress), so a re-derivation cannot flip it mid-phase. Harpoons need no
 such throttle: the spent flag lands in the same call that fires.
 
-With nobody flagged, the pick runs in the tick (`TickRazorscale`, via `UpdateBossAI()`) for every
+With nobody flagged, the pick runs in the tick (`TickRazorscale`) for every
 bot on her threat list while she lives; the Fuse Armor swap stays an action. `IsGroundPhaseFor`
-reads the phase off a boss already in hand for code that must not run `UpdateBossAI()`. The harpoon
+reads the phase off a boss already in hand. The harpoon
 pick replays `FindNearestGameObject`'s range check per entry over one grid visit in its own
 searcher's order (same phase filter, same cells), so it picks what that call would.
 
@@ -35,7 +35,7 @@ searcher's order (same phase filter, same cells), so it picks what that call wou
 
 The patch is NPC 34188 carrying 64709, a 2 s periodic trigger of 64704 (64733 in 25-man), **whose
 damage radius index is 8 = 5.0 yd**. Bots clear `DEVOURING_FLAME_CLEAR_RADIUS` (7 yd) so a step
-actually leaves the patch instead of stopping on its edge, and `DevouringFlameBlocks()` rejects any
+actually leaves the patch instead of stopping on its edge, and `OnFire` rejects any
 destination covered by another one — she drops these every 6–12 s and they stack up. It searches the
 grid round the bot out to the destination plus a patch's reach, since `"nearest hostile npcs"` ranks by
 distance to the bot. Airborne, the main tank's clear is scaled by `DEVOURING_FLAME_AIRBORNE_TANK_SCALE`
@@ -45,13 +45,13 @@ a bearing blind to the fire.
 
 Clearing is only half of it. **The hold lives in a rule, not the action** —
 `razorscale avoid devouring flames` is useful only while a patch is live
-(`return !Scan().flame.IsEmpty();`), and standing clear is the `razorscale` `Block` rule's job: it
+(`FlameToLeave`), and standing clear is the `razorscale` `Block` rule's job: it
 zeroes the generic movers and `avoid aoe` while the spot a melee bot would walk back to is on fire
 (`avoid aoe` sits at `ACTION_EMERGENCY`, over every row, and picks its bearing blind to the other
 patches). Ranged skip that second half: they never have to close, and holding them would fight the
 grounded stack-up. The answer is memoised for the bot's tick, since every generic mover in the queue
-asks. `StepClearOfFlames` tries 9 bearings, straight away then ±π/8 out to ±π/2, against patches
-collected once round the bot (`CollectDevouringFlames`), not a sweep per candidate; with none clear it
+asks. `LeaveFlame` tries 9 bearings, straight away then ±π/8 out to ±π/2, against patches
+collected once round the bot (`FlamesAround`), not a sweep per candidate; with none clear it
 steps straight away anyway, since any step out beats standing in it. The step is measured from where the
 bot stands, not from the patch (`MoveAway` and `MoveTo` both step by a distance), so a bot on the
 centre needs the whole radius. Both release the moment the tank
@@ -61,14 +61,14 @@ drags her clear, so nobody stands out the patch's full life. A permanent veto he
 (585.401, −173.543, 391.642), her breath there north. From her descent until she takes off
 or stays down, a bot 14.5-25 yd from there and outside the breath cone holds;
 any other walks once to the nearest of 17 stands 20 yd out, every 15° from 60°
-off her facing round behind her (`FindRazorscaleStand`). Inside 13.5 yd (her
+off her facing round behind her (`StandOffHer`). Inside 13.5 yd (her
 reach is 10) the generic `flee` moves a caster off again: that and the false
 cone below kept ranged on the 12 yd ring walking 80% of a landing, at half a
 standing caster's damage. On permanent ground the stands follow her live spot
 and facing while she is within 5 yd of the landing point; once the main tank has
 drawn her off, as in most pulls, ranged walk to the stack ring, 12 yd round the
 arena centre, each to a slot from its place in the group
-(`FindRazorscaleStackSpot`): on one shared spot a patch once killed 9 of 14.
+(`StackSlot`): on one shared spot a patch once killed 9 of 14.
 
 **No stand or slot, nor the walk to it, touches a patch the dodge would move the
 bot out of.** A slot turns up to a quarter turn along the ring for that; with
@@ -79,13 +79,15 @@ clears `DEVOURING_FLAME_CLEAR_RADIUS` + both reaches +
 the walk takes it straight back, every tick.
 
 **The per-tick lookups go through one scan.** `RazorscaleScan` is the
-[per-bot `getMSTime()`-stamped scan](../../engine/raid-mechanics-lessons.md#what-a-strategy-costs-per-raid),
-held as a `ManualSetValue<RazorscaleScan*>` in `RaidUlduarValueContext` (`UldValueContext.h`) and
-registered in `AiObjectContext::BuildSharedValueContexts`: a value because that is the one per-bot store
-triggers, actions and multipliers can all reach. Without it the harpoons alone cost **12 GameObject
+[per-bot scan](../../engine/raid-mechanics-lessons.md#what-a-strategy-costs-per-raid), stamped with
+`WorldTick()` so that her pointer cannot go null between two reads of one bot's tick, held as a
+`ManualSetValue<RazorscaleScan*>` in `RaidUlduarValueContext` (`UldValueContext.h`) and registered in
+`AiObjectContext::BuildSharedValueContexts`: a value because that is the one per-bot store triggers,
+actions and multipliers can all reach. Without it the harpoons alone cost **12 GameObject
 sweeps of 200 yd (37 cells) per bot per tick**, and `"nearest hostile npcs"` is a 100 yd sweep plus a LOS
-ray per NPC on every read. Its `Boss()` is `"find target"`, null until she has the bot on her threat
-list.
+ray per NPC on every read. Its `RazorscaleView` holds her, the patches and Sentinels, the add to kill,
+the nearest ready gun and whether the movers are held, each filled on first use. `boss` is
+`"find target"`, null until she has the bot on her threat list and once she is dead.
 
 **The patch is safe to gate on the encounter.** 63236 is a trigger-missile (effect 32) into 63308,
 which summons NPC 34188 for **22 s**; she is the summoner, so every patch sits in `BossAI::summons`
@@ -105,7 +107,7 @@ While she flies, a bot more than `RAZORSCALE_ARENA_LEASH_MARGIN` (25 yd) past th
 round (587.54, -175.04)) walks back to 10 yd inside it before anything else.
 
 **Flame Breath** is a grounded-only frontal cone, 75° in `spell_cone` and dodged
-as 90° (`FLAME_BREATH_CONE`) out to 40 yd. The main tank and assist tank 0 hold
+as 90° (`FLAME_BREATH_CONE_DEG`) out to 40 yd. The main tank and assist tank 0 hold
 the boss and eat it; anyone else in it sidesteps the shortest way out at its
 current range. **Chained, she faces east and turns north only to breathe**, 30.8
 s after Stun Self (62794): hits at 33.3 s, Wing Buffet at 34, take-off at 38. So
@@ -159,10 +161,8 @@ the landings and the deaths.
 
 ## What it costs
 
-`GetRazorscaleScan` refreshes the boss, `"nearest hostile npcs"` and `"possible targets no los"` at
-most once per ms per bot, so the first reader of a pass, `razorscale avoid devouring flames`, carries
+`ViewOf` refreshes the boss, `"nearest hostile npcs"` and `"possible targets no los"` at
+most once per world tick per bot, so the first reader of a pass, `razorscale avoid devouring flames`, carries
 the hostile sweep (~29 µs) in its row. It is the same per-bot object on every call (a
-`ManualSetValue` nothing sets), so a helper holds one reference rather than looking the value up per
-use. The Devouring Flame and sentinel walks in
-`RazorscaleHazards.cpp` test the guid's entry before `GetUnit`, safe for the reasons in
+`ManualSetValue` nothing sets). `ReadHostiles` tests the guid's entry before `GetUnit`, safe for the reasons in
 [XT-002](xt002.md#what-it-costs), which hold for these entries too.

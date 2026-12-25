@@ -16,33 +16,54 @@ The orchestrator alone edits this table.
 | Stage | Lane | State | Result |
 |---|---|---|---|
 | 0 | fight sheets, guide pages (orchestrator) | done | `facts/<slug>.md` for all 15 bosses; manifest `tools/guides/sources/naxx.json`, cache `build-toc-wt/_guides-naxx` |
-| 1 | `s-split`: boss folders, same play ([brief](s-split.PLAN.md)) | running since 2026-12-25 | |
-| 1 | `t-tests`: test rows, `naxx` in the runner ([brief](t-tests.PLAN.md)) | running since 2026-12-25 | |
+| 1 | `s-split`: boss folders, same play ([brief](s-split.PLAN.md)) | merged 2026-12-25 (`89444f7a6`) | one folder per boss, the contract check finds the same rows as before; old bugs it met: [Bugs the split left alone](#bugs-the-split-left-alone) |
+| 1 | `t-tests`: test rows, `naxx` in the runner ([brief](t-tests.PLAN.md)) | merged 2026-12-25 (DC `4982dcf`, here `nx/t-tests`) | 15 rows, 10N and 25N, on the `os` pools; job file [first-window.jobs.json](first-window.jobs.json), 90 pulls. Needs `s-split` merged and a build |
 | 1 | `r-spider-plague`, `r-military-construct`, `r-thaddius-frostwyrm`: audit and tactic tables ([brief](g-research.PLAN.md)) | done 2026-12-25 | `audit/<slug>.md`, `tactics/<slug>.md` for all 15 bosses, eleven questions for the interview |
-| 2 | first pulls of today's play, then one interview with the user | | |
+| 2 | first pulls of today's play, then one interview with the user | pulls planned for window 228, 2026-12-26 | merged code passed the compile check at `89444f7a6`; job file [first-window.jobs.json](first-window.jobs.json) |
 | 3 | `b-spider`, `b-plague`, `b-military`, `b-construct`, `b-frostwyrm`: rebuild to the answers | | |
 | 4 | test pulls and rounds, by the raid progression loop's rules | | |
 | 5 | closeout | | |
 
 ## What is there now
 
-- 10,142 lines in flat files: every boss helper in `NaxxBossHelper.h` (3,052 lines, header only), all triggers in one
-  file, all multipliers in one file, actions in one file per boss. Upstream's code, much extended by us in August and
-  September 2026.
-- **Already right:** encounter definitions and gates for 14 bosses (Patchwerk has no nodes), no raid cheats, no raid icon set.
-- **Missing against the conventions:** boss folders and a tick that owns shared state (helpers keep file-static maps behind
-  their own mutexes, in five places); per-bot helper copies in every trigger, action and multiplier; no probe and no
-  boss reader; one hand-written multiplier per boss that zeroes many things where rules would do; `ChangeStrategy("cure")`
-  in the Sapphiron code; `ThaddiusBossHelper` still reads a raid icon.
-- **Never measured:** no trace of map 533 exists and mod-dungeon-clear (DC) has no Naxx row. What
-  [naxxramas.md](../../raids/naxxramas.md) calls fixed was judged by eye in the user's own raids.
+- One folder per boss with its definition, classes and helper, `Shared/` and `RaidWide/`, since `89444f7a6`. The play is still
+  upstream's code, much extended by us in August and September 2026.
+- **Already right:** encounter definitions and gates, no raid cheats, no raid icon set, a trace slug, probes and a reader per boss.
+- **Missing against the conventions:** a tick that owns shared state (helpers keep static maps behind their own mutexes);
+  per-bot helper copies in every trigger, action and multiplier; one hand-written multiplier per boss that zeroes many
+  things where rules would do; `ChangeStrategy("cure")` in the Sapphiron code; `ThaddiusBossHelper` still reads a raid icon.
+- **Never measured:** no trace of map 533 exists yet. What [naxxramas.md](../../raids/naxxramas.md) calls fixed was judged by
+  eye in the user's own raids.
+
+## Bugs the split left alone
+
+It moved code and changed no play, so these are for the boss lanes. Paths are below `src/Ai/Raid/Naxx/`, lines as of `89444f7a6`.
+
+| Boss | Bug |
+|---|---|
+| Faerlina | Frenzy and Widow's Embrace on 25 are tested by ids 54100 and 54097 (`Faerlina/Jobs/FaerlinaSpellIds.h:15`), the core script by the 10-player ids only (`boss_faerlina.cpp:98,107,152`). Interview question |
+| Faerlina, Four Horsemen | `IsAssist*OfIndex` without `ignoreDeadPlayers`: a dead assistant's job stays empty (`FaerlinaActions.cpp:34`, `FourHorsemenBossHelper.cpp:77-96`) |
+| Four Horsemen | The generic multiplier looks only for Zeliek |
+| Four Horsemen, Gluth, Sapphiron | Clocks live in each helper copy, so two rows of one bot can disagree (`FourHorsemenBossHelper.cpp:29`, `GluthBossHelper.cpp:49`, `SapphironBossHelper.cpp:46,219`) |
+| Gluth | The off-tank of a 10-player raid waits 75 yd away |
+| Sapphiron | `Chill25` is 28547 (`SapphironSpellIds.h:16`), the 25-player spell is 55699 |
+| Kel'Thuzad | The pet block can never run (`KelthuzadMultipliers.cpp:142`) |
+| Anub'Rekhan, Maexxna, Gothik | Adds are found by entry, so the 40-player raid's are missed (`AnubrekhanBossHelper.cpp:132`, `MaexxnaActions.cpp:36,74`, `MaexxnaTriggers.cpp:66,89`, `GothikBossHelper.cpp:82`) |
+| Thaddius | The burst window counts on a 5 minute Berserk (`ThaddiusWindows.cpp:24`), the script has 6 |
+| Any | Static maps keyed by instance are never erased |
+| Nobody calls | `AuraRemovedTrigger` (Grobbulus), `NaxxGenericBossHelper.h`, `GetGuardian` and `GetGuardianForAssistTank` (Kel'Thuzad) |
+
+A boss lane edits only its own folder, keeps a guid and never a `Unit*` across ticks, and writes probe values that come out
+the same from whichever bot writes them. A new row prefix needs a row in `NAXX_PREFIXES` (`tools/botobs/raidobs/encounter.py`).
+All 15 readers share `tools/botobs/bosses/naxxramas.py`.
 
 ## Facts that bind every lane
 
 - **Two instance scripts exist.** The running worldserver was linked with
   `modules/mod-individual-progression/src/naxx40Scripts/instance_naxxramas.cpp`, which has the same class and `AddSC_` name as
   the core's. Boss ids 0-14 are the same in both; the `DATA_*` ids from 106 on are not (`DATA_BARON_RIVENDARE_BOSS` is
-  107 in the core and 106 there), so no bot code may read those. Heigan's eruption sections use the same geometry in both.
+  107 in the core and 106 there), so no bot code may read those. The core's Four Horsemen script asks for ids 107-110 to send
+  bosses home at the room's edge: by reading, Sapphiron is asked there and Rivendare never is. Heigan's eruption sections use the same geometry in both.
   Read the module's copy for anything the instance script decides.
 - **The 40-man raid shares map 533.** It is difficulty 2 (`RAID_DIFFICULTY_10MAN_HEROIC`), level 60, with its own creature
   entries 351000 and up, the same boss names and the same boss ids. Today's strategy runs there too, because most lookups
@@ -50,8 +71,7 @@ The orchestrator alone edits this table.
 - **Boss health is x1.3** on this server (`AC_DUNGEON_SCALE_STAT_MODIFIER_RAID_BOSS_HEALTH`); the sheets show the
   template's. Damage is x1.0.
 - **There is no heroic mode.** The sheets' 10H and 25H columns repeat 10N and 25N.
-- **How far a creature's spell reaches**, read in the core. The sheets' sentence that the real grab runs wider "by both
-  units' object size" is out of date since core commit `2224d479e`:
+- **How far a creature's spell reaches**, read in the core (true since core commit `2224d479e`):
 
   | Spell | Reach, centre to centre | Code |
   |---|---|---|
@@ -62,10 +82,10 @@ The orchestrator alone edits this table.
 
 - **Kel'Thuzad at full damage.** The user had weakened Detonate Mana and Frost Blast in mod-spell-tweaks and had that undone
   on 2026-12-25, the Naxx 40 cuts too. Every build after that day's 20:57 restart has the original values.
-- **Four adds and two mini bosses of the 10-player raid have almost no health** in the live database: Naxxramas Follower
+- **Four adds and two mini bosses of the 10-player raid had almost no health** in the live database: Naxxramas Follower
   16505, Naxxramas Worshipper 16506, Corpse Scarab 16698, Deathchill Servant 16390, Stalagg 15929, Feugen 15930.
-  `vanilla_creatures.sql` in mod-individual-progression sets them to level 60-63. Until that is repaired, 10-player pulls of
-  Thaddius, Faerlina and Anub'Rekhan say little.
+  `vanilla_creatures.sql` in mod-individual-progression sets them to level 60-63; `wotlk_naxxramas_adds.sql` there puts the core's
+  values back. If an upstream merge changes `vanilla_creatures.sql`, the next import runs it again and undoes the repair.
 - **25-player test groups need a third tank** for Patchwerk and Gluth and a fifth healer for Patchwerk. Grobbulus' pull brings
   every living Stitched Giant within 300 yd, so all six have to be dead before it.
 - **Rosters:** the pools `os1`-`os30` and `eoe1`-`eoe30` are geared at item level 213 and stand at progression tier 13, the
@@ -130,7 +150,7 @@ C++ emits and the Python readers accept exactly these. Row names stay as they ar
 | Sapphiron | 13 | `sapphiron` | `sapphiron` | `sapphiron` | `Sapphiron/` |
 | Kel'Thuzad | 14 | `kel-thuzad` | `kel'thuzad` | `kel` | `Kelthuzad/` |
 
-`rekhan`, `faerlina`, `razuvious` and `horsemen` need a row in `NOTE_PREFIXES` (`tools/botobs/raidobs/encounter.py`): `anub`
+`rekhan`, `faerlina`, `razuvious` and `horsemen` have a row in `NOTE_PREFIXES` (`tools/botobs/raidobs/encounter.py`): `anub`
 belongs to Anub'arak, and the others are not their slug's first word.
 
 ## Conventions
