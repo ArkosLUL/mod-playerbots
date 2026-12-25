@@ -32,7 +32,7 @@ BEACON_COPIES = (53652, 53653, 53654)
 CAST_NOTE_MS = (-250, 20)
 LANDED_MS = (-400, 1500)
 NEXT_CAST_MS = 50
-STRAY_MS = 30
+STRAY_MS = 150
 PAIR_MS = 700
 LET_GO_LOW = 80
 BIG_SHARE = 0.3
@@ -176,8 +176,8 @@ def burst_deaths(trace: Trace) -> list[dict]:
 
 def ahead_casts(trace: Trace, key: str) -> list[dict]:
     """Every heal ahead: its `cast` row, the `tank` it was for, its `end` and when that was noted (`until`), `stray`
-    where the note came on a later cast of the same spell, and when it `landed` on that tank, a Beacon copy counted,
-    with the share `over` its health."""
+    where the note came STRAY_MS or more into a later cast of the same spell (a slow tick notes an end up to 0.1 s late),
+    and when it `landed` on that tank, a Beacon copy counted, with the share `over` its health."""
     casts, heals = collections.defaultdict(list), collections.defaultdict(list)
     for rec in trace.of("cast"):
         if not rec.get("tr"):
@@ -512,13 +512,13 @@ def judged_window(judge: Judge, row: Callable[[Trace], dict | None], arguments: 
         read = pool.map(functools.partial(_judged_path, row), paths)
         pulls = {path: found for path, found in zip(paths, read) if found is not None}
     print(f"{judge.title} over {len(pulls)} of {len(comps)} pulls")
-    for label, rows in by_switch(list(pulls.values()), lambda row: row["quality"]["switch"]):
+    for label, half in by_switch(list(pulls.items()), lambda pull: pull[1]["quality"]["switch"]):
         if label:
-            print(f"  {label}: {len(rows)} pulls")
-        for line in judged_lines(rows, judge):
+            print(f"  {label}: {len(half)} pulls")
+        for line in judged_lines([found for _, found in half], judge):
             print(f"  {line}")
-    for comp in sorted(set(comps.values()) - {"-"}):
-        rows = [found for path, found in pulls.items() if comps[path] == comp]
-        print(f"  {comp}: {len(rows)} pulls, {sum(bool(found['bursts']) for found in rows)} with such a death, "
-              f"{sum(found['kill'] for found in rows)} kills")
+        for comp in sorted({comps[path] for path, _ in half} - {"-"}):
+            rows = [found for path, found in half if comps[path] == comp]
+            print(f"  {comp}: {len(rows)} pulls, {sum(bool(found['bursts']) for found in rows)} with such a death, "
+                  f"{sum(found['kill'] for found in rows)} kills")
     return 0

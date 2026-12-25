@@ -167,7 +167,9 @@ class JudgedPulls(unittest.TestCase):
         path.write_text("".join(report), encoding="utf-8")
         text = self.text(judged_window, GOLEM, golem_row, ["--ahead", "--window", str(path), "--traces", str(self.root)])
         self.assertIn("  with predictive-healing on: 1 pulls\n  a tank dead within 4 s", text)
-        self.assertIn("  with predictive-healing off: 2 pulls\n  a tank dead within 4 s", text)
+        self.assertIn("  A: 1 pulls, 1 with such a death, 1 kills\n  with predictive-healing off: 2 pulls\n"
+                      "  a tank dead within 4 s", text)
+        self.assertTrue(text.endswith("  A: 2 pulls, 2 with such a death, 2 kills\n"), text)
         self.assertEqual(by_switch([1, 1], int), [("", [1, 1])])
         self.assertEqual(by_switch([1, None, 0], lambda value: value), [("", [1, None, 0])])
 
@@ -235,6 +237,8 @@ class SpentHeals(unittest.TestCase):
         self.assertEqual((row["stray"], row["let go"]), ([True], []))
         kept = self.row(ahead(20000, HEALER, TANK), [ended(21000, HEALER, "through 1"), follow])
         self.assertEqual(kept["stray"], [])
+        late = self.row(ahead(20000, HEALER, TANK), [follow, ended(21220, HEALER, "through 1")])
+        self.assertEqual(late["stray"], [])
 
     def test_a_heal_let_go_with_the_tank_down_as_it_was_due(self):
         gone = ahead(20000, HEALER, TANK) + [ended(20800, HEALER, "let go 1")]
