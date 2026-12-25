@@ -1184,8 +1184,14 @@ faster kill with never two drakes alive for long.
 about 1 s: landing to 80% 11.6 / 10.0 / 12.2 s (Tenebron, Shadron, Vesperon; 10.5 / 9.5 / 11.2 without it), to death
 34.5 / 33.1 / 39.0 s (33.5 / 32.4 / 38.2).
 
-**What still wipes it at 10**, by what started each of the 16 misses on `0209cdfb1`, the last
-build read:
+**Since the rewrite to one function per row** (`494a75ef1`, then `5f85eeacb`): 25 in 60 of 60, median 3:53 and 3:58;
+10 in 56 of 60, median 6:29 and 6:38. The gain at 10 is not proof for the rewrite: the same builds stopped his adds
+from taking his level in mod-dungeon-scale, 3-10% off their health. `5f85eeacb` stopped melee pacing between their drake
+stand, a landing and the flank (14 stretches a pull at 25, now under one): in a landed drake's reach 86%, up from 77%
+(`--reach`).
+
+**What still wipes it at 10**, by what started each of the 16 misses on `0209cdfb1` (both of `5f85eeacb` were
+2 and 4):
 
 1. Deaths before 2:00 (9 pulls, 7 wiped): whelps on the kept-out mage or a healer first in 6, Lava
    Strike 3, Lava Blaze 2, Shadow Breath 1. The mage's area damage no longer tells these from kills (1-3

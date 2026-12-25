@@ -4,18 +4,23 @@ The user's ask (2026-12-25): "I am happy with how simplification turned out for 
 bosses in Ulduar and ToC in an agent loop where you will be orchestrator".
 
 Goal: each boss plays as it does now, costs no more server time, and has clearly less code. The model is the Obsidian
-Sanctum rewrite ([os-rebuild](../os-rebuild/os-rebuild.PLAN.md)): 6,083 lines of code became 4,173 (blank lines, licence
+Sanctum rewrite (`494a75ef1`, `edda3c60f`): 6,083 lines of code became 4,173 (blank lines, licence
 headers and includes not counted), and the new code killed Sartharion in 60 of 60 pulls at 25, as fast as the old.
 
 ## Status
 
-The user gave the go for "What the go covers" on 2026-12-25, with four lanes at a time.
+The user gave the go for "What the go covers" on 2026-12-25. Workflow scripts and worktrees: `build-toc-wt/raid-rebuild-lane.js`,
+`build-toc-wt/rr-<lane>`.
 
 | Step | State |
 |---|---|
-| 1 Obsidian Sanctum | merged (`edda3c60f`); its pulls run in window 225 of the progression loop |
-| 2 to 4 shared parts, contract check, brief | on `rr/shared` |
-| Lanes | none started |
+| 1 Obsidian Sanctum | done: every limit met in window 225, its plan is closed |
+| 2 to 4 shared parts, contract check, brief | merged (`c74c460fd`) |
+| 6 timing before | the first run is void: pmon made every map thread wait for one lock. It runs again, into `rebuild-before-2/`, on the first build with the pmon fix; no rewritten boss merges before |
+| Lane 1, Hodir and XT-002 | rewritten and reviewed on `rr/hodir-xt002`: 2,785 lines of code became 1,905 and 2,332 became 1,522. Merges after the timing run |
+| Lanes 2 to 5 | run since 2026-12-25 19:25, on branches from `rr/hodir-xt002` |
+| Lanes 7, 9 and 10 | run since 20:25, on branches from `Custom` with `rr/hodir-xt002` merged in, so they merge after lane 1. References for Freya and Anub'arak: `build-toc-wt/perf/_pmon/rebuild-refs/` |
+| Lanes 6 and 8 | wait for `raid-pre-pull` |
 
 **The server is shared with the progression loop's session.** Agreed on 2026-12-25: it runs this plan's pulls inside its
 windows (send it job rows and the commit) and says when a build and restart are done; until then nothing merges into
@@ -52,14 +57,18 @@ no lane is much smaller than the Obsidian Sanctum was (8,797 lines, one agent). 
 | 3 | General Vezax, Flame Leviathan | 9,134 | then |
 | 4 | Assembly of Iron | 6,624 | then |
 | 5 | Mimiron | 8,953 | then |
-| 6 | Lord Jaraxxus, Twin Val'kyr, ToC's `RaidWide` and `Shared` | 9,642 | then |
+| 6 | Lord Jaraxxus, Twin Val'kyr, ToC's `RaidWide` and `Shared` | 9,642 | `raid-pre-pull` merged (another session) |
 | 7 | Northrend Beasts | 9,526 | then |
-| 8 | Faction Champions | 11,129 | then |
+| 8 | Faction Champions | 11,129 | `raid-pre-pull` merged |
 | 9 | Freya | 6,709 | `rt/area-taunts` merged and pulled |
 | 10 | Anub'arak | 19,130 | `rt/area-taunts` merged and pulled |
 | later | Thorim, Algalon, Yogg-Saron | 42,330 | the progression loop closes them |
 
-**Four lanes at a time** (user).
+**Four lanes at a time**, seven since 2026-12-25 evening (user). While `build-toc-wt/rr-hold` exists, no lane starts a
+compile check: create it for a timing run, remove it after.
+
+Branch `raid-pre-pull` calls `GetBeastsTankRoster`, `GetAnubarakPrepullTanks`, `GetToCStagedArrival`,
+`GetToCStagingBoss` and the Twin Val'kyr target and tank getters: lanes 6, 7 and 10 keep those names.
 
 **A lane may stop.** It first maps the old code and estimates what can go. Under 15% of the code lines, it reports that and
 changes nothing: several Ulduar bosses already have one-line triggers, so they may hold less to remove.
@@ -77,7 +86,7 @@ changes nothing: several Ulduar bosses already have one-line triggers, so they m
 5. **References**: the newest results under "Test runs" in each boss doc. Item level and coverage come from that window's
    report and traces when the boss is judged.
 6. **Timing before**: one window of 10 raids a boss with `pmon` on, right after window 225 and before any rewritten boss
-   merges. Rows: `build-toc-wt/perf/_pmon/timing_rows.py`, results in `rebuild-before/` beside it. All bosses fight at once, at
+   merges. Rows: `build-toc-wt/perf/_pmon/timing_rows.py`, results in `rebuild-before-2/` beside it. All bosses fight at once, at
    most 90 raids: compare the boss-prefixed rows' time per bot-second (seconds from the window report), not one
    boss's share of the total.
 7. **Each lane**: worktree `build-toc-wt/rr-<lane>`, branch `rr/<lane>`; map, rewrite, contract check, `pb-check`, native tests,
@@ -86,7 +95,8 @@ changes nothing: several Ulduar bosses already have one-line triggers, so they m
    session holds the server, so each window is agreed with it.
 9. **Verdict** per boss against its limits. Missed: read the traces, fix the cause. No cause found after one round: ask the
    user about a revert, which is one commit.
-10. **Timing after** the last lane, then the lasting facts move to the docs and this plan goes.
+10. **Timing after** the last lane, on a server without the `MALLOC_CONF` line of `configurationOverrides/ServerPerformance.env`,
+    like the run before: write to the sessions "Raid strategy simulation bottlenecks" and "Raid progression loop" first. Then the lasting facts move to the docs and this plan goes.
 
 ## Limits a boss must meet
 
@@ -113,4 +123,12 @@ message per test window.
 
 ## Old mistakes found
 
-None yet.
+Copied into the new code. Nobody checked a recording for what they cost.
+
+| Boss | Where | What | Fix |
+|---|---|---|---|
+| Hodir | `HodirIcicles.cpp`, `IcicleDodgeDue` | tests only the nearest icicle of each kind, so a spent one can hide a deadly one just behind it | take the nearest dangerous one |
+| Hodir | `HodirBuffs.cpp`, `HoldsFrostResistance` | can choose a real player's paladin for the Frost Resistance Aura, and then no bot raises it | choose among bots |
+| Hodir | `tools/botobs/bosses/hodir.py` | reads the note `hodir.centre`, which no code writes | remove it from the reader |
+| XT-002 | `XT002Targets.cpp`, `PickOf` | can settle on an add out of reach while another one is in reach, and then skips that kind of add | choose among adds the bot may attack |
+| XT-002 | `XT002Carrier.cpp` | `parked` stays set after the debuff ends, so a carrier still in the lot may stop 5 yd from its cell instead of 2 | clear it when the bot carries nothing |

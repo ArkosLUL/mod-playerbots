@@ -141,7 +141,8 @@ path from his portal; Vesperon (3145.7, 565.7, 89.4), north, 64 yd from his. Eac
 portal on the bot filter and each drake reaches its drop on the creature filter (navprobe). Two tanks
 and four healers at 25, two and two at 10.
 
-**Done** by the rule: clean A/B/C 10/10/10 for each drake at 25 and again at 10, on `02dde2f88`.
+**Done** by the rule: clean A/B/C 10/10/10 for each drake at 25 and again at 10, on `02dde2f88`;
+every pull since the rewrite a kill (80 of 80 on `494a75ef1` and `5f85eeacb`).
 
 **Open:**
 
