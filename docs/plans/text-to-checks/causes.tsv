@@ -1,0 +1,161 @@
+sha	area	cause	caught_by	check_or_note
+a941a7141	ICC	movers	none	a walk back into range cut casts
+a8172c9fe	ICC	tactic	none
+c7d4ea7c2	ICC	floor	trace	below-floor
+db29b5d8f	ICC	cooldown	none
+20ef15b9c	ICC	game-fact	knowledge	event scheduled at the start of the descent
+e893a4399	ICC	cooldown	none
+02dc9ae27	ICC	geometry	knowledge	a cone hits inside the caster's boundary at any angle
+a15836552	ICC	tactic	none	damage model
+6caa4d6ee	ICC	tactic	none
+a3f69460f	ICC	tactic	none
+19e04afcf	ICC	game-fact	none	Divine Shield drops the tank's threat
+016605e3c	ICC	tactic	trace	idle: no target, stands where it stopped
+bb1b2de6a	ICC	game-fact	none	Hand of Protection fails under the Avenging Wrath marker
+d6683dbfd	ICC	cooldown	none	castable test read false on the global cooldown
+dbb3dd04e	ICC	movers	knowledge	a moving bot cannot cast
+99ddffd21	ICC	crash	none	null kiter
+5bc381c1b	ICC	geometry	none
+a895594e5	ICC	refactor	existing	state-write
+b829c7505	ICC	tactic	none	human tank
+3d943d563	ICC	game-fact	none
+21f666010	ICC	geometry	none
+53c337b16	ICC	tactic	none
+d508e1bfe	ICC	geometry	none
+2e09e66f4	ICC	geometry	none
+2d66e79de	ICC	tactic	none
+97db40fc7	ICC	game-fact	knowledge	phase flag turns late
+b211ae592	ICC	tactic	none
+d76afe473	ICC	geometry	knowledge	combat reach changes mid-fight
+fadc839b7	ICC	movers	trace	pacing between two spots
+3c65bd2d2	ICC	tactic	none
+576c2c32d	ICC	tactic	none
+2473df288	ICC	tactic	none
+56ebf9612	ICC	tactic	none
+88128f8a4	ICC	tactic	none
+296c915e8	ICC	refactor	existing	state-write
+b2db282cf	ICC	tactic	trace	stands still waiting on a stuck player
+0350b6f78	ICC	floor	trace	off the platform
+7bce08f79	ICC	tactic	none
+6f3126f67	ICC	visibility	trace	idle: no sight, no target
+f8a048f32	ICC	tactic	none
+c8846f982	ICC	tactic	none
+872e3e587	ICC	tactic	none
+96b5e38a1	Uld	tactic	none
+582aa8f79	Uld	visibility	knowledge	a miss from out of range cached for every bot
+8ef8b866b	Uld	geometry	none
+f0c3e9895	Uld	movers	trace	pacing: dodge out, reach melee back in
+aeec0b88e	Uld	floor	trace	below-floor
+fbb329a0b	Uld	refactor	existing	state-write
+55baae956	Uld	tactic	none
+72dbf2286	Uld	trace-tool	trace	probe-churn: one note key written by two nodes
+e1e417571	Uld	tactic	none
+85c8fbc97	Uld	geometry	trace	stands still inside a hazard
+da349eec2	Uld	tactic	none
+cfb801174	Uld	tactic	none
+c018ff52e	Uld	tactic	none
+cf19aac9a	Uld	geometry	trace	idle: rider cannot face its target
+3c29266cf	Uld	stale-state	knowledge	per-instance state kept after a wipe
+ecd945fb5	Uld	stale-state	none	pick kept after the event it waited for
+de14d0b91	Uld	tactic	none
+8e6c5d112	Uld	game-fact	none
+a5ffc6b25	Uld	tactic	none
+ccd98df9f	Uld	stale-state	trace	stands still; a claim kept after leaving
+3677fd8f4	Uld	unknown	none	no message
+50680f647	Uld	tactic	none
+54074edb9	Uld	geometry	none
+b9255f1c3	Uld	game-fact	lint	spell-const-name: two Overload ids were Lightning Tendrils
+97450e94c	Uld	cooldown	none
+513bdc29a	Uld	visibility	none
+95eed418f	Uld	tactic	none
+baf2261fb	Uld	movers	trace	pacing: walk back cancels the walk out
+715431a1e	Uld	tactic	none
+95cdd97f7	Uld	game-fact	none
+0d8908447	Uld	tactic	none
+1e5c63663	Uld	tactic	none
+4ea9e1270	Uld	refactor	none	one rule counted twice
+64d5e3435	Uld	movers	none
+c20fafc42	Uld	geometry	knowledge	a straight walk crosses the hazard
+e5fe0cc17	Uld	cooldown	none
+cd5c31ebd	Uld	floor	trace	below-floor
+44e809841	Uld	geometry	knowledge	a dodge crosses another hazard
+455337593	Uld	build	existing	near and far in the compile check
+9c7750bd1	Uld	tactic	none
+d34fc8bb8	Uld	cooldown	none
+93d88c671	Uld	trace-tool	none
+faeef7230	ToC	cooldown	none
+3adf01ba1	ToC	movers	trace	pacing between a target and a rule
+df266c55d	ToC	tactic	none
+5ebb84374	ToC	geometry	knowledge	stop distance is both reaches
+1f94884ef	ToC	geometry	knowledge	a bot mid-cast cannot be moved
+0525310b4	ToC	game-fact	none
+d1da10ffd	ToC	refactor	existing	state-write
+479226bf2	ToC	movers	knowledge	reach melee walks back into the hazard
+e05da2292	ToC	tactic	knowledge	no bot has a threat brake
+57c5eb08f	ToC	tactic	none
+166cd8a02	ToC	game-fact	none
+f1b305952	ToC	cooldown	none
+86fd570dc	ToC	tactic	none
+9b02956ef	ToC	stale-state	none
+55b4be3c5	ToC	movers	none
+eab5c1ddb	ToC	movers	knowledge	a new walk ignored the dodge
+5ae6529e8	OS	cooldown	none
+9d65b3bd2	OS	tactic	knowledge	Tricks lands on a melee
+0b36b330e	OS	visibility	knowledge	a phased bot reads the boss as dead
+9130693f8	OS	geometry	knowledge	a dodge step lands in another hazard
+6467c4071	OS	tactic	none
+eac4287e8	OS	trace-tool	trace	probe-churn: two writers on one note key
+0a4a3f221	RS	trace-tool	trace	probe-churn: two writers on one note key
+d16631485	RS	game-fact	knowledge	a druid tank loses bear form without a target
+60c3eea6b	RS	movers	none
+4b0ae718c	RS	tactic	none
+18d5c63d9	RS	tactic	none
+2ad24e8c3	raid-other	build	existing	compile check
+47478a682	raid-other	tactic	none
+54d662d36	raid-other	tactic	none
+5cd9ba6bb	raid-other	build	existing	compile check
+734b01ba0	raid-other	unknown	none	no message
+8a7a337ba	raid-other	crash	none
+60a446839	raid-other	unknown	none	no message
+70ef1b81c	raid-other	tactic	none
+74fbc6dab	raid-other	tactic	none
+57d3c251f	shared	wiring	knowledge	a seated bot's first cast hands the tick on
+b12b91fae	shared	wiring	lint	sibling-strategies: two of one exclusive group added together
+8b8b48f32	shared	cooldown	none
+651a2be8e	shared	cooldown	none
+437a187bc	shared	tactic	none
+49664a23d	shared	stale-state	none
+b8d8c2999	shared	game-fact	none
+8f3872e02	shared	trace-tool	none
+86d59f78f	shared	perf	lint	sync-db-query: a query per bot on the main thread
+c6e2e71bc	shared	wiring	existing	orphan-trigger warning
+6a07564e7	shared	game-fact	lint	has-spell-talent: HasSpell never finds a passive talent
+2ecfc013c	shared	crash	lint	raw-unit-member: a unit pointer kept between checks
+fd9944bbe	shared	tactic	none
+dd08197fe	shared	geometry	none
+f8e88b208	shared	game-fact	lint	autorepeat-cast-gate
+65e526197	shared	tactic	none
+48807fff8	shared	tactic	none
+8e6e57cba	shared	wiring	none	order of two maintenance steps
+5de5238f5	shared	game-fact	none
+6df56798d	shared	build	lint	script-registration: AddSC call without a definition
+4427bbd26	shared	perf	none
+76ffa8a9e	shared	tactic	none
+6f413e6f6	shared	trace-tool	none
+79aaca202	shared	game-fact	none
+8eba7df87	shared	game-fact	trace	one spell recast all fight without effect
+e2ae05557	shared	unknown	none	no message
+3b000b05c	shared	cooldown	none
+330acfd88	shared	trace-tool	none
+8374311cf	shared	stale-state	none
+ac3843bd7	shared	cooldown	none
+8b7dc7aa3	shared	game-fact	none
+6aba04b73	shared	cooldown	none
+359802259	shared	game-fact	none
+b28513418	shared	cooldown	none
+919092c27	shared	game-fact	none
+c872580bd	shared	trace-tool	none
+6710c947c	shared	tactic	none
+29131f6bf	shared	wiring	existing	orphan node pblint flagged
+8b067071e	shared	wiring	none	a new add missing from a list
+f447db0f1	shared	cooldown	none
