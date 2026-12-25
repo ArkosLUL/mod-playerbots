@@ -124,6 +124,13 @@ bool IccLkWalkAction::BookedOnWalkSpot()
 
 bool IccLichKingQuakeAction::Execute(Event /*event*/)
 {
+    if (IsLkSphereStopDue(botAI))
+    {
+        bot->StopMoving();
+        AI_VALUE(LastMovement&, "last movement").clear();
+        return true;
+    }
+
     return WalkFor(&GetLkQuakeWalk, MovementPriority::MOVEMENT_FORCED, true, &IsLkQuakeRunTight);
 }
 

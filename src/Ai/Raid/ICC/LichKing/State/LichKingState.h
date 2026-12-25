@@ -89,6 +89,8 @@ struct SpiritInfo
     bool inCombat = false;
     ObjectGuid victim;
     bool settled = false;
+    uint32 seenMs = 0;
+    ObjectGuid hates;
 };
 
 struct SpiritHold
@@ -240,7 +242,10 @@ struct LkBotState
     uint32 plagueRepickMs = 0;
 
     bool quake = false;
+    bool quakeLeft = false;
+    bool quakeStop = false;
     Position quakeSpot;
+    char const* quakeNote = "quake";
 
     ObjectGuid sphereFor;
     Position sphereSpot;
@@ -267,6 +272,8 @@ struct LkState
     RaidObs::ObsValue<ObjectGuid> help{"lk.help"};
     std::vector<SpiritInfo> spirits;
     std::unordered_map<ObjectGuid, SpiritHold> spiritHolds;
+    std::unordered_map<ObjectGuid, uint32> spiritSeen;
+    std::unordered_map<ObjectGuid, uint32> shriekMs;
     std::vector<SphereInfo> spheres;
     std::vector<TrapInfo> traps;
 
@@ -416,6 +423,7 @@ struct LateBot
     bool owned = false;
     bool reachHeld = false;
     bool healHeld = false;
+    bool sphereHeld = false;
 
     uint32 defileFor = 0;
     bool defileValid = false;

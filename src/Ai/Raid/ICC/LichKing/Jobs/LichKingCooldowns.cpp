@@ -44,11 +44,11 @@ std::vector<char const*> ClassCooldowns(uint8 cls)
         case CLASS_HUNTER:
             return {"rapid fire", "bestial wrath"};
         case CLASS_ROGUE:
-            return {"blade flurry", "adrenaline rush", KILLING_SPREE.data()};
+            return {"cold blood", "blade flurry", "adrenaline rush", KILLING_SPREE.data()};
         case CLASS_DEATH_KNIGHT:
             return {"summon gargoyle"};
         case CLASS_SHAMAN:
-            return {"elemental mastery"};
+            return {"elemental mastery", "feral spirit"};
         case CLASS_MAGE:
             // Presence of Mind first, it can't be cast while Arcane Power is up
             return {"presence of mind", "arcane power", "icy veins", "combustion", "mirror image"};

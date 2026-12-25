@@ -163,6 +163,7 @@ void Scan(LkState& st, Creature* boss, uint32 now)
     st.addTanked.swap(tanked);
 
     std::unordered_map<ObjectGuid, SpiritHold> holds;
+    std::unordered_map<ObjectGuid, uint32> spiritSeen;
     for (Creature* spirit : found(NPC_LK_RAGING_SPIRIT))
     {
         SpiritInfo info;
@@ -172,6 +173,11 @@ void Scan(LkState& st, Creature* boss, uint32 now)
         info.rooted = spirit->HasUnitState(UNIT_STATE_ROOT);
         info.passive = spirit->HasReactState(REACT_PASSIVE);
         info.inCombat = spirit->IsInCombat();
+        if (Unit* hated = spirit->GetThreatMgr().GetLastVictim())
+            info.hates = hated->GetGUID();
+        auto const first = st.spiritSeen.find(info.guid);
+        info.seenMs = first != st.spiritSeen.end() ? first->second : now;
+        spiritSeen[info.guid] = info.seenMs;
         if (Unit* victim = spirit->GetVictim())
         {
             info.victim = victim->GetGUID();
@@ -188,6 +194,7 @@ void Scan(LkState& st, Creature* boss, uint32 now)
         st.spirits.push_back(info);
     }
     st.spiritHolds.swap(holds);
+    st.spiritSeen.swap(spiritSeen);
 
     for (Creature* sphere : found(NPC_LK_ICE_SPHERE))
     {
@@ -268,6 +275,7 @@ void RefreshDuties(LkState& st, Player* bot, Creature* boss, uint32 now)
     AssignTanks(st, bot, members, boss);
     UpdateHelp(st, boss, now);
     AssignHealers(st, members);
+    NoteShrieks(st, boss, members, now);
     AssignSpirits(st, bot);
     AssignTaunts(st, bot, boss, now);
     AssignPickup(st, bot, boss, now);
@@ -288,7 +296,7 @@ void NoteBot(LkState const& st, LkBotState const& bs, Player* bot)
     if (!RaidObs::Active())
         return;
 
-    NoteDerived(bot, "lk.stand", st.quake ? "quake" : bs.stand != StandKind::None ? bs.standNote : "none");
+    NoteDerived(bot, "lk.stand", st.quake ? bs.quakeNote : bs.stand != StandKind::None ? bs.standNote : "none");
     if (st.heroic)
     {
         std::string trap = "none";

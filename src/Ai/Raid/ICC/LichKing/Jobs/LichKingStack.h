@@ -19,6 +19,7 @@ void UpdateStack(LateState& st, Player* bot, Creature* boss, std::vector<Player*
 bool StackSpotOf(LateState const& st, Player* bot, IccLichKingPhaseId phase, Position& want,
                  std::string& note);
 bool StackOnEdge(LateState const& st);
+Position WalkInSpot(LkState const& st, Player* bot, Creature* boss);
 }
 
 #endif

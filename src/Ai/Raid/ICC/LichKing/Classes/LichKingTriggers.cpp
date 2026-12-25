@@ -29,7 +29,7 @@ using namespace IccLichKing;
 bool IccLichKingQuakeTrigger::IsActive()
 {
     Position spot;
-    return GetLkQuakeWalk(botAI, spot);
+    return GetLkQuakeWalk(botAI, spot) || IsLkSphereStopDue(botAI);
 }
 
 bool IccLichKingShadowTrapTrigger::IsActive()

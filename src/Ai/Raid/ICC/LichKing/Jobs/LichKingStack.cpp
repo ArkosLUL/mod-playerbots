@@ -326,4 +326,16 @@ bool StackSpotOf(LateState const& st, Player* bot, IccLichKingPhaseId phase, Pos
 }
 
 bool StackOnEdge(LateState const& st) { return st.frameFor == FRAME_EDGE; }
+
+Position WalkInSpot(LkState const& st, Player* bot, Creature* boss)
+{
+    LateState ahead;
+    ahead.holder = st.holder;
+    ahead.freeTank = st.freeTank != st.holder ? st.freeTank : ObjectGuid::Empty;
+    UpdateStack(ahead, bot, boss, LkMembersOnMap(bot), IccLichKingPhaseId::Two);
+
+    Position spot;
+    std::string note;
+    return StackSpotOf(ahead, bot, IccLichKingPhaseId::Two, spot, note) ? spot : ahead.stackCentre;
+}
 }

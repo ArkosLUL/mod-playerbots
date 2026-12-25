@@ -41,6 +41,11 @@ constexpr float FACE_GAP = 2.5f;
 constexpr float FACE_STAND = 4.0f;
 constexpr float FACE_TURN_DEG = 15.0f;
 constexpr float FACE_SLACK = 2.0f;
+constexpr float FACE_LEASH = 5.0f;
+constexpr float FACE_LEASH_SLACK = 0.1f;
+constexpr float FACE_SWEEP = 1.0f;
+constexpr float FACE_CLOSE = 1.5f;
+constexpr float FACE_SWEEP_DEG = 15.0f;
 constexpr char const* FACE_NOTE = "addtank face";
 constexpr float BESIDE_RELATCH = 1.0f;
 constexpr char const* PICKUP_NOTE = "addtank pickup";
@@ -99,8 +104,74 @@ Position WinterSlotSpot(LkState const& st, WinterSlot const& slot)
     return st.ringStandable ? spot : AtRadius(spot, SPUR_HOLD);
 }
 
-bool AddTankStand(LkState const& st, Player* bot, bool facing, Position& out)
+bool InCone(Position const& at, Position const& tank, Position const& member)
 {
+    return at.GetExactDist2d(member) <= REACH_CONE_REACH && OffDeg(at, member, tank) < REACH_CONE_DEG;
+}
+
+bool InHeldCone(Position const& at, Position const& tank, Position const& member)
+{
+    return at.GetExactDist2d(member) < REACH_CONE_INSIDE || InCone(at, tank, member);
+}
+
+uint32 HeldHits(std::vector<Position> const& held, std::vector<Position> const& camps, Position const& spot)
+{
+    return static_cast<uint32>(std::count_if(camps.begin(), camps.end(), [&](Position const& member)
+                                             {
+                                                 return std::any_of(held.begin(), held.end(), [&](Position const& at)
+                                                                    { return InHeldCone(at, spot, member); });
+                                             }));
+}
+
+bool LeashedFace(LkState const& st, Player* bot, std::vector<Position> const& held, Position const* kept, Position& out)
+{
+    Position const& place = PlaceOf(st, RingLine::Inner).at;
+    std::vector<Position> camps{PlaceOf(st, RingLine::Outer).at, PlaceOf(st, RingLine::Middle).at};
+    for (Player* member : LkMembersOnMap(bot))
+        if (member->IsAlive() && !IsLkTankPlayer(member) && !member->GetVehicle())
+            camps.push_back(member->GetPosition());
+
+    FloorContext const ctx = FloorContextOf(bot);
+    auto const stands = [&](Position const& spot)
+    {
+        return FloorAccepts(bot, spot.GetPositionX(), spot.GetPositionY(), ctx) &&
+               NearestTrap(st, spot) >= TRAP_CLEAR + PARK &&
+               std::all_of(held.begin(), held.end(),
+                           [&](Position const& at) { return at.GetExactDist2d(spot) >= FACE_CLOSE; });
+    };
+    if (kept && kept->GetExactDist2d(place) <= FACE_LEASH + FACE_LEASH_SLACK && stands(*kept) && !HeldHits(held, camps, *kept))
+    {
+        out = *kept;
+        return true;
+    }
+
+    bool found = false;
+    uint32 bestHits = 0;
+    float bestOff = 0.0f;
+    for (float r = 0.0f; r <= FACE_LEASH; r += FACE_SWEEP)
+        for (float deg = 0.0f; deg < (r > 0.0f ? 360.0f : FACE_SWEEP_DEG); deg += FACE_SWEEP_DEG)
+        {
+            Position const spot = PointAt(place, deg, r);
+            float off = 0.0f;
+            for (Position const& at : held)
+                off = std::max(off, OffDeg(at, spot, AwayFrom(st, at, 1.0f)));
+
+            uint32 const hits = HeldHits(held, camps, spot);
+            if ((found && (hits > bestHits || (hits == bestHits && off >= bestOff))) || !stands(spot))
+                continue;
+
+            found = true;
+            bestHits = hits;
+            bestOff = off;
+            out = spot;
+        }
+
+    return found;
+}
+
+bool AddTankStand(LkState const& st, LkBotState const& bs, Player* bot, Position& out)
+{
+    bool const facing = bs.standNote == FACE_NOTE;
     Position const& place = PlaceOf(st, RingLine::Inner).at;
     out = AwayFrom(st, place, FACE_STAND);
     std::vector<Position> held;
@@ -128,11 +199,14 @@ bool AddTankStand(LkState const& st, Player* bot, bool facing, Position& out)
                                   (pos.GetPositionY() - centroid.GetPositionY()) * std::sin(st.away));
 
     Position const face = AwayFrom(st, centroid, lead + FACE_STAND);
-    if (!FloorAccepts(bot, face.GetPositionX(), face.GetPositionY(), FloorContextOf(bot)))
-        return false;
+    if (face.GetExactDist2d(place) <= FACE_LEASH &&
+        FloorAccepts(bot, face.GetPositionX(), face.GetPositionY(), FloorContextOf(bot)))
+    {
+        out = face;
+        return true;
+    }
 
-    out = face;
-    return true;
+    return LeashedFace(st, bot, held, facing ? &bs.standWanted : nullptr, out);
 }
 
 AddInfo const* FetchShambling(LkState const& st, LkBotState& bs, Player* bot)
@@ -192,16 +266,6 @@ AddInfo const* ReachShambling(LkState const& st, Player* bot, Position const& fr
             rising = &add;
 
     return rising;
-}
-
-bool InCone(Position const& at, Position const& tank, Position const& member)
-{
-    return at.GetExactDist2d(member) <= REACH_CONE_REACH && OffDeg(at, member, tank) < REACH_CONE_DEG;
-}
-
-bool InHeldCone(Position const& at, Position const& tank, Position const& member)
-{
-    return at.GetExactDist2d(member) < REACH_CONE_INSIDE || InCone(at, tank, member);
 }
 
 uint32 ReachHits(Position const& from, Position const& spot, std::vector<Position> const& held,
@@ -439,7 +503,7 @@ void StandFor(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, St
         else if (bot->GetGUID() == st.freeTank)
         {
             kind = StandKind::AddTank;
-            note = AddTankStand(st, bot, bs.standNote == FACE_NOTE, wanted) ? FACE_NOTE : "addtank";
+            note = AddTankStand(st, bs, bot, wanted) ? FACE_NOTE : "addtank";
             faced = live ? TankedShambling(st, bot) : nullptr;
             auto const pickup = live ? st.pickups.find(bot->GetGUID()) : st.pickups.end();
             if (pickup != st.pickups.end() && pickup->second.walk)

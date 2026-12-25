@@ -22,6 +22,7 @@
 #include "LichKingPredict.h"
 #include "LichKingRound.h"
 #include "LichKingSight.h"
+#include "LichKingSpirits.h"
 #include "LichKingStack.h"
 #include "LichKingStands.h"
 #include "LichKingTanks.h"
@@ -47,6 +48,10 @@ namespace
 {
 constexpr float QUAKE_FROM = 40.0f;
 constexpr float QUAKE_TO = 38.0f;
+constexpr float QUAKE_FLOOR = 44.0f;
+constexpr uint32 QUAKE_STAY_MS = 3000;
+constexpr float SPHERE_SHOOT = 25.0f;
+constexpr float SPHERE_WAIT = 12.0f;
 constexpr float SPIRIT_NEAR_HIM = 12.0f;
 constexpr float SPIRIT_BEHIND = 3.0f;
 constexpr float BOUNDARY_ENTER = 3.0f;
@@ -203,6 +208,16 @@ float ExitDistance(Position const& from, Position const& to, float radius)
     return t >= 1.0f ? -1.0f : t * std::sqrt(a);
 }
 
+float InsideDistance(Position const& from, Position const& to, float radius)
+{
+    float const length = from.GetExactDist2d(to);
+    float walked = 0.0f;
+    while (walked < length && Toward(from, to, walked).GetExactDist2d(LK_CENTER) > radius)
+        walked += 1.0f;
+
+    return std::min(walked, length);
+}
+
 uint32 WinterLandsInMs(Creature* boss)
 {
     for (uint32 const spellId : ICC_LK_FIRST_WINTER)
@@ -221,19 +236,58 @@ uint32 WinterLandsInMs(Creature* boss)
     return static_cast<uint32>(walk * 1000.0f) + WINTER_CAST_MS;
 }
 
-void UpdateQuakeWalk(LkState const& st, LkBotState& bs, Player* bot)
+bool SphereStops(LkState const& st, Player* bot, uint32 now)
 {
+    if (!WalksIn(st, now) || IsLkTankPlayer(bot) || bot->GetExactDist2d(LK_CENTER) > QUAKE_FROM)
+        return false;
+
+    float const range = IsRaidDpsBot(bot) && PlayerbotAI::IsRanged(bot) ? SPHERE_SHOOT : SPHERE_WAIT;
+    return std::any_of(st.spheres.begin(), st.spheres.end(), [&](SphereInfo const& sphere)
+                       { return sphere.inCombat && bot->GetExactDist2d(sphere.pos) <= range; });
+}
+
+void UpdateQuakeWalk(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, uint32 now)
+{
+    bs.quakeStop = false;
     if (!st.quake)
     {
         bs.quake = false;
+        bs.quakeLeft = false;
         return;
     }
 
-    if (bs.quake || bot->GetExactDist2d(LK_CENTER) <= QUAKE_FROM)
+    bs.quakeNote = "quake";
+    if (st.quakeSecond)
+    {
+        if (bs.quake || bot->GetExactDist2d(LK_CENTER) <= QUAKE_FROM)
+            return;
+
+        bs.quake = true;
+        bs.quakeSpot = AtRadius(bot->GetPosition(), QUAKE_TO);
+        return;
+    }
+
+    if (bot->GetGUID() == st.freeTank && IsAside(st, now))
+    {
+        bs.quake = true;
+        bs.quakeSpot = AsideSpot(st, bot);
+        bs.quakeNote = "quake aside";
+        return;
+    }
+
+    bs.quake = getMSTimeDiff(st.quakeMs, now) >= QUAKE_STAY_MS;
+    if (!bs.quake)
         return;
 
-    bs.quake = true;
-    bs.quakeSpot = AtRadius(bot->GetPosition(), QUAKE_TO);
+    if (!bs.quakeLeft)
+    {
+        bs.quakeLeft = true;
+        bs.quakeSpot = WalkInSpot(st, bot, boss);
+    }
+
+    bs.quakeStop = SphereStops(st, bot, now);
+    bs.quake = !bs.quakeStop;
+    bs.quakeNote = bs.quakeStop ? "quake sphere" : "quake in";
 }
 
 enum class Foul : uint8
@@ -595,7 +649,7 @@ void UpdateWalks(LkState& st, LkBotState& bs, Player* bot, Creature* boss, Unit*
     }
 
     std::vector<Player*> const members = LkMembersOnMap(bot);
-    UpdateQuakeWalk(st, bs, bot);
+    UpdateQuakeWalk(st, bs, bot, boss, now);
     UpdateStand(st, bs, bot, boss, now);
     UpdateTrap(st, bs, bot, boss, now);
     UpdatePlague(st, bs, bot, members, now);
@@ -675,6 +729,7 @@ void UpdateBot(LateState& st, LateBot& bs, PlayerbotAI* botAI, Creature* boss, I
     float unpark = UNPARK;
     bool hold = false;
     bool healHeld = false;
+    bool sphereHeld = false;
 
     bool const platformPhase = phase == IccLichKingPhaseId::Two || phase == IccLichKingPhaseId::Three;
     bool const stuck = !bot->IsAlive() || bot->GetVehicle() || HarvestStunned(bot, boss);
@@ -693,7 +748,13 @@ void UpdateBot(LateState& st, LateBot& bs, PlayerbotAI* botAI, Creature* boss, I
     {
         Position want;
         bool const assigned = StackSpotOf(st, bot, phase, want, stackNote);
-        if (assigned && bot->GetGUID() == st.freeTank && IsLkReaperTauntKept(botAI))
+        LkState const* lk = LkStateOf(bot);
+        if (assigned && bot->GetGUID() == st.freeTank && lk && IsAside(*lk, now))
+        {
+            want = AsideSpot(*lk, bot);
+            stackNote = "p2 aside";
+        }
+        else if (assigned && bot->GetGUID() == st.freeTank && IsLkReaperTauntKept(botAI))
             KeepReaperReach(st, bot, boss, want, stackNote);
 
         Position const* prefer = assigned ? &want : nullptr;
@@ -766,7 +827,13 @@ void UpdateBot(LateState& st, LateBot& bs, PlayerbotAI* botAI, Creature* boss, I
                     stackNote += " cone";
 
                 Position step;
-                if (phase == IccLichKingPhaseId::Two && HeldToHeal(st, bs, botAI, now))
+                if (lk && SphereStops(*lk, bot, now))
+                {
+                    stackNote += " sphere";
+                    hold = true;
+                    sphereHeld = true;
+                }
+                else if (phase == IccLichKingPhaseId::Two && HeldToHeal(st, bs, botAI, now))
                 {
                     stackNote += " heal";
                     hold = true;
@@ -800,6 +867,7 @@ void UpdateBot(LateState& st, LateBot& bs, PlayerbotAI* botAI, Creature* boss, I
     SetWalk(bs, bot, kind, spot, unpark);
     bs.owned = kind != LateWalkKind::None || hold;
     bs.healHeld = healHeld;
+    bs.sphereHeld = sphereHeld;
     bs.reachHeld = kind == LateWalkKind::Round || kind == LateWalkKind::Ledge ||
                    (inFm && bot->IsAlive() && IsHeroic(bot));
 
@@ -817,6 +885,20 @@ bool IsLkMovementOwned(PlayerbotAI* botAI)
 }
 
 bool GetLkQuakeWalk(PlayerbotAI* botAI, Position& spot) { return WalkOf(botAI, WalkKind::Quake, spot); }
+
+bool IsLkSphereStopDue(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (!bot->isMoving())
+        return false;
+
+    LkState const* st = StateOf(botAI);
+    LkBotState const* bs = st ? BotOf(*st, bot) : nullptr;
+    LateState const* late = LateStateOf(botAI);
+    LateBot const* lateBot = late ? BotOf(*late, bot) : nullptr;
+    return (bs && bs->quakeStop) || (lateBot && lateBot->sphereHeld);
+}
+
 bool GetLkTrapWalk(PlayerbotAI* botAI, Position& spot) { return WalkOf(botAI, WalkKind::Trap, spot); }
 bool GetLkPlagueWalk(PlayerbotAI* botAI, Position& spot) { return WalkOf(botAI, WalkKind::Plague, spot); }
 bool GetLkStandWalk(PlayerbotAI* botAI, Position& spot)
@@ -889,13 +971,14 @@ bool IsLkDefileRun(PlayerbotAI* botAI)
 
 bool IsLkQuakeRunTight(PlayerbotAI* botAI, Position const& spot)
 {
+    Player* bot = botAI->GetBot();
+    float const outside = InsideDistance(bot->GetPosition(), spot, QUAKE_FLOOR);
+    if (outside <= 0.0f)
+        return false;
+
     Creature* boss = GetLkBoss(botAI);
     Spell* quake = boss ? boss->FindCurrentSpellBySpellId(SPELL_QUAKE) : nullptr;
-    if (!quake)
-        return true;
-
-    Player* bot = botAI->GetBot();
-    return RunMs(bot, bot->GetExactDist2d(spot)) > static_cast<uint32>(std::max(0, quake->GetCastTimeRemaining()));
+    return !quake || RunMs(bot, outside) > static_cast<uint32>(std::max(0, quake->GetCastTimeRemaining()));
 }
 
 bool IsLkPlagueRunTight(PlayerbotAI* botAI, Position const& spot)
