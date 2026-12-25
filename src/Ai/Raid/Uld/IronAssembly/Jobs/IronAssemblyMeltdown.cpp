@@ -89,12 +89,12 @@ MeltdownRole DeriveRole(Player* bot)
 
 Player* BlowingCarrier(Player* bot, Unit* steelbreaker)
 {
-    return NearestTo(steelbreaker, Raid(bot),
-                     [](Player* member)
-                     {
-                         uint32 const leftMs = PowerLeftMs(member);
-                         return leftMs && leftMs <= ULDUAR_IRON_ASSEMBLY_MELTDOWN_STEP_OUT_MS;
-                     });
+    auto const blowing = [](Player* member)
+    {
+        uint32 const leftMs = PowerLeftMs(member);
+        return leftMs && leftMs <= ULDUAR_IRON_ASSEMBLY_MELTDOWN_STEP_OUT_MS;
+    };
+    return Once(ViewOf(bot).blowingCarrier, [&] { return NearestTo(steelbreaker, Raid(bot), blowing); });
 }
 }
 

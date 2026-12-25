@@ -234,6 +234,8 @@ marks a choice only the user changes.
 - A Rune of Death on the last rune refuses it in a third of the pulls.
 - Fusion Punch from full health on a tank with no button left.
 - Melee answer a Rune of Death on the ring with the escape alone.
+- A ranged that turns down a last rune it could stand on keeps the rune's tolerance for its ring slot, 2 yd or less
+  (hunters 0.5) instead of 3 (`ringTolerance`).
 
 ## Trace
 

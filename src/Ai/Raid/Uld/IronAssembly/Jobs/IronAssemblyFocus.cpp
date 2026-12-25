@@ -54,8 +54,11 @@ bool AttackFocus(RaidTankAction& action, Player* bot)
 
 Player* RedirectTank(Player* bot)
 {
+    if (bot->getClass() != CLASS_HUNTER && bot->getClass() != CLASS_ROGUE)
+        return nullptr;
+
     Unit* focus = FocusOf(bot);
-    if ((bot->getClass() != CLASS_HUNTER && bot->getClass() != CLASS_ROGUE) || !focus)
+    if (!focus)
         return nullptr;
 
     if (Player* holder = OtherTankOn(focus, bot))

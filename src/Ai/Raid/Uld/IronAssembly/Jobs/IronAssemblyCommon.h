@@ -258,6 +258,7 @@ struct CouncilView
     std::optional<Unit*> assignedBoss;
     std::optional<bool> areaThreatHeld;
     std::optional<MeltdownRole> meltdownRole;
+    std::optional<Player*> blowingCarrier;
     std::optional<SoakRune> soakRune;
     std::optional<StackSpot> stack;
     std::optional<std::optional<CouncilSpot>> raidSpot;

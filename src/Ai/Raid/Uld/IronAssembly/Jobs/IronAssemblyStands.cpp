@@ -288,7 +288,7 @@ std::optional<CouncilSpot> HunterSoak(Player* bot)
     return CouncilSpot{*edge, ULDUAR_IRON_ASSEMBLY_HUNTER_RUNE_TOLERANCE, true};
 }
 
-std::optional<CouncilSpot> HeldRuneSpot(Player* bot)
+std::optional<CouncilSpot> HeldRuneSpot(Player* bot, float& tolerance)
 {
     IronAssemblyLastRune const* held = HeldRune(bot);
     Unit* steelbreaker = ViewOf(bot).members.steelbreaker;
@@ -302,27 +302,24 @@ std::optional<CouncilSpot> HeldRuneSpot(Player* bot)
     if (soak.leftS <= 0.0f || PlaceSoakStand(bot, soak))
         return std::nullopt;
 
-    CouncilSpot spot{soak.stand, soak.tolerance, true};
-    if (bot->getClass() == CLASS_HUNTER)
-    {
-        std::optional<Position> const edge = HunterEdge(bot, steelbreaker, held->rune, true);
-        if (!edge || !OnFloor(bot, *edge))
-            return std::nullopt;
+    bool const hunter = bot->getClass() == CLASS_HUNTER;
+    tolerance = hunter ? ULDUAR_IRON_ASSEMBLY_HUNTER_RUNE_TOLERANCE : soak.tolerance;
+    std::optional<Position> const stand =
+        hunter ? HunterEdge(bot, steelbreaker, held->rune, true) : std::optional(soak.stand);
+    if (!stand || (hunter && !OnFloor(bot, *stand)) || !WorthStanding(bot, soak, *stand))
+        return std::nullopt;
 
-        spot = {*edge, ULDUAR_IRON_ASSEMBLY_HUNTER_RUNE_TOLERANCE, true};
-    }
-
-    return WorthStanding(bot, soak, spot.at) ? std::optional(spot) : std::nullopt;
+    return CouncilSpot{*stand, tolerance, true};
 }
 
-std::optional<CouncilSpot> RuneSpot(Player* bot)
+std::optional<CouncilSpot> RuneSpot(Player* bot, float& ringTolerance)
 {
     CouncilView const& view = ViewOf(bot);
     if (view.heal)
         return std::nullopt;
 
     if (view.empowered)
-        return HeldRuneSpot(bot);
+        return HeldRuneSpot(bot, ringTolerance);
 
     if (bot->getClass() == CLASS_HUNTER)
         return HunterSoak(bot);
@@ -349,7 +346,7 @@ std::optional<CouncilSpot> SettledSpot(Player* bot, std::string& how)
     return CouncilSpot{stack.at, ULDUAR_IRON_ASSEMBLY_SLOT_TOLERANCE};
 }
 
-std::optional<CouncilSpot> SpreadSpot(Player* bot, std::string& how)
+std::optional<CouncilSpot> SpreadSpot(Player* bot, float tolerance, std::string& how)
 {
     if (HealerWaits(bot))
     {
@@ -363,7 +360,7 @@ std::optional<CouncilSpot> SpreadSpot(Player* bot, std::string& how)
             slot = held->second;
 
     StackSpot const& stack = StackOf(bot);
-    CouncilSpot spot{stack.at, ULDUAR_IRON_ASSEMBLY_SLOT_TOLERANCE};
+    CouncilSpot spot{stack.at, tolerance};
     if (slot >= ULDUAR_IRON_ASSEMBLY_SPREAD_SLOTS && !HeldRune(bot))
     {
         how = std::string("overflow") + stack.shift;
@@ -395,9 +392,10 @@ std::optional<CouncilSpot> SpreadSpot(Player* bot, std::string& how)
 std::optional<CouncilSpot> FindRaidSpot(Player* bot)
 {
     std::string how = bot->getClass() == CLASS_HUNTER ? "rune-edge" : "rune-power";
-    std::optional<CouncilSpot> spot = RuneSpot(bot);
+    float ringTolerance = ULDUAR_IRON_ASSEMBLY_SLOT_TOLERANCE;
+    std::optional<CouncilSpot> spot = RuneSpot(bot, ringTolerance);
     if (!spot)
-        spot = ViewOf(bot).empowered ? SpreadSpot(bot, how) : SettledSpot(bot, how);
+        spot = ViewOf(bot).empowered ? SpreadSpot(bot, ringTolerance, how) : SettledSpot(bot, how);
 
     NoteDerived(bot, "ironassembly.spot", how);
     return spot;
