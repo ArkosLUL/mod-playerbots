@@ -46,12 +46,6 @@ std::vector<Player*> PredictedTanks(LkState const& st, std::vector<Player*> cons
     return tanks;
 }
 
-bool HealsTanks(LkState const& st, Player* healer)
-{
-    auto const role = st.healer.find(healer->GetGUID());
-    return role != st.healer.end() && static_cast<LkHealerRole>(role->second) == LkHealerRole::Tanks;
-}
-
 std::vector<PredictiveHealing::Attacker> Attackers(LkState const& st, Player* bot, Creature* boss)
 {
     bool const two = st.phase == IccLichKingPhaseId::Two;
@@ -130,7 +124,7 @@ bool PredictsHits(IccLichKingPhaseId phase)
 
 bool StandsToHeal(LkState const& st, Player* healer, bool stood)
 {
-    if (!PredictsHits(st.phase) || !HealsTanks(st, healer))
+    if (!PredictsHits(st.phase) || !st.healsAhead.count(healer->GetGUID()))
         return false;
 
     if (st.prediction.aheadCasts.count(healer->GetGUID()))
@@ -165,7 +159,8 @@ void UpdatePrediction(LkState& st, Player* bot, Creature* boss, uint32 now)
 
     AddShockwaves(fight, st, bot);
     for (Player* healer : LkHealerOrder(fight.members))
-        fight.healers.push_back({healer, HealsTanks(st, healer) && !IsLkLateWalkDue(GET_PLAYERBOT_AI(healer))});
+        fight.healers.push_back(
+            {healer, st.healsAhead.count(healer->GetGUID()) && !IsLkLateWalkDue(GET_PLAYERBOT_AI(healer))});
 
     fight.busy = [&st](Player* healer)
     { return UnableToAct(healer) || st.cover.count(healer->GetGUID()) || RunsOnly(healer); };

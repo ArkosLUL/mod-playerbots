@@ -355,6 +355,7 @@ struct LkState
     uint8 coverNext = 0;
     RaidObs::ObsGuidMap<uint8> cover{"lk.cover"};
     RaidObs::ObsGuidMap<uint8> healer{"lk.healer"};
+    RaidObs::ObsGuidSet healsAhead{"lk.healsahead"};
 
     std::unordered_map<ObjectGuid, LkBotState> bots;
 };
