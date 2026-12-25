@@ -2062,6 +2062,8 @@ class Changes(unittest.TestCase):
         more = records + [note(60000, ARCANE, "pp.place", "spread 5 #3")]
         self.assertFalse(pp.place_good(pp.place_counts(load(more))))
         self.assertEqual(pp.place_counts(load(pull()[:6])), {})
+        frozen = [rec for rec in pull() if rec["e"] != "snap"] + picks
+        self.assertEqual(pp.place_counts(load(frozen)), {})
 
     def test_melee_walks_slime_time_and_the_wait_for_the_ooze(self):
         def at(when: int, x: float, *others: tuple[int, float, float]) -> dict:

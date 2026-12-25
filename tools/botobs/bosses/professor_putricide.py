@@ -161,8 +161,9 @@ What the generic views miss here:
   short of 90 energy, `5` (heroic phase 1 only) open: above 83% with no add up, the damage dealers
   and the slash stay on him. The push's time to the line comes from his own health loss over the last 20 s
   the raid was on him (no add, no hold), 5 s of it at least; `1` ends with the add or 60 s after it
-  appeared. While `1`, `2` or `4` the abomination stops swinging at him too and every damage dealer is in
-  `pp.brake`; `--guide` gives the time held and the health he lost in it. `--gate` splits each hold, its states up to the crossing, into spans
+  appeared; from 120 s after the gate began only a cast under 8.5 s old holds. While `1`, `2` or `4` the
+  abomination stops swinging at him too and every damage dealer is in `pp.brake`; `--guide` gives the time
+  held and the health he lost in it. `--gate` splits each hold, its states up to the crossing, into spans
   with his snapshot health, the snapshot adds and the abomination's energy as each began, and names the
   experiments cast from the hold's start to the crossing and the adds up at it.
 - **`--guide` reads the trace, not the probes, where it can**: the transitions off `pp.phase`, snapshot
@@ -2455,7 +2456,7 @@ def place_counts(trace: Trace) -> collections.Counter:
     if counts["ms"]:
         counts["dead"] += sum(blow_spell(death) in UNBOUND_PLAGUE for death in combat_deaths(trace))
         counts["pulls"] += 1
-    return counts
+    return counts if counts["ms"] else collections.Counter()
 
 
 def place_text(counts: collections.Counter) -> str:
