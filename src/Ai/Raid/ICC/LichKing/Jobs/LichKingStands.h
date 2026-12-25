@@ -13,6 +13,7 @@
 
 namespace IccLichKing
 {
+bool InShockwave(Position const& add, Position const& victim, Position const& spot);
 bool TauntTurnsOnCamp(LkState const& st, Player* bot, AddInfo const& add, Position const& from);
 void AssignWinterSlots(LkState& st, std::vector<Player*> const& members);
 bool IsSphereGuard(LkState const& st, Player* bot);

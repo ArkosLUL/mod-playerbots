@@ -10,6 +10,7 @@
 #include "LichKingLateActions.h"
 #include "ICCEncounterGate.h"
 #include "LichKingCommon.h"
+#include "LichKingControl.h"
 #include "LichKingFall.h"
 #include "LichKingHealers.h"
 #include "LichKingInfest.h"
@@ -58,6 +59,7 @@ bool OnFrozenThrone(PlayerbotAI* botAI)
 
 void DefineLichKing(EncounterBuilder& e)
 {
+    e.Node<IccLichKingShockwaveTrigger, IccLichKingStunAction>(ACTION_EMERGENCY + 7);
     e.Node<IccLichKingQuakeTrigger, IccLichKingQuakeAction>(ACTION_EMERGENCY + 6, EncounterRow::Mover);
     e.Node<IccLichKingShadowTrapTrigger, IccLichKingShadowTrapAction>(ACTION_EMERGENCY + 5, EncounterRow::Mover);
     e.Node<IccLichKingReaperTauntTrigger, IccLichKingTauntAction>(ACTION_EMERGENCY + 4.5f);
@@ -119,6 +121,7 @@ void DefineLichKing(EncounterBuilder& e)
     e.LiveMultiplier<IccLichKingSplashMultiplier>(Family::Spell | Family::Melee);
     e.LiveMultiplier<IccLichKingCureHoldMultiplier>(Family::Spell);
     e.LiveMultiplier<IccLichKingRedirectMultiplier>(Family::Spell);
+    e.LiveMultiplier<IccLichKingWaveHoldMultiplier>(Family::AnyAction);
     e.LiveMultiplier<IccLichKingFloorGuardMultiplier>(Family::Reach | Family::ReachHeal | Family::SetBehind |
                                                       Family::RearFlank | Family::TankFace | Family::Charge |
                                                       Family::Blink | Family::Disengage);
@@ -133,6 +136,9 @@ void DefineLichKing(EncounterBuilder& e)
     e.Block("icc lich king healer target hold", Role::Any, &IsLkHealerTargetHeld,
             Family::DpsAssist | Family::TankAssist | Family::DpsAoe | Family::AggressiveTarget |
                 Family::AttackAnything | Family::AttackLeastHp | Family::AttackRti);
+    e.Block("icc lich king stun hold", Role::Any, &IsLkStunKept, 0,
+            {"hammer of justice", "hammer of justice on enemy healer", "hammer of justice on snare target",
+             "concussion blow", "bash", "bash on enemy healer", "kidney shot"});
     e.Block("icc lich king army hold", Role::Any, &IsLkArmyHeld, 0, {"army of the dead"});
     e.Block("icc lich king image hold", Role::Any, &IsLkImageHeld, 0, {"mirror image"});
     e.Block("icc lich king summon hold", Role::Any, &IsLkSummonHeld, 0,

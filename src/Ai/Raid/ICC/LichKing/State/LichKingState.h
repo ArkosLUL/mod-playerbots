@@ -73,7 +73,8 @@ struct AddInfo
     bool settled = false;
     bool enraged = false;
     bool enraging = false;
-    int32 enrageLeftMs = 0;
+    bool shocking = false;
+    int32 castLeftMs = 0;
     bool frenzied = false;
     bool plagued = false;
 };
@@ -274,6 +275,7 @@ struct LkState
     IccLichKingPhaseId phase = IccLichKingPhaseId::One;
     bool reachedThree = false;
     uint8 winters = 0;
+    uint32 winterMs = 0;
     bool heroic = false;
     bool ringStandable = true;
     bool quake = false;
@@ -306,6 +308,7 @@ struct LkState
     RaidObs::ObsGuidMap<ObjectGuid> stun{"lk.stun"};
     std::unordered_map<ObjectGuid, uint32> stunSince;
     std::unordered_map<ObjectGuid, uint32> stunTried;
+    RaidObs::ObsValue<ObjectGuid> stunKeeper{"lk.stunkeep"};
     std::unordered_map<ObjectGuid, ObjectGuid> silence;
     RaidObs::ObsGuidMap<ObjectGuid> external{"lk.external"};
 

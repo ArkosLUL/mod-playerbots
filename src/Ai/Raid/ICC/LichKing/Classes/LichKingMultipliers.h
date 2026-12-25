@@ -12,8 +12,10 @@
 
 #include "Multiplier.h"
 #include "Position.h"
+#include "RaidCombatHelpers.h"
 #include "RaidSplash.h"
 
+class CastSpellAction;
 class Creature;
 
 class IccLichKingFallMultiplier : public Multiplier
@@ -87,6 +89,25 @@ private:
     bool Redirects(Action* action);
 
     std::unordered_map<Action*, bool> _redirects;
+};
+
+class IccLichKingWaveHoldMultiplier : public Multiplier
+{
+public:
+    IccLichKingWaveHoldMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "icc lich king wave hold") {}
+    float GetValue(Action* action) override;
+
+private:
+    struct Facts
+    {
+        bool trinket = false;
+        CastSpellAction* cast = nullptr;
+        RaidSpellIdRef spellId;
+    };
+
+    RaidActionCache<Facts> _facts;
+    uint32 _checkedMs = 0;
+    uint32 _waveInMs = 0;
 };
 
 #endif

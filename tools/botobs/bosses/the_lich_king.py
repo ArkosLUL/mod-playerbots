@@ -122,6 +122,13 @@ What the generic views miss here:
   health wherever she is, so on normal it holds some carried to the drop; `lived` tells those apart. Waves split at first
   sightings 20 s apart. `--aims` and `--window` add the damage dealers' targets and walking while one is carried and the
   damage cooldowns cast then and in the rest of phase two.
+- **Decision 423's two lines are in `--aims`, `--window` and `--guide`.** Shockwaves on a move are those whose cast
+  starts up to 1.25 s before or during one: 12 s from 70% (`out`), 14 s from a Quake cast (`in`), 8 s from a step of
+  the walk round the ring (`step`). One is into the raid when it hits past its victim, or, stopped as an Enrage is
+  read, when a living member stood in its front at the landing. `lk.stunkeep`, raid-wide, is the melee keeping its
+  stun for one, `0` nobody. The first winter's held cooldowns are the `icc lich king wave hold` vetoes, a bot and a
+  name counted once, and one went on the first wave when that bot cast it, or noted it in `lk.burst`, from its first
+  grip to its last let-go; the 2-3 minute ones cast in the winter are the figure older builds have too.
 - **Phase two's `lk.stack` reads `p2 drag N`** while the stack follows a carrying Val'kyr and `p2 edge N`
   from 43% to 40%. `lk.target` `walkback` is him walking back to C before a winter.
 - **`lk.defile` is the Defile listener's**, one note per cast on its target; `lk.defilerun` is what
@@ -309,6 +316,7 @@ KEY_PHASES = {
     "lk.cure": frozenset({"one"}),
     "lk.enrage": frozenset({"one"}),
     "lk.stun": frozenset({"one"}),
+    "lk.stunkeep": frozenset({"one"}),
     "lk.cover": frozenset({"one", "two"}),
     "lk.external": frozenset({"two", "three"}),
     "lk.trap": frozenset({"one"}),
@@ -390,6 +398,9 @@ LEFTOVER_FROM_MS = 5000
 SHOCKWAVE = (72149, 73794, 73795, 73796)
 SHOCKWAVE_CAST_MS = 1250
 SHOCKWAVE_HIT_MS = 1000
+QUAKE = 72262
+MOVE_MS = {"out": 12000, "in": 14000, "step": 8000}
+STUN_KEEP = "lk.stunkeep"
 CONE_BOUNDARY = 2.0
 NEAR_CONE_YD = 8.0
 FETCH_FROM_YD = 8.0
@@ -461,6 +472,9 @@ RETURN_LATE_MS = 2500
 LUST_NAMES = frozenset({"Heroism", "Bloodlust"})
 SATED_MS = 600000
 VALKYR_WAVE_MS = 20000
+WAVE_HOLD = "icc lich king wave hold"
+WAVE_HOLD_SHARE = 0.75
+HELD_COOLDOWNS = frozenset(BURST_SPELLS) - {54758, 1719, 42650, 2894, 53908, 53909} | {14177, 51533, 49796, 49016}
 VALKYR_BUCKET_RULES = ("dps", "round", "edge", "ledge", "follow")
 VALKYR_CONTROL_RULES = ("stun", "slow")
 FLOOR_Z = 835.0
@@ -2459,14 +2473,40 @@ def median(values: list) -> float:
     return ordered[len(ordered) // 2]
 
 
+def cut_casts(trace: Trace, spells: tuple[int, ...], cast_ms: int) -> dict[tuple[int, int], tuple[bool, bool]]:
+    """Per Shambling cast of `spells`, by its unit and time: whether it was stopped, its cast ended early or a stun
+    cast on it inside the cast after its last snapshot still casting, with the Shambling alive past it; and whether a
+    stun was cast on it during the cast."""
+    casting: dict[int, list[tuple[int, int]]] = {}
+    for when, row in samples_of(trace, SHAMBLING_HORROR):
+        casting.setdefault(row[0], []).append((when, row[SNAP_CASTING] if len(row) > SNAP_CASTING else 0))
+    seen = last_seen(trace, SHAMBLING_HORROR)
+    casts = trace.of("cast")
+    stuns = [(rec["t"], rec.get("tgt")) for rec in casts
+             if trace.spells.get(rec.get("sp"), "") in CONTROL_NAMES
+             and trace.entries.get(rec.get("s")) != SHAMBLING_HORROR]
+    cut = {}
+    for rec in casts:
+        if rec.get("sp") not in spells:
+            continue
+        unit, start = rec.get("s"), rec["t"]
+        end = start + (rec.get("ct") or cast_ms)
+        stop = next((when for when, spell in casting.get(unit, []) if when > start and spell != rec["sp"]), None)
+        running = max((when for when, spell in casting.get(unit, []) if start <= when < end and spell == rec["sp"]),
+                      default=start - 1)
+        landed = any(target == unit and running < when < end for when, target in stuns)
+        cut[unit, start] = ((stop is not None and stop < end and seen.get(unit, 0) > stop)
+                            or (landed and seen.get(unit, 0) > end),
+                            any(target == unit and start <= when < end for when, target in stuns))
+    return cut
+
+
 def enrage_rows(trace: Trace) -> list[dict]:
     """Per Shambling Enrage cast: `t`, `unit`, `outcome` (`stopped` when its cast ended early, or a stun
     was cast on it inside the cast after its last snapshot still casting, with the Shambling alive past
     it; `tranquilized`, `stunned` while enraged, `gone` before it could land, else `open`), `lag` from
     the cast to the first Tranquilizing Shot, and `stun`, a stun cast on it during the cast."""
-    casting: dict[int, list[tuple[int, int]]] = {}
-    for when, row in samples_of(trace, SHAMBLING_HORROR):
-        casting.setdefault(row[0], []).append((when, row[SNAP_CASTING] if len(row) > SNAP_CASTING else 0))
+    cut = cut_casts(trace, ENRAGE, ENRAGE_CAST_MS)
     seen = last_seen(trace, SHAMBLING_HORROR)
     casts = trace.of("cast")
     shots = [(rec["t"], rec.get("tgt")) for rec in casts if rec.get("sp") in TRANQUILIZING_SHOT]
@@ -2480,13 +2520,7 @@ def enrage_rows(trace: Trace) -> list[dict]:
             continue
         unit, start = rec.get("s"), rec["t"]
         end = start + (rec.get("ct") or ENRAGE_CAST_MS)
-        stop = next((when for when, spell in casting.get(unit, []) if when > start and spell != rec["sp"]), None)
-        stun_in = any(target == unit and start <= when < end for when, target in stuns)
-        running = max((when for when, spell in casting.get(unit, []) if start <= when < end and spell == rec["sp"]),
-                      default=start - 1)
-        landed = any(target == unit and running < when < end for when, target in stuns)
-        stopped = ((stop is not None and stop < end and seen.get(unit, 0) > stop)
-                   or (landed and seen.get(unit, 0) > end))
+        stopped, stun_in = cut[unit, start]
         shot = next((when for when, target in shots
                      if target == unit and start <= when <= end + lasting + ENRAGE_SHOT_SLACK_MS), None)
         stunned = any(target == unit and end <= when <= end + lasting for when, target in stuns)
@@ -3654,6 +3688,104 @@ def in_shambling_cone(add: list, row: list) -> bool:
         return False
     apart = math.hypot(row[1] - add[1], row[2] - add[2])
     return apart < SHAMBLING_INSIDE_YD or (apart <= SHAMBLING_CONE_YD and off_facing(add, row) < SHAMBLING_CONE_DEG)
+
+
+def raid_moves(trace: Trace) -> list[tuple[str, int, int]]:
+    """When the raid runs past the Shamblings, `(way, from, until)`: `out` to the winter's edge from 70%, `in` from the
+    Quake that ends it, and each `step` of the walk round the ring."""
+    first = first_winter(trace)
+    starts = [("out", first)] if first is not None else []
+    starts += [("in", rec["t"]) for rec in trace.of("cast") if rec.get("sp") == QUAKE]
+    starts += [("step", step["t"]) for step in ring_steps(trace)]
+    return [(way, start, start + MOVE_MS[way]) for way, start in starts]
+
+
+def caught_by(trace: Trace, unit: int, when: int) -> int:
+    """The living members but its victim in Shambling `unit`'s front in the snapshot nearest `when`."""
+    snaps = trace.of("snap")
+    if not snaps:
+        return 0
+    rows = min(snaps, key=lambda rec: abs(rec["t"] - when)).get("u", [])
+    add = next((row for row in rows if row[0] == unit and len(row) > SNAP_VICTIM), None)
+    roster = roster_guids(trace)
+    return sum(row[0] in roster and row[SNAP_HEALTH] > 0 and in_shambling_cone(add, row)
+               for row in rows if len(row) > SNAP_HEALTH) if add else 0
+
+
+def move_shockwaves(trace: Trace) -> list[dict]:
+    """Per Shockwave cast while the raid runs past the Shamblings: `t`, `way`, `stopped`, `raid` (it hit past its
+    victim, or would have at its landing when stopped), `died` and `kept`, somebody holding a stun for it."""
+    moves = raid_moves(trace)
+    cut = cut_casts(trace, SHOCKWAVE, SHOCKWAVE_CAST_MS)
+    keeps = latch_spans(trace, STUN_KEEP, icc.pull_end(trace))
+    rows = []
+    for row in shockwave_rows(trace):
+        cast = row["cast"]
+        way = next((way for way, start, stop in moves if start - SHOCKWAVE_CAST_MS <= cast < stop), None)
+        if way is None:
+            continue
+        hits = row["inside"] + row["cone"]
+        stopped = cut[row["unit"], cast][0] and not hits
+        rows.append({"t": cast, "way": way, "stopped": stopped, "died": row["died"],
+                     "raid": bool(hits or stopped and caught_by(trace, row["unit"], cast + SHOCKWAVE_CAST_MS)),
+                     "kept": any(not off(value) for value, start, stop in keeps if start <= cast < stop)})
+    return rows
+
+
+def move_text(rows: list[dict]) -> str:
+    raid = [row for row in rows if row["raid"]]
+    rest = [row for row in rows if not row["raid"]]
+    ways = collections.Counter(row["way"] for row in raid)
+    return (f"Shockwaves into the raid on a move: {len(raid)} ({', '.join(f'{way} {ways[way]}' for way in MOVE_MS)}),"
+            f" stopped {sum(row['stopped'] for row in raid)}, a stun kept at {sum(row['kept'] for row in raid)},"
+            f" {sum(row['died'] for row in raid)} dead; {len(rest)} more on a move caught nobody,"
+            f" stopped {sum(row['stopped'] for row in rest)}")
+
+
+def guide_move_stuns(trace: Trace) -> tuple[str, bool | None]:
+    raid = [row for row in move_shockwaves(trace) if row["raid"]]
+    if not raid:
+        return "no Shockwave into the raid on a move", None
+    stopped = sum(row["stopped"] for row in raid)
+    return f"{stopped} of {len(raid)} Shockwave(s) into the raid on a move stopped", stopped == len(raid)
+
+
+def cooldown_row(trace: Trace) -> dict | None:
+    """The first winter's damage cooldowns, one pull: `held`, each bot's once by name, `kept` and `wave` those of a pull
+    whose first Val'kyr wave carried somebody and how many of them went on it, and `cast`, the 2-3 minute ones cast in
+    the winter."""
+    winter = next(((start, stop) for value, start, stop in icc.phase_steps(trace) if value == "winter1"), None)
+    if winter is None:
+        return None
+    dealers = {guid for guid in roster_guids(trace) if trace.role(guid) in ("melee", "ranged")}
+    held = {(rec.get("g"), rec.get("a")) for rec in trace.of("veto")
+            if rec.get("m") == WAVE_HOLD and winter[0] <= rec["t"] < winter[1]}
+    casts = [rec for rec in trace.of("cast") if rec.get("s") in dealers and not rec.get("tr")]
+    wave = [row for row in carry_rows(trace) if row["wave"] == 1]
+    used = set()
+    if wave:
+        start, stop = min(row["t"] for row in wave), max(row["stop"] for row in wave)
+        used = {(rec["s"], trace.spells.get(rec.get("sp"), "").lower()) for rec in casts if start <= rec["t"] < stop}
+        used |= {(rec.get("g"), rec.get("txt")) for rec in notes(trace, "lk.burst") if start <= rec["t"] < stop}
+    return {"held": collections.Counter(name for _, name in held), "kept": len(held) if wave else 0,
+            "wave": len(held & used),
+            "cast": collections.Counter(trace.spells[rec["sp"]].lower() for rec in casts
+                                        if winter[0] <= rec["t"] < winter[1] and rec.get("sp") in HELD_COOLDOWNS)}
+
+
+def cooldown_text(rows: list[dict]) -> str:
+    held, cast = (sum((row[key] for row in rows), collections.Counter()) for key in ("held", "cast"))
+    return (f"first winter cooldowns: {sum(held.values())} held for the first wave ({counted(held)}),"
+            f" {sum(row['wave'] for row in rows)} of the {sum(row['kept'] for row in rows)} whose wave came cast on it;"
+            f" {sum(cast.values())} of 2-3 minutes cast in it ({counted(cast)})")
+
+
+def guide_wave_cooldowns(trace: Trace) -> tuple[str, bool | None]:
+    row = cooldown_row(trace)
+    if not row or not row["kept"]:
+        return "no cooldown held for a first wave that came", None
+    return (f"{row['wave']} of {row['kept']} cooldowns held in the first winter cast on the first wave",
+            row["wave"] >= WAVE_HOLD_SHARE * row["kept"])
 
 
 def guide_melee_reach(trace: Trace) -> tuple[str, bool | None]:
@@ -4881,7 +5013,7 @@ def guide_leftover_two(trace: Trace) -> tuple[str, bool | None]:
 
 
 def aims_row(trace: Trace) -> dict:
-    """What decisions 402, 403, 410, 413, 414 and 416 are judged by, one pull."""
+    """What decisions 402, 403, 410, 413, 414, 416 and 423 are judged by, one pull."""
     first = first_winter(trace)
     end = icc.pull_end(trace)
     born = [row for row in life_rows(trace) if first is None or row["born"] <= first]
@@ -4891,7 +5023,8 @@ def aims_row(trace: Trace) -> dict:
             "up": shamblings_up(trace), "seventy": first, "born": len(born), "pulled": ranged_pulls(trace),
             "ranged": winter_targets(trace), "leftover": leftover_ends(trace), "burst": ice_burst_deaths(trace),
             "pets": winter_pets(trace), "tolls": winter_tolls(trace), "ahead": ahead_row(trace),
-            "two": two_row(trace), "carry": carry_row(trace)}
+            "two": two_row(trace), "carry": carry_row(trace), "moves": move_shockwaves(trace),
+            "cooldowns": cooldown_row(trace)}
 
 
 def share(part: int, whole: int) -> str:
@@ -4938,6 +5071,9 @@ def aims_text(rows: list[dict]) -> list[str]:
         if tolls:
             lines.append(f"{phase}, {len(tolls)} pull(s): {toll_text(tolls)}")
     lines.append(f"Ice Burst deaths {sum(row['burst'] for row in rows)}")
+    lines.append(move_text([move for row in rows for move in row["moves"]]))
+    if winters:
+        lines.append(cooldown_text([row["cooldowns"] for row in winters]))
     lines += ahead_text([row["ahead"] for row in rows])
     twos = [row["two"] for row in rows if row["two"]]
     if twos:
@@ -5063,6 +5199,8 @@ GUIDE = (
     ("416 focus", f"{FOCUS_SHARE:.0%}", guide_focus),
     ("416 freed", "one, every one on normal", guide_freed),
     ("416 edge", f"{OVER_EDGE} or fewer", guide_over_edge),
+    ("423 stuns", "every one", guide_move_stuns),
+    ("423 cooldowns", f"{WAVE_HOLD_SHARE:.0%}", guide_wave_cooldowns),
 )
 
 

@@ -16,6 +16,7 @@ constexpr uint32 SHAMBLING_PERIOD_MS = 60000;
 void UpdatePace(LkState& st, float healthPct, uint32 now);
 uint32 NextShamblingInMs(LkState const& st, uint32 now);
 uint32 SeventyInMs(LkState const& st, float healthPct, uint32 now);
+uint32 FirstCarryInMs(LkState const& st, uint32 now);
 }
 
 #endif

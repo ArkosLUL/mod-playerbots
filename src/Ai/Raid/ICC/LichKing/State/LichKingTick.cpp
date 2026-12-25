@@ -79,10 +79,10 @@ void Scan(LkState& st, Creature* boss, uint32 now)
 
     st.scanned = true;
     st.scanMs = now;
-    std::unordered_set<ObjectGuid> wasEnraging;
+    std::unordered_set<ObjectGuid> wasCasting;
     for (AddInfo const& add : st.adds)
-        if (add.enraging)
-            wasEnraging.insert(add.guid);
+        if (add.enraging || add.shocking)
+            wasCasting.insert(add.guid);
 
     st.adds.clear();
     st.spirits.clear();
@@ -147,11 +147,12 @@ void Scan(LkState& st, Creature* boss, uint32 now)
             }
             uint32 const enrage = sSpellMgr->GetSpellIdForDifficulty(SPELL_LK_SHAMBLING_ENRAGE, add);
             info.enraged = add->HasAura(enrage);
-            if (Spell* cast = add->FindCurrentSpellBySpellId(enrage))
+            if (Spell* cast = LkStunnableCast(add))
             {
-                info.enraging = true;
-                info.enrageLeftMs = cast->GetCastTimeRemaining();
-                if (!wasEnraging.count(info.guid))
+                info.enraging = cast->GetSpellInfo()->Id == enrage;
+                info.shocking = !info.enraging;
+                info.castLeftMs = cast->GetCastTimeRemaining();
+                if (!wasCasting.count(info.guid))
                     st.dutiesRan = false;
             }
             info.frenzied = add->HasAura(SPELL_LK_SHAMBLING_FRENZY);
@@ -254,6 +255,8 @@ void RefreshDuties(LkState& st, Player* bot, Creature* boss, uint32 now)
         st.winters |= WINTER_FIRST;
     else if (st.phase == IccLichKingPhaseId::Winter2)
         st.winters |= WINTER_FIRST | WINTER_SECOND;
+    if (st.phase != was && IsWinter(st.phase))
+        st.winterMs = now;
     st.ringStandable = RingStandable(bot);
 
     UpdateQuake(st, boss, now);
@@ -272,6 +275,7 @@ void RefreshDuties(LkState& st, Player* bot, Creature* boss, uint32 now)
     AssignCures(st, members);
     AssignAddHunters(st, boss, members);
     AssignTranquilize(st, members);
+    AssignStunKeeper(st, bot, members, now);
     AssignStuns(st, bot, members, now);
     AssignSilence(st, members);
     AssignWinterSlots(st, members);
