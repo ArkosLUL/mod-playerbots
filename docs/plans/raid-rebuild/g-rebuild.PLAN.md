@@ -59,10 +59,11 @@ read of freed memory you fix at once, in a commit of its own.
 3. **Contract**: `python tools/pblint/contract.py <boss folder>`. Fix every difference, or name it with the reason; give
    every hint a reason.
 4. **Read old against new** once, behaviour by behaviour from your map, with the old file from `git show`.
-5. **Check** in one foreground call with a 600000 ms timeout: `PB_JOBS=3 PB_REPO=<worktree> ~/.claude/scripts/pb-check
+5. **Check** in one foreground call with a 600000 ms timeout: `PB_JOBS=3 PB_TEST_JOBS=4 PB_REPO=<worktree> ~/.claude/scripts/pb-check
    <every changed or deleted path> src/Ai/Raid/RaidStrategyContext.h src/Bot/PlayerbotAI.cpp`. Never more than 3 jobs, and
    never two checks at a time: a compile check with 16 jobs froze the live server during test pulls. One check per
-   batch of edits. Exit 4 means every slot was busy: run it again.
+   batch of edits. Exit 4 means every slot was busy: run it again until
+   one is free, and never report that as a failed check.
 6. **Docs**: the boss doc names the new code. Mechanics and measured facts stay. Load `compact-docs-writer` before; its
    approval step is already given.
 7. **Commit** on the lane branch, one commit per boss: `git add` of your files, `git commit -F <file>`, message by the

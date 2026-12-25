@@ -19,9 +19,8 @@ The user gave the go for "What the go covers" on 2026-12-25, with four lanes at 
 
 **The server is shared with the progression loop's session.** Agreed on 2026-12-25: it runs this plan's pulls inside its
 windows (send it job rows and the commit) and says when a build and restart are done; until then nothing merges into
-`Custom`. Compile checks beside a window use at most `PB_JOBS=4`, a lane's 3. It keeps two lanes of its own running and
-puts the limit at one lane of this plan beside a window, two if both keep 3 jobs: more needs the user's word on which
-loop goes first.
+`Custom`. Compile checks beside a window use at most `PB_JOBS=4`, a lane's 3. The check script never runs more than two at a
+time on the machine, so four lanes load it no more than two: they wait for a slot instead (exit 4 after 5 minutes).
 
 ## Settled
 
@@ -60,7 +59,7 @@ no lane is much smaller than the Obsidian Sanctum was (8,797 lines, one agent). 
 | 10 | Anub'arak | 19,130 | `rt/area-taunts` merged and pulled |
 | later | Thorim, Algalon, Yogg-Saron | 42,330 | the progression loop closes them |
 
-**Four lanes at a time** (user), as far as the processor allows beside the raids (Status).
+**Four lanes at a time** (user).
 
 **A lane may stop.** It first maps the old code and estimates what can go. Under 15% of the code lines, it reports that and
 changes nothing: several Ulduar bosses already have one-line triggers, so they may hold less to remove.
@@ -77,7 +76,10 @@ changes nothing: several Ulduar bosses already have one-line triggers, so they m
    `raid-lane`, with args `{lane, bosses: [{name, folder, doc}], wt, branch, scratch, note, reviewNote, review}`.
 5. **References**: the newest results under "Test runs" in each boss doc. Item level and coverage come from that window's
    report and traces when the boss is judged.
-6. **Timing before**: one window of 10 raids a boss with `pmon` on, before lane 1 merges.
+6. **Timing before**: one window of 10 raids a boss with `pmon` on, right after window 225 and before any rewritten boss
+   merges. Rows: `build-toc-wt/perf/_pmon/timing_rows.py`, results in `rebuild-before/` beside it. All bosses fight at once, at
+   most 90 raids: compare the boss-prefixed rows' time per bot-second (seconds from the window report), not one
+   boss's share of the total.
 7. **Each lane**: worktree `build-toc-wt/rr-<lane>`, branch `rr/<lane>`; map, rewrite, contract check, `pb-check`, native tests,
    docs, commit; review; the orchestrator reads the result, checks again on current `Custom` and merges.
 8. **Pulls**: 30 a boss at the difficulty of its reference, more where the reference has a second one. The other loop's
