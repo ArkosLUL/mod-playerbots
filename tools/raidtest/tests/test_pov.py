@@ -141,6 +141,7 @@ class Redraw(PullTrace):
             "overhead": {"x": 0.0, "y": 0.0, "z": 40.0, "o": 0.0, "distance": 15.0, "pitch": 1.5428},
             "pulls": [{"number": 1, "file": "pull1.mkv", "mp4": "pull1.mp4", "outcome": "kill", "progress": "",
                        "length": "1:15", "trace": str(trace), "clip_from": -10000, "seek": 5.0}]}), encoding="utf-8")
+        (folder / "pull1.mkv").write_bytes(b"video")
         args = pov.parse_args(["subs", str(folder), "--ffmpeg", "ffmpeg.exe"])
         commands = []
 
@@ -169,6 +170,55 @@ class Redraw(PullTrace):
         self.assertIn("i.png", commands[1])
         self.assertEqual(json.loads((folder / "index.json").read_text(encoding="utf-8")), once)
         self.assertEqual((folder / "pull1.marks.txt").read_text(encoding="utf-8"), schedule)
+
+
+    def test_a_recording_without_its_mkv_is_refused_untouched(self):
+        folder = self.root / "rotface"
+        folder.mkdir()
+        index = json.dumps({"view": "overhead", "pulls": [{"number": 1, "file": "pull1.mkv", "trace": "gone"}]})
+        (folder / "index.json").write_text(index, encoding="utf-8")
+        with self.assertRaisesRegex(pov.PovError, "pull1.mkv is gone"):
+            pov.resub(pov.parse_args(["subs", str(folder)]))
+        self.assertEqual((folder / "index.json").read_text(encoding="utf-8"), index)
+
+
+class CleanUp(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = pathlib.Path(folder.name)
+        for day in range(1, 8):
+            film = self.root / f"rotface-25h-2020120{day}-1200-overhead"
+            film.mkdir()
+            (film / "index.json").write_text(json.dumps({
+                "boss": "rotface", "diff": "25h", "view": "overhead", "date": f"2020120{day}-1200",
+                "pulls": []}), encoding="utf-8")
+
+    def run_main(self, *argv: str) -> tuple[int, str]:
+        out = io.StringIO()
+        with contextlib.redirect_stderr(out):
+            code = pov.main([*argv, "--out", str(self.root)])
+        return code, out.getvalue()
+
+    def test_a_dry_run_lists_and_a_real_one_deletes(self):
+        code, said = self.run_main("prune", "--dry-run")
+        self.assertEqual((code, said.count("would delete"), len(list(self.root.iterdir()))), (0, 2, 7))
+        self.run_main("prune")
+        self.assertEqual(len(list(self.root.iterdir())), 5)
+
+    def test_a_kept_recording_survives_until_it_is_let_go(self):
+        oldest = "rotface-25h-20201201-1200-overhead"
+        self.run_main("keep", oldest)
+        self.run_main("prune")
+        self.assertTrue((self.root / oldest).is_dir())
+        self.run_main("keep", oldest, "--off")
+        self.run_main("prune")
+        self.assertFalse((self.root / oldest).exists())
+
+    def test_keeping_what_is_not_there_is_refused(self):
+        code, said = self.run_main("keep", "rotface-25h-19990101-1200-overhead")
+        self.assertEqual(code, 2)
+        self.assertIn("no recording", said)
 
 
 class FitCamera(PullTrace):

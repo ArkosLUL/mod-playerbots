@@ -18,6 +18,7 @@ from typing import Callable
 
 import dc
 import eyefit
+import retention
 import server
 import soap
 import specicons
@@ -484,7 +485,7 @@ def index_markdown(info: dict) -> str:
         result = pull["outcome"] + (f", {pull['progress']}" if pull["progress"] else "")
         out += [f"## Pull {pull['number']}: {result}", ""]
         camera = ", ".join(f"{at} {who}" for at, who in pull["camera"]) or "no camera note in the trace"
-        out += [f"Video {pull['file']} ({pull['length']}). Camera: {camera}.", ""]
+        out += [f"Video {pull.get('mp4') or pull['file']} ({pull['length']}). Camera: {camera}.", ""]
         if pull["deaths"]:
             out += ["| Video | Died | Role | Cause |", "|---|---|---|---|"]
             out += [f"| {at} | {name} | {role} | {cause} |" for at, name, role, cause in pull["deaths"]]
@@ -635,10 +636,35 @@ def record(args) -> int:
             return code
         finally:
             wowclient.close(session)
+            clean_up(args.out)
     finally:
         keep_awake(False)
         for lock in locks:
             lock.release()
+
+
+def clean_up(root: pathlib.Path, dry: bool = False) -> None:
+    try:
+        lines = retention.prune(root, datetime.datetime.now(), dry)
+    except OSError as exc:
+        lines = [f"cleaning up the recordings failed: {exc}"]
+    print(*lines, sep="\n", end="\n" if lines else "", file=sys.stderr)
+
+
+def prune(args) -> int:
+    clean_up(args.out, args.dry_run)
+    return 0
+
+
+def keep(args) -> int:
+    if not (args.folder / "index.json").is_file():
+        raise PovError(f"no recording at {args.folder}")
+    mark = args.folder / retention.KEEP
+    if args.off:
+        mark.unlink(missing_ok=True)
+    else:
+        mark.touch()
+    return 0
 
 
 def ask_password(prompt: str) -> str:
@@ -724,6 +750,9 @@ def date_pull(pull: dict, trace: Trace) -> None:
 def resub(args) -> int:
     info_path = args.folder / "index.json"
     info = json.loads(info_path.read_text(encoding="utf-8"))
+    gone = [pull["file"] for pull in info["pulls"] if not (args.folder / pull["file"]).is_file()]
+    if gone:
+        raise PovError(f"{', '.join(gone)} is gone, and only an MKV can be redrawn")
     traces = [Trace(pathlib.Path(pull["trace"])) for pull in info["pulls"]]
     for pull, trace in zip(info["pulls"], traces):
         date_pull(pull, trace)
@@ -786,11 +815,19 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     sub.add_argument("--camera", help="the camera character, for an overhead recording whose index names none")
     sub.add_argument("--wow", type=pathlib.Path, default=WOW_CLIENT, help="the 3.3.5a client's folder")
 
+    clean = commands.add_parser("prune", help="delete what the retention rules let go; record does it at its end")
+    clean.add_argument("--dry-run", action="store_true", help="only list it")
+
+    mark = commands.add_parser("keep", help="never delete anything of this recording")
+    mark.add_argument("folder", type=pathlib.Path)
+    mark.add_argument("--off", action="store_true", help="let the retention rules have it again")
+
     cam = commands.add_parser("camera-setup", help="store the camera account's password once, then try a login")
     cam.add_argument("--camera", required=True)
 
-    for each in (rec, sub):
+    for each in (rec, sub, clean, mark):
         each.add_argument("--out", type=pathlib.Path, default=OUT_ROOT)
+    for each in (rec, sub):
         each.add_argument("--ffmpeg", type=pathlib.Path, default=FFMPEG)
     for each in (rec, cam):
         each.add_argument("--wow", type=pathlib.Path, default=WOW_CLIENT, help="the 3.3.5a client's folder")
@@ -802,14 +839,14 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         args.pool = args.pool or f"{args.raid}{RECORDING_POOL}"
         if not dc.valid_pool(args.pool):
             parser.error(f"bad pool name {args.pool}")
-    if args.command == "subs":
+    if args.command in ("subs", "keep"):
         args.folder = args.folder if args.folder.is_absolute() else args.out / args.folder
     return args
 
 
 def main(argv: list[str]) -> int:
     args = parse_args(argv)
-    commands = {"record": record, "subs": resub, "camera-setup": camera_setup}
+    commands = {"record": record, "subs": resub, "prune": prune, "keep": keep, "camera-setup": camera_setup}
     try:
         return commands[args.command](args)
     except (PovError, ClientError, specicons.IconError) as exc:

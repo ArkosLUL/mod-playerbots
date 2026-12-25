@@ -535,9 +535,19 @@ pov.py record --boss lord-marrowgar --scenario icc-marrowgar --raid icch \
   the one to watch, as VLC on the iPad draws no ASS subtitles; `pullN.mkv`
   with the text switchable over a clean picture; `pullN.ass`; `index.md` with
   each death's video time. The raw capture is deleted only once every pull
-  cut cleanly; the recorder deletes nothing else and touches nothing outside
-  `raid-pov`. `pov.py subs <folder>` rewrites subtitles, chapters and the MP4
-  after a `subtitles.py` or `overhead.py` change.
+  cut cleanly. `pov.py subs <folder>` rewrites subtitles, chapters and the
+  MP4 from the MKV after a `subtitles.py` or `overhead.py` change.
+- **Retention** (`retention.py`), applied after every `record`, or by hand
+  with `pov.py prune [--dry-run]`:
+  - a boss keeps 5 recordings: the newest of each difficulty and view first,
+    then each second newest, then the rest by age;
+  - an MKV goes after 3 days if its pull has an MP4;
+  - above 100 GB the oldest go, never the newest two of a boss, difficulty
+    and view.
+
+  `pov.py keep <folder> [--off]` exempts a recording from all three, and it
+  takes none of the 5 places. A folder without `index.json` and anything
+  outside `raid-pov` is never touched.
 - **Matching the trace:** traces match the run through `pools.rows_for_run`,
   trace time maps through the container clock offset (`date` in one open
   `docker exec` shell, bracketed by host time; an exec per reading is ~70 ms
