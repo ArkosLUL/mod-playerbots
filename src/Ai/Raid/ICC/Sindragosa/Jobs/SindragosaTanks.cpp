@@ -41,7 +41,6 @@ constexpr int32 SWAP_SHED_LANDS_MS = 2000;
 constexpr float SWAP_HURT_PCT = 75.0f;
 constexpr uint32 SWAP_HURT_WAIT_MS = 8000;
 constexpr uint32 TRICKS_HOLD_MS = 45000;
-constexpr uint32 SPELL_SG_ANTI_MAGIC_SHELL = 48707;
 constexpr float TAUNT_RANGE = 30.0f;
 constexpr uint32 DEFENSIVE_BUFFET_STACKS = 3;
 constexpr float HOLDER_LOW_PCT = 50.0f;
@@ -51,12 +50,6 @@ constexpr float TANK_LAST_RESORT_PCT = 25.0f;
 bool FacesCold(SgState const& st, Player* tank, Creature* boss, uint32 now)
 {
     return st.holder == tank->GetGUID() && ColdCoverDue(st, tank, boss, now);
-}
-
-bool BreathKills(SgState const& st, Player* tank)
-{
-    auto const itr = st.breathHit.find(tank->GetGUID());
-    return st.phase == IccSindragosaPhaseId::Last && itr != st.breathHit.end() && itr->second >= tank->GetHealth();
 }
 
 bool BreathOver(SgState const& st)
@@ -266,7 +259,7 @@ void CallHumanTank(SgState& st, Player* sender, Creature* boss, uint32 now)
         bool const window = member->GetGUID() == st.holder && breath &&
                             ((st.phase == IccSindragosaPhaseId::Last &&
                               BuffetStacks(member, boss) >= DEFENSIVE_BUFFET_STACKS) ||
-                             member->GetHealthPct() < HOLDER_LOW_PCT || BreathKills(st, member));
+                             member->GetHealthPct() < HOLDER_LOW_PCT);
         bool const cold = !low && !window && FacesCold(st, member, boss, now);
         if (!low && !window && !cold)
             continue;
@@ -338,12 +331,10 @@ uint32 GetSgTankDefensive(PlayerbotAI* botAI, char const* noteKind)
         return 0;
 
     bool const low = bot->GetHealthPct() < TANK_LOW_PCT;
-    bool const breath = st->holder == bot->GetGUID() && BreathCast(boss);
-    bool const kills = breath && BreathKills(*st, bot);
-    bool const window = breath && (kills ||
-                                   (st->phase == IccSindragosaPhaseId::Last &&
-                                    BuffetStacks(bot, boss) >= DEFENSIVE_BUFFET_STACKS) ||
-                                   bot->GetHealthPct() < HOLDER_LOW_PCT);
+    bool const window = st->holder == bot->GetGUID() && BreathCast(boss) &&
+                        ((st->phase == IccSindragosaPhaseId::Last &&
+                          BuffetStacks(bot, boss) >= DEFENSIVE_BUFFET_STACKS) ||
+                         bot->GetHealthPct() < HOLDER_LOW_PCT);
     bool const cold = !low && !window && FacesCold(*st, bot, boss, getMSTime());
     if (!low && !window && !cold)
     {
@@ -353,11 +344,7 @@ uint32 GetSgTankDefensive(PlayerbotAI* botAI, char const* noteKind)
         return 0;
     }
 
-    uint32 const spellId = NextTankDefensive(botAI, bot, noteKind, cold);
-    if (spellId || !kills || bot->HasAura(SPELL_SG_ANTI_MAGIC_SHELL))
-        return spellId;
-
-    return ReadyTankDefensiveSpell(bot, false, 0, 0);
+    return NextTankDefensive(botAI, bot, noteKind, cold);
 }
 
 bool IsSgTankDefensiveHeld(PlayerbotAI* botAI)

@@ -103,9 +103,8 @@ float BreathArc(SpellInfo const* breath)
     return (cone ? static_cast<float>(cone->cone_degrees) : BREATH_CONE_DEG) * static_cast<float>(M_PI) / 180.0f;
 }
 
-void AddBreath(SgState& st, PredictiveHealing::Fight& fight, Creature* boss)
+void AddBreath(PredictiveHealing::Fight& fight, Creature* boss)
 {
-    st.breathHit.clear();
     Spell* cast = BreathCast(boss);
     float const arc = cast ? BreathArc(cast->GetSpellInfo()) : 0.0f;
     uint32 const inMs = cast ? static_cast<uint32>(std::max(cast->GetCastTimeRemaining(), 0)) : 0;
@@ -115,9 +114,6 @@ void AddBreath(SgState& st, PredictiveHealing::Fight& fight, Creature* boss)
         uint32 const size = cast && boss->HasInArc(arc, tank)
                                 ? PredictiveHealing::AddCast(fight, boss, tank, cast->GetSpellInfo(), inMs)
                                 : 0;
-        if (size)
-            st.breathHit[tank->GetGUID()] = size;
-
         if (noted)
             NoteDerived(tank, "sg.breathhit", size ? std::to_string(size) : std::string("none"));
     }
@@ -153,7 +149,7 @@ void UpdatePrediction(SgState& st, Player* bot, Creature* boss, uint32 now)
     std::stable_partition(fight.tanks.begin(), fight.tanks.end(), [holder](Player* tank) { return tank == holder; });
     Player* const held = !fight.tanks.empty() && fight.tanks.front() == holder ? fight.tanks.front() : nullptr;
     fight.attackers.push_back({boss, LATER_SWING_SHARE});
-    AddBreath(st, fight, boss);
+    AddBreath(fight, boss);
     fight.healers = PredictedHealers(st, fight.members, held);
     fight.busy = [&st](Player* healer) { return UnableToHeal(st, healer) || WalksOnly(st, healer); };
     fight.instantsOnly = [&st](Player* healer) { return Walks(st, healer); };

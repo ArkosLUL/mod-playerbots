@@ -203,9 +203,6 @@ buffet or splash walk.
   24 times, at 0-2 8 of 47. Magic buttons such as Anti-Magic Shell count on a breath, physical ones only as a ground
   Cold lands and her swings resume. The holder's button is saved for the Cold, not her first swings: no tank died in the
   first 25 s of 60 pulls.
-- **A last-phase breath that would kill him opens the holder's buttons at any stacks**, a second one on top of a
-  running one. All 8 breath deaths of 30 25H pulls were foreseen (`sg.breathhit` at or over his health); one druid died
-  under Barkskin with Survival Instincts ready.
 - **A new last-phase holder over 5 yd from T drops the heal it is casting**: a paladin stood 2.5 s in a Holy Light with
   her on the way to him.
 - **Hand of Freedom** on tanks carrying Frost Breath in the first 6 s of an air phase, and on the holder at 3 breath
@@ -481,8 +478,10 @@ Tanks:
   while the free tank carries 3 stacks with no tomb to shed at.
 - The first last-phase tank death follows the holder's class, not the swap: a druid took 8.0k a second, a warrior 7.0k,
   a paladin or death knight 6.0-6.4k, and breaths at 3 stacks or more killed 7 of 48, 4 of 21 and 1 of 69.
-- An external goes on only at 5 or 3 stacks or under 35%, not for a breath foreseen to kill at fewer: a warrior at 68%
-  with 2 stacks died to one.
+- A breath foreseen to kill (`sg.breathhit` at or over the holder's health) opens no button or external below their stack
+  and health limits, nor a second button over a running one: a warrior at 68% with 2 stacks died to one, a druid under
+  Barkskin with Survival Instincts ready. The read names all 7 tanks a last-phase breath killed in 30 25H pulls, and 44
+  who lived.
 - A healer paladin's own Hand of Sacrifice killed him in 3 of 46 casts, at 60-95% health as he cast it.
 - Externals spent on a low holder are missing at the breath: replayed, hard last-phase breaths with none left rise from
   29 to 50 of 130 at 25H and from 111 to 156 of 341 at 25N. Class actions still spend Pain Suppressions off the holder,
@@ -579,7 +578,7 @@ under way at 40% of her swings and 55% of her breaths (aim 60 of both), Backlash
 7-8).
 
 **Built since, not pulled**: Tricks of the Trade held to 0:45, no Intervene, the later Colds' cooldowns saved for the
-last phase, tank buttons against a breath foreseen to kill, a new holder walking out from behind an ice block.
+last phase, a new holder walking out from behind an ice block.
 
 **Open**, ranked by 25H pulls missed on `f31924e91` (of 30, or of those graded):
 

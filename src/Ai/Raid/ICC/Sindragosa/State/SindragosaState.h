@@ -224,7 +224,6 @@ struct SgState
     bool breathCasting = false;
     uint32 lastBreathMs = 0;
     uint32 breathEndMs = 0;
-    std::unordered_map<ObjectGuid, uint32> breathHit;
 
     uint32 gripDueMs = 0;
     bool coldCasting = false;

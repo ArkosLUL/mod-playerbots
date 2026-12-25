@@ -75,12 +75,12 @@ blast, floor 10%, 10-man 15% (359; `--model`).
 
 **Open failures** of 25H, ranked by cost:
 
-1. *Tanks dying in the last phase:* 7 of the 8 wipes, all B and C (r39: 2-4).
+1. *Tanks dying in the last phase:* 7 of the 8 wipes, all B and C (r39: 2, 3).
 2. *The opening:* one wipe (r39: 1).
 3. *Hides:* 11% of the hiders at a covered Buffet cast hit, 6% still walking;
    `buffet peak` 29, `407 ticks` 28, `buffet cover` 26 of 29.
 4. *Backlash on others* 15.8 a pull (aim 7-8), `backlash` 28 (waived, 187).
-5. *Swaps:* `swap stacks`, `swap rhythm` 20, `357 swap` 15; 27 of 53 to a tank
+5. *Swaps:* `swap stacks`, `swap rhythm` 20, `357 swap` 15; 91 of 154 to a tank
    without a stack (aim 75%).
 6. *Healing:* a cast heal under way at 40% of swings, 55% of breaths (aim 60).
 
@@ -196,10 +196,13 @@ only within 20.1 yd (414 h-k); heals timed before the hits on the tank that hold
 her (415); the holy paladin's Beacon of Light on that tank, moved at each swap
 (423). Done call: 25N done; 25H not; baseline f6aff54e5.
 
-**Open question:** may an external also go on the last-phase holder when the
-breath she is casting would kill him, at any Buffet stacks? Today only at 5 (246),
-3 (393) or under 35% health (399b). I recommend yes: a warrior at 68% with 2
-stacks died to such a breath, and all 8 were foreseen.
+**Open question:** when the breath she is casting could kill the last-phase
+holder, may he use his own buttons, a second one over a running one, and get an
+external, at any Buffet stacks? Today his buttons wait for 3 stacks (246) or
+health under 50%, an external for 5 (246), 3 (393) or 35% health (399b). I
+recommend no for now: `sg.breathhit` was at or over his health on all 7 tanks a
+breath killed, a warrior at 68% with 2 stacks among them, but on 44 who lived
+too (it lands at a median 81% of that size), so it would spend what fix 2 saves.
 
 ## Round 39 (f31924e91 pulled: round 38 judged)
 
@@ -223,8 +226,8 @@ all from her turning onto the raid: that pull, and after a holder's death.
 | healer time silent | 30 | over 35% | 32% |
 | ranged time walking | 5 | over 8% | 7% |
 
-**Causes and fixes** (`Jobs/SindragosaTanks`, `Support`, `Predict`, `Walks`,
-`State`, `Definition`)
+**Causes and fixes** (`Jobs/SindragosaTanks`, `Support`, `Walks`, `State`,
+`Definition`)
 
 1. *Bug, the opening Cleave.* Tricks was held for 15 s (r37), so every rogue
    cast it as the hold ended, onto the strongest melee: 56 of 60 targets braked
@@ -240,17 +243,16 @@ all from her turning onto the raid: that pull, and after a holder's death.
    buttons where A's death knight has 45 and 60 s ones. Later Colds now cover
    only a holder under 50% (`ColdCoverDue`); the 10 without any cover killed
    nobody.
-3. *Bug, foreseen breaths.* `sg.breathhit` said death at all 8 breath deaths. It
-   now opens the buttons at any stacks, and a second one over a running one.
-4. *Bug, her run into the raid.* As the holder died, the next one stood still
+3. *Bug, her run into the raid.* As the holder died, the next one stood still
    behind his tomb for her chase to end (`hold`). An ice block breaks her line of
    sight, so she did not stop at 21 yd but ran 20 yd north onto him, 3 of 3
    times (once 5 dead to the Cleave after); from the open wait she stopped after
    7-10. He now goes to T at once unless she sees him, and drops a heal he is
    casting more than 5 yd from T (one stood 2.5 s in a Holy Light).
 
-*Left alone:* a holy paladin's own Hand of Sacrifice killed him in 3 of 46 casts,
-at 60, 78 and 95% health: no threshold tells them. Healers' Unchained Magic walks
+*Left alone:* breaths foreseen to kill, see the open question. A holy paladin's
+own Hand of Sacrifice killed him in 3 of 46 casts, at 60, 78 and 95% health: no
+threshold tells them. Healers' Unchained Magic walks
 (53 s of casting a pull): the reader read them as needless, not knowing they
 keep Backlash off others; the places are the user's (368, 409d). For `positions`.
 
