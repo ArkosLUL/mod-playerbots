@@ -7,15 +7,15 @@
 #ifndef _PLAYERBOT_SARTHARIONTRIGGERS_H
 #define _PLAYERBOT_SARTHARIONTRIGGERS_H
 
-#include "OSRows.h"
+#include "RaidRows.h"
 #include "SartharionStands.h"
 
-class SartharionMeleePositioningTrigger : public ObsidianSanctum::OsRowTrigger
+class SartharionMeleePositioningTrigger : public ObsidianSanctum::RaidRowTrigger
 {
 public:
     static constexpr char const* Name = "sartharion melee positioning";
 
-    SartharionMeleePositioningTrigger(PlayerbotAI* botAI) : OsRowTrigger(botAI, Name, &OsSartharion::MeleeRearDue) {}
+    SartharionMeleePositioningTrigger(PlayerbotAI* botAI) : RaidRowTrigger(botAI, Name, &OsSartharion::MeleeRearDue) {}
 };
 
 #endif

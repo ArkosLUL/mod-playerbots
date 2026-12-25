@@ -7,7 +7,7 @@
 #ifndef _PLAYERBOT_SARTHARIONSTANDS_H
 #define _PLAYERBOT_SARTHARIONSTANDS_H
 
-#include "OSRows.h"
+#include "RaidRows.h"
 #include "SartharionFight.h"
 
 namespace OsSartharion

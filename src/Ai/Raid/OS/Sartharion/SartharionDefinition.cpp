@@ -6,7 +6,7 @@
 
 #include "OSDefinitions.h"
 
-#include "OSRows.h"
+#include "RaidRows.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "RaidResistAura.h"
@@ -50,7 +50,7 @@ bool InFissure(Player* bot) { return MechanicOf(bot) == SartharionMechanic::Fiss
 
 void DefineSartharion(EncounterBuilder& e)
 {
-    OsRows rows(e);
+    RaidRowBuilder rows(e);
     rows.Node("sartharion realm reengage", When(&ReengageTarget), "sartharion realm reengage", Do(&Reengage),
               ACTION_EMERGENCY + 9.5f);
     rows.Node("sartharion off platform", When(&OffPlatform), "sartharion return to platform", MoveTo(&PlatformReturn),
@@ -121,8 +121,8 @@ void DefineSartharion(EncounterBuilder& e)
     e.Block("sartharion wander hold", Role::Any, Rule<&Active>, WANDER_MOVERS);
 
     e.OwnTargeting("sartharion targeting", Role::Dps, Rule<&HasTarget>, Family::DpsAssist);
-    e.LiveMultiplier<OsVeto>(Family::TankAssist | Family::Taunt, "sartharion main tank target", &VetoMainTankTarget);
-    e.LiveMultiplier<OsVeto>(Family::Taunt | Family::TankAssist | Family::AggressiveTarget | Family::AttackAnything,
+    e.LiveMultiplier<RaidVeto>(Family::TankAssist | Family::Taunt, "sartharion main tank target", &VetoMainTankTarget);
+    e.LiveMultiplier<RaidVeto>(Family::Taunt | Family::TankAssist | Family::AggressiveTarget | Family::AttackAnything,
                              "sartharion off-tank boss lock", &VetoOffTankTaunts);
 
     e.Block("sartharion redirect owner", Role::Any, Rule<&Active>, 0,
@@ -134,7 +134,7 @@ void DefineSartharion(EncounterBuilder& e)
     e.Block("sartharion off-tank defensives hold", Role::Tank, Rule<&OffTankInFight>, 0, HeldTankDefensiveNames());
     e.Block("sartharion main tank wrath hold", Role::MainTank, Rule<&Active>, 0, {"avenging wrath"});
     e.Block("sartharion main tank bubble hold", Role::MainTank, Rule<&Active>, 0, {"divine shield"});
-    e.LiveMultiplier<OsVeto>(Family::Spell, "sartharion main tank forbearance", &VetoForbearance);
+    e.LiveMultiplier<RaidVeto>(Family::Spell, "sartharion main tank forbearance", &VetoForbearance);
 
     e.Block("sartharion beacon hold", Role::Heal, Rule<&BeaconOnMainTank>, 0,
             {"beacon of light on tank", "beacon of light on main tank"});
@@ -157,18 +157,18 @@ void DefineSartharion(EncounterBuilder& e)
     e.OwnMovement("sartharion main tank movement", Role::MainTank, Rule<&MainTankOnBoss>, Family::Attack);
     e.Block("sartharion tank charge hold", Role::Tank, Rule<&TankPlaced>, Family::Charge);
     e.Block("sartharion raid formation hold", Role::Ranged | Role::Heal, Rule<&Active>, FORMATION_MOVERS);
-    e.LiveMultiplier<OsVeto>(Family::RearFlank | Family::SetBehind, "sartharion rear flank veto", &VetoRearFlank);
+    e.LiveMultiplier<RaidVeto>(Family::RearFlank | Family::SetBehind, "sartharion rear flank veto", &VetoRearFlank);
 
-    e.LiveMultiplier<OsVeto>(Family::Spell | Family::Melee, "sartharion threat brake", &VetoThreat);
-    e.LiveMultiplier<OsVeto>(Family::Spell, "sartharion whelp splash hold", &VetoWhelpSplash);
-    e.LiveMultiplier<OsVeto>(Family::Spell | Family::Melee, "sartharion healer torment hold", &VetoTormentedHealer);
+    e.LiveMultiplier<RaidVeto>(Family::Spell | Family::Melee, "sartharion threat brake", &VetoThreat);
+    e.LiveMultiplier<RaidVeto>(Family::Spell, "sartharion whelp splash hold", &VetoWhelpSplash);
+    e.LiveMultiplier<RaidVeto>(Family::Spell | Family::Melee, "sartharion healer torment hold", &VetoTormentedHealer);
 
     e.Block("sartharion tank caster form hold", Role::Tank, Rule<&Active>, 0, {"caster form"});
     e.Block("sartharion mount hold", Role::Any, Rule<&Active>, 0, {"check mount state"});
     e.Block("sartharion blink hold", Role::Any, Rule<&Active>, Family::Blink | Family::Disengage);
     e.Block("sartharion unclamped movers hold", Role::Any, Rule<&Active>,
             Family::AvoidAoe | Family::MoveOutOfCollision | Family::MoveOutOfEnemyContact);
-    e.LiveMultiplier<OsVeto>(GENERIC_MOVERS, "sartharion boss reach veto", &VetoBossReach);
+    e.LiveMultiplier<RaidVeto>(GENERIC_MOVERS, "sartharion boss reach veto", &VetoBossReach);
 
     e.Exclusive("sartharion off platform first", Role::Any, Rule<&OffPlatform>, 0, {"sartharion return to platform"});
     e.Exclusive("sartharion tsunami first", Role::Any, Rule<&InWave>, 0, {"sartharion tsunami corridor"});

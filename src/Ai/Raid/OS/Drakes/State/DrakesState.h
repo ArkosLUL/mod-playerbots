@@ -42,21 +42,34 @@ struct SoloDrake
 };
 
 inline constexpr SoloDrake TENEBRON = {
-    OS_DATA_TENEBRON, NpcId::Tenebron, 0, nullptr, "tenebron.target", nullptr, "tenebron.defensive"};
-inline constexpr SoloDrake SHADRON = {OS_DATA_SHADRON,
-                                      NpcId::Shadron,
-                                      NpcId::DiscipleOfShadron,
-                                      &DrakesEncounterState::shadronSquad,
-                                      "shadron.target",
-                                      "shadron.realm",
-                                      "shadron.defensive"};
-inline constexpr SoloDrake VESPERON = {OS_DATA_VESPERON,
-                                       NpcId::Vesperon,
-                                       NpcId::DiscipleOfVesperon,
-                                       &DrakesEncounterState::vesperonSquad,
-                                       "vesperon.target",
-                                       "vesperon.realm",
-                                       "vesperon.defensive"};
+    .dataId = OS_DATA_TENEBRON,
+    .entry = NpcId::Tenebron,
+    .disciple = 0,
+    .squad = nullptr,
+    .targetKey = "tenebron.target",
+    .realmKey = nullptr,
+    .defensiveKey = "tenebron.defensive",
+};
+
+inline constexpr SoloDrake SHADRON = {
+    .dataId = OS_DATA_SHADRON,
+    .entry = NpcId::Shadron,
+    .disciple = NpcId::DiscipleOfShadron,
+    .squad = &DrakesEncounterState::shadronSquad,
+    .targetKey = "shadron.target",
+    .realmKey = "shadron.realm",
+    .defensiveKey = "shadron.defensive",
+};
+
+inline constexpr SoloDrake VESPERON = {
+    .dataId = OS_DATA_VESPERON,
+    .entry = NpcId::Vesperon,
+    .disciple = NpcId::DiscipleOfVesperon,
+    .squad = &DrakesEncounterState::vesperonSquad,
+    .targetKey = "vesperon.target",
+    .realmKey = "vesperon.realm",
+    .defensiveKey = "vesperon.defensive",
+};
 
 bool InDrakeSquad(Player* bot, SoloDrake const& drake);
 void TickSoloDrake(PlayerbotAI* botAI, SoloDrake const& drake);

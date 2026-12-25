@@ -9,7 +9,7 @@
 #include "Action.h"
 #include "GenericSpellActions.h"
 #include "MovementActions.h"
-#include "OSRows.h"
+#include "RaidRows.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "RaidCombatHelpers.h"

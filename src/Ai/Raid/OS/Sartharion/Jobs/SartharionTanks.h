@@ -7,7 +7,7 @@
 #ifndef _PLAYERBOT_SARTHARIONTANKS_H
 #define _PLAYERBOT_SARTHARIONTANKS_H
 
-#include "OSRows.h"
+#include "RaidRows.h"
 #include "SartharionFight.h"
 
 enum class TargetValueExclusionType : uint8;
@@ -20,7 +20,7 @@ bool MainTankAwaitsBoss(Player* bot);
 bool MainTankOnBoss(Player* bot);
 bool MainTankKeepsTarget(Player* bot);
 bool MainTankHolds(Player* bot);
-bool HoldMainTank(OsTankAction& act, Player* bot);
+bool HoldMainTank(RaidTankAction& act, Player* bot);
 
 bool TankShapeshiftDue(Player* bot);
 bool ShiftTankForm(Player* bot);
@@ -38,7 +38,7 @@ bool HoldsDrakeBesides(Player* tank, Unit const* except);
 DrakeSpot OffTankSpot(Player* bot, Unit* drake, bool inbound);
 Point OffTankAnchor(Player* bot);
 bool OffTankHolds(Player* bot);
-bool HoldOffTank(OsTankAction& act, Player* bot);
+bool HoldOffTank(RaidTankAction& act, Player* bot);
 void AppendSartharionTargetExclusions(PlayerbotAI* botAI, GuidSet& exclusions, TargetValueExclusionType type);
 
 bool RaidHasSecondOffTank(Player* bot);

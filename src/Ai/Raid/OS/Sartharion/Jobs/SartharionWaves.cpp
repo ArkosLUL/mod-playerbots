@@ -78,13 +78,13 @@ bool ChosenForTankGap(Player* bot)
     if (!tank || !OnThePlatform(tank))
         return false;
 
-    std::vector<Player*> healers = OsLivingRaiders(bot);
+    std::vector<Player*> healers = LivingRaiders(bot);
     std::erase_if(healers, [](Player* member) { return !PlatformHealer(member); });
     std::size_t const slots = std::min(TANK_GAP_HEALERS, healers.empty() ? 0 : healers.size() - 1);
     std::size_t const humans = std::count_if(healers.begin(), healers.end(), [](Player* healer)
-                                             { return !IsOsDutyBot(healer) && InTankGapBand(healer); });
+                                             { return !IsDutyBot(healer) && InTankGapBand(healer); });
 
-    std::erase_if(healers, [](Player* healer) { return !IsOsDutyBot(healer); });
+    std::erase_if(healers, [](Player* healer) { return !IsDutyBot(healer); });
     auto const order = [](Player* healer) { return std::make_pair(PortalSquadMember(healer), healer->GetGUID()); };
     std::sort(healers.begin(), healers.end(), [&](Player* a, Player* b) { return order(a) < order(b); });
     healers.resize(std::min(healers.size(), slots - std::min(slots, humans)));
@@ -158,7 +158,7 @@ Point FindCorridor(Player* bot)
     {
         char note[32];
         snprintf(note, sizeof(note), "%s %.1f", lane, hold.y);
-        OsNote(bot, "sartharion.corridor", note);
+        NoteDerived(bot, "sartharion.corridor", note);
     }
     return hold;
 }

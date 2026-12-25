@@ -48,8 +48,10 @@ ACT_STREAM = "act.won"
 DECLARATIONS: tuple[tuple[re.Pattern, str], ...] = (
     (re.compile(r'ObsValue\s*<[^>]*>\s*\w+\s*[{(]\s*"([a-z0-9._]+)"'), LATCH),
     (re.compile(r'ObsGuidMap\s*<[^>]*>\s*\w+\s*[{(]\s*"([a-z0-9._]+)"'), HOLDER),
-    (re.compile(r'ObsGuidSet\s+\w+\s*[{(]\s*"([a-z0-9._]+)"'), HOLDER),
-    (re.compile(r'NoteDerived\s*\([^,]*,\s*"([a-z0-9._]+)"'), HOLDER),
+    (re.compile(r'ObsGuidSet(?:\s+\w+)?\s*[{(]\s*"([a-z0-9._]+)"'), HOLDER),
+    (re.compile(r'NoteDerived(?:Unit)?\s*\([^,]*,\s*"([a-z0-9._]+)"'), HOLDER),
+    (re.compile(r'\.\w*[kK]ey\s*=\s*"([a-z0-9]+\.[a-z0-9._]+)"'), HOLDER),
+    (re.compile(r'\bPress\s*\([^,]*,\s*"([a-z0-9._]+)"'), HOLDER),
     (re.compile(r'(?:RaidObs::)?\bNote\s*\([^,]*,\s*"([a-z0-9._]+)"'), EVENT),
     (re.compile(r'\bPrediction\s+\w+\s*[{(]\s*"([a-z0-9._]+)"'), EVENT),
     (re.compile(r'\bPrediction\s+\w+\s*[{(]\s*"[a-z0-9._]+"\s*,\s*"([a-z0-9._]+)"'), EVENT),
@@ -69,7 +71,7 @@ def declared_keys(root: pathlib.Path = SRC_ROOT) -> dict[str, tuple[str, str]]:
             text = path.read_text(encoding="utf-8", errors="replace")
         except OSError:
             continue
-        if "Obs" not in text and "Note" not in text:
+        if not any(word in text for word in ("Obs", "Note", "Press", "ey = \"")):
             continue
         # Whole text, not line by line: a call wrapped after its opening paren puts the key on the
         # next line, and reading one line at a time misses it. `yogg.deathray` is written that way.

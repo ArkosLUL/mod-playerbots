@@ -4,7 +4,7 @@
  * or (at your option) any later version.
  */
 
-#include "OSRows.h"
+#include "RaidRows.h"
 
 #include "GameObject.h"
 #include "LastMovementValue.h"
@@ -15,7 +15,7 @@
 #include "WorldPacket.h"
 #include "WorldSession.h"
 
-namespace ObsidianSanctum
+namespace RaidRows
 {
 bool ResolveStand(Player* bot, Stand const& stand, float& x, float& y, float& z)
 {
@@ -41,19 +41,19 @@ Unit* CurrentTargetOf(Player* bot)
     return AI_VALUE(Unit*, "current target");
 }
 
-bool OsPickTrigger::IsActive()
+bool RaidPickTrigger::IsActive()
 {
     Unit* pick = _pick(bot);
     return pick && (AI_VALUE(Unit*, "current target") != pick || RaidPetOffPick(botAI, pick));
 }
 
-bool OsMoveAction::Execute(Event /*event*/)
+bool RaidMoveAction::Execute(Event /*event*/)
 {
     std::optional<Stand> const stand = _where(bot);
     return stand && Go(*stand);
 }
 
-bool OsPortalAction::Execute(Event /*event*/)
+bool RaidPortalAction::Execute(Event /*event*/)
 {
     GameObject* portal = _portal(bot);
     if (!portal)
@@ -68,7 +68,7 @@ bool OsPortalAction::Execute(Event /*event*/)
     return true;
 }
 
-void OsTankAction::Face(Unit* target)
+void RaidTankAction::Face(Unit* target)
 {
     if (bot->GetVictim() != target)
         Attack(target);
@@ -76,7 +76,7 @@ void OsTankAction::Face(Unit* target)
         bot->SetSelection(target->GetGUID());
 }
 
-void OsTankAction::Leave(Unit* target)
+void RaidTankAction::Leave(Unit* target)
 {
     if (!target || (bot->GetVictim() != target && AI_VALUE(Unit*, "current target") != target))
         return;
@@ -85,7 +85,7 @@ void OsTankAction::Leave(Unit* target)
     context->GetValue<Unit*>("current target")->Set(nullptr);
 }
 
-bool OsTankAction::StandStill()
+bool RaidTankAction::StandStill()
 {
     if (bot->isMoving())
     {
@@ -95,7 +95,7 @@ bool OsTankAction::StandStill()
     return false;
 }
 
-bool OsPickAction::Execute(Event /*event*/)
+bool RaidPickAction::Execute(Event /*event*/)
 {
     Unit* target = _pick(bot);
     if (!target)

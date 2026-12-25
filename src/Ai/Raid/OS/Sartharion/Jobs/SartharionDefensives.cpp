@@ -90,7 +90,7 @@ TankWindow const* DueWindow(Player* tank)
 {
     TankWindow const* window = WindowOf(tank);
     bool const held = WindowHeld(tank, window);
-    OsNote(tank, "sartharion.mtwindow", std::string(window ? window->note : "none") + (held ? " held" : ""));
+    NoteDerived(tank, "sartharion.mtwindow", std::string(window ? window->note : "none") + (held ? " held" : ""));
     if (!window || held)
         return nullptr;
 
@@ -111,7 +111,7 @@ bool OffTankWindowOpen(Player* tank)
     return tank->GetHealthPct() < (two ? SartharionTacticsOf(state).twoDrakesCooldownPct : OFF_TANK_COOLDOWN_PCT);
 }
 
-bool IsHumanTank(Player* tank) { return tank && tank->IsAlive() && !IsOsDutyBot(tank); }
+bool IsHumanTank(Player* tank) { return tank && tank->IsAlive() && !IsDutyBot(tank); }
 
 uint32 ReadyMainTankButton(Player* tank)
 {
@@ -132,7 +132,7 @@ bool HoldsFireAura(Player* player)
 
 bool OtherFireAuraReaches(Player* bot, float range)
 {
-    std::vector<Player*> const raiders = OsLivingRaiders(bot);
+    std::vector<Player*> const raiders = LivingRaiders(bot);
     return std::any_of(raiders.begin(), raiders.end(),
                        [=](Player* member)
                        {
@@ -205,7 +205,7 @@ uint32 MainTankButton(Player* bot, char const* note)
         return NextTankDefensive(botAI, bot, note);
 
     if (note)
-        OsNote(bot, note, wallUp ? "covered" : "shield wall");
+        NoteDerived(bot, note, wallUp ? "covered" : "shield wall");
 
     return wallUp ? 0 : SPELL_SHIELD_WALL;
 }
@@ -252,7 +252,7 @@ bool SartharionResistPaladinHolding(PlayerbotAI* botAI)
 
 bool MainTankFireAuraDuty(Player* bot)
 {
-    return bot->getClass() == CLASS_PALADIN && SartharionStateOf(bot).loneOffTank && IsOsDutyBot(bot) &&
+    return bot->getClass() == CLASS_PALADIN && SartharionStateOf(bot).loneOffTank && IsDutyBot(bot) &&
            EncounterElapsedMs(bot) >= FIRE_AURA_FROM_MS && PlayerbotAI::IsMainTank(bot) &&
            !DrakeGone(bot, OS_DATA_SHADRON) &&
            !OtherFireAuraReaches(bot, HoldsFireAura(bot) ? FIRE_AURA_BACK_RANGE : FIRE_AURA_LOST_RANGE);

@@ -43,7 +43,7 @@ EncounterHooks const* LiveHooks(PlayerbotAI* botAI)
 bool OsRedirectsKeptForPull(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    return (bot->getClass() == CLASS_HUNTER || bot->getClass() == CLASS_ROGUE) && IsOsDutyBot(bot) &&
+    return (bot->getClass() == CLASS_HUNTER || bot->getClass() == CLASS_ROGUE) && IsDutyBot(bot) &&
            bot->GetMapId() == OS_MAP_ID && InsideRoom(bot) && !LiveHooks(botAI);
 }
 

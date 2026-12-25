@@ -149,7 +149,7 @@ WaveHotCast WaveHotFor(Player* bot)
     else if (!bot->IsWithinCombatRange(tank, WAVE_HOT_REACH))
         call = "reach";
 
-    OsNote(bot, "sartharion.wavehot", call);
+    NoteDerived(bot, "sartharion.wavehot", call);
     if (std::string_view(call) != "open")
         return {};
 
@@ -168,7 +168,7 @@ WaveHotCast WaveHotFor(Player* bot)
 
 Player* GuardianSpiritTank(Player* bot)
 {
-    if (!PlayerbotAI::IsHeal(bot) || !IsOsDutyBot(bot) || !bot->HasSpell(SPELL_GUARDIAN_SPIRIT) || !OnThePlatform(bot))
+    if (!PlayerbotAI::IsHeal(bot) || !IsDutyBot(bot) || !bot->HasSpell(SPELL_GUARDIAN_SPIRIT) || !OnThePlatform(bot))
         return nullptr;
 
     Player* tank = MainTankOf(bot);
@@ -242,7 +242,7 @@ std::vector<PredictiveHealing::Healer> PredictedHealers(std::vector<Player*> con
     std::vector<Player*> bots = members;
     std::erase_if(bots, [](Player* member) { return !PlayerbotAI::IsHeal(member) || PlayerbotAI::IsTank(member); });
     bool open = kept && bots.size() >= HEALERS_FOR_ONE_AHEAD;
-    std::erase_if(bots, [](Player* member) { return !IsOsDutyBot(member); });
+    std::erase_if(bots, [](Player* member) { return !IsDutyBot(member); });
 
     auto const order = [kept](Player* healer)
     {
@@ -272,7 +272,7 @@ void AddFlameBreath(PredictiveHealing::Fight& fight, Unit* boss)
         uint32 const size = cast && InFrontArc(StanceOf(boss), At(tank), 0.0f)
                                 ? PredictiveHealing::AddCast(fight, boss, tank, cast->GetSpellInfo(), inMs)
                                 : 0;
-        OsNote(tank, "sartharion.breathhit", size ? std::to_string(size) : "none");
+        NoteDerived(tank, "sartharion.breathhit", size ? std::to_string(size) : "none");
     }
 }
 
@@ -319,7 +319,7 @@ SpikeCall SpikeFor(Player* bot)
 
 Player* BeaconDutyBot(Player* bot)
 {
-    return Lowest(OsLivingRaiders(bot), [](Player* member) { return IsOsDutyBot(member) && HolyPaladin(member); },
+    return Lowest(LivingRaiders(bot), [](Player* member) { return IsDutyBot(member) && HolyPaladin(member); },
                   [](Player* member) { return member->GetGUID(); });
 }
 
@@ -342,18 +342,18 @@ Player* BeaconDue(Player* bot)
     else if (!GET_PLAYERBOT_AI(bot)->CanCastSpell(SPELL_BEACON_OF_LIGHT, tank))
         call = beacon ? "held" : "unable";
 
-    OsNote(bot, "sartharion.beacon", call);
+    NoteDerived(bot, "sartharion.beacon", call);
     return IsDue(call) ? tank : nullptr;
 }
 
 bool GuardianSpiritKept(Player* bot)
 {
-    if (!IsOsDutyBot(bot) || !bot->HasSpell(SPELL_GUARDIAN_SPIRIT) || !SartharionStateOf(bot).loneOffTank ||
+    if (!IsDutyBot(bot) || !bot->HasSpell(SPELL_GUARDIAN_SPIRIT) || !SartharionStateOf(bot).loneOffTank ||
         DrakeGone(bot, OS_DATA_SHADRON) || DrakeGone(bot, OS_DATA_VESPERON))
         return false;
 
     bool const yields = GuardianSpiritYieldsToOffTank(bot);
-    OsNote(bot, "sartharion.spiritkeep", yields ? "offtank" : "keep");
+    NoteDerived(bot, "sartharion.spiritkeep", yields ? "offtank" : "keep");
     return !yields;
 }
 
@@ -367,7 +367,7 @@ Player* GuardianSpiritDue(Player* bot)
     if (IsDue(call) && !GET_PLAYERBOT_AI(bot)->CanCastSpell(SPELL_GUARDIAN_SPIRIT, tank))
         call = "unable";
 
-    OsNote(bot, "sartharion.guardianspirit", call);
+    NoteDerived(bot, "sartharion.guardianspirit", call);
     return IsDue(call) ? tank : nullptr;
 }
 
@@ -377,7 +377,7 @@ void InterruptForGuardianSpirit(Player* bot)
     if (left < 0)
         return;
 
-    for (Player* member : OsLivingRaiders(bot))
+    for (Player* member : LivingRaiders(bot))
     {
         PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
         Player* tank = memberAI ? GuardianSpiritTank(member) : nullptr;
@@ -389,7 +389,7 @@ void InterruptForGuardianSpirit(Player* bot)
             continue;
 
         memberAI->RequestSpellInterrupt();
-        OsNote(member, "sartharion.guardianspirit", "interrupt");
+        NoteDerived(member, "sartharion.guardianspirit", "interrupt");
     }
 }
 
@@ -415,7 +415,7 @@ void UpdatePrediction(SartharionEncounterState& state, Player* bot)
     }
 
     PredictiveHealing::Fight fight;
-    fight.members = OsLivingRaiders(bot);
+    fight.members = LivingRaiders(bot);
     std::erase_if(fight.members, [](Player* member) { return !OnThePlatform(member); });
     for (Player* tank : {MainTankOf(bot), OffTankOf(bot)})
         if (tank && std::find(fight.members.begin(), fight.members.end(), tank) != fight.members.end())

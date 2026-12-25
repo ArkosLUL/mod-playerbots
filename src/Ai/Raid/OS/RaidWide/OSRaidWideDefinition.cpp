@@ -6,7 +6,7 @@
 
 #include "OSDefinitions.h"
 
-#include "OSRows.h"
+#include "RaidRows.h"
 #include "OSSeams.h"
 #include "OSShared.h"
 #include "Player.h"
@@ -69,7 +69,7 @@ bool DropRedirect(Player* bot)
 
 void DefineRaidWide(EncounterBuilder& e)
 {
-    OsRows rows(e);
+    RaidRowBuilder rows(e);
     rows.Node("os opener swing", OpenerRow<OpenerSwingTrigger>(), "os opener stop swing",
               OpenerRow<RaidOpenerStopSwingAction>(), ACTION_RAID + 2.5f);
     rows.Node("os opener redirect", OpenerRow<OpenerRedirectTrigger>(), "os opener redirect",

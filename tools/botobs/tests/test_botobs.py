@@ -700,6 +700,10 @@ class Declarations(unittest.TestCase):
                     "yogg.spike", "anub.ahead", "anub.spike"):
             self.assertEqual(declared_keys().get(key, ("",))[0], EVENT, key)
 
+    def test_a_key_handed_to_a_row_or_a_table_is_declared(self):
+        for key in ("sartharion.wave", "sartharion.target", "sartharion.defensive", "shadron.realm", "shadron.squad"):
+            self.assertEqual(declared_keys().get(key, ("",))[0], HOLDER, key)
+
     def test_a_key_nothing_declares_is_absent(self):
         self.assertNotIn("yogg.nothing", declared_keys())
 

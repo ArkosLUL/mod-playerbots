@@ -95,7 +95,7 @@ bool TankOffDrake(Player* bot, SoloDrake const& drake)
     return unit && (unit->GetVictim() != bot || bot->GetVictim() != unit);
 }
 
-bool TankDrake(OsTankAction& act, Player* bot, SoloDrake const& drake)
+bool TankDrake(RaidTankAction& act, Player* bot, SoloDrake const& drake)
 {
     Creature* unit = DrakeOf(bot, drake);
     if (!unit)
@@ -117,7 +117,7 @@ void CallHumanDrakeTanks(Player* sender, SoloDrake const& drake)
 {
     for (Player* tank : {EncounterHelpers::GetGroupMainTank(sender), EncounterHelpers::GetGroupAssistTank(sender, 0)})
     {
-        if (!tank || !tank->IsAlive() || IsOsDutyBot(tank) || !TankWindowOpen(tank, drake))
+        if (!tank || !tank->IsAlive() || IsDutyBot(tank) || !TankWindowOpen(tank, drake))
             continue;
 
         if (uint32 const spellId = ReadyTankDefensiveSpell(tank, false, 0, 0))
@@ -146,7 +146,7 @@ GameObject* DrakeEntryPortal(Player* bot, SoloDrake const& drake)
 
     bool const worth = RealmWorthEntering(bot, drake);
     GameObject* portal = worth ? bot->FindNearestGameObject(GoId::TwilightPortal, PORTAL_SEARCH_RANGE) : nullptr;
-    OsNote(bot, drake.realmKey, !worth ? "notworth" : portal ? "enter" : "noportal");
+    NoteDerived(bot, drake.realmKey, !worth ? "notworth" : portal ? "enter" : "noportal");
     return portal;
 }
 
@@ -180,7 +180,7 @@ Unit* DrakeTarget(Player* bot, SoloDrake const& drake)
     }
 
     if (pick)
-        OsNoteUnit(bot, drake.targetKey, why, pick);
+        NoteDerivedUnit(bot, drake.targetKey, why, pick);
 
     return pick;
 }
@@ -203,7 +203,7 @@ RaidBurstWindow ShadronBurstWindow(PlayerbotAI* botAI)
     Player* bot = botAI->GetBot();
     Creature* shadron = OsBoss(bot, OS_DATA_SHADRON);
     bool const immune = shadron && shadron->HasAura(SPELL_GIFT_OF_TWILIGHT_SHADOW);
-    OsNote(bot, "shadron.burst", immune ? "held" : "open");
+    NoteDerived(bot, "shadron.burst", immune ? "held" : "open");
     return immune ? RaidBurstWindow{false, false} : RaidBurstWindow();
 }
 }
