@@ -360,7 +360,7 @@ std::optional<Stand> WaveDodge(Player* bot)
     if (stand.kind == WaveStand::Walk && Distance(At(bot), stand.at) <= WAVE_STAND_MAX_WALK)
         return Dash(stand.at);
 
-    return Dash(CorridorFor(bot), CORRIDOR_ARRIVAL_TOLERANCE);
+    return Dash(CorridorFor(bot), CorridorTolerance(bot));
 }
 
 std::optional<Stand> FissureStep(Player* bot)
