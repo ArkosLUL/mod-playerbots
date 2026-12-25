@@ -46,6 +46,8 @@ PM_NOREMOVE = 0
 DPI_PER_MONITOR_V2 = -4
 CLEAR_KEYS = 40
 
+BOT_ADDONS = ("MultiBot", "CleanBot")
+
 NAME = re.compile(r"[A-Za-z]{2,12}")
 ACCOUNT = re.compile(r"[A-Za-z0-9_]{1,32}")
 
@@ -231,6 +233,21 @@ def write_config(client: pathlib.Path, values: dict[str, str]) -> None:
     path = client / "WTF" / "Config.wtf"
     old = path.read_bytes().decode("latin-1") if path.is_file() else ""
     path.write_bytes(config_text(old, values).encode("latin-1"))
+
+
+def without_addons(text: str, names: tuple[str, ...]) -> str:
+    newline = "\r\n" if "\r\n" in text else "\n"
+    kept = [line for line in text.splitlines() if line.partition(":")[0].strip() not in names]
+    return newline.join(kept + [f"{name}: disabled" for name in names]) + newline
+
+
+def turn_off_addons(client: pathlib.Path, account: str, camera: str, names: tuple[str, ...] = BOT_ADDONS) -> None:
+    folder = client / "WTF" / "Account" / checked(account, ACCOUNT, "account name").upper()
+    for path in folder.glob(f"*/{character(camera)}/AddOns.txt"):
+        old = path.read_bytes().decode("latin-1")
+        new = without_addons(old, names)
+        if new != old:
+            path.write_bytes(new.encode("latin-1"))
 
 
 def is_client(image: str, client: pathlib.Path) -> bool:
@@ -561,6 +578,7 @@ def bring_up(camera: str, client: pathlib.Path, size: tuple[int, int], core: pat
     if password is None:
         raise ClientError(f"no password is stored for {account}: run `pov.py camera-setup --camera {camera}` once")
     index = character_index(camera, account)
+    turn_off_addons(client, account, camera)
 
     problems = []
     for wait_s in LOGIN_SCREEN_WAITS_S:

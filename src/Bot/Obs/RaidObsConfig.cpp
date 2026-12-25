@@ -10,6 +10,7 @@
 #include "Log.h"
 #include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
+#include "RaidPredictiveHealing.h"
 
 #include <algorithm>
 #include <chrono>
@@ -52,7 +53,7 @@ static void ResolveBinaryStamp()
         g_binaryMs = static_cast<uint64>(ms);
 }
 
-std::string EnvFieldsJson()
+std::string EnvFieldsJson(uint32 instanceId)
 {
     std::string out = ",\"bin\":" + std::to_string(g_binaryMs);
 
@@ -79,7 +80,7 @@ std::string EnvFieldsJson()
     // ICC's heroic buffs reach human raiders too and sit outside the raid cheat, so the conf string
     // alone cannot say whether a heroic pull had them.
     out += ",\"iccbuffs\":" + std::to_string(sPlayerbotAIConfig.EnableICCBuffs ? 1 : 0);
-    out += ",\"predictive-healing\":" + std::to_string(sPlayerbotAIConfig.RaidPredictiveHealing ? 1 : 0);
+    out += ",\"predictive-healing\":" + std::to_string(PredictiveHealing::IsOn(instanceId) ? 1 : 0);
     out += "}";
 
     return out;

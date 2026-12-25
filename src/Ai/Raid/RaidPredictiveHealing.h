@@ -125,6 +125,7 @@ struct Fight
     std::function<void()> afterSpikes;
 };
 
+bool IsOn(uint32 instanceId);
 bool InHealReach(Player* healer, Player* member);
 bool HoldsBeacon(Player* healer, Player* member);
 bool BeaconCopies(Player* healer, Player* healed, Player* tank);

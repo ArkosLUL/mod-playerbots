@@ -169,7 +169,7 @@ void OpenSession(Map* map, Unit* source, char const* trigger, char const* name)
     hdr += ",\"inst\":" + std::to_string(instanceId);
     hdr += ",\"diff\":" + std::to_string(static_cast<uint32>(map->GetDifficulty()));
     hdr += ",\"boss\":" + Quoted(s.bossSlug);
-    hdr += EnvFieldsJson();
+    hdr += EnvFieldsJson(instanceId);
     hdr += ",\"roster\":" + s.RosterJson();
     hdr += "}";
     s.Write(hdr);
