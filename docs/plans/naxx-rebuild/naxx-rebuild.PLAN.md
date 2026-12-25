@@ -1,0 +1,168 @@
+# Naxxramas rebuild
+
+The user's ask (2026-12-25): "You are a loop orchestrator that will coordinate an effort of rewriting Naxx strategies
+according to our raid strategy development best-practices."
+
+Rebuilds `src/Ai/Raid/Naxx/` (map 533, strategy key `naxx`) on 10N and 25N, the way Icecrown Citadel and the Ruby Sanctum
+were: boss folders with one writer of shared state, direct targeting, tactics from guides and the core script, RaidObs
+traces, test pulls. New code is written in the short form of the Obsidian Sanctum from the start
+([row helpers](../../raids/README.md#row-helpers)). One orchestrator session runs the lanes; the last step deletes this
+folder once its lasting facts are in `docs/raids/naxxramas/`.
+
+## Status
+
+The orchestrator alone edits this table.
+
+| Stage | Lane | State | Result |
+|---|---|---|---|
+| 0 | fight sheets, guide pages (orchestrator) | done | `facts/<slug>.md` for all 15 bosses; manifest `tools/guides/sources/naxx.json`, cache `build-toc-wt/_guides-naxx` |
+| 1 | `s-split`: boss folders, same play ([brief](s-split.PLAN.md)) | running since 2026-12-25 | |
+| 1 | `t-tests`: test rows, `naxx` in the runner ([brief](t-tests.PLAN.md)) | running since 2026-12-25 | |
+| 1 | `r-spider-plague`, `r-military-construct`, `r-thaddius-frostwyrm`: audit and tactic tables ([brief](g-research.PLAN.md)) | running since 2026-12-25 | |
+| 2 | first pulls of today's play, then one interview with the user | | |
+| 3 | `b-spider`, `b-plague`, `b-military`, `b-construct`, `b-frostwyrm`: rebuild to the answers | | |
+| 4 | test pulls and rounds, by the raid progression loop's rules | | |
+| 5 | closeout | | |
+
+## What is there now
+
+- 10,142 lines in flat files: every boss helper in `NaxxBossHelper.h` (3,052 lines, header only), all triggers in one
+  file, all multipliers in one file, actions in one file per boss. Upstream's code, much extended by us in August and
+  September 2026.
+- **Already right:** encounter definitions and gates for 14 bosses (Patchwerk has no nodes), no raid cheats, no raid icon set.
+- **Missing against the conventions:** boss folders and a tick that owns shared state (helpers keep file-static maps behind
+  their own mutexes, in five places); per-bot helper copies in every trigger, action and multiplier; no probe and no
+  boss reader; one hand-written multiplier per boss that zeroes many things where rules would do; `ChangeStrategy("cure")`
+  in the Sapphiron code; `ThaddiusBossHelper` still reads a raid icon.
+- **Never measured:** no trace of map 533 exists and mod-dungeon-clear (DC) has no Naxx row. What
+  [naxxramas.md](../../raids/naxxramas.md) calls fixed was judged by eye in the user's own raids.
+
+## Facts that bind every lane
+
+- **Two instance scripts exist.** The running worldserver was linked with
+  `modules/mod-individual-progression/src/naxx40Scripts/instance_naxxramas.cpp`, which has the same class and `AddSC_` name as
+  the core's. Boss ids 0-14 are the same in both; the `DATA_*` ids from 106 on are not (`DATA_BARON_RIVENDARE_BOSS` is
+  107 in the core and 106 there), so no bot code may read those. Heigan's eruption sections use the same geometry in both.
+  Read the module's copy for anything the instance script decides.
+- **The 40-man raid shares map 533.** It is difficulty 2 (`RAID_DIFFICULTY_10MAN_HEROIC`), level 60, with its own creature
+  entries 351000 and up, the same boss names and the same boss ids. Today's strategy runs there too, because most lookups
+  go by name. A lookup rewritten to go by entry stops working there without any error.
+- **Boss health is x1.3** on this server (`AC_DUNGEON_SCALE_STAT_MODIFIER_RAID_BOSS_HEALTH`); the sheets show the
+  template's. Damage is x1.0.
+- **There is no heroic mode.** The sheets' 10H and 25H columns repeat 10N and 25N.
+- **Rosters:** the pools `os1`-`os30` and `eoe1`-`eoe30` are geared at item level 213 and stand at progression tier 13, the
+  tier mod-individual-progression names "WotLK Naxx, EoE, OS".
+
+## Decisions
+
+Carried over from the ICC, Ruby Sanctum and rebuild efforts; the user may veto any. Their answers for Naxxramas are added
+below the table with a number.
+
+| Topic | Decision |
+|---|---|
+| Mechanics against guides | The server's script decides mechanics, the guides decide tactics. On a conflict the script wins and the boss doc says why |
+| Tactic choices | Settled with the user in one interview, after the research and the first pulls. Lanes never ask |
+| Play the user already tuned | Anub'Rekhan, Noth, Four Horsemen and Thaddius were corrected in the user's own raids (August 2026). What `naxxramas.md` records as tried and reverted there stays reverted; a change to that play is a question with evidence |
+| Cheats | None today, none added |
+| Sizes | One code path for 10N and 25N. A check on size only where the mechanic exists only there |
+| Humans | One code path with or without a real player. A player only changes who does the job that player is doing; a player's skull wins over every resolver |
+| Targeting | Direct: a resolver plus an attack action. Bots neither set raid icons nor read `rti` |
+| Standing still | The default. Every walk needs a reason |
+| Upstream | During an upstream merge Naxx keeps ours; the merge report lists upstream's changes |
+| Lanes at once | Three in stage 1's research, else two: other efforts run lanes on this machine, and the check script has two slots for all of them |
+| Server | Builds, restarts and windows go through the session of the raid progression loop, never beside it |
+
+The user's answers:
+
+1. **Rebuild like Icecrown** (2026-12-25), chosen over "same play, less code": guides, boss scripts and first pulls show
+   which tactics are weak, the user picks the new ones in one interview, then the lanes write the code. What the user
+   corrected in their own raids stays unless a pull shows it fails.
+2. **Git, for the whole effort** (2026-12-25): lanes commit on `nx/<lane>` branches, a fresh agent reviews each code lane, then
+   the orchestrator merges it with `--no-ff` into `Custom` here and in mod-dungeon-clear without asking, and removes its
+   worktree and branch. No push, amend, rebase or force. Server builds, restarts and test pulls run inside the windows of
+   the raid progression loop.
+3. **Naxxramas at 40 players** (2026-12-25): what works there today keeps working, so new code finds the bosses of both
+   versions. No tactics for the 40-player abilities, no test pulls there.
+
+Assumed, told to the user or in the plan, open to a veto:
+
+- Bosses only, no trash packs.
+- The first pulls use the `os` or `eoe` rosters as they are, item level 213. The gear for the final tests is a question of
+  the interview: Naxxramas 25 itself drops 213, so these rosters are stronger than a raid that enters for the first time.
+
+## Naming contract
+
+C++ emits and the Python readers accept exactly these. Row names stay as they are today; a new row takes the prefix.
+
+| Encounter | Boss id | Trace slug | Row prefix | Note prefix | Folder |
+|---|---|---|---|---|---|
+| Patchwerk | 0 | `patchwerk` | `patchwerk` | `patchwerk` | `Patchwerk/` |
+| Grobbulus | 1 | `grobbulus` | `grobbulus`, `mutating injection` | `grobbulus` | `Grobbulus/` |
+| Gluth | 2 | `gluth` | `gluth` | `gluth` | `Gluth/` |
+| Noth the Plaguebringer | 3 | `noth-the-plaguebringer` | `noth` | `noth` | `Noth/` |
+| Heigan the Unclean | 4 | `heigan-the-unclean` | `heigan` | `heigan` | `Heigan/` |
+| Loatheb | 5 | `loatheb` | `loatheb` | `loatheb` | `Loatheb/` |
+| Anub'Rekhan | 6 | `anub-rekhan` | `anub'rekhan` | `rekhan` | `Anubrekhan/` |
+| Grand Widow Faerlina | 7 | `grand-widow-faerlina` | `faerlina` | `faerlina` | `Faerlina/` |
+| Maexxna | 8 | `maexxna` | `maexxna` | `maexxna` | `Maexxna/` |
+| Thaddius | 9 | `thaddius` | `thaddius` | `thaddius` | `Thaddius/` |
+| Instructor Razuvious | 10 | `instructor-razuvious` | `razuvious` | `razuvious` | `Razuvious/` |
+| Gothik the Harvester | 11 | `gothik-the-harvester` | `gothik` | `gothik` | `Gothik/` |
+| Four Horsemen | 12 | `four-horsemen` | `four horsemen`, `horseman` | `horsemen` | `FourHorsemen/` |
+| Sapphiron | 13 | `sapphiron` | `sapphiron` | `sapphiron` | `Sapphiron/` |
+| Kel'Thuzad | 14 | `kel-thuzad` | `kel'thuzad` | `kel` | `Kelthuzad/` |
+
+`rekhan`, `faerlina`, `razuvious` and `horsemen` need a row in `NOTE_PREFIXES` (`tools/botobs/raidobs/encounter.py`): `anub`
+belongs to Anub'arak, and the others are not their slug's first word.
+
+## Conventions
+
+`docs/raids/README.md` (layout, boss folder shape, row helpers, encounter rules, priority bands), the 43 conventions in
+`docs/plans/icc-rebuild/icc-rebuild.PLAN.md` § Conventions, reading Naxx for ICC, and `.claude/rules/raid.md`. Where the
+row helpers offer a shorter form than a convention describes, the row helpers win. Worked example:
+`src/Ai/Raid/OS/Sartharion/`.
+
+## Stages
+
+1. **Split, rows, research**, all at the same time. The split changes no play, so the first pulls show what today's
+   strategies do and the boss lanes can then work beside each other.
+2. **First pulls** of today's play: every boss, 25N and 10N, three rosters each (one per roster design), inside a window
+   of the progression loop. They need `s-split` and `t-tests` merged and a server build. The orchestrator adds what the
+   pulls showed to the tactic tables, then holds the interview: up to four multiple-choice questions a batch, the
+   recommendation first, agreed rows as assumptions the user may veto.
+3. **Boss lanes**, two at a time, each a lead and a fresh reviewer who never sees the lead's report. The brief is written
+   after the interview. `b-spider` goes first, alone until its review is done, and its lessons go into the brief.
+
+   | Lane | Bosses | Lines of today's actions and helpers |
+   |---|---|---|
+   | `b-spider` | Anub'Rekhan, Faerlina, Maexxna | about 750 |
+   | `b-plague` | Noth, Heigan, Loatheb | about 1,750 |
+   | `b-military` | Razuvious, Gothik, Four Horsemen | about 680 |
+   | `b-construct` | Patchwerk, Grobbulus, Gluth, Thaddius | about 1,410 |
+   | `b-frostwyrm` | Sapphiron, Kel'Thuzad | about 1,730 |
+
+4. **Pulls and rounds** by [raid-test-runs.md](../../systems/raid-test-runs.md): 30 pulls a boss at 25N, the scoreboard's next
+   step, then the 10N check. Done: at least 8 of 10 clean kills in each roster design.
+5. **Closeout:** `docs/raids/naxxramas/` holds a README and one doc per boss, `docs/raids/naxxramas.md` is gone, the Naxx lines in
+   `docs/raids/README.md` (layout, "Not migrated") are true again, this folder is deleted.
+
+## Lane rules
+
+- **Paths.** Core `G:/DevStuff/GitHub/azerothcore-wotlk-pb`; core Naxx scripts
+  `src/server/scripts/Northrend/Naxxramas/`. Module `modules/mod-playerbots` below it. Guide cache
+  `build-toc-wt/_guides-naxx/` below it, outside git, never committed.
+- **Research lanes** write only the files their brief names, in the main checkout, and run no git write.
+- **Code lanes** work only in `build-toc-wt/nx-<lane>` on `nx/<lane>`, branched from `Custom`, and commit there.
+- **Never:** start, stop or restart a container (pb-check's own and navprobe's throwaway one are fine), SOAP, a build, a
+  push, merge, amend, rebase, stash, reset or restore, or an edit to a file another session has open. Never read
+  `tools/raidtest/.env`.
+- **Checks** from a worktree: `PB_JOBS=3 PB_TEST_JOBS=4 PB_REPO=<worktree> ~/.claude/scripts/pb-check <changed paths>
+  src/Ai/Raid/Naxx src/Ai/Raid/RaidStrategyContext.h src/Bot/PlayerbotAI.cpp`, in the foreground with a 600000 ms timeout, one
+  per batch of edits. Exit 4 means every slot was busy: run it again. A check with 16 jobs once froze the live server.
+- **Traces:** no bulk reads while raids fight on this machine.
+- **Web.** Guide pages only through `tools/guides/guide_text.py fetch`, never wowhead.com or noobtoboss by any route. A lane that
+  misses a video names it in its report; the orchestrator downloads it. Send no name, project or address of the user's
+  to any site.
+- **Evidence.** Every fact names its `file:line`, DBC row, page or video time. An absence is claimed only from a search
+  read whole. What could not be checked is marked so.
+- **Text.** Guide text is paraphrased, never pasted. No new code comments but a one-line hazard warning.

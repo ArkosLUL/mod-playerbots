@@ -1,0 +1,105 @@
+{
+  "raid": "naxx",
+  "name": "Naxxramas",
+  "slugs": {
+    "naxxramas": {
+      "sources": [
+        {"tag": "wt25", "url": "https://www.warcrafttavern.com/wotlk/guides/naxxramas-25/"},
+        {"tag": "wt10", "url": "https://www.warcrafttavern.com/wotlk/guides/naxxramas-10/"},
+        {"tag": "wtbc25", "url": "https://wowtbc.gg/wotlk/boss-guides/naxxramas-(25)/"},
+        {"tag": "wtbc10", "url": "https://wowtbc.gg/wotlk/boss-guides/naxxramas-(10)/"},
+        {"tag": "almar", "url": "https://almarsguides.com/wow/instances/WoTLK/Naxxramas25/"}
+      ]
+    },
+    "anub-rekhan": {
+      "sources": [
+        {"tag": "wt25", "url": "https://www.warcrafttavern.com/wotlk/guides/anubrekhan-25/"},
+        {"tag": "wt10", "url": "https://www.warcrafttavern.com/wotlk/guides/anubrekhan-10/"}
+      ]
+    },
+    "grand-widow-faerlina": {
+      "sources": [
+        {"tag": "wt25", "url": "https://www.warcrafttavern.com/wotlk/guides/grand-widow-faerlina-25/"},
+        {"tag": "wt10", "url": "https://www.warcrafttavern.com/wotlk/guides/grand-widow-faerlina-10/"}
+      ]
+    },
+    "maexxna": {
+      "sources": [
+        {"tag": "wt25", "url": "https://www.warcrafttavern.com/wotlk/guides/maexxna-25/"},
+        {"tag": "wt10", "url": "https://www.warcrafttavern.com/wotlk/guides/maexxna-10/"}
+      ]
+    },
+    "noth-the-plaguebringer": {
+      "sources": [
+        {"tag": "wt25", "url": "https://www.warcrafttavern.com/wotlk/guides/noth-the-plaguebringer-25/"},
+        {"tag": "wt10", "url": "https://www.warcrafttavern.com/wotlk/guides/noth-the-plaguebringer-10/"}
+      ]
+    },
+    "heigan-the-unclean": {
+      "sources": [
+        {"tag": "wt25", "url": "https://www.warcrafttavern.com/wotlk/guides/heigan-the-unclean-25/"},
+        {"tag": "wt10", "url": "https://www.warcrafttavern.com/wotlk/guides/heigan-the-unclean-10/"}
+      ]
+    },
+    "loatheb": {
+      "sources": [
+        {"tag": "wt25", "url": "https://www.warcrafttavern.com/wotlk/guides/loatheb-25/"},
+        {"tag": "wt10", "url": "https://www.warcrafttavern.com/wotlk/guides/loatheb-10/"}
+      ]
+    },
+    "instructor-razuvious": {
+      "sources": [
+        {"tag": "wt25", "url": "https://www.warcrafttavern.com/wotlk/guides/instructor-razuvious-25/"},
+        {"tag": "wt10", "url": "https://www.warcrafttavern.com/wotlk/guides/instructor-razuvious-10/"}
+      ]
+    },
+    "gothik-the-harvester": {
+      "sources": [
+        {"tag": "wt25", "url": "https://www.warcrafttavern.com/wotlk/guides/gothik-the-harvester-25/"},
+        {"tag": "wt10", "url": "https://www.warcrafttavern.com/wotlk/guides/gothik-the-harvester-10/"}
+      ]
+    },
+    "four-horsemen": {
+      "sources": [
+        {"tag": "wt25", "url": "https://www.warcrafttavern.com/wotlk/guides/the-four-horsemen-25/"},
+        {"tag": "wt10", "url": "https://www.warcrafttavern.com/wotlk/guides/the-four-horsemen-10/"}
+      ]
+    },
+    "patchwerk": {
+      "sources": [
+        {"tag": "wt25", "url": "https://www.warcrafttavern.com/wotlk/guides/patchwerk-25/"},
+        {"tag": "wt10", "url": "https://www.warcrafttavern.com/wotlk/guides/patchwerk-10/"}
+      ]
+    },
+    "grobbulus": {
+      "sources": [
+        {"tag": "wt25", "url": "https://www.warcrafttavern.com/wotlk/guides/grobbulus-25/"},
+        {"tag": "wt10", "url": "https://www.warcrafttavern.com/wotlk/guides/grobbulus-10/"}
+      ]
+    },
+    "gluth": {
+      "sources": [
+        {"tag": "wt25", "url": "https://www.warcrafttavern.com/wotlk/guides/gluth-25/"},
+        {"tag": "wt10", "url": "https://www.warcrafttavern.com/wotlk/guides/gluth-10/"}
+      ]
+    },
+    "thaddius": {
+      "sources": [
+        {"tag": "wt25", "url": "https://www.warcrafttavern.com/wotlk/guides/thaddius-25/"},
+        {"tag": "wt10", "url": "https://www.warcrafttavern.com/wotlk/guides/thaddius-10/"}
+      ]
+    },
+    "sapphiron": {
+      "sources": [
+        {"tag": "wt25", "url": "https://www.warcrafttavern.com/wotlk/guides/sapphiron-25/"},
+        {"tag": "wt10", "url": "https://www.warcrafttavern.com/wotlk/guides/sapphiron-10/"}
+      ]
+    },
+    "kel-thuzad": {
+      "sources": [
+        {"tag": "wt25", "url": "https://www.warcrafttavern.com/wotlk/guides/kelthuzad-25/"},
+        {"tag": "wt10", "url": "https://www.warcrafttavern.com/wotlk/guides/kelthuzad-10/"}
+      ]
+    }
+  }
+}
