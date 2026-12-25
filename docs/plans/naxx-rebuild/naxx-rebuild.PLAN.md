@@ -18,7 +18,7 @@ The orchestrator alone edits this table.
 | 0 | fight sheets, guide pages (orchestrator) | done | `facts/<slug>.md` for all 15 bosses; manifest `tools/guides/sources/naxx.json`, cache `build-toc-wt/_guides-naxx` |
 | 1 | `s-split`: boss folders, same play ([brief](s-split.PLAN.md)) | running since 2026-12-25 | |
 | 1 | `t-tests`: test rows, `naxx` in the runner ([brief](t-tests.PLAN.md)) | running since 2026-12-25 | |
-| 1 | `r-spider-plague`, `r-military-construct`, `r-thaddius-frostwyrm`: audit and tactic tables ([brief](g-research.PLAN.md)) | running since 2026-12-25 | |
+| 1 | `r-spider-plague`, `r-military-construct`, `r-thaddius-frostwyrm`: audit and tactic tables ([brief](g-research.PLAN.md)) | done 2026-12-25 | `audit/<slug>.md`, `tactics/<slug>.md` for all 15 bosses, eleven questions for the interview |
 | 2 | first pulls of today's play, then one interview with the user | | |
 | 3 | `b-spider`, `b-plague`, `b-military`, `b-construct`, `b-frostwyrm`: rebuild to the answers | | |
 | 4 | test pulls and rounds, by the raid progression loop's rules | | |
@@ -50,6 +50,24 @@ The orchestrator alone edits this table.
 - **Boss health is x1.3** on this server (`AC_DUNGEON_SCALE_STAT_MODIFIER_RAID_BOSS_HEALTH`); the sheets show the
   template's. Damage is x1.0.
 - **There is no heroic mode.** The sheets' 10H and 25H columns repeat 10N and 25N.
+- **How far a creature's spell reaches**, read in the core. The sheets' sentence that the real grab runs wider "by both
+  units' object size" is out of date since core commit `2224d479e`:
+
+  | Spell | Reach, centre to centre | Code |
+  |---|---|---|
+  | Area round a source, destination or target | exactly the radius | `Spell.cpp:9650-9662` |
+  | Cone | radius + 1.5 yd for a player | `Spell.cpp:9696-9720` |
+  | Ground patch, area aura on a unit | radius + 1.5 yd for a player | `GridNotifiers.h:1106-1137` |
+  | Chain jump | 10 yd + both sizes: 13 yd between two players | `Spell.cpp:2236-2330` |
+
+- **Kel'Thuzad at full damage.** The user had weakened Detonate Mana and Frost Blast in mod-spell-tweaks and had that undone
+  on 2026-12-25, the Naxx 40 cuts too. Every build after that day's 20:57 restart has the original values.
+- **Four adds and two mini bosses of the 10-player raid have almost no health** in the live database: Naxxramas Follower
+  16505, Naxxramas Worshipper 16506, Corpse Scarab 16698, Deathchill Servant 16390, Stalagg 15929, Feugen 15930.
+  `vanilla_creatures.sql` in mod-individual-progression sets them to level 60-63. Until that is repaired, 10-player pulls of
+  Thaddius, Faerlina and Anub'Rekhan say little.
+- **25-player test groups need a third tank** for Patchwerk and Gluth and a fifth healer for Patchwerk. Grobbulus' pull brings
+  every living Stitched Giant within 300 yd, so all six have to be dead before it.
 - **Rosters:** the pools `os1`-`os30` and `eoe1`-`eoe30` are geared at item level 213 and stand at progression tier 13, the
   tier mod-individual-progression names "WotLK Naxx, EoE, OS".
 
