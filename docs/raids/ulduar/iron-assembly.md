@@ -1,8 +1,8 @@
 # Assembly of Iron
 
-Code: stem `IronAssembly` (`src/Ai/Raid/Uld/IronAssembly/`), prefix `ironassembly.`. Core: `boss_assembly_of_iron.cpp`;
-the strategy relies on its fixes `#26470` (Rune of Death on players only), `#26449` (Brundir survives Tendrils),
-`#26200` (Static Disruption prefers ranged) and `#25029` (Overload invincibility).
+Code: stem `IronAssembly` (`src/Ai/Raid/Uld/IronAssembly/`, one file per job under `Jobs/`), prefix `ironassembly.`.
+Core: `boss_assembly_of_iron.cpp`; the strategy relies on its fixes `#26470` (Rune of Death on players only), `#26449`
+(Brundir survives Tendrils), `#26200` (Static Disruption prefers ranged) and `#25029` (Overload invincibility).
 
 Killing one member restores the other two to full and gives them Supercharge (61920), so damage spread over three bars
 is thrown away and **focus fire is the encounter**. `SetLootMode(0)` is only undone at `_phase == 3`, so **all loot
@@ -45,9 +45,9 @@ Steelbreaker 16 yd at 135°, (1575.87, 132.33); Brundir (1615.18, 121.02), 38 yd
 
 - **Nothing anchor-centred sits outside 30 yd**: every heading is on the floor at 20 and 30, but the 45° and 135° ones
   fall to Z -27.7 and -438 at 40. A ring on another centre needs its own probe.
-- **The melee tank spots stay 11 yd off the stack, and `MELEE_BOSS_RADIUS` 16 and `SPREAD_RING_RADIUS` 18 must not
-  grow**: for a spot D yd from the stack, keeping a slot clear of the boss needs D ≤ 10 or ≥ 26, every slot in caster
-  range D ≤ 12. The 18 yd ring round the stack is live while nobody is empowered.
+- **The melee tank spots stay 11 yd off the stack, and `MELEE_BOSS_RADIUS` 16 must not grow**: an 18 yd ring round the
+  stack has every slot in caster range of a spot D yd off it at D ≤ 12, and clear of the boss at D ≤ 10 or ≥ 26. No such
+  ring is walked: the raid spreads only in phase 3.
 - **The phase 3 ring is 22 yd round Steelbreaker's tank spot**: round the stack its near arc is 6.6 yd from the carrier,
   and 5 of 16 slots stood in the blast. 21, 22 and 23 are on the floor at all headings, **24 puts the 135° slot in the
   hole** (read `settledZ`; `16/16 on mesh` prints for 24 too).
@@ -94,8 +94,8 @@ marks a choice only the user changes.
   on Brundir 0 of 4. With two tanks the second takes the focus, and Brundir's taunts the third member off a non-tank.
 - **A tank stands on its spot, never drags**, and `tank face` is vetoed for it: a second mover at the same priority made
   45-57 flips a phase and brought Meltdown over the ranged.
-- **It walks there only once it holds its boss** (`IronAssemblyTankHolds`: victim and, inside its taunt, 1.3x the next
-  in threat). Walking off after the taunt built none: a bear had him for good from 7.8 s. Reach is blocked on that walk.
+- **It walks there only once it holds its boss** (`TankHolds`: victim and, inside its taunt, 1.3x the next in threat).
+  Walking off after the taunt built none: a bear had him for good from 7.8 s. Reach is blocked on that walk.
 - **Area threat waits while a member near has a bot tank that doesn't hold it yet.**
 - **The tank taunts only when his victim is no group tank, and `iron assembly taunt guard` zeroes every other taunt
   while one holds him**, the swap's excepted, with no current-target gate, since Righteous Defense targets the ally.
@@ -115,7 +115,7 @@ marks a choice only the user changes.
 - **The class nodes' defensives are held while Steelbreaker lives**, with Divine Shield and a self Lay on Hands
   (Forbearance locks Divine Protection): they spent every button on health alone. Under 25% they are the last resort,
   only with a member on the tank. `lay on hands on party` stays free (user call).
-- **Healers top the tank up before a punch that would kill it** (`IronAssemblyPredict.cpp`), above the walk to a slot,
+- **Healers top the tank up before a punch that would kill it** (`IronAssemblyPunch.cpp`), above the walk to a slot,
   below the dispel, not when Overwhelming Power takes that tank first. Replay of 90 pulls, tanks dead without and with
   it: 9 and 8 at item level 226, 39 and 33 at 213, 112 and 98 at 196. Rejected by the same replay: a heal timed after
   the punch (2 tanks more, 8 more casts a pull), its ticks (1 more), his swings (1 more for twice the heals). A tank
@@ -151,9 +151,9 @@ marks a choice only the user changes.
   came back 31 times on one bot. Every raid spot walked to is ≥ 21 from every rune, so **arriving never re-fires the
   escape**; without it the two cancelled each other, and Lightning Whirl took 15 of 29 killing blows, as a moving bot
   kicks nothing.
-- **Paths obey it too** (`TryGetIronAssemblyRouteStep`): a line or goal inside **18.5** goes round on the 21 yd circle.
-  Not 16: walks aren't straight; goals share the 18.5, or one between the radii circles forever. A walk whose nearest
-  point is the bot itself never counts as blocked, or a bot inside spirals inward.
+- **Paths obey it too** (`RouteStep`): a line or goal inside **18.5** goes round on the 21 yd circle. Not 16: walks
+  aren't straight; goals share the 18.5, or one between the radii circles forever. A walk whose nearest point is the bot
+  itself never counts as blocked, or a bot inside spirals inward.
 - **The tank holds at his escape spot while a rune covers his**, the ring staying on the spot: safe only because a rune
   lasts 30 s and the first Meltdown comes 43 s in.
 - **Clearances are per hazard: rune 21, Overload 25, Tendrils 28.** One for the whole set wasted four yards of a 5.5 s
@@ -171,8 +171,8 @@ marks a choice only the user changes.
 
 ### Stands
 
-- **Casters open on the stack and never walk back to it** (`SettleIronAssemblyCaster`): the opening walk leaves
-  Brundir's Overloads. A stack shifted by runes and the tank taking Molgeim the other way ran the ranged to and fro in
+- **Casters open on the stack and never walk back to it** (`SettleCaster`): the opening walk leaves Brundir's
+  Overloads. A stack shifted by runes and the tank taking Molgeim the other way ran the ranged to and fro in
   32 of 50 pulls, 11 casts per 5 s against 52. After it a bot stands wherever it is clear, in reach and in sight, and
   its Reach is blocked on a walk.
 - **A covered stack shifts to a compass heading judged from the stack and the hazards alone, never the caller**, so all
@@ -192,9 +192,9 @@ marks a choice only the user changes.
   computed from fixed inputs, so the boss ends 5.5 yd off the rune, inside 27-36 yd of the stack for Brundir (casters
   chased him at 39), 11-36 for the others. Straight out, a rune on his spot put him 45 yd off and the ranged walked for
   60 s.
-- **The raid's rune** (`TryGetIronAssemblySoakRune`): within 25 yd of the stack while Brundir lives, any distance after
-  (user call); ≥ 17 from every Rune of Death (user call), the stand then moved off centre to 21. A walker goes only if
-  the rune outlives its walk three times.
+- **The raid's rune** (`SoakRuneOf`): within 25 yd of the stack while Brundir lives, any distance after (user call);
+  ≥ 17 from every Rune of Death (user call), the stand then moved off centre to 21. A walker goes only if the rune
+  outlives its walk three times.
 - **Ranged take it as their raid spot, one mover, not a soak node**; healers stay off it (damage only). Flee, Run Away,
   Blink and Disengage are held there: 12 of 14 traded flee and spot every 1.7 s, 72k down to 36k.
 - **Hunters take its far edge**, 4 yd past the centre, since a shot needs 5 yd plus both reaches. **Melee step in only
@@ -218,13 +218,13 @@ marks a choice only the user changes.
   16 s of every Tendrils. It reads the store directly, since no tick stamps it between pulls, and never claims the tick.
 - **A move per yard of drift restarts the spline**, and a moving bot never casts or kicks: spots are re-walked only past
   twice their tolerance.
-- **`IronAssemblyScan` is a per-ms memo** of the three members and the Rune of Death sweep: a ranged bot asks for a
-  member about a hundred times a tick. Sharing it across ms would be a behaviour change. It is the fight's largest cost.
+- **`CouncilView` is one bot's view of the fight for one world tick**, dropped at the start of its own: a ranged bot
+  asks for a member about a hundred times a tick. Members and rune sweeps are the fight's largest cost.
+  `IronAssemblyScan` holds only what a bot remembers between ticks.
 
 ## Known gaps
 
-- `IronAssemblySetDpsPriorityTrigger` bails for tanks, so a tank's ghoul isn't redirected: six wiring sites, and no
-  trace shows a cost.
+- `AttacksFocus` is false for tanks, so a tank's ghoul isn't redirected; no trace shows a cost.
 - `meltdownrun` is read only while a tank holds him: a parked carrier whose partner dies turns `nopartner` and walks
   back (once, blast 22 yd off the point).
 - On the exact stack point a Rune of Death lands 0 yd from every caster: four died in one pull, moving 0.2-2.2 s late,

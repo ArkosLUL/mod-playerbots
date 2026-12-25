@@ -7,41 +7,44 @@
 #ifndef PLAYERBOTS_ULDIRONASSEMBLYTANKS_H
 #define PLAYERBOTS_ULDIRONASSEMBLYTANKS_H
 
-#include <vector>
-
 #include "IronAssemblyCommon.h"
 
 namespace UldIronAssembly
 {
-struct IronAssemblySoakRune;
+class IronAssemblyTankAction : public AttackAction
+{
+public:
+    IronAssemblyTankAction(PlayerbotAI* botAI, std::string const& name) : AttackAction(botAI, name) {}
+    bool Execute(Event event) override;
 
-void GatherIronAssemblyTanks(PlayerbotAI* botAI, Player* bot, std::vector<Player*>& tanks);
+private:
+    bool WalkTo(Position const& spot, float tolerance, bool backwards = false);
+    bool Step(Position const& spot, bool backwards = false);
 
-Unit* IronAssemblyAssignedBoss(PlayerbotAI* botAI, Player* bot);
+    bool _spotReached = false;
+    bool _pullingToRune = false;
+    bool _stallSeen = false;
+};
 
-bool TryGetIronAssemblyTankSpot(PlayerbotAI* botAI, Player* bot, Position& position, float* tolerance = nullptr);
+Player* OtherTankOn(Unit* boss, Player* member);
+bool SwappedOut(Player* member, Unit* steelbreaker);
+bool TankHolds(Unit* boss, Player* tank);
 
-bool TryGetIronAssemblyBossTankSpot(PlayerbotAI* botAI, Unit* boss, Position& position);
+std::vector<Player*> const& TanksOf(Player* bot);
+Unit* AssignedBoss(Player* bot);
 
-bool TryGetIronAssemblyBossRuneOfPower(PlayerbotAI* botAI, Unit* boss, Position& rune);
+Position DesignedSpot(Unit* boss);
+std::optional<Position> BossRuneOfPower(Player* bot, Unit* boss);
+std::optional<Position> BossTankSpot(Player* bot, Unit* boss);
+std::optional<CouncilSpot> const& TankSpotOf(Player* bot);
+bool RuneRepaysWalk(Unit* walker, SoakRune const& soak, float distance);
+bool RuneReachesFocus(Player* bot, SoakRune const& soak);
 
-bool IronAssemblyRuneReachesFocus(PlayerbotAI* botAI, IronAssemblySoakRune const& soak);
-
-bool TryGetIronAssemblyRunePullSpot(PlayerbotAI* botAI, Player* bot, Unit* boss, bool& pulling, Position& spot);
-
-bool IronAssemblyDesignedTankSpot(Unit* boss, Position& spot, float& bearing);
-
-bool IronAssemblyHeldByOtherTank(Player* bot, Unit* boss);
-
-bool IronAssemblyTankHolds(Unit* boss, Player* tank);
-
-bool IronAssemblyTankWalking(PlayerbotAI* botAI);
-
-bool IronAssemblyAreaThreatHeld(PlayerbotAI* botAI);
-
-Unit* IronAssemblyUnheldMemberToTaunt(PlayerbotAI* botAI, Player* bot);
-
-bool IsIronAssemblyTankAssignmentDue(PlayerbotAI* botAI, Player* bot);
+bool TankDue(Player* bot);
+bool TankWalking(Player* bot);
+bool AreaThreatHeld(Player* bot);
+Unit* UnheldMember(Player* bot);
+bool TauntUnheld(Player* bot);
 }
 
 #endif
