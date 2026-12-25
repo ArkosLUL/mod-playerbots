@@ -501,15 +501,19 @@ What the shared part does, every 50 ms:
 - **Forecast** per tank: the next swing of each attacker on it, and of its off hand if it holds a weapon
   there, off that hand's timer (a cast under way delays it to the cast's end, one that resets the timers by a
   full swing more), at its maximum after armor and auras, counted as landing; a queued next-swing strike at
-  its weapon percent; absorbs; every cast heal under way, Beacon copies too, a player's included.
+  its weapon percent; absorbs; every cast heal under way, a player's included, and its Beacon of Light copy
+  where one lands (`BeaconCopies`: Light's Beacon on the healed member, the tank in reach and sight).
 - **Heals ahead**: a healer named for them starts its cast heal to land 0.3 s after the next hit, at full
   health too, whenever the hits before a later heal could land would leave the tank under `floorPct`
   (40). Healers in order, each counting the ones before it, a tank whose hit no heal follows yet first.
-  It lets go 0.2 s before landing with target and tank at 90% or more and no hit due sooner.
+  One healer a hit: a hit whose heal is on its way is answered, unless that heal leaves the tank under the
+  floor as the next hit comes. A plan not cast 0.5 s after it was due answers nothing. The cast is let go
+  0.2 s before landing with target and tank at 90% or more and no hit due sooner.
   `PlayerbotAI::MarkHealAhead` spares that one cast the full-health interrupt.
 - **Spikes**: a tank a hit within 2.5 s would kill gets the instants, then the fastest heals, of every
-  healer in reach until it lives, each healer once; if those fall short, healers drop casts on others,
-  a resurrection excepted.
+  healer in reach until it lives, each healer once; if those fall short, healers drop casts on others, the
+  healthiest target's first, never a resurrection or a heal on a dying member (`dying`, without one anybody
+  at critical health).
 
 To turn it on:
 
@@ -527,19 +531,22 @@ To turn it on:
 |---|---|
 | `members`, `tanks` | who is healed and heals; the tanks to keep, the first winning a tie. One he isn't on has no hits, so counts from his turn to it |
 | `attackers` | the units whose swings count, each with `laterShare`: what every swing after the next counts for in a heal ahead (never in a spike). 0 when no second swing fits into a heal's cast, else the share of his swings that land |
-| `casts` | hits that are no swing, read by the boss: tank, caster, ms to landing, size. A live cast: `AddBreath` in `SindragosaPredict.cpp`, her Frost Breath at its top roll through the tank's auras and resistance. A delayed hit sits on the tank as an aura, amount and time left: `AddReaperTick` in `LichKingPredict.cpp` |
+| `casts` | hits that are no swing, read by the boss: tank, caster, ms to landing, size. `CastHitSize` sizes a direct hit, its top roll or weapon percent through the tank's auras, armor or resistance. A live cast: `AddBreath` in `SindragosaPredict.cpp`, `AddShockwaves` in `LichKingPredict.cpp`. An instant due off an aura's timer: `AddLightningCharge` in `ThorimPredict.cpp`. A delayed hit sits on the tank as an aura, amount and time left: `AddReaperTick` in `LichKingPredict.cpp` |
 | `healers` | the healer bots in order, `ahead` or spikes only |
 | `floorPct` | the health hits may leave: above it a heal ahead waits |
 | `busy`, `instantsOnly`, `spellHeld` | a healer with another job, a walk whose row stands above the spike's included: it takes every tick, so his instant would be counted and never cast; one that may not stand still (clear its `ahead` too); a spell whose mana it keeps. `CastSpike` takes the last two again |
-| `beaconFeed` | whom a paladin with its Beacon on the tank heals instead; without one the lowest other tank |
-| `dying`, `tankHealDue` | members worth one healer's heal ahead each, when no cast heal is on them and no tank is about to die; a healer that stays on its tank even so |
+| `beaconFeed` | whom a paladin with its Beacon on the tank heals instead, if the tank gets a copy; else the lowest other tank it copies from, else the tank |
+| `dying`, `tankHealDue` | members worth one healer's heal ahead each, when no cast heal is on them and no tank is about to die, and whose heal no spike breaks; a healer that stays on its tank even so |
 | `afterSpikes` | run before the heals ahead are planned: `killMs`, `killSize` and `shortBy` name the deaths no heal stops, for the boss's own saves |
 
 Its reader part is `tools/botobs/raidobs/healing.py`. A boss reader fills a `Judge` (the span the heals run
 in, the hits and deaths they are for, what each figure was and its aim) for its `--ahead` section
 (`show_judged`) and `--ahead --window <window reports or traces>` (`judged_window`): tanks dead within 4 s from
 60% or more with the raid up, kills, and to the first tank death the share of those hits with a cast heal under
-way, healer mana and raid deaths. Take them off the old pulls first: the heals are judged by them.
+way, healer mana and raid deaths. Take them off the old pulls first: the heals are judged by them. Both also
+print what the heals cost (`quality_lines`): overheal on the tank each was for, those within 0.7 s of another
+healer's, those let go with the tank hurt or followed past their own cast, casts broken for a spike with their
+targets' health and deaths, and big hits met by a cast heal, the spells in `calls` apart.
 
 ## Per-instance state
 

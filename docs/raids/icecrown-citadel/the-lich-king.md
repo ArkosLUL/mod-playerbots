@@ -142,8 +142,10 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   outrank.
 - **Predicted hits**, phases one and two (`PredictsHits`; plan decisions 413, 414): `LichKingPredict`
   runs the shared [predictive tank healing](../README.md#predictive-tank-healing-raidpredictivehealingh) for every
-  tank, a player too, holder and free tank first, on the next swing of him and of each held Shambling.
-  - *Heals ahead* (`lk.ahead`): the tank healers, by `lk.healer` rank. A paladin with its Beacon on the
+  tank, a player too, holder and free tank first, on the next swing of him and of each held Shambling,
+  and on every Shockwave being cast, for its victim and any tank in its cone.
+  - *Heals ahead* (`lk.ahead`): as many healers as there are tank healers (`lk.healsahead`), by
+    `lk.healer` rank but discipline priests last, since they shield. A paladin with its Beacon on the
     tank casts on an Infested member or the lowest other tank. Beacon refreshes and Infest shields go
     first; so does a non-tank at critical health (low if Infested), while the healer's own tank is
     healed.
@@ -158,7 +160,8 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   - *Phase two* adds each Raging Spirit fighting and Soul Reaper's delayed hit, sized off its aura
     (less 75%, at most half the tank's health, under an Anti-Magic Shell that lasts till then, the one
     button pressed only for that hit), and counts his swings after the next at 55% while his haste
-    runs. Free and raid healers answer spikes but heal nobody ahead: Infest comes first for them.
+    runs. The healers not in `lk.healsahead` answer spikes but heal nobody ahead: Infest comes first
+    for them.
 - **Externals** (`lk.external`), in the winters and phase three: one bot per Soul Reaper victim, else per
   holder under 60%, kept while able, casts Pain Suppression, else Hand of Sacrifice, else Guardian
   Spirit on it, else Divine Sacrifice from a paladin in its party within 30 yd; the best spell
@@ -306,8 +309,9 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   the lowest of the free tank under the almost-full threshold and any Infested member, so Beacon
   copies each heal to the holder. In
   phase two but the edge set, a healer with a spike to answer holds its plain stack walk (`lk.stack`
-  ending `heal`), its heal stopping one in flight; so does a tank healer with such a tank to heal, a
-  heal ahead under way or hits coming on a tank 8 yd inside its reach, except from 5 s before a
+  ending `heal`), its heal stopping one in flight; so does a tank healer with such a tank to heal, or
+  one of `lk.healsahead` with a heal ahead under way or hits coming on a tank 8 yd inside its reach,
+  except from 5 s before a
   Val'kyr wave to 6 s after (one grabbed off the stack starts 17-27 yd out, near the edge). Defile
   walks still run.
 - **Soulstones**: warlock bots by guid stone the main tank (the holder, else the one the holder pick
@@ -908,6 +912,10 @@ Source, then the choice:
   melee in reach, and its stun was down from an Enrage; those keep the hunters and the other
   stunners. The first carry comes 86-93 s after his 70%: the 55 and 59 damage cooldowns of 2-3 min
   cast in the first winter, all but one Cold Blood or Feral Spirit, were down for it.
+- The user (plan decision 424), 16 pulls at 25H on `24171ceaa`: the discipline priest spent 26% of its
+  time on heals ahead and cast 19.7 Power Word: Shields a minute, 25.8 before it healed ahead, so it
+  heals ahead only once every other healer does. Of the Shockwave hits of 30% of a tank's
+  health or more 30% met a cast heal, so they are forecast now; about half of the forecast ones hit nobody.
 - VG ("ignore these, push the boss"), script (at 40% he walks to C wherever he stands and the living
   Val'kyr despawn): from 41% in phase two DPS leave the Val'kyrs for him, the stuns and slows still
   holding the carriers. Plan decision 123, script (passive and attackable on his walk to C at about
@@ -1337,7 +1345,8 @@ raid), Raging Spirit melee at both, the Val'kyr drag and drops.
 | `lk.cover` | traced map, bot | the raid cooldown it casts on the next hit, `1`-`5` as in Duties |
 | `lk.external` | traced map, bot | the tank its external goes on: a save, Soul Reaper's victim or a low holder |
 | `lk.focus` | traced value, phase two | the Val'kyr every DPS bot is on, `0`; before plan decision 323 a Shambling |
-| `lk.ahead` | per tank healer, phases one and two | `cast <tank> by <attacker> size <hit> left <health % it would leave>`, then `through`, `let go` or `broken <tank>` |
+| `lk.healsahead` | traced set, healer bot | `1` it heals ahead of the hits |
+| `lk.ahead` | per healer in `lk.healsahead`, phases one and two | `cast <tank> by <attacker> size <hit> left <health % it would leave>`, then `through`, `let go` or `broken <tank>` |
 | `lk.spike` | per healer, phases one and two | `<tank> with <spell> in <ms to the killing hit> short <health it lacks>` |
 | `lk.burst` | per DPS bot | the cooldown its Val'kyr row cast |
 | `lk.save` | per tank, phases one and two | `death`, `frenzy` or `siphon` (phase two: only `death`), then `<spell> by <giver>` |
@@ -1396,7 +1405,10 @@ includes some carried to the drop; the passengers alive tell. 423's: the Shockwa
 1.25 s before it, 12 s from 70%, 14 s from a Quake cast, 8 s from a ring step) that hit past their victim,
 or would have when stopped, the stopped ones, those with a stun kept and the dead; the first winter's
 cooldowns held (`icc lich king wave hold` vetoes, a bot and name once), those of them cast on the first
-wave, and the 2-3 min ones cast in it. `--ahead` lists each tank death with
+wave, and the 2-3 min ones cast in it. Last, over both phases, what the heals ahead cost
+([shared part](../README.md#predictive-tank-healing-raidpredictivehealingh)), Shockwave apart, and the
+discipline priests' shields a minute alive and share of the heals ahead; `--window` splits all of it by
+`Playerbots.RaidPredictiveHealing`. `--ahead` lists each tank death with
 its last hit's heal, spike answers and saves. All but the probe counts read off records, so older
 builds give a before. `--tanks` counts externals by their target's `lk.tank` role (the holder split
 by a Soul Reaper on it), sums Beacon of Light time by role, and ends with each phase two holder

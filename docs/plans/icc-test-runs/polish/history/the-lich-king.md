@@ -3990,3 +3990,102 @@ of a hasted pair, not the timing.
 
 **Shared code:** `raidobs/healing.py`'s `prediction_row` takes a phase's spans.
 `RaidPredictiveHealing` is unchanged, no bug found.
+
+## Round 44 (decision 423, no new results)
+
+**Read:** window 218's `early/q-the-lich-king-3.md` (16 pulls at 25h) and
+`early/q-the-lich-king-1.md` (23 at 25n; the order said 25 of each, the files and the plan's
+Status hold these), window 217's 28 and 30 pulls on `9bf26f496` for a before without
+freezes, one trace at a time.
+
+**Stop rules:** waived, the scope is 423 a and b whole.
+
+**Round 43: no verdict, by order.** Freezes spoiled window 218 (`24171ceaa`), its pulls are
+repeated. Still to judge, 30 pulls a size, `--window`:
+
+| Line | `9bf26f496` 25h; 25n | Aim |
+|---|---|---|
+| first waves freeing one, two | 13, 3 of 28 (both windows 25, 7 of 59); 30, 29 of 30 | 90%, half at 25h |
+| first wave freed at 25n | 74 of 81 (both 145 of 163) | 89% or more |
+| over the edge a pull | 8.8 (both 8.0); 5.4 | 5 or fewer at 25h |
+| dealers on a Val'kyr on the same one | 68%; 70% | 90% |
+| ranged, melee walking while one carries | 38%, 39%; 41%, 41% | 20%, no more |
+| pulls losing his tank with the raid up in phase two; the free one | 12, 5; 12, 0 | 5, 2; 5, 0 |
+| cast heal under way at his hits there | 43%; 45% | 60% |
+| killed by a leftover Shambling there | 24; 0 | 5; 0 |
+| spheres burst | 40 of 224; 13 of 240 | 22 at 25h |
+
+Its back-outs, still to judge:
+
+- *416:* at 25n fewer than 89% of the first wave freed: the old split there.
+- *Standing till 27 yd:* Infest deaths over 5.9 a pull at 25h, or `405 valkyr` missed in
+  more than 12 and 18 pulls: follow from 20 yd.
+- *Cooldowns in waves only:* fewer than 6 cast on a wave a pull at 25h: open from phase
+  two's start.
+- *414 a:* paladin mana at phase two's end under 20% on average (31; 38), or Infest deaths
+  as above: heals ahead off there, saves and spikes stay.
+- *No heal hold round a grab:* his tank dead inside those 11 s in 3 pulls: 2 s before.
+- *28 yd:* leftover Shamblings alive into phase two in more than 2 pulls of 28, or first
+  winter spirit deaths over 34 at 25h: 23 yd.
+
+Pointing to another cause: `416 focus` passing with the first wave still unfreed is damage,
+not aim; his tank dead with a heal landing on time is the size of a hasted pair.
+
+**Root causes:**
+
+- *(a)* No rule stunned a Shockwave on purpose, and Enrages had used up the one stun in
+  reach: the melee DPS stand 20-35 yd off in phase one. The free paladin's Hammer of Justice
+  went 7 s before `631_121`'s Shockwave at 3:02.8 (9 dead), the free warrior's Shockwave 9 s
+  before `631_93`'s at 4:24.5 (5 dead), the free druid's Bash 46 s before `631_155`'s at
+  2:40.9 (3 dead), a DPS paladin with a ready stun 10-11 yd off. On the run the trap and
+  Quake walks also outranked the stun row.
+- *(b)* The shared burst gate keeps most named cooldowns off adds, but not Cold Blood and
+  Feral Spirit. Both are 3 min, cast 10-60 s into the winter, and the first grab comes
+  86-93 s after its start (12 pulls), 23.8-26.7 s after the Quake cast.
+
+**Built:**
+
+- *423 a, the stun:* `AssignStunKeeper` (`LichKingControl.cpp`) keeps one melee bot's single
+  target stun, tank or DPS but not his tank: the keeper so far, the Shambling's victim, the
+  nearest. Nobody walks for it, and with the first dead or its stun down the next ready one
+  keeps his. In phase one, the winters and 14 s from a Quake cast a Shockwave that will catch
+  anyone but its victim calls it plus a second stunner in reach, from a row above the Quake and
+  trap walks (`lk.stunkeep`, `lk.stun`); later the stuns are the Val'kyrs'.
+- *When both are due the Shockwave wins.* The kept stun goes on an Enrage or Frenzy only if
+  no hunter and no other stunner takes it and nobody crosses that Shambling's front in the
+  next 5 s. Everyone else's stuns still go on the 1 s Enrage cast as before.
+- *423 b, the hold:* a multiplier (`icc lich king wave hold`), first winter only, him above
+  41%: a ready damage cooldown or on-use trinket of 2-3 min that would still be down at the
+  first grab waits for it. One back in time, longer ones, defensives and heals go as today.
+  From phase two on 416's rule decides, so the hold ends as a Val'kyr carries.
+- *Reader:* two lines in `--aims` and `--window`, `423 stuns` and `423 cooldowns` in
+  `--guide`, all but the vetoes and `lk.stunkeep` readable on older builds.
+
+**Next window must show** (30 pulls a size, `--window`):
+
+| Line | `9bf26f496` 25h; 25n | Aim |
+|---|---|---|
+| Shockwaves into the raid on a move, stopped | 0 of 4; 1 of 6 | 3 in 4 |
+| dead to them | 18; 10 | 4; 3 |
+| Enrages left open | 5 of 301; 4 of 319 | no more |
+| 2-3 min cooldowns cast in the first winter | 55; 59 | 3 or fewer |
+| held ones cast on the first wave | none held | 75% |
+
+**Back out:**
+
+- *a:* over 1 Enrage in 30 left open, or the free tank dying to an enraged Shambling in 2
+  pulls more than before (0; 1 lost in phase one): the kept stun answers every Enrage while
+  no walk round the ring or to the edge is under way.
+- *b:* first winter spirit deaths over 34 at 25h with the ranged no longer on spheres than
+  before (else 28 yd goes first): Feral Spirit is free again.
+- *b:* fewer than half the held ones cast on the wave: they join the `lk.burst` row.
+
+**What would point to another cause:** a stun kept and called but the cast landing: the
+keeper's global cooldown outlasts the 1.25 s cast (up to a third of the time, reasoned);
+then it keeps that free too. No keeper in reach: melee DPS too far off, a question for the
+user, since a detour was ruled out. The kept stun spent on a Shockwave that hit nobody: the
+call's cone (70°, 22 yd; the spell's is 52°, 20) is wide, replayed on `9bf26f496` it calls 85
+of 517, all 10 that hit past their victim among them; then narrow it.
+
+**Navprobe:** no new coordinate. **Missed, not coded:** State's open failures. **Questions:**
+none. **Shared code:** none changed.
