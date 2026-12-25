@@ -896,7 +896,7 @@ void PlaceStand(PpState& st, Player* bot, Creature* boss, Stand& stand, Position
         return;
     }
 
-    stand.placeTriedMs = 0;
+    stand.placeTriedMs = wider.spaced ? 0 : now;
     stand.walks = true;
     ++stand.placePicks;
     NoteDerived(bot, "pp.place",
