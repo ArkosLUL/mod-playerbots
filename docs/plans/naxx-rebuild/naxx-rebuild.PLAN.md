@@ -19,7 +19,7 @@ The orchestrator alone edits this table.
 | 1 | `s-split`: boss folders, same play ([brief](s-split.PLAN.md)) | merged 2026-12-25 (`89444f7a6`) | one folder per boss, the contract check finds the same rows as before; old bugs it met: [Bugs the split left alone](#bugs-the-split-left-alone) |
 | 1 | `t-tests`: test rows, `naxx` in the runner ([brief](t-tests.PLAN.md)) | merged 2026-12-25 (DC `4982dcf`, here `nx/t-tests`) | 15 rows, 10N and 25N, on the `os` pools; job file [first-window.jobs.json](first-window.jobs.json), 90 pulls. Needs `s-split` merged and a build |
 | 1 | `r-spider-plague`, `r-military-construct`, `r-thaddius-frostwyrm`: audit and tactic tables ([brief](g-research.PLAN.md)) | done 2026-12-25 | `audit/<slug>.md`, `tactics/<slug>.md` for all 15 bosses, eleven questions for the interview |
-| 2 | first pulls of today's play, then one interview with the user | | |
+| 2 | first pulls of today's play, then one interview with the user | pulls planned for window 228, 2026-12-26 | merged code passed the compile check at `89444f7a6`; job file [first-window.jobs.json](first-window.jobs.json) |
 | 3 | `b-spider`, `b-plague`, `b-military`, `b-construct`, `b-frostwyrm`: rebuild to the answers | | |
 | 4 | test pulls and rounds, by the raid progression loop's rules | | |
 | 5 | closeout | | |
