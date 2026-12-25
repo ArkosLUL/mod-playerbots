@@ -11,6 +11,7 @@
 #include <list>
 
 #include "Creature.h"
+#include "EncounterHelpers.h"
 #include "Group.h"
 #include "GroupReference.h"
 #include "Map.h"
@@ -49,21 +50,6 @@ constexpr uint32 SPELL_TAUNT_WARRIOR = 355;
 constexpr uint32 SPELL_TAUNT_PALADIN = 62124;
 constexpr uint32 SPELL_TAUNT_DEATH_KNIGHT = 56222;
 constexpr uint32 SPELL_TAUNT_DRUID = 6795;
-
-char const* AreaTauntName(Player* player)
-{
-    switch (player->getClass())
-    {
-        case CLASS_PALADIN:
-            return "righteous defense";
-        case CLASS_WARRIOR:
-            return "challenging shout";
-        case CLASS_DRUID:
-            return "challenging roar";
-        default:
-            return nullptr;
-    }
-}
 
 bool Contains(std::vector<ObjectGuid> const& guids, Player* player)
 {
@@ -294,15 +280,12 @@ bool TauntUsable(Player* member)
 
 bool AreaTauntReady(Player* bot, Creature* unit)
 {
-    char const* name = AreaTauntName(bot);
-    if (!name || !SpellUsable(bot, name))
-        return false;
-
     if (bot->getClass() != CLASS_PALADIN)
-        return bot->IsWithinCombatRange(unit, AREA_TAUNT_RANGE);
+        return EncounterHelpers::ReadyAreaShout(bot) && bot->IsWithinCombatRange(unit, AREA_TAUNT_RANGE);
 
     Unit* victim = unit->GetVictim();
-    return victim && victim->IsPlayer() && bot->IsWithinCombatRange(victim, RIGHTEOUS_DEFENSE_RANGE);
+    return victim && victim->IsPlayer() && SpellUsable(bot, "righteous defense") &&
+           bot->IsWithinCombatRange(victim, RIGHTEOUS_DEFENSE_RANGE);
 }
 
 bool TauntDue(Player* bot, Creature* unit, bool area, bool offHuman)
@@ -324,8 +307,11 @@ bool CastAreaTaunt(PlayerbotAI* botAI, Creature* unit)
     if (!AreaTauntReady(bot, unit))
         return false;
 
-    Unit* target = bot->getClass() == CLASS_PALADIN ? unit->GetVictim() : bot;
-    return botAI->CanCastSpell(AreaTauntName(bot), target) && botAI->CastSpell(AreaTauntName(bot), target);
+    if (bot->getClass() != CLASS_PALADIN)
+        return EncounterHelpers::CastAreaShout(botAI);
+
+    Unit* victim = unit->GetVictim();
+    return botAI->CanCastSpell("righteous defense", victim) && botAI->CastSpell("righteous defense", victim);
 }
 
 bool OverThreat(Player* bot, Creature* unit, bool yielding)

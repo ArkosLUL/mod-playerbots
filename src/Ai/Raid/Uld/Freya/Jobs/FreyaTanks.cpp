@@ -144,14 +144,8 @@ bool TryFreyaLasherPickup(PlayerbotAI* botAI, FreyaWaveState const& state)
         !freya || bot->GetExactDist2d(freya) > ULDUAR_FREYA_LASHER_SHOUT_RADIUS + freya->GetCombatReach();
     auto const inShout = [bot](Unit* lasher)
     { return bot->GetExactDist2d(lasher) <= ULDUAR_FREYA_LASHER_SHOUT_RADIUS; };
-    if (freyaClear && std::count_if(loose.begin(), loose.end(), inShout) >= 2)
-    {
-        for (char const* shout : {"challenging shout", "challenging roar"})
-        {
-            if (botAI->CanCastSpell(shout, bot))
-                return botAI->CastSpell(shout, bot);
-        }
-    }
+    if (freyaClear && std::count_if(loose.begin(), loose.end(), inShout) >= 2 && CastAreaShout(botAI))
+        return true;
 
     if (!ClassTauntReady(botAI))
         return false;

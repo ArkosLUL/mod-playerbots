@@ -57,7 +57,6 @@ char const* const PENETRATING_COLD_HEALS[] = {
 };
 
 char const* const CLASS_TAUNTS[] = {"taunt", "hand of reckoning", "dark command", "growl"};
-char const* const BURROWER_SHOUTS[] = {"challenging roar", "challenging shout"};
 struct BurrowerCloser
 {
     char const* name;
@@ -137,10 +136,8 @@ bool TryBurrowerPickup(PlayerbotAI* botAI, Player* bot, AnubarakBurrowerPick con
 
     bool const bossClear =
         !boss || bot->GetExactDist2d(boss) > ANUBARAK_SIDE_SHOUT_REACH + boss->GetCombatReach();
-    if (pick.looseNear >= 2 && !pick.otherNear && bossClear)
-        for (char const* shout : BURROWER_SHOUTS)
-            if (botAI->CanCastSpell(shout, bot))
-                return botAI->CastSpell(shout, bot);
+    if (pick.looseNear >= 2 && !pick.otherNear && bossClear && CastAreaShout(botAI))
+        return true;
 
     bool const lands = TauntLands(pick.loose->GetVictim(), bot->GetExactDist2d(pick.loose), swarm);
     if (lands && TryClassTaunt(botAI, bot, pick.loose))
