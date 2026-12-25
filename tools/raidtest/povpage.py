@@ -16,7 +16,7 @@ ROLE_CLASSES = {"tank": "tank", "heal": "heal"}
 STACK_ORDER = ("tank", "heal", "dps")
 SMALL_WORDS = ("of", "the")
 RAIDS = {"icc": "Icecrown Citadel", "rs": "Ruby Sanctum", "totc": "Trial of the Crusader", "uld": "Ulduar",
-         "eoe": "Eye of Eternity", "os": "Obsidian Sanctum"}
+         "eoe": "Eye of Eternity", "os": "Obsidian Sanctum", "naxx": "Naxxramas"}
 OTHER_RAID = "Other raids"
 
 STYLE = """
