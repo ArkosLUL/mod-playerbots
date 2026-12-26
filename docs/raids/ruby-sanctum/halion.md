@@ -211,8 +211,7 @@ and at the tank's place the blast reaches nobody else.
   for 16 s on 10-man, where no healer is with him yet.
 - Leavers take the nearer portal if they reach it 1.2 s before a volley, else walk the volley first; a
   Consumption carrier goes once clean. The ball forms on the flank most come out on.
-- **Heroism** (`hal.lust`): 25H once a tank has held Halion for 5 s at the pull, one shaman, and none is left for phase
-  three. Every other size: one shaman a realm, once the dragon is on its tank, 80% of the realm's people
+- **Heroism** (`hal.lust`): one shaman a realm, once the dragon is on its tank, 80% of the realm's people
   are there and those still due to leave are at most a fifth of them, or the other shaman carries
   Exhaustion out (15 s at most), inside with no volley within 5 s. A lone shaman casts inside at 52%.
   Class nodes never cast it here.
@@ -294,8 +293,7 @@ and at the tank's place the blast reaches nobody else.
 | A dead tank's dragon is run to the tank's place | the user | Standing still: one breath killed nine |
 | Paladin inside for phase two, Discipline out | the user, from the video study: with both inside, the outside tank lived through the first 25 s after 50% in 51% of replays, against 88% when they change places | The paladin inside to the end: the outside tank falls lower |
 | The bots' default talents stay | the user | Improved Demoralizing Shout and the like for a gain here |
-| Heroism in phase three | every filmed kill where it shows | Phase two, as most guides say; it needs none |
-| 25H: Heroism at the pull | three real kills; the user allowed it once clean pulls run out of time. It brings 75% nearer the third meteor, and onto it in one pull of five. 75% came 10 s earlier, 50% 11 s later, phase three's first 80 s dealt 20k a second less | Phase three: back to it if 50% comes later than 3:57 with the entry mended |
+| Heroism in phase three | every filmed kill where it shows | Phase two, as most guides say; it needs none. 25H at the pull, as in three real kills: 75% came 10 s earlier, but on the third meteor, and 50% no sooner than 3:59 with the way in mended, so phase three went without it for nothing |
 | No damage stop for corporeality | the script balances itself, a full stop heals him | Stopping at 40% |
 | Three tanks on 25H, three healers on 10H | the user | Two and two |
 | Heroic without a zone buff or less health, in its own test gear | the user; 25H needs about 230k damage a second with the adds, 10H 42k | Icecrown's 30% buff in tests, or no health modifier: back to the user when clean pulls run out of time |

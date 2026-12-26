@@ -488,8 +488,8 @@ User call (405): no snap puts a bot back on the platform.
 - **Normal Frostmourne** (`lk.harvest`): a lost fight costs the raid more than anything else in phase three. DPS stop Soul Rip
   with a kick, else Strangulate or Silence, Maim, a stun, Bash from bear form, a shadow priest's Dispel Magic; an arms warrior
   changes to Berserker Stance, which Pummel needs. Healers dispel (a shaman kicks, a druid bashes). A victim arrives 19 yd
-  from the warden; only a restoration druid walks to 2.5 yd from it, for Bash. Balance druids and holy paladins stay where they
-  arrive, so out of reach of Bash, Judgement (10 yd), Shield of Righteousness, Consecration and Holy Wrath.
+  from the warden; balance and restoration druids walk to 2.5 yd from it for Bash, holy paladins for Judgement
+  (10 yd), Shield of Righteousness, Consecration and Holy Wrath.
   A bot in the middle of a cast skips its own tick, so the raid outside breaks that cast as the Rip starts.
   - Healers bring Terenas to 75%, whose damage grows with his health, then hit the warden until he is under 60%, and heal him
     while no nuke is ready. A model fitted to 46 returns ends the fight 2-3 s sooner so than at 98 and 80%: priests came back at

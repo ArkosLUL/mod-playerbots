@@ -308,6 +308,15 @@ bool DispelRip(LateState const& st, LateBot& bs, PlayerbotAI* botAI, std::string
     return true;
 }
 
+bool FightsBesideWarden(Player* bot)
+{
+    bool const healer = IsLkHealer(bot);
+    if (bot->getClass() == CLASS_PALADIN)
+        return healer;
+
+    return bot->getClass() == CLASS_DRUID && (healer || PlayerbotAI::IsRanged(bot));
+}
+
 bool NeedsBerserker(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
@@ -402,7 +411,7 @@ void HarvestDuty(LateState const& st, LateBot& bs, PlayerbotAI* botAI, std::stri
 void WardenWalk(LateState const& st, Player* bot, LateWalkKind& kind, Position& spot)
 {
     Creature* warden = CreatureOf(bot, st.warden);
-    if (!warden || !IsLkHealer(bot) || bot->getClass() != CLASS_DRUID || bot->IsWithinMeleeRange(warden))
+    if (!warden || !FightsBesideWarden(bot) || bot->IsWithinMeleeRange(warden))
         return;
 
     Position beside = Toward(warden->GetPosition(), bot->GetPosition(), WARDEN_STAND);
