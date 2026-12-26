@@ -46,7 +46,6 @@ constexpr uint32 LATE_MS = 8000;
 constexpr uint32 LAST_MS = 12500;
 constexpr float PATCH_FROM_PCT = 60.0f;
 constexpr float PATCH_HEALER_FROM_PCT = 90.0f;
-constexpr float PATCH_FREED_HEALER_FROM_PCT = 70.0f;
 constexpr uint32 FREEDOM_WAIT_MS = 1500;
 constexpr float DISPEL_RANGE = 39.0f;
 constexpr float FREEDOM_RANGE = 29.0f;
@@ -250,10 +249,9 @@ bool PatchHurts(HalionCarrier const& carrier, Player* player)
     return carrier.realm == HalionRealm::Twilight && IsHeroicRaid(player);
 }
 
-bool FitForThePatch(Player* player, bool freed)
+bool FitForThePatch(Player* player)
 {
-    float const healer = freed ? PATCH_FREED_HEALER_FROM_PCT : PATCH_HEALER_FROM_PCT;
-    return player->GetHealthPct() >= (IsHealer(player) ? healer : PATCH_FROM_PCT);
+    return player->GetHealthPct() >= (IsHealer(player) ? PATCH_HEALER_FROM_PCT : PATCH_FROM_PCT);
 }
 
 bool FreedomComes(HalionState const& state, Player* player, std::vector<Player*> const& members)
@@ -273,11 +271,8 @@ bool FreedomComes(HalionState const& state, Player* player, std::vector<Player*>
 bool WaitsForThePatch(HalionState const& state, HalionCarrier const& carrier, Player* player,
                       std::vector<Player*> const& members, uint32 now)
 {
-    if (player->HasAura(SPELL_HAND_OF_FREEDOM))
-        return !FitForThePatch(player, true);
-
     bool const freedomDue = getMSTimeDiff(carrier.fitMs, now) < FREEDOM_WAIT_MS && FreedomComes(state, player, members);
-    return !carrier.fitMs || freedomDue || !FitForThePatch(player, false);
+    return !carrier.fitMs || freedomDue || !FitForThePatch(player);
 }
 
 bool IsReady(HalionState const& state, HalionCarrier const& carrier, Player* player,
@@ -339,8 +334,7 @@ void UpdateCarriers(HalionState& state, Player* bot, std::vector<Player*> const&
             state.slot.Set(guid, Spot(carrier.slot));
         }
 
-        if (!carrier.fitMs && PatchHurts(carrier, player) && Alone(player, members) &&
-            FitForThePatch(player, player->HasAura(SPELL_HAND_OF_FREEDOM) || FreedomComes(state, player, members)))
+        if (!carrier.fitMs && PatchHurts(carrier, player) && Alone(player, members) && FitForThePatch(player))
             carrier.fitMs = now;
 
         carrier.ready = carrier.ready || IsReady(state, carrier, player, members, now);
@@ -369,7 +363,7 @@ HalionCarrier const* CarrierOf(HalionState const& state, Player const* player)
 
 bool AwaitsHealth(HalionCarrier const& carrier, Player* player)
 {
-    return !carrier.ready && PatchHurts(carrier, player) && !FitForThePatch(player, false);
+    return !carrier.ready && PatchHurts(carrier, player) && !FitForThePatch(player);
 }
 
 bool IsOverdueCarrier(HalionCarrier const& carrier, uint32 now)
