@@ -17,6 +17,8 @@
 #include "SpellInfo.h"
 #include "Timer.h"
 #include <algorithm>
+#include <set>
+#include <string>
 #include <tuple>
 
 namespace NaxxLoatheb
@@ -42,6 +44,7 @@ constexpr float LEAD_FIXED_YARDS = 6.0f;
 constexpr float CATCH_YARDS = 26.0f;
 constexpr float MEET_YARDS = 12.0f;
 constexpr float IN_PLACE_YARDS = 4.0f;
+constexpr float BOUNCE_YARDS = 14.0f;
 
 constexpr uint32 UNLED_LATE_MS = 25000;
 constexpr uint32 LED_LATE_MS = 33000;
@@ -195,6 +198,19 @@ uint32 CallOf(Player* bot, Unit* spore)
     return aim && AiOf(bot)->CanCastSpell(call, aim) ? call : 0;
 }
 
+bool SpreadsTo(Player* bot, Action* action, Creature* spore)
+{
+    static std::set<std::string> const bursts = {"living bomb", "living bomb on attackers", "starfall"};
+    static std::set<std::string> const bounces = {"avenger's shield", "hammer of the righteous"};
+
+    std::string const name = action->getName();
+    if (bursts.contains(name))
+        return true;
+
+    Unit* aimed = bounces.contains(name) ? action->GetTarget() : nullptr;
+    return aimed && std::min(Distance(At(bot), At(spore)), Distance(At(aimed), At(spore))) <= BOUNCE_YARDS;
+}
+
 bool StaysOnGround(Player* bot, Action* action, RaidSplashCache& splash)
 {
     SpellInfo const* spell = SpellOf(bot, action, splash);
@@ -272,7 +288,8 @@ bool VetoSporeHit(Player* bot, Action* action, RaidSplashCache& splash)
 
     for (SporeTrack const& track : LoathebStateOf(bot).spores)
         if (Creature* spore = track.open ? nullptr : SporeOf(bot, track))
-            if (DamagesHeld(bot, action, splash, spore) || StaysOnGround(bot, action, splash))
+            if (DamagesHeld(bot, action, splash, spore) || SpreadsTo(bot, action, spore) ||
+                StaysOnGround(bot, action, splash))
                 return true;
 
     return false;
