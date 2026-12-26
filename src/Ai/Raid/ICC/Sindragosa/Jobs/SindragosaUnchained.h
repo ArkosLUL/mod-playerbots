@@ -26,6 +26,7 @@ float HealthPctAfterBacklash(Player* member, uint32 moreStacks = 0);
 std::vector<Position> BacklashHazards(SgState const& st, Player* bot);
 
 bool IsSgUnchainedHeld(PlayerbotAI* botAI);
+bool IsSgWrathHeld(PlayerbotAI* botAI);
 uint32 GetSgPurge(PlayerbotAI* botAI, bool& drop);
 }
 

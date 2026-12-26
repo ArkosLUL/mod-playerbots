@@ -128,6 +128,7 @@ void DefineSindragosa(EncounterBuilder& e)
             {IccSindragosaFreedomAction::Name, IccSindragosaBeaconHealAction::Name, IccSindragosaRaidCoverAction::Name});
     e.Block("icc sindragosa raid cover hold", Role::Any, &IsSgLive, 0, {"aura mastery", "divine sacrifice"});
     e.Block("icc sindragosa hymn hold", Role::Any, &IsSgHymnSaved, 0, {"divine hymn"});
+    e.Block("icc sindragosa wrath hold", Role::Any, &IsSgWrathHeld, 0, {"avenging wrath"});
     e.Block("icc sindragosa light beacon hold", Role::Any, &IsSgLightBeaconHeld, 0,
             {"beacon of light on tank", "beacon of light on main tank"});
     e.Block("icc sindragosa held tomb summons", Role::Any, &IsSgOnHeldTomb, 0,

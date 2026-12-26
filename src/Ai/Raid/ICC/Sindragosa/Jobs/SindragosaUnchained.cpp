@@ -845,6 +845,19 @@ bool IsSgUnchainedHeld(PlayerbotAI* botAI)
     return bs && bs->unchainedHeld;
 }
 
+bool IsSgWrathHeld(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (bot->getClass() != CLASS_PALADIN || !IsHealer(bot))
+        return false;
+
+    Creature* boss = nullptr;
+    SgState const* st = LiveStateOf(botAI, &boss);
+    SgBotState const* bs = st ? BotOf(*st, bot) : nullptr;
+    return bs && !bs->purgedLast && boss->GetHealthPct() <= LAST_PHASE_SAVE_PCT && !FreeCasting(boss) &&
+           SpellReady(bot, SPELL_SG_DIVINE_SHIELD);
+}
+
 uint32 GetSgPurge(PlayerbotAI* botAI, bool& drop)
 {
     SgState const* st = LiveStateOf(botAI);

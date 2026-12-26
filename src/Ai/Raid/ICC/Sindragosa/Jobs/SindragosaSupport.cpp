@@ -465,8 +465,10 @@ Player* GetSgCoveredHolder(PlayerbotAI* botAI)
 
 bool IsSgSpiritSaved(PlayerbotAI* botAI, Unit* target)
 {
-    SgState const* st = LiveStateOf(botAI);
-    return st && st->phase == IccSindragosaPhaseId::Last && st->holder && target && target->GetGUID() != st->holder;
+    Creature* boss = nullptr;
+    SgState const* st = LiveStateOf(botAI, &boss);
+    return st && (st->phase == IccSindragosaPhaseId::Last || boss->GetHealthPct() <= LAST_PHASE_SAVE_PCT) &&
+           st->holder && target && target->GetGUID() != st->holder;
 }
 
 Unit* GetSgFreedomTarget(PlayerbotAI* botAI)
