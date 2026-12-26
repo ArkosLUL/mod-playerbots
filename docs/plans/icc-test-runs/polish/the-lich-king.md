@@ -192,7 +192,7 @@ healer inside the sword (round 50).
 3. *The health walk, the end place and the warlocks' circle are gone.*
 4. *The first winter's side* is the allowed one nearest him (`PickFirstSide`); groups, gaps and the walk aside hang off it.
 5. *The way out* (`Jobs/LichKingWayOut.cpp`): a third of the camp goes when its run is due, a free tank with a leftover 11 to 14 s ahead
-   with a healer, by a waypoint round the raid.
+   with a healer, by a waypoint round the raid, given up once a trap lands within 6 yd of it. Its gap is the first winter's only.
 
 Who walks and why: a group whose place a trap fouls, as the throw kills; the camp and the free tank to r 54 to 62, as the winter does.
 
@@ -233,6 +233,10 @@ how long ahead the camp left in `--aims`; its spare is 2 s.
 
 | First winter's side | gaps, r 62 | aside, free tank at 12.75; at -12.75 |
 |---|---|---|
+| 30 | (549.16, -2082.57), (562.84, -2106.27) | (492.20, -2096.36); (528.01, -2153.74) |
+| 45 | (536.71, -2072.22), (556.07, -2091.58) | (484.38, -2098.98); (532.78, -2145.62) |
+| 60 | (522.02, -2065.45), (545.72, -2079.13) | (477.13, -2103.49); (535.22, -2137.03) |
+| 75 | (506.06, -2062.71), (532.50, -2069.79) | (470.90, -2109.89); (535.50, -2128.49) |
 | 90 | (489.95, -2064.19), (517.31, -2064.19) | (466.26, -2118.08); (533.85, -2120.41) |
 | 105 | (474.76, -2069.79), (501.20, -2062.71) | (465.77, -2127.97); (530.53, -2113.11) |
 | 120 | (461.54, -2079.13), (485.24, -2065.45) | (467.92, -2137.66); (525.77, -2106.83) |

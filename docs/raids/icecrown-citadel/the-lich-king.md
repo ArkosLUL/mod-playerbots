@@ -222,7 +222,7 @@ trap hits from melee crossing traps.
 - **The way out** (447, after heroic kills on video, whose raids stand at their winter place by 70%): each third of ranged
   and healers sets off once its run to r 45 + 2 s outlasts the forecast time to 70%, his walk to C and the 2.5 s cast; melee and
   the holder at 70%. A free tank with a leftover goes ahead, its way's length / 7 yd/s + 3 s before 70%, with one
-  healer, by one waypoint round the raid: replayed, straight across sweeps 21 raider-seconds at 25H, round it 8.
+  healer, by one waypoint round the raid (straight on once a trap lands within 6 yd of it): replayed, straight across sweeps 21 raider-seconds at 25H, round it 8.
 
 ### Shamblings
 

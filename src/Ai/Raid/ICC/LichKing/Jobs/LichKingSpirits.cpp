@@ -376,7 +376,7 @@ void AssignSpirits(LkState& st, Player* bot)
         itr = keep ? std::next(itr) : st.spiritTank.erase(itr);
     }
 
-    if (winter || st.out.tank)
+    if (IsWinter(st.phase) || (st.phase == IccLichKingPhaseId::One && st.out.tank))
         AssignGaps(st);
     else
         st.winterGap.clear();

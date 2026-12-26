@@ -127,7 +127,8 @@ void SendTank(LkState& st, Player* bot, std::vector<Player*> const& members, uin
 
     if (st.out.tank)
     {
-        st.out.through = st.out.through && tank->GetExactDist2d(st.out.via) > UNPARK;
+        st.out.through = st.out.through && tank->GetExactDist2d(st.out.via) > UNPARK &&
+                         NearestTrap(st, st.out.via) >= TRAP_CLEAR;
         return;
     }
 
