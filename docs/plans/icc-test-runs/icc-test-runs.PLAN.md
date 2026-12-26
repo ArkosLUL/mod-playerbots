@@ -985,14 +985,46 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     countdown settings, else on the server's as they are: the user keeps `AC_MIN_WORLD_UPDATE_TIME=34` and the `MALLOC_CONF` line
     (2026-12-26, "No, they are ok as is"). It holds the slot of the compile check.
     Then `rr/old-mistakes` is merged, and 30 pulls of each of its ten bosses follow.
-  - **238** tests the raid countdown (`raid-pre-pull`): the five ToC bosses 25H, 30 each, `RAID_PRE_PULL` and `RAID_PRE_PULL_ALTERNATE` on for
-    this window only, beside Algalon r54 and Lich King r52. The countdown's session reads the pulls.
-  - Next lanes: Lich King (446), Council r23, Blood-Queen normal
+  - **238**, 19:03 to 19:45 on `aeb1f818d`, 270 pulls, no freeze, no pull lost, 0.40% of the snapshots late, with the raid countdown
+    (`raid-pre-pull`) on for this window only. It counted down 15 times each on the Champions, the Twins and Anub'arak and every raid
+    pulled in time; its session reads the pulls.
+
+    | Boss | Kills (clean) | Median | Before | Next step |
+    |---|---|---|---|---|
+    | Lich King r52, 25N | 7 (3) | - | 0 | `fix`, r54 with 446 |
+    | Northrend Beasts 25H | 30 (30) | 6:32 | 30, 6:41 | - |
+    | Jaraxxus 25H | 30 (29) | 3:24 | 30, 3:27 | - |
+    | Faction Champions 25H | 30 (28) | 5:05 | 30, 5:12 | - |
+    | Twin Val'kyrs 25H | 30 (30) | 3:16 | 30, 3:21 | - |
+    | Anub'arak 25H | 25 (24) | 7:18 | 27, 7:43 | 30 pulls with his old fixes |
+    | Razuvious, Gothik, 25N and 10N | 60 of 60 | - | - | with the Naxx session |
+    | Four Horsemen, 25N and 10N | 0 of 30 | - | - | with the Naxx session |
+
+    - Lich King r51's crossing before a Harvest Soul stays: a late burst hit 1.13 raiders each (1.79 in 237), 7 of 78 victims died in
+      the drain.
+    - Lich King r52: a heal is under way at 49% of the big hits on his tank in phase three (27%, aim 50), one healer killed casting it
+      (out at 3). His tank still died with the raid up 44 times in 19 of 29 pulls. The free tank died to a burst in 8 of 161 waves of
+      spirits. Setup A loses raiders to a Val'kyr's drop in 7 of 10 pulls, 1.3 of its first six deaths against 0.4 in B and C.
+  - Next lanes: Lich King r54 (446) and r55 (447), Council r23, Blood-Queen normal
     faster, Valithria `positions`, Auriaya and Marrowgar faster; 443 c with Sindragosa's next change. The rewritten ToC bosses wait for the
     timing run. No round on Hodir, XT-002, Kologarn, Razorscale, the Assembly, Mimiron, Freya, Flame Leviathan, the Beasts, Faction
     Champions or Anub'arak until "Raid strategy simplification" has merged its 30 old fixes (`rr/old-mistakes`); then 30 pulls of
-    each changed boss, and Flame Leviathan's four picks (444). The Beasts get no fix there, so theirs ends with the timing run. Running: Halion r8 and Sindragosa r43, 25H, both `fix`.
-  - Merged for 239: Algalon r54 `f67d3abe6`, Naxxramas' plague wing `639831fe2` (90 pulls, `b-plague.jobs.json`).
+    each changed boss, and Flame Leviathan's four picks (444). The Beasts get no fix there, so theirs ends with the timing run. Running: Sindragosa r43, 25H, `fix`.
+  - **239** runs on 238's build without a restart, right after the timing run, so that the server is busy while 240 builds:
+    Valithria 25N and 25H, Vezax, Council 25N and 25H, Lady Deathwhisper 25H, Thorim, Rotface 25N, Auriaya, 30 each.
+  - Merged for 240: Algalon r54 `f67d3abe6`, Halion r8 `115ffff12`, Lich King r53 `c144511db` (445), Naxxramas' plague wing
+    `639831fe2` (90 pulls, `b-plague.jobs.json`). Aims, the last count in brackets:
+    - Lich King r53, 25H: a ranged raider on a Val'kyr 1.5 s after she appears 70% (0); alive after the first wave 75% (51 of 79,
+      change 1 out at 65% or less); fresh Shamblings lost 2 (9 of 91, out at 9 or with over 4 leaving a tank for a ranged raider);
+      spirits lost 6 (9 of 83); deaths before the first wave 19 (25); first carriers without a hammer 8 (29 of 79); standing still 6 s
+      (5.1, change 3 out below that). 25N: 321 of 357 carried lived, change 1 out under 85%.
+    - Halion r8, 25H: his tank late only under a falling meteor; no add alive at 50% (out over 2 of 30); deaths to his mouth on the
+      way in 0.1 a pull (out if the first healer comes over 6 s after the tank). 25N stays at 30 of 30. If 50% still comes after
+      3:57, ask the user about Heroism in phase three.
+    - Algalon r54, `algalon.py --upkeep --window`: explosions with nobody covering 20 (63); dead within 3 s of one 35 (49, out over
+      60); a raised raider's health 88% (80), dead again 1 in 4; the bear's damage on stars 15k (102k), out at 2 pulls lost to him
+      loose off a bear; stars over the band at the second Big Bang's cast 3 (4); stars paced off in its cast 0 (out at 4); B and C 8
+      kills each.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
   constellation kite at (1602, -279), Halion's note `hal.burstlet` flipping every tick.
@@ -4990,6 +5022,24 @@ proposal of the study is agreed.
      first: a carrier without a hammer gets one area stun, the longest ready (Shockwave 4 s, Holy Wrath and Shadowfury 3 s, then War
      Stomp and Inferno 2 s), while the three are within its reach right after the grab. `Elect` in `Jobs/LichKingValkyrs.cpp` deals an
      area stun as if it hit one Val'kyr: count it for every carrier in its radius, so it does not use up a longer stun's full length.
+447. **The Lich King's phase one: each group steps for itself** (2026-12-26, the user: "I think they move too much, everyone moves
+     after each new trap even if they don't have to. For example - ranged, healers and off-tank moves even when the trap appeared on
+     melee"; "the main rule to move is when group positions on the next step will drift too much apart and healers can't reach to
+     heal everybody or ranged dps can't reach LK or shamblings. Of course the step to dodge the trap is kept"). Amends 386's "everyone
+     one stop as a trap lands at any group's place". `UpdateRound` (`Jobs/LichKingRound.cpp`) keeps one row for all three lines:
+     give each line its own stop.
+     - A line steps when a trap fouls its own place, and when the others' next places would put it out of reach: a healer (38.5 yd)
+       of the holder or the free tank, a ranged damage dealer of him or the Shamblings. Told the user: a third limit is the plague,
+       whose carriers must reach the Shamblings before its first tick at 5 s.
+     - Between the places as they are, the middle line is 8-40 yd from the outer line one stop ahead and 9-26 from the inner one one
+       stop ahead (`window240/ring.py` in the scratchpad), so one stop apart mostly fits and two mostly do not.
+     - Window 236, 25H: 5,787 walks to a next place in 30 pulls, about 8 a raider a pull.
+     - The first winter starts at the edge nearest to the raid ("Yes, nearest"), no longer always at 240.5, so the health walk from 85%
+       to 71.5% goes, and 25N, which has no traps, stands still until it steps out. navprobe: no floor at r 54 from 160 to 195 and at r 57
+       from 160 to 200 (the stairs), so with the groups' 25.5 either way no side from about 130 to 230.
+       The second winter already picks its side this way (`WINTER_SIDES`, `SideFouls` in `Jobs/LichKingStands.cpp`), but only from 0
+       to 90 and 270; the raid opens phase one at 139-175. The warlocks' circle, set at the end place before the pull, loses its place.
+     - Round 55, step `positions`, replayed before it is built, every size.
 
 ## Facts
 
