@@ -10,10 +10,13 @@
 #include <cmath>
 #include <tuple>
 
+#include "LastMovementValue.h"
 #include "Map.h"
 #include "MimironDodges.h"
 #include "MimironHazards.h"
+#include "MimironState.h"
 #include "MimironWedge.h"
+#include "Playerbots.h"
 #include "RaidObs.h"
 #include "StringFormat.h"
 
@@ -160,6 +163,22 @@ std::optional<Refusal> Refused(Player* bot, MimironFlee const& flee, FleeScreens
     return std::nullopt;
 }
 
+uint32 LastMoveMs(Player* bot)
+{
+    AiObjectContext* context = AiOf(bot)->GetAiObjectContext();
+    return AI_VALUE(LastMovement&, "last movement").msTime;
+}
+
+bool OnSafeLeg(Player* bot, MimironFlee const& flee, FleeScreens const& screens, bool mineClearWalk)
+{
+    MimironMine const* mine = MineOf(bot);
+    if (!mine || !mine->escapeBookingMs || mine->escapeBookingMs != LastMoveMs(bot) || !bot->isMoving())
+        return false;
+
+    float const left = Distance(At(bot), PointOf(mine->escapeTo));
+    return !Refused(bot, flee, screens, {mine->escapeTo, false}, left, mineClearWalk);
+}
+
 void NoteFlee(Player* bot, std::string const& what, char const* outcome, std::optional<float> taken,
               std::array<uint32, REFUSALS> const& refused)
 {
@@ -239,6 +258,9 @@ bool MimironMover::Flee(MimironFlee const& flee)
         if (mineClearWalk && FloorOf(bot).mines.empty())
             continue;
 
+        if (flee.keepsLeg && OnSafeLeg(bot, flee, screens, mineClearWalk))
+            return true;
+
         std::vector<FarSpot> farSpots;
         for (float const offset : Fan(flee.toward ? 2.0f * fanMax : fanMax))
         {
@@ -282,6 +304,9 @@ bool MimironMover::Flee(MimironFlee const& flee)
 
             if (hop(landing))
             {
+                if (flee.keepsLeg)
+                    NoteMimironEscape(bot, landing.at, LastMoveMs(bot));
+
                 NoteFlee(bot, flee.relaxed ? "frostbomb fire" : flee.what, "ok", offAway, refused);
                 return true;
             }

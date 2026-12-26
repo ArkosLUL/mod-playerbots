@@ -99,4 +99,11 @@ void NoteMimironSpray(Unit* fireBot)
 void NoteMimironFireDodge(Player* bot) { Mine(bot).fireDodgeMs = getMSTime(); }
 
 void NoteMimironFlamesBooking(Player* bot, uint32 bookedMs) { Mine(bot).flamesBookingMs = bookedMs; }
+
+void NoteMimironEscape(Player* bot, Position const& to, uint32 bookedMs)
+{
+    MimironMine& mine = Mine(bot);
+    mine.escapeTo = to;
+    mine.escapeBookingMs = bookedMs;
+}
 }
