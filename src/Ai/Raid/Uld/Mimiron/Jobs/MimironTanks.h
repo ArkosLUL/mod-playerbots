@@ -42,8 +42,8 @@ bool IsPhase4AcuTank(Player* bot);
 bool Phase4FocusDue(Player* bot);
 bool HoldPhase4Focus(RaidTankAction& tank, Player* bot);
 
-Unit* AcuFocus(Player* bot);
-bool AcuMarkDue(Player* bot);
+Unit* LooseAcuFocus(Player* bot);
+bool HasLooseAcuFocus(Player* bot);
 
 bool PlasmaDue(Player* bot);
 bool CoverPlasma(Player* bot);
