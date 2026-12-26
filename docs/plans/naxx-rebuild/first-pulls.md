@@ -68,7 +68,10 @@ and takes 5.3k at most.
 ## Maexxna
 
 - **Wrapped players hang about 18 yd straight above their place**, not at the wall (39 of 39). The core pulls with a negative
-  horizontal speed (`boss_maexxna.cpp:191`), `src/Bot/PlayerbotAI.cpp:1484` raises every speed under 0.1 to 0.11.
+  horizontal speed (`boss_maexxna.cpp:191`), `src/Bot/PlayerbotAI.cpp:1484` raises every speed under 0.1 to 0.11. **Fixed
+  2026-12-26, not pulled yet:** a wrapped bot now lands on the floor at the foot of the wall within about 1.5 s, before the stun at
+  2 s, so its cocoon should stand there. All seven wall points have floor up to the end of the mesh (navprobe). By the throw's arc a
+  real player is about 17 yd up the wall at that moment.
 - **Ranged flip between cocoon and boss and shoot neither:** `maexxna attack web wrap` returns false once the cocoon is the target
   (`MaexxnaActions.cpp:50`), then `dps assist` takes the boss again. 23 of 38 cocoons never had a spell cast at them. Without the flip
   a cocoon dies in 2.6-5.5 s.
