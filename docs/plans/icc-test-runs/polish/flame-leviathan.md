@@ -25,9 +25,13 @@ gunner rides, a demolisher gets no crates unless a spare takes the gun (r10).
 Hulls die to Battering Ram on the Pursued hull, Mimiron's Inferno, Missile
 Barrage and Flame Vents that nobody interrupted. At 10 a pull is a race a demolisher out of the cycle loses.
 
-**Status on `7bb049ffc`** (window 241, 30 pulls at 25, all hard mode): 30 kills,
+**Status on `b2819878e`** (r10, window 243, 30 pulls at 25, all hard mode): 30 kills,
+median A 3:30, B 3:28, C 3:38 (target 4:27 met), 0.27 vehicles lost, 6.9 stacks, 0.26
+of 5 guns empty.
+
+**On `7bb049ffc`** (window 241, 30 pulls at 25, all hard mode): 30 kills,
 all clean, median A 4:30, B 4:14, C 4:45 (target 4:27), mean 4:33, 0.87 vehicles
-lost, 5.4 stacks, 1.7 of 5 guns empty. Round 10 is built on it and unmeasured.
+lost, 5.4 stacks, 1.7 of 5 guns empty.
 
 **On `9c5770c57`** (window 212, 30 pulls at 25, all hard mode): 30
 kills, all clean, mean 4:33 (5:34), 0.73 hulls lost (1.27), 14 deaths (24). r8
@@ -43,9 +47,9 @@ last measured on `20de5e95b` (clean 8/8/8).
 **Open failures**:
 
 1. Demolishers trail him: 12% of their station time past 70 yd, 4.7 yd/s, and a
-   fire detour each. r10's stands.
+   fire detour each. r10's stands: 6.4% and 3.7 yd/s, solved but for the last third.
 2. 1.7 guns empty, 39 s from a load to the next gunner, no crates meanwhile.
-   r10's spares.
+   Solved by r10's spares: 0.26, 1.6 s.
 3. A driver that kites or dodges throws no barrel: 5.8 lost stacks of 5 or more
    a pull. Row 3 of the video study (turn, throw, turn back) is round 11.
 4. The same demolisher loads again the next wave in 32% of waves.
@@ -162,6 +166,10 @@ where he puts it, the others keep 11 yd off, spares serve his gun; he throws him
 likes, then a spare takes his gun; no spare waits beside him before. Chopper driver: one of the three, never told to
 ferry, so spares board bots' choppers only. Back seat: a bot drives him to the next gun, kept free for him for 5 s. On
 him or on foot: a bot's chopper comes for him, and he is a spare from then on.
+
+**Result** (window 243, 30 pulls on `b2819878e`): 30 kills, medians A 3:30, B 3:28, C 3:38 (4:30, 4:14, 4:45).
+Stacks 6.9, past 70 yd 6.4%, 3.7 yd/s, 0.27 vehicles lost, 46.7 crates; guns empty 0.26, 1.6 s to the next gunner, dry in a
+stun 2.5%, stuns 37.9 s apart, 0.23 deaths on foot. No back-out met, both changes stay. Just short: past 70 yd and the speed.
 
 **Must show** (`--stands`, last line, mean of 30 pulls at 25; `7bb049ffc` in brackets):
 

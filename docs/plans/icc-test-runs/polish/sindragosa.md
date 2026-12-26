@@ -61,8 +61,8 @@ under 7%. No casts from 37% to the phase's start. No floor in the far shadow
 (r38; `Jobs/SindragosaBuffet`). The tomb model holds air tombs to 0.4 s after the 4th
 blast, floor 10%, 10-man 15% (359; `--model`).
 
-**Status** on 7bb049ffc (r43). 25N 30 of 30 clean, 7:24. 25H 28 of 30 kills at a median 6:15, 9 of 10 clean in each
-design. Both pass 8 of 10. 10-man not pulled. Round 44 is built, not pulled.
+**Status** on b2819878e (r44). 25N 30 of 30, 7:18 to 7:31. 25H 27 of 30 kills, 9 of 10 clean in each design, medians 6:13 to
+6:17. Both pass 8 of 10. On 7bb049ffc (r43) 30 of 30 at 7:24 and 28 of 30 at 6:15. 10-man not pulled.
 
 **Open failures** of 25H, ranked by cost:
 
@@ -79,7 +79,7 @@ design. Both pass 8 of 10. 10-man not pulled. Round 44 is built, not pulled.
 - r43: a carrier's Hand of Sacrifice from 80% health, dropped under 50%; the retribution paladin's Hand and Light
   (448); the holder's taunt as she lands; damage dealers' instants on walks. Holds, every aim met.
 - r44: one tomb pair a bot; ranged and healers in place until the last air tomb is gone; hunters' picks outside their
-  minimum range (451). Not pulled.
+  minimum range (451). Works, but the tombs don't fall sooner, see round 44's result.
 
 **Causes found, not fixed** (boss doc, Known gaps): Backlash bursts, healers dead as air prisoners (188, 300), no Divine
 Guardian from a carrier.
@@ -241,6 +241,20 @@ if the walk stays over 4.5 s.
    it. Nor can healers step into reach of anyone for those 2-3 s, as before the blast.
 3. *Hunters' picks*, before and after the blast, skip a tomb inside Auto Shot's minimum range while an open one beyond it
    is in sight (`Jobs/SindragosaTargets.cpp`). With one pair, as on 10-man, they fight on as before.
+
+**Result** (window 243, 30 pulls each on b2819878e, 60 and 89 air phases):
+
+| | 25H (before) | 25N (before) | Aim |
+|---|---|---|---|
+| pair changes a damage dealer an air phase | 0.28 (1.14) | 0.16 (0.99) | missed at 25H by little; met |
+| walk, tombs' landing to the 4th blast | 4.0 s (6.1) | 3.6 s (5.6) | met |
+| tombs at 12.5% before the 4th blast | 287 of 360 (302) | 340 of 445 (285 of 435) | missed; met |
+| tombs broken early / deaths to Frost Bomb | 0 / 0 | 0 / 0 | met |
+| ranged and healers backing off after it | 0 of 666 (273 of 667) | 0 of 1,040 (434 of 1,022) | met |
+| last tomb gone after it, median | 2.7 s (2.0) | 3.1 s (2.7) | missed; at 25H past 2's out of 2.4 s |
+
+Kills and kill time are the same as before. The user ordered both changes (451), so 2 stays until they decide. Why the last tomb
+falls 0.4 to 0.7 s later isn't known; that is the next read of these pulls, with `hopsum.py`'s hunter figure, not taken yet.
 
 **Next window must show** (30 pulls each; `--window`, `air phases`). Nothing broke early and nobody died to a Frost Bomb in
 147 air phases, so the plan's "half as many again" is a count here.

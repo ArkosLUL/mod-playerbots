@@ -1094,16 +1094,30 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     - Lich King 25N: 7 kills of 30 (7), 3 clean (3). r54's druids and healers win inside the sword more often (10 of 18 back,
       5 of 19 before), but hunters and warlocks lost 9 of 16, so 24 of 75 Harvests are still lost and his tank died 39 times in phase three (44).
       Val'kyr stuns and passengers met their aims, and so did r55 there (no traps, no steps).
-    - XT-002 30 of 30, 7:07 to 7:16. Naxxramas: its session reads `final-1`.
-  - **243**, on `b2819878e`, the last window of 2026-12-26 (the PC goes off at 00:30, no new pulls from 00:12): the second countdown round,
-    the Twins and Anub'arak 25H, 30 each, with both `raid-pre-pull` settings at 1 for that window only (the user's yes); Sindragosa r44
-    25H and 25N with a 25H recording, Flame Leviathan r10, Thorim r76, 30 each; `final-2` in the time left. Merged for it: `8394301c3`,
-    `aaa722b1b`, `990f8963d` (`raid-waiting-places`), `b2819878e`.
-  - **244**: what 243 did not finish, `final-3`, and 30 pulls each of Mimiron, Faction Champions 25H and Flame Leviathan for
-    `rr/old-mistakes`, once merged. Its restart puts both `raid-pre-pull` settings back.
+    - XT-002 30 of 30, 7:07 to 7:16. Naxxramas' `final-1` won every pull, 30 each, but Kel'Thuzad 10n played only 8 of 30 (stopped at
+      23:39 for 243). Its session reads the reports.
+  - **243**, 23:48 to 00:18 on `b2819878e`, the last window of 2026-12-26, no new pulls from 00:11 because the PC went off at 00:30. Merged
+    for it: `8394301c3`, `aaa722b1b`, `990f8963d` (`raid-waiting-places`), `b2819878e`. Both `raid-pre-pull` settings stood at 1 for it only
+    (the user's yes); just the ToC scenarios count down. 30 pulls each:
+    - The second countdown round: Twins 30 of 30 (3:18 to 3:26), Anub'arak 25H 27 of 30 (7:22 to 7:48). Its session reads them.
+    - Flame Leviathan r10 30 of 30, medians A 3:30, B 3:28, C 3:38 (4:30, 4:14, 4:45), target 4:27 met. Both changes stay, see his log.
+    - Sindragosa r44: 25H 27 of 30, 6:13 to 6:17 (28, 6:15); 25N 30 of 30, 7:18 to 7:31. The tomb rule works: 0.28 pair
+      changes a damage dealer (1.14) and 4.0 s of walking (6.1) at 25H, nobody backs off. But the last tomb falls 2.7 s after the 4th bomb
+      (2.0) at 25H and 3.1 s (2.7) at 25N, past change 2's out at 25H. The user ordered it (451), so it is their call.
+    - Thorim r76: A 8, B 7, C 9 of 10. Camp deaths and Rebirths met their aims, B is still short. Next
+      round: Chain Lightning's crossings.
+    - `final-2`: Razuvious 25n and 10n and Gluth 25n won all 30, Gluth 10n 26 of 27; Grobbulus and Sapphiron did not play.
+    - Recording: `sindragosa-25h-20261226-2352-overhead`, a kill.
+  - **244**, the first of 2026-12-27, needs a build with `38b8f5668` (`rr/old-mistakes`), `740519929` and mod-dungeon-clear `afaec99` (waiting
+    places): 22 pulls of Kel'Thuzad 10n, 3 of Gluth 10n, Grobbulus and Sapphiron 25n and 10n (30 each), `final-3`, and 30 pulls each of
+    Mimiron, Faction Champions 25H and Flame Leviathan for `rr/old-mistakes`. No `compose.prepull.yml`: both `raid-pre-pull` settings are
+    back at 0 since 00:19.
+  - **Next lanes:** Lich King r56 `fix` (Shamblings in phase one, then phase two's start), Halion 25H `tactics`, Flame Leviathan r11 (444's
+    proposals 3 and 4), Thorim r77 `fix` (Chain Lightning's crossings), Sindragosa (why the last tomb falls later).
+  - **Waits for the user:** whether Rebirth drops Moonkin and Cat Form on every boss (Thorim's log), and whether Flame Leviathan's
+    demolishers stand still at 10 too (replay 4:54 to 4:38; the review took it out because 444 leaves 10-man as it is).
   - **A window after 244** tests the waiting places for the raid countdown session, with both `raid-pre-pull` settings at 1: `icc-festergut`
-    25H, `uld-vezax` 25N and `naxx-patchwerk-west` 25N, 30 each, and no other Festergut, Vezax, Patchwerk or ToC job. It needs `6a81ee242`
-    in this module and `6d81fff` in mod-dungeon-clear; a Patchwerk pull may wait 5 minutes for him to walk up.
+    25H, `uld-vezax` 25N and `naxx-patchwerk-west` 25N, 30 each, and no other Festergut, Vezax, Patchwerk or ToC job. A Patchwerk pull may wait 5 minutes for him to walk up.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
   constellation kite at (1602, -279), Halion's note `hal.burstlet` flipping every tick.

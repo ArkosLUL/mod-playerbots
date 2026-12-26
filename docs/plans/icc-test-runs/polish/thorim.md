@@ -36,6 +36,8 @@ bear; the gauntlet tank is A's death knight, B's and C's bear. Healers: A holy
 paladin, disc, resto shaman, resto druid; B holy paladin, disc, resto shaman,
 holy priest; C disc, resto shaman, holy priest, resto druid.
 
+**Status on `b2819878e`** (r76, window 243, 30 pulls): hard kills A 8, B 7, C 9 of 10. The gap to R75 is within chance.
+
 **Status on round 75's code** (`60f627b19` and `aeb1f818d`, 30 pulls each, the same
 Thorim code): A and C are at 8 of 10, B isn't.
 
@@ -259,6 +261,10 @@ pull. The scoreboard counts failed pulls only, and A has none.
   Rebirth in one action, with the corpse in reach and sight and the mana for it.
 - Review: the healers' own rows (heals ahead, spike and strike heals) escaped the lit
   cone's cast hold and now follow it, and failed tries count the new row's too.
+
+**Result** (window 243, 30 pulls on `b2819878e`): camp cone deaths 7, failed Rebirth tries 9, B's Rebirths 7: met. Rooted 46, back in
+after standing clear 22, 2 of them dead: short, 2 under the out. B's damage dealers dead 77 s a pull, 7 hard kills: short. Both changes
+stay. In B's 3 losses Chain Lightning took 10 of the first 18 dead, so its camp and ring crossings (item 2) are the next round.
 
 **Next window must show** (30 pulls):
 
