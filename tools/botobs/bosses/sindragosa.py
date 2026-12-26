@@ -10,7 +10,8 @@
     sindragosa.py <file> --chilled    per player: Chilled to the Bone stops and peak stacks
     sindragosa.py <file> --hits       each Tail Smash, Cleave and Frost Breath hit on a non-tank bot: where it stood
     sindragosa.py <file> --tail       each Tail Smash: her turn into it, her holder's range, its hits on bots
-    sindragosa.py <file> --air        each air phase: beacons, bombs, hides per bomb, tomb hold, prisoners, bomb deaths
+    sindragosa.py <file> --air        each air phase: beacons, bombs, hides per bomb, tomb hold, prisoners, bomb deaths,
+                                      walks, tomb pair changes and tomb wear up to the 4th blast
     sindragosa.py <file> --model      each held air tomb: the tomb model's projection for the 4th blast, what landed
     sindragosa.py <file> --last       the last phase: beacons, tombs, holds, swaps, free tank hides, Buffet peaks
     sindragosa.py <file> --collapse   the last phase's fall: first tank and sixth death, her pace, own Backlash deaths
@@ -23,8 +24,8 @@
     sindragosa.py <file> --light      the holy paladin's Beacon of Light: time on her tank by phase and what kept it
                                       off, the wait after a swap, its casts, where his heals' copies land, his mana
     sindragosa.py --window <report>...  --aims, --cleave, --light, --ahead, threat in the opening and as she lands, tank and healer
-                                      deaths in the last phase and the --guide fails over every pull a window
-                                      report lists, by composition (--traces <dir> for another log dir,
+                                      deaths in the last phase, the air phases' walks and the --guide fails over
+                                      every pull a window report lists, by composition (--traces <dir> for another log dir,
                                       --jobs <n> to read that many traces at once)
     sindragosa.py <file> --targets    per bot: the resolver rules it was handed
     sindragosa.py <file> --drakes     Rimefang and Spinestalker: tanks, flights, brake, dodges, buttons
@@ -420,6 +421,13 @@ HOLDER_NEAR = 5.0
 FLOOR_Z = 150.0
 FROST_BOMB = (69845, 71053, 71054, 71055)
 BOMB_LANDS_MS = 5500
+TOMB_WORN_PCT = 2.5
+HIDE_END_MS = 100
+AIR_PAIR_YD = 6.0
+AIR_STEP_YD_S = 1.0
+AIR_STEP_MS = 1500
+BACK_OFF = frozenset({"flee", "disengage", "blink back"})
+BACK_OFF_LEAD_MS = 200
 TOMB_MODEL = "sg.tombmodel"
 NOTE_EVERY_MS = 500
 MODEL_LOOKS_MS = (10000, 5000, 2000)
@@ -1271,11 +1279,12 @@ def show_air(trace: Trace) -> None:
         return
     print(f"  {len(rows)} air phase(s): beacon spots, beacon dodges, bombs and the hides behind tombs, tomb hold, "
           f"tomb health when the hold ends, how long after the release each tomb went, prisoners with their tomb "
-          f"and its health at the 4th marker, bomb deaths")
+          f"and its health at the 4th marker, bomb deaths, walks and tomb wear up to the 4th blast")
     landings = {land: rest for land, *rest in melee_landings(trace)}
     releases = release_breaks(trace)
     bombed = bomb_deaths(trace)
     died = tombed_deaths(trace, tomb_stays(trace))
+    walks = {walk.start: walk for walk in air_walks(trace)}
     for row in rows:
         print(f"\n  {clock(row['start'])}  held {clock(row['stop'] - row['start'])}")
         print("    beacons  " + (", ".join(f"{trace.name(guid)} {spot}" for guid, spot in row["beacons"]) or "none"))
@@ -1306,12 +1315,98 @@ def show_air(trace: Trace) -> None:
                   for when, guid, stand, freed in bombed if row["start"] <= when < row["stop"]]
         if deaths:
             print("    bomb deaths  " + "; ".join(deaths))
+        if row["start"] in walks:
+            print(f"    walks  {air_walks_text([walks[row['start']]])}")
         if row["stop"] in landings:
             melee, alive, took = landings[row["stop"]]
             left = sorted(freed - row["stop"] for _, _, freed, _ in row["prisoners"] if freed > row["stop"])
             out = ", ".join(f"+{gap / 1000:.1f}s" for gap in left) or "none"
             print(f"    landing  {len(left)} prisoner(s) still tombed, out {out}; melee tombs {melee}, "
                   f"melee DPS on them {took} of {alive}")
+
+
+class AirWalk(NamedTuple):
+    start: int
+    dealers: int
+    walked: int
+    changes: int
+    tombs: int
+    worn: int
+    broken: int
+    last: int
+    casters: int
+    backed: int
+    bombed: int
+
+
+def tomb_pairs(cells: dict[int, tuple]) -> dict[int, int]:
+    """Each tomb's pair: the tombs within AIR_PAIR_YD of one another share one."""
+    pairs: dict[int, int] = {}
+    for guid, cell in sorted(cells.items()):
+        near = next((pairs[other] for other in pairs if apart(cells[other], cell) <= AIR_PAIR_YD), None)
+        pairs[guid] = len(set(pairs.values())) if near is None else near
+    return pairs
+
+
+def air_walks(trace: Trace) -> list[AirWalk]:
+    """Per air phase with a 4th blast, from the tombs' landing: the `walked` ms of its `dealers`, damage dealers alive
+    and out of the ice, and how often one hid at another tomb pair than for the bomb before; its `tombs`, those `worn` to
+    their floor and those `broken` before that blast, the ms from it to the `last` tomb's last snapshot; the ranged and
+    healers of its `casters` a class rule `backed` off a tomb in between; deaths to Frost Bomb."""
+    end = icc.pull_end(trace)
+    marks = [(int(value), at) for value, at, _ in latch_spans(trace, "sg.bombs", end) if value.isdigit()]
+    hides = spans_of(trace, "sg.hide")
+    crowd = bots(trace, ("melee", "ranged", "heal"))
+    ice = {guid for guid, entry in trace.entries.items() if entry == ICE_TOMB_ENTRY}
+    pos = Positions(trace, crowd | ice)
+    stays = tomb_stays(trace)
+    backs = [(rec["t"], rec["g"]) for rec in trace.of("act") if rec.get("vd") == "OK" and rec.get("a") in BACK_OFF]
+    deaths = bomb_deaths(trace)
+    limit = AIR_FLOOR_PCT[trace.header.get("diff") in RAID_25] + TOMB_WORN_PCT
+    out = []
+    for start, stop, blast in air_blasts(trace):
+        tombs = {guid: pos.rows[guid] for guid in ice if pos.rows[guid] and start <= pos.rows[guid][0][0] < blast}
+        if not tombs:
+            continue
+        landed = min(rows[0][0] for rows in tombs.values())
+        pairs = tomb_pairs({guid: rows[0] for guid, rows in tombs.items()})
+        counters = {guid & 0xFFFFFFFF: pair for guid, pair in pairs.items()}
+        bombs = [at for count, at in marks if count and start <= at < stop]
+        gone = max(rows[-1][0] for rows in tombs.values())
+        jailed = {guid for guid, low, high, _ in stays if low <= landed + SNAP_SLACK_MS < high}
+        free = {guid for guid in crowd - jailed if (cell := pos.at(guid, landed)) and cell[4] > 0}
+        dealers = [guid for guid in free if trace.roles[guid] != "heal"]
+        casters = {guid for guid in free if trace.roles[guid] != "melee"}
+        walked = changes = 0
+        for guid in dealers:
+            rows = [row for row in pos.rows[guid] if landed <= row[0] <= blast]
+            walked += sum(two[0] - one[0] for one, two in zip(rows, rows[1:])
+                          if 0 < two[0] - one[0] <= AIR_STEP_MS
+                          and apart(one, two) > AIR_STEP_YD_S * (two[0] - one[0]) / 1000)
+            held = []
+            for at in bombs:
+                picks = [value.split()[1] for value, low, high in hides.get(guid, [])
+                         if value.startswith("bomb ") and low < at + BOMB_LANDS_MS - HIDE_END_MS and high > at]
+                if picks and picks[-1].isdigit() and int(picks[-1]) in counters:
+                    held.append(counters[int(picks[-1])])
+            changes += sum(one != two for one, two in zip(held, held[1:]))
+        worn = sum(any(row[0] < blast and row[4] <= limit for row in rows) for rows in tombs.values())
+        broken = sum(rows[-1][0] < blast - 2 * SNAP_SLACK_MS for rows in tombs.values())
+        backed = {guid for at, guid in backs if blast - BACK_OFF_LEAD_MS <= at <= gone + SNAP_SLACK_MS} & casters
+        out.append(AirWalk(start, len(dealers), walked, changes, len(tombs), worn, broken, max(gone - blast, 0),
+                           len(casters), len(backed), sum(start <= at < stop for at, *_ in deaths)))
+    return out
+
+
+def air_walks_text(rows: list[AirWalk]) -> str:
+    dealers = sum(row.dealers for row in rows) or 1
+    return (f"walking {sum(row.walked for row in rows) / dealers / 1000:.1f} s and "
+            f"{sum(row.changes for row in rows) / dealers:.2f} pair change(s) a damage dealer to the 4th blast; "
+            f"{sum(row.worn for row in rows)} of {sum(row.tombs for row in rows)} tomb(s) at their floor before it, "
+            f"{sum(row.broken for row in rows)} broken; the last one gone "
+            f"{statistics.median(row.last for row in rows) / 1000:.1f} s after it, "
+            f"{sum(row.backed for row in rows)} of {sum(row.casters for row in rows)} ranged and healers backing off; "
+            f"{sum(row.bombed for row in rows)} bomb death(s)")
 
 
 def model_notes(trace: Trace) -> dict[int, list[tuple[int, str, dict[str, int]]]]:
@@ -4766,6 +4861,7 @@ class WindowRow(NamedTuple):
     landing: tuple[int, int]
     loss: TankLoss | None
     healers: HealerLoss | None
+    air: list[AirWalk]
 
 
 def window_row(path: pathlib.Path) -> WindowRow:
@@ -4773,7 +4869,7 @@ def window_row(path: pathlib.Path) -> WindowRow:
     return WindowRow([(line.tactic, line.verdict) for line in guide_lines(trace)], aims_of(trace), ahead_row(trace),
                      cleave_row(trace), light_row(trace), swap_health(trace),
                      hide_hits(trace, last_stop(trace, last_falls(trace))), opening_threat(trace), landing_swings(trace),
-                     tank_loss(trace), healer_loss(trace))
+                     tank_loss(trace), healer_loss(trace), air_walks(trace))
 
 
 def show_window(arguments: list[str]) -> int:
@@ -4818,6 +4914,9 @@ def show_window(arguments: list[str]) -> int:
             rows = [pull.healers for name, pull in pulls.items() if pull.healers and comp in ("all", comps[name])]
             if rows:
                 print(f"  healer loss, {comp}  {healer_loss_text(rows)}")
+        air = [walk for pull in pulls.values() for walk in pull.air]
+        if air:
+            print(f"  air phases: {len(air)}  {air_walks_text(air)}")
         lights = [pull.light for pull in pulls.values() if pull.light]
         if lights:
             print(f"  the paladin's beacon: {len(lights)} pull(s)")
@@ -5521,7 +5620,7 @@ SECTIONS = (
     ("hits", "each Tail Smash, Cleave and Frost Breath hit on a non-tank bot: where it stood, its walk notes",
      show_hits),
     ("tail", "each Tail Smash: her turn into it, her holder's range, its hits on bots", show_tail),
-    ("air", "each air phase: beacon spots, bombs, hides per bomb, tomb hold, prisoners, bomb deaths", show_air),
+    ("air", "each air phase: beacon spots, bombs, hides per bomb, tomb hold, prisoners, bomb deaths, walks", show_air),
     ("model", "each held air tomb: the tomb model's projection for the 4th blast against what landed", show_model),
     ("last", "the last phase: beacons, tombs, holds, swaps, free tank hides, Buffet peaks", show_last),
     ("collapse", "the last phase's fall: first tank death, sixth death, her pace, own Backlash deaths", show_collapse),
