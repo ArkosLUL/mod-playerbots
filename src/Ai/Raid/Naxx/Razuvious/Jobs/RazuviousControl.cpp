@@ -266,6 +266,9 @@ bool UseCrystal(Player* bot)
     if (!usable)
         return false;
 
+    if (bot->isMoving())
+        bot->StopMoving();
+
     usable->HandleSpellClick(bot);
     return true;
 }
