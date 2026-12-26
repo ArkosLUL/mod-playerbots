@@ -440,7 +440,8 @@ User call (405): no snap puts a bot back on the platform.
 - **An area stun counts for every Val'kyr it reaches** (user call, 446): Shockwave, Holy Wrath, Shadowfury, War Stomp, Inferno last.
   It goes out, the one reaching most first, then the longest, only while each Val'kyr in its radius has a passenger for 0.8 s, no
   hammer due and 0.5 s or less of a stun left. All stuns share one diminishing-returns group (full, half, a quarter, none, reset after 15 s),
-  so one spent on a stunned Val'kyr halves the next for nothing. While one comes or carries, the class rotations' own
+  so one spent on a stunned Val'kyr halves the next for nothing. Heroic's siphoners, a passenger already dropped, don't count,
+  whatever their health. While one comes or carries, the class rotations' own
   area stuns and Intimidation are held (`wave stun hold`): they cast about half of those. Replayed on 411 recorded waves she
   stands 1.0 to 1.5 s longer.
 - **Heroic frees one a wave at this gear**: she has 3.89M with the server's 1.3 health modifier and lets go at half;
@@ -486,8 +487,9 @@ User call (405): no snap puts a bot back on the platform.
   with the raid 10 yd or more they lost 7 of 18, else 3 of 53 (25N).
 - **Normal Frostmourne** (`lk.harvest`): a lost fight costs the raid more than anything else in phase three. DPS stop Soul Rip
   with a kick, else Strangulate or Silence, Maim, a stun, Bash from bear form, a shadow priest's Dispel Magic; an arms warrior
-  changes to Berserker Stance, which Pummel needs. Healers dispel (a shaman kicks, a druid bashes). Holy paladins and
-  balance and restoration druids stand 2.5 yd from the warden: Bash, Judgement (10 yd) and Shield of Righteousness need it.
+  changes to Berserker Stance, which Pummel needs. Healers dispel (a shaman kicks, a druid bashes). A victim arrives 19 yd
+  from the warden; only a restoration druid walks to 2.5 yd from it, for Bash. Balance druids and holy paladins stay where they
+  arrive, so out of reach of Bash, Judgement (10 yd), Shield of Righteousness, Consecration and Holy Wrath.
   A bot in the middle of a cast skips its own tick, so the raid outside breaks that cast as the Rip starts.
   - Healers bring Terenas to 75%, whose damage grows with his health, then hit the warden until he is under 60%, and heal him
     while no nuke is ready. A model fitted to 46 returns ends the fight 2-3 s sooner so than at 98 and 80%: priests came back at

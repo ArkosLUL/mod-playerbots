@@ -170,13 +170,19 @@ bool Elect(LateState& st, bool stun, ObjectGuid const& guid, Creature* valkyr, s
     return false;
 }
 
+// a heroic siphoner that dropped its passenger above half health still counts as coming
+bool InWave(LateState const& st, ValkyrInfo const& info)
+{
+    return info.carrier || (info.coming && !st.carriedMs.count(info.guid));
+}
+
 std::vector<ObjectGuid> AreaStunCatch(LateState const& st, Player* member, Creature* target, uint32 spellId,
                                       std::unordered_set<ObjectGuid> const& covered, uint32 now)
 {
     std::vector<ObjectGuid> caught;
     for (ValkyrInfo const& info : st.valkyrs)
     {
-        Creature* valkyr = info.carrier || info.coming ? CreatureOf(member, info.guid) : nullptr;
+        Creature* valkyr = InWave(st, info) ? CreatureOf(member, info.guid) : nullptr;
         if (!valkyr || !LkAreaStunReaches(member, target, valkyr, spellId))
             continue;
 
@@ -733,7 +739,7 @@ bool IsLkWaveStunHeld(PlayerbotAI* botAI)
     LateBot const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
     return bs && bs->phase == IccLichKingPhaseId::Two && !st->push && IsLkDutyBot(botAI->GetBot()) &&
            std::any_of(st->valkyrs.begin(), st->valkyrs.end(),
-                       [](ValkyrInfo const& info) { return info.carrier || info.coming; });
+                       [st](ValkyrInfo const& info) { return InWave(*st, info); });
 }
 
 Unit* GetLkSiphonTauntTarget(PlayerbotAI* botAI)

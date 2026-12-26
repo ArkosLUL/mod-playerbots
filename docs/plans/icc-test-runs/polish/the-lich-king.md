@@ -132,7 +132,7 @@ pull he dies at 15:59 to 17:03, past the Berserk.
   target breaking its cast: works. Missed: lost Harvests, by the fights inside (r54).
 - r52 (443), heals ahead on his tank in phase three, the free tank taunting Vile Spirits that fly past: works. Missed: bursts.
 - r53 (445), Val'kyrs shot before the grab, a hammer each, a fresh Shambling kept until hit, throws saved: no result yet.
-- r54 (446), Soul Rip stopped by every druid, healers' fights at 75 and 60%, area stuns counted for all they reach: no result yet.
+- r54 (446), Soul Rip stopped by feral druids, healers' fights at 75 and 60%, area stuns counted for all they reach: no result yet.
 
 **Ideas tried and rejected** (more in the boss doc's Duties, the older ones at the end of `history/the-lich-king.md`):
 
@@ -170,7 +170,7 @@ all three (r54). 447: phase one's groups step each for itself (r55).
 Every mechanic is polished until bots do it in every pull.
 
 **Open questions:** (150, 8) as the first camp (round 48); the test harness waiting during his outro (round 49); a video of a
-healer inside the sword (round 50).
+healer inside the sword (round 50); balance druids and holy paladins beside the warden (round 54).
 
 ## Round 54 (25n: fights won inside the sword, area stuns on every Val'kyr they reach)
 
@@ -222,12 +222,11 @@ The analyst's "cannot tell, do not build yet" had no replay. This one holds them
 
 **Built** (all sizes and difficulties; each comes out alone):
 
-1. *The sword* (`Jobs/LichKingFrostmourne.cpp`, normal's only): a cat's Maim, then out of its form and into bear for Bash; balance druids
-   and holy paladins 2.5 yd from the warden, the one walk added, a few yards once, for those reaches; healers at 75 and 60%, healing while no nuke is
-   ready; four paladin nukes more; Innervate and Intimidation held inside, `cat form` while a bear waits on Bash.
+1. *The sword* (`Jobs/LichKingFrostmourne.cpp`, normal's only): a cat's Maim, then out of its form and into bear for Bash; healers at 75 and
+   60%, healing while no nuke is ready; three paladin nukes more, idle until question 1 is answered; Innervate and Intimidation held inside, `cat form` while a bear waits on Bash.
 2. *Area stuns* (`ElectAreaStun`, `AreaStunCatch`): the doc's Duties. `wave stun hold` keeps the rotation's own for them, not at the push.
 
-Out alone: 1 by its thresholds, `MaimReady`, `WardenWalk` or the blocks; 2 with `ElectAreaStun` and `wave stun hold`.
+Out alone: 1 by its thresholds, `MaimReady` or the blocks; 2 with `ElectAreaStun` and `wave stun hold`.
 
 **Reader:** `freed` on normal is 15% health or less, as only her death frees him there: 346 of 381, where 50.5% counted some carried to the drop. The way
 back is split by class, the time standing by first and later waves.
@@ -237,7 +236,7 @@ back is split by class, the time standing by first and later waves.
 | Change | Before (`aeb1f818d`) | Aim | Out |
 |---|---|---|---|
 | 1 lost Harvests | 25 of 78 | 15 | no fall |
-| 1 feral and balance druids back | 2 of 8 | 3 in 4 | 1 in 4 or less |
+| 1 feral druids back (balance, 1 of 3, waits for question 1) | 1 of 5 | 3 in 4 | 1 in 4 or less |
 | 1 healers back | 3 of 11 | half | under 1 in 4: the thresholds |
 | 1 his tank dead in phase three, raid up | 44 | 25 | |
 | 2 stands still, first wave; later, average | 4.1; 4.0 s | 5; 5 s | under 4 s later |
@@ -249,5 +248,9 @@ back is split by class, the time standing by first and later waves.
 
 **Places:** none new. **Shared code:** none.
 
-**Questions:** none. For the record: a restoration druid loses inside whatever the bots do, as the model ends its fight at 62-65 s with both
+**Question 1:** may balance druids and holy paladins walk to 2.5 yd from the warden, as restoration druids do since r49? It is 16 yd, over
+the 5 a lane may move a stand. Without it a balance druid has no stop for Soul Rip (1 of 3 back) and a paladin's Judgement, Shield of
+Righteousness, Consecration and Holy Wrath don't reach. Recommended: yes; it is one condition in `WardenWalk`.
+
+For the record: a restoration druid loses inside whatever the bots do, as the model ends its fight at 62-65 s with both
 Rips stopped.

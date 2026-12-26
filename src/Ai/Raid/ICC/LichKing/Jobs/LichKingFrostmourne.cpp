@@ -211,7 +211,8 @@ bool NukeReady(PlayerbotAI* botAI, Unit* warden, WardenNuke const& nuke)
     Player* bot = botAI->GetBot();
     uint32 const spellId = nuke.cls == bot->getClass() ? SpellIdOf(botAI, nuke.spell) : 0;
     SpellInfo const* info = spellId ? KnownReady(bot, spellId) : nullptr;
-    if (!info || (nuke.dot && warden->HasAura(spellId, bot->GetGUID())) ||
+    if (!info || !bot->HasItemFitToSpellRequirements(info) ||
+        (nuke.dot && warden->HasAura(spellId, bot->GetGUID())) ||
         (info->TargetAuraState &&
          !warden->HasAuraState(static_cast<AuraStateType>(info->TargetAuraState), info, bot)))
         return false;
@@ -401,8 +402,7 @@ void HarvestDuty(LateState const& st, LateBot& bs, PlayerbotAI* botAI, std::stri
 void WardenWalk(LateState const& st, Player* bot, LateWalkKind& kind, Position& spot)
 {
     Creature* warden = CreatureOf(bot, st.warden);
-    bool const close = bot->getClass() == CLASS_DRUID || bot->getClass() == CLASS_PALADIN;
-    if (!warden || !close || !PlayerbotAI::IsRanged(bot) || bot->IsWithinMeleeRange(warden))
+    if (!warden || !IsLkHealer(bot) || bot->getClass() != CLASS_DRUID || bot->IsWithinMeleeRange(warden))
         return;
 
     Position beside = Toward(warden->GetPosition(), bot->GetPosition(), WARDEN_STAND);

@@ -651,7 +651,7 @@ bool LkAreaStunReaches(Player* member, Unit* target, Unit* other, uint32 spellId
     if (!inferno && member->GetSpellMaxRangeForTarget(target, info) <= 0.1f)
         return member->IsWithinDist(other, radius) &&
                (info->Effects[EFFECT_0].TargetA.GetSelectionCategory() != TARGET_SELECT_CATEGORY_CONE ||
-                member->HasInArc(static_cast<float>(M_PI), other));
+                member->HasInArc(static_cast<float>(M_PI) / 2.0f, other));
 
     Position const centre = inferno ? InfernoSpot(target) : target->GetPosition();
     return other->IsWithinDist3d(&centre, radius);
