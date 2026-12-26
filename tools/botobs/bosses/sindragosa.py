@@ -314,6 +314,9 @@ PLACE_HURT_PCT = 70.0
 DIVINE_FAVOR = "Divine Favor"
 MANA_TIDE = "Mana Tide Totem"
 HAND_AFTER_MS = 1500
+HAND_LASTS_MS = 12000
+HAND_FALL_MS = 13000
+DROP_AFTER_MS = 5000
 JUDGEMENT_OF_LIGHT = 20271
 LIGHT_LASTS_MS = 20000
 STRIDE_GAP_MS = 800
@@ -4591,6 +4594,11 @@ class HealerLoss(NamedTuple):
     tank_casts: int
     hands: int
     hand_deaths: int
+    holy_hands: int
+    holy_falls: int
+    hand_falls: int
+    drops: int
+    drop_deaths: int
     spirits: int
     visits: int
     visit_deaths: int
@@ -4600,6 +4608,7 @@ class HealerLoss(NamedTuple):
     wasted: int
     phase_ms: int
     light_ms: int
+    stand_ins: int
     stride_ms: int
     stride_casts: int
 
@@ -4652,10 +4661,12 @@ def healer_strides(trace: Trace, healers: set[int], start: int, stop: int) -> tu
 def healer_loss(trace: Trace) -> HealerLoss | None:
     """Until the SIXTHth death of the last phase: healers lost, to their own Backlash, and on the tank healers' place,
     which no other healer sees; how long carriers stood there and whom they healed; Hands of Sacrifice on a tank and the
-    paladins dead under them; Guardian Spirits off the tanks from her SPIRIT_SAVE_PCT to the phase. Of the stays booked
+    paladins dead under them, those of healers, the paladins dead within HAND_FALL_MS of pressing, the Hands a living
+    paladin's tank dropped early and the tanks dead within DROP_AFTER_MS of that; Guardian Spirits off the tanks from her SPIRIT_SAVE_PCT to the phase. Of the stays booked
     on that place, those begun under PLACE_HURT_PCT and those whose healer died in it or PLACE_AFTER_MS after; the time
     held there without Instability; totems and Divine Favor cast under Unchained Magic, each a stack that heals
-    nobody; the phase's length, the time Judgement of Light stood on her, and healers' walks with their casts."""
+    nobody; the phase's length, the time Judgement of Light stood on her, those not from a healer, and healers' walks
+    with their casts."""
     start = last_start(trace)
     if start is None:
         return None
@@ -4680,13 +4691,21 @@ def healer_loss(trace: Trace) -> HealerLoss | None:
              and placed(rec["s"], rec["t"])]
     pressed = external_casts(trace)
     running = aura_windows(trace, (HAND_OF_SACRIFICE,))
-    hands = hand_deaths = 0
+    hands = hand_deaths = holy_hands = holy_falls = hand_falls = drops = drop_deaths = 0
     for when, paladin, spell, tank in pressed:
         if spell != HAND_OF_SACRIFICE or trace.roles.get(tank) != "tank" or not start <= when < stop:
             continue
         end = next((off for guid, on, off in running if guid == tank and on - TICK_MS <= when < off), when)
         hands += 1
-        hand_deaths += when <= dead.get(paladin, EVER[1]) <= min(end + HAND_AFTER_MS, stop)
+        died = dead.get(paladin, EVER[1])
+        hand_deaths += when <= died <= min(end + HAND_AFTER_MS, stop)
+        fell = when <= died <= min(when + HAND_FALL_MS, stop)
+        holy_hands += paladin in healers
+        holy_falls += fell and paladin in healers
+        hand_falls += fell
+        if when < end < when + HAND_LASTS_MS - TICK_MS and died > end and dead.get(tank, EVER[1]) > end:
+            drops += 1
+            drop_deaths += dead.get(tank, EVER[1]) <= min(end + DROP_AFTER_MS, stop)
     spirits = 0
     for when, _, spell, target in pressed:
         her = pos.at(boss, when)
@@ -4708,9 +4727,12 @@ def healer_loss(trace: Trace) -> HealerLoss | None:
     return HealerLoss(len(lost), sum(fall.cause in BACKLASH for fall in lost),
                       sum(placed(fall.guid, fall.at - PLACE_LEAD_MS) for fall in lost), place_ms,
                       sum(who == target for who, target in aimed),
-                      sum(trace.roles.get(target) == "tank" for _, target in aimed), hands, hand_deaths, spirits,
-                      len(stays), sum(ended), sum(hurt), sum(map(all, zip(hurt, ended))), idle_ms, wasted,
-                      stop - start, light_time(trace, start, stop), *healer_strides(trace, healers, start, stop))
+                      sum(trace.roles.get(target) == "tank" for _, target in aimed), hands, hand_deaths,
+                      holy_hands, holy_falls, hand_falls, drops, drop_deaths, spirits, len(stays), sum(ended), sum(hurt), sum(map(all, zip(hurt, ended))), idle_ms, wasted,
+                      stop - start, light_time(trace, start, stop),
+                      sum(1 for rec in trace.of("cast") if rec["sp"] == JUDGEMENT_OF_LIGHT and not rec.get("tr")
+                          and rec.get("s") not in healers and start <= rec["t"] < stop),
+                      *healer_strides(trace, healers, start, stop))
 
 
 def healer_loss_text(rows: list[HealerLoss]) -> str:
@@ -4719,11 +4741,15 @@ def healer_loss_text(rows: list[HealerLoss]) -> str:
     return (f"{total.fell} healer(s) among the first {SIXTH} dead of {len(rows)} last phase(s), {total.burst} to their "
             f"own Backlash; {total.place_fell} on {TANK_PLACE}, {rate:.1f} per 1000 s there, whose carriers cast "
             f"{total.self_heals} on themselves and {total.tank_casts} on tanks; {total.hand_deaths} paladin(s) dead "
-            f"under {total.hands} Hand(s) of Sacrifice; {total.spirits} Guardian Spirit(s) off the tanks from her "
+            f"under {total.hands} Hand(s) of Sacrifice, dead within {HAND_FALL_MS // 1000} s of one: {total.holy_falls} "
+            f"of {total.holy_hands} holy, {total.hand_falls - total.holy_falls} of {total.hands - total.holy_hands} "
+            f"others, {total.drop_deaths} tank(s) dead within {DROP_AFTER_MS // 1000} s of {total.drops} dropped; "
+            f"{total.spirits} Guardian Spirit(s) off the tanks from her "
             f"{SPIRIT_SAVE_PCT:.0f}% to the phase; {total.visits} stay(s) on {TANK_PLACE}, {total.visit_deaths} ending "
             f"in a death, {total.hurt_visits} and {total.hurt_deaths} of them begun under {PLACE_HURT_PCT:.0f}% health, "
             f"{total.idle_ms / 1000:.0f} s held there without Instability; {total.wasted} totem(s) and {DIVINE_FAVOR}s "
-            f"cast by carriers; Judgement of Light on her {total.light_ms / max(total.phase_ms, 1):.0%} of the phase; "
+            f"cast by carriers; Judgement of Light on her {total.light_ms / max(total.phase_ms, 1):.0%} of the phase, "
+            f"{total.stand_ins} judged by no healer; "
             f"free healers walked {total.stride_ms / 1000:.0f} s at "
             f"{1000 * total.stride_casts / max(total.stride_ms, 1):.2f} casts a second")
 

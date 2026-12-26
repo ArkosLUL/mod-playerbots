@@ -971,10 +971,22 @@ class LastHealing(unittest.TestCase):
             note(230000, MEND, "sg.unchained", "spot 1 hold"),
             dmg(231950, MEND, 71046))))
         self.assertEqual(loss, sg.HealerLoss(fell=2, burst=1, place_fell=1, place_ms=12000, self_heals=1, tank_casts=1,
-                                             hands=1, hand_deaths=1, spirits=1, visits=2, visit_deaths=1, hurt_visits=0,
+                                             hands=1, hand_deaths=1, holy_hands=1, holy_falls=1, hand_falls=1, drops=0,
+                                             drop_deaths=0, spirits=1, visits=2, visit_deaths=1, hurt_visits=0,
                                              hurt_deaths=0, idle_ms=2000, wasted=0, phase_ms=loss.phase_ms,
-                                             light_ms=0, stride_ms=0, stride_casts=0))
+                                             light_ms=0, stand_ins=0, stride_ms=0, stride_casts=0))
         self.assertIn("1 on spot 1, 83.3 per 1000 s there", sg.healer_loss_text([loss]))
+
+    def test_a_retribution_paladins_hand_and_light_count_apart_and_a_dropped_hand_by_its_tank(self):
+        loss = sg.healer_loss(load(self.pull(
+            cast(213000, SHIV, sg.JUDGEMENT_OF_LIGHT, target=SINDRAGOSA),
+            cast(214000, MEND, sg.JUDGEMENT_OF_LIGHT, target=SINDRAGOSA),
+            cast(219000, SHIV, sg.HAND_OF_SACRIFICE, target=BULWARK),
+            aura(219000, BULWARK, sg.HAND_OF_SACRIFICE),
+            aura(222000, BULWARK, sg.HAND_OF_SACRIFICE, removed=1),
+            {"t": 225000, "e": "death", "g": BULWARK, "killer": SINDRAGOSA})))
+        self.assertEqual((loss.hands, loss.holy_hands, loss.hand_falls, loss.drops, loss.drop_deaths, loss.stand_ins),
+                         (1, 0, 0, 1, 1, 1))
 
     def test_totems_and_divine_favor_under_unchained_magic_are_wasted_but_mana_tide(self):
         spells = {2894: "Fire Elemental Totem", 16190: "Mana Tide Totem", 20216: "Divine Favor", 48071: "Flash Heal"}

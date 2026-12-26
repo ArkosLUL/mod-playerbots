@@ -198,9 +198,10 @@ buffet or splash walk.
   they left Pain Suppression ready in 7 of 29 last phases and Guardian Spirit in 4, and 7 of the 8 first tanks to die
   there missed at least one. The 10 later Colds without any cover killed nobody; the holder fell to 11% in one and
   stayed at 47% or more in the rest.
-- **Under 35% with no healer able to press one, a retribution paladin's Hand of Sacrifice** (**user call**, 432), the
-  paladin at 50% health or more: it takes 30% of the holder's damage for 12 s. In 13 25H pulls 35 of 65 dips under 35%
-  found only its Hand ready.
+- **Who presses** (**user call**, 432, 448): a priest; under 35% a holy paladin without Unchained Magic; a retribution
+  paladin without it; the other holy paladins; a retribution paladin carrying it. A Hand takes 30% of the holder's
+  damage for 12 s and needs its paladin at 50% health. Within 13 s it cost 8 of 42 holy paladins their life in the last
+  phase, 2 of 41 retribution ones, and one of these was ready at 32 of those 42.
 - **A paladin under Unchained Magic needs 80% health for its Hand**: 7 of 15 cast there cost the holy paladin its life
   within 13 s, 1 of 27 without. The floor refuses 10 of the 15, 5 of the 7 deaths among them, and a retribution paladin
   was ready at 7 of those 10. At 85% hardly any is left, against 399.
@@ -208,8 +209,9 @@ buffet or splash walk.
   50% or more. Replayed over 83 last-phase Hands it cuts 52, 5 of the 10 that cost the paladin 1.5-8.6 s early, and no
   holder fell under 35% in the time cut. At 30% it cut 16 and 1 of the 10.
 - **One held back only by the global cooldown is owed too**, after any ready at once, and pressed as it ends: Hand of
-  Sacrifice and Pain Suppression are on it, Guardian Spirit is not. A paladin striking every 1.5 s was seldom ready as
-  the owner was picked: 6 of 11 dips under 35% with only its Hand left got it within 1.5 s, 2 never.
+  Sacrifice and Pain Suppression are on it, Guardian Spirit is not. A retribution paladin's keeps its turn above, as it
+  strikes every 1.5 s and was seldom ready as the owner was picked: 6 of 11 dips under 35% with only its Hand left got
+  it within 1.5 s, 2 never.
 - **Pressing one outranks every walk**: a walk takes each tick, and Hands owed on one came 1.4-2.4 s late.
 - **Last-phase Guardian Spirits are the holder's alone** (**user call**), and from her 45% on: class actions put 11 of
   23 25H ones on damage dealers and healers, and 7 in 60 pulls at 35-40%, away for the whole phase. A discipline
@@ -458,6 +460,8 @@ s a trip and still left 68% of ranged seen at a covered cast.
 - **The holy paladin keeps Judgement of Light on her**, recast in its last 6 s, above its raid heals and under a tank in
   danger, as a carrier too: it adds no Instability (none of 84). Up, it heals 5-7k a second of the 45k the last phase
   deals; the class's node at 27 lies under this boss's heal row, so it stood 43% of that phase.
+- **In the last phase one retribution paladin judges Light, not Wisdom**, on every cooldown, while each holy paladin is
+  dead, in a tomb or out of her sight (**user call**, 443 c): its own next judgement would replace the Light.
 - **Healers cast instants as they walk**, the judgement first, carriers nothing else: a walk takes each tick, so free
   healers cast 0.31 times a second on one, 0.76 standing. Damage dealers without Unchained Magic get the ticks of a
   stand, Buffet hide or Unchained walk under way for their own rotation; Cold, splash, bomb, beacon and tail walks keep
@@ -579,9 +583,6 @@ Unchained Magic, heroic:
 - An external pressed by a silent carrier stacks one Instability among the raid.
 - Divine Shield or Ice Block on Unchained Magic leaves none for the caster's own emergencies for up to 5 minutes.
 - A paladin tombed or unchained-held as the holder changes leaves its Beacon of Light on the old one.
-- Judgement of Light lapses while the holy paladin is dead or out of her sight; the retribution paladins all judge
-  Wisdom. One judging Light for a dead or tombed one (**user call**, 443 c) isn't built yet: it would cover 2.3% of the
-  last phase, about 0.25% of its healing, so the user is asked again.
 
 Elsewhere:
 
@@ -630,8 +631,8 @@ before these:
 What B loses, the last phase loses: a tank dead before the 6th death in 10 of its 20 pulls (A 3, C 2), the holy paladin
 among the first 5 dead in 9 (A 3, C 2). Healers are 50 of the phase's first-six deaths in 60 pulls (A 14, B 27, C 9).
 
-**Built since, not pulled**: the 80% floor and the 50% drop of Hand of Sacrifice, the holder's taunt as she lands,
-damage dealers' instants on walks.
+**Built since, not pulled**: the 80% floor and the 50% drop of Hand of Sacrifice, the retribution paladins' turn at it
+and at Judgement of Light, the holder's taunt as she lands, damage dealers' instants on walks.
 
 **Open**, ranked by 25H pulls missed on `90de859d4` (of 60, or of those graded):
 

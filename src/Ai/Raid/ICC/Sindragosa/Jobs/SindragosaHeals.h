@@ -22,6 +22,7 @@ Player* LightBeaconFeed(std::vector<Player*> const& members, Player* healer, Pla
 Player* GetSgLightBeaconTarget(PlayerbotAI* botAI);
 bool IsSgLightBeaconHeld(PlayerbotAI* botAI);
 Creature* GetSgLightJudgeTarget(PlayerbotAI* botAI);
+bool IsSgWisdomHeld(PlayerbotAI* botAI);
 bool CastSgLightJudge(PlayerbotAI* botAI);
 bool CastSgHeal(PlayerbotAI* botAI);
 void CastSgInStride(PlayerbotAI* botAI);

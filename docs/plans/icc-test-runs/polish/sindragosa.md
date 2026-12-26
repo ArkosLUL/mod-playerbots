@@ -79,8 +79,8 @@ pulled. Round 43 is built, not pulled.
 **Fixes in place**
 
 - r1-r42: hold, but healthy carriers first onto place 1 (r41) went out again.
-- r43: a carrier's Hand of Sacrifice from 80% health, dropped under 50%; the holder's taunt as she lands; damage
-  dealers' instants on walks. Not pulled.
+- r43: a carrier's Hand of Sacrifice from 80% health, dropped under 50%; the retribution paladin's Hand and Light
+  (448); the holder's taunt as she lands; damage dealers' instants on walks. Not pulled.
 
 **Causes found, not fixed** (boss doc, Known gaps): Backlash bursts, healers dead as air prisoners (188, 300), no Divine
 Guardian from a carrier.
@@ -128,7 +128,9 @@ before an Icy Grip until its Cold has hit (432 b); tank buttons from 3
 Buffet stacks (lane may tune 3-5), externals at 5 (246), at 3 on a warrior or
 druid holder with no button ready (393), on any holder under 40% health (lane
 may tune 30-50; 35), carriers' too, one at a time (399b), then a retribution paladin's Hand of
-Sacrifice under 35% (432 a); a lone able healer on
+Sacrifice under 35% (432 a), ahead of the holy paladin's at every planned cover and
+while that one carries Unchained Magic (448 a); a retribution paladin judges Light
+while no holy one can (443 c, 448 b); a lone able healer on
 the holder, its healers on nobody else under 60% (399c); no taunt from a tomb
 (246); last-phase melee chilled or hiding wear the newest tomb to its floor
 (248); a rogue at its Chilled stop casts Cloak of Shadows when ready and keeps
@@ -186,13 +188,6 @@ her (415); the holy paladin's Beacon of Light on that tank, moved at each swap
 2. May place 1, the tank healers', stand empty while every healer carrier is under 70% health? The holder
    would keep only the healers without Unchained Magic. Today one always stays (407d). I recommend no: since round 42 5
    of 53 stays begun that low ended in a death, before 14 of 50.
-3. May a retribution paladin's Hand of Sacrifice go ahead of the holy paladin's, (a) whenever that one carries Unchained
-   Magic and (b) also at the breath, Cold and landing covers? Today it comes last, under 35% (432 a). I recommend yes to
-   both: one was ready at 32 of the holy paladin's 42 last-phase Hands, and 2 of 41 retribution Hands cost their
-   paladin, 8 of 42 holy ones.
-4. You said yes to a retribution paladin judging Light instead of Wisdom while the holy paladin is dead, in an ice block
-   or out of her sight (443 c). Shall it still be built? Measured for a dead or tombed one it would cover 2.3% of the
-   last phase, about 0.25% of its healing; out of her sight wasn't measured. I recommend no.
 
 ## Round 43 (90de859d4 pulled: round 42 judged)
 
@@ -237,9 +232,15 @@ warrior, who dip more. Raid damage and healing are alike in all three.
 
 No reason to walk is added, none removed.
 
-**443 c, not built:** a retribution paladin was up with Judgement of Light off her and the holy paladin dead or tombed
-for 168 s of 7,317 (A 46, B 100, C 22): 2.3% of the last phase, about 0.25% of its healing. The user
-had said yes, so he is asked again: open question 4.
+**Decision 448, built into this round:**
+
+5. *Who gives the Hand.* A retribution paladin was ready at 32 of the holy paladin's 42 last-phase Hands; 2 of 41
+   retribution Hands cost their paladin its life within 13 s, 8 of 42 holy ones. It now goes ahead of the holy paladin's
+   at the breath, Cold and landing covers and, under 35%, while that one carries Unchained Magic, a global cooldown
+   counted as ready. Priests stay first, a carrying retribution paladin last.
+6. *A stand-in for Judgement of Light* (443 c): in the last phase, one retribution paladin, its Wisdom held meanwhile.
+   One was up with the Light off her and the holy paladin dead or tombed for 168 s of 7,317 (A 46, B 100, C 22): 2.3%
+   of the phase, about 0.25% of its healing.
 
 **Left alone:** B's druid and warrior take 10 of the 15 first tank deaths at 3 or more Buffet stacks, mostly to a
 breath: open question 1. Paladins that died without a Hand were mostly silent carriers without a place, under Frost
@@ -249,7 +250,8 @@ Aura.
 
 | | 90de859d4, 60 pulls | Expected in 30 | Back out |
 |---|---|---|---|
-| paladins dead within 13 s of a last-phase Hand | 10 of 83 | 2 or fewer | - |
+| paladins dead within 13 s of a last-phase Hand | 10 of 83 | 2 or fewer | retribution ones over 4: 5 goes |
+| last-phase Hands from the holy paladin | 42 of 83 | under a third | - |
 | holders dead within 5 s of a dropped Hand | 0 replayed | 0 | over 3: 2 goes |
 | the holy paladin among the first 5 dead | 14 (3/9/2) | 4 or fewer | - |
 | a tank dead before the 6th death | 15 (3/10/2) | 6 or fewer | over 12: 1 goes |

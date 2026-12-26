@@ -56,6 +56,14 @@ constexpr float SACRIFICE_DROP_HOLDER_PCT = 50.0f;
 constexpr float SPARE_MASTERY_PCT = 55.0f;
 constexpr uint32 SPARE_MASTERY_MS = 3000;
 
+enum class CoverTurn : uint8
+{
+    Healer,
+    Retribution,
+    Holy,
+    RetributionCarrier
+};
+
 int32 MsUntil(uint32 at, uint32 now) { return static_cast<int32>(at - now); }
 
 char const* MissingPreHeal(PlayerbotAI* botAI, Player* member, std::vector<char const*> const& names)
@@ -171,7 +179,7 @@ float RaidHealthPct(std::vector<Player*> const& members)
     return count ? sum / static_cast<float>(count) : 100.0f;
 }
 
-bool CoversLowHolder(Player* member)
+bool IsRetributionCover(Player* member)
 {
     return member->getClass() == CLASS_PALADIN && !IsHealer(member) && !IsTankPlayer(member);
 }
@@ -236,25 +244,34 @@ char const* CoverSpell(Player* healer, Unit* holder, bool afterGlobal = false)
     return nullptr;
 }
 
+CoverTurn TurnOf(SgState const& st, Player* member)
+{
+    bool const carries = CarriesUnchained(member);
+    if (IsRetributionCover(member))
+        return carries ? CoverTurn::RetributionCarrier : CoverTurn::Retribution;
+
+    return member->getClass() == CLASS_PALADIN && (carries || !st.coverLow) ? CoverTurn::Holy : CoverTurn::Healer;
+}
+
 Player* PickCover(SgState const& st, std::vector<Player*> const& members, Player* holder, bool afterGlobal)
 {
     Player* best = nullptr;
-    std::tuple<bool, bool, bool, bool, float> bestKey;
+    std::tuple<CoverTurn, bool, bool, bool, float> bestKey;
     for (Player* member : members)
     {
         auto const bs = st.bots.find(member->GetGUID());
         bool const held = bs != st.bots.end() && bs->second.unchainedHeld;
-        bool const healer = IsHealer(member);
-        if (!IsDutyBot(member) || (!healer && !(st.coverLow && CoversLowHolder(member))) || IsTombed(member) ||
+        if (!IsDutyBot(member) || (!IsHealer(member) && !IsRetributionCover(member)) || IsTombed(member) ||
             (held && !st.coverLow))
             continue;
 
+        CoverTurn const turn = TurnOf(st, member);
         float const distance = member->GetExactDist(holder);
-        std::tuple<bool, bool, bool, bool, float> const key(
-            !healer, held, st.coverLow && member->IsNonMeleeSpellCast(false),
+        std::tuple<CoverTurn, bool, bool, bool, float> const key(
+            turn, held, st.coverLow && member->IsNonMeleeSpellCast(false),
             st.coverLow && member->getClass() == CLASS_PALADIN, distance);
         if (distance > COVER_RANGE || (best && key >= bestKey) || !member->IsWithinLOSInMap(holder) ||
-            !CoverSpell(member, holder, afterGlobal))
+            !CoverSpell(member, holder, afterGlobal || turn == CoverTurn::Retribution))
             continue;
 
         best = member;
@@ -464,7 +481,7 @@ Unit* GetSgCoverTarget(PlayerbotAI* botAI, std::string& spell)
     Creature* boss = nullptr;
     SgState const* st = LiveStateOf(botAI, &boss);
     Player* bot = botAI->GetBot();
-    if (!st || (!IsHealer(bot) && !CoversLowHolder(bot)) || !IsDutyBot(bot))
+    if (!st || (!IsHealer(bot) && !IsRetributionCover(bot)) || !IsDutyBot(bot))
         return nullptr;
 
     SgBotState const* bs = BotOf(*st, bot);
