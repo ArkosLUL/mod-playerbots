@@ -13,6 +13,7 @@
 namespace NaxxKelthuzad
 {
 extern std::vector<std::string> const ADDS_PHASE_STOPS;
+extern std::vector<std::string> const GUARDIAN_AREA_STOPS;
 
 bool PicksTarget(Player* bot);
 Unit* KelthuzadTarget(Player* bot);
@@ -23,6 +24,7 @@ bool PetsAstray(Player* bot);
 bool RecallPets(Player* bot);
 
 bool HoldsDots(Player* bot);
+bool SparesGuardians(Player* bot);
 bool VetoBurst(Player* bot, Action* action, RaidSplashCache& splash);
 
 void DealAbominations(KelthuzadEncounterState& state, Player* bot);

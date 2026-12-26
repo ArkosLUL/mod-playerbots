@@ -52,10 +52,12 @@ void DefineKelthuzad(EncounterBuilder& e)
 
     e.OwnTargeting("kel'thuzad targeting", Role::Any, Rule<&PicksTarget>);
     e.Block("kel'thuzad dot hold", Role::Any, Rule<&HoldsDots>, Family::DebuffOnAttacker);
+    e.Block("kel'thuzad guardian spare", Role::Any, Rule<&SparesGuardians>, 0, GUARDIAN_AREA_STOPS);
     e.Block("kel'thuzad pet leash", Role::Any, Rule<&InAddsPhase>, Family::PetAttack, ADDS_PHASE_STOPS);
     e.LiveMultiplier<RaidVeto>(Family::AnyAction, "kel'thuzad burst hold", &VetoBurst);
 
     e.Block("kel'thuzad interrupt owner", Role::Any, Rule<&InFight>, 0, CLASS_INTERRUPTS);
+    e.Block("kel'thuzad chained", Role::Any, Rule<&ServesHim>, Family::Spell | Family::Attack | Family::PetAttack);
     e.Block("kel'thuzad control first", Role::Any, Rule<&Controls>, Family::Spell);
     e.LiveMultiplier<RaidVeto>(Family::AnyAction, "kel'thuzad friendly fire", &VetoFriendlyFire);
     e.Block("kel'thuzad raid save keep", Role::Any, Rule<&Fighting>, 0, RAID_SAVES);

@@ -190,6 +190,8 @@ Player* ControllerFor(KelthuzadEncounterState const& state, Player* victim, std:
 
 bool Controls(Player* bot) { return KelthuzadStateOf(bot).control.count(bot->GetGUID()); }
 
+bool ServesHim(Player* bot) { return Fighting(bot) && Chained(bot); }
+
 std::optional<Stand> ControlStand(Player* bot)
 {
     Player* victim = VictimOf(bot);

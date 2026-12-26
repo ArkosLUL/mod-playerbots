@@ -9,7 +9,7 @@
     kel_thuzad.py <file> --detonate    each Detonate Mana that hit somebody
     kel_thuzad.py <file> --fissures    who was hit by a Shadow Fissure
     kel_thuzad.py <file> --chains      each chained player: who controlled it, how fast, for how long
-    kel_thuzad.py <file> --guardians   how long until each Guardian was on its tank
+    kel_thuzad.py <file> --guardians   how long until each Guardian was on its tank, area spells cast meanwhile
     kel_thuzad.py <file> --support     Heroism, raid cooldowns, tank buttons
     kel_thuzad.py <file> --moving      how much of phase two each role walked
     kel_thuzad.py <file> --tanks       who held the boss, anyone but a tank by name
@@ -66,6 +66,7 @@ CHAINS = 28410
 SAME_CHAINS_MS = 5000
 CONTROL = frozenset({33786, 10308, 51514, 12826, 20066, 6215, 2094})
 HEROISM = frozenset({2825, 32182})
+AREA_SPELLS = frozenset({42926, 42940, 48467, 58434, 47820, 53023, 47836})
 WALKED_YARDS_A_SECOND = 1.0
 LANDS_MS = 1500
 
@@ -240,6 +241,9 @@ def show_guardians(trace: Trace) -> None:
     for creature in rs.creatures(trace, GUARDIAN_ENTRIES).values():
         held.update(creature["held"])
     print(f"  on: {rs.held_by(trace, held)}")
+    area = collections.Counter(trace.spell(rec["sp"]) for rec in casts(trace, AREA_SPELLS)
+                               if rec["t"] >= min(first.values()))
+    print("  area spells cast meanwhile: " + (", ".join(f"{count} {name}" for name, count in area.most_common()) or "none"))
 
 
 def show_support(trace: Trace) -> None:
@@ -284,7 +288,7 @@ SECTIONS = (*READER.sections[:1],
             ("detonate", "each Detonate Mana that hit somebody", show_detonate),
             ("fissures", "who was hit by a Shadow Fissure", show_fissures),
             ("chains", "each chained player: who controlled it, how fast, for how long", show_chains),
-            ("guardians", "how long until each Guardian was on its tank", show_guardians),
+            ("guardians", "how long until each Guardian was on its tank, area spells cast meanwhile", show_guardians),
             ("support", "Heroism, raid cooldowns, tank buttons", show_support),
             ("moving", "how much of phase two each role walked", show_moving),
             *READER.sections[1:])

@@ -384,8 +384,10 @@ class KelThuzadFight(unittest.TestCase):
     def test_a_guardian_is_timed_until_its_tank_has_it(self):
         text = self.section("show_guardians", [
             unit(self.GUARDIAN, 16441, "Guardian of Icecrown"), note(50000, "kel.guardiantank", OFFTANK),
-            snap(60000, (self.GUARDIAN, TANK)), snap(64000, (self.GUARDIAN, OFFTANK))])
+            self.cast(59000, MAGE, 42940), snap(60000, (self.GUARDIAN, TANK)), self.cast(61000, MAGE, 42926),
+            snap(64000, (self.GUARDIAN, OFFTANK))])
         self.assertIn("Guardians: 1, 1 on their tank after 4.0 s at the median", text)
+        self.assertRegex(text, r"area spells cast meanwhile: 1 [^,]*42926")
         self.assertIn("none seen", self.section("show_guardians", []))
 
     def test_support_times_heroism_against_the_guardians(self):

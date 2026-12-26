@@ -12,6 +12,7 @@
 namespace NaxxKelthuzad
 {
 bool Controls(Player* bot);
+bool ServesHim(Player* bot);
 Unit* ControlDue(Player* bot);
 bool ControlChained(Player* bot);
 std::optional<Stand> ControlStand(Player* bot);

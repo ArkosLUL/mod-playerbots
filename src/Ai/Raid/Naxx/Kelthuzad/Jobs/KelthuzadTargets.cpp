@@ -21,6 +21,8 @@ namespace NaxxKelthuzad
 {
 std::vector<std::string> const ADDS_PHASE_STOPS = {"shadowfiend",  "raise dead",  "army of the dead",
                                                    "feign death", "invisibility", "vanish"};
+std::vector<std::string> const GUARDIAN_AREA_STOPS = {"blizzard", "flamestrike", "hurricane",         "rain of fire",
+                                                      "volley",   "mind sear",   "seed of corruption"};
 
 namespace
 {
@@ -180,6 +182,8 @@ bool RecallPets(Player* bot)
 }
 
 bool HoldsDots(Player* bot) { return Fighting(bot) && !HoldsGuardians(bot); }
+
+bool SparesGuardians(Player* bot) { return !ViewOf(bot).guardians.empty() && !HoldsGuardians(bot); }
 
 bool VetoBurst(Player* bot, Action* action, RaidSplashCache& splash)
 {
