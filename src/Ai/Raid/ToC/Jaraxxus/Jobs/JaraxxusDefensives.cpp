@@ -8,228 +8,208 @@
 
 #include <algorithm>
 
+#include "JaraxxusCasts.h"
+#include "JaraxxusWalks.h"
 #include "ObjectAccessor.h"
-#include "Player.h"
-#include "Playerbots.h"
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
-#include "Timer.h"
-#include "JaraxxusFlames.h"
-#include "JaraxxusHealing.h"
-#include "JaraxxusNetherPower.h"
-#include "JaraxxusState.h"
-
-using namespace TrialOfTheCrusaderHelpers;
 
 namespace ToCJaraxxus
 {
 namespace
 {
-constexpr float JARAXXUS_NETHER_POWER_PER_STACK = 0.2f;
+constexpr uint32 SPELL_BURNING_INFERNO = 66242;
 
-enum class InfernoPhase : uint8
+constexpr uint32 INFERNO_TICKS = 5;
+constexpr int32 INFERNO_LEAD_MS = 2000;
+constexpr float NETHER_POWER_PER_STACK = 0.2f;
+constexpr float CARRIER_DEFENSIVE_PCT = 50.0f;
+
+struct Inferno
 {
-    None,
-    Coming,
-    Running
+    bool running = false;
+    std::optional<RaidPredictedHit> hit;
 };
 
-struct InfernoMemo
-{
-    bool valid = false;
-    uint32 instanceId = 0;
-    uint32 ms = 0;
-    InfernoPhase phase = InfernoPhase::None;
-    RaidPredictedHit hit;
-};
+uint32 MsLeft(Aura const* aura) { return static_cast<uint32>(std::max(aura->GetDuration(), 0)); }
 
-uint32 PeriodicDamageLeft(Aura const* aura)
+uint32 DamageLeft(Aura const* aura)
 {
     for (uint8 i = 0; i < MAX_SPELL_EFFECTS; ++i)
     {
         AuraEffect const* effect = aura->GetEffect(i);
-        if (!effect || effect->GetAuraType() != SPELL_AURA_PERIODIC_DAMAGE)
-            continue;
-
-        int32 const ticks = std::max(effect->GetTotalTicks() - static_cast<int32>(effect->GetTickNumber()), 0);
-        return static_cast<uint32>(std::max(effect->GetAmount(), 0) * ticks);
+        if (effect && effect->GetAuraType() == SPELL_AURA_PERIODIC_DAMAGE)
+            return static_cast<uint32>(
+                std::max(effect->GetAmount(), 0) *
+                std::max(effect->GetTotalTicks() - static_cast<int32>(effect->GetTickNumber()), 0));
     }
 
     return 0;
 }
 
-uint32 PeriodicTickOf(uint32 spellId)
+uint32 TickDamageOf(uint32 spellId)
 {
-    SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId);
-    if (!info)
-        return 0;
-
-    for (uint8 i = 0; i < MAX_SPELL_EFFECTS; ++i)
-    {
-        SpellEffectInfo const& effect = info->Effects[i];
-        if (effect.ApplyAuraName == SPELL_AURA_PERIODIC_DAMAGE)
-            return static_cast<uint32>(std::max(effect.BasePoints + (effect.DieSides + 1) / 2, 0));
-    }
+    if (SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId))
+        for (SpellEffectInfo const& effect : info->Effects)
+            if (effect.ApplyAuraName == SPELL_AURA_PERIODIC_DAMAGE)
+                return static_cast<uint32>(std::max(effect.BasePoints + (effect.DieSides + 1) / 2, 0));
 
     return 0;
 }
 
-bool CannotChannel(Player* player)
+bool CannotChannel(Player* player) { return IsKissed(player) || FlameRoleOf(player) != FlameRole::None; }
+
+RaidPredictedHit FireHit(uint32 startMs, uint32 durationMs, uint32 damage)
 {
-    return HasMistressKiss(player) || GetJaraxxusFlameRole(player) != JaraxxusFlameRole::None;
+    RaidPredictedHit hit;
+    hit.startMs = startMs;
+    hit.durationMs = durationMs;
+    hit.damage = damage;
+    hit.school = SPELL_SCHOOL_MASK_FIRE;
+    return hit;
 }
 
-InfernoPhase InfernoFor(Player* bot, RaidPredictedHit& hit)
+RaidPredictedHit InfernoHit(uint32 castMs, uint32 damage)
 {
-    thread_local InfernoMemo memo;
-    uint32 const now = getMSTime();
-    if (memo.valid && memo.instanceId == bot->GetInstanceId() && memo.ms == now)
-    {
-        hit = memo.hit;
-        return memo.phase;
-    }
-
-    memo.valid = true;
-    memo.instanceId = bot->GetInstanceId();
-    memo.ms = now;
-    memo.phase = InfernoPhase::None;
-    memo.hit = RaidPredictedHit();
-
-    RaidPredictedHit next;
-    next.durationMs = (JARAXXUS_INFERNO_TICKS - 1) * IN_MILLISECONDS;
-    next.school = SPELL_SCHOOL_MASK_FIRE;
-    next.noChannel = &CannotChannel;
-
-    uint32 const infernoId = sSpellMgr->GetSpellIdForDifficulty(SPELL_BURNING_INFERNO, bot);
-    for (Player* member : AliveMembersOnMap(bot))
-    {
-        Aura const* running = member->GetAura(infernoId);
-        if (!running)
-            continue;
-
-        uint32 const elapsed = static_cast<uint32>(std::max(running->GetMaxDuration() - running->GetDuration(), 0));
-        next.startMs = now - elapsed + JARAXXUS_INFERNO_FIRST_TICK_MS;
-        next.damage = PeriodicDamageLeft(running);
-        memo.phase = InfernoPhase::Running;
-        memo.hit = next;
-        hit = next;
-        return memo.phase;
-    }
-
-    Unit* target = IncinerateFleshTargetFor(bot);
-    Aura const* incinerate =
-        target ? target->GetAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_INCINERATE_FLESH, target)) : nullptr;
-    if (!incinerate || incinerate->GetDuration() > static_cast<int32>(JARAXXUS_INFERNO_LEAD_MS) ||
-        !IncinerateAbsorbLeft(target))
-        return memo.phase;
-
-    float const power =
-        1.0f + JARAXXUS_NETHER_POWER_PER_STACK * static_cast<float>(JaraxxusNetherPowerStacks(GET_PLAYERBOT_AI(bot)));
-    next.startMs = now + static_cast<uint32>(std::max(incinerate->GetDuration(), 0)) + JARAXXUS_INFERNO_FIRST_TICK_MS;
-    next.damage = static_cast<uint32>(PeriodicTickOf(infernoId) * JARAXXUS_INFERNO_TICKS * power);
-    memo.phase = InfernoPhase::Coming;
-    memo.hit = next;
-    hit = next;
-    return memo.phase;
-}
+    RaidPredictedHit hit = FireHit(castMs + IN_MILLISECONDS, (INFERNO_TICKS - 1) * IN_MILLISECONDS, damage);
+    hit.noChannel = &CannotChannel;
+    return hit;
 }
 
-std::vector<Player*> GetJaraxxusPinnedCasters(Player* bot)
+RaidPredictedHit RunningHit(Aura const* inferno)
 {
-    std::vector<Player*> pinned;
-    if (!StateOf(bot))
-        return pinned;
+    uint32 const elapsed = static_cast<uint32>(std::max(inferno->GetMaxDuration() - inferno->GetDuration(), 0));
+    return InfernoHit(getMSTime() - elapsed, DamageLeft(inferno));
+}
 
-    thread_local ToCGroupMemo<std::vector<ObjectGuid>> pinnedCasters;
-    std::vector<ObjectGuid> const& casters = pinnedCasters.Get(bot, [bot](std::vector<ObjectGuid>& out)
-    {
-        for (Player* member : AliveMembersOnMap(bot))
+Inferno InfernoOf(Player* bot)
+{
+    thread_local ToCGroupMemo<Inferno> memo;
+    return memo.Get(
+        bot,
+        [bot](Inferno& inferno)
         {
-            if (!member->HasUnitState(UNIT_STATE_CASTING) || !GET_PLAYERBOT_AI(member))
-                continue;
+            for (Player* member : ToCFighters(bot))
+                if (Aura const* running = ToCAura(member, SPELL_BURNING_INFERNO))
+                {
+                    inferno = {true, RunningHit(running)};
+                    return;
+                }
 
-            if (HasMistressKiss(member) || IsLegionFlameCarrier(member) || JaraxxusRaidCoverPinned(member))
-                out.push_back(member->GetGUID());
-        }
-    });
+            Player* target = IncinerateTarget(bot);
+            Aura const* incinerate = ToCAura(target, SPELL_INCINERATE_FLESH);
+            if (!incinerate || incinerate->GetDuration() > INFERNO_LEAD_MS || !AbsorbLeft(target))
+                return;
 
-    for (ObjectGuid const& guid : casters)
-        if (Player* caster = ObjectAccessor::GetPlayer(*bot, guid))
-            pinned.push_back(caster);
-
-    return pinned;
+            uint32 const tick = TickDamageOf(sSpellMgr->GetSpellIdForDifficulty(SPELL_BURNING_INFERNO, bot));
+            float const power = 1.0f + NETHER_POWER_PER_STACK * static_cast<float>(NetherPowerStacks(bot));
+            inferno.hit = InfernoHit(getMSTime() + MsLeft(incinerate),
+                                     static_cast<uint32>(tick * INFERNO_TICKS * power));
+        });
 }
 
-bool GetJaraxxusBurningInferno(PlayerbotAI* botAI, RaidPredictedHit& hit)
+std::optional<RaidPredictedHit> PersonalHit(Player* bot)
 {
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    return StateOf(bot) && InfernoFor(bot, hit) != InfernoPhase::None;
-}
+    if (!bot->IsAlive())
+        return std::nullopt;
 
-bool GetJaraxxusPersonalHit(PlayerbotAI* botAI, RaidPredictedHit& hit)
-{
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!StateOf(bot) || !bot->IsAlive())
-        return false;
+    if (Aura const* own = ToCAura(bot, SPELL_BURNING_INFERNO))
+        return RunningHit(own);
 
-    uint32 const now = getMSTime();
-    if (Aura const* own = bot->GetAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_BURNING_INFERNO, bot)))
-    {
-        InfernoFor(bot, hit);
-        uint32 const elapsed = static_cast<uint32>(std::max(own->GetMaxDuration() - own->GetDuration(), 0));
-        hit.startMs = now - elapsed + JARAXXUS_INFERNO_FIRST_TICK_MS;
-        hit.damage = PeriodicDamageLeft(own);
-        return true;
-    }
+    Inferno const inferno = InfernoOf(bot);
+    if (inferno.hit && !inferno.running)
+        return inferno.hit;
 
-    if (InfernoFor(bot, hit) == InfernoPhase::Coming)
-        return true;
+    if (bot->GetHealthPct() >= CARRIER_DEFENSIVE_PCT)
+        return std::nullopt;
 
-    if (!IsLegionFlameCarrier(bot) || bot->GetHealthPct() >= JARAXXUS_CARRIER_DEFENSIVE_PCT)
-        return false;
+    if (Aura const* trail = ToCAura(bot, SPELL_LEGION_FLAME_TRAIL))
+        return FireHit(getMSTime(), MsLeft(trail), DamageLeft(trail));
+
+    Aura const* warning = ToCAura(bot, SPELL_LEGION_FLAME);
+    if (!warning)
+        return std::nullopt;
 
     uint32 const trailId = sSpellMgr->GetSpellIdForDifficulty(SPELL_LEGION_FLAME_TRAIL, bot);
-    hit = RaidPredictedHit();
-    hit.school = SPELL_SCHOOL_MASK_FIRE;
-    if (Aura const* trail = bot->GetAura(trailId))
-    {
-        hit.startMs = now;
-        hit.durationMs = static_cast<uint32>(std::max(trail->GetDuration(), 0));
-        hit.damage = PeriodicDamageLeft(trail);
-        return true;
-    }
-
-    Aura const* warning = bot->GetAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_LEGION_FLAME, bot));
-    if (!warning)
-        return false;
-
     SpellInfo const* info = sSpellMgr->GetSpellInfo(trailId);
     uint32 const ticks = info ? static_cast<uint32>(std::max(info->GetMaxDuration(), 0)) / IN_MILLISECONDS : 0;
-    hit.startMs = now + static_cast<uint32>(std::max(warning->GetDuration(), 0)) + IN_MILLISECONDS;
-    hit.durationMs = ticks > 1 ? (ticks - 1) * IN_MILLISECONDS : 0;
-    hit.damage = PeriodicTickOf(trailId) * ticks;
+    return FireHit(getMSTime() + MsLeft(warning) + IN_MILLISECONDS, ticks > 1 ? (ticks - 1) * IN_MILLISECONDS : 0,
+                   TickDamageOf(trailId) * ticks);
+}
+
+bool IsPinned(Player* member)
+{
+    if (!member->HasUnitState(UNIT_STATE_CASTING) || !AiOf(member))
+        return false;
+
+    return IsKissed(member) || IsFlameCarrier(member) ||
+           (InfernoOf(member).hit && DueRaidCover(member) != RaidCover::None);
+}
+
+GuidVector const& PinnedCasters(Player* bot)
+{
+    thread_local ToCGroupMemo<GuidVector> memo;
+    return memo.Get(bot,
+                    [bot](GuidVector& pinned)
+                    {
+                        for (Player* member : ToCFighters(bot))
+                            if (IsPinned(member))
+                                pinned.push_back(member->GetGUID());
+                    });
+}
+}
+
+RaidCover DueRaidCover(Player* bot)
+{
+    Inferno const inferno = InfernoOf(bot);
+    return GetRaidCover(AiOf(bot), TOC_DEFENSIVE_SCOPE, inferno.hit ? &*inferno.hit : nullptr);
+}
+
+bool CastRaidCover(Player* bot)
+{
+    PlayerbotAI* botAI = AiOf(bot);
+    RaidCover const cover = DueRaidCover(bot);
+    uint32 const spellId = RaidCoverSpellId(botAI, cover);
+    if (!spellId)
+        return false;
+
+    bot->InterruptNonMeleeSpells(false);
+    if (IsRaidCoverChannel(cover) && bot->isMoving())
+        bot->StopMoving();
+
+    if (!botAI->CastSpell(spellId, bot))
+        return false;
+
+    FinishRaidCover(botAI, cover);
     return true;
 }
 
-bool JaraxxusRaidCoverHeld(PlayerbotAI* botAI)
+RaidPersonalPick DuePersonal(Player* bot)
 {
-    RaidPredictedHit hit;
-    return GetJaraxxusBurningInferno(botAI, hit) && RaidHitLeadIn(hit);
+    std::optional<RaidPredictedHit> const hit = PersonalHit(bot);
+    return GetRaidPersonalDefensive(AiOf(bot), TOC_DEFENSIVE_SCOPE, hit ? &*hit : nullptr);
 }
 
-bool JaraxxusMagicHitOnBot(PlayerbotAI* botAI)
+bool CastPersonal(Player* bot) { return PressToCDefensive(bot, DuePersonal(bot)); }
+
+bool AnyPinnedCaster(Player* bot) { return !PinnedCasters(bot).empty(); }
+
+bool ReleasePinnedCasters(Player* bot)
 {
-    RaidPredictedHit hit;
-    return botAI && (IsLegionFlameCarrier(botAI->GetBot()) || GetJaraxxusBurningInferno(botAI, hit));
+    for (ObjectGuid const& guid : PinnedCasters(bot))
+        if (Player* caster = ObjectAccessor::GetPlayer(*bot, guid))
+            AiOf(caster)->RequestSpellInterrupt();
+
+    return false;
 }
 
-bool JaraxxusRaidCoverPinned(Player* member)
+bool SavesRaidCover(Player* bot)
 {
-    PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
-    RaidPredictedHit hit;
-    return memberAI && GetJaraxxusBurningInferno(memberAI, hit) &&
-           GetRaidCover(memberAI, TOC_DEFENSIVE_SCOPE, &hit) != RaidCover::None;
+    Inferno const inferno = InfernoOf(bot);
+    return inferno.hit && RaidHitLeadIn(*inferno.hit);
 }
+
+bool TakesMagicHit(Player* bot) { return IsFlameCarrier(bot) || InfernoOf(bot).hit; }
 }

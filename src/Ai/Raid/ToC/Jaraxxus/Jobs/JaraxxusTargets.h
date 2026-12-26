@@ -7,14 +7,13 @@
 #ifndef PLAYERBOTS_TOCJARAXXUSTARGETS_H
 #define PLAYERBOTS_TOCJARAXXUSTARGETS_H
 
-#include "JaraxxusState.h"
+#include "JaraxxusCommon.h"
 
 namespace ToCJaraxxus
 {
-Unit* GetJaraxxusFocusAdd(PlayerbotAI* botAI);
-void TraceFocus(PlayerbotAI* botAI, JaraxxusState& state);
-bool JaraxxusThreatCapped(Player* bot);
-Unit* GetJaraxxusDpsTarget(PlayerbotAI* botAI);
+Unit* FocusAdd(Player* bot);
+Unit* DpsPick(Player* bot);
+bool ThreatCapped(Player* bot);
 }
 
 #endif

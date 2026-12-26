@@ -6,123 +6,74 @@
 
 #include "JaraxxusCommon.h"
 
-#include "Creature.h"
-#include "Group.h"
-#include "Map.h"
-#include "Player.h"
-#include "Playerbots.h"
-#include "SpellAuras.h"
+#include <algorithm>
+
+#include "AiObjectContext.h"
+#include "JaraxxusState.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
-#include "JaraxxusState.h"
-#include "Unit.h"
-
-using namespace TrialOfTheCrusaderHelpers;
 
 namespace ToCJaraxxus
 {
-Creature* ResolveAlive(Player* bot, ObjectGuid guid)
+namespace
 {
-    Map* map = bot->FindMap();
-    Creature* creature = map ? map->GetCreature(guid) : nullptr;
-    return creature && creature->IsAlive() ? creature : nullptr;
+constexpr uint32 SCAN_STALE_MS = 1000;
+
+RaidTickViews<JaraxxusView> tickViews;
+
+std::vector<Creature*> Living(Player* bot, GuidVector const& guids)
+{
+    std::vector<Creature*> living;
+    for (ObjectGuid const& guid : guids)
+        if (Creature* creature = bot->GetMap()->GetCreature(guid); creature && creature->IsAlive())
+            living.push_back(creature);
+
+    return living;
 }
 
-Creature* FirstAlive(Player* bot, std::vector<ObjectGuid> const& guids)
+JaraxxusView Look(Player* bot)
 {
-    for (ObjectGuid guid : guids)
-        if (Creature* creature = ResolveAlive(bot, guid))
-            return creature;
+    JaraxxusView view;
+    JaraxxusState const* state = StateOf(bot);
+    if (state && state->scan.valid && getMSTimeDiff(state->scan.stampMs, getMSTime()) <= SCAN_STALE_MS)
+        view.scan = &state->scan;
 
-    return nullptr;
+    for (Creature* boss : Living(bot, view.scan->units[JARAXXUS]))
+        if (!view.boss && !boss->HasUnitFlag(UNIT_FLAG_NON_ATTACKABLE))
+            view.boss = boss;
+
+    return view;
+}
 }
 
-Unit* FindJaraxxus(Player* bot)
+JaraxxusView& ViewOf(Player* bot) { return tickViews.Of(bot, &Look); }
+
+void ForgetView(Player* bot) { tickViews.Forget(bot); }
+
+std::vector<Creature*> const& UnitsOf(Player* bot, JaraxxusUnit kind)
 {
-    JaraxxusScan const* scan = ScanFor(bot);
-    if (!scan)
-        return nullptr;
-
-    for (ObjectGuid guid : scan->bosses)
-    {
-        Creature* boss = ResolveAlive(bot, guid);
-        if (boss && !boss->HasUnitFlag(UNIT_FLAG_NON_ATTACKABLE))
-            return boss;
-    }
-
-    return nullptr;
+    JaraxxusView& view = ViewOf(bot);
+    return Once(view.units[kind], [&] { return Living(bot, view.scan->units[kind]); });
 }
 
-std::vector<Player*> AliveMembersOnMap(Player* bot)
+JaraxxusUnit KindOf(Unit const* unit)
 {
-    std::vector<Player*> members;
-    Group* group = bot->GetGroup();
-    if (!group)
-    {
-        if (bot->IsAlive())
-            members.push_back(bot);
-
-        return members;
-    }
-
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        if (member && member->IsAlive() && member->IsInMap(bot))
-            members.push_back(member);
-    }
-
-    return members;
+    return static_cast<JaraxxusUnit>(std::ranges::find(UNIT_ENTRIES, unit->GetEntry()) - UNIT_ENTRIES.begin());
 }
 
-bool IsEmptyPosition(Position const& position) { return !position.GetPositionX() && !position.GetPositionY(); }
+bool IsJaraxxusAdd(Unit const* unit) { return unit && KindOf(unit) > JARAXXUS && KindOf(unit) < LEGION_FLAME; }
 
-Unit* GetJaraxxus(PlayerbotAI* botAI) { return botAI ? FindJaraxxus(botAI->GetBot()) : nullptr; }
+bool IsKissed(Player* player) { return ToCAura(player, SPELL_MISTRESS_KISS); }
 
-bool HasIncinerateFlesh(Unit* unit)
+bool IsFlameCarrier(Player* player)
 {
-    return unit && unit->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_INCINERATE_FLESH, unit));
+    return ToCAura(player, SPELL_LEGION_FLAME) || ToCAura(player, SPELL_LEGION_FLAME_TRAIL);
 }
 
-bool IsLegionFlameCarrier(Unit* unit)
+bool HasCastTime(Player* bot, std::string const& spell)
 {
-    return unit && (unit->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_LEGION_FLAME, unit)) ||
-                    unit->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_LEGION_FLAME_TRAIL, unit)));
-}
-
-bool HasMistressKiss(Unit* unit)
-{
-    return unit && unit->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_MISTRESS_KISS, unit));
-}
-
-bool IsJaraxxusAdd(Unit* unit)
-{
-    Creature* creature = unit ? unit->ToCreature() : nullptr;
-    if (!creature)
-        return false;
-
-    switch (static_cast<ToCNpcs>(creature->GetEntry()))
-    {
-        case ToCNpcs::NPC_NETHER_PORTAL:
-        case ToCNpcs::NPC_INFERNAL_VOLCANO:
-        case ToCNpcs::NPC_MISTRESS_OF_PAIN:
-        case ToCNpcs::NPC_FEL_INFERNAL:
-            return true;
-        default:
-            return false;
-    }
-}
-
-bool JaraxxusSpellHasCastTime(PlayerbotAI* botAI, std::string const& spell, bool withChannels)
-{
-    uint32 const spellId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", spell)->Get();
+    uint32 const spellId = AiOf(bot)->GetAiObjectContext()->GetValue<uint32>("spell id", spell)->Get();
     SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-    if (!info)
-        return false;
-
-    if (info->IsChanneled())
-        return withChannels;
-
-    return info->CalcCastTime(botAI->GetBot()) > 0;
+    return info && (info->IsChanneled() || info->CalcCastTime(bot) > 0);
 }
 }

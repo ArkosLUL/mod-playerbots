@@ -98,6 +98,7 @@ NETHER_MAX = (5, 10, 5, 10)
 CHAIN_CAP = (3, 5, 3, 5)
 KISS_MS = 15000
 BURNING_INFERNO_MS = 5000
+FLAME_RADIUS = 3.0
 
 NETHER_KEY = "jaraxxus.netherpower"
 FOCUS_KEY = "jaraxxus.focus"
@@ -113,7 +114,6 @@ AVOID = "jaraxxus avoid legion flame"
 KISS_HOLD = "jaraxxus kiss cast hold"
 
 # Read from the source so a retune shows up here without a second edit.
-FLAME_RADIUS = radius("JARAXXUS_LEGION_FLAME_RADIUS")
 RAID_CLEAR = radius("JARAXXUS_FLAME_CARRIER_RAID_CLEAR")
 BOSS_CLEAR = radius("JARAXXUS_FLAME_CARRIER_BOSS_CLEAR")
 FINISH_HEALTH = radius("JARAXXUS_FINISH_HEALTH_PCT")
