@@ -123,7 +123,8 @@ mouth from 8 to 42.
 Heroism at the pull is met:** 3 pulls had 20 up at 7:30 (none in window 231), with 8, 7 and 3% left: a wipe at 3.3%, kills at 8:14 and
 8:00.
 
-**Changed, each its own commit, 25H only but for 5, which 10H shares**
+**Changed, each its own commit. 1 and 4 run at every size (the class nodes know no realm anywhere, decision 30), 2 and 3 are
+about adds only 25H has, 5 is heroic, 6 is 25H only (439)**
 
 1. *Group heals inside in phase three* (`62d2a23a7`). Priest, shaman and druid heal less there than in phase two. The class trigger
    does open, but the class heals go to `party member to heal`, which knows no realm: while the lowest stands outside, no group heal

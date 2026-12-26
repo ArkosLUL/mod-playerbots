@@ -31,7 +31,7 @@ bool IsHalionInnervateOwned(PlayerbotAI* botAI)
     HalionState const* state = LiveState(botAI);
     Player* bot = botAI->GetBot();
     return state && state->stage == HalionStage::Both && bot->getClass() == CLASS_DRUID && IsDutyBot(bot) &&
-           IsHealer(bot) && IsBigHeroic(bot);
+           IsHealer(bot);
 }
 
 Player* GetHalionInnervateTarget(PlayerbotAI* botAI)

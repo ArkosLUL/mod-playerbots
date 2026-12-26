@@ -59,7 +59,7 @@ Player* GroupHealCentre(PlayerbotAI* botAI, float reach)
     Player* bot = botAI->GetBot();
     HalionState const* state = LiveState(botAI);
     if (!state || state->stage != HalionStage::Both || !IsDutyBot(bot) || !IsHealer(bot) ||
-        RealmOf(bot) != HalionRealm::Twilight || !IsBigHeroic(bot) || HurtCarrierOf(*state, bot))
+        RealmOf(bot) != HalionRealm::Twilight || HurtCarrierOf(*state, bot))
         return nullptr;
 
     std::vector<Player*> const hurt = HurtRaiders(bot);

@@ -208,12 +208,12 @@ and at the tank's place the blast reaches nobody else.
   are there and those still due to leave are at most a fifth of them, or the other shaman carries
   Exhaustion out (15 s at most), inside with no volley within 5 s. A lone shaman casts inside at 52%.
   Class nodes never cast it here.
-- **Group heals inside, 25H** (`rs halion group heal`, `rs halion chain heal`): with three raiders under 85% the holy priest
+- **Group heals inside** (`rs halion group heal`, `rs halion chain heal`): with three raiders under 85% the holy priest
   casts Circle of Healing and Prayer of Mending before his heals ahead, the druid Wild Growth before single heals, the
   shaman Chain Heal after his heals ahead. A spike on the tank and a hurt Consumption carrier come first. The class
   nodes fail here: `PartyMemberToHeal` often names somebody outside, and then `rs halion realm heal` casts single heals.
   Under 40% mana the shaman's node casts Mana Tide first: the class node sits below the heals and came up to 72 s late.
-- **Innervate from 50% on, 25H** (`rs halion innervate`): to the healer of the druid's own realm with the least mana, under
+- **Innervate from 50% on** (`rs halion innervate`): to the healer of the druid's own realm with the least mana, under
   50%. The class node, blocked meanwhile, gives it to the druid himself.
 - **Corporeality**: while a realm's own dragon stands at step 3 or lower, every second damage dealer
   there leaves him alone until step 4. Tanks spend a cooldown at step 7.
