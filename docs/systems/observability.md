@@ -773,11 +773,12 @@ per-item query while loading).
 A `SEC_GAMEMASTER` command (`PlayerbotCommandScript`): `pmon toggle` to arm, `pmon reset` at the pull,
 `pmon` afterwards. `Playerbots.PerfMonEnabled` is **0** by default, so it is off unless asked for.
 
-Two traps make its absolute numbers meaningless. **It does not time `isUseful` or `isPossible`** —
-both show up only inside the single `PlayerbotAI::UpdateAIInternal I` bucket. Multipliers are timed
-per name (`Mult`, with block counts), and each encounter tick as a trigger row `<trace name> tick`
-(`raid wide tick` without one). And its global mutex plus a per-call string build inflate every
-figure once a thousand random bots are logged in. **Read ratios between buckets, never times.**
+**It does not time `isUseful` or `isPossible`** — both show up only inside the single
+`PlayerbotAI::UpdateAIInternal I` bucket. Multipliers are timed per name (`Mult`, with block
+counts), and each encounter tick as a trigger row `<trace name> tick` (`raid wide tick` without
+one). A row also pays for timing the rows nested in it, so **read ratios between buckets, never
+times**, and never compare with a dump taken before recording went lock-free: waits for one global
+mutex fill those.
 
 ## Constraints
 

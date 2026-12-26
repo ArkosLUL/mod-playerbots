@@ -6,110 +6,23 @@
 
 #include "JormungarsToxin.h"
 
-#include <algorithm>
-#include <vector>
+#include <utility>
 
-#include "Group.h"
-#include "JormungarsState.h"
-#include "Map.h"
+#include "NorthrendBeastsState.h"
 #include "ObjectAccessor.h"
-#include "Player.h"
-#include "Playerbots.h"
+#include "RaidCombatHelpers.h"
 #include "SpellAuraEffects.h"
-#include "SpellAuras.h"
 #include "SpellMgr.h"
-#include "Timer.h"
-#include "ToCEncounterGate.h"
 
 namespace ToCNorthrendBeasts
 {
 namespace
 {
-bool HasPlayer(std::vector<Player*> const& players, ObjectGuid const& guid)
+constexpr float WORM_TOXIN_HEAL_PCT = 80.0f;
+
+Player* CarrierOf(Player* bot)
 {
-    return std::any_of(players.begin(), players.end(), [&guid](Player* player) { return player->GetGUID() == guid; });
-}
-}
-
-void RefreshToxinHeals(PlayerbotAI* botAI, ToxinHealState& state)
-{
-    Player* bot = botAI->GetBot();
-    uint32 const now = getMSTime();
-    if (state.memoValid && state.memoMs == now)
-        return;
-
-    state.memoMs = now;
-    state.memoValid = true;
-    state.open = ToCEncounterGateOpen(botAI, ToCEncounter::NorthrendBeasts);
-
-    std::vector<Player*> carriers;
-    std::vector<Player*> healers;
-    bool bile = false;
-    Group* group = bot->GetGroup();
-    if (group && state.open)
-    {
-        uint32 const toxinId = sSpellMgr->GetSpellIdForDifficulty(SPELL_PARALYTIC_TOXIN, bot);
-        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-        {
-            Player* member = ref->GetSource();
-            if (!member || !member->IsInWorld() || !member->IsAlive() ||
-                member->GetMapId() != TRIAL_OF_THE_CRUSADER_MAP_ID || member->GetInstanceId() != bot->GetInstanceId())
-                continue;
-
-            bile = bile || member->HasAura(SPELL_BURNING_BILE);
-            if (member->HasAura(toxinId))
-                carriers.push_back(member);
-            else if (PlayerbotAI::IsHeal(member) && GET_PLAYERBOT_AI(member))
-                healers.push_back(member);
-        }
-    }
-
-    JormungarsState const* worms = JormungarsStateOf(bot);
-    state.cureRuns = bile && worms && worms->engaged;
-    if (state.cureRuns)
-        carriers.clear();
-
-    std::vector<ObjectGuid> ended;
-    for (auto const& duty : state.carrierOf)
-        if (!HasPlayer(healers, duty.first) || !HasPlayer(carriers, duty.second))
-            ended.push_back(duty.first);
-
-    for (ObjectGuid const& healer : ended)
-        state.carrierOf.erase(healer);
-
-    std::sort(carriers.begin(), carriers.end(),
-              [](Player* lhs, Player* rhs) { return lhs->GetGUID() < rhs->GetGUID(); });
-    for (Player* carrier : carriers)
-    {
-        ObjectGuid const carrierGuid = carrier->GetGUID();
-        if (std::any_of(state.carrierOf.begin(), state.carrierOf.end(),
-                        [&carrierGuid](auto const& duty) { return duty.second == carrierGuid; }))
-            continue;
-
-        Player* nearest = nullptr;
-        float nearestDist = 0.0f;
-        for (Player* healer : healers)
-        {
-            if (state.carrierOf.count(healer->GetGUID()))
-                continue;
-
-            float const dist = healer->GetExactDist(carrier);
-            if (!nearest || dist < nearestDist || (!(nearestDist < dist) && healer->GetGUID() < nearest->GetGUID()))
-            {
-                nearest = healer;
-                nearestDist = dist;
-            }
-        }
-
-        if (nearest)
-            state.carrierOf[nearest->GetGUID()] = carrierGuid;
-    }
-}
-
-Player* GetWormToxinHealTarget(PlayerbotAI* botAI)
-{
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    ToxinHealState const* state = bot && bot->IsAlive() ? ToxinHealsOf(bot) : nullptr;
+    ToxinHealState const* state = bot->IsAlive() ? FreshPart(bot, &BeastsFight::toxinHeals) : nullptr;
     if (!state)
         return nullptr;
 
@@ -117,14 +30,11 @@ Player* GetWormToxinHealTarget(PlayerbotAI* botAI)
     return duty != state->carrierOf.end() ? ObjectAccessor::GetPlayer(*bot, duty->second) : nullptr;
 }
 
-char const* GetWormToxinSelfPurge(PlayerbotAI* botAI)
+char const* PurgeOf(Player* bot)
 {
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!bot || !bot->IsAlive() || IsBeastsTank(bot))
-        return nullptr;
-
-    ToxinHealState const* state = ToxinHealsOf(bot);
-    if (!state || !state->open || state->cureRuns)
+    ToxinHealState const* state =
+        bot->IsAlive() && !ViewOf(bot).tank ? FreshPart(bot, &BeastsFight::toxinHeals) : nullptr;
+    if (!state || state->cureRuns)
         return nullptr;
 
     Aura* toxin = bot->GetAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_PARALYTIC_TOXIN, bot));
@@ -132,14 +42,74 @@ char const* GetWormToxinSelfPurge(PlayerbotAI* botAI)
     if (!slow || slow->GetAmount() > WORM_TOXIN_STUCK_SLOW)
         return nullptr;
 
-    switch (bot->getClass())
+    return bot->getClass() == CLASS_PALADIN ? "divine shield" : bot->getClass() == CLASS_MAGE ? "ice block" : nullptr;
+}
+}
+
+void RefreshToxinHeals(Player* bot, ToxinHealState& state)
+{
+    std::vector<Player*> carriers;
+    std::vector<Player*> healers;
+    bool bile = false;
+    uint32 const toxinId = sSpellMgr->GetSpellIdForDifficulty(SPELL_PARALYTIC_TOXIN, bot);
+    for (Player* raider : LivingRaiders(bot))
     {
-        case CLASS_PALADIN:
-            return "divine shield";
-        case CLASS_MAGE:
-            return "ice block";
-        default:
-            return nullptr;
+        bile = bile || raider->HasAura(SPELL_BURNING_BILE);
+        if (raider->HasAura(toxinId))
+            carriers.push_back(raider);
+        else if (PlayerbotAI::IsHeal(raider) && AiOf(raider))
+            healers.push_back(raider);
     }
+
+    JormungarsState const* worms = WormsOf(bot);
+    state.cureRuns = bile && worms && worms->engaged;
+    if (state.cureRuns)
+        carriers.clear();
+
+    GuidVector ended;
+    for (auto const& [healer, carrier] : state.carrierOf)
+        if (!Among(healers, healer) || !Among(carriers, carrier))
+            ended.push_back(healer);
+    for (ObjectGuid const& healer : ended)
+        state.carrierOf.erase(healer);
+
+    std::ranges::sort(carriers, {}, [](Player* carrier) { return carrier->GetGUID().GetRawValue(); });
+    for (Player* carrier : carriers)
+    {
+        if (std::ranges::any_of(state.carrierOf, [carrier](auto const& duty)
+                                { return duty.second == carrier->GetGUID(); }))
+            continue;
+
+        auto const free = [&state](Player* healer) { return !state.carrierOf.count(healer->GetGUID()); };
+        auto const reach = [carrier](Player* healer)
+        { return std::pair(healer->GetExactDist(carrier), healer->GetGUID().GetRawValue()); };
+        if (Player* nearest = Lowest(healers, free, reach))
+            state.carrierOf.Set(nearest->GetGUID(), carrier->GetGUID());
+    }
+}
+
+bool ToxinCarrierHurt(Player* bot)
+{
+    Player* carrier = ViewOf(bot).heal ? CarrierOf(bot) : nullptr;
+    return carrier && carrier->GetHealthPct() < WORM_TOXIN_HEAL_PCT &&
+           bot->GetDistance(carrier) <= sPlayerbotAIConfig.HealDistance && bot->IsWithinLOSInMap(carrier);
+}
+
+bool HealToxinCarrier(Player* bot)
+{
+    Player* carrier = CarrierOf(bot);
+    return carrier && CastRaidThroughputHeal(AiOf(bot), carrier);
+}
+
+bool ToxinPurgeDue(Player* bot)
+{
+    char const* purge = PurgeOf(bot);
+    return purge && AiOf(bot)->CanCastSpell(purge, bot);
+}
+
+bool PurgeToxin(Player* bot)
+{
+    char const* purge = PurgeOf(bot);
+    return purge && AiOf(bot)->CastSpell(purge, bot);
 }
 }

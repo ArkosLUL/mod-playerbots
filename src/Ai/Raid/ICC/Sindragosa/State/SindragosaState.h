@@ -312,7 +312,7 @@ Position const& RangedStand(SgState const& st);
 Position const& HealerStand(SgState const& st);
 Position const& MeleeStand(SgState const& st);
 Position const& HolderHealerStand(SgState const& st);
-bool ColdLanding(SgState const& st, Creature* boss, uint32 now);
+bool ColdCoverDue(SgState const& st, Player* holder, Creature* boss, uint32 now);
 bool FirstLanding(SgState const& st, uint32 now);
 void NoteSgSwapTaunt(PlayerbotAI* botAI);
 void NoteSgLeapFailed(PlayerbotAI* botAI);

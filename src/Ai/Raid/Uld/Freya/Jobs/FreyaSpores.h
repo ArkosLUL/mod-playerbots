@@ -11,20 +11,13 @@
 
 namespace UldFreya
 {
-Unit* GetFreyaConservatorSpore(Unit* conservator);
+Creature* ConservatorSpore(Player* bot, Unit* conservator);
+Position SporeStand(Position const& from, Position const& spore, float range);
 
-Position GetFreyaSporeStand(Position const& from, Position const& spore, float range);
-
-Unit* GetFreyaTargetSpore(PlayerbotAI* botAI);
-
-std::vector<Unit*> GetFreyaSpores(PlayerbotAI* botAI);
-
-Unit* GetFreyaNaturesFuryShelter(PlayerbotAI* botAI);
-
-std::vector<Position> GetFreyaAlliesNear(PlayerbotAI* botAI, float radius);
-
-bool IsFreyaHealingSporeDue(PlayerbotAI* botAI, Player* bot);
-bool IsFreyaNaturesFuryBailDue(PlayerbotAI* botAI, Player* bot);
+std::optional<Position> StandToWalkTo(Player* bot);
+bool WalkToSpore(RaidWalkAction& walk, Player* bot);
+bool FuryNearRaid(Player* bot);
+bool CarryFuryAway(RaidWalkAction& walk, Player* bot);
 }
 
 #endif

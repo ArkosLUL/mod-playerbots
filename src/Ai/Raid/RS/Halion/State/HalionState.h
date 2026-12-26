@@ -18,6 +18,7 @@
 #include "ObjectGuid.h"
 #include "Position.h"
 #include "RaidObs.h"
+#include "RaidPredictiveHealing.h"
 
 class Creature;
 class Player;
@@ -108,6 +109,7 @@ struct HalionDragon
     bool released = false;
     uint32 castFromMs = 0;
     uint32 castToMs = 0;
+    uint32 cleaveMs = 0;
     uint32 activeMs = 0;
     uint32 heldMs = 0;
     uint32 firstVictimMs = 0;
@@ -281,6 +283,9 @@ struct HalionState
     std::unordered_set<ObjectGuid> leavers;
     uint32 leaversMs = 0;
 
+    PredictiveHealing::Prediction hitsOutside{"hal.ahead", "hal.spike"};
+    PredictiveHealing::Prediction hitsInside{"hal.ahead", "hal.spike"};
+
     std::unordered_map<ObjectGuid, HalionMine> mine;
 };
 
@@ -289,7 +294,10 @@ HalionMine const* MineOf(Player* self);
 
 void SetWalkBooked(Player* self, Point spot);
 void SetPortalUsed(Player* self, uint32 now);
+void NoteHalionHealAhead(Player* self, PredictiveHealing::HealAhead const& plan);
+void NoteHalionSpikeHeal(Player* self, PredictiveHealing::SpikeAnswer const& answer);
 void OnHalionSighting(Creature* creature);
+void OnHalionCleave(Creature* dragon);
 
 void TickHalion(PlayerbotAI* botAI);
 void ResetHalion(PlayerbotAI* botAI);

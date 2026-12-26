@@ -207,6 +207,33 @@ public:
     bool IsActive() override;
 };
 
+class RsHalionSpikeHealTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "rs halion spike heal";
+
+    RsHalionSpikeHealTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class RsHalionTankBuffTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "rs halion tank buff";
+
+    RsHalionTankBuffTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class RsHalionHealAheadTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "rs halion heal ahead";
+
+    RsHalionHealAheadTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class RsHalionRealmHealTrigger : public Trigger
 {
 public:

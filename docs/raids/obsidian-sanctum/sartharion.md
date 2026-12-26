@@ -472,7 +472,7 @@ none. Nothing else may lock it:
   deaths in the 15 s after.
 
 **A warrior main tank keeps Demoralizing Shout on him** (`sartharion demoralize`), cast when nothing
-lowers his attack power. The class shout is the last default action and never won a global cooldown
+lowers his attack power. The class shout, then only the last default action, never won a global cooldown
 (none in 131 minutes), so he hit a warrior, with no Vindication on him, about 17% harder than a
 paladin. -410 takes 10.5% off a hit (70 x (177 x 1.25 + 805 / 14) before mitigation); neither his
 immunities (-361) nor his distance (10 yd plus his 18 yd reach) stops it.
@@ -1184,8 +1184,14 @@ faster kill with never two drakes alive for long.
 about 1 s: landing to 80% 11.6 / 10.0 / 12.2 s (Tenebron, Shadron, Vesperon; 10.5 / 9.5 / 11.2 without it), to death
 34.5 / 33.1 / 39.0 s (33.5 / 32.4 / 38.2).
 
-**What still wipes it at 10**, by what started each of the 16 misses on `0209cdfb1`, the last
-build read:
+**Since the rewrite to one function per row** (`494a75ef1`, then `5f85eeacb`): 25 in 60 of 60, median 3:53 and 3:58;
+10 in 56 of 60, median 6:29 and 6:38. The gain at 10 is not proof for the rewrite: the same builds stopped his adds
+from taking his level in mod-dungeon-scale, 3-10% off their health. `5f85eeacb` stopped melee pacing between their drake
+stand, a landing and the flank (14 stretches a pull at 25, now under one): in a landed drake's reach 86%, up from 77%
+(`--reach`).
+
+**What still wipes it at 10**, by what started each of the 16 misses on `0209cdfb1` (both of `5f85eeacb` were
+2 and 4):
 
 1. Deaths before 2:00 (9 pulls, 7 wiped): whelps on the kept-out mage or a healer first in 6, Lava
    Strike 3, Lava Blaze 2, Shadow Breath 1. The mage's area damage no longer tells these from kills (1-3

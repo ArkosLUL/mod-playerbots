@@ -11,21 +11,17 @@
 
 namespace UldIronAssembly
 {
-void UpdateIronAssemblyLastRune(IronAssemblyEncounterState& state, PlayerbotAI* botAI, Player* bot,
-                                IronAssemblyTargets const& targets);
-
-IronAssemblyLastRune const* IronAssemblyHeldPlace(Player const* bot);
-float IronAssemblyLastRuneLeftS(IronAssemblyLastRune const& place);
-bool IronAssemblyHealerWaits(Player* bot);
-
-struct IronAssemblyLastRuneTankSpot
+struct HeldTankSpot
 {
-    Position spot;
+    Position at;
     float tolerance = ULDUAR_IRON_ASSEMBLY_LAST_RUNE_TANK_TOLERANCE;
     bool backpedal = false;
 };
 
-bool TryGetIronAssemblyLastRuneTankSpot(Player const* bot, Unit* boss, IronAssemblyLastRuneTankSpot& tank);
+IronAssemblyLastRune const* HeldRune(Player const* bot);
+std::optional<HeldTankSpot> HeldTankSpotOf(Player* bot, Unit* boss);
+bool HealerWaits(Player* bot);
+void UpdateLastRune(IronAssemblyEncounterState& state, Player* bot);
 }
 
 #endif

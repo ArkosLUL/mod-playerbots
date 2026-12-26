@@ -7,19 +7,14 @@
 #ifndef PLAYERBOTS_ULDRAZORSCALETARGETS_H
 #define PLAYERBOTS_ULDRAZORSCALETARGETS_H
 
-class Player;
-class PlayerbotAI;
-class Unit;
+#include "RazorscaleCommon.h"
 
 namespace UldRazorscale
 {
-Unit* GetRazorscaleAddKillTarget(PlayerbotAI* botAI);
-
-Unit* GetRazorscaleKillTarget(PlayerbotAI* botAI);
-
-bool IsRazorscaleKillTargetDue(PlayerbotAI* botAI, Player* bot);
-
-bool IsRazorscalePetControlDue(PlayerbotAI* botAI, Player* bot);
+Unit* TargetToMark(Player* bot);
+bool MarkKillTarget(Player* bot);
+bool HasPetToSend(Player* bot);
+bool SendPet(Player* bot);
 }
 
 #endif

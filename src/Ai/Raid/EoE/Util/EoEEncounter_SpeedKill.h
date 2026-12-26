@@ -19,6 +19,7 @@ class Unit;
 
 bool MalygosSpeedKillRuns(Player* bot);
 bool MalygosSpeedKillReleased(Player* bot);
+bool MalygosSpeedKillOpens(Player* bot);
 bool IsLeftBanishedByMalygosSpeedKill(Unit* spark);
 
 bool MalygosSpeedKillNoticeOpen(PlayerbotAI* botAI);

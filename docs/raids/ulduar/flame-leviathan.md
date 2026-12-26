@@ -25,7 +25,7 @@ demolisher, 766-826 k on a chopper.
 
 - Seat 0 of **both** the turret (33067) and the mechanic seat (33167) carries `CAN_CONTROL`, so `MoveTo` passes for a
   *gunner* and moves the turret bolted into the hull. **Gate movement on `vehicleBase->GetEntry()`.** A gunner's
-  `GetVehicleBase` is that turret, without the hull's size: size tests go through `FlameLeviathanRiddenVehicle`.
+  `GetVehicleBase` is that turret, without the hull's size: size tests go through `HullOf`.
 - No fleet seat has `CAN_ATTACK`, so class spells are already blocked: no targeting multiplier needed.
 - **2 of each vehicle in 10-man, 5 in 25-man: exactly 10 / 25 usable slots, zero slack.**
 - Boarding uses `HandleSpellClick`, not `Unit::EnterVehicle`, so the Ulduar vehicle scripts run. Called directly it
@@ -33,7 +33,7 @@ demolisher, 766-826 k on a chopper.
   Clicking a driven hull seats the clicker at its gun.
 - **Boarding needs no leader**: a real player boards whatever he likes and the counts include him.
 
-**The seat plan** (`DealFlameLeviathanSeats`): demolisher guns go to ranged DPS, hunters last, as the riders come from
+**The seat plan** (`SeatPlan`): demolisher guns go to ranged DPS, hunters last, as the riders come from
 there; siege engines to tanks, then melee, which keeps the ranged free for the catapult; demolishers and choppers to
 healers, as every spell there is a vehicle spell. Roles are read by spec, since `IsTank` flickers.
 
@@ -71,10 +71,10 @@ caster-scoped overload.
   barrel #2 81, #6 45, #10 9, so short of energy the refresh comes first. The reserve is larger while its gunner is away
   and nobody grabs crates for it.
 - **The refresh leads by the last timed flight + 2 s**: late loses the whole stack, early only a second of it. Count the
-  barrels in flight (they lob 1-3 s): blind to them it threw 15-20 a minute against ~7. `FlameLeviathanTrackBarrels`
+  barrels in flight (they lob 1-3 s): blind to them it threw 15-20 a minute against ~7. `TrackBarrels`
   must run before any early return.
 - **A driver that kites or dodges throws that refresh in passing**, since the drive takes the tick from
-  `DemolisherAction`: never turning or slowing for it, never at the price of a speed boost it needs. Both actions share
+  `FireDemolisher`: never turning or slowing for it, never at the price of a speed boost it needs. Both actions share
   one count of barrels in flight, or each throws its own refresh.
 - **Read stacks off `fl.pyrite`, never tick damage**: ticks arrive partially reduced and invent one-stack drops the aura
   cannot produce. It refreshes whole or falls off whole.
@@ -101,7 +101,7 @@ only **Mortar** and **Blue Pyrite** ignite it, incidentally. **Fire Cannon is ph
   reads as "engine default"): both Rams 100°, Electroshock 60°, Sonic Horn 50°. All are narrower than
   `CastVehicleSpell`'s turn arc ([facing](../../engine/pitfalls.md#arc-and-geometry-defaults)), so **gate on both limits
   and turn the vehicle yourself**: ungated, 71 Electroshocks landed **one** and interrupted **0 of 40** channels.
-- **Measure the cone the way the core does** (`FlameLeviathanInConeRange`): it adds only the target's size, while
+- **Measure the cone the way the core does** (`InConeRange`): it adds only the target's size, while
   `IsWithinCombatRange` adds both reaches ([reach](../../engine/raid-mechanics-lessons.md#range-and-reach)) and with his
   23.1 answers 25 yd out to 55.8.
 - **One Electroshock per channel**: the first shot claims it, as ranking by energy alone re-elected every tick and four
@@ -126,7 +126,7 @@ only **Mortar** and **Blue Pyrite** ignite it, incidentally. **Fire Cannon is ph
 - **His gate is live on `SPECIAL`**, which his engage sets and a wipe keeps, and the definition also runs between pulls
   anywhere in Ulduar: the raid boards and fights from vehicles before he engages. He never sets `IN_PROGRESS`, so only
   the encounter tick's `MarkPull` opens a RaidObs trace.
-- **Resolve him through the instance script** (`FlameLeviathanBoss`): posts sit 98-188 yd away, past the sight-capped
+- **Resolve him through the instance script** (`Boss`): posts sit 98-188 yd away, past the sight-capped
   scan ([pitfalls](../../engine/pitfalls.md#things-the-bot-cannot-see)). That finds him anywhere in Ulduar, so **weapons
   take him only once he is in combat**, or every seat on the approach aims at him and shoots no trash.
 - **`"attackers"` usually does not contain him, and may miss the trash**: a rider's threat goes to its vehicle. Weapons
@@ -195,7 +195,7 @@ would aim Steam Rush straight at him and drop the tar on the wrong side.
 
 ## One action owns all movement
 
-**`FlameLeviathanDriveAction` is the only thing that steers a vehicle**, hazard clearance included, since two owners of
+**`DriveVehicle` is the only thing that steers a vehicle**, hazard clearance included, since two owners of
 one vehicle bounce. Precedence: kite when Pursued → clear a hard-mode hazard → back out of Battering Ram → hold for a
 throw → ferry → pick up → corner post → crate detour → hold station.
 
@@ -206,7 +206,8 @@ throw → ferry → pick up → corner post → crate detour → hold station.
   tick jitters the hull and reads as moving. The 8 yd arrival deadband is loose on purpose: a tight one leaves a hull
   sliding. So backing out of Battering Ram overshoots the sphere by twice that deadband.
 - **The drive never waits out its own leg** ([pitfalls](../../engine/pitfalls.md#movement-that-silently-no-ops)). Equal
-  legs replace each other, so anything that must commit latches it itself: the kite its node, `ClearHazard` its goal.
+  legs replace each other, so anything that must commit latches it itself, in `FlameLeviathanMine`: the kite its node,
+  `Dodge` its goal.
 
 **Stations.** Siege engines and choppers hold his rear arc, demolishers a 50 yd band led along his heading, as the hull
 arrives late; a led chopper would end in the Ram sphere, and the lead's cap keeps the band clear of it. The demolisher
@@ -222,8 +223,8 @@ enough out drops combat mid-pull and `follow` would take the wheel.
 
 ## The kite is a wall loop, not a corner run
 
-`FlameLeviathanKiteRing()`: eight nodes from the four `NPC_FREYA_WARD_TARGET` spawns, inset 15 yd off the walls, corners
-chamfered.
+`Ring()` in `FlameLeviathanKite.cpp`: eight nodes from the four `NPC_FREYA_WARD_TARGET` spawns, inset 15 yd off the
+walls, corners chamfered.
 
 - **A kite runs away from him**: it starts at the node whose leg turns furthest from his bearing. From the nearest node
   23-25% of kites ran toward him, at a median 3 blasts a kite against 0.
@@ -232,7 +233,7 @@ chamfered.
 - **The vehicle advances on approach at 30 yd, never on arrival**: that buried it in the corner while he cut the
   diagonal.
 
-**The kite steers round the Inferno trail itself** (`DetourAroundFire`), because it outranks the hazard dodge. It
+**The kite steers round the Inferno trail itself** (`Detour`), because it outranks the hazard dodge. It
 detours under fire too, since a patch tick (median 113-127k) outweighs a blast (34-48k), but **inside his Ram cast range
 only round fire the leg enters**: an 8 yd margin there took 62% of a pull's Ram hull damage. **Rejected**: holding
 detours back for Ram's 20 s debuff, which left hulls burning with him out of range. Station, ferry and pickup legs
@@ -268,7 +269,7 @@ s.
 - **It reaches further than 9 yd**, by the hull's size ([persistent area
   auras](../../engine/raid-mechanics-lessons.md#range-and-reach)): a siege engine (7.7) burns out to **16.7 yd**, a
   chopper to 10.0.
-- **`ClearHazard` steps to a point clear of *every* patch**, since straight out from the nearest lands in the next as
+- **`Dodge` steps to a point clear of *every* patch**, since straight out from the nearest lands in the next as
   often as it escapes, **and latches it while it stays clear**, or the dodge flips sides
   ([pitfalls](../../engine/pitfalls.md#movement-that-silently-no-ops)). The goal stays inside the kite ring's bounds:
   past them the wall stops the hull in the fire.
@@ -296,7 +297,7 @@ s: **five Writhing Lashers**, plus a Ward of Life in one wave in six.
 | Mortar 62634 → 62635 | **11,100** + Flames 20,000, 11 yd | 0-50 | free, 1 s cd |
 | Sonic Horn 62974 | **6,300** | 35 yd cone | 20 energy |
 
-- **`FlameLeviathanBestAdd` ranks by neighbours inside the weapon's own splash and skips an add a posted engine holds**,
+- **`BestAdd` ranks by neighbours inside the weapon's own splash and skips an add a posted engine holds**,
   unless the shooter rides that hull: a 76k hit from elsewhere passes the 130% switch and drags the add out of the
   corner. The claim lapses where the holder has no shot, inside Fire Cannon's floor and outside Ram's cone.
 
@@ -343,11 +344,11 @@ trinket or mechanic-clear touches.
   62297 by `spell_linked_spell` ([why the DBC hides it](../../engine/pitfalls.md#arc-and-geometry-defaults)). **Aim
   either one at the frozen ally**: both are free, their damage is enemy-only, and freeing outranks damage. Boulder has a
   10 yd minimum, so the gunner's Mortar covers its own frozen demolisher.
-- **Never ask a rider whether it can move**: `FlameLeviathanCrewUsable` tests `UNIT_STATE_STUNNED` on the rider and the
+- **Never ask a rider whether it can move**: `IsCrewUsable` tests `UNIT_STATE_STUNNED` on the rider and the
   full `UNIT_STATE_NOT_MOVE` only on the hull ([why](../../engine/pitfalls.md#role-and-index-traps)).
 
 **Each hazard has its own reach**: Fury (10 yd) and Hammer (7) are flat from the hull's centre, Inferno adds both sizes.
-The scan warns 8 yd outside it and `ClearHazard` steps to reach + 16: **keep the margin under that step**, so a hull
+The scan warns 8 yd outside it and `Dodge` steps to reach + 16: **keep the margin under that step**, so a hull
 handed over always has ground to make up.
 
 **Thorim's Hammer** deals full damage inside 7 yd and `base / max(dist - 6, 1)` outside, so every strike hits every hull
@@ -395,7 +396,7 @@ on the map: a median 4.1k tail, near 150k direct. The circle is worth dodging; t
   holds outside it. **On its corner post it starts boxed in**: every exit crosses his front, and the gap once went 62 →
   2 yd in 9 s. If a working rush does not clear it, the kite needs its own way out of a corner.
 - **Unverified in the field**: the Flames thaw; trash on the approach (check that the fleet shoots the Defenders and
-  Colossi); `FlameLeviathanEngaged`'s fallback to the rider's combat while he is attackable but not fighting; what the
+  Colossi); `Engaged`'s fallback to the rider's combat while he is attackable but not fighting; what the
   tar lead is worth; the mechanic seat's own +25 a crate (read off the DBC); the latched hazard dodge, whose goal must
   drop as the trail slides. Tar is never ignited deliberately.
 - **One engine per corner is unproven against five lashers**, which Lash the hull together. If most manned waves in
@@ -442,8 +443,6 @@ side, pickups only by a bot's chopper.
 
 ## What it costs
 
-- `ForEachTowerHazard`, `NearestCrate`, `FlameLeviathanMechanolift` and `FlameLeviathanBestAdd` test the guid's entry
-  before `GetUnit`, safe for the reasons in [XT-002](xt002.md#what-it-costs).
-- `"nearest npcs"` (~36 µs, the fight's dearest) and `"possible targets"` (~19 µs) are recomputed on every read, so each
-  action shares one `FlameLeviathanSight`. **Drop it at the top of `Execute` and before any call that can move or change
-  a unit when a read follows.** The drive-urgent trigger keeps its own read, as other actions can run in between.
+- `"nearest npcs"` (~36 µs, the fight's dearest) and `"possible targets"` (~19 µs) are recomputed on every read, so
+  **read them through `NearestNpcs` and `PossibleTargets`**: one list per bot and world tick, dropped as the tick
+  starts. They keep guids, so `Listed` looks up each unit again, only where the guid's entry fits.

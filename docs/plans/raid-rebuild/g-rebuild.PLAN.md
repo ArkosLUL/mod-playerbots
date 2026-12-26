@@ -7,8 +7,10 @@ count: report the real number and squeeze nothing.
 ## Read first
 
 - `docs/raids/README.md`, sections "Encounter definitions", "Boss folder shape", "Encounter rules" and "Row helpers".
-- The worked example, whole: `src/Ai/Raid/OS/Sartharion/` and `Drakes/`, with `src/Ai/Raid/RaidRows.{h,cpp}`,
-  `RaidFight.{h,cpp}` and `RaidGeometry.h`. `git show 494a75ef1^1:<path>` shows the form it had before.
+- The shared helpers: `src/Ai/Raid/RaidRows.{h,cpp}`, `RaidFight.{h,cpp}` and `RaidGeometry.h`.
+- The worked example in `src/Ai/Raid/Uld/XT002/`: `XT002Definition.cpp`, `Jobs/XT002Common.{h,cpp}` and
+  `Jobs/XT002Carrier.cpp`; for tanks `OS/Sartharion/Jobs/SartharionTanks.cpp`, for near-equal fights in one table
+  `OS/Drakes/`. Open more only for a question these leave open.
 - Your boss docs, whole: with the old code they are the specification.
 - `docs/engine/pitfalls.md`, when you touch what it covers.
 
@@ -48,6 +50,8 @@ read of freed memory you fix at once, in a commit of its own.
 - `thread_local` memos and lists in the old code can be older than one tick on purpose. Keep their refresh interval.
 - A value read (`AI_VALUE`) can have side effects or its own cache interval. Keep its place and order when it does.
 - Two units at exactly the same distance may be picked in another order. That is allowed; name it.
+- A walk that keeps its leg tests arrival before it shrinks the saved distance, or a bot nudged off its spot searches anew.
+- `near` is a macro in the core. `ObjectGuid` needs a projection in `std::ranges::sort`.
 
 ## Steps
 
@@ -58,12 +62,15 @@ read of freed memory you fix at once, in a commit of its own.
    Whole files are quicker to write than many small edits.
 3. **Contract**: `python tools/pblint/contract.py <boss folder>`. Fix every difference, or name it with the reason; give
    every hint a reason.
-4. **Read old against new** once, behaviour by behaviour from your map, with the old file from `git show`.
+4. **Read old against new** once, behaviour by behaviour from your map, with the old file from `git show`: the contract check
+   sees no condition. Where a multiplier or rule hangs on many flags, compare the old and the new logic over every
+   combination in a small script in your scratch folder, and make sure that it catches a deliberately broken version.
 5. **Check** in one foreground call with a 600000 ms timeout: `PB_JOBS=3 PB_TEST_JOBS=4 PB_REPO=<worktree> ~/.claude/scripts/pb-check
    <every changed or deleted path> src/Ai/Raid/RaidStrategyContext.h src/Bot/PlayerbotAI.cpp`. Never more than 3 jobs, and
    never two checks at a time: a compile check with 16 jobs froze the live server during test pulls. One check per
    batch of edits. Exit 4 means every slot was busy: run it again until
-   one is free, and never report that as a failed check.
+   one is free, and never report that as a failed check. While the file `../rr-hold` beside your worktree exists, a timing
+   run needs a quiet machine: wait for it to go (`until [ ! -e ../rr-hold ]; do sleep 20; done`) before each check.
 6. **Docs**: the boss doc names the new code. Mechanics and measured facts stay. Load `compact-docs-writer` before; its
    approval step is already given.
 7. **Commit** on the lane branch, one commit per boss: `git add` of your files, `git commit -F <file>`, message by the

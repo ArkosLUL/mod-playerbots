@@ -8,18 +8,15 @@
 #define PLAYERBOTS_TOCGORMOKSNOBOLDS_H
 
 #include "GormokCommon.h"
+#include "NorthrendBeastsWalk.h"
 
 namespace ToCNorthrendBeasts
 {
-bool BringsSnoboldToMelee(PlayerbotAI* botAI, Unit* gormok);
-
-Unit* GetGormokSnoboldPick(PlayerbotAI* botAI);
-
-Unit* GetGormokForSnoboldCarrier(PlayerbotAI* botAI);
-
-Unit* GetGormokStompThreat(PlayerbotAI* botAI);
-
-Unit* GetGormokForStompCaster(PlayerbotAI* botAI);
+bool BringsSnoboldToMelee(Player* bot, Unit* gormok);
+Unit* SnoboldPick(Player* bot);
+Creature* GormokForCarrier(Player* bot);
+Creature* GormokForStompCaster(Player* bot);
+bool BringSnoboldToMelee(BeastsWalkAction& walk, Player* bot);
 }
 
 #endif

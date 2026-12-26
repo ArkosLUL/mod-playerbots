@@ -17,7 +17,7 @@ class PlayerbotAI;
 
 namespace UldIgnis
 {
-struct IgnisTankArcState
+struct IgnisArc
 {
     uint8 slot = 0;
     bool scorchUp = false;
@@ -26,11 +26,11 @@ struct IgnisTankArcState
 struct IgnisState
 {
     std::unordered_map<ObjectGuid, ObjectGuid> driven;
-    IgnisTankArcState arc;
+    IgnisArc arc;
     uint32 refreshMs = 0;
 };
 
-IgnisState const* IgnisStateOf(Player* bot);
+IgnisState const* StateOf(Player* bot);
 void TickIgnis(PlayerbotAI* botAI);
 }
 

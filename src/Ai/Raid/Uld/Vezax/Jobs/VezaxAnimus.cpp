@@ -6,24 +6,16 @@
 
 #include "VezaxAnimus.h"
 
-#include "AiObjectContext.h"
+#include <algorithm>
+#include <cmath>
+
 #include "EncounterHelpers.h"
-#include "Group.h"
-#include "Player.h"
-#include "PlayerbotAI.h"
 #include "Playerbots.h"
-#include "RaidObs.h"
-#include "SharedDefines.h"
 #include "ThreatManager.h"
 #include "Timer.h"
-#include "UldHardMode.h"
 #include "UldTargets.h"
-#include "Unit.h"
 #include "VezaxHolds.h"
 #include "VezaxState.h"
-
-#include <cmath>
-#include <string>
 
 using namespace EncounterHelpers;
 
@@ -31,27 +23,14 @@ namespace UldVezax
 {
 namespace
 {
-uint8 VezaxAnimusMeleeLane(Player* bot)
+uint8 MeleeLane(Player* bot)
 {
-    Group* group = bot->GetGroup();
-    if (!group)
-        return 0;
-
-    uint8 rank = 0;
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    auto const ahead = [bot](Player* member)
     {
-        Player* member = ref->GetSource();
-        if (!member || member == bot || !member->IsAlive() || member->GetMapId() != bot->GetMapId())
-            continue;
-
-        if (!GET_PLAYERBOT_AI(member) || PlayerbotAI::IsRanged(member) || PlayerbotAI::IsMainTank(member))
-            continue;
-
-        if (member->GetGUID() < bot->GetGUID())
-            ++rank;
-    }
-
-    return rank % ULDUAR_VEZAX_ANIMUS_MELEE_LANES;
+        return member->GetGUID() < bot->GetGUID() && GET_PLAYERBOT_AI(member) && !PlayerbotAI::IsRanged(member) &&
+               !PlayerbotAI::IsMainTank(member);
+    };
+    return std::ranges::count_if(LivingRaiders(bot), ahead) % ULDUAR_VEZAX_ANIMUS_MELEE_LANES;
 }
 
 std::string ThreatText(Player const* player, float amount)
@@ -59,10 +38,10 @@ std::string ThreatText(Player const* player, float amount)
     return ' ' + (player ? player->GetName() : std::string("nobody")) + ' ' + std::to_string(std::lround(amount));
 }
 
-void NoteVezaxAnimusJoin(Player* bot, Unit* animus, bool held)
+void NoteAnimusJoin(Player* bot, Unit* animus, bool held)
 {
     ThreatManager const& threat = animus->GetThreatMgr();
-    Player const* holder = animus->GetVictim() ? animus->GetVictim()->ToPlayer() : nullptr;
+    Player const* holder = HeldBy(animus);
     Player const* next = nullptr;
     float nextThreat = 0.0f;
     for (ThreatReference const* ref : threat.GetUnsortedThreatList())
@@ -75,56 +54,13 @@ void NoteVezaxAnimusJoin(Player* bot, Unit* animus, bool held)
         nextThreat = ref->GetThreat();
     }
 
-    std::string text = held ? "lead" : "cap";
-    text += ThreatText(holder, holder ? threat.GetThreat(holder) : 0.0f);
-    text += ThreatText(next, nextThreat);
-    RaidObs::Note(bot, "vezax.join", text);
-}
+    RaidObs::Note(bot, "vezax.join",
+                  (held ? "lead" : "cap") + ThreatText(holder, holder ? threat.GetThreat(holder) : 0.0f) +
+                      ThreatText(next, nextThreat));
 }
 
-void UpdateVezaxAnimusLead(VezaxEncounterState& state, PlayerbotAI* botAI)
+char const* RedirectSpell(Player* bot)
 {
-    if (!state.animusSummoned || state.animusJoined)
-        return;
-
-    Player* bot = botAI->GetBot();
-    Unit* animus = state.animus ? botAI->GetUnit(state.animus) : GetUldUnitByEntry(botAI, NPC_VEZAX_SARONITE_ANIMUS);
-    if (animus)
-        state.animus = animus->GetGUID();
-
-    bool const held = TankHasHeldBoss(bot, animus, state.animusHold, ULDUAR_VEZAX_ANIMUS_TANK_LEAD_MS);
-    if (!held && getMSTimeDiff(state.animusSummonMs, getMSTime()) < ULDUAR_VEZAX_ANIMUS_HOLD_CAP_MS)
-        return;
-
-    state.animusJoined = true;
-    if (animus && RaidObs::Active())
-        NoteVezaxAnimusJoin(bot, animus, held);
-}
-
-bool VezaxAnimusDue(PlayerbotAI* botAI)
-{
-    if (!VezaxHardModePending(botAI))
-        return false;
-
-    VezaxEncounterState const* state = VezaxStateOf(botAI);
-    return state && state->vaporSummons >= ULDUAR_VEZAX_REDIRECT_SAVE_SUMMON;
-}
-
-bool TryGetVezaxAnimusAge(PlayerbotAI* botAI, uint32& ageMs)
-{
-    VezaxEncounterState const* state = VezaxStateOf(botAI);
-    if (!state || !state->animusSummoned)
-        return false;
-
-    ageMs = getMSTimeDiff(state->animusSummonMs, getMSTime());
-    return true;
-}
-
-char const* VezaxAnimusRedirectSpell(Player* bot)
-{
-    if (!bot)
-        return nullptr;
-
     switch (bot->getClass())
     {
         case CLASS_HUNTER:
@@ -136,153 +72,163 @@ char const* VezaxAnimusRedirectSpell(Player* bot)
     }
 }
 
-bool IsVezaxAnimusOnBot(Player* bot)
-{
-    if (!bot)
-        return false;
-
-    for (Unit* attacker : bot->getAttackers())
-        if (attacker->GetEntry() == NPC_VEZAX_SARONITE_ANIMUS && attacker->GetVictim() == bot)
-            return true;
-
-    return false;
-}
-
-bool VezaxAnimusPhaseActive(PlayerbotAI* botAI)
-{
-    if (!IsVezaxHardModeActive(botAI))
-        return false;
-
-    Unit* vezax = GetVezax(botAI);
-    return vezax && vezax->HasAura(SPELL_VEZAX_SARONITE_BARRIER);
-}
-
-bool VezaxTargetingAnimus(PlayerbotAI* botAI)
-{
-    Unit* target = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
-    return target && target->IsAlive() && target->GetEntry() == NPC_VEZAX_SARONITE_ANIMUS;
-}
-
-bool VezaxAnimusOffAnchor(PlayerbotAI* botAI)
-{
-    if (!VezaxTargetingAnimus(botAI))
-        return false;
-
-    Player* bot = botAI->GetBot();
-    Unit* animus = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
-    return animus->GetExactDist2d(ULDUAR_VEZAX_ANCHOR.GetPositionX(), ULDUAR_VEZAX_ANCHOR.GetPositionY()) >
-           bot->GetMeleeRange(animus) + ULDUAR_VEZAX_TANK_SLOT_TOLERANCE;
-}
-
-float VezaxMeleeHoldDistance(Player* bot, Unit* vezax)
+float MeleeHoldDistance(Player* bot, Unit* vezax)
 {
     return ULDUAR_VEZAX_SHADOW_CRASH_MIN_RANGE + vezax->GetCombatReach() + bot->GetCombatReach() -
            ULDUAR_VEZAX_ANIMUS_MELEE_MARGIN;
 }
 
-bool TryGetVezaxAnimusMeleeSpot(Player* bot, Unit* animus, Position& spot)
+std::optional<Position> AnimusMeleeSpot(Player* bot, Unit* vezax, Unit* animus)
 {
-    PlayerbotAI* botAI = bot ? GET_PLAYERBOT_AI(bot) : nullptr;
-    Unit* vezax = botAI ? GetVezax(botAI) : nullptr;
-    if (!vezax || !animus)
-        return false;
+    float const dx = vezax->GetPositionX() - animus->GetPositionX();
+    float const dy = vezax->GetPositionY() - animus->GetPositionY();
+    float const apart = std::hypot(dx, dy);
+    float const acrossX = apart > 0.1f ? -dy / apart : 0.0f;
+    float const acrossY = apart > 0.1f ? dx / apart : 0.0f;
 
-    float const ax = animus->GetPositionX();
-    float const ay = animus->GetPositionY();
-    float const vx = vezax->GetPositionX();
-    float const vy = vezax->GetPositionY();
-    float const apart = std::hypot(vx - ax, vy - ay);
-
-    float const acrossX = apart > 0.1f ? -(vy - ay) / apart : 0.0f;
-    float const acrossY = apart > 0.1f ? (vx - ax) / apart : 0.0f;
-
-    uint8 const lane = VezaxAnimusMeleeLane(bot);
-    float const side = lane % 2 ? 1.0f : -1.0f;
-
-    float const holdVezax = VezaxMeleeHoldDistance(bot, vezax);
+    uint8 const lane = MeleeLane(bot);
+    float const side = lane % 2 ? ULDUAR_VEZAX_ANIMUS_MELEE_SPREAD : -ULDUAR_VEZAX_ANIMUS_MELEE_SPREAD;
+    float const holdVezax = MeleeHoldDistance(bot, vezax);
     float const holdAnimus = bot->GetMeleeRange(animus) - 1.0f;
-
     for (int steps = (lane + 1) / 2; steps >= 0; --steps)
     {
-        float const offset = side * steps * ULDUAR_VEZAX_ANIMUS_MELEE_SPREAD;
-        float const x = (ax + vx) / 2.0f + acrossX * offset;
-        float const y = (ay + vy) / 2.0f + acrossY * offset;
-
-        if (std::hypot(x - vx, y - vy) > holdVezax || std::hypot(x - ax, y - ay) > holdAnimus)
+        Position const spot((animus->GetPositionX() + vezax->GetPositionX()) / 2.0f + acrossX * side * steps,
+                            (animus->GetPositionY() + vezax->GetPositionY()) / 2.0f + acrossY * side * steps,
+                            (animus->GetPositionZ() + vezax->GetPositionZ()) / 2.0f);
+        if (spot.GetExactDist2d(vezax) > holdVezax || spot.GetExactDist2d(animus) > holdAnimus)
             continue;
 
-        RaidObs::NoteDerived(bot, "vezax.meleespot", "spot");
-        spot = Position(x, y, (animus->GetPositionZ() + vezax->GetPositionZ()) / 2.0f);
-        return true;
+        NoteDerived(bot, "vezax.meleespot", "spot");
+        return spot;
     }
 
-    RaidObs::NoteDerived(bot, "vezax.meleespot", "none");
-    return false;
+    NoteDerived(bot, "vezax.meleespot", "none");
+    return std::nullopt;
+}
 }
 
-bool IsVezaxAnimusSwitchDue(PlayerbotAI* botAI, Player* bot)
+void UpdateAnimusLead(VezaxState& state, Player* bot)
 {
-    if (!IsVezaxHardModeActive(botAI) || !VezaxEncounterActive(botAI))
-        return false;
+    if (!state.animusSummoned || state.animusJoined)
+        return;
 
-    AiObjectContext* context = botAI->GetAiObjectContext();
-    Unit* animus = GetUldUnitByEntry(botAI, NPC_VEZAX_SARONITE_ANIMUS);
-    if (!animus || AI_VALUE(Unit*, "current target") == animus)
-        return false;
+    PlayerbotAI* botAI = AiOf(bot);
+    Unit* animus = state.animus ? botAI->GetUnit(state.animus) : GetUldUnitByEntry(botAI, NPC_VEZAX_SARONITE_ANIMUS);
+    if (animus)
+        state.animus = animus->GetGUID();
 
-    if (PlayerbotAI::IsTank(bot) || VezaxAnimusRedirectSpell(bot))
-        return true;
+    bool const held = TankHasHeldBoss(bot, animus, state.animusHold, ULDUAR_VEZAX_ANIMUS_TANK_LEAD_MS);
+    if (!held && getMSTimeDiff(state.animusSummonMs, getMSTime()) < ULDUAR_VEZAX_ANIMUS_HOLD_CAP_MS)
+        return;
 
-    VezaxEncounterState const* state = VezaxStateOf(botAI);
-    return !state || !state->animusSummoned || state->animusJoined;
+    state.animusJoined = true;
+    if (animus && RaidObs::Active())
+        NoteAnimusJoin(bot, animus, held);
 }
 
-bool IsVezaxAnimusRedirectDue(PlayerbotAI* botAI, Player* bot)
+bool AnimusDue(Player* bot)
 {
-    AiObjectContext* context = botAI->GetAiObjectContext();
-    char const* redirect = VezaxAnimusRedirectSpell(bot);
-    if (!redirect || !IsVezaxHardModeActive(botAI) || !VezaxEncounterActive(botAI))
-        return false;
+    return HardModePending(bot) && StateOf(bot).vaporSummons >= ULDUAR_VEZAX_REDIRECT_SAVE_SUMMON;
+}
 
-    Unit* target = AI_VALUE(Unit*, "current target");
-    if (!target || target->GetEntry() != NPC_VEZAX_SARONITE_ANIMUS)
-        return false;
+bool AnimusPhase(Player* bot)
+{
+    Unit* vezax = ViewOf(bot).vezax;
+    return vezax && HardMode(bot) && vezax->HasAura(SPELL_VEZAX_SARONITE_BARRIER);
+}
 
-    uint32 ageMs = 0;
-    if (!TryGetVezaxAnimusAge(botAI, ageMs) || ageMs >= ULDUAR_VEZAX_ANIMUS_REDIRECT_MS)
-        return false;
+bool AnimusIsOn(Player* bot)
+{
+    return std::ranges::any_of(bot->getAttackers(),
+                               [bot](Unit* attacker)
+                               {
+                                   return attacker->GetEntry() == NPC_VEZAX_SARONITE_ANIMUS &&
+                                          attacker->GetVictim() == bot;
+                               });
+}
+
+bool AnimusOffAnchor(Player* bot)
+{
+    Unit* animus = AnimusTarget(bot);
+    return animus && animus->GetExactDist2d(ULDUAR_VEZAX_ANCHOR) >
+                         bot->GetMeleeRange(animus) + ULDUAR_VEZAX_TANK_SLOT_TOLERANCE;
+}
+
+Unit* AnimusToSwitchTo(Player* bot)
+{
+    VezaxView const& view = ViewOf(bot);
+    if (!view.engaged || !HardMode(bot))
+        return nullptr;
+
+    Unit* animus = GetUldUnitByEntry(AiOf(bot), NPC_VEZAX_SARONITE_ANIMUS);
+    if (!animus || CurrentTargetOf(bot) == animus)
+        return nullptr;
+
+    VezaxState const& state = StateOf(bot);
+    return view.tank || RedirectSpell(bot) || !state.animusSummoned || state.animusJoined ? animus : nullptr;
+}
+
+bool AttackAnimus(RaidTankAction& act, Player* bot)
+{
+    Unit* animus = AnimusToSwitchTo(bot);
+    return animus && act.Attack(animus);
+}
+
+Player* AnimusRedirectTank(Player* bot)
+{
+    char const* redirect = RedirectSpell(bot);
+    if (!redirect || !ViewOf(bot).engaged || !HardMode(bot) || !AnimusTarget(bot))
+        return nullptr;
+
+    VezaxState const& state = StateOf(bot);
+    if (!state.animusSummoned ||
+        getMSTimeDiff(state.animusSummonMs, getMSTime()) >= ULDUAR_VEZAX_ANIMUS_REDIRECT_MS)
+        return nullptr;
 
     Player* mainTank = GetGroupMainTank(bot);
-    if (!mainTank || mainTank == bot)
-        return false;
+    if (!mainTank || mainTank == bot ||
+        (bot->getClass() == CLASS_ROGUE && bot->GetExactDist(mainTank) > ULDUAR_VEZAX_TRICKS_RANGE))
+        return nullptr;
 
-    if (bot->getClass() == CLASS_ROGUE && bot->GetExactDist(mainTank) > ULDUAR_VEZAX_TRICKS_RANGE)
-        return false;
-
-    return botAI->CanCastSpell(redirect, mainTank);
+    return AiOf(bot)->CanCastSpell(redirect, mainTank) ? mainTank : nullptr;
 }
 
-bool IsVezaxAnimusBringBackDue(Player* bot)
+bool RedirectAnimus(Player* bot)
 {
-    if (PlayerbotAI::IsTank(bot) || !IsVezaxAnimusOnBot(bot))
-        return false;
+    Player* mainTank = AnimusRedirectTank(bot);
+    return mainTank && AiOf(bot)->CastSpell(RedirectSpell(bot), mainTank);
+}
+
+Player* TankToBringAnimusTo(Player* bot)
+{
+    if (ViewOf(bot).tank || !AnimusIsOn(bot))
+        return nullptr;
 
     Player* mainTank = GetGroupMainTank(bot);
-    return mainTank && mainTank != bot &&
-           bot->GetExactDist2d(mainTank) > ULDUAR_VEZAX_ANIMUS_BRING_BACK_RADIUS;
+    return mainTank && mainTank != bot && bot->GetExactDist2d(mainTank) > ULDUAR_VEZAX_ANIMUS_BRING_BACK_RADIUS
+               ? mainTank
+               : nullptr;
 }
 
-bool IsVezaxAnimusMeleeSpotDue(PlayerbotAI* botAI, Player* bot)
+bool BringAnimusBack(RaidWalkAction& walker, Player* bot)
 {
-    AiObjectContext* context = botAI->GetAiObjectContext();
-    if (PlayerbotAI::IsRanged(bot) || PlayerbotAI::IsMainTank(bot))
+    Player* mainTank = TankToBringAnimusTo(bot);
+    return mainTank && GoTo(walker, bot, mainTank->GetPosition());
+}
+
+bool AnimusMeleeSpotDue(Player* bot)
+{
+    VezaxView const& view = ViewOf(bot);
+    return !view.ranged && !view.mainTank && AnimusTarget(bot) && AnimusPhase(bot) &&
+           bot->GetExactDist(view.vezax) > MeleeHoldDistance(bot, view.vezax);
+}
+
+bool WalkToAnimusMeleeSpot(RaidWalkAction& walker, Player* bot)
+{
+    if (!AnimusMeleeSpotDue(bot))
         return false;
 
-    Unit* target = AI_VALUE(Unit*, "current target");
-    if (!target || target->GetEntry() != NPC_VEZAX_SARONITE_ANIMUS || !VezaxAnimusPhaseActive(botAI))
-        return false;
-
-    Unit* vezax = GetVezax(botAI);
-    return vezax && bot->GetExactDist(vezax) > VezaxMeleeHoldDistance(bot, vezax);
+    std::optional<Position> const spot = AnimusMeleeSpot(bot, ViewOf(bot).vezax, AnimusTarget(bot));
+    return spot && GoTo(walker, bot, *spot);
 }
 }

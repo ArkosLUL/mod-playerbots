@@ -7,16 +7,23 @@
 #include "RitualOfSoulsActions.h"
 
 #include "GameObject.h"
+#include "Group.h"
+#include "MotionMaster.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
+#include "RitualOfSoulsValues.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
 #include "Timer.h"
 
+#include <algorithm>
 #include <mutex>
 #include <vector>
 
 namespace
 {
-    constexpr uint32 RITUAL_SLOT_RESERVATION_MS = 5000;
+    constexpr uint32 RITUAL_SLOT_RESERVATION_MS = 10000;
+    constexpr uint32 RITUAL_TRIGGER_INTERVAL_MS = 2000;
 
     // One slot per helper, so a whole raid doesn't run at one portal. A slot runs out if
     // its bot never reaches the portal.
@@ -24,7 +31,7 @@ namespace
     {
         ObjectGuid go;
         ObjectGuid bot;
-        uint32 expiry;
+        uint32 reservedMs;
     };
 
     std::vector<RitualSlot> ritualReservations;
@@ -32,15 +39,10 @@ namespace
 
     bool TryReserveRitualSlot(ObjectGuid goGuid, ObjectGuid botGuid, uint32 reqHelpers)
     {
-        uint32 now = getMSTime();
         std::lock_guard<std::mutex> lock(ritualReservationsMutex);
-        for (auto it = ritualReservations.begin(); it != ritualReservations.end();)
-        {
-            if (it->expiry <= now)
-                it = ritualReservations.erase(it);
-            else
-                ++it;
-        }
+        uint32 const now = getMSTime();
+        std::erase_if(ritualReservations, [now](RitualSlot const& slot)
+                      { return getMSTimeDiff(slot.reservedMs, now) >= RITUAL_SLOT_RESERVATION_MS; });
 
         uint32 active = 0;
         for (RitualSlot const& slot : ritualReservations)
@@ -55,14 +57,27 @@ namespace
         if (active >= reqHelpers)
             return false;
 
-        ritualReservations.push_back({goGuid, botGuid, now + RITUAL_SLOT_RESERVATION_MS});
+        ritualReservations.push_back({goGuid, botGuid, now});
         return true;
     }
 
     float UseDistance(GameObject* go) { return fmaxf(go->GetInteractionDistance() - 1.0f, 0.0f); }
 
+    // The same check as HandleGameObjectUseOpcode. IsAtInteractDistance reaches farther than the core permits.
+    bool InUseRange(Player* bot, GameObject* go) { return go->IsWithinDistInMap(bot, go->GetInteractionDistance()); }
+
+    float WalkHoldMs(Player* bot, GameObject* go)
+    {
+        float const leg = std::min(bot->GetDistance(go), sPlayerbotAIConfig.SpellDistance);
+        return leg / bot->GetSpeed(MOVE_RUN) * IN_MILLISECONDS + RITUAL_TRIGGER_INTERVAL_MS;
+    }
+
     bool UseGameObject(Player* bot, GameObject* go)
     {
+        bot->GetMotionMaster()->Clear();
+        if (bot->isMoving())
+            bot->StopMoving();
+
         WorldPacket data(CMSG_GAMEOBJ_USE);
         data << go->GetGUID();
         bot->GetSession()->HandleGameObjectUseOpcode(data);
@@ -90,15 +105,37 @@ bool JoinRitualOfSoulsAction::Execute(Event /*event*/)
     if (!TryReserveRitualSlot(portal->GetGUID(), bot->GetGUID(), reqHelpers))
         return false;
 
-    if (!portal->IsAtInteractDistance(bot))
-        return MoveTo(portal, UseDistance(portal));
+    if (!InUseRange(bot, portal))
+    {
+        if (!MoveTo(portal, UseDistance(portal)))
+            return false;
+
+        SetNextMovementDelay(WalkHoldMs(bot, portal), MovementPriority::MOVEMENT_NORMAL);
+        return true;
+    }
+
+    SpellInfo const* ritual = sSpellMgr->GetSpellInfo(portal->GetSpellId());
+    if (ritual && ritual->CheckShapeshift(bot->GetShapeshiftForm()) != SPELL_CAST_OK)
+        botAI->RemoveShapeshift();
 
     return UseGameObject(bot, portal);
 }
 
 bool UseSoulwellAction::isUseful()
 {
+    GameObject* soulwell = botAI->GetGameObject(AI_VALUE(ObjectGuid, "ritual of souls soulwell"));
+    if (!soulwell)
+        return false;
+
+    // Raid test bots have a master outside their group who never comes near the soulwell
+    Player* master = botAI->GetMaster();
+    Group* group = bot->GetGroup();
+    if (master && group && group->IsMember(master->GetGUID()) &&
+        !master->IsWithinDistInMap(soulwell, RITUAL_OF_SOULS_GO_RANGE))
+        return false;
+
     return AI_VALUE2(std::vector<Item*>, "inventory items", "healthstone").empty() &&
+           AI_VALUE(uint8, "bag space") < 100 &&
            !AI_VALUE2(bool, "ritual walk wakes hostile", "ritual of souls soulwell");
 }
 
@@ -108,8 +145,14 @@ bool UseSoulwellAction::Execute(Event /*event*/)
     if (!soulwell)
         return false;
 
-    if (!soulwell->IsAtInteractDistance(bot))
-        return MoveTo(soulwell, UseDistance(soulwell));
+    if (!InUseRange(bot, soulwell))
+    {
+        if (!MoveTo(soulwell, UseDistance(soulwell)))
+            return false;
+
+        SetNextMovementDelay(WalkHoldMs(bot, soulwell), MovementPriority::MOVEMENT_NORMAL);
+        return true;
+    }
 
     return UseGameObject(bot, soulwell);
 }

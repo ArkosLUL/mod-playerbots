@@ -9,111 +9,83 @@
 #include <algorithm>
 #include <tuple>
 
-#include "CharmInfo.h"
 #include "FlameLeviathanCatapult.h"
 #include "FlameLeviathanRam.h"
-#include "Group.h"
-#include "Player.h"
 #include "SpellAuras.h"
-#include "SpellHistory.h"
-#include "SpellMgr.h"
-#include "Timer.h"
-#include "Unit.h"
-#include "Vehicle.h"
 
 namespace UldFlameLeviathan
 {
 namespace
 {
-uint32 FlameLeviathanEnergyDue(FlameLeviathanState const& state, Unit* demolisher)
+uint32 EnergyDue(FlameLeviathanState const& state, Unit* demolisher)
 {
-    uint32 const energy = demolisher->GetPower(POWER_ENERGY);
-    auto const crate = state.crateFlights.find(demolisher->GetGUID());
-    return crate != state.crateFlights.end() && crate->second.Flying() ? energy + ULDUAR_FL_CRATE_CREDIT : energy;
+    auto const crate = state.pull.crateFlights.find(demolisher->GetGUID());
+    bool const flying = crate != state.pull.crateFlights.end() && crate->second.Flying();
+    return demolisher->GetPower(POWER_ENERGY) + (flying ? ULDUAR_FL_CRATE_CREDIT : 0);
 }
 
-uint32 FlameLeviathanThrowEnergy(Unit* demolisher)
+uint32 ThrowEnergy(Unit* demolisher)
 {
     uint32 const pool = demolisher->GetMaxPower(POWER_ENERGY);
     return pool - std::min(pool, ULDUAR_FL_CATAPULT_FUEL_SLACK);
 }
-
-std::tuple<bool, uint32, ObjectGuid> FlameLeviathanCrateRank(FlameLeviathanState const& state, Player* gunner,
-                                                              Unit* demolisher)
-{
-    return {!FlameLeviathanNextToThrow(state, gunner), FlameLeviathanEnergyDue(state, demolisher),
-            demolisher->GetGUID()};
 }
 
-Player* FlameLeviathanGunnerOf(Unit* demolisher)
+bool IsFuelledForThrow(Unit* demolisher)
 {
-    Vehicle* kit = demolisher->GetVehicleKit();
-    return kit ? FlameLeviathanSeatedPlayer(kit->GetPassenger(ULDUAR_FL_DEMOLISHER_GUNNER_SEAT), 0) : nullptr;
-}
+    return demolisher && demolisher->GetPower(POWER_ENERGY) >= ThrowEnergy(demolisher);
 }
 
-bool FlameLeviathanFuelledForThrow(Unit* demolisher)
+bool HasCrateRoom(FlameLeviathanState const& state, Player* gunner, Unit* demolisher)
 {
-    return demolisher && demolisher->GetPower(POWER_ENERGY) >= FlameLeviathanThrowEnergy(demolisher);
+    uint32 const due = EnergyDue(state, demolisher);
+    return due + ULDUAR_FL_CRATE_CREDIT <= demolisher->GetMaxPower(POWER_ENERGY) ||
+           ((state.shutdown.Get() || state.catapultSlots.Get()) && due < ThrowEnergy(demolisher) &&
+            IsNextToThrow(state, gunner));
 }
 
-bool FlameLeviathanHasCrateRoom(FlameLeviathanState const& state, Player* gunner, Unit* demolisher)
+bool WantsCrateDetour(Player* driver)
 {
-    uint32 const due = FlameLeviathanEnergyDue(state, demolisher);
-    if (due + ULDUAR_FL_CRATE_CREDIT <= demolisher->GetMaxPower(POWER_ENERGY))
-        return true;
-
-    bool const throwNear = state.shutdown.Get() || state.catapultSlots.Get();
-    return throwNear && due < FlameLeviathanThrowEnergy(demolisher) && FlameLeviathanNextToThrow(state, gunner);
-}
-
-bool FlameLeviathanWantsCrateDetour(Player* bot, Unit* demolisher)
-{
+    Unit* demolisher = driver->GetVehicleBase();
     if (demolisher->GetPower(POWER_ENERGY) < ULDUAR_FL_CRATE_DETOUR_ENERGY)
         return true;
 
-    FlameLeviathanState const* state = FlameLeviathanStateOf(bot);
-    Player* gunner = state && state->catapultSlots.Get() ? FlameLeviathanGunnerOf(demolisher) : nullptr;
-    return gunner && FlameLeviathanNextToThrow(*state, gunner) && FlameLeviathanHasCrateRoom(*state, gunner, demolisher);
+    FlameLeviathanState const* state = StateOf(driver);
+    Player* gunner = state && state->catapultSlots.Get() ? PlayerIn(GunOf(demolisher), 0) : nullptr;
+    return gunner && IsNextToThrow(*state, gunner) && HasCrateRoom(*state, gunner, demolisher);
 }
 
-std::vector<Player*> FlameLeviathanCratesOwedTo(FlameLeviathanState const& state, Player* bot, Unit* demolisher)
+std::vector<Player*> CratesOwedTo(FlameLeviathanState const& state, Player* bot, Unit* demolisher)
 {
-    std::vector<Player*> owed;
-    Group* group = bot->GetGroup();
-    if (!group)
-        return owed;
+    auto const rank = [&state](Player* gunner, Unit* hull)
+    { return std::tuple(!IsNextToThrow(state, gunner), EnergyDue(state, hull), hull->GetGUID()); };
 
-    auto const mine = FlameLeviathanCrateRank(state, bot, demolisher);
-    for (GroupReference* gref = group->GetFirstMember(); gref; gref = gref->next())
-    {
-        Player* member = gref->GetSource();
-        if (!member || member == bot || FlameLeviathanSeatOf(member) != FlameLeviathanSeat::DemolisherGunner ||
-            !FlameLeviathanCrewUsable(member))
-            continue;
+    auto const mine = rank(bot, demolisher);
+    std::vector<Player*> owed = Raiders(bot);
+    std::erase_if(owed, [&](Player* member)
+                  {
+                      if (member == bot || SeatOf(member) != Seat::DemolisherGunner || !IsCrewUsable(member))
+                          return true;
 
-        Unit* hull = FlameLeviathanRiddenVehicle(member);
-        if (hull && hull->IsAlive() && FlameLeviathanHasCrateRoom(state, member, hull) &&
-            FlameLeviathanCrateRank(state, member, hull) < mine)
-            owed.push_back(member);
-    }
-
+                      Unit* hull = HullOf(member);
+                      return !hull->IsAlive() || !HasCrateRoom(state, member, hull) || !(rank(member, hull) < mine);
+                  });
     return owed;
 }
 
-uint32 FlameLeviathanPyriteReserve(Unit* demolisher, Unit* boss)
+uint32 PyriteReserve(Unit* demolisher, Unit* boss)
 {
-    if (FlameLeviathanShutdown(boss))
+    if (IsShutdown(boss))
         return 0;
 
-    return FlameLeviathanGunnerless(demolisher) ? ULDUAR_FL_PYRITE_REFRESH_RESERVE : ULDUAR_FL_PYRITE_GUNNER_RESERVE;
+    return IsGunnerless(demolisher) ? ULDUAR_FL_PYRITE_REFRESH_RESERVE : ULDUAR_FL_PYRITE_GUNNER_RESERVE;
 }
 
-Aura* FlameLeviathanTrackBarrels(Player* driver, Unit* demolisher, Unit* boss)
+Aura* TrackBarrels(Player* driver, Unit* boss)
 {
     FlameLeviathanBarrels& barrels = Mine(driver).barrels;
     std::vector<uint32>& inFlight = barrels.inFlight;
-    Aura* own = boss->GetAura(SPELL_FL_BLUE_PYRITE_DOT, demolisher->GetGUID());
+    Aura* own = boss->GetAura(SPELL_FL_BLUE_PYRITE_DOT, driver->GetVehicleBase()->GetGUID());
     uint8 const stacks = own ? own->GetStackAmount() : 0;
     int32 const duration = own ? own->GetDuration() : 0;
     uint32 const now = getMSTime();
@@ -123,7 +95,8 @@ Aura* FlameLeviathanTrackBarrels(Player* driver, Unit* demolisher, Unit* boss)
     {
         barrels.leadMs = std::clamp<uint32>(getMSTimeDiff(inFlight.front(), now), ULDUAR_FL_PYRITE_FLIGHT_MIN_MS,
                                             ULDUAR_FL_PYRITE_FLIGHT_TIMEOUT_MS);
-        size_t const landed = std::min<size_t>(std::max(int(stacks) - int(barrels.lastStacks), 1), inFlight.size());
+        std::size_t const landed =
+            std::min<std::size_t>(std::max(int(stacks) - int(barrels.lastStacks), 1), inFlight.size());
         inFlight.erase(inFlight.begin(), inFlight.begin() + landed);
     }
 
@@ -135,25 +108,23 @@ Aura* FlameLeviathanTrackBarrels(Player* driver, Unit* demolisher, Unit* boss)
     return own;
 }
 
-bool FlameLeviathanPyriteRunsOut(Player* driver, Aura* own)
+bool PyriteRunsOut(Player* driver, Aura* own)
 {
     FlameLeviathanBarrels const& barrels = Mine(driver).barrels;
     return own && barrels.inFlight.empty() &&
            own->GetDuration() <= int32(barrels.leadMs + ULDUAR_FL_PYRITE_REFRESH_SLACK_MS);
 }
 
-bool FlameLeviathanBarrelReady(Unit* demolisher)
+bool IsBarrelReady(Unit* demolisher)
 {
-    SpellInfo const* barrel = sSpellMgr->GetSpellInfo(SPELL_FL_HURL_PYRITE_BARREL);
-    SpellHistory* history = demolisher->GetSpellHistory();
-    return barrel && !history->HasCooldown(SPELL_FL_HURL_PYRITE_BARREL) &&
-           !(demolisher->GetCharmInfo() && history->HasGlobalCooldown(barrel));
+    return !demolisher->GetSpellHistory()->HasCooldown(SPELL_FL_HURL_PYRITE_BARREL) &&
+           !OnGlobalCooldown(demolisher, SPELL_FL_HURL_PYRITE_BARREL);
 }
 
-bool FlameLeviathanBarrelCostsBoost(Player* driver, Unit* demolisher)
+bool BarrelCostsBoost(Player* driver)
 {
-    Player* gunner = FlameLeviathanGunnerOf(demolisher);
-    if (!gunner || !(FlameLeviathanIsPursued(driver) || FlameLeviathanIsRamTarget(driver)))
+    Player* gunner = PlayerIn(GunOf(driver->GetVehicleBase()), 0);
+    if (!gunner || !IsChased(driver))
         return false;
 
     // a barrel drains the gunner's own bar too, and that one pays for the speed boost

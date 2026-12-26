@@ -11,11 +11,13 @@
 #include "Creature.h"
 #include "HalionAdds.h"
 #include "HalionAuras.h"
+#include "HalionBuffs.h"
 #include "HalionCarriers.h"
 #include "HalionCovers.h"
 #include "HalionGrips.h"
 #include "HalionHeals.h"
 #include "HalionLust.h"
+#include "HalionPredict.h"
 #include "HalionSnare.h"
 #include "HalionTanks.h"
 #include "HalionTargets.h"
@@ -116,6 +118,25 @@ bool RsHalionHoldTrigger::IsActive()
 {
     Creature* dragon = GetHalionHeldDragon(botAI);
     return dragon && (bot->GetVictim() == dragon || AI_VALUE(Unit*, "current target") == dragon);
+}
+
+bool RsHalionSpikeHealTrigger::IsActive()
+{
+    PredictiveHealing::SpikeAnswer answer;
+    return GetHalionSpikeHeal(botAI, answer) != nullptr;
+}
+
+bool RsHalionTankBuffTrigger::IsActive()
+{
+    std::string spell;
+    return GetHalionTankBuff(botAI, spell) != nullptr;
+}
+
+bool RsHalionHealAheadTrigger::IsActive()
+{
+    PredictiveHealing::HealAhead plan;
+    bool hold = false;
+    return GetHalionHealAhead(botAI, plan, hold) != nullptr;
 }
 
 bool RsHalionRealmHealTrigger::IsActive() { return GetHalionRealmHealTarget(botAI) != nullptr; }

@@ -6,37 +6,27 @@
 
 #include "NorthrendBeastsState.h"
 
-#include "Map.h"
 #include "NorthrendBeastsStateWrite.h"
-#include "Player.h"
-#include "PlayerbotAI.h"
 
 namespace ToCNorthrendBeasts
 {
-RaidInstanceState<BeastsState> beastsStates;
+RaidInstanceState<BeastsFight> beastsFights;
 
-BeastsState const* BeastsStateOf(PlayerbotAI* botAI, Map*& map)
+BeastsFight const* FightOf(Player* bot)
 {
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    map = bot ? bot->FindMap() : nullptr;
-    if (!map || map->GetId() != TRIAL_OF_THE_CRUSADER_MAP_ID || !bot->GetInstanceId() || !bot->GetInstanceScript())
-        return nullptr;
-
-    BeastsState const* state = beastsStates.Find(bot->GetInstanceId());
-    return state && FreshStamp(state->memoValid, state->memoMs) ? state : nullptr;
+    return bot && bot->FindMap() && bot->GetInstanceId() ? beastsFights.Find(bot->GetInstanceId()) : nullptr;
 }
 
-Unit* GetEngagedBeast(PlayerbotAI* botAI, NorthrendBeast beast)
+BeastsMine& MineOf(Player* bot) { return beastsFights.For(bot->GetInstanceId()).mine[bot->GetGUID()]; }
+
+JormungarsMine* WormMineOf(Player* bot)
 {
-    Map* map = nullptr;
-    BeastsState const* state = BeastsStateOf(botAI, map);
-    return state ? ResolveEngaged(map, state->beasts[Index(beast)]) : nullptr;
+    return WormsOf(bot) ? &beastsFights.For(bot->GetInstanceId()).worms.mine[bot->GetGUID()] : nullptr;
 }
 
 uint32 GetBeastsStageMask(PlayerbotAI* botAI)
 {
-    Map* map = nullptr;
-    BeastsState const* state = BeastsStateOf(botAI, map);
+    BeastsState const* state = botAI ? FreshPart(botAI->GetBot(), &BeastsFight::beasts) : nullptr;
     return state ? state->stage.Get() : 0;
 }
 }

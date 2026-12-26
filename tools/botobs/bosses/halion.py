@@ -6,6 +6,7 @@
     halion.py <file> --phases        physical realm, twilight realm, both at once
     halion.py <file> --tanks         who held each dragon, swing sizes, lowest health, cooldowns
     halion.py <file> --cones         Cleaves and breaths on others: who held him; how far each dragon left home
+    halion.py <file> --opening       whom Halion was on in the first seconds, each area taunt, who followed the tank in
     halion.py <file> --falls         each tank who fell with a dragon on him: last hits, cooldowns left, whom it took next
     halion.py <file> --meteors       each marker: on whom, whom it hit, whom the flames burned
     halion.py <file> --adds          adds left at each meteor, how long each wave lived, Ember health, Death Grips
@@ -18,6 +19,8 @@
     halion.py <file> --deaths        what killed the raid and when, by phase and realm
     halion.py <file> --guide         the settled tactics, each pass or FAIL, until half the raid is dead
     halion.py <file> --cheats        the cheat keys that fired, none is expected
+    halion.py <file> --ahead         heals ahead, spikes and the figures heroic rounds are judged by
+    halion.py --ahead --window <window reports or traces>   the same over many pulls, by composition
     halion.py <file> --summary       the banner, clock, cones, falls, adds and deaths
 
 What the generic views miss here:
@@ -33,6 +36,8 @@ What the generic views miss here:
   realm aura instead. `hal.side` is the realm the bots want each player in, `1` physical and `2` twilight.
 - **The cutter's beam is no unit and no cast on anyone.** `hal.cutter` is 1 while an orb pulses, from the
   first bot tick that saw it.
+- **What weakens a dragon is read off the casts**: Demoralizing Shout and Roar 30 s, Curse of Weakness 120 s and
+  Vindication 10 s from each cast, on the dragon it names, else on the one in the caster's realm.
 - **Damage out is a running total per player.** The clock differences it between snapshots; what went into
   adds comes from the single hits on them, pets and all.
 """
@@ -50,6 +55,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from bosses import ruby_sanctum as rs  # noqa: E402
 from raidobs.areas import Area, circle  # noqa: E402
 from raidobs.cli import run_sections  # noqa: E402
+from raidobs.healing import Judge, judged_row, judged_window, show_judged  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, is_player, notes, roster_guids  # noqa: E402
 
 ENCOUNTER = "halion"
@@ -105,6 +111,7 @@ REALM_AURA = 74807
 LUSTS = (2825, 32182)
 DEATH_GRIP = 49576
 SNARES = (75875, 75876)
+PALADIN = 2
 SHAMAN = 7
 DRUID = 11
 CUTTER_HITS = (74769, 77844, 77845, 77846)
@@ -112,10 +119,12 @@ METEOR_HITS = (74648, 75877, 75878, 75879)
 FLAME_HITS = (74712, 75947, 75948, 75949, 74717, 75950, 75951, 75952)
 BREATHS = (74525, 74526, 74527, 74528, 74806, 75954, 75955, 75956)
 CLEAVE = 74524
+TAIL_LASH = 74531
 CONES = {CLEAVE: "Cleave", **{spell: "breath" for spell in BREATHS}}
 DRAGONS = {HALION: PHYSICAL, TWILIGHT_HALION: TWILIGHT}
 DRAGON_PHASES = {PHYSICAL: ("1", "3"), TWILIGHT: ("2", "3")}
 EXTERNALS = (33206, 47788, 6940)
+AREA_TAUNTS = (1161, 5209)
 DEBUFFS = {
     74562: {"name": "Combustion", "mark": 74567, "blast": 74607, "patch": (74630, 75882, 75883, 75884)},
     74792: {"name": "Consumption", "mark": 74795, "blast": 74799, "patch": (74802, 75874, 75875, 75876)},
@@ -161,6 +170,18 @@ TANK_COOLDOWNS = {
 }
 LUST_LEAD_MS = 30_000
 EXTERNAL_CAST_MS = 3000
+CUTTER_TAIL_MS = 500
+SHOUT_TURNS_MS = 3000
+OPENING_MS = 9000
+OPENING_LOOSE_MS = 500
+HEALERS_WITHIN_MS = 5000
+WEAKENS = {"Demoralizing Shout": 30_000, "Demoralizing Roar": 30_000, "Curse of Weakness": 120_000, "Vindication": 10_000}
+TANK_CLASSES = {1: "warrior", 2: "paladin", 6: "death knight", 11: "druid"}
+BIG_HIT = 8000
+FULL_ENOUGH = 80
+CROWD_FORMS_MS = 8000
+MELEE_REACH = 24.0
+HANDOVER_MS = 25_000
 
 
 def live(trace: Trace) -> bool:
@@ -424,6 +445,46 @@ def fall_rows(trace: Trace) -> list[dict]:
     return rows
 
 
+def shout_rows(trace: Trace) -> list[dict]:
+    """Each area taunt of a tank, and whether Halion turned on him for it."""
+    track = dragon_tracks(trace)[PHYSICAL]
+    rows = []
+    for rec in trace.of("cast"):
+        if rec.get("sp") not in AREA_TAUNTS:
+            continue
+        before = next((row[rs.SNAP_TARGET] for when, row in reversed(track) if when < rec["t"]), 0)
+        rows.append({"t": rec["t"], "by": rec.get("s"), "turned": before != rec.get("s") and any(
+            row[rs.SNAP_TARGET] == rec.get("s") for when, row in track if rec["t"] <= when <= rec["t"] + SHOUT_TURNS_MS)})
+    return rows
+
+
+def opening_row(trace: Trace) -> dict:
+    """The first seconds: how long Halion was on a player who is no tank, whom his Cleaves hit, who died."""
+    track = [(when, row[rs.SNAP_TARGET]) for when, row in dragon_tracks(trace)[PHYSICAL] if when <= OPENING_MS]
+    loose = collections.Counter()
+    for (start, target), (stop, _) in zip(track, track[1:]):
+        if target and is_player(target) and trace.role(target) != "tank":
+            loose[target] += stop - start
+    return {"loose": loose,
+            "hit": sorted({guid for row in cone_rows(trace) if row["t"] <= OPENING_MS for guid in row["hit"]}),
+            "died": [death.get("g") for death in combat_deaths(trace) if death["t"] <= OPENING_MS]}
+
+
+def entry_row(trace: Trace) -> dict | None:
+    """The way into the twilight realm at 75%: when the tank was in, and how long after him the others came."""
+    phases = rs.steps(trace, PHASE_KEY)
+    second = next(((start, stop) for value, start, stop in phases if value == "2"), None)
+    ways = [(when, guid) for when, guid, realm in crossings(trace)
+            if realm == TWILIGHT and second and second[0] <= when <= second[1]]
+    if not ways:
+        return None
+    first, tank = ways[0]
+    after = {role: [when - first for when, guid in ways[1:] if trace.role(guid) in roles]
+             for role, roles in (("healers", ("heal",)), ("damage", ("melee", "ranged")))}
+    fell = next((death["t"] - first for death in combat_deaths(trace) if death.get("g") == tank and death["t"] >= first), None)
+    return {"tank": tank, "t": first, "after": first - second[0], "fell": fell, **after}
+
+
 def turn_rows(trace: Trace) -> list[dict]:
     """How far the planned facing turned between two volleys, all turns added up, and how much of that it needed."""
     faces = [(start, int(value)) for value, start, _ in rs.steps(trace, FACE_KEY) if value.isdigit()]
@@ -609,7 +670,7 @@ def cutter_rows(trace: Trace) -> list[dict]:
     for value, start, stop in rs.steps(trace, CUTTER_KEY):
         if value != "1":
             continue
-        caught = [rec for rec in hits if start - STEP_LAG_MS <= rec["t"] <= stop]
+        caught = [rec for rec in hits if start - STEP_LAG_MS <= rec["t"] <= stop + CUTTER_TAIL_MS]
         doing = {}
         for rec in caught:
             doing.setdefault(rec["d"], rs.value_at(walks.get(rec["d"], []), rec["t"]))
@@ -747,6 +808,25 @@ def show_cones(trace: Trace) -> None:
         settled = f"first settled after {row['settled'] / 1000:.0f} s" if row["settled"] is not None else "never settled"
         print(f"  {row['realm']} dragon: over {STRAYED:.0f} yd off home {row['away'] / 1000:.0f} of "
               f"{row['of'] / 1000:.0f} s, farthest {row['farthest']:.0f} yd, {settled}, led home {row['led']}x")
+
+
+def show_opening(trace: Trace) -> None:
+    if not live(trace):
+        return
+    row = opening_row(trace)
+    loose = ", ".join(f"{rs.who(trace, guid)} {ms / 1000:.1f} s" for guid, ms in row["loose"].most_common()) or "nobody"
+    print(f"opening, until {clock(OPENING_MS)}: Halion on someone who is no tank: {loose}")
+    print(f"  his cones hit {people(trace, row['hit']) if row['hit'] else 'nobody else'}, "
+          f"dead: {people(trace, row['died']) if row['died'] else 'nobody'}")
+    for shout in shout_rows(trace):
+        print(f"  {clock(shout['t'])}  area taunt by {rs.who(trace, shout['by'])}, "
+              f"Halion {'turned on him' if shout['turned'] else 'stayed'}")
+    entry = entry_row(trace)
+    if entry:
+        came = ", ".join(f"{role} {statistics.median(entry[role]) / 1000:.1f} s" for role in ("healers", "damage") if entry[role])
+        fell = f", he fell {entry['fell'] / 1000:.1f} s after it" if entry["fell"] is not None else ""
+        print(f"  {clock(entry['t'])}  {rs.who(trace, entry['tank'])} first inside, {entry['after'] / 1000:.1f} s after 75%, "
+              f"then in the middle {came or 'nobody'}{fell}")
 
 
 def show_falls(trace: Trace) -> None:
@@ -1114,7 +1194,30 @@ def guide_adds(trace: Trace):
     return not late, f"{late} of {len(marks)} meteors came on a living wave"
 
 
+def guide_opening(trace: Trace):
+    row = opening_row(trace)
+    worst = max(row["loose"].values(), default=0)
+    others = len(row["hit"])
+    return worst < OPENING_LOOSE_MS and not others, f"{worst / 1000:.1f} s on one who is no tank, cones hit {others} others"
+
+
+def guide_shouts(trace: Trace):
+    turned = [row for row in shout_rows(trace) if row["turned"]]
+    return not turned, f"{len(turned)} turned Halion"
+
+
+def guide_followers(trace: Trace):
+    row = entry_row(trace)
+    if not row or row["t"] > standing_until(trace):
+        return None, "nobody went in"
+    first = min(row["healers"], default=None)
+    return first is not None and first <= HEALERS_WITHIN_MS, \
+        "no healer followed" if first is None else f"first healer {first / 1000:.1f} s after the tank"
+
+
 GUIDE = (
+    ("opening", f"tanks only until {clock(OPENING_MS)}", guide_opening),
+    ("area taunts", "none that turns Halion", guide_shouts),
     ("home outside", f"{HOME_SHARE:.0%} of the time from 0:15", guide_home(PHYSICAL)),
     ("home inside", f"{HOME_SHARE:.0%} of the time", guide_home(TWILIGHT)),
     ("cones", "tanks only while a tank holds him", guide_cones),
@@ -1123,6 +1226,7 @@ GUIDE = (
     ("meteors", "nobody under one", guide_meteors),
     ("carriers", f"clean within {CARRY_MS / 1000:.1f} s, nobody caught", guide_carriers),
     ("entry", "an external on the twilight tank as he goes in", guide_entry),
+    ("followers", f"a healer inside {HEALERS_WITHIN_MS / 1000:.0f} s after the tank", guide_followers),
     ("heroism", "phase three, a cast per realm while two shamans live", guide_heroism),
     ("adds", "a wave dead before the next meteor", guide_adds),
 )
@@ -1143,11 +1247,223 @@ def show_cheats(trace: Trace) -> None:
         rs.show_cheats(trace, ENCOUNTER)
 
 
+def phase_spans(trace: Trace) -> dict[str, tuple[int, int]]:
+    spans: dict[str, tuple[int, int]] = {}
+    for value, start, stop in rs.steps(trace, PHASE_KEY):
+        spans[value] = (spans.get(value, (start, stop))[0], stop)
+    return spans
+
+
+def first_tank_death(trace: Trace) -> int:
+    return min((death["t"] for death in combat_deaths(trace) if trace.role(death.get("g")) == "tank"),
+               default=rs.pull_end(trace))
+
+
+def by_the_mouth(trace: Trace, death: dict) -> bool:
+    """Whether a dragon's swing, Cleave or breath was the killing blow."""
+    blow = next((hit for hit in reversed(death.get("rewind") or []) if hit[1] == death.get("killer")), None)
+    return blow is not None and trace.entries.get(blow[1]) in DRAGONS and (not blow[2] or blow[2] in CONES)
+
+
+def weakened_spans(trace: Trace, realms: Realms) -> dict[str, list[tuple[int, int]]]:
+    """When something cut each dragon's attack power, off the casts: no trace holds an aura on a creature."""
+    spans: dict[str, list[tuple[int, int]]] = {PHYSICAL: [], TWILIGHT: []}
+    for rec in trace.of("cast"):
+        lasts = WEAKENS.get(trace.spells.get(rec.get("sp")))
+        if not lasts or not is_player(rec.get("s")):
+            continue
+        realm = DRAGONS.get(trace.entries.get(rec.get("tgt"))) or realms.at(rec["s"], rec["t"])
+        if realm in spans:
+            spans[realm].append((rec["t"], rec["t"] + lasts))
+    return spans
+
+
+def carried(trace: Trace, name: str) -> dict[int, list[tuple[int, int]]]:
+    out: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
+    for spell in {rec.get("sp") for rec in trace.of("aura")}:
+        if trace.spells.get(spell) == name:
+            for guid, spans in rs.aura_spans(trace, spell).items():
+                out[guid] += spans
+    return out
+
+
+def within(spans, when: int) -> bool:
+    return any(start <= when < stop for start, stop in spans)
+
+
+def holding(trace: Trace, until: int) -> dict:
+    """Off each snapshot row of a dragon on a tank, until the first tank's death: whether he was weakened, by the tank's
+    class, and whether the inside tank carried a Beacon of Light and an Earth Shield."""
+    weak = weakened_spans(trace, Realms(trace))
+    beacon, shield = carried(trace, "Beacon of Light"), carried(trace, "Earth Shield")
+    phases = rs.steps(trace, PHASE_KEY)
+    out = {"weak": collections.Counter(), "weakof": collections.Counter(), "beacon": [0, 0], "shield": [0, 0]}
+    for realm, track in dragon_tracks(trace).items():
+        for when, row in track:
+            tank = row[rs.SNAP_TARGET]
+            if when >= until or trace.role(tank) != "tank":
+                continue
+            phase = rs.value_at(phases, when)
+            key = (phase, realm, TANK_CLASSES.get(trace.classes.get(tank), "other"))
+            out["weakof"][key] += 1
+            out["weak"][key] += within(weak[realm], when)
+            if realm != TWILIGHT:
+                continue
+            out["shield"][0] += within(shield.get(tank, ()), when)
+            out["shield"][1] += 1
+            if phase == "2":
+                out["beacon"][0] += within(beacon.get(tank, ()), when)
+                out["beacon"][1] += 1
+    return out
+
+
+def front_half(trace: Trace, until: int) -> dict[str, list[int]]:
+    """Per phase, melee damage dealers in reach of the inside dragon: samples in his front half, and all of them."""
+    spans = phase_spans(trace)
+    out = {phase: [0, 0] for phase in DRAGON_PHASES[TWILIGHT]}
+    for snap in trace.of("snap"):
+        rows = {row[0]: row for row in snap.get("u", [])}
+        dragon = next((row for guid, row in rows.items() if trace.entries.get(guid) == TWILIGHT_HALION), None)
+        phase = next((phase for phase in out if phase in spans
+                      and spans[phase][0] + CROWD_FORMS_MS <= snap["t"] < min(spans[phase][1], until)), None)
+        if dragon is None or phase is None:
+            continue
+        for guid, row in rows.items():
+            if trace.role(guid) != "melee" or row[rs.SNAP_HEALTH] <= 0 or row[rs.SNAP_TARGET] != dragon[0] \
+                    or math.dist(row[1:3], dragon[1:3]) > MELEE_REACH:
+                continue
+            bearing = math.degrees(math.atan2(row[2] - dragon[2], row[1] - dragon[1]) - dragon[4])
+            out[phase][0] += abs((bearing + 180) % 360 - 180) < 90
+            out[phase][1] += 1
+    return out
+
+
+def figure_row(trace: Trace, _row: dict | None = None) -> dict:
+    """The figures heroic rounds are judged by, one pull's counts."""
+    spans, until, fell = phase_spans(trace), standing_until(trace), first_tank_death(trace)
+    second, third = spans.get("2"), spans.get("3")
+    low = {phase: [0, 0] for phase in DRAGON_PHASES[TWILIGHT]}
+    for rec in trace.of("dmg"):
+        if trace.entries.get(rec.get("s")) != TWILIGHT_HALION or trace.role(rec.get("d")) != "tank" \
+                or rec["t"] > fell or rec.get("a", 0) + (rec.get("ab") or 0) < BIG_HIT or rec.get("hp") is None:
+            continue
+        phase = next((phase for phase in low if phase in spans and spans[phase][0] <= rec["t"] < spans[phase][1]), None)
+        if phase:
+            low[phase][0] += rec["hp"] < FULL_ENOUGH
+            low[phase][1] += 1
+    entry = entry_row(trace)
+    casts = [0, 0]
+    if second:
+        stop = min(second[1], until)
+        for guid in roster_guids(trace):
+            if trace.classes.get(guid) == PALADIN and trace.role(guid) == "heal":
+                gone = min([death["t"] for death in combat_deaths(trace) if death.get("g") == guid] + [stop])
+                casts[0] += sum(rec.get("s") == guid and not rec.get("tr") and second[0] <= rec["t"] < gone
+                                for rec in trace.of("cast"))
+                casts[1] += max(gone - second[0], 0)
+    outside = {int(value) for value, start, _ in rs.steps(trace, PHYSICAL_HOLDER_KEY)
+               if value.isdigit() and third and third[0] <= start <= third[0] + HANDOVER_MS}
+    inside_ms = sum(max(min(stop, until) - start, 0) for start, stop in (spans[phase] for phase in low if phase in spans))
+    return {
+        "entered": entry is not None, "third": third is not None, "low": low,
+        "early": entry is not None and entry["fell"] is not None and
+                 (third is None or entry["t"] + entry["fell"] < third[0]),
+        "casts": casts, **holding(trace, fell), "front": front_half(trace, until),
+        "handover": third is not None and any(
+            death.get("g") in outside and trace.role(death.get("g")) == "tank"
+            and third[0] <= death["t"] <= third[0] + HANDOVER_MS for death in combat_deaths(trace)),
+        "beams": sum(len(row["hit"]) for row in cutter_rows(trace) if row["start"] <= until),
+        "tails": sum(rec.get("sp") == TAIL_LASH and trace.entries.get(rec.get("s")) == TWILIGHT_HALION and rec["t"] <= until
+                     for rec in trace.of("dmg")),
+        "inside_ms": inside_ms,
+        "others": sum(trace.role(death.get("g")) != "tank" and death["t"] <= until and not by_the_mouth(trace, death)
+                      for death in combat_deaths(trace)),
+    }
+
+
+def share(count: int, total: int) -> str:
+    return f"{count / total:.0%} (n {total})" if total else "-"
+
+
+def figure_lines(rows: list[dict]) -> list[str]:
+    """`figure_row` over pulls, each figure with its aim and what it was before heals were cast ahead."""
+    def total(key: str, index: int, phase: str | None = None) -> int:
+        return sum((row[key][phase] if phase else row[key])[index] for row in rows)
+
+    entered, thirds = sum(row["entered"] for row in rows), sum(row["third"] for row in rows)
+    minutes = max(sum(row["inside_ms"] for row in rows) / 60000, 1 / 60)
+    weak, weak_of = collections.Counter(), collections.Counter()
+    for row in rows:
+        weak.update(row["weak"])
+        weak_of.update(row["weakof"])
+    lines = [
+        "his next big hit finds the inside tank under 80%: " + ", ".join(
+            f"phase {phase} {share(total('low', 0, phase), total('low', 1, phase))}" for phase in ("2", "3"))
+        + "; aim 10%, was 25% and 20%",
+        f"first tank inside dead before 50%: {sum(row['early'] for row in rows)} of {entered} pulls; aim 1 in 10, was 12 of 30",
+        f"holy paladin casts in phase two: {total('casts', 0) / max(total('casts', 1) / 60000, 1 / 60):.0f} a minute; "
+        "aim 25, was 7",
+        f"Beacon of Light on the inside tank in phase two: {share(total('beacon', 0), total('beacon', 1))}; aim 90%, was 27%",
+        f"Earth Shield on the inside tank, phases two and three: {share(total('shield', 0), total('shield', 1))}; "
+        "aim 80%, was 0%",
+        f"outside tank dead within {HANDOVER_MS // 1000} s after 50%: {sum(row['handover'] for row in rows)} of {thirds} "
+        "pulls; back out over 1 in 10, was 3 of 23",
+        "melee time in the inside dragon's front half: " + ", ".join(
+            f"phase {phase} {share(total('front', 0, phase), total('front', 1, phase))}" for phase in ("2", "3"))
+        + "; aim 20%, was 59% and 63%",
+        f"beams hit {total_of(rows, 'beams') / minutes:.2f} players and Tail Lash {total_of(rows, 'tails') / minutes:.2f} "
+        "a minute with a dragon inside; back out above 0.07 and 0.16",
+        f"raid deaths by anything but a dragon's mouth: {total_of(rows, 'others') / max(len(rows), 1):.1f} a pull; "
+        "back out at 2 more, was 2.6",
+    ]
+    for phase, realm in (("1", PHYSICAL), ("2", TWILIGHT), ("3", PHYSICAL), ("3", TWILIGHT)):
+        kinds = sorted(kind for step, side, kind in weak_of if (step, side) == (phase, realm))
+        if kinds:
+            lines.append(f"{realm} dragon weakened in phase {phase}, by his tank: " + ", ".join(
+                f"{kind} {share(weak[phase, realm, kind], weak_of[phase, realm, kind])}" for kind in kinds)
+                + "; aim 90% on a warrior, was 70% in phase 1, else 0 to 20%")
+    return lines
+
+
+def total_of(rows: list[dict], key: str) -> int:
+    return sum(row[key] for row in rows)
+
+
+def ahead_span(trace: Trace) -> tuple[int, int] | None:
+    """From the first way in at 75% on, on heroic: before it and on normal no heal is cast ahead."""
+    second = phase_spans(trace).get("2")
+    return (second[0], rs.pull_end(trace)) if second and live(trace) else None
+
+
+def ahead_blow(trace: Trace, rec: dict) -> bool:
+    return trace.entries.get(rec.get("s")) in DRAGONS or trace.entries.get(rec.get("s")) == LIVING_INFERNO
+
+
+AHEAD_WAS = {"bursts": "was 10 of 31 pulls, 12 deaths, 1 with one under way",
+             "kills": "was 0 of 34",
+             "under": "was 18%",
+             "mana": "was 67% and 61%, no aim",
+             "lost": "was 3.03 and 1.47"}
+AHEAD = Judge(slug="hal", title="HEALS AHEAD", pulls=r"724_\d+_halion_\d+\.ndjson",
+              blows="the dragons' and Infernos' hits of 8k or more on a tank", span=ahead_span, blow=ahead_blow,
+              marks=(60, 120), was=AHEAD_WAS, own=figure_row, lines=figure_lines)
+
+
+def ahead_row(trace: Trace) -> dict | None:
+    return judged_row(trace, AHEAD)
+
+
+def show_ahead(trace: Trace) -> None:
+    if live(trace):
+        show_judged(trace, AHEAD)
+
+
 SECTIONS = (
     ("clock", "damage per phase and realm, adds' share, time lost at the two changes", show_clock),
     ("phases", "physical realm, twilight realm, both at once", show_phases),
     ("tanks", "who held each dragon, swing sizes, lowest health, cooldowns", show_tanks),
     ("cones", "Cleaves and breaths on others: who held him; how far each dragon left home", show_cones),
+    ("opening", "whom Halion was on in the first seconds, each area taunt, who followed the tank in", show_opening),
     ("falls", "each tank who fell with a dragon on him: last hits, cooldowns left, whom it took next", show_falls),
     ("meteors", "each marker: on whom, whom it hit, whom the flames burned", show_meteors),
     ("adds", "adds left at each meteor, how long each wave lived, Ember health, Death Grips", show_adds),
@@ -1158,6 +1474,7 @@ SECTIONS = (
     ("holds", "damage and cooldowns held back, and how the living bots spent their steps", show_holds),
     ("corporeality", "the step in both realms: time at each, every change", show_corporeality),
     ("deaths", "what killed the raid and when, by phase and realm", show_deaths),
+    ("ahead", "heals ahead, spikes and the figures heroic rounds are judged by", show_ahead),
     ("guide", "the settled tactics, each pass or FAIL, until half the raid is dead", show_guide),
     ("cheats", "the cheat keys that fired, none is expected", show_cheats),
 )
@@ -1166,6 +1483,8 @@ SUMMARY = ("clock", "cones", "falls", "adds", "deaths")
 
 
 def main() -> int:
+    if "--window" in sys.argv:
+        return judged_window(AHEAD, ahead_row, sys.argv[1:])
     return run_sections(__doc__, SECTIONS, show_banner, SUMMARY)
 
 

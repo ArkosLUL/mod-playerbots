@@ -255,8 +255,10 @@ def spell_section(script: corescript.Script, data, extra_spells=(), extra_entrie
     every = {variant for sid, _, _ in order for variant in gamedata.per_difficulty(data, sid)}
     mentions = coresource.mentions(every)
     out = ["## Spells", "",
-           "Script spells first, then the spells they trigger, link or force. Radii are DBC values: "
-           "the real grab runs wider by both units' object size. Cones are the full arc, centred on the "
+           "Script spells first, then the spells they trigger, link or force. Radii are DBC values. A creature's "
+           "area round a source, destination or target reaches exactly that far, centre to centre; a cone, a "
+           "ground patch and an area aura on a unit reach further by the target's object size (1.5 yd for a "
+           "player). Cones are the full arc, centred on the "
            "caster's facing (a rear cone on its back), `spell_cone` overrides apply to that exact id only, "
            "and a front cone also hits anyone inside the caster's boundary radius. A strip (CONE_LINE in "
            "`spell_custom_attr`) runs straight ahead of the caster and reads no angle. `core` lines are every "

@@ -353,7 +353,7 @@ portal this way.
     and nothing else, so Mimiron's `avoid aoe` veto landed 15 times in Thorim's gauntlet and its
     formation guard swept 200 yd twice a tick there.
   - a **live-boss test over a guid lookup**: `InstanceScript::GetCreature` answers from anywhere on
-    the map, so `VezaxEncounterActive`'s "he is alive" went true the moment his grid loaded and zeroed
+    the map, so Vezax's "he is alive" gate went true the moment his grid loaded and zeroed
     `dps assist`, `tank assist` and caster damage instance-wide — all 116 `dps assist` ticks of a
     Razorscale pull vetoed.
 
@@ -445,7 +445,7 @@ portal this way.
   ([yogg-saron.md](../raids/ulduar/yogg-saron.md#movement-guards)).
 
 - **A claim that says "this one is mine to kill" needs a liveness test, or it shields the target.**
-  `FlameLeviathanHeldByAnotherPost` keeps the fleet off an add a posted siege engine has aggro on. But
+  Flame Leviathan's `HeldByAnotherPost` keeps the fleet off an add a posted siege engine has aggro on. But
   the post's guns leave a dead band — Fire Cannon will not fire under 10 yd, Ram is a cone — and an add
   sitting in it was safe from everyone: 71.7% of held frames, dying at 1.8 %/s against 12.1 where a gun
   bore. Gate the claim on the holder still having a shot, not on it holding.

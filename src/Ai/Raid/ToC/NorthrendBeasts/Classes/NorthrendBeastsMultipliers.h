@@ -3,21 +3,36 @@
 
 #include "Multiplier.h"
 #include "RaidBurstWindow.h"
+#include "RaidCombatHelpers.h"
 
-class NorthrendBeastsControlTankMovementMultiplier : public Multiplier
+class NorthrendBeastsVeto : public Multiplier
 {
 public:
-    NorthrendBeastsControlTankMovementMultiplier(
-        PlayerbotAI* botAI) : Multiplier(botAI, "northrend beasts control tank movement multiplier") {}
-    float GetValue(Action* action) override;
+    using Covers = bool (*)(Action*);
+    using Holds = bool (*)(Player*);
+
+    NorthrendBeastsVeto(PlayerbotAI* botAI, char const* name, Covers covers, Holds holds)
+        : Multiplier(botAI, name), _covers(covers), _holds(holds) {}
+    float GetValue(Action* action) override
+    {
+        return _covered.Get(action, [this, action] { return _covers(action); }) && _holds(bot) ? 0.0f : 1.0f;
+    }
+
+private:
+    Covers _covers;
+    Holds _holds;
+    RaidActionCache<bool> _covered;
 };
 
-class NorthrendBeastsTauntGuardMultiplier : public Multiplier
+namespace ToCNorthrendBeasts
 {
-public:
-    NorthrendBeastsTauntGuardMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "northrend beasts taunt guard") {}
-    float GetValue(Action* action) override;
-};
+bool LeavesCarrierWalk(Action* action);
+bool LeavesWormWalk(Action* action);
+bool LeavesChargeDodge(Action* action);
+bool MovesInFormation(Action* action);
+bool RunsIntoMelee(Action* action);
+bool RedirectsByClass(Action* action);
+}
 
 RaidBurstWindow ToCNorthrendBeastsBurstWindow(PlayerbotAI* botAI);
 

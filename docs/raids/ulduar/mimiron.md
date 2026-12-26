@@ -23,7 +23,7 @@ MK II awake at ~7.7 s, not ~13. One such raid also killed Mimiron himself, which
 | Chains, 34121 | each adds a node every **5.75 s**, **7 yd toward the player nearest its newest node**, and **stops growing while any player is inside 4 yd of it**. From 7 s into the 2→3 handover each new wave also stops every older chain for good |
 | A burning node | carries aura 64561, ticks Flames 64566 for ~3.1k a second inside **3 yd**, never expires |
 
-- **Every floor read is a grid search** (`FindMimironFloorUnits`), never `"nearest npcs"`, which drops what fails line
+- **Every floor read is a grid search** (`RoomUnits`), never `"nearest npcs"`, which drops what fails line
   of sight: the closed west door's model covers the alcove of the phase 1 tank spot (blamed by elimination), and ten
   melee stood 33-46 s in fire they could not see. Nor does a target list hold either entry
   ([pitfalls](../../engine/pitfalls.md#things-the-bot-cannot-see)).
@@ -49,7 +49,7 @@ it, so every seed lands there and not where VX-001 is summoned: phase 1 fire tak
 - **Every slot has to see the MK II**, or the bot drops its target and `follow` walks it off ([out of sight is an
   invalid target](../../engine/pitfalls.md#things-the-bot-cannot-see)): the alcove's side walls hide him. Anchors at
   30°/330° hid the worst slot up to 38% of the time, 25°/345° 1.5%, and 2 yd more westward drift brings 34% back. So
-  `UpdateMimironCampTurn` turns the whole camp toward the room, never past the room's own bearing, or the two anchors
+  `UpdateCampTurn` turns the whole camp toward the room, never past the room's own bearing, or the two anchors
   cross over. Sliding the camp east buys nothing, as the range shift drags it back. Check sight offline with `navprobe …
   ring … --los-from <boss>`.
 - **The wedge never tracks the boss**: chains grow toward whoever is nearest their head, so a drifting camp smears the
@@ -57,7 +57,7 @@ it, so every seed lands there and not where VX-001 is summoned: phase 1 fire tak
   deadlocks (`reach spell` at `ACTION_HIGH` against the formation at `ACTION_RAID`). Range counts both reaches, ~34 yd
   centre to centre; a raw `spellDistance - margin` is 24.5, Napalm's floor ([range and
   reach](../../engine/raid-mechanics-lessons.md#range-and-reach)).
-- **The camp's own anchor burns first**, so `UpdateMimironStackAnchor` walks the raid to the cleaner one, with
+- **The camp's own anchor burns first**, so `UpdateStackAnchor` walks the raid to the cleaner one, with
   hysteresis: a bare "stand on the cleanest" paces the raid all phase. **Decided once per instance, never per bot**:
   twelve bots each picking an anchor is twelve camps.
 
@@ -81,7 +81,7 @@ standing in its reach with sight keeps it**: twice in one pull he healed to full
 
 - The tank's Shock Blast escape had run west into the door box. So **in phase 1 every flee fan refuses the MK II's
   victim a spot farther from the room centre** than the tank spot plus 7 yd or than he already stands
-  (`IsMimironSpotHolderSafe`). It also keeps him out of the west corridor, where one escape reset the encounter with 24
+  (`HolderSafe`). It also keeps him out of the west corridor, where one escape reset the encounter with 24
   of 25 alive; why is open, as the 80 yd leash does not fit.
 - A flag naming a bot anyway steps it out of the chase range toward the room centre, so the chase re-paths.
 
@@ -100,11 +100,11 @@ needed 3.3 s.
   of 20 blast hits.
 - **`mimiron frost bomb guard` zeroes the generic movers and gap-closers within 38 yd**, which walk bots back onto the
   edge. A healer may be out of range of a far tank for the 10 s.
-- **No leg may run deeper inside a live bomb's 32 yd than the bot stands** (`IsMimironLegBombSafe`; walking out passes),
+- **No leg may run deeper inside a live bomb's 32 yd than the bot stands** (`LegBombSafe`; walking out passes),
   slot approaches and the main tank's anchor walk alike. The phase 4 stack follows his escape, so slots land across the
   bomb, and formation and escape alternated for the whole fuse: 57 of 97 phase 4 deaths fell in the 20 s after a bomb.
   He holds where his escape left him, and the stack with him.
-- **A phase 4 bomb escape leans toward the MK II's target** (`GetMimironPhase4BombLean`), everyone's but his own: the
+- **A phase 4 bomb escape leans toward the MK II's target** (`BombLean`), everyone's but his own: the
   chassis walks with him, and straight-away flees left melee out of every healer's reach (modelled 52 → 13; a melee-only
   or 45°-gated lean 32 and 28). Not while the MK II repairs or is rooted by the barrage. Its legs keep out of the [Shock
   Blast](#shock-blast).
@@ -123,13 +123,13 @@ needed 3.3 s.
 ### Each clump escapes into its own band
 
 **A phase 2 bomb escape by a melee or tank refuses all but its clump's band, 30-90° off VX-001's back on its own side.
-User call** (`GetMimironClumpBandSector`). Screened only on the other clump's slot, both clumps cleared it onto one
+User call** (`ClumpBandSector`). Screened only on the other clump's slot, both clumps cleared it onto one
 bearing after 21 of 28 bombs, and melee Rapid Burst deaths ran about twice as high after those. The bands sit a full
 cone apart.
 
 - With no spot in the band it takes the one farthest from the other clump's slot, the wedge screen kept (`frostbomb
   far`). Only the bomb flee holds the band; the flames dodge keeps the slot screen.
-- **The band sweep starts toward the healers' centre** (`GetMimironPhase2BombLean`): with no healer within 41.5 yd for
+- **The band sweep starts toward the healers' centre** (`Phase2BombLean`): with no healer within 41.5 yd for
   half the fuse 13% died, in reach 4.5%. It is snapped to the fan's steps, so it finds a band spot exactly when the
   plain sweep does. What caps its gain is where the healers stand, hence [their
   spread](#rapid-burst-and-hand-pulse-are-60-cones).
@@ -166,7 +166,7 @@ Rocket Strike (+5), flames (+4), fire bot (+3), Bomb Bot (+2), formation (0), Pr
 
 ### The bearing fan
 
-The hazard flees share one fan, `MoveAwayClearOfMines` / `FleeFan`: bearings to ±112.5°, each screened against every
+The hazard flees share one fan, `MimironMover::Flee`: bearings to ±112.5°, each screened against every
 hazard.
 
 - **Rockets are a screen too**, or a fire dodge walks a bot back to the marker and its `FORCED` leg locks the rocket
@@ -215,7 +215,7 @@ Bots were not walking into fire, they were stuck in it: the damage is in the 5-1
   screen](#the-frost-bomb-is-30-yd-and-it-lands-in-your-own-fire).
 
 **No walk may cross fire**, or a clean slot behind a burning band sends bots through it and the dodge throws them out
-the far side. That alone empties the formation once fire fills the room, so `GetMimironSlotApproaches` plans, for
+the far side. That alone empties the formation once fire fills the room, so `ApproachesOf` plans, for
 trigger and action alike:
 
 - `substitute`: **outside phase 1** a burning slot gives way to the nearest clear point within 12 yd that keeps 5.5 yd
@@ -261,13 +261,13 @@ flees too.
   melee` by name ([why by name](../../engine/pitfalls.md#movement-that-silently-no-ops)), as melee have no mid-phase
   slot to hold them. The other reach nodes stay, or ranged and healers are stranded out of range. Mines and Bomb Bots
   are deliberately not windows.
-- **Nothing may walk into the circle** (`IsMimironSpotShockSafe`), the escape's own destination included. A phase 4 bomb
+- **Nothing may walk into the circle** (`ShockSafe`), the escape's own destination included. A phase 4 bomb
   escape is picked before the cast and locks the shock escape out, and all 7 hits on such legs killed. So in phase 4, MK
   II alive and not repairing, the bomb fan refuses any leg through the 18 yd for a bot starting outside, cast or not
-  (`IsMimironLegShockSafe`); one already inside flees as before.
+  (`FleeScreens::chassis`); one already inside flees as before.
 - **An escape can end out of sight behind the alcove's walls**, where the target drops ([out of sight is an invalid
   target](../../engine/pitfalls.md#things-the-bot-cannot-see)) and every approach needs one: melee idled 55-75 s. So
-  `MimironSetDpsPriorityAction` walks a melee bot back into sight. **Guards block by action name and miss a walk inside
+  `AttackKillTarget` walks a melee bot back into sight. **Guards block by action name and miss a walk inside
   that action**, so it yields itself where `mimiron approach target action` does.
 - **With every bearing refused it sweeps again with fire allowed**, then aims at the bot's slot or the room centre,
   never at a slot inside the circle.
@@ -295,7 +295,7 @@ The single most load-bearing number on this boss, and it contradicts every publi
 - **Test the channel, never `HasAura(SPELL_SPINNING_UP)`**, which is never true on VX-001: keyed on it one kill lost 12
   bots. Clamp `GetCastTimeRemaining` at zero; it goes negative on the last pass.
 - **Aim where the cone will ignite, not where the boss points**: 33576 travels 42.6° during the windup
-  (`GetMimironBarrageWindow`, recomputed each tick from world state so every bot derives the same cone).
+  (`ReadBarrage`, recomputed each tick from world state so every bot derives the same cone).
 - **The orbit**: clockwise, 33.8 s a lap, **10.64°/s**, 106.4° per barrage, 110-116 yd out. That rate holds only for a
   VX-001 at the centre: from 30 yd off it swings 8.3-14.7°/s, so predict 33576's position rather than budget for the
   error.
@@ -368,11 +368,11 @@ Shock Blast, short of it at a wall: at the west edge seven hit the melee stack, 
 - Every Mimiron move screens its destination for mines **except the barrage dodge**, where the cone kills and a mine
   does not.
 - **Screen the walk the bot takes**: the navmesh path bends round holes, once through two mines the straight line
-  cleared. Only for the winning candidate, never in a loop (`IsMimironPathMineSafe`).
+  cleared. Only for the winning candidate, never in a loop (`PathMineSafe`).
 - **Avoid tightly, and rank it last**: ten mines leave no clear ground at a wide radius. The step takes the *nearest*
   clear spot, with no unfiltered fallback. **A mine must never cost a dodge, a taunt or a core delivery**; some hits are
   the intended price.
-- **Trigger, step and screen read one ground distance** (`GetMimironCloseMine`), or step and formation trade the bot:
+- **Trigger, step and screen read one ground distance** (`MimironFloor::mines`), or step and formation trade the bot:
   `FindNearestCreature` adds both reaches.
 - **Melee step only off a mine underfoot** (2.5 yd), as mines land where they have to stand: at 3 yd it cost all of
   melee uptime to save ~120 dps. **Between phases they dodge at 3 yd too.** "Melee" includes the tanks.
@@ -390,7 +390,7 @@ Shock Blast, short of it at a wall: at the west edge seven hit the melee stack, 
   chase.
 - **The step cannot reach the two blasts that kill**: a chased ranged DPS's own (dead in 21 of 33 chases, a tank in 2 of
   13), and a bomb that spawns within 5.5 yd of its victim, which nothing answers.
-- **So the off-tank takes every Bomb Bot. User call** (`IsMimironBombTank`, phase 3): on `p3bomb`, 12 yd off the unit's
+- **So the off-tank takes every Bomb Bot. User call** (`IsBombTank`, phase 3): on `p3bomb`, 12 yd off the unit's
   ground point between two add arms, he taunts each and stands in the blast. **12, not 10**, so the blast stops short of
   the pile under the unit. The spot must stay clear of melee, hence `mimiron bomb tank hold`. The cost: he no longer
   picks up phase 3 adds.
@@ -500,7 +500,7 @@ there. It costs nothing in Rapid Burst.
 - **It gives way to the Laser Barrage**, as a wedge overlapping the band cannot be walked out of once the beams ignite:
   re-aimed onto the safe sector's bisector at most once per barrage, and only while VX-001 is **still spinning up**.
   Once lit, the bisector moves every tick and would walk 25 bots round the room under the beams.
-- **Once the beams stop, a phase 2 re-aim leaves fire. User call** (`SettleMimironWedgeOffFire`): on burning slots
+- **Once the beams stop, a phase 2 re-aim leaves fire. User call** (`SettleWedgeOffFire`): on burning slots
   ranged get no approach and pile up, and two Rapid Bursts on such a pile lost a phase 2. Once per re-aim and at least
   10 s after it, so a gap between channel and aura never reads as beams off. Phase 2 only.
 - **That turn is capped at 90°**: the whole back line walks it in the post-barrage storm, and past ~75° swaps sides with
@@ -519,13 +519,13 @@ the verdict stream ([pitfalls](../../engine/pitfalls.md#things-the-bot-cannot-se
 - `mimiron formation guard` zeroes `combat formation move` on a slot. It must not catch `TankFaceAction`, which derives
   from `CombatFormationMoveAction` and does real work. A bot with no slot keeps the unstacker, and phase 4 sets
   non-tanks to 4.0: Hand Pulse leaves nothing to sidestep, only not bunching up.
-- `MimironPhase1PositioningTrigger` exists because the movement layer resets the value. It compares the constant, never
+- `DisperseDue` exists because the movement layer resets the value. It compares the constant, never
   a literal: a stale `!= 6.0f` left the latch open and ranged cast nothing for a whole phase 1 ([latch
   trigger](../../engine/action-selection.md#the-selection-loop)).
 - **Every node that sets or resets the value returns false**: true at `ACTION_RAID` would starve every cast, heal and
   lower node.
 - **Mimiron is the only raid strategy that writes it, and owes every later encounter a reset**
-  (`MimironResetEncounterStateAction`; [state does not cross
+  (`ResetDisperse`; [state does not cross
   objects](../../engine/pitfalls.md#state-does-not-cross-objects)), in his fight and between pulls: a wipe before any
   other boss's pull, a kill before `DONE` shuts the row. It also clears a `disperse` a player typed inside Ulduar. The
   same leak carried `mimiron.slot` notes into a Thorim trace, never followed up.
@@ -541,7 +541,7 @@ build](#test-runs) the phases run 69-94, 68-103, 98-210 and 88-170 s, and every 
   ~0.11%/s in the air and 0.60%/s grounded.
 - **From 4 Junk Bots alive melee clear the pile first, and finish the one they are on; the rest keep the core source.**
   Unkilled the pile did 627k in one phase, more than the fire. A grounded unit outranks both for melee and ranged DPS.
-- **At 10-man the main tank holds the pile. User call** (`IsMimironJunkBotHolder`): untanked, 8 of one window's 12 wipes
+- **At 10-man the main tank holds the pile. User call** (`IsJunkBotHolder`): untanked, 8 of one window's 12 wipes
   followed. He stays on `p3tank`, where they walk to him; leaving the unit costs him threat on it. Melee take any Junk
   Bot on the main tank, a real player included, ahead of the Assault Bot; ranged keep the Assault Bots. 25-man keeps the
   4-alive rule.
@@ -557,7 +557,7 @@ puts 64436 on the unit 3.8-4.4 s later: **20 s at +50% damage taken**, ~19 of th
 - **The carrier** is the first alive non-tank melee bot in group order; by any role it was usually a ranged bot never in
   loot range. A living real player who holds a core, or has since the last handover, takes the job and every bot stands
   down, even one holding a banked core.
-- **`TakeMimironCore` hands the core over because bots cannot loot in combat.** It asks what a player would: kill the
+- **`TakeCore` hands the core over because bots cannot loot in combat.** It asks what a player would: kill the
   bot, stand on the corpse, have bag room. **One per corpse**: on every visit it once gave 32 cores off two corpses.
 - **One core per landing**: a second 64436 replaces the first, the unit bounced for 26 s and no add came for the rest of
   the phase. Nothing is visible between use and aura, so `…_CORE_ARM_MS` stamps the use, per instance so a new carrier
@@ -655,8 +655,7 @@ resets.
   Plasma Ball (65647, ~9.4-10.6k every ~4 s) rode the top-threat ranged, up to 9 deaths a window. A real player as that
   assist tank does the job himself. The bot never reaches it either, yet taunts and Faerie Fire alone hold it.
 - **Every restriction lifts the moment a part starts self-repairing**, the most time-critical window of the phase:
-  `IsMimironPhase4` is keyed on VX-001 riding the chassis, not on all three being attackable. It answers from cached
-  lookups only, as it is asked several times per bot per tick.
+  `MimironView::phase4` is keyed on VX-001 riding the chassis, not on all three being attackable.
 
 ## Plasma Blast is a cooldown check, not a tank swap
 
@@ -675,7 +674,7 @@ expires 16 s before the next, so it is a heal check.
   stay bare.
 - Every window with a defensive and 60-90k of healing left the tank at 38% or better; the ones that killed him had
   5-11k, once Napalm had taken the healers.
-- **`GetMimironPlasmaBlastCast` tries both ids** ([spell ids by
+- **`PlasmaVictim` tries both ids** ([spell ids by
   difficulty](../../engine/pitfalls.md#detection-that-never-fires)). Every Ulduar constant was swept for that hole: only
   Ignis' Scorch and Flame Jets had it too.
 
@@ -683,27 +682,27 @@ expires 16 s before the next, so it is a heal check.
 
 The 53 yd walk west works only if the MK II is his. Walking ~3 s after the engage he lost it to a melee DPS.
 
-- **`UpdateMimironTankDrag` holds the anchor back until he owns it**: its victim **and** 1.3 times the highest
+- **`UpdateTankDrag` holds the anchor back until he owns it**: its victim **and** 1.3 times the highest
   **non-tank** threat, or 10 s. It **latches** raid-wide: a mid-phase dip must not restart the drag. **The timeout is
   not optional**: a human holding the boss, or a dead tank, would pin the fight at the pull spot. Firefighter only.
-- `MimironTankAnchorGuardMultiplier` zeroes his `reach melee` only while the boss is his and the latch is set, so on
+- `mimiron tank anchor guard` zeroes his `reach melee` only while the boss is his and the latch is set, so on
   losing aggro he can run back and taunt. It also zeroes `tank face`: the MK II has no frontal.
 - **Tricks of the Trade landed on the melee who then pulled the boss** ([its target
   value](../../engine/pitfalls.md#detection-that-never-fires)): `mimiron generic redirect guard` suppresses it in phase
-  1, and `MimironRedirectThreatAction` redirects to the main tank then, to nobody after, since phases 2-4 split two
+  1, and `mimiron redirect threat action` redirects to the main tank then, to nobody after, since phases 2-4 split two
   mechs across two tanks.
 - **In phase 4 his focus is the MK II whenever it is attackable, and never a hold**: on VX-001 his `lose aggro` could
   not see the MK II, and it walked into ranged. `p4tank` goes out only while the MK II is his or nobody's, so without it
   he can take it back. `mimiron phase 4 tank target guard` keeps `tank assist` from flipping him to VX-001 (308 times a
   phase 4).
-- **Under Firefighter the phase 4 tank spot moves off the fire** (`UpdateMimironPhase4TankSpot`), but **never while a
+- **Under Firefighter the phase 4 tank spot moves off the fire** (`UpdatePhase4TankSpot`), but **never while a
   barrage spins up or fires**, since the chassis carries the apex. A drag also walks the ranged wedge, which is why
   limit (3 nodes) and hold (30 s) are high: at 1 node and 20 s it re-picked six times in one phase.
 - **Open: his fire dodge drags the chassis to the edge**, as away from fire is outward: most of his phase 4 flames
   dodges ended over 30 yd off centre. Untried fix: leash them to ~28 yd of the centre, falling back to the unleashed
   fan.
 - **Self Repair must not hand out the phase 1 spot**: a self-repairing part fails a three-attackable test, which once
-  sent the tank 53 yd west mid-rendezvous and turned the phase 1 guards back on. Both key on `IsMimironPhase4`.
+  sent the tank 53 yd west mid-rendezvous and turned the phase 1 guards back on. Both key on `MimironView::phase4`.
 
 ## Napalm Shell wants one bot per shell
 
@@ -755,9 +754,8 @@ User call.** 2→3 seeds within 25 yd of the centre fell from 55 of 65 to 15 of 
 
 **One exception to the fallthrough**: `…_PHASE4_TANK_SPOT` is handed out while staging. It holds VX-001's chassis still,
 and every phase 4 bearing, radius and offset is computed against a stationary apex; it is 1.4 yd off the room centre
-because all handovers converge there. `GetMimironStagingFocus` sees the mech because `Creature::FindNearestCreature` has
-**no selectability filter**; its 200 yd range and `IsNearMimironRoom`'s are one bound, so that screen never cuts a bot
-out of the fight.
+because all handovers converge there. `StagingFocus` sees the mech because `RoomUnits` has **no selectability filter**;
+its 200 yd range and `NearRoom`'s are one bound, so that screen never cuts a bot out of the fight.
 
 **Two things need no code**: the elevator knockback 11 s into the first handover, as VX-001 is not summoned until 17 s,
 and a wipe, as evade despawns VX-001 and the ACU.
@@ -774,19 +772,18 @@ burns a **5 s fuse**. Target selection **removes every player within 15 yd first
 design. Normal mode casts it too.
 
 - **Fleeing is the easy half; the hard half is not walking back to the slot the marker still sits on.**
-  `IsMimironSpotSafe` tests the **slot**, not the bot, and holds while a live marker is within 8 yd of it; ground fire
+  `Standable` tests the **slot**, not the bot, and holds while a live marker is within 8 yd of it; ground fire
   (hard mode only) and the Frost Bomb are tested there for the same reason.
 - **Run 5, stand 8**, centre to centre: at 10 yd plus reach one marker moved five to eleven bots. `mimiron rocket guard`
   holds the unit-chasing movers near one, in normal mode too.
 - **A live marker always moves the bot and is never walked into.** The trigger reads the marker alone: keyed on VX-001
   being a possible target, a rocket in the 2→3 handover or during Self Repair went undodged. With every bearing refused
   it sweeps again with fire allowed. Flees, slot approaches and the main tank's anchor walk refuse a leg past a live
-  marker they did not start inside (`IsMimironLegRocketSafe`).
-- Open: a bot at the floor's edge with every bearing off the floor takes `MoveAwayOnFloor`'s `COMBAT` leg and can stay
+  marker they did not start inside (`LegRocketSafe`).
+- Open: a bot at the floor's edge with every bearing off the floor takes `FanOnFloor`'s `COMBAT` leg and can stay
   in the fuse.
-- **Trigger and action share `GetMimironSpreadSlot`**, or they disagree where the bot belongs. Hazard reads are cached
-  per trigger pass, `thread_local`, which holds because a whole pass runs on one map thread; actions and multipliers
-  read live.
+- **Trigger and action share `SlotOf`**, or they disagree where the bot belongs. Fight, hazards and slot are read once
+  per bot and tick (`ViewOf`, `FloorOf`) for triggers, actions and multipliers alike.
 
 ## Test runs
 
@@ -858,7 +855,7 @@ What the rows do not say outright:
 
 ## What it costs
 
-**Sweeps are the fight's cost.** One `"possible targets no los"` sweep per helper call came to about 47 a bot pass,
-nearly a fifth of bot update time here, so the helpers share one read ([shared](README.md#what-it-costs)) per trigger
-pass and in a `UldTargetReadScope`. No `Execute` opens one. Rule predicates and helpers call the checks triggers wrap,
-never construct the trigger.
+**Read the fight through `MimironCommon.h`, never by a search in a job.** One `"possible targets no los"` sweep per
+helper call came to about 47 a bot pass, nearly a fifth of bot update time here. So each bot looks once a world tick
+(`MimironView`, dropped as its tick starts, costly fields filled on first ask), and fires, mines, bombs and adds come
+from one list for the whole raid (`RoomUnits`). It holds only the living, so `CoreCorpse` keeps its own search.

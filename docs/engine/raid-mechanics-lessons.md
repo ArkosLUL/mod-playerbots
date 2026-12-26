@@ -566,10 +566,9 @@ Cheap per bot, ruinous per raid — and invisible in single-bot testing.
     anything acts, casts or moves; never around `Execute`. An action that reads, acts, then reads
     again holds it in a `std::optional` and `reset()`s it before each act. A rule predicate's scope
     covers only itself: `Engine::DoNextAction` can cast between two actions' multiplier loops.
-  - A per-action holder that reads lazily (`FlameLeviathanSight`) drops the read at the top of
-    `Execute` and before any call that can move or change a unit; a member that changes the world
-    (`CastVehicle`) drops it itself. The old `PlayerbotAI*` helper becomes a wrapper building a
-    one-shot holder, so other callers keep their read count.
+  - A list kept for a bot's whole world tick (`RaidTickViews`, Flame Leviathan's `NearestNpcs`)
+    holds guids, dropped as the bot's tick starts. Each use looks the units up again, as actions
+    run in between.
   - A scope that caches the list, not the found unit, still walks the list on every lookup: only a
     per-entry memo removes the repeats. A scope inside an `EncounterGatedTrigger` check is dead
     weight next to the per-pass read, which wins first.
@@ -603,8 +602,8 @@ Cheap per bot, ruinous per raid — and invisible in single-bot testing.
 - **A value built with the default `checkInterval` recomputes on every `Get()`**
   (`CalculatedValue::Get`), so each `GetFirstAliveUnitByEntry` or `"nearest npcs"` read is a fresh
   sight-range sweep, and Ulduar code took 20-60 of them per bot per tick. One **per-bot scan stamped
-  with `getMSTime()`** collapses them (`RazorscaleScan`, `IronAssemblyScan`): a bot never ticks twice
-  in one ms. A multiplier is per bot and asked once per action, so its boss lookup or sweep caches
+  with `WorldTick()`** collapses them (`RazorscaleScan`); `getMSTime()` can turn over inside a bot's tick and
+  repeats the sweep. A multiplier is per bot and asked once per action, so its boss lookup or sweep caches
   the same way (`IccLadyDeathwhisperMultiplier`, the Dominate Mind splash hold). `FindTargetValue` (`"find target"`) is built with interval 1 too, and every read runs
   `Utf8toWStr` + `wstrToLower` + `Utf8FitTo` on each entry of the bot's threat list
   ([Eye of Eternity](../raids/eye-of-eternity.md)).
@@ -816,9 +815,8 @@ fights and sub-µs multiplier rows, at the timer's floor, read as slower.
 - `RaidInstanceState` lock cache: crash risk, and Docker Desktop has no TSan to prove it.
 - Raids other than Ulduar and ToC have had no measured perf pass.
 - Neutral, unbuilt: a per-entry memo of `FindAliveByEntry` inside a read scope and a pass
-  (`UldTargets.cpp`; 13 calls a pass at Kologarn); a range getter on `NearestUnitsValue` for XT-002's
-  searcher; Base code: `GetPlayerSpecTab`'s global mutex, `GET_PLAYERBOT_AI`'s hash plus
-  `dynamic_cast`.
+  (`UldTargets.cpp`); a range getter on `NearestUnitsValue` for XT-002's searcher; Base code:
+  `GetPlayerSpecTab`'s global mutex, `GET_PLAYERBOT_AI`'s hash plus `dynamic_cast`.
 - Behaviour changes, each needing its own go: widened per-ms memos; one refresh per world tick
   (`GameTime::GetGameTimeMS()`); the ToC gate by guid slot alone (the slots in the header make it a
   one-liner); arena-centred ~95 yd sweeps; lazy FC Defence `Update*`; Icehowl's guid slot

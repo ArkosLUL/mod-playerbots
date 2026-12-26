@@ -7,37 +7,69 @@
 #ifndef PLAYERBOTS_TOCNORTHRENDBEASTSSTATE_H
 #define PLAYERBOTS_TOCNORTHRENDBEASTSSTATE_H
 
-#include <array>
+#include <unordered_map>
 
+#include "GormokState.h"
+#include "IcehowlState.h"
+#include "JormungarsState.h"
 #include "NorthrendBeastsCommon.h"
-#include "RaidObs.h"
 
 namespace ToCNorthrendBeasts
 {
-constexpr size_t BEAST_COUNT = 4;
-constexpr size_t DUTY_COUNT = 6;
-
-struct BeastsState
+struct BeastsState : RefreshStamp
 {
     RaidObs::ObsValue<uint32> stage{"nb.stage"};
-
-    uint32 memoMs = 0;
-    bool memoValid = false;
-    uint32 icehowlSearchMs = 0;
-    bool icehowlSearched = false;
-
+    std::optional<uint32> icehowlSearchMs;
     std::array<ObjectGuid, BEAST_COUNT> beasts;
     std::array<ObjectGuid, DUTY_COUNT> dutyBeast;
     std::array<ObjectGuid, DUTY_COUNT> holder;
     bool meleeOnAcidmaw = false;
 };
 
-BeastsState const* BeastsStateOf(PlayerbotAI* botAI, Map*& map);
+struct BeastsLeg
+{
+    Position spot;
+    uint32 issuedMs = 0;
+    bool parked = false;
+};
+
+struct BeastsMine
+{
+    bool stompSpotClearsBombs = false;
+    std::optional<BeastsLeg> chargeDodge;
+    std::optional<BeastsLeg> poolExit;
+    std::optional<Position> wormWalk;
+    std::array<WormTankLeg, DUTY_COUNT> wormTankLeg;
+    std::optional<uint32> nitroMs;
+    std::unordered_map<char const*, uint32> burstMs;
+};
+
+struct BeastsFight
+{
+    BeastsState beasts;
+    FireBombState bombs;
+    ImpaleResetState impaleReset;
+    IcehowlChargeState charge;
+    IcehowlBreathState breath;
+    JormungarsState worms;
+    ToxinHealState toxinHeals;
+    std::unordered_map<ObjectGuid, BeastsMine> mine;
+};
+
+BeastsFight const* FightOf(Player* bot);
+BeastsMine& MineOf(Player* bot);
+JormungarsMine* WormMineOf(Player* bot);
+uint32 GetBeastsStageMask(PlayerbotAI* botAI);
 void TickNorthrendBeasts(PlayerbotAI* botAI);
 
-Unit* GetEngagedBeast(PlayerbotAI* botAI, NorthrendBeast beast);
+template <class Part>
+Part const* FreshPart(Player* bot, Part BeastsFight::*part)
+{
+    BeastsFight const* fight = FightOf(bot);
+    return fight && (fight->*part).Fresh() ? &(fight->*part) : nullptr;
+}
 
-uint32 GetBeastsStageMask(PlayerbotAI* botAI);
+inline JormungarsState const* WormsOf(Player* bot) { return FreshPart(bot, &BeastsFight::worms); }
 }
 
 #endif

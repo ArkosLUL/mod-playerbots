@@ -7,19 +7,21 @@
 #ifndef PLAYERBOTS_ULDIRONASSEMBLYCOMMON_H
 #define PLAYERBOTS_ULDIRONASSEMBLYCOMMON_H
 
-#include "ObjectGuid.h"
+#include "IronAssembly.h"
 #include "Position.h"
+#include "RaidFight.h"
+#include "RaidRows.h"
 #include "UldData.h"
+#include "UldScripts.h"
 
 #include <ctime>
+#include <optional>
 #include <vector>
-
-class Player;
-class PlayerbotAI;
-class Unit;
 
 namespace UldIronAssembly
 {
+using namespace RaidRows;
+
 enum UlduarIronAssemblyIds
 {
     SPELL_LIGHTNING_TENDRILS_10_MAN = 61887,
@@ -50,8 +52,6 @@ inline constexpr float ULDUAR_IRON_ASSEMBLY_OVERLOAD_RADIUS = 20.0f;
 inline constexpr float ULDUAR_IRON_ASSEMBLY_OVERLOAD_CLEARANCE = 25.0f;
 inline constexpr float ULDUAR_IRON_ASSEMBLY_TENDRILS_RADIUS = 18.0f;
 inline constexpr float ULDUAR_IRON_ASSEMBLY_TENDRILS_CLEARANCE = 28.0f;
-
-inline constexpr float ULDUAR_IRON_ASSEMBLY_RUNE_OF_DEATH_RADIUS = 13.0f;
 
 inline constexpr float ULDUAR_IRON_ASSEMBLY_RUNE_OF_DEATH_DANGER_RADIUS = 16.0f;
 inline constexpr float ULDUAR_IRON_ASSEMBLY_RUNE_OF_DEATH_CLEARANCE = 21.0f;
@@ -159,7 +159,6 @@ inline constexpr float ULDUAR_IRON_ASSEMBLY_TANK_SPOT_TOLERANCE = 4.0f;
 inline constexpr float ULDUAR_IRON_ASSEMBLY_HOLD_THREAT_LEAD = 1.3f;
 inline constexpr float ULDUAR_IRON_ASSEMBLY_AREA_THREAT_REACH = 20.0f;
 
-inline constexpr float ULDUAR_IRON_ASSEMBLY_SPREAD_RING_RADIUS = 18.0f;
 inline constexpr uint8 ULDUAR_IRON_ASSEMBLY_SPREAD_SLOTS = 16;
 
 inline constexpr float ULDUAR_IRON_ASSEMBLY_EMPOWERED_SPREAD_RING_RADIUS = 22.0f;
@@ -176,122 +175,129 @@ inline constexpr uint32 ULDUAR_IRON_ASSEMBLY_HAZARD_NOTE_INTERVAL_MS = 1000;
 
 extern const Position ULDUAR_IRON_ASSEMBLY_ANCHOR;
 
-struct IronAssemblyEncounterState;
-
-struct IronAssemblyTargets
+struct MemberDesign
 {
-    Unit* steelbreaker = nullptr;
-    Unit* molgeim = nullptr;
-    Unit* brundir = nullptr;
-
-    uint8 AliveCount() const;
+    uint32 entry;
+    char const* name;
+    float bearing;
+    float radius;
 };
 
-Unit* GetIronAssemblyMember(PlayerbotAI* botAI, uint32 entry);
-void GatherIronAssemblyTargets(PlayerbotAI* botAI, IronAssemblyTargets& targets);
-bool IronAssemblyEncounterActive(PlayerbotAI* botAI);
-
-struct IronAssemblyPowerRune
+struct PowerRune
 {
     Position centre;
     time_t laidAt = 0;
 };
 
-enum class IronAssemblyStandState : uint8
+struct SoakRune
 {
+    Position centre;
+    Position stand;
+    float tolerance = ULDUAR_IRON_ASSEMBLY_RUNE_OF_POWER_SLOT_TOLERANCE;
+    float leftS = 0.0f;
+    char const* refusal = "none";
+};
+
+struct StackSpot
+{
+    Position at;
+    int8 heading = -1;
+    char const* shift = "";
+};
+
+struct CouncilSpot
+{
+    Position at;
+    float tolerance = 0.0f;
+    bool onRune = false;
+};
+
+struct TankDuty
+{
+    Unit* boss = nullptr;
+    char const* how = "none:nobosses";
+};
+
+struct RezPlan
+{
+    Player* druid = nullptr;
+    Player* tank = nullptr;
+    char const* refusal = "none:phase";
+    bool needed = true;
+};
+
+enum class MeltdownRole : uint8
+{
+    None,
     Hold,
-    Walk,
-    Nowhere,
+    NoPartner,
+    Taunt,
+    Run,
+    Parked,
+    Late,
 };
 
-struct IronAssemblyStand
+struct CouncilView
 {
-    uint32 atMs = 0;
-    uint32 sweptAtMs = 0;
-    uint32 openedFor = 0;
-    IronAssemblyStandState state = IronAssemblyStandState::Hold;
-    Position goal;
+    IronAssemblyTargets members;
+    bool active = false;
+    bool empowered = false;
+    bool brundirLast = false;
+    bool overload = false;
+    bool tendrils = false;
+    bool tank = false;
+    bool ranged = false;
+    bool melee = false;
+    bool heal = false;
+    std::optional<std::vector<Player*>> here;
+    std::optional<std::vector<Player*>> raid;
+    std::optional<std::vector<Player*>> tanks;
+    std::optional<std::vector<Position>> runesOfDeath;
+    std::optional<std::vector<PowerRune>> runesOfPower;
+    std::optional<Unit*> focus;
+    std::optional<Unit*> assignedBoss;
+    std::optional<bool> areaThreatHeld;
+    std::optional<MeltdownRole> meltdownRole;
+    std::optional<Player*> blowingCarrier;
+    std::optional<SoakRune> soakRune;
+    std::optional<StackSpot> stack;
+    std::optional<std::optional<CouncilSpot>> raidSpot;
+    std::optional<std::optional<CouncilSpot>> tankSpot;
+    std::optional<RezPlan> rez;
 };
 
-class IronAssemblyScan
-{
-public:
-    explicit IronAssemblyScan(PlayerbotAI* botAI) : botAI(botAI) {}
+CouncilView& ViewOf(Player* bot);
+void ForgetView(Player* bot);
+IronAssemblyScan& MemoryOf(Player* bot);
 
-    void Members(IronAssemblyTargets& targets);
-    Unit* Member(uint32 entry);
+std::vector<Player*> const& Here(Player* bot);
+std::vector<Player*> const& Raid(Player* bot);
+bool InHall(Player* player);
+bool HasEither(Unit const* unit, uint32 first, uint32 second);
+uint32 PowerLeftMs(Unit const* unit);
+MemberDesign const* DesignOf(Unit const* boss);
 
-    std::vector<Position> RunesOfDeath();
+float Bearing(Position const& from, Position const& to);
+float BearingOr(float fallback, Position const& from, Position const& to);
+Position Ahead(Position const& from, float bearing, float yards);
+Position Toward(Position const& from, Position const& to, float yards);
+Position HallSpot(float bearing, float radius);
+Position StackPoint(Player* bot);
+bool OnFloor(Player* bot, Position const& spot);
 
-    std::vector<IronAssemblyPowerRune> RunesOfPower();
+std::vector<Position> FindRunesOfDeath(Player* from);
+std::vector<Position> const& RunesOfDeath(Player* bot);
+std::vector<PowerRune> const& RunesOfPower(Player* bot);
+float RuneLeftS(time_t laidAt);
+bool ClearOf(Position const& spot, std::vector<Position> const& runes, float radius);
 
-    bool CastersAt(Position& centre);
-    bool HealersAt(Position& centre);
+std::optional<Position> RouteStep(Player* bot, Position const& goal);
+bool MoveExactly(RaidWalkAction& walker, Player* bot, Position const& spot,
+                 MovementPriority priority = MovementPriority::MOVEMENT_COMBAT);
+bool WalkRoute(RaidWalkAction& walker, Player* bot, Position const& goal,
+               MovementPriority priority = MovementPriority::MOVEMENT_COMBAT);
 
-    IronAssemblyStand casterStand;
-    IronAssemblyStand tankStand;
-
-private:
-    struct Centre
-    {
-        float x = 0.0f;
-        float y = 0.0f;
-        uint8 members = 0;
-
-        void Add(Player* member);
-        bool At(Position& centre) const;
-    };
-
-    void RefreshMembers();
-    void RefreshCentres();
-    Unit* Resolve(ObjectGuid const& guid) const;
-
-    PlayerbotAI* botAI;
-
-    uint32 membersAtMs = 0;
-    ObjectGuid steelbreaker;
-    ObjectGuid molgeim;
-    ObjectGuid brundir;
-
-    uint32 runesAtMs = 0;
-    std::vector<Position> runes;
-
-    uint32 runesOfPowerAtMs = 0;
-    std::vector<IronAssemblyPowerRune> runesOfPower;
-
-    uint32 centresAtMs = 0;
-    Centre casters;
-    Centre healers;
-};
-
-IronAssemblyScan& GetIronAssemblyScan(PlayerbotAI* botAI);
-
-bool IronAssemblyFormationActive(PlayerbotAI* botAI);
-
-bool IronAssemblyBrundirIsLast(PlayerbotAI* botAI);
-
-bool IronAssemblyOverloadActive(Unit* brundir);
-bool IronAssemblyTendrilsActive(Unit* brundir);
-
-void GatherIronAssemblyRunesOfDeath(Player* bot, std::vector<Position>& runes);
-
-bool IsIronAssemblyPositionClearOfRunes(Position const& spot, std::vector<Position> const& runes,
-                                        float radius);
-
-bool TryGetIronAssemblyRouteStep(PlayerbotAI* botAI, Player* bot, Position const& goal, Position& step);
-
-bool IronAssemblyHasOverwhelmingPower(Unit* unit);
-
-bool FreshThisTick(uint32& atMs);
-Position IronAssemblyPositionAt(float bearing, float radius);
-bool IronAssemblyHasEitherAura(Unit const* unit, uint32 first, uint32 second);
-bool IronAssemblyMemberCounts(Player* member, uint32 instanceId);
-uint32 IronAssemblyOverwhelmingPowerLeftMs(Unit const* unit);
-bool IronAssemblySwappedOut(Player* member, Unit* steelbreaker);
-Position IronAssemblyStackPoint(PlayerbotAI* botAI, bool& brundirLast);
-bool IronAssemblyBotInHall(Player* bot);
-bool IronAssemblyTargetsEngaged(IronAssemblyTargets const& targets);
-bool IronAssemblyCouncilAtFullHealth(IronAssemblyTargets const& targets);
+char const* Castable(Player* bot, std::initializer_list<char const*> spells, Unit* target);
 }
 
 #endif

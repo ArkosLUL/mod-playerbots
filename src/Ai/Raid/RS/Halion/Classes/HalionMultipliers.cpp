@@ -10,6 +10,7 @@
 #include "DKActions.h"
 #include "EncounterHelpers.h"
 #include "HalionCarriers.h"
+#include "HalionHeals.h"
 #include "HalionTanks.h"
 #include "HalionThreat.h"
 #include "PaladinActions.h"
@@ -23,6 +24,7 @@ using namespace RsHalion;
 namespace
 {
 constexpr float DRAGON_SPLASH_REACH = 30.0f;
+constexpr float HEAL_ANYWAY_PCT = 80.0f;
 
 bool CastsExternal(Action* action)
 {
@@ -71,6 +73,13 @@ float RsHalionHelpMultiplier::GetValue(Action* action)
 {
     if (!action)
         return 1.0f;
+
+    if (IsHalionHealEarly(botAI))
+    {
+        Unit* healed = action->GetTarget();
+        if (!healed || healed->GetHealthPct() >= HEAL_ANYWAY_PCT)
+            return 0.0f;
+    }
 
     if (Cures(action))
         return IsHalionCureEarly(botAI, action->GetTarget()) ? 0.0f : 1.0f;

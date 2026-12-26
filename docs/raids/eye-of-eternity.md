@@ -175,19 +175,37 @@ zeroed meanwhile.
   Justice) holding the gap. **Landing before the end removes the hold instead.** That is also how a
   spark is **freed on demand**: for a fetch, at the release, and before a Vortex that would outlast
   its Banish.
+- **Chains of Ice holds for two seconds, its aura stays for ten**: 95% slow, 10% less each second,
+  and it survives a Banish. So a rule asks for a slow of 80% or more, never for the aura: with one 2
+  to 10 s old, 9 of 12 sparks renewed before a Vortex walked 4 yd or more toward him, with a new one
+  5 of 131. Such a renewal therefore waits up to 6 s for Chains, a Death Knight stepping up to 8 yd
+  to reach a side place.
+- **A warlock's Banish on one spark frees the one he held** (`SPELL_ATTR5_LIMIT_N`). With every
+  warlock holding, that is how a loose spark is kept: from 55% on, the warlock whose spark on the
+  pool spot lies nearest to him banishes the loose one, and the raid kills the freed one there. It
+  is only done when that pool still has 25 s left at the release the grips allow, before the next
+  Vortex or right after it, and never when Death Grips are ready to bring the loose spark at once.
 - **A loose spark walks all through a Vortex**, so from 10 s before one every spark that can't be
   gripped in time is banished where it is, however far out.
-- Death Knights keep one frost or death rune for Chains. A spark no living warlock is free for is
-  killed.
+- Death Knights keep one frost or death rune for Chains. A spark that neither a free warlock nor a
+  swap can hold is killed.
 
-**From 55% everyone but the main tank stops**, he at 52%. The **release** waits for four sparks held
-(three with two warlocks or after a Vortex, none from five minutes on), for 12 s or more to the next
-Vortex, since 50% cannot trigger in one, and for 70% of the damage dealing bots on the pool spot,
-never for a real player. Sparks are freed 1.5 s apart, because two Death Knights cannot chain them
-all at once. The **burn** starts when the last is dead.
+**From 55% everyone but the main tank stops**, he at 52%. The **release** waits for four sparks,
+counting held ones, pools with 25 s left and ones a ready Death Grip can bring (three with two
+warlocks, none from five minutes on), for 12 s or more to the next Vortex, since 50% cannot trigger
+in one, and for 70% of the damage dealing bots on the pool spot, never for a real player. After a
+Vortex that found the raid already stopped for 30 s it takes three from 15 s before the next, or at
+once when one of the three is a pool, whose 60 s run out, and no spark is on its way. The 30 s
+matter: 14 of 45 pulls reached 55% in the last 5 s before the second Vortex, long before a fourth
+spark comes. Sparks are freed 1.5 s apart, because two Death Knights cannot chain them all at once.
+The **burn** starts when the last is dead.
 
 **Cooldowns.** Those of 90 s or less run until 1:00; longer ones, potions and Bloodlust wait for the
 release. Feral Spirit and Fire Elemental stay unused until P2: they cannot reach him in the air.
+
+**The threat brake is tighter for the first 20 s**, 50% of the main tank's threat until under 40%: the
+tank starts 54 yd from where he lands, his first Taunt only draws level, and one breath on a damage
+dealer then takes the raid still walking to the pool spot in one clump, warlocks included.
 
 **It falls back to the normal P1 for the rest of the pull** when a death leaves the raid short for 1
 s or the sparks refuse Banish; one bot says so in raid chat.
@@ -342,19 +360,23 @@ Iris every pull. Two tanks and five healers at 25, two and three at 10.
 **Done** by [the done rule](../systems/raid-test-runs.md#the-done-rule). **Normal P1**: 25N on
 `9bf26f496` 29 kills of 30 at a median 6:25; 10N on `d0bdaba21` 26 of 30 at 8:04.
 
-**Speed kill**, 25N on `d0bdaba21`: 26 kills of 30, 24 burned, all of them kills; four pools left
-him at 0-3% before P2 with a median kill at 5:44, two 25% and 7:56. 92 of 175 sparks reached him, on
-a build with no side place. The setting is server-wide, so its pulls and normal ones cannot share a
-window. Done when 8 of 10 pulls per design are clean kills with four pools or more at the burn
-(three with two warlocks), no spark reached him before 50%, and most pulls enter P2 at 1 health.
+**Speed kill**, 25N on `7a4835dc6`: 45 kills of 47, every burn a kill; both wipes were one Arcane
+Breath on the walking raid in the first 20 s. Four pools left him at 1 health in 13 of 21 burns with
+a median kill at 5:33, three in 1 of 22 at 7:49. 46 of 233 sparks reached him. All 14 burns before
+the third Vortex had four pools, 7 of the 31 later ones: a fourth spark came with every warlock
+holding and no Death Grip ready. The setting is server-wide, so its pulls and normal ones cannot
+share a window. Done when 8 of 10 pulls per design are clean kills with four pools or more at the
+burn (three with two warlocks), no spark reached him before 50%, and most pulls enter P2 at 1
+health.
 
 **Open:**
 
 - The off-tank's own threat from the flank is not braked.
 - Every carrier of one breath walks to the one flank spot, so a breath across several bots stacks
   their explosions on the off-tank.
-- The summons' hold, the side places, the flight clearance and the five-minute burn have no pull
-  yet.
+- The swap to a loose spark, the wait for a fourth after a Vortex and the opening threat brake have
+  no pull yet.
+- Released as a Vortex sets him down, four pools gave 1 health in 2 of 6 burns, later in 11 of 13.
 - At 10 only design A has a Death Knight, its off-tank, and none has a warlock.
 
 ## What a trace answers
@@ -372,7 +394,7 @@ its place). The speed kill's, all `malygos.sk.*`:
 | `step` | landing, collect, vortex, hold, release, burn, hover, with his health |
 | `grip`, `miss` | a Death Grip, on its caster, `to` spot or side; one that did not bring the spark |
 | `hold` | a Banish, on its warlock: `ms` it lasts, `at` spot or walk, `late` ms since the last one ended |
-| `free` | a Banish over: `why` end, vortex, fetch, release, or early, which nobody meant |
+| `free` | a Banish over: `why` end, vortex, fetch, swap, release, or early, which nobody meant |
 | `kill`, `leak`, `lost` | the spark's end: a pool, his buff (`half=1` once past 50%), gone unseen |
 | `release`, `burn`, `half`, `adds` | his health and the pools up at each; `adds` is when he turns untouchable. `release` also has `kept`, sparks left banished, and `after`, ms since he landed |
 | `spent`, `cd` | a long cooldown not ready at the release; one used in the burn |

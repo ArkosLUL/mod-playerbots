@@ -11,16 +11,16 @@
 
 namespace ToCNorthrendBeasts
 {
-struct CurePairing
+struct WormPairing
 {
-    WormMember const* carrier = nullptr;
-    WormMember const* nearestBile = nullptr;
+    WormMember const* partner = nullptr;
+    bool runs = false;
 };
 
 bool RunsFar(WormMember const& carrier);
 bool CureReachable(JormungarsState const& state, WormMember const& walker, WormMember const& partner);
 void PairRunners(JormungarsState& state);
-CurePairing PairingOf(JormungarsState const& state, Player* bot, WormMember const* me, BeastsTankDuty duty);
+WormPairing PairingOf(JormungarsState const& state, Player* bot, WormMember const& me);
 }
 
 #endif

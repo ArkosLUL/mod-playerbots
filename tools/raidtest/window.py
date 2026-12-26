@@ -24,10 +24,11 @@ The jobs file is a JSON list of objects:
 
     boss      RaidObs trace slug (required)
     scenario  DC scenario token (required)
-    raid      uld, toc, os, eoe, iccn, icch, rsn or rsh (required)
+    raid      uld, toc, os, eoe, iccn, icch, rsn, rsh or naxx (required)
     pools     list of roster pools, each pulled; default POOLS_PER_DESIGN pools of each design out of
-              <raid>1 to <raid>N, N being POOLS_PER_RAID
-    diff      10n, 10h, 25n or 25h, default 25n for uld, os, eoe, iccn and rsn, 25h for toc, icch and rsh
+              <raid>1 to <raid>N, N being POOLS_PER_RAID; naxx borrows os1 to osN
+    diff      10n, 10h, 25n or 25h, default 25n for uld, os, eoe, iccn, rsn and naxx, 25h for toc, icch and
+              rsh; naxx takes only 10n and 25n
     pulls     valid pulls wanted per pool, default 1
     cap       most pulls per pool, default 2
     head      commit-ish whose later builds count, default the window's --head
@@ -44,7 +45,8 @@ from typing import Callable
 
 import dc
 import soap
-from pools import DEFAULT_DIFF, Ledger, PullRow, by_design, composition, design_quota, pool_names, rows_for_run
+from pools import (DEFAULT_DIFF, Ledger, PullRow, by_design, composition, design_quota, diff_refusal, pool_names,
+                   rows_for_run)
 from pulls import Corpus
 from report import State
 from server import Stop
@@ -184,6 +186,8 @@ def parse_jobs(data, default_head: str) -> list[Job]:
         diff = entry.get("diff", DEFAULT_DIFF[raid])
         if diff not in dc.DIFFS:
             raise ValueError(f"{where}: diff must be one of {', '.join(dc.DIFFS)}")
+        if refusal := diff_refusal(raid, diff):
+            raise ValueError(f"{where}: {refusal}")
         pulls = _count(entry, "pulls", where, 1)
         cap = _count(entry, "cap", where, 2)
         if cap < pulls:

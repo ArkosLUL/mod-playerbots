@@ -706,6 +706,7 @@ void AddSC_HyjalBotScripts();
 void AddSC_UlduarBotScripts();
 void AddSC_IcecrownBotScripts();
 void AddSC_MagtheridonBotScripts();
+void AddSC_NaxxramasBotScripts();
 void AddSC_RaidInstanceStateScripts();
 void AddSC_RubySanctumBotScripts();
 void AddSC_SerpentshrineCavernBotScripts();
@@ -737,6 +738,7 @@ void AddPlayerbotsScripts()
     AddSC_UlduarBotScripts();
     AddSC_IcecrownBotScripts();
     AddSC_MagtheridonBotScripts();
+    AddSC_NaxxramasBotScripts();
     AddSC_RaidInstanceStateScripts();
     AddSC_RubySanctumBotScripts();
     AddSC_SerpentshrineCavernBotScripts();

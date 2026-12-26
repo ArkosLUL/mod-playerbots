@@ -6,99 +6,77 @@
 
 #include "IgnisHazards.h"
 
-#include <vector>
-
 #include "Creature.h"
-#include "IgnisCommon.h"
+#include "GenericSpellActions.h"
 #include "IgnisKite.h"
-#include "Player.h"
-#include "PlayerbotAI.h"
+#include "Playerbots.h"
 #include "Spell.h"
 #include "SpellInfo.h"
-#include "Unit.h"
+#include "SpellMgr.h"
 
 namespace UldIgnis
 {
-Unit* GetIgnisNearestMoltenConstruct(PlayerbotAI* /*botAI*/, WorldObject const* from)
+namespace
 {
-    return GetNearestIgnisConstructMatching(from, &IsIgnisConstructMolten);
+Creature* NearestInReach(Player* bot, std::vector<Creature*> const& hazards)
+{
+    return NearestTo(bot, hazards,
+                     [bot](Creature* hazard) { return bot->GetExactDist2d(hazard) <= ULDUAR_IGNIS_AVOID_RADIUS; });
 }
 
-Unit* GetIgnisNearestScorchedGround(PlayerbotAI* /*botAI*/, WorldObject const* from)
+Spell* FlameJets(Player* bot)
 {
-    if (!from)
+    Creature* boss = ViewOf(bot).boss;
+    Spell* spell = boss && boss->HasUnitState(UNIT_STATE_CASTING) ? boss->GetCurrentSpell(CURRENT_GENERIC_SPELL)
+                                                                  : nullptr;
+    bool const jets = spell && (spell->m_spellInfo->Id == SPELL_IGNIS_FLAME_JETS ||
+                                spell->m_spellInfo->Id == SPELL_IGNIS_FLAME_JETS_25);
+    return jets ? spell : nullptr;
+}
+}
+
+bool IgnisFleeAction::Execute(Event /*event*/)
+{
+    Creature* hazard = _hazard(bot);
+    return hazard && FleePosition(hazard->GetPosition(), ULDUAR_IGNIS_AVOID_RADIUS);
+}
+
+Creature* PatchToFlee(Player* bot) { return Engaged(bot) ? NearestInReach(bot, LitPatches(bot)) : nullptr; }
+
+Creature* MoltenToFlee(Player* bot)
+{
+    IgnisView const& view = ViewOf(bot);
+    if (!view.engaged || view.boss->GetVictim() == bot || HeldConstruct(bot))
         return nullptr;
 
-    std::vector<Creature*> patches;
-    CollectIgnisRoomCreatures(from, NPC_IGNIS_SCORCHED_GROUND, patches);
-
-    Unit* best = nullptr;
-    float bestDistance = ULDUAR_IGNIS_ROOM_SEARCH_RADIUS;
-
-    for (Creature* patch : patches)
-    {
-        if (!patch->IsAlive())
-            continue;
-
-        Position const& pool = GetIgnisNearestWaterPool(patch);
-        if (patch->GetExactDist2d(&pool) <= ULDUAR_IGNIS_SCORCHED_GROUND_INERT_WATER_RADIUS)
-            continue;
-
-        float const distance = from->GetExactDist2d(patch);
-        if (distance > bestDistance)
-            continue;
-
-        best = patch;
-        bestDistance = distance;
-    }
-
-    return best;
+    std::vector<Creature*> constructs = ActiveConstructs(bot);
+    std::erase_if(constructs, [](Creature* construct) { return !IsMolten(construct); });
+    return NearestInReach(bot, constructs);
 }
 
-bool IsIgnisFlameJetsCasting(Unit const* boss)
+bool CastsIntoJets(Player* bot) { return bot->HasUnitState(UNIT_STATE_CASTING) && Engaged(bot) && FlameJets(bot); }
+
+bool StopLateCast(Player* bot)
 {
-    if (!boss || !boss->HasUnitState(UNIT_STATE_CASTING))
+    Spell* jets = CastsIntoJets(bot) ? FlameJets(bot) : nullptr;
+    Spell* own = bot->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+    if (!jets || !own || own->GetCastTimeRemaining() < jets->GetCastTimeRemaining())
         return false;
 
-    Spell* spell = boss->GetCurrentSpell(CURRENT_GENERIC_SPELL);
-
-    return spell && (spell->m_spellInfo->Id == SPELL_IGNIS_FLAME_JETS ||
-                     spell->m_spellInfo->Id == SPELL_IGNIS_FLAME_JETS_25);
+    bot->CastStop();
+    return true;
 }
 
-bool IsIgnisScorchedGroundDodgeDue(PlayerbotAI* botAI, Player* bot)
+bool VetoLateCast(Player* bot, Action* action, RaidSplashCache& /*splash*/)
 {
-    if (!IsIgnisEngaged(botAI))
+    Spell* jets = FlameJets(bot);
+    int32 const left = jets ? jets->GetCastTimeRemaining() : 0;
+    auto* const cast = left > 0 ? dynamic_cast<CastSpellAction*>(action) : nullptr;
+    if (!cast || dynamic_cast<CastMeleeSpellAction*>(action))
         return false;
 
-    Unit* patch = GetIgnisNearestScorchedGround(botAI, bot);
-
-    return patch && bot->GetExactDist2d(patch) <= ULDUAR_IGNIS_SCORCHED_GROUND_AVOID_RADIUS;
-}
-
-bool IsIgnisMoltenAvoidDue(PlayerbotAI* botAI, Player* bot)
-{
-    Unit* boss = GetEngagedIgnis(botAI);
-    if (!boss)
-        return false;
-
-    if (GetIgnisHeldConstruct(botAI, bot))
-        return false;
-
-    if (boss->GetVictim() == bot)
-        return false;
-
-    Unit* molten = GetIgnisNearestMoltenConstruct(botAI, bot);
-
-    return molten && bot->GetExactDist2d(molten) <= ULDUAR_IGNIS_MOLTEN_AVOID_RADIUS;
-}
-
-bool IsIgnisFlameJetsHoldDue(PlayerbotAI* botAI, Player* bot)
-{
-    if (!bot->HasUnitState(UNIT_STATE_CASTING))
-        return false;
-
-    return GetIgnisIf(botAI, [](Creature const* ignis)
-                      { return ignis->IsInCombat() && IsIgnisFlameJetsCasting(ignis); }) != nullptr;
+    AiObjectContext* context = AiOf(bot)->GetAiObjectContext();
+    SpellInfo const* info = sSpellMgr->GetSpellInfo(AI_VALUE2(uint32, "spell id", cast->getSpell()));
+    return info && static_cast<int32>(info->CalcCastTime()) >= left;
 }
 }

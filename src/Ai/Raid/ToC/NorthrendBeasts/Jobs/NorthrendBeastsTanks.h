@@ -7,24 +7,24 @@
 #ifndef PLAYERBOTS_TOCNORTHRENDBEASTSTANKS_H
 #define PLAYERBOTS_TOCNORTHRENDBEASTSTANKS_H
 
-#include <array>
-#include <vector>
-
-#include "NorthrendBeastsState.h"
+#include "NorthrendBeastsCommon.h"
 
 namespace ToCNorthrendBeasts
 {
+struct BeastsState;
+
 std::vector<Player*> GetBeastsTankRoster(Player* bot);
+void DealDuties(Player* bot, BeastsState& state, std::array<Creature*, DUTY_COUNT> const& beasts);
 
-BeastsTankDuty GetBeastsTankDuty(PlayerbotAI* botAI);
-
-Player* GetBeastsDutyHolder(PlayerbotAI* botAI, BeastsTankDuty duty);
-
-Unit* GetBeastOfDuty(PlayerbotAI* botAI, BeastsTankDuty duty);
-
-BeastsTankDuty GetDutyOfBeast(PlayerbotAI* botAI, Unit* beast);
-
-void Deal(Player* bot, BeastsState& state, std::array<Creature*, DUTY_COUNT> const& dutyCreature);
+BeastsTankDuty DutyOf(Player* bot);
+Player* HolderOf(Player* bot, BeastsTankDuty duty);
+Creature* BeastOf(Player* bot, BeastsTankDuty duty);
+BeastsTankDuty DutyOfBeast(Player* bot, Unit* beast);
+template <BeastsTankDuty Duty>
+bool HasDuty(Player* bot)
+{
+    return DutyOf(bot) == Duty;
+}
 }
 
 #endif

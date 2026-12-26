@@ -6,178 +6,110 @@
 
 #include "VezaxMark.h"
 
-#include "EncounterHelpers.h"
-#include "Group.h"
-#include "Player.h"
-#include "PlayerbotAI.h"
-#include "Playerbots.h"
-#include "RaidObs.h"
-#include "Unit.h"
-#include "VezaxCommon.h"
-
 #include <algorithm>
-#include <array>
 #include <cmath>
-#include <limits>
 #include <vector>
 
-using namespace EncounterHelpers;
+#include "VezaxCamp.h"
+#include "VezaxCrash.h"
 
 namespace UldVezax
 {
-namespace
+std::optional<Position> MarkSpot(Player* bot)
 {
-Position VezaxPositionAt(Position const& centre, float bearing, float radius)
-{
-    return Position(centre.GetPositionX() + std::cos(bearing) * radius,
-                    centre.GetPositionY() + std::sin(bearing) * radius, centre.GetPositionZ());
-}
-}
-
-bool TryGetVezaxMarkSpot(Player* bot, Position& position)
-{
-    if (!bot)
-        return false;
-
-    PlayerbotAI* botAI = GET_PLAYERBOT_AI(bot);
-    Unit* vezax = botAI ? GetVezax(botAI) : nullptr;
+    Unit* vezax = ViewOf(bot).vezax;
     if (!vezax)
-        return false;
+        return std::nullopt;
 
-    uint8 slotIndex = 0;
-    if (TryGetVezaxDodgeSlot(bot, slotIndex))
+    std::vector<Position> spots;
+    std::optional<uint8> const slot = SlotOf(bot);
+    if (slot)
     {
-        float const side = VezaxSlotIsRightGroup(slotIndex) ? ULDUAR_VEZAX_MARK_SIDE_OFFSET
-                                                            : -ULDUAR_VEZAX_MARK_SIDE_OFFSET;
-        float const bearing = ULDUAR_VEZAX_ARC_ORIENTATION + side / ULDUAR_VEZAX_CAMP_RADIUS;
+        float const side = InRightBlock(*slot) ? ULDUAR_VEZAX_MARK_SIDE_OFFSET : -ULDUAR_VEZAX_MARK_SIDE_OFFSET;
+        spots.push_back(SpotAt(vezax->GetPosition(), ULDUAR_VEZAX_ARC_ORIENTATION + side / ULDUAR_VEZAX_CAMP_RADIUS,
+                               ULDUAR_VEZAX_CAMP_RADIUS));
+    }
+    else
+    {
+        for (float const offset : {ULDUAR_VEZAX_MARK_SPOT_ARC_OFFSET, -ULDUAR_VEZAX_MARK_SPOT_ARC_OFFSET,
+                                   static_cast<float>(M_PI)})
+            spots.push_back(
+                SpotAt(vezax->GetPosition(), ULDUAR_VEZAX_ARC_ORIENTATION + offset, ULDUAR_VEZAX_MARK_SPOT_RADIUS));
 
-        Position spot = VezaxPositionAt(vezax->GetPosition(), Position::NormalizeOrientation(bearing),
-                                        ULDUAR_VEZAX_CAMP_RADIUS);
-        VezaxFloor const floor = CheckVezaxFloor(bot, vezax->GetPosition(), spot);
-        NoteVezaxFloor(bot, floor);
-        bool const onFloor = floor != VezaxFloor::Off;
-
-        RaidObs::NoteDerived(bot, "vezax.mark", onFloor ? "side" : "none");
-        if (onFloor)
-            position = spot;
-        return onFloor;
+        std::ranges::stable_sort(spots, {}, [bot](Position const& spot) { return bot->GetExactDist2d(spot); });
     }
 
-    std::array<Position, ULDUAR_VEZAX_MARK_SPOT_COUNT> candidates;
-    std::array<float, ULDUAR_VEZAX_MARK_SPOT_COUNT> const bearings = {
-        ULDUAR_VEZAX_ARC_ORIENTATION + ULDUAR_VEZAX_MARK_SPOT_ARC_OFFSET,
-        ULDUAR_VEZAX_ARC_ORIENTATION - ULDUAR_VEZAX_MARK_SPOT_ARC_OFFSET,
-        ULDUAR_VEZAX_ARC_ORIENTATION + static_cast<float>(M_PI)};
-
-    for (uint8 i = 0; i < ULDUAR_VEZAX_MARK_SPOT_COUNT; ++i)
-        candidates[i] = VezaxPositionAt(vezax->GetPosition(), Position::NormalizeOrientation(bearings[i]),
-                                        ULDUAR_VEZAX_MARK_SPOT_RADIUS);
-
-    std::stable_sort(candidates.begin(), candidates.end(),
-                     [bot](Position const& a, Position const& b)
-                     {
-                         return bot->GetExactDist2d(a.GetPositionX(), a.GetPositionY()) <
-                                bot->GetExactDist2d(b.GetPositionX(), b.GetPositionY());
-                     });
-
-    VezaxFloor floor = VezaxFloor::Off;
-    for (Position candidate : candidates)
+    Floor floor = Floor::Off;
+    std::optional<Position> found;
+    for (Position& spot : spots)
     {
-        floor = CheckVezaxFloor(bot, vezax->GetPosition(), candidate);
-        if (floor == VezaxFloor::Off)
+        floor = CheckFloor(bot, vezax->GetPosition(), spot);
+        if (floor == Floor::Off)
             continue;
 
-        position = candidate;
+        found = spot;
         break;
     }
 
-    NoteVezaxFloor(bot, floor);
-    bool const found = floor != VezaxFloor::Off;
-    RaidObs::NoteDerived(bot, "vezax.mark", found ? "south" : "none");
+    NoteFloor(bot, floor);
+    NoteDerived(bot, "vezax.mark", !found ? "none" : slot ? "side" : "south");
     return found;
 }
 
-Unit* GetVezaxMarkedAlly(Player* bot)
+std::optional<Position> OwnMarkSpot(Player* bot)
 {
-    Group* group = bot ? bot->GetGroup() : nullptr;
-    if (!group)
+    VezaxView const& view = ViewOf(bot);
+    return view.engaged && bot->HasAura(SPELL_MARK_OF_THE_FACELESS) && view.vezax->GetVictim() != bot ? MarkSpot(bot)
+                                                                                                    : std::nullopt;
+}
+
+bool MarkWalkDue(Player* bot)
+{
+    std::optional<Position> const spot = OwnMarkSpot(bot);
+    return spot && bot->GetExactDist2d(*spot) > ULDUAR_VEZAX_MARK_SPOT_TOLERANCE;
+}
+
+bool WalkToMarkSpot(RaidWalkAction& walker, Player* bot)
+{
+    std::optional<Position> const spot = OwnMarkSpot(bot);
+    if (!spot)
+        return false;
+
+    walker.ReleaseStalledWalk(ULDUAR_VEZAX_WALK_STALL_MS);
+    std::optional<Position> const impact = CrashImpact(bot);
+    if (!impact || bot->GetExactDist2d(*impact) > ULDUAR_VEZAX_SHADOW_CRASH_IMPACT_RADIUS)
+        ReleaseOtherWalk(walker, *spot);
+
+    return GoTo(walker, bot, *spot);
+}
+
+Player* MarkedAllyClose(Player* bot)
+{
+    VezaxView const& view = ViewOf(bot);
+    if (!view.engaged || view.ranged || view.mainTank || bot->HasAura(SPELL_MARK_OF_THE_FACELESS))
         return nullptr;
 
-    Unit* nearest = nullptr;
-    float bestDistance = std::numeric_limits<float>::max();
-
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        if (!member || member == bot || !member->IsAlive() || member->GetMapId() != ULDUAR_MAP_ID)
-            continue;
-
-        if (!member->HasAura(SPELL_MARK_OF_THE_FACELESS))
-            continue;
-
-        float const distance = bot->GetExactDist2d(member);
-        if (distance > ULDUAR_VEZAX_MARK_BREAK_DISTANCE || (nearest && distance >= bestDistance))
-            continue;
-
-        nearest = member;
-        bestDistance = distance;
-    }
-
-    return nearest;
+    return NearestTo(bot, LivingRaiders(bot),
+                     [bot](Player* member)
+                     {
+                         return member->HasAura(SPELL_MARK_OF_THE_FACELESS) &&
+                                bot->GetExactDist2d(member) <= ULDUAR_VEZAX_MARK_BREAK_DISTANCE;
+                     });
 }
 
-bool TryGetVezaxMarkBreakSpot(Player* bot, Unit* marked, Position& spot)
+bool LeaveMarkedAlly(RaidWalkAction& walker, Player* bot)
 {
-    if (!bot || !marked)
+    Player* marked = MarkedAllyClose(bot);
+    if (!marked)
         return false;
 
-    std::vector<HazardCircle> const avoid = {{marked->GetPosition(), ULDUAR_VEZAX_MARK_BREAK_DISTANCE}};
-    Position const candidate = FindNearestPositionClearOfHazards(
-        bot, avoid, ULDUAR_VEZAX_HAZARD_LOCAL_SEARCH_RADIUS, 2.0f, static_cast<float>(M_PI) / 8.0f, nullptr,
-        VezaxFloorFilter(bot));
-
-    if (candidate == Position())
-    {
-        RaidObs::NoteDerived(bot, "vezax.mark", "none");
-        return false;
-    }
-
-    RaidObs::NoteDerived(bot, "vezax.mark", "break");
-    spot = candidate;
-    return true;
-}
-
-bool IsVezaxMarkOfTheFacelessDue(PlayerbotAI* botAI, Player* bot)
-{
-    if (!bot->HasAura(SPELL_MARK_OF_THE_FACELESS))
+    std::optional<Position> const spot = SpotClearOf(bot, marked->GetPosition(), ULDUAR_VEZAX_MARK_BREAK_DISTANCE,
+                                                     ULDUAR_VEZAX_HAZARD_LOCAL_SEARCH_RADIUS);
+    NoteDerived(bot, "vezax.mark", spot ? "break" : "none");
+    if (!spot)
         return false;
 
-    if (!VezaxEncounterActive(botAI))
-        return false;
-
-    Unit* vezax = GetVezax(botAI);
-    if (vezax && vezax->GetVictim() == bot)
-        return false;
-
-    Position spot;
-    if (!TryGetVezaxMarkSpot(bot, spot))
-        return false;
-
-    return bot->GetExactDist2d(spot.GetPositionX(), spot.GetPositionY()) >
-           ULDUAR_VEZAX_MARK_SPOT_TOLERANCE;
-}
-
-bool IsVezaxMarkBreakDue(PlayerbotAI* botAI, Player* bot)
-{
-    if (PlayerbotAI::IsRanged(bot) || PlayerbotAI::IsMainTank(bot))
-        return false;
-
-    if (bot->HasAura(SPELL_MARK_OF_THE_FACELESS))
-        return false;
-
-    if (!VezaxEncounterActive(botAI))
-        return false;
-
-    return GetVezaxMarkedAlly(bot) != nullptr;
+    walker.ReleaseStalledWalk(ULDUAR_VEZAX_WALK_STALL_MS);
+    return GoTo(walker, bot, *spot);
 }
 }

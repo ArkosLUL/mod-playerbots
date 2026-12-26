@@ -6,40 +6,30 @@
 
 #include "FlameLeviathanTargets.h"
 
+#include <algorithm>
 #include <cmath>
-#include <vector>
 
-#include "AiObjectContext.h"
-#include "Group.h"
-#include "Player.h"
-#include "PlayerbotAI.h"
-#include "Playerbots.h"
 #include "UldScripts.h"
-#include "Unit.h"
 
 namespace UldFlameLeviathan
 {
 namespace
 {
-Unit* NearestFightingHostile(FlameLeviathanSight& sight, Unit* vehicleBase)
+template <class Keep>
+Unit* NearestOf(Player* bot, Unit* from, GuidVector const& guids, Keep const& keep)
 {
-    PlayerbotAI* botAI = sight.BotAI();
-    Unit* nearest = nullptr;
-    for (auto const& guid : sight.PossibleTargets())
-    {
-        Unit* unit = botAI->GetUnit(guid);
-        if (!unit || !unit->IsAlive() || !unit->IsInCombat())
-            continue;
+    std::vector<Unit*> units;
+    for (ObjectGuid const& guid : guids)
+        units.push_back(AiOf(bot)->GetUnit(guid));
 
-        uint32 const entry = unit->GetEntry();
-        if (entry == NPC_FLAME_LEVIATHAN || entry == NPC_FL_TURRET || entry == NPC_FL_DEFENSE_TURRET)
-            continue;
-
-        if (!nearest || vehicleBase->GetExactDist(unit) < vehicleBase->GetExactDist(nearest))
-            nearest = unit;
-    }
-
-    return nearest;
+    return Lowest(
+        units,
+        [&](Unit* unit)
+        {
+            return unit && unit->GetEntry() != NPC_FLAME_LEVIATHAN && unit->GetEntry() != NPC_FL_TURRET &&
+                   unit->GetEntry() != NPC_FL_DEFENSE_TURRET && keep(unit);
+        },
+        [from](Unit* unit) { return from->GetExactDist(unit); });
 }
 
 // speed and elevation must match PlayerbotAI::CastVehicleSpell
@@ -54,209 +44,118 @@ FlameLeviathanLiftShot LeadLift(Unit* from, Unit* lift)
 {
     Position aim = lift->GetPosition();
     float seconds = VehicleShotSeconds(from, aim);
-    if (lift->isMoving())
-        for (uint8 pass = 0; pass < 2; ++pass)
-        {
-            float const lead = lift->GetSpeed(MOVE_RUN) * seconds;
-            aim.Relocate(lift->GetPositionX() + std::cos(lift->GetOrientation()) * lead,
-                         lift->GetPositionY() + std::sin(lift->GetOrientation()) * lead, lift->GetPositionZ(),
-                         lift->GetOrientation());
-            seconds = VehicleShotSeconds(from, aim);
-        }
+    for (uint8 pass = 0; lift->isMoving() && pass < 2; ++pass)
+    {
+        aim = SpotAt(*lift, lift->GetOrientation(), lift->GetSpeed(MOVE_RUN) * seconds);
+        aim.SetOrientation(lift->GetOrientation());
+        seconds = VehicleShotSeconds(from, aim);
+    }
 
     return {lift, aim, static_cast<uint32>(seconds * IN_MILLISECONDS)};
 }
-}
 
-Unit* FlameLeviathanWeaponTarget(PlayerbotAI* botAI, Player* bot, Unit* vehicleBase)
-{
-    FlameLeviathanSight sight(botAI);
-    return FlameLeviathanWeaponTarget(sight, bot, vehicleBase);
-}
-
-Unit* FlameLeviathanBestAdd(PlayerbotAI* botAI, Unit* from, float minRange, float maxRange, float splash,
-                            Position const* around, float aroundRadius)
-{
-    if (!botAI || !from)
-        return nullptr;
-
-    FlameLeviathanSight sight(botAI);
-    return FlameLeviathanBestAdd(sight, from, minRange, maxRange, splash, around, aroundRadius);
-}
-
-std::optional<FlameLeviathanLiftShot> FlameLeviathanMechanolift(
-    FlameLeviathanSight& sight, Unit* from, std::unordered_map<ObjectGuid, FlameLeviathanFlight> const& rockets)
-{
-    PlayerbotAI* botAI = sight.BotAI();
-    Position const centre = FlameLeviathanArenaCentre();
-    for (auto const& guid : sight.PossibleTargets())
-    {
-        if (guid.GetEntry() != NPC_FL_MECHANOLIFT)
-            continue;
-
-        auto const rocket = rockets.find(guid);
-        if (rocket != rockets.end() && rocket->second.Flying())
-            continue;
-
-        Unit* unit = botAI->GetUnit(guid);
-        if (!unit || unit->GetEntry() != NPC_FL_MECHANOLIFT || !unit->IsAlive())
-            continue;
-
-        FlameLeviathanLiftShot const shot = LeadLift(from, unit);
-        if (!FlameLeviathanInArena(shot.aim) ||
-            (shot.aim.GetExactDist2d(&centre) > ULDUAR_FL_LIFT_DROP_RADIUS && shot.aim.HasInArc(float(M_PI), &centre)))
-            continue;
-
-        return shot;
-    }
-
-    return std::nullopt;
-}
-
-Unit* FlameLeviathanWeaponTarget(FlameLeviathanSight& sight, Player* bot, Unit* vehicleBase)
-{
-    PlayerbotAI* botAI = sight.BotAI();
-    AiObjectContext* context = botAI->GetAiObjectContext();
-    Unit* boss = FlameLeviathanBoss(botAI);
-
-    Unit* add = nullptr;
-    GuidVector attackers = context->GetValue<GuidVector>("attackers")->Get();
-    for (auto const& guid : attackers)
-    {
-        Unit* unit = botAI->GetUnit(guid);
-        if (!unit)
-            continue;
-
-        uint32 const entry = unit->GetEntry();
-        if (entry == NPC_FL_TURRET || entry == NPC_FL_DEFENSE_TURRET || entry == NPC_FLAME_LEVIATHAN)
-            continue;
-
-        if (!add || bot->GetExactDist(add) > bot->GetExactDist(unit))
-            add = unit;
-    }
-
-    Unit* target = boss && boss->IsInCombat() ? boss : add;
-
-    if (!target)
-        target = NearestFightingHostile(sight, vehicleBase);
-
-    return target;
-}
-
-Unit* FlameLeviathanFrozenVehicle(Player* bot, Unit* from, float minRange, float maxRange)
-{
-    Group* group = bot ? bot->GetGroup() : nullptr;
-    if (!group || !from)
-        return nullptr;
-
-    Unit* best = nullptr;
-    float bestDist = maxRange;
-
-    for (GroupReference* gref = group->GetFirstMember(); gref; gref = gref->next())
-    {
-        Player* member = gref->GetSource();
-        if (!member || !member->IsAlive())
-            continue;
-
-        Unit* base = FlameLeviathanRiddenVehicle(member);
-        if (!base || base == from || !base->HasAura(SPELL_FL_HODIRS_FURY_STUN))
-            continue;
-
-        float const dist = from->GetExactDist2d(base);
-        if (dist < minRange || dist > bestDist)
-            continue;
-
-        best = base;
-        bestDist = dist;
-    }
-
-    return best;
-}
-
-static bool FlameLeviathanHeldByAnotherPost(Unit* add, Unit* from)
+bool HeldByAnotherPost(Unit* add, Unit* from)
 {
     Unit* victim = add->GetVictim();
-    if (!victim || victim->GetEntry() != NPC_SALVAGED_SIEGE_ENGINE)
-        return false;
-
-    if (from == victim || from->GetVehicleBase() == victim)
+    if (!victim || victim->GetEntry() != NPC_SALVAGED_SIEGE_ENGINE || from == victim ||
+        from->GetVehicleBase() == victim)
         return false;
 
     bool posted = false;
-    for (uint8 i = 0; i < ULDUAR_FL_ARENA_CORNERS.size(); ++i)
-        if (victim->GetExactDist2d(FlameLeviathanCornerPostPoint(i)) <= ULDUAR_FL_CORNER_HOLD_RADIUS)
-        {
-            posted = true;
-            break;
-        }
+    for (uint8 corner = 0; corner < ULDUAR_FL_ARENA_CORNERS.size(); ++corner)
+        posted |= victim->GetExactDist2d(CornerPostPoint(corner)) <= ULDUAR_FL_CORNER_HOLD_RADIUS;
 
-    if (!posted)
-        return false;
-
-    if (add->GetExactDist2d(victim) >= ULDUAR_FL_FIRE_CANNON_MIN_RANGE)
-        return true;
-
-    return FlameLeviathanInCone(victim, add, ULDUAR_FL_RAM_CONE_HALF_ANGLE, ULDUAR_FL_RAM_CONE_RADIUS);
+    return posted && (add->GetExactDist2d(victim) >= ULDUAR_FL_FIRE_CANNON_MIN_RANGE ||
+                      InCone(victim, add, ULDUAR_FL_RAM_CONE_HALF_ANGLE, ULDUAR_FL_RAM_CONE_RADIUS));
+}
 }
 
-Unit* FlameLeviathanBestAdd(FlameLeviathanSight& sight, Unit* from, float minRange, float maxRange, float splash,
-                            Position const* around, float aroundRadius)
+Unit* WeaponTarget(Player* bot)
 {
-    if (!from)
-        return nullptr;
+    Unit* attacker = NearestOf(bot, bot, GuidsFrom(bot, "attackers"), [](Unit*) { return true; });
+    Unit* boss = Boss(bot);
+    if (boss && boss->IsInCombat())
+        return boss;
 
-    PlayerbotAI* botAI = sight.BotAI();
-    std::vector<Unit*> adds;
-    for (auto const& guid : sight.PossibleTargets())
-    {
-        if (guid.GetEntry() != NPC_FL_WRITHING_LASHER && guid.GetEntry() != NPC_FL_WARD_OF_LIFE)
-            continue;
+    return attacker ? attacker
+                    : NearestOf(bot, bot->GetVehicleBase(), PossibleTargets(bot),
+                                [](Unit* unit) { return unit->IsAlive() && unit->IsInCombat(); });
+}
 
-        Unit* unit = botAI->GetUnit(guid);
-        if (!unit || !unit->IsAlive())
-            continue;
-
-        uint32 const entry = unit->GetEntry();
-        if (entry == NPC_FL_WRITHING_LASHER || entry == NPC_FL_WARD_OF_LIFE)
-            adds.push_back(unit);
-    }
-
+Unit* FrozenVehicle(Player* bot, float minRange, float maxRange)
+{
+    Unit* from = bot->GetVehicleBase();
     Unit* best = nullptr;
-    uint32 bestCluster = 0;
-    float bestDist = 0.0f;
-
-    for (Unit* add : adds)
+    for (Player* member : Raiders(bot))
     {
-        float const dist = from->GetExactDist2d(add);
-        if (dist < minRange || dist > maxRange)
+        Unit* hull = member->IsAlive() ? HullOf(member) : nullptr;
+        if (!hull || hull == from || !hull->HasAura(SPELL_FL_HODIRS_FURY_STUN))
             continue;
 
-        if (around && add->GetExactDist2d(*around) > aroundRadius)
-            continue;
-
-        if (FlameLeviathanHeldByAnotherPost(add, from))
-            continue;
-
-        uint32 cluster = 0;
-        if (splash > 0.0f)
-            for (Unit* other : adds)
-                if (add->GetExactDist2d(other) <= splash)
-                    ++cluster;
-
-        if (!best || cluster > bestCluster || (cluster == bestCluster && dist < bestDist))
+        float const dist = from->GetExactDist2d(hull);
+        if (dist >= minRange && dist <= maxRange)
         {
-            best = add;
-            bestCluster = cluster;
-            bestDist = dist;
+            best = hull;
+            maxRange = dist;
         }
     }
 
     return best;
 }
 
-bool FlameLeviathanCrateTaken(Player* bot, Unit* crate)
+Unit* BestAdd(Player* bot, float minRange, float maxRange, float splash, std::optional<Position> const& post)
 {
-    FlameLeviathanState const* state = FlameLeviathanStateOf(bot);
-    return crate->GetVehicle() || (state && state->cratesTaken.count(crate->GetGUID()));
+    Unit* from = bot->GetVehicleBase();
+    std::vector<Unit*> adds = Listed(bot, PossibleTargets(bot), {NPC_FL_WRITHING_LASHER, NPC_FL_WARD_OF_LIFE});
+    std::erase_if(adds, [](Unit* add) { return !add->IsAlive(); });
+
+    return Lowest(
+        adds,
+        [&](Unit* add)
+        {
+            float const dist = from->GetExactDist2d(add);
+            return dist >= minRange && dist <= maxRange &&
+                   (!post || add->GetExactDist2d(*post) <= ULDUAR_FL_CORNER_HOLD_RADIUS) &&
+                   !HeldByAnotherPost(add, from);
+        },
+        [&](Unit* add)
+        {
+            int32 const cluster =
+                splash > 0.0f
+                    ? std::ranges::count_if(adds, [&](Unit* other) { return add->GetExactDist2d(other) <= splash; })
+                    : 0;
+            return std::pair(-cluster, from->GetExactDist2d(add));
+        });
+}
+
+Unit* AddInCone(Player* bot, float radius) { return BestAdd(bot, 0.0f, radius, 0.0f); }
+
+std::vector<Unit*> FreeCrates(Player* bot)
+{
+    FlameLeviathanState const* state = StateOf(bot);
+    std::vector<Unit*> crates = Listed(bot, NearestNpcs(bot), {NPC_FL_PYRITE_CONTAINER});
+    std::erase_if(crates, [state](Unit* crate)
+                  { return crate->GetVehicle() || (state && state->cratesTaken.count(crate->GetGUID())); });
+    return crates;
+}
+
+std::optional<FlameLeviathanLiftShot> Mechanolift(Player* bot)
+{
+    auto& rockets = Mine(bot).rockets;
+    std::erase_if(rockets, [](auto const& rocket) { return !rocket.second.Flying(); });
+
+    Position const centre = ArenaCentre();
+    for (Unit* lift : Listed(bot, PossibleTargets(bot), {NPC_FL_MECHANOLIFT}))
+    {
+        if (rockets.contains(lift->GetGUID()) || !lift->IsAlive())
+            continue;
+
+        FlameLeviathanLiftShot const shot = LeadLift(bot->GetVehicleBase(), lift);
+        if (InArena(shot.aim) && (shot.aim.GetExactDist2d(centre) <= ULDUAR_FL_LIFT_DROP_RADIUS ||
+                                  !shot.aim.HasInArc(float(M_PI), &centre)))
+            return shot;
+    }
+
+    return std::nullopt;
 }
 }

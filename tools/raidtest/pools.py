@@ -21,17 +21,30 @@ from dataclasses import dataclass
 import dc
 from pulls import DIFF_IDS, Corpus, TraceFacts, match_traces
 
-POOLS_PER_RAID = {"uld": 30, "toc": 30, "os": 30, "eoe": 30, "iccn": 30, "icch": 30, "rsn": 30, "rsh": 30}
+POOLS_PER_RAID = {"uld": 30, "toc": 30, "os": 30, "eoe": 30, "iccn": 30, "icch": 30, "rsn": 30, "rsh": 30,
+                  "naxx": 30}
+BORROWED_POOLS = {"naxx": "os"}
 POOLS_PER_DESIGN = 10
 # Ulduar's hard modes come from the server's toggles, so its default is 25n
 DEFAULT_DIFF = {"uld": "25n", "toc": "25h", "os": "25n", "eoe": "25n", "iccn": "25n", "icch": "25h", "rsn": "25n",
-                "rsh": "25h"}
+                "rsh": "25h", "naxx": "25n"}
+# don't let 10h through for naxx, on its map the server opens the level 60 raid for 40 players
+RAID_DIFFS = {"naxx": ("10n", "25n")}
 SLACK_MS = 60_000
 COMPOSITIONS = "ABC"
 
 
+def pool_name(raid: str, number: int) -> str:
+    return f"{BORROWED_POOLS.get(raid, raid)}{number}"
+
+
 def pool_names(raid: str, count: int | None = None) -> list[str]:
-    return [f"{raid}{number}" for number in range(1, (count or POOLS_PER_RAID[raid]) + 1)]
+    return [pool_name(raid, number) for number in range(1, (count or POOLS_PER_RAID[raid]) + 1)]
+
+
+def diff_refusal(raid: str, diff: str) -> str:
+    allowed = RAID_DIFFS.get(raid, dc.DIFFS)
+    return "" if diff in allowed else f"diff must be one of {', '.join(allowed)} for {raid}"
 
 
 def composition(pool: str) -> str:

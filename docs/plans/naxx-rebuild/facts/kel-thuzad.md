@@ -1,6 +1,6 @@
 # Fact sheet: boss_kelthuzad
 
-Script `src/server/scripts/Northrend/Naxxramas/boss_kelthuzad.cpp`; data %TEMP%/botobs/gamedata/dbc + world DB cache %TEMP%/botobs/gamedata/worlddb (refreshed 2026-12-25T19:56:53).
+Script `src/server/scripts/Northrend/Naxxramas/boss_kelthuzad.cpp`; data %TEMP%/botobs/gamedata/dbc + world DB cache %TEMP%/botobs/gamedata/worlddb (refreshed 2026-12-25T22:39:32).
 
 ## Timers
 
@@ -83,7 +83,7 @@ First: where it is first scheduled and when. Repeat: re-scheduled from its own c
 
 ## Spells
 
-Script spells first, then the spells they trigger, link or force. Radii are DBC values: the real grab runs wider by both units' object size. Cones are the full arc, centred on the caster's facing (a rear cone on its back), `spell_cone` overrides apply to that exact id only, and a front cone also hits anyone inside the caster's boundary radius. A strip (CONE_LINE in `spell_custom_attr`) runs straight ahead of the caster and reads no angle. `core` lines are every mention of the id under src/server/game (corrections, special cases).
+Script spells first, then the spells they trigger, link or force. Radii are DBC values. A creature's area round a source, destination or target reaches exactly that far, centre to centre; a cone, a ground patch and an area aura on a unit reach further by the target's object size (1.5 yd for a player). Cones are the full arc, centred on the caster's facing (a rear cone on its back), `spell_cone` overrides apply to that exact id only, and a front cone also hits anyone inside the caster's boundary radius. A strip (CONE_LINE in `spell_custom_attr`) runs straight ahead of the caster and reads no angle. `core` lines are every mention of the id under src/server/game (corrections, special cases).
 
 ### BERSERK 28498 Berserk
 - school physical, cast 0 ms, duration 300 s
@@ -110,7 +110,7 @@ Script spells first, then the spells they trigger, link or force. Radii are DBC 
 - school shadow, cast 0 ms, duration 5 s, range 50000 yd
 - attributes 0:NO_IMMUNITIES, 1:NO_REFLECTION, 3:ONLY_ON_PLAYER
   - e1 APPLY_AURA, PERIODIC_TRIGGER_SPELL, tgt UNIT_TARGET_ENEMY, every 5 s
-- script spell_tweaks_kelthuzad_detonate_mana
+- script spell_kelthuzad_detonate_mana_aura
 
 ### FRENZY 28468 Frenzy
 - school physical, cast 0 ms, duration until removed
