@@ -889,7 +889,7 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     | Boss | Kills | Median | Before | Next step |
     |---|---|---|---|---|
     | Thorim r75 | 28, 27 hard (A 10, B 9, C 8) | 6:14 | 22, 21 hard (8, 3, 10), 6:19 | - |
-    | Mimiron r46, hard | 29 | 8:25 | 24 of 24, 8:52 | - |
+    | Mimiron r46, hard | 29 | 8:25 | 29, 8:54 | - |
     | Algalon, two tanks | 14 (A 7, B 2, C 5) | 6:00 | 19 with three, 6:18 | `tactics` on three |
     | Putricide 25N | 30 | 7:06 | 28, 7:12 | - |
     | Jaraxxus rewritten, 25H | 30 | 3:27 (board) | 10 of 10, 3:25 | passed; rounds after the timing run |
