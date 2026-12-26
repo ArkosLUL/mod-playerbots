@@ -68,6 +68,7 @@ void ResetIronAssemblyEncounter(PlayerbotAI* botAI)
     state->tankUpAtMs.clear();
     state->lastRune = IronAssemblyLastRune();
     state->steelbreakerAloneAtMs = 0;
+    state->stackShiftHeading = -1;
     PredictiveHealing::Stop(state->prediction);
 }
 }
