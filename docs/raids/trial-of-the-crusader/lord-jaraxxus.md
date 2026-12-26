@@ -213,7 +213,7 @@ plugs in by predicting its own hit and wiring the two nodes and the holds below.
 - **The Inferno**, as predicted by `InfernoOf`: an Incinerate Flesh with 2 s or less
   left and absorb remaining, first damage 1 s after it ends, 5 ticks of the DBC average roll × (1 +
   0.2 × Nether Power stacks); or, once running, a member's Burning Inferno and what its ticks still
-  owe. Read once per instance per ms.
+  owe.
 - **Raid cooldowns**: dealt on the first read where the hit would leave 3+ members under 25% health,
   taking off each one's average fire resistance (`Unit::GetEffectiveResistChance` against level 83)
   and damage taken modifiers. One bot per cooldown, one cooldown per bot, among bots that know it,

@@ -141,9 +141,10 @@ no trace name.
   its own carries its `Name`;
 - a multiplier's families must cover every action it can zero (`Family::AnyAction` for a filter by
   name or on a plain `Action`);
-- burst row: each encounter stem (`NorthrendBeasts`, `Jaraxxus`, `FactionChampions`, `TwinValkyr`,
-  `Anubarak`) answers `ToC<Stem>BurstWindow` with a `RaidBurstWindow`, and `ToCLiveBurstWindow`
-  (`Shared/ToCSharedMultipliers.{h,cpp}`) picks the live encounter's.
+- burst row: the `NorthrendBeasts`, `FactionChampions`, `TwinValkyr` and `Anubarak` stems answer
+  `ToC<Stem>BurstWindow` with a `RaidBurstWindow`, and `ToCLiveBurstWindow`
+  (`Shared/ToCSharedMultipliers.{h,cpp}`) picks the live encounter's, the default (all allowed) for
+  Jaraxxus.
   `RaidBurstWindowMultiplier` (`src/Ai/Raid/RaidBurstWindow.{h,cpp}`, named `toc burst window`)
   applies that row to in-combat `IsDpsCooldownAction` cooldowns: `allowLust` to
   Bloodlust/Heroism, `allowAll` to the rest.
@@ -190,8 +191,9 @@ adapts both to an `EncounterGate` (id `static_cast<uint32>(ToCEncounter::X)`).
 - `Shared/ToCData.h` holds only raid-wide values: map id, `ARENA_CENTER`, the `ToCNpcs` and `SPELL_*`
   mirrors. A new boss-specific id goes in its boss folder. Spell constants are plain
   `inline constexpr uint32 SPELL_*`; remap one as
-  `sSpellMgr->GetSpellIdForDifficulty(SPELL_X, unit)` at the call, never inside a wrapper: pblint's
-  remap check reads that bare identifier.
+  `sSpellMgr->GetSpellIdForDifficulty(SPELL_X, unit)` at the call, never inside a new wrapper:
+  pblint's remap check reads that bare identifier, so it warns falsely on constants that only pass
+  through `ToCAura` or the Twin Val'kyr's `KITS`.
 - Shared bases (`Shared/ToCSharedActions.h`): `ToCMainTankHoldAction::DragBossToAnchor` backs the
   tank 5 yd at a time (`TOC_DRAG_STEP`) toward an anchor while it tanks the boss and stands more than
   12 yd (`TOC_DRAG_DONE`) from it;
