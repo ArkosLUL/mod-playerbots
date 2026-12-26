@@ -25,8 +25,8 @@ The orchestrator alone edits this table.
 | 3 | `b-spider` ([brief](b-boss.PLAN.md)) | merged 2026-12-26 (`11cf6b58e`), reviewed | 90 of 90 kills in window 233, no deaths; Anub'Rekhan 45 of 45 in window 234, a minute faster: [Pulls of b-spider](#pulls-of-b-spider) |
 | 3 | `b-frostwyrm`: same brief | merged 2026-12-26 (`4a72ee0d8`), reviewed | window 235: 60 of 60 kills; Kel'Thuzad round 2 in window 237: 15 of 15: [Pulls of b-frostwyrm](#pulls-of-b-frostwyrm) |
 | 3 | `b-construct`: same brief | merged 2026-12-26 (`62fd0e34d`), reviewed | window 235: 114 of 120 kills; round 2 in window 237: 45 of 45: [Pulls of b-construct](#pulls-of-b-construct) |
-| 3 | `b-military`: same brief | merged 2026-12-26 (`fca3aa93d`), reviewed | window 238: Razuvious and Gothik 60 of 60 kills, Four Horsemen 0 of 30, fixed (`f9419357b`), again in window 240: [Pulls of b-military](#pulls-of-b-military) |
-| 3 | `b-plague`: same brief | merged 2026-12-26 (`639831fe2`), reviewed; the raid-wide files are gone and the overview is `docs/raids/naxxramas/README.md` | 90 pulls in window 240: [Pulls of b-plague](#pulls-of-b-plague) |
+| 3 | `b-military`: same brief | merged 2026-12-26 (`fca3aa93d`), reviewed | window 238: Razuvious and Gothik 60 of 60 kills; Four Horsemen 30 of 30 in window 240, two more fixes since: [Pulls of b-military](#pulls-of-b-military) |
+| 3 | `b-plague`: same brief | merged 2026-12-26 (`639831fe2`), reviewed; the raid-wide files are gone and the overview is `docs/raids/naxxramas/README.md` | window 240: 90 of 90 kills, Loatheb's spores fixed since: [Pulls of b-plague](#pulls-of-b-plague) |
 | 4 | test pulls and rounds, by the raid progression loop's rules | | |
 | 5 | closeout | | |
 
@@ -397,6 +397,14 @@ only the tank.
 - **Gothik, 30 of 30**, one death in all. In 12 sampled pulls the gate, sides and kicks were as wanted, no Shadow Bolt landed, and his
   health fell on both sides wherever he lived to teleport: 4 of 6 pulls at 10, 1 of 6 at 25.
 
+**Window 240** (`f9419357b`): Four Horsemen 30 of 30, 2:26 at 25 and 2:58 at 10, no death at 10.
+
+- **At 25 11 deaths in 6 pulls, 10 of them as the raid reached Sir.** 8 to one Holy Wrath in 3 pulls: Lady died 5-10 s before it and
+  the raid walked into it in a bunch. 2 of his baiter to Holy Bolts: every healer walked at once and nobody healed him for 4 s.
+  Fixed in `5955fe3ed`: the walk starts right after a Holy Wrath, the two healers in the middle leave last. Not in window 241.
+- **Answered:** Lady dies 37-60 s after Baron, before her marks hurt; zones hit 4-39 times a pull and nobody died to one.
+- **At 10 the front pair falls at 1:19-1:25**, past the reader's 75 s, with five of Baron's marks on a healer once; nobody died of it.
+
 ## Pulls of b-plague
 
 90 pulls at item level 200: [b-plague.jobs.json](b-plague.jobs.json). Before (window 228, other gear, 3 pulls each):
@@ -431,6 +439,19 @@ only the tank.
   the boss tank stays there. Thorns or Retribution Aura may kill a spore; nobody checked.
 - **Hunters shoot nothing while walking** (`PlayerbotAI.cpp:3546` counts the shot as a 0.5 s cast): shared code, left alone.
 - Heigan's 40 s teleport in the 40-player raid is not handled.
+
+**Window 240** (`f9419357b`): 90 of 90, all clean.
+
+- **Heigan** 2:00 at 25, 2:38 at 10: no eruption, cloud or daze hurt anyone, every line of the table as wanted.
+- **Noth** 1:42 at 25, 3:10 at 10: in the 12 pulls read every curse was removed in time and blinks held 3-4 s. The balcony
+  came in 14 pulls, its adds were on tanks within seconds, no Arcane Explosion landed.
+- **Noth, one pull 6:14:** at 1:27 the core marked his tank as out of reach, though he stood 2 yd from him. Every hit then missed as
+  "evade" and he regained a third of his health every 2 s. The core tries a new path only when the target moves
+  (`TargetedMovementGenerator.cpp`, `_lastTargetPosition`). In 700 Naxxramas traces: Noth once, Maexxna twice. A fix belongs in the
+  core and waits for the user.
+- **Loatheb** 2:54 at 25, 3:29 at 10, 3 deaths in all, tanks to his melee. At 10 the buff reached 152 of 180 due players in 6 sampled
+  pulls, at 25 91 of 150: splash killed the spore on its way. Hammer of the Righteous, Avenger's Shield, Living Bomb and Starfall are
+  held since `ba1b32118`; warlock pets, Wandering Plague and fire elementals still hit it. Read `--spores` again.
 
 ## Lane rules
 
