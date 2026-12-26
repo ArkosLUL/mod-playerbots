@@ -9,7 +9,7 @@ is docs/engine/pitfalls.md.
 
     pblint.py [path ...]         default: the whole src tree
     pblint.py --warnings         also print the advisory findings
-    pblint.py --only CHECK       run one check by name
+    pblint.py --only CHECK[,...] run the named checks only
     pblint.py --base REV         revision a change is compared with (default: HEAD)
     pblint.py --repo DIR         check another checkout, such as an upstream branch without pblint
     pblint.py --spell-difficulty also sweep raid spell ids against the world DB plus the client
@@ -19,8 +19,8 @@ Exit status is 1 if any error-level finding is reported; warnings alone exit 0.
 
 **The whole tree is not clean.** Dead nodes older than the checks that find them still count as errors,
 so this gates a commit only when pointed at the paths that commit touches - which is what a path
-argument is for. The checks in silent.py and includes.py go further: they fail only on what --base did
-not have, and print the rest as warnings.
+argument is for. The checks in silent.py, includes.py and naming.py go further: they fail only on
+what --base did not have, and print the rest as warnings.
 
 Parsing is over comment-stripped source, in the style of apps/codestyle/codestyle-cpp.py. That is
 enough because every pattern here is a literal in a registration table, but it does mean a name built
@@ -43,6 +43,7 @@ from typing import NamedTuple
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import includes  # noqa: E402
+import naming  # noqa: E402
 import silent  # noqa: E402
 import spelldata  # noqa: E402
 from cpptext import RE_STRING, Finding, call_arguments, literal, strip_comments  # noqa: E402
@@ -1146,6 +1147,7 @@ NEW_ONLY = {
     "config-option": silent.check_config,
     "bot-text": silent.check_bot_text,
     "include-order": includes.check_include_order,
+    "private-member": naming.check_private_member,
 }
 NEEDS_SPELLS = {"instant-cast-read", "aura-without-effect", "has-spell-talent", "spell-name", "spell-const"}
 
@@ -1175,10 +1177,10 @@ def moved_from(rels: set[str]) -> dict[str, str]:
     return {new: old for _, old, new in rows if new in rels}
 
 
-def check_new_only(world, scope, only: str | None = None) -> list[Finding]:
+def check_new_only(world, scope, only: set[str] | None = None) -> list[Finding]:
     """Findings that BASE_REV already had come back as warnings, so old code never blocks a change to its file."""
     core = REPO.parents[1]
-    names = [name for name in NEW_ONLY if only in (None, name)]
+    names = [name for name in NEW_ONLY if not only or name in only]
     try:
         spells = spelldata.load(core) if NEEDS_SPELLS & set(names) else None
     except OSError as err:
@@ -1228,7 +1230,7 @@ def main() -> int:
                         help="files or directories to check (default: the whole src tree)")
     parser.add_argument("--warnings", action="store_true", help="also print advisory findings")
     known = sorted([*CHECKS, *NEW_ONLY, "core-id"])
-    parser.add_argument("--only", metavar="CHECK", help=f"one of: {', '.join(known)}")
+    parser.add_argument("--only", metavar="CHECK[,...]", help=f"any of: {', '.join(known)}")
     parser.add_argument("--spell-difficulty", action="store_true",
                         help="also sweep raid spell ids against spelldifficulty_dbc merged over "
                              "the client SpellDifficulty CSV (needs the DB; override the mysql "
@@ -1246,23 +1248,24 @@ def main() -> int:
         REPO = args.repo.resolve()
         SRC = REPO / "src"
 
-    if args.only and args.only not in known:
-        print(f"unknown check {args.only}; known: {', '.join(known)}", file=sys.stderr)
+    only = set(args.only.split(",")) if args.only else set()
+    if only - set(known):
+        print(f"unknown check {', '.join(sorted(only - set(known)))}; known: {', '.join(known)}", file=sys.stderr)
         return 2
 
     # The name checks need every context in the module, not only the paths under review: a raid node
     # resolves against creators registered in Ai/Base. Narrowing happens when findings are reported.
     world = collect([SRC])
     scope = {src.rel for src in collect(args.paths)} if args.paths else None
-    reg = registry(world) if not args.only or args.only in CHECKS else None
+    reg = registry(world) if not only or only & set(CHECKS) else None
 
     findings: list[Finding] = []
     for name, (func, needs_creators) in CHECKS.items():
-        if args.only and name != args.only:
+        if only and name not in only:
             continue
         findings += func(world, reg) if needs_creators else func(world)
 
-    if args.spell_difficulty and not args.only:
+    if args.spell_difficulty and not only:
         try:
             findings += check_spell_difficulty(world, spell_difficulty_table())
         except RuntimeError as err:
@@ -1271,9 +1274,9 @@ def main() -> int:
 
     if scope is not None:
         findings = [f for f in findings if f.rel in scope]
-    if not args.only or args.only in NEW_ONLY:
-        findings += check_new_only(world, scope, args.only)
-    if not args.only or args.only == "core-id":
+    if not only or only & set(NEW_ONLY):
+        findings += check_new_only(world, scope, only)
+    if not only or "core-id" in only:
         findings += silent.check_core_ids(world if scope is None else [src for src in world if src.rel in scope],
                                           silent.World([], None, REPO.parents[1]))
 
