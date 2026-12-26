@@ -24,6 +24,7 @@
 #include "ThorimGauntlet.h"
 #include "ThorimHealing.h"
 #include "ThorimLateHolds.h"
+#include "ThorimOpening.h"
 #include "ThorimStands.h"
 #include "ThorimState.h"
 #include "Timer.h"
@@ -177,6 +178,16 @@ bool ThorimTankOnAnchor(PlayerbotAI* botAI, Player* bot)
     Position spot;
     return TryGetThorimPhase2Spot(botAI, bot, role, spot) &&
            bot->GetDistance(spot) <= ULDUAR_THORIM_RING_ARRIVE_TOLERANCE;
+}
+
+bool ThorimTankTowing(PlayerbotAI* botAI, Player* bot)
+{
+    if (!bot || !ThorimPhase2Active(botAI) || bot->GetPositionZ() > ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD)
+        return false;
+
+    Unit* boss = GetThorim(botAI);
+    return boss && boss->GetVictim() == bot &&
+           bot->GetExactDist2d(&ULDUAR_THORIM_PHASE2_TANK_SPOT) > ULDUAR_THORIM_PHASE2_HOLDER_TOLERANCE;
 }
 
 bool ThorimTankBoundForOffTankSpot(PlayerbotAI* botAI, Player* bot)
@@ -462,5 +473,48 @@ bool IsThorimTankPickupDue(PlayerbotAI* botAI, Player* bot)
 
     Player* tank = ObjectAccessor::FindPlayer(mainTank);
     return !tank || !tank->IsAlive() || !NearThorimEncounter(tank);
+}
+
+bool ThorimRedirectWindow(PlayerbotAI* botAI)
+{
+    if (ThorimSplitActive(botAI))
+    {
+        ThorimEncounterState const* state = ThorimStateOf(botAI->GetBot());
+        return state && state->balconyRelease.Get() != ThorimBalconyRelease::Held;
+    }
+
+    uint32 elapsedMs = 0;
+    return ThorimPhase2ElapsedMs(botAI, elapsedMs) && elapsedMs <= ULDUAR_THORIM_REDIRECT_WINDOW_MS;
+}
+
+Player* ThorimRedirectTank(PlayerbotAI* botAI, Player* bot)
+{
+    if (!ThorimPhase2Active(botAI) || !ThorimRedirectWindow(botAI))
+        return nullptr;
+
+    Unit* boss = GetThorim(botAI);
+    Unit* victim = boss ? boss->GetVictim() : nullptr;
+    Player* holder = victim ? victim->ToPlayer() : nullptr;
+    if (holder && PlayerbotAI::IsTank(holder))
+        return holder;
+
+    ThorimEncounterState const* state = ThorimStateOf(bot);
+    Player* anchor = state ? ObjectAccessor::GetPlayer(*bot, state->anchorTank.Get()) : nullptr;
+    return anchor && anchor->IsAlive() ? anchor : nullptr;
+}
+
+bool IsThorimRedirectDue(PlayerbotAI* botAI, Player* bot)
+{
+    bool const rogue = bot->getClass() == CLASS_ROGUE;
+    if (!rogue && bot->getClass() != CLASS_HUNTER)
+        return false;
+
+    Player* tank = ThorimRedirectTank(botAI, bot);
+    if (!tank || tank == bot ||
+        bot->GetExactDist(tank) > (rogue ? ULDUAR_THORIM_TRICKS_RANGE : ULDUAR_THORIM_MISDIRECTION_RANGE))
+        return false;
+
+    return botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get() == GetThorim(botAI) &&
+           botAI->CanCastSpell(rogue ? "tricks of the trade" : "misdirection", tank);
 }
 }

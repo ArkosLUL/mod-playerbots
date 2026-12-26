@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <unordered_set>
 #include <vector>
 
@@ -412,6 +413,39 @@ bool ThorimCampSpotInLitCone(PlayerbotAI* botAI, Position const& spot)
 
     return InLightningChargeConeRanged(BearingFromBoss(boss, spot.GetPositionX(), spot.GetPositionY()),
                                        BearingFromBoss(boss, orb->GetPositionX(), orb->GetPositionY()));
+}
+
+bool ThorimCampUnderLitOrb(PlayerbotAI* botAI, Player* bot)
+{
+    return TakesRangedSpot(bot) && ThorimPhase2Active(botAI) &&
+           bot->GetPositionZ() <= ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD &&
+           ThorimChargedThunderOrb(botAI, SPELL_THORIM_LIGHTNING_ORB_VISUAL);
+}
+
+bool ThorimCampWalkEntersLitCone(PlayerbotAI* botAI, Player* bot, Position const& spot)
+{
+    Unit* boss = GetThorim(botAI);
+    Unit* orb = boss ? ThorimChargedThunderOrb(botAI, SPELL_THORIM_LIGHTNING_ORB_VISUAL) : nullptr;
+    if (!orb)
+        return false;
+
+    float const coneBearing = BearingFromBoss(boss, orb->GetPositionX(), orb->GetPositionY());
+    if (InLightningChargeConeRanged(BearingFromBoss(boss, bot->GetPositionX(), bot->GetPositionY()), coneBearing))
+        return false;
+
+    float const dx = spot.GetPositionX() - bot->GetPositionX();
+    float const dy = spot.GetPositionY() - bot->GetPositionY();
+    uint32 const samples = static_cast<uint32>(std::hypot(dx, dy) / ULDUAR_THORIM_RING_CONE_WALK_SAMPLE) + 1;
+    for (uint32 i = 1; i <= samples; ++i)
+    {
+        float const share = static_cast<float>(i) / static_cast<float>(samples);
+        float const bearing =
+            BearingFromBoss(boss, bot->GetPositionX() + dx * share, bot->GetPositionY() + dy * share);
+        if (InLightningChargeConeRanged(bearing, coneBearing))
+            return true;
+    }
+
+    return false;
 }
 
 bool ThorimCampWaitingOnChain(PlayerbotAI* botAI, Player* bot)

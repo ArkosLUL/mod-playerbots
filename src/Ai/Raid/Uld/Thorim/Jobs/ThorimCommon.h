@@ -166,7 +166,7 @@ inline constexpr uint8 ULDUAR_THORIM_RANGED_SLOTS = 6;
 inline constexpr uint8 ULDUAR_THORIM_OPENING_SLOTS = 4;
 inline constexpr uint32 ULDUAR_THORIM_OPENING_HOLD_MIN_MS = 12500;
 inline constexpr uint32 ULDUAR_THORIM_OPENING_HOLD_MAX_MS = 25000;
-inline constexpr float ULDUAR_THORIM_OPENING_SETTLED_RADIUS = 8.0f;
+inline constexpr float ULDUAR_THORIM_OPENING_SETTLED_RADIUS = 10.0f;
 
 inline constexpr float ULDUAR_THORIM_PHASE2_SPOT_TOLERANCE = 1.0f;
 inline constexpr float ULDUAR_THORIM_PHASE2_HOLDER_TOLERANCE = 1.0f;

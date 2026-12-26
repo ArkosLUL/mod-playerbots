@@ -17,6 +17,7 @@
 #include "UldEncounterGate.h"
 #include "ThorimArena.h"
 #include "ThorimBalcony.h"
+#include "ThorimCamp.h"
 #include "ThorimColossus.h"
 #include "ThorimFrostAura.h"
 #include "ThorimGauntlet.h"
@@ -117,6 +118,15 @@ bool ThorimFrostAuraHeld(PlayerbotAI* botAI) { return IsThorimFrostAuraPaladin(b
 
 bool ThorimTankAnchored(PlayerbotAI* botAI) { return ThorimTankOnAnchor(botAI, botAI->GetBot()); }
 
+bool ThorimTankTows(PlayerbotAI* botAI) { return ThorimTankTowing(botAI, botAI->GetBot()); }
+
+bool ThorimCampOrbLit(PlayerbotAI* botAI) { return ThorimCampUnderLitOrb(botAI, botAI->GetBot()); }
+
+bool ThorimCampInLitCone(PlayerbotAI* botAI)
+{
+    return ThorimCampOrbLit(botAI) && ThorimCampSpotInLitCone(botAI, *botAI->GetBot());
+}
+
 bool ThorimTankWaiting(PlayerbotAI* botAI) { return ThorimTankBoundForOffTankSpot(botAI, botAI->GetBot()); }
 
 bool ThorimLeverWait(PlayerbotAI* botAI)
@@ -164,6 +174,7 @@ void DefineThorim(EncounterBuilder& e)
                    });
     e.Node<ThorimUnbalancingStrikeSwapTrigger, ThorimUnbalancingStrikeSwapAction>(ACTION_RAID + 2);
     e.Node<ThorimTankPickupTrigger, ThorimTankPickupAction>(ACTION_RAID + 2);
+    e.Node<ThorimRedirectTrigger, ThorimRedirectAction>(ACTION_RAID + 1);
     e.Node<ThorimWaitingTankSwingTrigger, ThorimWaitingTankStopSwingAction>(ACTION_RAID + 1);
     e.Node<ThorimDpsPriorityTrigger, ThorimDpsPriorityAction>(ACTION_RAID);
     e.Node<ThorimSpikeHealTrigger, ThorimSpikeHealAction>(ACTION_CRITICAL_HEAL + 14);
@@ -221,6 +232,8 @@ void DefineThorim(EncounterBuilder& e)
                   {ThorimPhase2PositioningAction::Name, ThorimBalconyAdvanceAction::Name,
                    ThorimSifBlizzardAction::Name, ThorimUnreachableStepAction::Name});
     e.Block("thorim ring aoe hold", Role::Any, ThorimRingMelee, Family::AvoidAoe);
+    e.Block("thorim camp lit orb hold", Role::Any, ThorimCampOrbLit, Family::AvoidAoe | Family::Flee);
+    e.Block("thorim camp cone hold", Role::Any, ThorimCampInLitCone, Family::Reach | Family::ReachHeal);
     e.Block("thorim ring blizzard step", Role::Any, ThorimRingStepped, Family::Reach | Family::Charge);
     e.Block("thorim ring chain wait", Role::Any, ThorimRingChainHeld, Family::Reach | Family::Charge);
     e.Block("thorim killing spree hold", Role::Any, ThorimSpreeHeld, 0, {"killing spree"});
@@ -229,6 +242,8 @@ void DefineThorim(EncounterBuilder& e)
                   Family::Attack | Family::Reach | Family::ReachHeal,
                   {ThorimPhase2PositioningAction::Name, ThorimBalconyAdvanceAction::Name,
                    ThorimUnreachableStepAction::Name});
+    e.Block("thorim tank face hold", Role::Tank, ThorimPhase2Active, Family::TankFace);
+    e.Block("thorim tank tow hold", Role::Tank, ThorimTankTows, Family::Reach | Family::Charge);
     e.Block("thorim waiting tank charge hold", Role::Tank, ThorimTankWaiting, Family::Charge);
     e.Multiplier<ThorimWaitingTankHoldMultiplier>(Family::Melee | Family::Spell);
 
@@ -281,6 +296,7 @@ void DefineThorim(EncounterBuilder& e)
     e.Multiplier<ThorimRunicSmashCastHoldMultiplier>(Family::Spell);
     e.Block("thorim revive pet hold", Role::Any, ThorimGauntletOnClock, 0, {"revive pet"});
 
+    e.Block("thorim tricks hold", Role::Any, ThorimRedirectWindow, 0, {"tricks of the trade"});
     e.Block("thorim taunt guard", Role::Any, ThorimTauntWouldSteal, Family::Taunt);
     e.Block("thorim healer dispel hold", Role::Heal, ThorimPhase2Active, 0,
             {"cleanse", "cleanse magic on party", "dispel magic", "dispel magic on party"});
