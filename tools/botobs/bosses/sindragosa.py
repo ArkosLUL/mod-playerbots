@@ -306,6 +306,10 @@ SIXTH = 6
 TANK_PLACE = "spot 1"
 TANK_PLACE_OFF = 36.0
 PLACE_LEAD_MS = 1500
+PLACE_AFTER_MS = 8000
+PLACE_HURT_PCT = 70.0
+DIVINE_FAVOR = "Divine Favor"
+MANA_TIDE = "Mana Tide Totem"
 HAND_AFTER_MS = 1500
 SPIRIT_SAVE_PCT = 45.0
 HIDE_SAMPLE_MS = 500
@@ -4561,12 +4565,38 @@ class HealerLoss(NamedTuple):
     hands: int
     hand_deaths: int
     spirits: int
+    visits: int
+    visit_deaths: int
+    hurt_visits: int
+    hurt_deaths: int
+    idle_ms: int
+    wasted: int
+
+
+def place_visits(rules: dict[int, list[tuple[str, int, int]]], guid: int, start: int, stop: int) -> list[list[int]]:
+    """`[from, to]` per stay booked on the tank healers' place, whether held or casting."""
+    stays: list[list[int]] = []
+    for value, on, off in rules.get(guid, []):
+        if not value.startswith(TANK_PLACE) or on >= stop or off <= start:
+            continue
+        if stays and on - stays[-1][1] <= PLACE_LEAD_MS:
+            stays[-1][1] = off
+        else:
+            stays.append([on, off])
+    return stays
+
+
+def heals_nobody(spell: str) -> bool:
+    return spell == DIVINE_FAVOR or ("Totem" in spell and spell != MANA_TIDE) or spell == "Call of the Elements"
 
 
 def healer_loss(trace: Trace) -> HealerLoss | None:
     """Until the SIXTHth death of the last phase: healers lost, to their own Backlash, and on the tank healers' place,
     which no other healer sees; how long carriers stood there and whom they healed; Hands of Sacrifice on a tank and the
-    paladins dead under them; Guardian Spirits off the tanks from her SPIRIT_SAVE_PCT to the phase."""
+    paladins dead under them; Guardian Spirits off the tanks from her SPIRIT_SAVE_PCT to the phase. Of the stays booked
+    on that place, those begun under PLACE_HURT_PCT and those whose healer died in it or PLACE_AFTER_MS after; the time
+    held there without Instability; totems and Divine Favor cast under Unchained Magic, each a stack that heals
+    nobody."""
     start = last_start(trace)
     if start is None:
         return None
@@ -4603,10 +4633,24 @@ def healer_loss(trace: Trace) -> HealerLoss | None:
         her = pos.at(boss, when)
         spirits += (spell == GUARDIAN_SPIRIT and when < start and trace.roles.get(target) != "tank"
                     and her is not None and her[4] <= SPIRIT_SAVE_PCT)
+    fallen = [(fall.guid, fall.at) for fall in falls]
+    stays = [(guid, on, off) for guid in healers for on, off in place_visits(rules, guid, start, stop)]
+    ended = [any(who == guid and on <= when <= off + PLACE_AFTER_MS for who, when in fallen) for guid, on, off in stays]
+    came = [pos.at(guid, max(on, start)) for guid, on, _ in stays]
+    hurt = [bool(at) and at[4] < PLACE_HURT_PCT for at in came]
+    unstable = aura_windows(trace, (INSTABILITY,))
+    idle_ms = sum(TICK_MS for guid in healers for when in range(start, min(stop, dead.get(guid, stop)), TICK_MS)
+                  if placed(guid, when) and span_value(rules, guid, when).endswith("hold")
+                  and not held_at(unstable, guid, when))
+    carrying = aura_windows(trace, (UNCHAINED_MAGIC,))
+    wasted = sum(1 for rec in trace.of("cast") if rec.get("s") in healers and not rec.get("tr")
+                 and start <= rec["t"] < stop and held_at(carrying, rec["s"], rec["t"])
+                 and heals_nobody(trace.spells.get(rec["sp"], "")))
     return HealerLoss(len(lost), sum(fall.cause in BACKLASH for fall in lost),
                       sum(placed(fall.guid, fall.at - PLACE_LEAD_MS) for fall in lost), place_ms,
                       sum(who == target for who, target in aimed),
-                      sum(trace.roles.get(target) == "tank" for _, target in aimed), hands, hand_deaths, spirits)
+                      sum(trace.roles.get(target) == "tank" for _, target in aimed), hands, hand_deaths, spirits,
+                      len(stays), sum(ended), sum(hurt), sum(map(all, zip(hurt, ended))), idle_ms, wasted)
 
 
 def healer_loss_text(rows: list[HealerLoss]) -> str:
@@ -4616,7 +4660,10 @@ def healer_loss_text(rows: list[HealerLoss]) -> str:
             f"own Backlash; {total.place_fell} on {TANK_PLACE}, {rate:.1f} per 1000 s there, whose carriers cast "
             f"{total.self_heals} on themselves and {total.tank_casts} on tanks; {total.hand_deaths} paladin(s) dead "
             f"under {total.hands} Hand(s) of Sacrifice; {total.spirits} Guardian Spirit(s) off the tanks from her "
-            f"{SPIRIT_SAVE_PCT:.0f}% to the phase")
+            f"{SPIRIT_SAVE_PCT:.0f}% to the phase; {total.visits} stay(s) on {TANK_PLACE}, {total.visit_deaths} ending "
+            f"in a death, {total.hurt_visits} and {total.hurt_deaths} of them begun under {PLACE_HURT_PCT:.0f}% health, "
+            f"{total.idle_ms / 1000:.0f} s held there without Instability; {total.wasted} totem(s) and {DIVINE_FAVOR}s "
+            f"cast by carriers")
 
 
 class WindowRow(NamedTuple):

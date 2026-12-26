@@ -963,8 +963,24 @@ class LastHealing(unittest.TestCase):
             note(230000, MEND, "sg.unchained", "spot 1 hold"),
             dmg(231950, MEND, 71046))))
         self.assertEqual(loss, sg.HealerLoss(fell=2, burst=1, place_fell=1, place_ms=12000, self_heals=1, tank_casts=1,
-                                             hands=1, hand_deaths=1, spirits=1))
+                                             hands=1, hand_deaths=1, spirits=1, visits=2, visit_deaths=1, hurt_visits=0,
+                                             hurt_deaths=0, idle_ms=2000, wasted=0))
         self.assertIn("1 on spot 1, 83.3 per 1000 s there", sg.healer_loss_text([loss]))
+
+    def test_totems_and_divine_favor_under_unchained_magic_are_wasted_but_mana_tide(self):
+        spells = {2894: "Fire Elemental Totem", 16190: "Mana Tide Totem", 20216: "Divine Favor", 48071: "Flash Heal"}
+        loss = sg.healer_loss(load(self.pull(
+            *({"t": 1, "e": "spell", "sp": spell, "n": name} for spell, name in spells.items()),
+            aura(212000, GROVE, sg.UNCHAINED_MAGIC),
+            *(cast(213000 + 1000 * number, GROVE, spell) for number, spell in enumerate(spells)),
+            aura(218000, GROVE, sg.UNCHAINED_MAGIC, removed=1),
+            cast(219000, GROVE, 2894))))
+        self.assertEqual(loss.wasted, 2)
+
+    def test_a_stay_on_the_tank_healers_place_begun_hurt(self):
+        loss = sg.healer_loss(load(self.pull(snap(229500, row(MEND, spot(286, 41), hp=60)),
+                                             note(230000, MEND, "sg.unchained", "spot 1"))))
+        self.assertEqual((loss.visits, loss.hurt_visits, loss.hurt_deaths), (2, 1, 1))
 
     def test_a_low_holder_with_every_external_cooling_down_is_not_graded(self):
         self.assertEqual(self.low_cover(cast(150000, GROVE, sg.HAND_OF_SACRIFICE, target=BULWARK),
