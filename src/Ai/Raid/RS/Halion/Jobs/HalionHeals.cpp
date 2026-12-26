@@ -6,6 +6,7 @@
 
 #include "HalionHeals.h"
 
+#include "HalionCarriers.h"
 #include "HalionCommon.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -18,13 +19,43 @@ namespace RsHalion
 namespace
 {
 constexpr uint32 HEAL_AFTER_TANK_MS = 1500;
+
+Player* HurtCarrierOf(HalionState const& state, Player* healer)
+{
+    for (auto const& [guid, carrier] : state.carriers)
+    {
+        Player* player = PlayerOf(healer, guid);
+        if (player && player != healer && player->InSamePhase(healer) && AwaitsHealth(carrier, player) &&
+            NearestHealerTo(player, true) == healer &&
+            healer->GetExactDist(player) <= sPlayerbotAIConfig.HealDistance && healer->IsWithinLOSInMap(player))
+            return player;
+    }
+
+    return nullptr;
+}
+}
+
+Player* NearestHealerTo(Player* player, bool paladins)
+{
+    Player* nearest = nullptr;
+    for (Player* member : LivingIn(MembersOf(player), RealmOf(player)))
+        if (member != player && IsDutyBot(member) && IsHealer(member) &&
+            (paladins || member->getClass() != CLASS_PALADIN) &&
+            (!nearest || member->GetExactDist(player) < nearest->GetExactDist(player)))
+            nearest = member;
+
+    return nearest;
 }
 
 Player* GetHalionRealmHealTarget(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    if (!LiveState(botAI) || !IsDutyBot(bot) || !IsHealer(bot))
+    HalionState const* state = LiveState(botAI);
+    if (!state || !IsDutyBot(bot) || !IsHealer(bot))
         return nullptr;
+
+    if (Player* carrier = HurtCarrierOf(*state, bot))
+        return carrier;
 
     Unit* pick = botAI->GetAiObjectContext()->GetValue<Unit*>("party member to heal")->Get();
     if (!pick || pick->InSamePhase(bot))

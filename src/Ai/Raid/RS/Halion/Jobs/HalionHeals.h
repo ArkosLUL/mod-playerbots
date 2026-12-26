@@ -12,6 +12,7 @@ class PlayerbotAI;
 
 namespace RsHalion
 {
+Player* NearestHealerTo(Player* player, bool paladins);
 Player* GetHalionRealmHealTarget(PlayerbotAI* botAI);
 bool IsHalionHealEarly(PlayerbotAI* botAI);
 }

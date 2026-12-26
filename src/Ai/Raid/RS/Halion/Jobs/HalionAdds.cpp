@@ -12,6 +12,7 @@
 #include "Creature.h"
 #include "EncounterHelpers.h"
 #include "HalionCommon.h"
+#include "HalionThreat.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -38,7 +39,8 @@ constexpr float COLLECT_REACH = 30.0f;
 constexpr float AREA_TAUNT_REACH = 9.0f;
 constexpr uint32 AREA_TAUNT_FROM = 3;
 constexpr float AREA_TAUNT_TURNS_DRAGON = 30.0f;
-constexpr float LEAD_TO_LEAVE = 0.7f;
+constexpr float RIVAL_AT = 0.9f;
+constexpr float RIVAL_UNTIL = 0.8f;
 
 bool IsAwake(HalionSighting const& add, uint32 wakesMs, uint32 now)
 {
@@ -72,21 +74,25 @@ bool HeldByCollector(HalionState const& state, ObjectGuid victim)
 
 bool InfernoOpen(HalionState const& state, HalionSighting const& inferno, Player* bot, uint32 now)
 {
-    if (bot->getClass() == CLASS_HUNTER || DutyOf(state, bot) == Duty::PhysicalTank)
+    if (DutyOf(state, bot) == Duty::PhysicalTank || (bot->getClass() == CLASS_HUNTER && RedirectRuns(bot)))
         return true;
 
     return (inferno.tankedMs && getMSTimeDiff(inferno.tankedMs, now) >= TANK_HIT_FIRST_MS) ||
            IsAwake(inferno, INFERNO_FREE_MS, now);
 }
 
-bool WouldPullInferno(Creature* inferno, Player* bot)
+bool WouldPullInferno(HalionState const& state, Creature* inferno, Player* bot)
 {
-    Unit* holder = inferno->GetVictim();
+    Player* tank = HolderOf(state, bot, Duty::PhysicalTank);
+    ThreatManager const& threat = inferno->GetThreatMgr();
+    bool const tankReaches =
+        tank && Distance(At(tank), At(inferno)) <= INFERNO_AT_TANK && threat.GetThreat(tank) > 0.0f;
+    Unit* holder = tankReaches ? tank : inferno->GetVictim();
     if (!holder || holder == bot)
         return false;
 
-    float const top = inferno->GetThreatMgr().GetThreat(holder);
-    return top > 0.0f && inferno->GetThreatMgr().GetThreat(bot) >= INFERNO_BRAKE * top;
+    float const top = threat.GetThreat(holder);
+    return top > 0.0f && threat.GetThreat(bot) >= INFERNO_BRAKE * top;
 }
 
 Creature* PickInferno(HalionState const& state, Player* bot, uint32 now)
@@ -98,7 +104,7 @@ Creature* PickInferno(HalionState const& state, Player* bot, uint32 now)
             {
                 Creature* unit = InfernoOpen(state, inferno, bot, now) ? UnitOf(bot, guid) : nullptr;
                 bool const tank = DutyOf(state, bot) == Duty::PhysicalTank;
-                if (!unit || !bot->IsValidAttackTarget(unit) || (!tank && WouldPullInferno(unit, bot)) ||
+                if (!unit || !bot->IsValidAttackTarget(unit) || (!tank && WouldPullInferno(state, unit, bot)) ||
                     (best && unit->GetHealthPct() >= bestPct))
                     return;
 
@@ -132,11 +138,11 @@ Creature* PickEmber(HalionState const& state, Player* bot, float reach, uint32 n
     return best;
 }
 
-bool LeadsTheDragon(HalionState const& state, Player* tank)
+bool DragonNeedsTank(HalionState const& state, Player* tank)
 {
-    Creature* dragon = state.physical.active ? UnitOf(tank, state.physical.guid) : nullptr;
+    Creature* dragon = tank && state.physical.active ? UnitOf(tank, state.physical.guid) : nullptr;
     if (!dragon)
-        return true;
+        return false;
 
     float const own = dragon->GetThreatMgr().GetThreat(tank);
     float next = 0.0f;
@@ -144,7 +150,7 @@ bool LeadsTheDragon(HalionState const& state, Player* tank)
         if (ref->GetVictim() != tank)
             next = std::max(next, ref->GetThreat());
 
-    return dragon->GetVictim() == tank && next < LEAD_TO_LEAVE * own;
+    return dragon->GetVictim() != tank || next >= (state.dragonFirst ? RIVAL_UNTIL : RIVAL_AT) * own;
 }
 }
 
@@ -168,6 +174,7 @@ void UpdateAdds(HalionState& state, Player* bot, uint32 now)
 
     state.embers = embers;
     state.infernos = infernos;
+    state.dragonFirst = infernos && DragonNeedsTank(state, PlayerOf(bot, tank));
     if (embers + infernos == 0)
         return;
 
@@ -220,7 +227,7 @@ Creature* PickAdd(HalionState const& state, Player* bot, uint32 now)
 
     if (DutyOf(state, bot) == Duty::PhysicalTank)
     {
-        Creature* inferno = LeadsTheDragon(state, bot) ? PickInferno(state, bot, now) : nullptr;
+        Creature* inferno = state.dragonFirst ? nullptr : PickInferno(state, bot, now);
         if (inferno && bot->IsWithinMeleeRange(inferno))
             return inferno;
 
@@ -233,16 +240,12 @@ Creature* PickAdd(HalionState const& state, Player* bot, uint32 now)
         return stray ? stray : PickEmber(state, bot, MELEE_EMBER_REACH, now);
     }
 
-    if (state.burn)
-        return nullptr;
-
-    if (!PlayerbotAI::IsRanged(bot))
-        return PickEmber(state, bot, MELEE_EMBER_REACH, now);
-
-    if (Creature* inferno = PickInferno(state, bot, now))
+    bool const ranged = PlayerbotAI::IsRanged(bot);
+    Creature* inferno = ranged ? PickInferno(state, bot, now) : nullptr;
+    if (inferno || state.burn)
         return inferno;
 
-    return PickEmber(state, bot, RANGED_EMBER_REACH, now);
+    return PickEmber(state, bot, ranged ? RANGED_EMBER_REACH : MELEE_EMBER_REACH, now);
 }
 
 Creature* PickStrayEmber(HalionState const& state, Player* bot)
