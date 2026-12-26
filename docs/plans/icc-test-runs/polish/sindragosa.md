@@ -158,8 +158,8 @@ back at ≤ 2 stacks (327); a beacon is a hazard only where it will freeze (407a
 ranged stand beside the last-phase tomb (407b), ranged, healers and the free
 tank hide for every Buffet cast a tomb covers, 0.5 s early (lane may tune
 0.3-1), melee from 2 stacks (407c); last-phase Guardian Spirits only on the
-holder (404); she is held at L facing east, the raid on the balcony at her north
-flank (334); the test starts on the balcony (335); air tombs as a triangle of
+holder (404; from her 45% on, r40); she is held at L facing east, the raid on
+the balcony at her north flank (334); the test starts on the balcony (335); air tombs as a triangle of
 pairs (336); the Cold run kept (337); warlocks leave Icy Grip by Demonic Circle
 (338); every air tomb held until the 4th bomb, then broken at once, ground AoE
 between the tombs, melee on tombs 40° or more off her line to her tank and over
@@ -235,7 +235,8 @@ first-six deaths, C 25 in its 10 pulls, and leave the holder with one healer.
    its casts on tanks; a holder under 60% stays first (399c).
 2. *Bug, the heal pick ignores Backlash.* In pull 16 two healers 22 yd off cast on
    players at 57-67% beside a carrier at 37%, 10.7k (29%) from its own Backlash.
-   Carriers now count with the health it leaves (`HealthPctAfterBacklash`).
+   Carriers now count with the health it leaves (`HealthPctAfterBacklash`), those
+   at 85% or more with their own, here and in 1: no heal fits in.
 3. *Bug, paladins dead under their own Hand of Sacrifice:* 13 of 119 in both
    windows, 8 of 31 in r39's last phases, 3 healers and a dealer among the first
    two deaths of their pulls. Nothing at the cast tells them, the health under it
@@ -247,7 +248,7 @@ first-six deaths, C 25 in its 10 pulls, and leave the holder with one healer.
    35-38%, and a tank died while 4 of them cooled. Now from 45%. (b) The holy
    paladin cast Avenging Wrath 5-20 s before the phase in 14 of 29 pulls; it locks
    Divine Shield for 30 s, so 244's purge came 11-52 s late and he stayed silent.
-   Held from 45% until the purge.
+   Held from 45% until the purge, or her 5%, while Divine Shield is ready.
 
 *Left alone:* `melee flank` 28 costs 2.3 s a kill. `338 circle`, `383 healer
 ground`, `cold healers`: no death tied to them. A retribution paladin's Hand on
@@ -258,12 +259,13 @@ Pull 27 opened with two healers dead to her first swings, the known gap.
 
 | | f31924e91, f8552ef2d | Expected | Back out |
 |---|---|---|---|
-| healers among the last phase's first 6 dead | 42, 51 | under 30 | - |
+| healers among the last phase's first 6 dead | 42, 51 | under 30 | over 51: fix 2 goes |
 | dead on place 1, per 1000 s there | 8.7, 10.4 | under 5 | over 9: the self heal goes |
 | a tank dead before the 6th death | 7, 12 pulls | 6 or fewer | over 12: fixes 1 and 3 first |
 | paladins dead under a Hand | 3 of 38, 8 of 31 | 2 or fewer | a tank dead within 5 s of a dropped Hand in over 3 pulls |
 | Guardian Spirits off the tanks from 45% | 2, 5 | 0 | - |
-| `244 purge` | 14 of 30 fail | 3 or fewer | - |
+| Guardian Spirit ready as the last phase starts | 4 of 29, 13 of 30 | over 13 | under 13: fix 4a goes |
+| `244 purge` | 14 of 30 fail | 3 or fewer | over 10: fix 4b goes |
 | healer time silent | 32, 33% | 30% | - |
 | clean, A/B/C | 9/4/7, 4/4/3 | 8/8/8 | - |
 

@@ -291,7 +291,8 @@ before it: 22 of 51 hits followed such a dodge. **User call**: 25H hits are a bo
   until Instability drops; a holder under 60% still comes first. A stop at 3 Instability by health instead saved 2-4 of
   31 in replay. Moved into sight, the place would be within Backlash of T.
 - **Healers pick by the health left after Backlash**, not by health: they healed players at 50-65% beside a carrier at
-  40% about to lose 30%.
+  40% about to lose 30%. At 85% health or more Backlash is left out, here and for place 1's self heal: at 4 or more
+  Instability a full carrier would otherwise come before hurt players.
 - **From 3 Buffet stacks a carrier in her sight gives its place up** and sheds, once a tomb is up and nobody beaconed:
   30 s out is 5 stacks. The far shadow is hidden, so nobody leaves it for stacks.
 - Places on the holder's far side (195°/30, 234°/39, 252°/44) are clear too, but 7-9 s across her breath line from the
@@ -304,7 +305,8 @@ before it: 22 of 51 hits followed such a dodge. **User call**: 25H hits are a bo
   with her 6 yd east they lay 19.4-20.0 off (84 of `0cbe79887`'s 173 hits from there above her 5%).
 - **Divine Shield or Ice Block once in the last phase** (**user call**, 244), as a purge casts no Backlash; Ice Block is
   cancelled at once. Not while beaconed, tombed or under her Cold cast. A holy paladin holds Avenging Wrath from her 45%
-  until then: it locks Divine Shield for 30 s, and cast 5-20 s before the phase it delayed 14 of 29 purges by 11-52 s.
+  until then, at the latest to her 5%: it locks Divine Shield for 30 s, and cast 5-20 s before the phase it delayed 14 of 29 purges
+  by 11-52 s.
 - **Free casting starts under 5%, not earlier**: from 8% to the kill took a median 42 s, and 49 carriers died to their
   own Backlash there in 30 pulls.
 - **Stopped casts are cut from the duty pass, every 50 ms in the last phase**: a bot mid-cast runs no tick, and a cast

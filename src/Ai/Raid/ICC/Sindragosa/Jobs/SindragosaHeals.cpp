@@ -76,10 +76,18 @@ Player* LowHolder(SgState const& st, Player* bot)
     return holder && holder->IsAlive() && !IsTombed(holder) && HealsFirst(st, bot, holder) ? holder : nullptr;
 }
 
+bool TakesHeal(Player* member) { return member->GetHealthPct() < sPlayerbotAIConfig.AlmostFullHealth; }
+
+float HealPickPct(Player* member)
+{
+    return TakesHeal(member) ? HealthPctAfterBacklash(member) : member->GetHealthPct();
+}
+
 // No other healer has line of sight to the place of the tank healers.
 bool HealsSelfFirst(SgState const& st, Player* bot)
 {
-    return HealPlaceDuty(st, bot) == HealDuty::Tanks && HealthPctAfterBacklash(bot, 1) < PLACE_SELF_HEAL_PCT;
+    return HealPlaceDuty(st, bot) == HealDuty::Tanks && TakesHeal(bot) &&
+           HealthPctAfterBacklash(bot, 1) < PLACE_SELF_HEAL_PCT;
 }
 
 bool KeepsLightBeacon(Player* bot)
@@ -175,7 +183,7 @@ Player* GetSgHealTarget(PlayerbotAI* botAI)
         bool const tank = IsTankPlayer(member) || RoleOf(*st, member) != TankRole::None;
         bool const prisoner = HealablePrisoner(member);
         bool const first = prisoner || (!tanks && IsBeaconed(member));
-        float const health = HealthPctAfterBacklash(member);
+        float const health = HealPickPct(member);
         std::pair<bool, float> const key(!first, health);
         if (tank != tanks || !member->IsAlive() || (IsTombed(member) && !prisoner) ||
             health >= (first ? almostFull : below) ||
@@ -202,7 +210,7 @@ Player* LightBeaconFeed(std::vector<Player*> const& members, Player* healer, Pla
     float below = sPlayerbotAIConfig.AlmostFullHealth;
     for (Player* member : members)
     {
-        float const health = HealthPctAfterBacklash(member);
+        float const health = HealPickPct(member);
         if (member == holder || !member->IsAlive() || IsTombed(member) || health >= below ||
             !PredictiveHealing::InHealReach(healer, member) ||
             !PredictiveHealing::BeaconCopies(healer, member, holder))
