@@ -169,13 +169,13 @@ damage dealer on one Val'kyr, a healer's first, damage cooldowns kept for the wa
 study's picks 1 to 13 and 15 to 17, of which 1, 2, 3 and 10 are r46's, 4 to 7 r47's (5 replaces 86, 146
 and 173, 7 replaces 416's follow for ranged and healers), 16 and 17 r48's, 9 r49's and 8, 11, 13 and 15 later rounds';
 12 changes
-402's 90% threat stop and comes in a round of its own; the Val'kyrs keep their 1.3 health modifier until the user decides;
-25h judged by how far it gets, 25n by kills.
+402's 90% threat stop and comes in a round of its own; 25h judged by how far it gets, 25n by kills. 443: the Val'kyrs
+keep their 1.3 health modifier; the free tank may taunt Vile Spirits that fly past him (94 still bars Army of the Dead, stuns
+and knockbacks on them); heals ahead of the hits on his tank in phase three too. Neither of the last two is built yet.
 Every mechanic is polished until bots do it in every pull.
 
-**Open questions:** the Val'kyrs' 1.3 health modifier and (150, 8) as the first camp (both with round 48); the test harness waiting
-during his outro (round 49); the free tank taunting Vile Spirits (decision 94) and a video of a healer inside the sword
-(round 50); heals ahead in phase three (round 51).
+**Open questions:** (150, 8) as the first camp (round 48); the test harness waiting during his outro (round 49); a video of a
+healer inside the sword (round 50).
 
 ## Round 51 (the drain's healers, a Val'kyr wave at 41%, the Defile's target)
 

@@ -4888,6 +4888,16 @@ proposal of the study is agreed.
     third Vortex (both built in r5) follow from kill time. The strategy itself and the setting stay.
 442. **What one boss needs goes into that boss's strategy, never into shared class code** (2026-12-26, the user in the session
     "Raid strategy simplification", on Demoralizing Shout; as in 409's first answer). Predictive healing stays the exception.
+443. **Answers after windows 234 and 235** (2026-12-26, the user):
+    - a) The Val'kyrs keep their 1.3 health modifier ("No, let's keep trying with the current Valkyrs"): 440 d is closed, not
+      asked again.
+    - b) The Lich King: the free tank may taunt Vile Spirits that fly past him ("Yes"). Changes 94 for the taunt only; Army of
+      the Dead, stuns and knockbacks on them stay out.
+    - c) Sindragosa's last phase: a retribution paladin may judge Light instead of Wisdom while the holy paladin is dead, in an
+      ice block or out of her sight ("Yes").
+    - d) The Lich King: 413's heals ahead of the hits on his tank run in phase three too ("Yes").
+    - Open, the user asked for more detail: may place 1 in Sindragosa's last phase stand empty while every healer with Unchained
+      Magic is under 70% health. Recommended no since window 235, see her log.
 
 ## Facts
 

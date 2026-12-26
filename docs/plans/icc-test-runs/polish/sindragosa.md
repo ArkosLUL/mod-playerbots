@@ -194,12 +194,12 @@ but of 44 who lived too.
 (2) May place 1 stand empty while every healer carrier is under 70% health? In 40
 of 61 stays begun that low no other carrier was healthier, and 11 of the 16 that
 ended in a death were among them. The low one would take the far shadow or 3, and
-the holder would keep only the healers without Unchained Magic. I recommend yes;
-today one always stays there (407d).
-(3) May a retribution paladin judge Light instead of Wisdom while the holy
-paladin is dead, tombed or out of her sight? The bots' two or three paladins all
-judge Wisdom, and healers end the phase at 61% mana. That covers most
-of what round 42 leaves, about 1.3k healing a second. I recommend yes.
+the holder would keep only the healers without Unchained Magic. Today one always
+stays there (407d). Round 42 took most of it away: 5 of 53 stays begun that low
+ended in a death (window 235), not 14 of 50, so I now recommend no.
+
+**Answered, not built (443 c):** a retribution paladin may judge Light instead of Wisdom while the holy paladin is dead, tombed
+or out of her sight. Round 42 put Judgement of Light on her for 93% of the phase (window 235), so little is left for it to cover.
 
 ## Round 42 (e548a2feb pulled: round 41 judged)
 
