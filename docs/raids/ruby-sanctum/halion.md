@@ -123,17 +123,23 @@ and at the tank's place the blast reaches nobody else.
 - The **Ember tank** stands in the ball and collects with area threat and taunts; in phase one the
   twilight tank helps. Rogues outside keep Tricks for it. **No area taunt within 30 yd of Halion**: the
   core adds his reach to its 10 yd, so from the ball it always turns him, and his next cone hits the ball. **In phase
-  three he uses nothing that hits more than one target** until Halion's tank has the Inferno or it is 8 s old
-  (`RsHalionCollectMultiplier`, area and chain targets, glyphs and Berserk counted): a bear's Maul and Swipe took it
-  20 yd from Halion's tank, 36 dead in 3 waves.
+  three he uses nothing that hits more than one target** until Halion's tank has the Inferno or it is 8 s old, and
+  until 14 s while it is within 14 yd of him (`RsHalionCollectMultiplier`, area and chain targets, glyphs and Berserk
+  counted): a bear's Maul and Swipe took it 20 yd from Halion's tank, 36 dead in 3 waves, and once more on its way to
+  him, the moment after it had turned on him.
 - **Death Grip** (`hal.grip`), one at a time, on an Ember within 16 yd of the Inferno or out of the Ember
   tank's taunt. The tank grips himself if he can, else a death knight in the ball whose Ember the tank's
   ready taunt takes over; the twilight tank leaves that one alone. It lands 17 yd or more from every
   Inferno, never nearer to one than it was. `rs halion taunts` keeps every class node off Grip.
 - Ranged kill the Inferno, then Embers. Melee kill Embers within 8 yd, the most Awaken Flames first, else
   hit Halion.
-- At 75% the raid stays out until the Inferno is dead and three Embers live, 20 s at most. In the last 1.5 s in
-  which it still fits before the first volley five Embers may live: missing that costs 20 s.
+- At 75% everybody stays out until the Inferno is dead and three Embers live, 20 s at most. **In the last 1.5 s in
+  which all still fit before the first volley the tank and his healers go ahead** if the Inferno is at 45% or less with
+  seven Embers at most; the raid shoots on from the portal and follows once it is dead and five Embers live. Waiting for
+  its death instead missed the volley by 1-3 s in 10 of 30 pulls, and 20 s more were lost.
+- **A meteor still falling at 75% counts as adds, on every size**, until 1 s after it lands: nobody goes to the portal under
+  it and its wave is killed first. On 25H the entry is then after the first volley. Before, two raids walked into it (11 hit,
+  most of them healers), and three left its wave alive outside: 6 Embers and the Inferno at 50%, 13 to 17 dead in the next minute.
 
 ## Inside
 
@@ -152,7 +158,9 @@ and at the tank's place the blast reaches nobody else.
     to 18 yd, so a bot that takes it on the way comes out where the ball stood, four of five in his front
     half. From the tank's step on everybody waits 11 yd from the portal on the clump's bearing (never in
     flames) and goes in only within 20° of it. But for the twilight tank nobody goes in during a breath, in
-    phase three either.
+    phase three either, nor in his first 4.5 s inside while the dragon is led or faces within 60° of that bearing: a tank who
+    comes from the ball often comes out on the raid's side and drags the mouth past it (14 of 16 deaths on arrival, in
+    two pulls).
 - **Tank** 16 yd out (14 to 19), always 47° or more ahead of the beam that comes after him
   (`TANK_REST_LEAD`): during a volley he steps on as it closes in, no farther than its end asks. Between
   volleys he stands wherever the next one will start 30 to 62° behind him, else he goes to 58°
@@ -287,7 +295,7 @@ and at the tank's place the blast reaches nobody else.
 | Paladin inside for phase two, Discipline out | the user, from the video study: with both inside, the outside tank lived through the first 25 s after 50% in 51% of replays, against 88% when they change places | The paladin inside to the end: the outside tank falls lower |
 | The bots' default talents stay | the user | Improved Demoralizing Shout and the like for a gain here |
 | Heroism in phase three | every filmed kill where it shows | Phase two, as most guides say; it needs none |
-| 25H: Heroism at the pull | three real kills; the user allowed it once clean pulls run out of time. It brings 75% nearer the third meteor, so sometimes one wave of adds fewer; in phase three the 40 s with it dealt 240k a second, the next 40 s 220k | Phase three: back to it if 75% comes less than 5 s earlier |
+| 25H: Heroism at the pull | three real kills; the user allowed it once clean pulls run out of time. It brings 75% nearer the third meteor, and onto it in one pull of five. 75% came 10 s earlier, 50% 11 s later, phase three's first 80 s dealt 20k a second less | Phase three: back to it if 50% comes later than 3:57 with the entry mended |
 | No damage stop for corporeality | the script balances itself, a full stop heals him | Stopping at 40% |
 | Three tanks on 25H, three healers on 10H | the user | Two and two |
 | Heroic without a zone buff or less health, in its own test gear | the user; 25H needs about 230k damage a second with the adds, 10H 42k | Icecrown's 30% buff in tests, or no health modifier: back to the user when clean pulls run out of time |
@@ -297,8 +305,11 @@ No cheat is left, not even a gated one.
 
 ## Known gaps
 
-- 25H is killed in 2 of 30, at the Berserk; 10-man has never been pulled. The raid bleeds out inside in phase three, or
-  dies to a loose Inferno.
+- 25H was killed in 2 of 60, at the Berserk; 10-man has never been pulled. In phase three a tank dies and his dragon takes
+  the raid, or an Inferno gets loose.
+- **Ranged pull the Inferno off Halion's tank 8-13 s into a wave**, at 44-85% of its health (4 of 12 loose waves): one mage or
+  warlock dealt 100k by then, the tank 5-8k, and the brake at 90% can't stop a cast under way. A lower brake would
+  kill it later; threat isn't in the trace.
 - **A heroic tank dies faster than a healer reacts**, two hits, 74k together, within 1.8 s (median).
   Predictive healing answers it, but could have reached at most 57 of 114 tank deaths on 25H: for the
   others no healer was alive in range.
@@ -324,7 +335,7 @@ the settled tactics until half the raid is dead.
 | Who had Halion in the first 9 s, whom he hit there, each area shout and whom it turned him on, who followed the first tank inside and how late | `--opening` | `hal.tank`, `hal.entry` |
 | Swing sizes against the estimate, breath on others, each tank's lowest health and buttons | `--tanks` | `hal.tank`, `hal.twitank`, `hal.defensive` |
 | Each tank who fell with a dragon on him: his last hits, the cooldowns he had left (a Divine Protection locked by Avenging Wrath counts as left), whom the dragon took, who ran, whom his cones then killed | `--falls` | `hal.walk` (`lure`) |
-| Heals ahead and spike answers, and the figures heroic is judged by: a big hit finding the tank under 80%, the first tank inside dead before 50%, the paladin's casts, Beacon, Earth Shield, a dragon's attack power lowered, melee in the front half, beams and Tail Lash; Infernos on Halion's tank, deaths on going in, late entries, how often Halion circles, carriers dead or held long, 75% before the third meteor, the burn, deaths a minute with 20 up, group heals inside, what each Inferno cost, the shaman's mana. `--ahead --window <reports or traces>` sums them up over many pulls | `--ahead` | `hal.ahead`, `hal.spike` |
+| Heals ahead and spike answers, and the figures heroic is judged by: a big hit finding the tank under 80%, the first tank inside dead before 50%, the paladin's casts, Beacon, Earth Shield, a dragon's attack power lowered, melee in the front half, beams and Tail Lash; Infernos on Halion's tank, deaths on going in, late entries, how often Halion circles, carriers dead or held long, 75% before the third meteor, the burn, deaths a minute with 20 up, group heals inside, what each Inferno cost and who took it, the shaman's mana, how the raid got in at 75% and adds left alive at 50%. `--ahead --window <reports or traces>` sums them up over many pulls | `--ahead` | `hal.ahead`, `hal.spike` |
 | Whom each meteor marked, hit and burned | `--meteors` | `hal.meteor` (1 ball, 2 tank, 3 elsewhere) |
 | Adds alive at each meteor, how long a wave lived, on whom the Inferno was, Ember health against 263k, each Grip and when the Ember tank had it | `--adds` | `hal.embers`, `hal.infernos`, `hal.grip` |
 | Each carrier: seconds, stacks, distance, dispeller, whom the blast caught, who stood in a patch, how long druids and others stayed slowed | `--carriers` | `hal.dispel`, `hal.shift` |
@@ -389,3 +400,8 @@ is no tank for 1.21 s a minute, 0.08 before.
 30**, both design A, at 8:00 and 8:14, best wipe 3.3%. Only 3 pulls had 20 up at 7:30. Raid deaths a minute with 20 up: 0.25, 0.50 and 4.03
 in the three phases. Of 24 pulls that reached phase three strong, 11 broke by Dusk Shroud inside, which outpaced the
 healing by 1k a second, 9 by a loose Inferno: 11 of 73 waves killed three or more.
+
+`748899009` (group heals inside, a loose Inferno burned, Innervate, Heroism at the pull): **25N 30 of 30**, median 4:48; **25H no
+kill in 30**, 7 pulls under 10%. 75% at 1:55, 50% at 4:08 (2:05 and 3:57 before). The tank went in after the first volley in
+10, a meteor was falling at 75% in 6, those ended at 43-70%. Deaths a minute with 20 up in the three phases: 0.30, 1.28 and
+2.89; Dusk Shroud 13, from 65.
