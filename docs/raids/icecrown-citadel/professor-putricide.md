@@ -101,6 +101,8 @@ keeps the ground its last dodge, throw or stack left it (`pp.place`) while its a
 then takes the shortest walk to a point meeting everything. Slots hung off a moving spot cost 30-38% of their P1-P2
 time.
 
+- **A ranged bot's place reaches 36 yd from him, a hunter's 41**, centre to centre, an ooze 30 and 35: every spell's range
+  adds his combat reach of 7.8 yd and the bot's 1.5, an ooze's only 2. At 30 yd half the walks back to him began in range.
 - A ranged bot's aim is a live ooze before him; a healer's is the player he hits, within 34.5 yd, as the heal pick ranks
   a member past heal distance (38.5) 30 points healthier.
 - Reach is judged only while the aim stands still. Judged to the hold point, or all the time, 75-86% of the yards walked
