@@ -65,6 +65,14 @@ class Board(unittest.TestCase):
         self.assertIn("## A lane can start", text)
         self.assertIn("| sindragosa 25h (icc-sindragosa) | `fix` for 3 h | - | A 9/10, B 5/10, C 9/10", text)
 
+    def test_another_raids_rosters_are_a_gear_test(self):
+        for scenario, raid in (("icc-festergut", "iccn"), ("icc-festergut", "icch"), ("totc-beasts", "toc"),
+                               ("rs-halion", "rsh"), ("naxx-gluth", "naxx"), ("os-shadron", "os"),
+                               ("uld-hodir", "uld"), ("eoe-malygos", "eoe")):
+            self.assertTrue(board.on_own_rosters(scenario, raid), scenario)
+        for scenario, raid in (("icc-festergut", "uld"), ("icc-festergut", "toc"), ("uld-assembly", "os")):
+            self.assertFalse(board.on_own_rosters(scenario, raid), scenario)
+
     def test_a_step_asked_again_keeps_its_first_time_and_a_newer_build_drops_the_note(self):
         self.record(tens(9, 5, 9))
         self.assertEqual(self.command("note", "sindragosa", "25h", "lane r40 runs"), 0)

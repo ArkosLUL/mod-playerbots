@@ -8,6 +8,7 @@
 
 Each report a window writes files its scoreboard's steps here, one row per boss, difficulty and DC scenario
 (--scenario tells two of them apart). A row keeps its steps until a newer build has enough pulls to be judged.
+A trial job and a boss pulled with another raid's rosters, a gear test, stay off it.
 """
 from __future__ import annotations
 
@@ -29,6 +30,7 @@ from server import LOCK_DIR
 BOARD = LOCK_DIR.parents[1] / "board"
 LANES = ("fix", "positions", "tactics")
 LONG_WAIT_H = 24
+ROSTERS = {"totc": "toc"}
 
 Run = Callable[..., subprocess.CompletedProcess]
 
@@ -74,6 +76,11 @@ def save(row: Row) -> None:
     data = {name: value for name, value in asdict(row).items() if name != "file"}
     spare.write_text(json.dumps(data, indent=1), encoding="utf-8")
     os.replace(spare, row.file)
+
+
+def on_own_rosters(scenario: str, raid: str) -> bool:
+    place = scenario.split("-")[0]
+    return raid.startswith(ROSTERS.get(place, place))
 
 
 def record(state: State, scenario: str, report: str, folder: pathlib.Path, now: datetime.datetime) -> None:

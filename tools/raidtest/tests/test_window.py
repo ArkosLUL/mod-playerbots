@@ -829,6 +829,11 @@ class WindowTest(unittest.TestCase):
         self.assertLess(text.index("# Job reports"), text.index("# Board: every boss's next step"))
         self.assertLess(text.index("# Board"), text.index("# Window load"))
 
+    def test_only_a_trial_jobs_report_is_told_so(self):
+        self.assertEqual(self.window([job(XT, trial=True), job(IGNIS)], "--report-dir", str(self.dir / "w")), 0)
+        self.assertEqual({command[command.index("--scenario") + 1]: "--trial" in command
+                          for command, _ in self.spawned}, {XT: True, IGNIS: False})
+
     def test_a_failed_job_still_gets_its_report(self):
         self.server.refuse = {(XT, pool): "Test run not started: unknown dungeon 'uld-xt002'"
                               for pool in ("uld1", "uld2", "uld3")}
@@ -998,6 +1003,7 @@ class JobsTest(unittest.TestCase):
         self.refused([job(XT, pulls=3)], "cap 2 can't be below pulls 3")
         self.refused([job(XT, head="")], "head must be")
         self.refused([job(XT, label=3)], "label must be")
+        self.refused([job(XT, trial="yes")], "trial must be")
 
     def test_load_jobs(self):
         with tempfile.TemporaryDirectory() as folder:
