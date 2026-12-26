@@ -244,7 +244,8 @@ fixes run in every setup.
    s before the dip, Consecration 0.85 s after; in another pull both retribution paladins did so. If nobody is ready at
    once, one ready but for the global cooldown now owes it, and presses it before the next strike.
 3. *Bug, an owed external waits out a walk.* Its row lay under the forced walks, which take every tick: a splash walk
-   cost 1.35 s, a Cold run 2.4 s. It lies above them now; all three are instants.
+   cost 1.35 s, a Cold run 2.4 s. It lies above them now; all three are instants. It passes the holy paladin's last-phase
+   Divine Shield too, which waits out one global cooldown when both are due.
 4. *Bug, healers cast nothing as they walk,* for the same reason: 1,657 s in 30 last phases at 0.31 casts a second,
    standing 0.76. Those without Unchained Magic now cast instants on their duty's target, the paladin his judgement.
 5. *Round 41's change 5 out:* fewest Buffet stacks pick place 1 first again.

@@ -612,10 +612,10 @@ before these:
 | `e548a2feb` | carriers cast no totems, place 1 left when nothing heals from it, healthy carriers first onto it, the self heal from 60% | - | 18 |
 
 **Now**: 25N all clean on `f8552ef2d`. 25H on `e548a2feb`: 18 of 30 clean (A 9 of 10, B 4, C 5), kills at a median
-6:19-6:24. The other 12 are lost in the last phase, B's and C's with her at 9-10%. Healers are 35 of the 91 among the phase's first
-6 dead (A 10, B 14, C 11), and a stay on place 1 ends in a death in 6 of 57 in A, 17 of 97 in B and C. A tank died before
-the 6th death in 9 (B 5). A cast heal is under way at 39% of her swings and 51% of her breaths (aim 60 of both), Backlash
-hits others 14.4 times a pull (aim 7-8).
+6:19-6:24. The other 12 are lost in the last phase, B's and C's with her at 9-10%. Healers are 35 of the 91 among the
+phase's first 6 dead (A 10, B 14, C 11), and a stay on place 1 ends in a death in 6 of 57 in A, 17 of 97 in B and C. A
+tank died before the 6th death in 9 (B 5). A cast heal is under way at 39% of her swings and 51% of her breaths (aim 60
+of both), Backlash hits others 14.4 times a pull (aim 7-8).
 
 **Built since, not pulled**: Judgement of Light kept up, healers' instants on walks, externals owed through the global
 cooldown and pressed over walks; healthy carriers no longer pick place 1 first.
