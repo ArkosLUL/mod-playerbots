@@ -65,6 +65,7 @@ OVERHEAD: dict[str, tuple[str, float]] = {
     "sindragosa": ("4446.5,2473,203.4,0", 53.0),
     "the-lich-king": ("503,-2122.5,840.9,0", 95.0),
     "malygos": ("754,1300.5,266.2,0", 80.0),
+    "halion": ("3156,533.3,72.9,0", 62.0),
 }
 OVERHEAD_HEIGHT = 40.0
 # same slot as RaidPov's VIEWS.overhead, the bot marks read its distance, pitch and yaw
