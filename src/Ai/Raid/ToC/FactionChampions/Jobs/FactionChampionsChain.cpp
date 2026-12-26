@@ -6,6 +6,7 @@
 
 #include "FactionChampionsChain.h"
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -36,6 +37,20 @@ bool GripCanLand(Unit* target)
 {
     SpellInfo const* info = sSpellMgr->GetSpellInfo(SPELL_DEATH_GRIP);
     return info && !target->IsImmunedToSpell(info);
+}
+
+std::vector<Player*> ChainDks(Player* bot)
+{
+    std::vector<Player*> dks;
+    for (Member const& member : MembersOnMap(bot))
+    {
+        Player* player = member.player;
+        if (player->getClass() == CLASS_DEATH_KNIGHT && GET_PLAYERBOT_AI(player) &&
+            player->HasSpell(SPELL_DEATH_GRIP) && InControl(player))
+            dks.push_back(player);
+    }
+
+    return dks;
 }
 
 Player* ChainDk(Player* bot, uint64 guid)
@@ -91,13 +106,8 @@ void AdvanceChain(Player* bot, GripChainState& chain, uint32 now)
 void StartChain(Player* bot, GripChainState& chain, Unit* target)
 {
     std::vector<FactionChampionsGripChain::Dk> dks;
-    for (Member const& member : MembersOnMap(bot))
-    {
-        Player* player = member.player;
-        if (player->getClass() == CLASS_DEATH_KNIGHT && GET_PLAYERBOT_AI(player) &&
-            player->HasSpell(SPELL_DEATH_GRIP) && InControl(player))
-            dks.push_back({player->GetGUID().GetRawValue(), PlayerbotAI::IsTank(player)});
-    }
+    for (Player* player : ChainDks(bot))
+        dks.push_back({player->GetGUID().GetRawValue(), PlayerbotAI::IsTank(player)});
 
     uint32 const now = getMSTime();
     CloseChain(chain);
@@ -111,6 +121,13 @@ void StartChain(Player* bot, GripChainState& chain, Unit* target)
         chain.lastTarget = target->GetGUID();
         chain.lastLinkMs = now;
     }
+}
+
+bool FactionChampionsChainReady(Player* bot)
+{
+    std::vector<Player*> const dks = ChainDks(bot);
+    return std::any_of(dks.begin(), dks.end(),
+                       [](Player* dk) { return !dk->GetSpellHistory()->HasCooldown(SPELL_DEATH_GRIP); });
 }
 
 Creature* OpenChainOf(Player* bot, GripChainState const*& chain)

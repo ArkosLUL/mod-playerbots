@@ -1901,7 +1901,7 @@ std::vector<std::string> const& PlayerbotAI::GetInstanceStrategies()
 {
     static std::vector<std::string> const allInstanceStrategies = []()
     {
-        std::vector<std::string> names = {"raid healer engine"};
+        std::vector<std::string> names = {"raid healer engine", "raid prepull"};
         for (auto const& entry : InstanceStrategyByMap())
             names.push_back(entry.second);
         return names;
@@ -1930,6 +1930,8 @@ void PlayerbotAI::ApplyInstanceStrategies(uint32 mapId, bool tellMaster)
     {
         engines[BOT_STATE_COMBAT]->addStrategy("raid healer engine");
         engines[BOT_STATE_NON_COMBAT]->addStrategy("raid healer engine");
+        engines[BOT_STATE_COMBAT]->addStrategy("raid prepull");
+        engines[BOT_STATE_NON_COMBAT]->addStrategy("raid prepull");
     }
 
     auto const it = InstanceStrategyByMap().find(mapId);
@@ -5765,6 +5767,10 @@ std::vector<uint32> const& GetOffensivePotionLadder(Player* bot)
     static std::vector<uint32> const strengthLadder = {ITEM_POTION_OF_SPEED, ITEM_INSANE_STRENGTH_POTION,
                                                        ITEM_HASTE_POTION};
     static std::vector<uint32> const agilityLadder = {ITEM_POTION_OF_SPEED, ITEM_HASTE_POTION};
+    static std::vector<uint32> const tankLadder = {ITEM_INDESTRUCTIBLE_POTION};
+
+    if (sPlayerbotAIConfig.RaidPrePull && PlayerbotAI::IsTank(bot, true))
+        return tankLadder;
 
     if (PlayerbotAI::IsCaster(bot, true))
     {

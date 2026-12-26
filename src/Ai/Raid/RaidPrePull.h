@@ -1,0 +1,105 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#ifndef PLAYERBOTS_RAIDPREPULL_H
+#define PLAYERBOTS_RAIDPREPULL_H
+
+#include <optional>
+#include <string>
+#include <unordered_map>
+
+#include "Define.h"
+#include "ObjectGuid.h"
+#include "RaidPrePullSchedule.h"
+
+class Group;
+class Player;
+class PlayerbotAI;
+class Unit;
+
+struct RaidPrePullArrival
+{
+    uint32 id = 0;
+    bool scriptStarts = false;
+    std::optional<uint32> scriptZeroMs;
+};
+
+struct RaidPrePullJob
+{
+    bool ready = false;
+    bool takesBoss = false;
+    bool leavesAtZero = false;
+    uint8 stepsOff = 0;
+    ObjectGuid boss;
+    ObjectGuid tank;
+};
+
+struct RaidPrePullConfig
+{
+    uint32 mapId;
+    RaidPrePullArrival (*arrival)(PlayerbotAI* botAI);
+    RaidPrePullJob (*job)(PlayerbotAI* botAI, uint32 arrival, ObjectGuid selected);
+    std::string (*missing)(PlayerbotAI* botAI, uint32 arrival, Unit* selected) = nullptr;
+};
+
+enum class RaidPrePullPhase : uint8
+{
+    Idle,
+    Counting,
+    Engaged
+};
+
+struct RaidPrePullBot
+{
+    RaidPrePullJob job;
+    uint32 stepsDone = 0;
+    uint32 longCast = 0;
+    bool taunted = false;
+    bool running = false;
+    std::string trace;
+};
+
+struct RaidPrePullState
+{
+    bool memoValid = false;
+    uint32 memoMs = 0;
+
+    RaidPrePullPhase phase = RaidPrePullPhase::Idle;
+    bool scripted = false;
+    uint32 arrival = 0;
+    uint32 startMs = 0;
+    uint32 zeroMs = 0;
+    uint32 engagedMs = 0;
+    uint32 said = 0;
+    bool castsStopped = false;
+    bool restEnded = false;
+    ObjectGuid selected;
+    ObjectGuid tank;
+    std::string engageNote;
+    std::unordered_map<ObjectGuid, RaidPrePullBot> bots;
+
+    int32 UntilZeroMs() const { return RaidPrePullSchedule::UntilZeroMs(memoMs, zeroMs); }
+};
+
+struct RaidPrePullClock
+{
+    int32 untilZeroMs;
+    ObjectGuid selected;
+};
+
+bool IsRaidPrePullOn(uint32 instanceId);
+
+RaidPrePullState* TickRaidPrePull(PlayerbotAI* botAI);
+RaidPrePullState* FindRaidPrePull(Player* bot);
+std::optional<RaidPrePullClock> GetRaidPrePullClock(Player* bot);
+
+std::string RaidPrePullStart(Player* leader, uint32 seconds, bool force);
+std::string RaidPrePullCancel(Player* leader);
+bool HandleRaidPrePullChat(Player* sender, Group* group, std::string const& text);
+
+bool IsRaidPrePullPotionDue(PlayerbotAI* botAI);
+
+#endif

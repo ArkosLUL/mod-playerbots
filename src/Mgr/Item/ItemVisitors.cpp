@@ -15,9 +15,14 @@ bool FindUsableItemVisitor::Visit(Item* item)
     return true;
 }
 
+FindOffensivePotionVisitor::FindOffensivePotionVisitor(Player* bot)
+    : FindUsableItemVisitor(bot), tank(sPlayerbotAIConfig.RaidPrePull && PlayerbotAI::IsTank(bot))
+{
+}
+
 bool FindOffensivePotionVisitor::Accept(ItemTemplate const* proto)
 {
-    return IsOffensivePotionId(proto->ItemId);
+    return tank ? proto->ItemId == ITEM_INDESTRUCTIBLE_POTION : IsOffensivePotionId(proto->ItemId);
 }
 
 bool FindStartQuestItemVisitor::Visit(Item* item)

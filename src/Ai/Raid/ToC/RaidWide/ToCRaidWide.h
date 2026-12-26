@@ -8,6 +8,7 @@
 #define PLAYERBOTS_TOCRAIDWIDE_H
 
 #include "ToCOpenerHelpers.h"
+#include "ToCPrePullHelpers.h"
 #include "ToCResistAuraHelpers.h"
 #include "ToCStagingHelpers.h"
 

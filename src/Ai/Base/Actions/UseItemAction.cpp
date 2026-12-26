@@ -14,6 +14,7 @@
 #include "PlayerbotAIConfig.h"
 #include "PlayerbotTextMgr.h"
 #include "Playerbots.h"
+#include "RaidPrePull.h"
 #include "ServerFacade.h"
 
 namespace
@@ -604,8 +605,11 @@ bool UseManaPotion::isUseful()
 
 bool UseOffensivePotion::isUseful()
 {
-    return sPlayerbotAIConfig.OffensivePotions && PlayerbotAI::IsDps(bot) &&
-           AI_VALUE2(bool, "combat", "self target");
+    if (!sPlayerbotAIConfig.OffensivePotions)
+        return false;
+
+    return IsRaidPrePullPotionDue(botAI) ||
+           (PlayerbotAI::IsDps(bot) && AI_VALUE2(bool, "combat", "self target"));
 }
 
 bool UseHearthStone::Execute(Event event)

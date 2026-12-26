@@ -38,7 +38,7 @@ Sources: the pre-pull lists of the local WotLK simulator (`G:\DevStuff\GitHub\wo
 | Mirror Image | mages | 2 s | 3 to 1 s |
 | Misdirection, Tricks of the Trade on the main tank | hunters, rogues | just before the pull | 3 to 0.5 s |
 | Potion (damage dealers their usual one, tanks Indestructible Potion) | all but healers | 1 s | 1.5 to 0.2 s |
-| Long cast (Soul Fire, Shadow Bolt, Pyroblast or Frostbolt, Wrath, Lightning Bolt, Vampiric Touch) | casters | cast time before zero | launches 0.3 s after zero |
+| Long cast (Soul Fire, Shadow Bolt, Pyroblast or Frostbolt, Wrath, Lightning Bolt, Vampiric Touch) | casters | cast time before zero | launches 0.5 s after zero |
 | Taunt, other tanks run in | tanks | zero | zero |
 
 - A potion drunk out of combat starts its cooldown at once, so a second one is possible in the fight
@@ -71,7 +71,7 @@ Shield and Divine Plea. They are class rotation work with small gains.
   over members. Otherwise `ParseChatCommand` reads `pull 10` as `pull` and every tank bot attacks at once, as it does today.
 - Forms: `pull N`, `pull N force`, `pull 0`. `N` is 3 to 30. Accepted in raid warning, raid and party chat, from a leader or
   assistant only. `pull` without a number keeps its meaning.
-- **Ready check:** every bot must be alive, in the boss room, and at 80% mana or more if it uses mana. Real players are not
+- **Ready check:** every bot must be alive, in the boss room, at 80% health or more, and at 80% mana or more if it uses mana. Real players are not
   checked. Otherwise nothing starts, and the caller gets one whisper with names and reasons, plus the `force` form.
 - A step whose window has already passed (`pull 5` and Army) is skipped.
 - In a raid without a config (until the general mode exists), or while a script clock runs, the caller gets a whisper saying
@@ -87,9 +87,11 @@ Shield and Divine Plea. They are class rotation work with small gains.
 - Before zero, warrior tanks take Defensive Stance and druid tanks bear form (`TwinTankFormSpell`, move it to
   `src/Util/EncounterHelpers`, next to `ClassTauntReady`).
 - With a human main tank nobody pulls for them. The other tank bots run up to 25.5 yd and go in once the boss is in combat.
-- **Nobody but a tank may start the fight.** Long casts launch 0.3 s after zero, and the shared clock interrupts them if the
+- **Nobody but a tank may start the fight.** Long casts launch 0.5 s after zero, and the shared clock interrupts them if the
   boss is not in combat by then. The check runs from the clock on any bot's tick, since a casting bot may not tick.
-- While a clock runs: no food, drink, mount, ritual or caster form for tanks.
+- While a clock runs: no mount, ritual or caster form for tanks. In its last 10 s no food or drink, and bots that sit
+  and eat stand up.
+- A cancelled or expired count also stops tanks who already run in.
 - The clock ends when the boss enters combat (early too), 3 s after zero, on cancel, or when the main tank bot dies.
 
 ### Changes to existing code
@@ -110,9 +112,9 @@ for a bot that is staged (`GetToCStagingBoss` is not `None`), so heroic overlaps
 | Gormok | 11.35 s after he spawns | main tank taunts, swap tank already 9 yd off | Army, totems, tank care, Mirror Image, redirect | Army is unused in this fight today. No potion: a stalker (36549) keeps the raid in combat from his spawn |
 | Worms | 14.8 s after Dreadscale spawns | each worm's tank taunts its own | totems, tank care, redirect | |
 | Icehowl | 11.3 s after he spawns | main tank taunts | totems, tank care, redirect | burst stays kept for his daze |
-| Jaraxxus, first pull | 29.8 s after he spawns | main tank taunts, add tanks 8 yd to his sides | all but the long cast | death knights cast Army 4 yd farther out: a forced start may pick a ghoul |
+| Jaraxxus, first pull | 29.8 s after he spawns | main tank taunts, add tanks 8 yd to his sides | all but the long cast | no Army from death knight tanks, at Gormok neither: the boss first takes the nearest unit, which could be a ghoul |
 | Jaraxxus, retry | leader's count, leader clicks Barrett at zero | same | same | |
-| Faction Champions | leader's count | the existing Death Grip chain on the leader's selected champion (`FactionChampionsTakePullRequest`); none selected counts as not ready | potion, tank care | no Army |
+| Faction Champions | leader's count | the existing Death Grip chain on the leader's selected champion (`FactionChampionsTakePullCount`); without a ready grip the main tank leaves at zero, since he passes other champions; none selected counts as not ready | potion, tank care | no Army |
 | Twin Val'kyr | leader's count | each tank taunts its own twin, through `PullCalled` (`TwinValkyrTanks.cpp:52`) | all but totems, since the raid moves at the pull | long cast only for casters in range, see below |
 | Anub'arak | leader's count | main tank taunts and brings him to the pickup spot, side tanks run to their side points | potion, tank care, redirect, long cast | Army stays banned: ghouls taunt burrowers, and the user declined it |
 

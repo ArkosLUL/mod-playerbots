@@ -437,6 +437,21 @@ Playerbots.MalygosSpeedKill = 0
 # Default: 1 (enabled)
 Playerbots.RaidPredictiveHealing = 1
 
+# Let raid bots get ready in the last seconds before a boss fight: Army of the Dead, totems, shields and
+# heals on the main tank, Mirror Image, Misdirection, a potion, and long casts that land just after the tank
+# has the boss. The raid leader or an assistant starts it with a raid warning (raid and party chat work too):
+#   /rw pull 10          count down from 10 seconds (3 to 30), the main tank bot pulls at zero
+#   /rw pull 10 force    count down even though some bots are not ready
+#   /rw pull 0           cancel
+# Before bosses that start on their own after a speech, the bots get ready without a countdown.
+# Works in Trial of the Crusader.
+# Default: 0 (disabled)
+Playerbots.RaidPrePull = 0
+
+# For tests only: use RaidPrePull in every second raid instance, to compare raids with and without it.
+# Default: 0 (disabled)
+Playerbots.RaidPrePullAlternate = 0
+
 # Bots' loot roll level:
 #   0 = always pass
 #   1 = always greed (legacy default, bots never roll "need")

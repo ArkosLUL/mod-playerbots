@@ -23,6 +23,7 @@
 #include "PullStrategy.h"
 #include "RaidDirectTargeting.h"
 #include "RaidObs.h"
+#include "RaidPrePull.h"
 #include "Timer.h"
 #include "ToCEncounterGate.h"
 #include "ToCRaidWide.h"
@@ -69,6 +70,8 @@ void EndPull(FactionChampionsState& state, Player* bot)
 }
 
 bool IsChampionUnit(Unit* unit) { return unit->IsCreature() && IsFactionChampion(unit->GetEntry()); }
+
+constexpr int32 COUNT_CALL_MS = 500;
 
 std::vector<Player*> GroupMembers(Player* bot)
 {
@@ -162,6 +165,21 @@ void TickFactionChampions(PlayerbotAI* botAI)
     }
 
     Refresh(botAI);
+}
+
+void FactionChampionsTakePullCount(PlayerbotAI* botAI)
+{
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    std::optional<RaidPrePullClock> const clock = bot ? GetRaidPrePullClock(bot) : std::nullopt;
+    if (!clock || clock->untilZeroMs > 0 || clock->untilZeroMs < -COUNT_CALL_MS)
+        return;
+
+    Unit* target = botAI->GetUnit(clock->selected);
+    GripChainState* chain = nullptr;
+    OpenChain(bot, chain);
+    if (chain && target && target->IsAlive() && IsChampionUnit(target) &&
+        chain->target.Get() != target->GetGUID() && FactionChampionsChainReady(bot))
+        StartChain(bot, *chain, target);
 }
 
 void FactionChampionsTakePullRequest(PlayerbotAI* botAI)

@@ -11,6 +11,7 @@
 #include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
 #include "RaidPredictiveHealing.h"
+#include "RaidPrePull.h"
 
 #include <algorithm>
 #include <chrono>
@@ -81,6 +82,7 @@ std::string EnvFieldsJson(uint32 instanceId)
     // alone cannot say whether a heroic pull had them.
     out += ",\"iccbuffs\":" + std::to_string(sPlayerbotAIConfig.EnableICCBuffs ? 1 : 0);
     out += ",\"predictive-healing\":" + std::to_string(PredictiveHealing::IsOn(instanceId) ? 1 : 0);
+    out += ",\"prepull\":" + std::to_string(IsRaidPrePullOn(instanceId) ? 1 : 0);
     out += "}";
 
     return out;

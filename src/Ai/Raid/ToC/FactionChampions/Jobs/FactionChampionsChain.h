@@ -20,6 +20,7 @@ namespace ToCFactionChampionsFight
 void CloseChain(GripChainState& chain);
 void AdvanceChain(Player* bot, GripChainState& chain, uint32 now);
 void StartChain(Player* bot, GripChainState& chain, Unit* target);
+bool FactionChampionsChainReady(Player* bot);
 Creature* OpenChainOf(Player* bot, GripChainState const*& chain);
 
 bool FactionChampionsChainLink(PlayerbotAI* botAI);
