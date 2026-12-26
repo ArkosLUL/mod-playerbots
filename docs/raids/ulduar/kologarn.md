@@ -70,8 +70,8 @@ along the walkway, then back toward the boss; X never reaches the broken span, s
 stays out of the pit. Turning that corner matters — the eye outlives the ~5s
 of -X runway. Bystanders `FleePosition` off the nearest eye within `ULDUAR_KOLOGARN_EYEBEAM_REACT_RADIUS`
 (8 yd); the chased bot runs whatever the range. The eye `MoveChase`s its summoner, so its victim is the
-spell target; it can still be closing from past 8 yd, so that lookup sweeps the room. None of it needs
-the raid cheat. Each step is cut
+spell target; it can still be closing from past 8 yd, so that lookup sweeps the room and puts the chasing
+eye before a nearer one. None of it needs the raid cheat. Each step is cut
 where a navmesh ray from the bot leaves the floor (`Map::CheckCollisionAndGetValidCoords`); a failed
 or < 3 yd step is skipped. Clamped to the box alone, the box's off-floor corners sent 7 of 21 runs
 into the antechamber, every first wave among them, and its trash wiped the raid.
