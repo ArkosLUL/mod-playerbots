@@ -11,7 +11,7 @@ last is what stops DoTs landing on whatever the bot drifted onto.
 | Role | Target |
 |---|---|
 | Body tank (`kologarn->GetVictim()`) | the body, held in melee |
-| Off-tank (the other of MT and the first living assist) | rubble while any live; else the right arm, but only inside 30 yd taunt range of the body |
+| Off-tank (the other of MT and the first living assist, or of the first two assists once MT is dead) | rubble while any live; else the right arm, but only inside 30 yd taunt range of the body |
 | Melee DPS | right arm while it lives, else the body |
 | Ranged DPS (`IsRangedDps`, excludes healers) | rubble while any live, else as melee |
 

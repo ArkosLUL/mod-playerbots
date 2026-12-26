@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <utility>
 
+#include "ObjectAccessor.h"
 #include "PlayerbotAIConfig.h"
 #include "SpellAuras.h"
 
@@ -25,12 +26,21 @@ uint8 CrunchArmorStacks(Unit const* unit)
     return aura ? aura->GetStackAmount() : 0;
 }
 
-bool IsFirstAssist(Player* player) { return PlayerbotAI::IsAssistTankOfIndex(player, 0, true); }
+bool InTankPair(Player* player)
+{
+    if (PlayerbotAI::IsMainTank(player) || PlayerbotAI::IsAssistTankOfIndex(player, 0, true))
+        return true;
+
+    if (!PlayerbotAI::IsAssistTankOfIndex(player, 1, true))
+        return false;
+
+    Player* mainTank = ObjectAccessor::GetPlayer(*player, PlayerbotAI::GetMainTankGuid(player->GetGroup()));
+    return !mainTank || !mainTank->IsAlive();
+}
 
 bool IsOffTank(Player* bot)
 {
-    return Engaged(bot) && bot->IsAlive() && HeldBy(ViewOf(bot).kologarn) != bot &&
-           (PlayerbotAI::IsMainTank(bot) || IsFirstAssist(bot));
+    return Engaged(bot) && bot->IsAlive() && HeldBy(ViewOf(bot).kologarn) != bot && InTankPair(bot);
 }
 
 Stand RubbleHoldSpot(Player* bot, Unit* rubble)
@@ -119,12 +129,7 @@ bool HoldRubble(RaidTankAction& act, Player* bot)
 bool SmashSwapDue(Player* bot)
 {
     Player* holder = Engaged(bot) ? HeldBy(ViewOf(bot).kologarn) : nullptr;
-    if (!holder || holder == bot)
-        return false;
-
-    bool const swapPair = PlayerbotAI::IsMainTank(bot) ? IsFirstAssist(holder)
-                                                       : IsFirstAssist(bot) && PlayerbotAI::IsMainTank(holder);
-    if (!swapPair)
+    if (!holder || holder == bot || !InTankPair(bot) || !InTankPair(holder))
         return false;
 
     uint8 const stacks = CrunchArmorStacks(holder);
