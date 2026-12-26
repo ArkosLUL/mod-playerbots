@@ -211,7 +211,9 @@ row helpers offer a shorter form than a convention describes, the row helpers wi
 
 4. **Pulls and rounds** by [raid-test-runs.md](../../systems/raid-test-runs.md): 30 pulls a boss at 25N, the scoreboard's next
    step, then the 10N check. Done: at least 8 of 10 clean kills in each roster design. A lane's first pulls are 15 a size; the bar is judged in
-   one final round on one build after the last lane's merge, 30 pulls a boss and size.
+   one final round after the last lane's merge, 30 pulls a boss and size. It runs in four parts of 200-240 pulls, one a window, each boss and
+   size whole in one part (30 rosters, so 30 raids at once). Each window has its own build, so nothing under `src/Ai/Raid/Naxx` is
+   committed between the first part and the last.
 5. **Closeout.** Done with b-plague: the README and one doc per boss, the Naxx lines in `docs/raids/README.md`, the raid-wide files and
    `EncounterHelpers::GetFirstAliveUnitByEntry` deleted. Left:
    - `RotateAroundTheCenterPointAction` (`MovementActions.h:504`) has no user.
