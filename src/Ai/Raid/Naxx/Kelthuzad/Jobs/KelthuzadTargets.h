@@ -8,6 +8,7 @@
 #define _PLAYERBOT_KELTHUZADTARGETS_H
 
 #include "KelthuzadFight.h"
+#include <optional>
 #include <string>
 
 namespace NaxxKelthuzad
@@ -17,6 +18,7 @@ extern std::vector<std::string> const GUARDIAN_AREA_STOPS;
 
 bool PicksTarget(Player* bot);
 Unit* KelthuzadTarget(Player* bot);
+std::optional<Point> TauntSpot(Player* bot);
 bool TargetDue(Player* bot);
 bool TakeTarget(RaidTankAction& action, Player* bot);
 

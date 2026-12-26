@@ -1,6 +1,6 @@
 # Kel'Thuzad
 
-Slug `kel-thuzad`, prefix `kel.` ([Naxxramas](../naxxramas.md)). Code: `src/Ai/Raid/Naxx/Kelthuzad/`; nodes `kel'thuzad`
+Slug `kel-thuzad`, prefix `kel.` ([Naxxramas](README.md)). Code: `src/Ai/Raid/Naxx/Kelthuzad/`; nodes `kel'thuzad`
 interrupt, flee shadow fissure, control chained, reach chained, heal frost blast, tank cooldown, raid save, step from weaver,
 recall pets, position, choose target. Script `boss_kelthuzad.cpp`; the 40-player raid has `boss_kelthuzad_40.cpp` in
 `mod-individual-progression`, with the Chains commented out.
@@ -66,11 +66,13 @@ rises from 141.3 to 142.0 between 15 and 20 yd from the middle. All places are c
 - **Frost Blast**: every victim who would die gets its own healer, whose cast on somebody else ends. Nobody runs from a victim.
 - **Chains**: one controller per victim (`kel.control`) out of Cyclone, Hammer of Justice, Hex, Polymorph, Repentance, Fear and
   Blind, the least worn off first; the next one is named 1.5 s before control ends, so Cyclone's 6, 3 and 1.5 s are followed by
-  another spell. Area damage stops within 15 yd of a chained friend, and beforehand if it would still run when the Chains are due.
+  another spell. Area damage and strikes that jump to further targets (Hammer of the Righteous) stop within 15 yd of a chained
+  friend, area damage also beforehand if it would still run when the Chains are due.
   A chained bot casts and attacks nothing of its own: it would break out of a stun or strengthen itself.
 - **Guardians**: the first tank after the boss tank taunts each one within 30 yd and holds them at his place; if he dies or is
-  chained, the next one does. Nobody else hits them, and area spells are off while they stand: four of them drew 35 in 50 s
-  that belonged on him. A real tank who holds one has the job.
+  chained, the next one does. One on a player who is no tank comes first, even before those on ghouls. If that one is more than
+  30 yd from his place, he steps to 28 yd from it once his taunt is ready. Nobody else hits them, and area spells are off while
+  they stand: four of them drew 35 in 50 s that belonged on him. A real tank who holds one has the job.
 - **Damage cooldowns** of 2 minutes and less run from phase two on; longer ones, Heroism and the potion wait for 45%.
 - **Tank buttons**: the boss tank when nobody is left to interrupt a cast, the Guardian tank from his third Guardian on.
 - **Raid cooldowns**: Divine Hymn or Tranquility at the second volley under 45%; Divine Sacrifice first with three or more frozen or under

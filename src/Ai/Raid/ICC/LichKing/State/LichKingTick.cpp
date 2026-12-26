@@ -639,7 +639,7 @@ void TickLkLate(PlayerbotAI* botAI)
     }
 
     UpdateValkyrDue(st, bot, now);
-    DetectVileCast(st, boss, phase, now);
+    DetectVileCast(st, bot, boss, phase, now);
     if (!inFm)
     {
         RefreshPlatformDuties(st, botAI, boss, phase, now);

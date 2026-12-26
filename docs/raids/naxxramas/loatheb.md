@@ -1,6 +1,6 @@
 # Loatheb
 
-Slug and prefix `loatheb` ([Naxxramas](../naxxramas.md)). Code: `src/Ai/Raid/Naxx/Loatheb/`. Script `boss_loatheb.cpp`.
+Slug and prefix `loatheb` ([Naxxramas](README.md)). Code: `src/Ai/Raid/Naxx/Loatheb/`. Script `boss_loatheb.cpp`.
 
 ## Mechanics
 

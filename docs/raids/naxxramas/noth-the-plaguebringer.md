@@ -1,6 +1,6 @@
 # Noth the Plaguebringer
 
-Slug `noth-the-plaguebringer`, prefix `noth` ([Naxxramas](../naxxramas.md)). Code: `src/Ai/Raid/Naxx/Noth/`. Script `boss_noth.cpp`.
+Slug `noth-the-plaguebringer`, prefix `noth` ([Naxxramas](README.md)). Code: `src/Ai/Raid/Naxx/Noth/`. Script `boss_noth.cpp`.
 
 ## Mechanics
 

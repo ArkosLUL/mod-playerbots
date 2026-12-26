@@ -21,6 +21,7 @@
 #include "HalionGrips.h"
 #include "HalionHeals.h"
 #include "HalionLust.h"
+#include "HalionMana.h"
 #include "HalionPortals.h"
 #include "HalionPredict.h"
 #include "HalionSnare.h"
@@ -330,6 +331,26 @@ bool RsHalionHealAheadAction::Execute(Event /*event*/)
 
     NoteHalionHealAhead(bot, plan);
     return true;
+}
+
+bool RsHalionGroupHealAction::Execute(Event /*event*/)
+{
+    std::string spell;
+    Player* centre = GetHalionGroupHeal(botAI, spell);
+    return centre && botAI->CastSpell(spell, centre);
+}
+
+bool RsHalionChainHealAction::Execute(Event /*event*/)
+{
+    std::string spell;
+    Player* target = GetHalionChainHeal(botAI, spell);
+    return target && botAI->CastSpell(spell, target);
+}
+
+bool RsHalionInnervateAction::Execute(Event /*event*/)
+{
+    Player* healer = GetHalionInnervateTarget(botAI);
+    return healer && botAI->CastSpell("innervate", healer);
 }
 
 bool RsHalionRealmHealAction::Execute(Event /*event*/)

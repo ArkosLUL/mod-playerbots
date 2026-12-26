@@ -2551,6 +2551,56 @@ class SmashCharge(unittest.TestCase):
                       al.smash_faults(self.trace))
 
 
+TURN_STAR = CREATURE | 551
+
+
+def turning_pull() -> list[dict]:
+    """The cat turns four times under the meteor and dies to it, the archer once; the star two finishes broke off goes
+    off 2 s after Big Bang 2's hit and kills the archer."""
+    kept = [rec for rec in charge_pull() if rec["e"] != "end"]
+    x, y = spot(*METEOR_SPOT)
+    return sorted(kept + [
+        {"t": 1, "e": "unit", "g": TURN_STAR, "en": al.NPC_COLLAPSING_STAR, "n": "Collapsing Star", "mhp": 200000},
+        note(8000, CAT, "algalon.phase", 2),
+        *(note(20400 + 200 * step, CAT, "algalon.dodge", branch)
+          for step, branch in enumerate(("reach", "clear", "reach", "clear", "reach"))),
+        note(20400, ARCHER, "algalon.dodge", "clear"), note(23000, ARCHER, "algalon.dodge", "idle"),
+        {**dmg(24800, MARKER, CAT, al.SPELL_COSMIC_SMASH[0], 40000), "ok": 1}, death(24800, CAT, MARKER, 40000, (x, y)),
+        cast(30000, ALGALON, al.SPELL_BIG_BANG[0], ALGALON), cast(60000, ALGALON, al.SPELL_BIG_BANG[0], ALGALON),
+        *(note(when, ARCHER, "algalon.finishstar", star)
+          for when, star in ((50000, TURN_STAR), (51000, 0), (52000, TURN_STAR), (53000, 0), (54000, TURN_STAR))),
+        *({"t": when, "e": "snap", "u": [row(ARCHER, (13, 30), 100.0, ALGALON), row(ALGALON, (0, 26), 90.0, 0)]
+           + ([row(TURN_STAR, (20, 20), 20.0, 0)] if when < 70000 else []), "hz": []}
+          for when in range(26000, 74000, 500)),
+        {**dmg(70000, TURN_STAR, ARCHER, al.SPELL_BLACK_HOLE_EXPLOSION[0], 16000), "ok": 1},
+        death(70000, ARCHER, TURN_STAR, 16000, spot(13, 30)),
+        {"t": 74000, "e": "end", "out": "wipe"},
+    ], key=lambda rec: rec.get("t", -1))
+
+
+class Turns(unittest.TestCase):
+    def test_a_dodge_that_turned_and_a_star_finished_in_three_goes_are_counted_with_their_dead(self):
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, turning_pull())
+            (wave,) = al.smash_waves(trace)
+            self.assertEqual({row["guid"]: row["turns"] for row in al.wave_rows(trace, wave)}, {CAT: 4, ARCHER: 0})
+            found = al.turns_row(trace)
+            self.assertEqual((found["dodges"], found["smash"], found["holes"], found["kill"]), ([(4, True)], 1, 0, False))
+            self.assertEqual(found["stars"], [{"star": TURN_STAR, "starts": 3, "off": 2000, "dead": 1}])
+            text = render(trace, "turns")
+            self.assertIn("melee dodges 1, 1 that turned 4 times or more, 1 dead to them, 0 to the rest", text)
+            self.assertIn("one off 0.8 to 17 s after its hit in 1 pulls, 1 dead", text)
+
+    def test_a_window_adds_the_pulls_up(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "one.ndjson"
+            path.write_text("".join(json.dumps(rec) + "\n" for rec in turning_pull()), encoding="utf-8")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(al.turns_window(["--turns", "--window", str(path)]), 0)
+            self.assertIn("TURNS over 1 of 1 pulls\n  all: 1 pulls\n    kills 0 of 1\n", out.getvalue())
+
+
 STALE_RUNNER, STALE_DODGER, STALE_HIDER = 7311, 7312, 7313
 
 

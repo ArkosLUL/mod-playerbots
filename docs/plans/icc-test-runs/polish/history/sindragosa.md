@@ -3357,3 +3357,73 @@ Pull 27 opened with two healers dead to her first swings, the known gap.
 
 **Reader:** `--window` prints `healer loss`. **No new place, no tank place or run
 touched. Shared code:** none.
+
+## Round 41 (360f5758b pulled: round 40 judged)
+
+**Read:** window 229's 30 25H pulls through the reader's `--window` output and scripts over every last phase to its 6th
+death. Each analyst claim a fix rests on was run again.
+
+**Verdict on round 40** (A/B/C). No back-out fires. 22 kills, 20 clean, as round 38; round 39's 11 was a low draw.
+
+| | Expected | Read |
+|---|---|---|
+| healers among the last phase's first 6 dead | under 30 | 46 (7/18/21), was 51: missed |
+| dead on place 1, per 1000 s there | under 5 | 6.4 (0/14.0/5.6), was 10.4: missed |
+| a tank dead before the 6th death | 6 or fewer | 5 (1/2/2), was 12: met |
+| paladins dead under a Hand | 2 or fewer | 3 of 39, no tank dead within 5 s of the 12 dropped: missed by one |
+| Guardian Spirits off the tanks from 45% | 0 | 0: met |
+| Guardian Spirit ready as the phase starts | over 13 | 18 of 30: met |
+| `244 purge` | 3 or fewer | 2: met |
+| healer time silent | 30% | 33%: missed |
+| clean | 8/8/8 | 9/4/7: B and C missed |
+
+**Picked:** place 1. A healer died in a stay there or within 8 s of it in 1 of 59 stays in A, 10 of 45 in B, 11 of 58 in
+C; on place 3 in 6 of 95. 18 of the 46 healers above began their fall from 70% health on it. The scoreboard's Frost Aura
+is how they end: B 23 and C 25 of the first six dead over all pulls, A 4. Silent there a healer gets 1.0k healing a
+second, on place 3 2.4k, in the far shadow 2.8k: a raid healer's lowest player stood there at 125 casts and got 1 of
+them, elsewhere 36-62%.
+
+**Causes and fixes** (`Jobs/SindragosaUnchained`, `Heals`, `Classes/SindragosaMultipliers`, `Definition`)
+
+1. *Bug, carriers spend their 4 Instability on totems.* Place 1 lies over 30 yd from the raid's totems, where the class
+   code drops the set anew, above its heals. 64 of the shamans' 290 stacks were totems, 10 of the paladins' 209 Divine
+   Favor; one shaman came at 48% health, cast four totems, fell silent without a heal and died. The raid lost its totems
+   too. Restoration shamans are 16 of the 46, one healer in five. Healers carrying Unchained Magic now cast neither, nor
+   totems on a walk; Mana Tide stays.
+2. *Bug, a carrier kept place 1 with nothing left to wait for.* Stopped for a grip, a beacon or its stacks and free of
+   Instability it stayed, unhealed: 331 s, one stop up to 24 s. It goes back to the raid now, and nobody walks out to a
+   place in the last 5 s before a grip's stop (30 stays on all places passed without a cast in one).
+3. *Bug, round 40's self heal was passed by.* Beacon of Light, Renew, Sacred Shield and Fear Ward went on tanks at 60% or
+   more while the healer was due its own heal; five of the dead cast Beacon of Light last, at 7-47%. The beacon waits,
+   and class heals and buffs on others and the pre-heals on beaconed players are held then. Spike answers still go out.
+4. *Tuned, the self heal from 60% instead of 45%.* The 5 s of silence cost two Frost Aura ticks and the Backlash, 45-55%
+   at 3 stacks: 6 of 13 going silent under 55% died within 12 s, none of 39 at 85% or more. Replayed, 54 of 223 tank
+   casts turn instead of 25, about 1 more a pull. A holder under 60% still comes first (399c).
+5. *Tuned, who takes place 1.* Of 58 stays begun under 70% health 15 ended in a death, of 104 others 7. Carriers at 70%
+   or more now pick first; before, fewest Buffet stacks did. In 14 of the low ones a healthier carrier picked in the
+   same moment. A low one with no healthier beside it still takes place 1 (407d): open question 2.
+
+No reason to walk is added: 2 ends stays that heal nobody, 5 only changes the place.
+
+**Left alone:** Chilled to the Bone, 15% of the last phase's damage off the tanks: the stop at 4 holds (2.5% of melee
+ticks above it). Six healers dead as air prisoners: heals see them only from inside the block (188). B's one raid cover
+paladin is its holy one, refused while a carrier: B cast 5 Divine Guardians, A 15, C 14, but one saves about 65k, 1.4 s
+of the raid's damage taken. `melee flank` costs 1.7 s. The healers' Unchained Magic walks take 3-4% of their last phase
+in every design.
+
+**Next window must show** (25H; `--window`, `healer loss`):
+
+| | 360f5758b | Expected | Back out |
+|---|---|---|---|
+| stays on place 1 ending in a death | 22 of 162 (1/10/11) | 14 or fewer | over 1 in 7: 5 goes |
+| of them begun under 70% health | 58 | 45 or fewer | - |
+| held there without Instability | 331 s | under 60 | - |
+| totems and Divine Favors cast by carriers | 77 | 5 or fewer | - |
+| healers among the last phase's first 6 dead | 46 (7/18/21) | under 30 | over 51: 2 goes |
+| a tank dead before the 6th death | 5 pulls | 6 or fewer | over 9: 4 back to 45% |
+| healer time silent | 33% | 33% or less | over 38%: 2 goes |
+| clean, A/B/C | 9/4/7 | 8/8/8 | - |
+
+25N stays 30 of 30 clean; only fix 1 runs there.
+
+**Reader:** `healer loss` prints rows 1-4. **No new place, no tank place or run touched. Shared code:** none.

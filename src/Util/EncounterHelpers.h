@@ -330,7 +330,6 @@ Player* GetGroupAssistTank(Player* bot, uint8 index);
 // measured by GetExactDist2d(), which does not take into account either player's CombatReach
 // (i.e., their hitboxes), which are 1.5 yd for all races (1.95 yd with Bloodlust/Heroism active).
 Player* GetNearestPlayerInRadius(Player* bot, float radius);
-Unit* GetFirstAliveUnitByEntry(PlayerbotAI* botAI, uint32 entry); // DO NOT USE, WILL BE REMOVED
 // Feign death (Stalagg/Feugen) keeps the creature alive at 1 HP but unselectable and lying down,
 // so IsAlive() on its own no longer means "still up".
 bool IsDownOrFeigning(Unit const* unit);

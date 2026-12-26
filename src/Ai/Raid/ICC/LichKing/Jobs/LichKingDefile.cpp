@@ -343,6 +343,9 @@ void DetectDefileCast(LateState& st, Player* bot, uint32 now)
         if (target && IsLkDutyBot(target) && OnPlatform(target) && !UnableToAct(target))
             st.defileRunValid = FindRunSpot(st, bot, target, st.defileRunSpot);
 
+        if (st.defileRunValid && target->HasUnitState(UNIT_STATE_CASTING))
+            GET_PLAYERBOT_AI(target)->RequestSpellInterrupt();
+
         if (st.valkyrDueMs)
         {
             int32 const gap = Ahead(cast.castTime, st.valkyrDueMs);

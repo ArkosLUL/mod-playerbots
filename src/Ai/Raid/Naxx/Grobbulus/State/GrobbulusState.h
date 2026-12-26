@@ -29,6 +29,7 @@ struct GrobbulusEncounterState
     RaidObs::ObsValue<uint32> stop{"grobbulus.stop"};
     std::unordered_set<ObjectGuid> countedClouds;
     RaidObs::ObsValue<bool> burst{"grobbulus.burst"};
+    RaidObs::ObsGuidSet braked{"grobbulus.brake"};
 
     RaidObs::ObsGuidMap<Position> spots{"grobbulus.spot"};
     std::vector<ObjectGuid> injected;

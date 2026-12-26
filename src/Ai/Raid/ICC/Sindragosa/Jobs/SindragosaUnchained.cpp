@@ -76,7 +76,6 @@ constexpr uint32 LAST_GRIP_AGAIN_MS = 60000;
 constexpr uint32 LAST_GRIP_LEAD_MS = 5500;
 constexpr uint32 LAST_GRIP_SPREAD_MS = 19000;
 constexpr uint32 LAST_WALK_OUT_MS = 5000;
-constexpr float HOLDER_PLACE_PCT = 70.0f;
 
 struct CarrierPlace
 {
@@ -513,11 +512,7 @@ void RelayHealers(SgState& st, std::vector<Player*> healers, Creature* boss, uin
             shedding.insert(member->GetGUID());
 
     st.shedding = shedding;
-    auto const rank = [&](Player* member)
-    {
-        return std::make_tuple(member->GetHealthPct() < HOLDER_PLACE_PCT, BuffetStacks(member, boss),
-                               member->GetGUID());
-    };
+    auto const rank = [&](Player* member) { return std::make_pair(BuffetStacks(member, boss), member->GetGUID()); };
     std::sort(healers.begin(), healers.end(), [&](Player* a, Player* b) { return rank(a) < rank(b); });
     bool const cold = LastGripNear(st, boss, now) || LastGripNear(st, boss, now + LAST_WALK_OUT_MS);
     for (Player* member : healers)

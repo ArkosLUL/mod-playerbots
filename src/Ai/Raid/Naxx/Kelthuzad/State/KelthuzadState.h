@@ -22,6 +22,7 @@ namespace NaxxKelthuzad
 inline constexpr RaidRows::Point MIDDLE = {3716.19f, -5106.58f};
 inline constexpr RaidRows::Point TANK_PLACE = {3709.19f, -5104.86f};
 inline constexpr RaidRows::Point BOSS_PLACE = {3714.1f, -5106.1f};
+inline constexpr RaidRows::Point GUARDIAN_PLACE = {3725.5f, -5122.0f};
 
 enum class KelthuzadPhase : uint8
 {

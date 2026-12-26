@@ -30,6 +30,7 @@ bool IsAlgalonStarMarkDue(PlayerbotAI* botAI, Player* bot);
 
 bool IsAlgalonStarTeam(Player* bot);
 bool IsAlgalonFinishing(Player* bot, Unit* star);
+bool IsAlgalonUnderStar(Player* bot, Unit* star);
 Unit* GetAlgalonFocusStar(PlayerbotAI* botAI);
 Unit* GetAlgalonStarTarget(PlayerbotAI* botAI);
 uint8 AlgalonAliveStarCount(PlayerbotAI* botAI);

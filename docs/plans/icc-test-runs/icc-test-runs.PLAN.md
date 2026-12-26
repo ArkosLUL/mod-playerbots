@@ -900,13 +900,59 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     - Mimiron r46, every aim met: phase three 86 s (114), unit at 74% at its first landing (87%), melee out of reach 5.1 s a blast (6.5),
       sidesteps 784 yd (1,224).
     - Proposal 22's try fails: Algalon's swings kill 9.9 a pull and the pulls break from 3:30 on, so three tanks stay.
-  - Merged for 234: Malygos r7 `030071f87`, speed kill only; Halion r6 `d8cbcb170`.
-  - **234**, from 16:01 on `3d35d9583`, speed kill setting on, 285 pulls: Halion 25H and 25N, Malygos, Sindragosa 25N, Blood-Queen 25N,
-    Sartharion, Shadron, Vesperon, 30 each, Anub'Rekhan 45.
-  - 235 is the ToC rewrite's timing run (160 raids, 90 at once, pmon on) only if the user has said yes to its two settings in "Raid
-    strategy simulation bottlenecks"; else a normal window.
-  - Next lanes: Algalon `tactics` (three tanks), Council r23, Blood-Queen normal, Valithria `positions`, Razorscale, Auriaya, Marrowgar
-    and Hodir faster. The rewritten ToC bosses wait for the timing run. Running: Lich King r50 `tactics`, Sindragosa r42 `fix`.
+  - Merged for 234: Malygos r7 `030071f87`, speed kill only; Halion r6 `d8cbcb170`; Lich King r50 `be4cc1a46`.
+  - **234**, 15:57 to 16:36 on `be4cc1a46`, speed kill setting on, 285 pulls, no pull lost, 1.1% of the snapshots over 400 ms late:
+
+    | Boss | Kills | Median | Before | Next step |
+    |---|---|---|---|---|
+    | Lich King r50, 25N | 5 (A 3, B 2, C 0), 3 clean | 13:36 | 1 | `fix`, r51 runs |
+    | Halion r6, 25H | 2 (A 2) at 8:00 and 8:14, best wipe 3.3% | 8:07 | 0 | `tactics`, r7 runs |
+    | Halion 25N | 30 | 4:53 | 30, 4:43 | - |
+    | Malygos r7, speed kill | 30 | 4:23, average 4:28 | 30, 4:38, average 5:05 | - |
+    | Sindragosa 25N | 30 | 7:33 | 30, 7:30 | - |
+    | Sartharion, three drakes | 30 | 3:58 | 30, 3:58 | - |
+    | Shadron, Vesperon | 30 each | 0:31, 0:20 | 5 of 5 each | - |
+    | Anub'Rekhan 25N, 10N | 30, 15 of 15 | 1:25, 1:31 | 2:34, 2:35 | with the Naxx session |
+
+    - Lich King r50: no wave without a soaker (149 waves; 8 of 79), Spirit Burst deaths 7.6 a pull (12.1), raid hit a burst after the
+      next cast 1.17 (1.95, aim 1.0). One back-out met, a quarter of the raid still crossing as the spirits wake in 19 of 149 (out over
+      1 in 10): r51 judges what those waves cost. 23 of the 25 wipes are in his last phase.
+    - Halion r6: he no longer sets off from a standing tank (3.5 a minute) and runs loose 0.18 s a minute after 50% (1.21). Back-outs met:
+      carriers dead within 4 s 10% (out over 8), Infernos on the tank in phase one 73% (out under 75). Raids break near 5:40 at 28%.
+    - Malygos r7, every aim met: burns before Vortex 3 in 26 (19), missed grips 0 (8), 63% or less at Vortex 2 in 30 (23), third spark in
+      time 28.
+    - Filmed at 25H: `the-lich-king-25h-20261226-1606-overhead` (wipe at 69%).
+  - Merged for 235: Sindragosa r42 `a3fe36adb`, Algalon r53 `94dc0dac7`, Naxxramas `4a72ee0d8` and `62fd0e34d`, cheaper value lookups in the shared bot code
+    `045405bef` (watch for ignored ready checks, invites, trades and loot).
+  - **235**, 16:51 to 17:27 on `94dc0dac7`, speed kill setting off, 300 pulls, no freeze, no pull lost, 0.9% of the snapshots over 400 ms
+    late:
+
+    | Boss | Kills | Median | Before | Next step |
+    |---|---|---|---|---|
+    | Sindragosa r42, 25H | 26 (A 10, B 7, C 9), 25 clean | 6:15 | 18, 6:22 | `pull`, B one clean kill short |
+    | Algalon r53 | 22 (A 9, B 7, C 6) | 6:18 | 19, 6:20 | `fix`, r54 runs |
+    | Blood-Queen 25N | 30 | 5:14, Berserk at 5:30 | 30, 5:12 | kill time |
+    | Lady Deathwhisper 25N | 30 | 4:10 | 30, 4:13 | - |
+    | Naxxramas, 15 pulls each | 174 of 180: Gluth 25N 10, Grobbulus 25N 14, the rest 15 | - | - | with the Naxx session |
+
+    - Sindragosa r42 stays: Judgement of Light on her 93% of the last phase (43, aim 70), free healers' casts walking 0.53 a second
+      (0.31, aim 0.45), healers among the phase's first six dead 15 (35), a tank dead before the sixth 4 (9), healer mana at the end 67%
+      (61). `cold hits` 3 (2) and `366 cold runs` 2 (1), out over 4. Filmed: `sindragosa-25h-20261226-1656-overhead` (kill).
+    - Algalon r53 stays: no melee dead after four turns (11), Cosmic Smash 12 dead before Berserk (28), a star off late in 2 pulls (8);
+      stars with three finishes or more 5 (9), aim 3 missed.
+  - Merged for 237: Lich King r51 `144871173`, Halion r7 `a70e921dc` (its group heals inside and Innervate at every size: the class
+    heals know no realm anywhere, decision 30). Its list: Lich King 25N, Halion 25H and 25N, Sindragosa 25H and 25N, Yogg-Saron with
+    Freya, Blood-Queen 25H, 30 each, and what the Naxx session sends.
+  - **236**, from 17:27 on 235's build without a restart, 240 pulls, 30 each: Lich King 25H (r50), Lady Deathwhisper 25H, Freya, XT-002,
+    Vezax, Ignis, Festergut 25N, Sartharion. A job asks for one pull a raid *on that build*, so Sindragosa's 30 more were taken as
+    done from 235: a second set on one build needs `"pulls": 2` in its job.
+  - The ToC rewrite's timing run (160 raids, 90 at once, pmon on) takes the next window once the user has said yes to its two settings in
+    "Raid strategy simulation bottlenecks".
+  - Next lanes: Council r23, Blood-Queen normal
+    faster, Valithria `positions`, Auriaya and Marrowgar faster; 443 c with Sindragosa's next change. The rewritten ToC bosses wait for the
+    timing run. No round on Hodir, XT-002, Kologarn, Razorscale, the Assembly, Mimiron, Freya, Flame Leviathan, the Beasts, Faction
+    Champions or Anub'arak until "Raid strategy simplification" has merged its 30 old fixes (`rr/old-mistakes`); then 30 pulls of
+    each changed boss, and Flame Leviathan's four picks (444). Running: Lich King r52 `build`, Algalon r54 `fix`.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
   constellation kite at (1602, -279), Halion's note `hal.burstlet` flipping every tick.
@@ -4865,6 +4911,22 @@ proposal of the study is agreed.
     third Vortex (both built in r5) follow from kill time. The strategy itself and the setting stay.
 442. **What one boss needs goes into that boss's strategy, never into shared class code** (2026-12-26, the user in the session
     "Raid strategy simplification", on Demoralizing Shout; as in 409's first answer). Predictive healing stays the exception.
+443. **Answers after windows 234 and 235** (2026-12-26, the user):
+    - a) The Val'kyrs keep their 1.3 health modifier ("No, let's keep trying with the current Valkyrs"): 440 d is closed, not
+      asked again.
+    - b) The Lich King: the free tank may taunt Vile Spirits that fly past him ("Yes"). Changes 94 for the taunt only; Army of
+      the Dead, stuns and knockbacks on them stay out.
+    - c) Sindragosa's last phase: a retribution paladin may judge Light instead of Wisdom while the holy paladin is dead, in an
+      ice block or out of her sight ("Yes").
+    - d) The Lich King: 413's heals ahead of the hits on his tank run in phase three too ("Yes").
+    - Open, the user asked for more detail: may place 1 in Sindragosa's last phase stand empty while every healer with Unchained
+      Magic is under 70% health. Recommended no since window 235, see her log.
+444. **Flame Leviathan 25 with four towers: all four changes of [the video study](../leviathan-video-study/leviathan-video-study.PLAN.md)
+     § Proposals** (2026-12-26, the user to the study's session: "Pass all 4"). 1 first or with 2, 3 after 1, 4 only with 2, after
+     `rr/old-mistakes` is merged and he has 30 pulls on it. 4 loosens the rule that a demolisher is topped up before it throws its
+     gunner, only while a spare waits to take that gun. Unchanged: no pyrite shot before the pull, no hunters thrown, a real player
+     keeps any seat in the cycle, no cheats, 10-man as it is. The study's kill times are replays about 0.8 stacks better than real
+     pulls; navprobe the grid points of 1 before a merge.
 
 ## Facts
 

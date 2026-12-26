@@ -28,6 +28,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bitset>
 #include <stack>
 #include <unordered_set>
 
@@ -403,6 +404,7 @@ public:
 
 private:
     std::map<uint16, std::string> handlers;
+    std::bitset<NUM_MSG_TYPES> handledOpcodes;
     std::stack<WorldPacket> queue;
 };
 
@@ -460,6 +462,7 @@ public:
     void HandleBotOutgoingPacket(WorldPacket const& packet);
     void HandleMasterIncomingPacket(WorldPacket const& packet);
     void HandleMasterOutgoingPacket(WorldPacket const& packet);
+    static bool HandlesMasterOutgoingPacket(uint16 opcode);
     void HandleTeleportAck();
     void TeleportTo(WorldLocation loc, bool resetAI = false);
     void ChangeEngine(BotState type);

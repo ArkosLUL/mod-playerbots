@@ -7,6 +7,7 @@
 #include "GluthKiter.h"
 #include "AiObjectContext.h"
 #include "Creature.h"
+#include "EncounterHelpers.h"
 #include "GluthState.h"
 #include "NaxxTanks.h"
 #include "ObjectAccessor.h"
@@ -48,10 +49,17 @@ constexpr float NEXT_PLACE_TOLERANCE = 1.0f;
 constexpr float CHASED_YARDS = 8.0f;
 constexpr float CATCH_YARDS = 30.0f;
 
-std::vector<std::string> const CATCH_SPELLS = {
-    "avenger's shield", "faerie fire (feral)", "heroic throw",   "death grip",        "icy touch",
-    "distracting shot", "concussive shot",     "arcane shot",    "fire blast",        "ice lance",
-    "frost shock",      "earth shock",         "moonfire",       "shadow word: pain", "corruption"};
+struct Catch
+{
+    Unit* zombie = nullptr;
+    uint32 spellId = 0;
+};
+
+std::vector<std::string> const FORCED_CATCHES = {"death grip", "distracting shot"};
+std::vector<std::string> const TANK_CATCHES = {"avenger's shield", "faerie fire (feral)", "heroic throw", "icy touch"};
+std::vector<std::string> const SHOT_CATCHES = {"concussive shot", "arcane shot", "fire blast",
+                                               "ice lance",       "frost shock", "earth shock",
+                                               "moonfire",        "corruption",  "shadow word: pain"};
 
 int SlowRank(Player* member)
 {
@@ -131,12 +139,9 @@ std::vector<Creature*> LooseZombies(Player* bot)
     return loose;
 }
 
-uint32 CatchSpell(Player* bot, Unit* zombie)
+uint32 ReadyOf(Player* bot, Unit* zombie, std::vector<std::string> const& names)
 {
-    if (uint32 const taunt = ReadyTaunt(bot, zombie))
-        return taunt;
-
-    for (std::string const& name : CATCH_SPELLS)
+    for (std::string const& name : names)
     {
         uint32 const spellId = AiOf(bot)->GetAiObjectContext()->GetValue<uint32>("spell id", name)->Get();
         if (spellId &&
@@ -145,6 +150,51 @@ uint32 CatchSpell(Player* bot, Unit* zombie)
             return spellId;
     }
     return 0;
+}
+
+std::vector<Creature*> LooseInReach(Player* bot)
+{
+    std::vector<Creature*> loose = LooseZombies(bot);
+    std::erase_if(loose, [bot](Creature* zombie)
+                  { return !bot->IsWithinCombatRange(zombie, CATCH_YARDS) || !bot->IsWithinLOSInMap(zombie); });
+    if (loose.empty())
+        return loose;
+
+    std::vector<ObjectGuid> const& kiters = GluthStateOf(bot).kiters;
+    std::size_t const own = std::find(kiters.begin(), kiters.end(), bot->GetGUID()) - kiters.begin();
+    std::rotate(loose.begin(), loose.begin() + own % loose.size(), loose.end());
+    return loose;
+}
+
+template <class SpellFor>
+Catch FirstCatch(std::vector<Creature*> const& loose, SpellFor const& spellFor)
+{
+    for (Creature* zombie : loose)
+        if (uint32 const spellId = spellFor(zombie))
+            return {zombie, spellId};
+
+    return {};
+}
+
+Catch NextCatch(Player* bot)
+{
+    if (!Fighting(bot) || !IsKiter(bot))
+        return {};
+
+    std::vector<Creature*> const loose = LooseInReach(bot);
+    Creature* boss = ViewOf(bot).boss;
+    auto const forced = [bot](Creature* zombie)
+    {
+        uint32 const taunt = ReadyTaunt(bot, zombie);
+        return taunt ? taunt : ReadyOf(bot, zombie, FORCED_CATCHES);
+    };
+    auto const thrown = [bot](Creature* zombie) { return ReadyOf(bot, zombie, TANK_CATCHES); };
+    auto const shot = [bot, boss](Creature* zombie)
+    { return zombie->GetVictim() == boss ? ReadyOf(bot, zombie, SHOT_CATCHES) : 0; };
+
+    Catch next = FirstCatch(loose, forced);
+    next = next.zombie ? next : FirstCatch(loose, thrown);
+    return next.zombie ? next : FirstCatch(loose, shot);
 }
 
 std::size_t NearestPlace(Player* bot)
@@ -192,27 +242,23 @@ std::optional<Stand> KitePlace(Player* bot)
     return Stand{CIRCLE[place].at, NEXT_PLACE_TOLERANCE, false, CIRCLE[place].z};
 }
 
-Unit* ZombieToCatch(Player* bot)
+bool TankFormDue(Player* bot)
 {
-    if (!Fighting(bot) || !IsKiter(bot))
-        return nullptr;
-
-    std::vector<Creature*> loose = LooseZombies(bot);
-    std::erase_if(loose, [bot](Creature* zombie)
-                  { return !bot->IsWithinCombatRange(zombie, CATCH_YARDS) || !bot->IsWithinLOSInMap(zombie); });
-    if (loose.empty())
-        return nullptr;
-
-    std::vector<ObjectGuid> const& kiters = GluthStateOf(bot).kiters;
-    std::size_t const own = std::find(kiters.begin(), kiters.end(), bot->GetGUID()) - kiters.begin();
-    Unit* zombie = loose[own % loose.size()];
-    return CatchSpell(bot, zombie) ? zombie : nullptr;
+    return Fighting(bot) && PlayerbotAI::IsTank(bot) && EncounterHelpers::TankFormSpell(AiOf(bot));
 }
+
+bool TakeTankForm(Player* bot)
+{
+    char const* form = EncounterHelpers::TankFormSpell(AiOf(bot));
+    return form && AiOf(bot)->CastSpell(form, bot);
+}
+
+Unit* ZombieToCatch(Player* bot) { return NextCatch(bot).zombie; }
 
 bool CatchZombie(Player* bot)
 {
-    Unit* zombie = ZombieToCatch(bot);
-    return zombie && AiOf(bot)->CastSpell(CatchSpell(bot, zombie), zombie);
+    Catch const next = NextCatch(bot);
+    return next.zombie && AiOf(bot)->CastSpell(next.spellId, next.zombie);
 }
 
 Unit* KiterTarget(Player* bot)

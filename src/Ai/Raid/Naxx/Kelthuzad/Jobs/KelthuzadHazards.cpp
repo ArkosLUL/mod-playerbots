@@ -7,6 +7,7 @@
 #include "KelthuzadHazards.h"
 #include "Creature.h"
 #include "EncounterHelpers.h"
+#include "NaxxInterrupts.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include <algorithm>

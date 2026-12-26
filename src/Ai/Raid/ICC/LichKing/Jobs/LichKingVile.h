@@ -13,7 +13,7 @@
 
 namespace IccLichKing
 {
-void DetectVileCast(LateState& st, Creature* boss, IccLichKingPhaseId phase, uint32 now);
+void DetectVileCast(LateState& st, Player* bot, Creature* boss, IccLichKingPhaseId phase, uint32 now);
 void UpdateVileWave(LateState& st, Player* bot, std::vector<Player*> const& members, IccLichKingPhaseId phase,
                     uint32 now);
 bool VileWalk(LateState const& st, LateBot& bs, PlayerbotAI* botAI, LateWalkKind& kind, Position& spot);

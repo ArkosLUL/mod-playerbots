@@ -42,8 +42,6 @@ bool Chained(Player const* player);
 bool IsFightUnit(Unit* unit);
 
 uint32 ReadySpell(Player* member, uint32 spellId, Unit* target);
-bool CanPay(Player* member, uint32 spellId);
-void CutCast(Player* member);
 }
 
 #endif

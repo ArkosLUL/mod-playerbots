@@ -1,6 +1,6 @@
 # Heigan the Unclean
 
-Slug `heigan-the-unclean`, prefix `heigan` ([Naxxramas](../naxxramas.md)). Code: `src/Ai/Raid/Naxx/Heigan/`. Script `boss_heigan.cpp`,
+Slug `heigan-the-unclean`, prefix `heigan` ([Naxxramas](README.md)). Code: `src/Ai/Raid/Naxx/Heigan/`. Script `boss_heigan.cpp`,
 eruptions in `instance_naxxramas.cpp`.
 
 ## Mechanics

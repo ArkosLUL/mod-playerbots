@@ -37,67 +37,59 @@ phase is lost to healing: Unchained Magic silences 2.7 of the 5 healers for 30
 of every 32.6 s (80 on the real server, the user: no report now), and Frost Aura
 on Buffet stacks takes the raid first.
 
-**Layout** (334-340 r24, F r25, S, H, HT r28, tomb spot, MT r35; boss doc). Held
-at L (4419.19, 2484.57) facing east, her side to the balcony; the holder waits
-at T before every landing. The Cold run drifts her about 6 yd east a Cold. Polar
-from her latched spot (+x north, +y west): T 270°/18, M 13°/17, F 320°/14, Tout
-270°/27, free out 300°/27, last-phase tomb 338°/19, Tail Smash point 90°/20.
-Ground stands: S (4449.19, 2484.57) ranged, H (4448.19, 2478.57) healers. Last
-phase, off her latch: tomb (4436.81, 2477.45); S2 (4444.71, 2468.03), normal
-(4445.35, 2468.60), ranged, raid healers, circles; M2 (4439.10, 2489.43) melee
-as it lands, both 12.2-12.3 off it, dodges there start at 11 (r33), every walk
-waits outside or crosses in time (r34); MT (4438.16, 2485.56) melee while it
-stands, 8.2 off it, 19 off her; HT (4444.92, 2464.41) on heroic; far shadow
-(4466.66, 2465.93), but 47 yd off her where she mostly stands by then
-(4419.19, 2478.31), so heroic hides end 21 yd off it (r37).
+**Layout** (every stand and its bounds: boss doc, Layout; 334-340 r24, F r25, S,
+H, HT r28, MT r35). Held at L (4419.19, 2484.57) facing east, her side to the
+balcony; the holder waits at T before every landing. The Cold run drifts her
+about 6 yd east a Cold, to (4419.19, 2478.31) by the last phase, 47 yd off the
+far shadow, so heroic hides end 21 yd off it (r37). Splash
+dodges at the last-phase tomb start at 11 yd (r33), every walk waits outside or
+crosses in time (r34).
 
-**Heroic carriers** (368 r27, 383 r28, r29, 407 r32, 409d r33, 414 r34). Six
-slots on five places: healers 1 and 3 (4444.19, 2454.57), 2 (4472.94, 2484.57); DPS 4
-(4442.94, 2509.57), 5 (4464.69, 2464.07), 6 (4464.19, 2504.57); each role its
-own first. Each gives way up to 5 yd to the raid's spots, else stays, fouled. A
-carrier waits there 29-42 s after the last cast (`stay N`); as Instability
-starts it picks once, a slot or `park`, for the fewest players in reach. Last
-phase, one healer a place: 1 (4430.49, 2445.16) for the tanks, the far shadow, 3
-(4473.52, 2486.30) in her sight; from 3 Buffet stacks off 1 and 3 to the far
-shadow; shared only when none is free. 4 Instability alone, 2 with a carrier
-within 20.5 yd. 5 stands with 6 (4463.74, 2505.45); damage dealers silent, with
-the ranged unless Instability is on them or she is under 7%. No casts from 37%
-to the phase's start. No floor in the far shadow (her 13 yd east): 1 and 2 only.
-Normal skips the places.
+**Heroic carriers** (places: boss doc, Layout; 368 r27, 383 r28, r29, 407 r32,
+409d r33, 414 r34). Six slots on five places, healers 1-3, DPS 4-6, each role
+its own first. Each gives way up to 5 yd to the raid's spots, else stays,
+fouled. A carrier waits there 29-42 s after the last cast (`stay N`); as
+Instability starts it picks once, a slot or `park`, for the fewest players in
+reach. Last phase, one healer a place: 1 for the tanks, the far shadow, 3 in her
+sight; from 3 Buffet stacks off 1 and 3 to the far shadow; shared only when none
+is free. 4 Instability alone, 2 with a carrier within 20.5 yd. 5 stands with 6;
+damage dealers silent, with the ranged unless Instability is on them or she is
+under 7%. No casts from 37% to the phase's start. No floor in the far shadow
+(her 13 yd east): 1 and 2 only. Normal skips the places.
 
 **Clocks.** `sg.tick` counts her Buffet casts (407, r32), timed off her aura 70128
 (r38; `Jobs/SindragosaBuffet`). The tomb model holds air tombs to 0.4 s after the 4th
 blast, floor 10%, 10-man 15% (359; `--model`).
 
-**Status.** 25N on f8552ef2d: 30 of 30 clean, done rule met. 25H on 360f5758b
-(r40), 30 pulls: clean A 9, B 4, C 7 of 10, kills 9, 4, 9 at a median 6:17-6:22
-(r38: 9, 4, 7; r39: 4, 4, 3). All 8 wipes in the last phase. 10-man not pulled.
-Round 41 is built, not pulled.
+**Status.** 25N on f8552ef2d: 30 of 30 clean, done rule met. 25H on e548a2feb
+(r41), 30 pulls: clean and kills A 9, B 4, C 5 of 10 at a median 6:19-6:24 (r38:
+9, 4, 7; r39: 4, 4, 3; r40: 9, 4, 7). All 12 wipes in the last phase. 10-man not
+pulled. Round 42 is built, not pulled.
 
 **Open failures** of 25H, ranked by cost:
 
-1. *Healers dying in the last phase:* 46 of its 86 first-six deaths (A 7, B 18,
-   C 21), 18 of them falling on place 1 (r41).
-2. *Chilled to the Bone:* 15% of its damage off the tanks, no bug found.
-3. *Hides:* 8% of the hiders at a covered Buffet cast hit, 6% still walking;
-   `buffet peak` 29, `407 ticks` 28, `buffet cover` 24.
-4. *Backlash on others* 16.1 a pull (aim 7-8), `backlash` 27 (waived, 187).
-5. *Tanks dying there:* before the 6th death in 5 of 30.
-6. *Swaps:* `swap rhythm`, `swap stacks`, `357 swap` 14; 103 of 156 to a tank
-   without a stack (aim 75%).
-7. *Healing:* a cast heal under way at 36% of swings, 48% of breaths (aim 60).
+1. *Healing in the last phase:* 27-30k a second against 45k taken; healers are
+   35 of its 91 first-six deaths (A 10, B 14, C 11).
+2. *Tanks dying there:* before the 6th death in 9 of 30 (B 5).
+3. *Chilled to the Bone:* 15% of its damage off the tanks, no bug found.
+4. *Hides:* 10% of the hiders at a covered Buffet cast hit, 7% still walking;
+   `buffet peak` 30, `407 ticks` 28, `buffet cover` 28.
+5. *Backlash on others* 14.4 a pull (aim 7-8), `backlash` 30 (waived, 187).
+6. *Swaps:* `swap rhythm` 21, `swap stacks` 20, `357 swap` 14; 84 of 160 to a
+   tank without a stack (aim 75%).
+7. *Heals ahead:* a cast heal under way at 39% of swings, 51% of breaths (aim 60).
 
 **Fixes in place**
 
-- r1-r39: hold.
-- r40: holds, no back-out; missed: healers dead 46, place 1 6.4 per 1000 s, a
-  third paladin under his Hand, silent 33%, clean B and C.
+- r1-r40: hold.
+- r41: holds, but healthy carriers first onto place 1 went out again.
 
 **Causes found, not fixed**
 
 - *Backlash bursts:* a beaconed carrier or one on a Cold run crosses the raid as
   its Instability drops, 13-22 hit at once.
 - *Healers dead as air prisoners,* 6 in 30 pulls: `asphyxiation` (188, 300).
+- *Damage dealers cast no instant on her walks* (r42).
 - *No Divine Guardian from a carrier:* B, whose only such paladin heals, casts a
   third of the others'; one saves about 1.4 s of the raid's damage taken.
 
@@ -106,7 +98,7 @@ Round 41 is built, not pulled.
 - Her facing south, raid east; holding her on the balcony; re-dragging her
   south in the last phase (breath and tail over the raid).
 - Bomb hides on the nearest tomb within 5% of the healthiest (r3): all on one.
-- A Frost Resistance Totem (r10): party-only. A healers' Cold run across her
+  A Frost Resistance Totem (r10): party-only. A healers' Cold run across her
   breath line (r11). Floor height off her snapshot z (r14): 3.4 yd too high.
 - Covering a stacked hider's tomb (r23, r24): 388's 40% floor instead. Ground
   area spells aimed at a tomb (r25): no sight.
@@ -117,6 +109,8 @@ Round 41 is built, not pulled.
 - S2, M2, hides a yard farther out (r33); far shadow stop 20.5 yd (r37): no gain.
 - Externals and tank buttons at every ground Cold (r10-r38): none left for the
   last phase.
+- Carriers at 70% health first onto place 1 (r41): 23 of 154 stays ended in a
+  death, 22 of 162 before.
 - A stop at 3 Instability by health (r40 replay): 2-4 of 31 saved. A discipline
   priest's Pain Suppression on itself blocked (r40): 11 of 12 priests lived.
 
@@ -200,75 +194,81 @@ but of 44 who lived too.
 (2) May place 1 stand empty while every healer carrier is under 70% health? In 40
 of 61 stays begun that low no other carrier was healthier, and 11 of the 16 that
 ended in a death were among them. The low one would take the far shadow or 3, and
-the holder would keep only the healers without Unchained Magic. I recommend yes;
-today one always stays there (407d).
+the holder would keep only the healers without Unchained Magic. Today one always
+stays there (407d). Round 42 took most of it away: 5 of 53 stays begun that low
+ended in a death (window 235), not 14 of 50, so I now recommend no.
 
-## Round 41 (360f5758b pulled: round 40 judged)
+**Answered, not built (443 c):** a retribution paladin may judge Light instead of Wisdom while the holy paladin is dead, tombed
+or out of her sight. Round 42 put Judgement of Light on her for 93% of the phase (window 235), so little is left for it to cover.
 
-**Read:** window 229's 30 25H pulls through the reader's `--window` output and scripts over every last phase to its 6th
-death. Each analyst claim a fix rests on was run again.
+## Round 42 (e548a2feb pulled: round 41 judged)
 
-**Verdict on round 40** (A/B/C). No back-out fires. 22 kills, 20 clean, as round 38; round 39's 11 was a low draw.
+**Read:** window 232's 30 25H pulls through the pooled reader output and scripts over every last phase to its 6th death,
+window 229's 30 beside them. Each analyst claim a fix rests on was run again.
+
+**Verdict on round 41** (A/B/C). 18 clean, was 20; 18 kills, was 22.
 
 | | Expected | Read |
 |---|---|---|
-| healers among the last phase's first 6 dead | under 30 | 46 (7/18/21), was 51: missed |
-| dead on place 1, per 1000 s there | under 5 | 6.4 (0/14.0/5.6), was 10.4: missed |
-| a tank dead before the 6th death | 6 or fewer | 5 (1/2/2), was 12: met |
-| paladins dead under a Hand | 2 or fewer | 3 of 39, no tank dead within 5 s of the 12 dropped: missed by one |
-| Guardian Spirits off the tanks from 45% | 0 | 0: met |
-| Guardian Spirit ready as the phase starts | over 13 | 18 of 30: met |
-| `244 purge` | 3 or fewer | 2: met |
-| healer time silent | 30% | 33%: missed |
-| clean | 8/8/8 | 9/4/7: B and C missed |
+| stays on place 1 ending in a death | 14 or fewer | 23 of 154 (6/9/8), was 22 of 162: over 1 in 7 by one, change 5 is out |
+| of them begun under 70% health | 45 or fewer | 50, 14 with a death: missed |
+| held there without Instability | under 60 s | 96 s, was 331, 69 of it waiting off a crowd: missed, holds |
+| totems and Divine Favors cast by carriers | 5 or fewer | 0, was 77: met |
+| healers among the last phase's first 6 dead | under 30 | 35 (10/14/11), was 46: missed, no back-out |
+| a tank dead before the 6th death | 6 or fewer | 9 (1/5/3): missed, back-out was over 9 |
+| healer time silent | 33% or less | 34%: missed by one point |
+| clean | 8/8/8 | 9/4/5: B and C missed |
 
-**Picked:** place 1. A healer died in a stay there or within 8 s of it in 1 of 59 stays in A, 10 of 45 in B, 11 of 58 in
-C; on place 3 in 6 of 95. 18 of the 46 healers above began their fall from 70% health on it. The scoreboard's Frost Aura
-is how they end: B 23 and C 25 of the first six dead over all pulls, A 4. Silent there a healer gets 1.0k healing a
-second, on place 3 2.4k, in the far shadow 2.8k: a raid healer's lowest player stood there at 125 casts and got 1 of
-them, elsewhere 36-62%.
+*Change 5* did what it says (a low stay with a healthier carrier free fell from 11 of 58 to 5 of 50) and saved nobody: low
+starts ended in a death in 26%, now 28%; 14 of the 23 died after leaving.
 
-**Causes and fixes** (`Jobs/SindragosaUnchained`, `Heals`, `Classes/SindragosaMultipliers`, `Definition`)
+*Healthstones* cannot be told from noise. Pulls with 3 or fewer used: 17 kills of 27, over 3: 1 of 3; the 30 before, 19
+of 27 and 3 of 3. Without the pulls that used over 3, place 1 still reads 20 of 138, just over 1 in 7. Of 74 deaths among
+the first six without a stone, 55 had overkill under the 5,200 it heals: an upper bound, since the next tick follows in
+3 s. 22 to 18 lies within 1.5 standard deviations either way.
 
-1. *Bug, carriers spend their 4 Instability on totems.* Place 1 lies over 30 yd from the raid's totems, where the class
-   code drops the set anew, above its heals. 64 of the shamans' 290 stacks were totems, 10 of the paladins' 209 Divine
-   Favor; one shaman came at 48% health, cast four totems, fell silent without a heal and died. The raid lost its totems
-   too. Restoration shamans are 16 of the 46, one healer in five. Healers carrying Unchained Magic now cast neither, nor
-   totems on a walk; Mana Tide stays.
-2. *Bug, a carrier kept place 1 with nothing left to wait for.* Stopped for a grip, a beacon or its stacks and free of
-   Instability it stayed, unhealed: 331 s, one stop up to 24 s. It goes back to the raid now, and nobody walks out to a
-   place in the last 5 s before a grip's stop (30 stays on all places passed without a cast in one).
-3. *Bug, round 40's self heal was passed by.* Beacon of Light, Renew, Sacred Shield and Fear Ward went on tanks at 60% or
-   more while the healer was due its own heal; five of the dead cast Beacon of Light last, at 7-47%. The beacon waits,
-   and class heals and buffs on others and the pre-heals on beaconed players are held then. Spike answers still go out.
-4. *Tuned, the self heal from 60% instead of 45%.* The 5 s of silence cost two Frost Aura ticks and the Backlash, 45-55%
-   at 3 stacks: 6 of 13 going silent under 55% died within 12 s, none of 39 at 85% or more. Replayed, 54 of 223 tank
-   casts turn instead of 25, about 1 more a pull. A holder under 60% still comes first (399c).
-5. *Tuned, who takes place 1.* Of 58 stays begun under 70% health 15 ended in a death, of 104 others 7. Carriers at 70%
-   or more now pick first; before, fewest Buffet stacks did. In 14 of the low ones a healthier carrier picked in the
-   same moment. A low one with no healthier beside it still takes place 1 (407d): open question 2.
+**Why B loses more.** Over the last 120 pulls clean A 31, B 16, C 22 of 40. Raid damage taken is alike (45.4, 45.3, 46.7k
+a second); healing done is 30.0k in A, 27.4k in B, 27.9k in C, and B's tanks take 14.6k against 12.5k. A tank is among
+the first six dead in 17 of B's pulls, 1 of them clean. So: more healing on the raid, and externals that land. All three
+fixes run in every setup.
 
-No reason to walk is added: 2 ends stays that heal nobody, 5 only changes the place.
+**Causes and fixes** (`Jobs/SindragosaHeals`, `Support`, `Unchained`, `Classes/`, `Definition`)
 
-**Left alone:** Chilled to the Bone, 15% of the last phase's damage off the tanks: the stop at 4 holds (2.5% of melee
-ticks above it). Six healers dead as air prisoners: heals see them only from inside the block (188). B's one raid cover
-paladin is its holy one, refused while a carrier: B cast 5 Divine Guardians, A 15, C 14, but one saves about 65k, 1.4 s
-of the raid's damage taken. `melee flank` costs 1.7 s. The healers' Unchained Magic walks take 3-4% of their last phase
-in every design.
+1. *Bug, Judgement of Light lapses for 57% of the last phase.* It healed 8.6M over the 30 pulls, 5-7k a second while up.
+   The class node keeps it at 27; this boss's heal row, spike answers and the Unchained hold all come before it. While it
+   was down the holy paladin was free 15% of the time, hiding 14%, silent in her sight 11%, in the far shadow 7%,
+   carrying 6%, dead 3%. A row of its own recasts it in its last 6 s, below a tank in danger, silent carriers too: of
+   84 casts under Unchained Magic none added Instability (12 near a stack each had a Holy Light landing 1-50 ms before).
+2. *Bug, an external behind the global cooldown is not owed.* The owner is picked every 250 ms among bots who can cast
+   now, so a paladin striking on every global was never picked. One warrior died with a Hand ready: Crusader Strike 0.74
+   s before the dip, Consecration 0.85 s after; in another pull both retribution paladins did so. If nobody is ready at
+   once, one ready but for the global cooldown now owes it, and presses it before the next strike.
+3. *Bug, an owed external waits out a walk.* Its row lay under the forced walks, which take every tick: a splash walk
+   cost 1.35 s, a Cold run 2.4 s. It lies above them now; all three are instants. It passes the holy paladin's last-phase
+   Divine Shield too, which waits out one global cooldown when both are due.
+4. *Bug, healers cast nothing as they walk,* for the same reason: 1,657 s in 30 last phases at 0.31 casts a second,
+   standing 0.76. Those without Unchained Magic now cast instants on their duty's target, the paladin his judgement.
+5. *Round 41's change 5 out:* fewest Buffet stacks pick place 1 first again.
 
-**Next window must show** (25H; `--window`, `healer loss`):
+No reason to walk is added, none removed.
 
-| | 360f5758b | Expected | Back out |
+**Left alone:** damage dealers cast no instant on her walks either (19-24% of the time against 65-75% standing): next
+round. B's Divine Sacrifices, 5 against 13 and 14: Divine Sacrifice would stack Instability. 32 deaths in 4 pulls to her
+breath and Cleave after a holder's death. `melee flank` counts hiders and tomb wearers, 1.7 s a kill.
+
+**Next window must show** (25H; `--window`, `healer loss`, `--guide`):
+
+| | e548a2feb | Expected | Back out |
 |---|---|---|---|
-| stays on place 1 ending in a death | 22 of 162 (1/10/11) | 14 or fewer | over 1 in 7: 5 goes |
-| of them begun under 70% health | 58 | 45 or fewer | - |
-| held there without Instability | 331 s | under 60 | - |
-| totems and Divine Favors cast by carriers | 77 | 5 or fewer | - |
-| healers among the last phase's first 6 dead | 46 (7/18/21) | under 30 | over 51: 2 goes |
-| a tank dead before the 6th death | 5 pulls | 6 or fewer | over 9: 4 back to 45% |
-| healer time silent | 33% | 33% or less | over 38%: 2 goes |
-| clean, A/B/C | 9/4/7 | 8/8/8 | - |
+| Judgement of Light on her, last phase | 43% | 70% or more | under 55%: 1 goes |
+| free healers' casts a second walking | 0.31 | 0.45 or more | under 0.35: 4 goes |
+| dips under 35% answered in 1.5 s, a healer ready / only a Hand | 21 of 26 / 6 of 11 | 9 in 10 of both | under 21 of 26: 2 goes |
+| `cold hits` / `366 cold runs` | 2 / 1 pulls | the same | over 4 of either: 3 and 4 go |
+| healers among the last phase's first 6 dead | 35 (10/14/11) | under 30 | - |
+| a tank dead before the 6th death | 9 (1/5/3) | 6 or fewer | over 12: 1 goes |
+| healer mana at the end | 61% | 50% or more | under 40%: 4 goes |
+| clean, A/B/C | 9/4/5 | 8/8/8 | - |
 
-25N stays 30 of 30 clean; only fix 1 runs there.
+25N stays 30 of 30 clean; 1-4 run there too.
 
-**Reader:** `healer loss` prints rows 1-4. **No new place, no tank place or run touched. Shared code:** none.
+**Reader:** `healer loss` prints rows 1 and 2. **No new place, no tank place or run touched. Shared code:** none.

@@ -1,6 +1,6 @@
 # Maexxna
 
-Slug `maexxna`, prefix `maexxna.` ([Naxxramas](../naxxramas.md)). Code: `src/Ai/Raid/Naxx/Maexxna/`; nodes `maexxna` cure
+Slug `maexxna`, prefix `maexxna.` ([Naxxramas](README.md)). Code: `src/Ai/Raid/Naxx/Maexxna/`; nodes `maexxna` cure
 poison, tank cooldown, tank save, abolish poison, heal tank, cocoon position, totem position, cleansing totem, frost
 nova, frost trap, position, choose target. Script `boss_maexxna.cpp`.
 

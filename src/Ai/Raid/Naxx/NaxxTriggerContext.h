@@ -9,7 +9,6 @@
 
 #include "NamedObjectContext.h"
 #include "NaxxDefinitions.h"
-#include "NaxxTriggers.h"
 
 class RaidNaxxTriggerContext : public NamedObjectContext<Trigger>
 {

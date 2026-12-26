@@ -1119,21 +1119,6 @@ Player* GetNearestPlayerInRadius(Player* bot, float radius)
     return nearestPlayer;
 }
 
-// DO NOT USE. TO BE REMOVED HERE ONCE ALL CALL SITES ARE MODIFIED.
-Unit* GetFirstAliveUnitByEntry(PlayerbotAI* botAI, uint32 entry)
-{
-    auto const& units =
-        botAI->GetAiObjectContext()->GetValue<GuidVector>("possible targets no los")->Get();
-    for (auto const& unitGuid : units)
-    {
-        Unit* unit = botAI->GetUnit(unitGuid);
-        if (unit && unit->IsAlive() && unit->GetEntry() == entry)
-            return unit;
-    }
-
-    return nullptr;
-}
-
 // Stalagg and Feugen survive their "death" at 1 HP in feign death, so treat unselectable or
 // lying-down creatures as down instead of trusting IsAlive().
 bool IsDownOrFeigning(Unit const* unit)

@@ -411,6 +411,170 @@ class KelThuzadFight(unittest.TestCase):
         self.assertIn("abominations on: Bulwark (tank) 1 s", text)
 
 
+class FourHorsemenFight(unittest.TestCase):
+    THANE, BARON, LADY = SECOND, UNDERSTUDY, 4294968706
+
+    def section(self, show: str, extra: list[dict]) -> str:
+        module = READERS["four-horsemen"]
+        return printed(getattr(module, show), pull("four-horsemen", module.TITLE, extra))
+
+    @staticmethod
+    def mark(when: int, guid: int, spell: int, stack: int) -> dict:
+        return {"t": when, "e": "aura", "d": guid, "s": BOSS, "sp": spell, "st": stack}
+
+    @staticmethod
+    def hit(when: int, guid: int, spell: int) -> dict:
+        return {"t": when, "e": "dmg", "s": BOSS, "d": guid, "sp": spell, "a": 9000}
+
+    def test_the_front_pair_is_held_against_its_limit(self):
+        units = [unit(self.THANE, 16064, "Thane Korth'azz"), unit(self.BARON, 30549, "Baron Rivendare"),
+                 unit(self.LADY, 16065, "Lady Blaumeux")]
+        alive = [snap(at, *([(self.THANE, TANK)] if at <= 40000 else []), *([(self.BARON, OFFTANK)] if at <= 80000 else []),
+                      (self.LADY, MAGE)) for at in range(0, 90001, 1000)]
+        text = self.section("show_falls", units + alive)
+        self.assertIn("fell: Thane 0:40.000, Baron 1:20.000\n", text)
+        self.assertIn("front pair down at 1:20.000, past the 75 s limit", text)
+        self.assertIn("front pair never fell", self.section("show_falls", []))
+
+    def test_a_swap_shows_the_marks_it_was_made_at(self):
+        text = self.section("show_baiters", [
+            note(0, "horsemen.first", MAGE), note(0, "horsemen.second", PRIEST), note(4000, "horsemen.blaumeux", MAGE),
+            self.mark(30000, MAGE, 28833, 1), self.mark(45000, MAGE, 28833, 2), self.mark(60000, MAGE, 28833, 3),
+            note(60100, "horsemen.turn", 1), note(70000, "horsemen.second", OFFTANK),
+            note(70000, "horsemen.filler", OFFTANK), note(73500, "horsemen.filler", 0), self.hit(71000, TANK, 57377)])
+        self.assertIn("baiters: Frost (ranged) at 0:00.000; Mend (heal) at 0:00.000 then Aegis (tank) at 1:10.000", text)
+        self.assertIn("first shot at by Lady Blaumeux: 0:04.000", text)
+        self.assertIn("first shot at by Sir Zeliek: nobody", text)
+        self.assertIn("swaps: 1\n  1:00.100  marks Frost (ranged) 3, Mend (heal) 0", text)
+        self.assertIn("replaced at 1:10.000 by Aegis (tank), in reach after 3.5 s", text)
+        self.assertIn("punishing volleys: Sir 1 at 1:11", text)
+
+    def test_the_marks_name_the_worst_and_who_stepped_out(self):
+        text = self.section("show_marks", [
+            *(self.mark(30000 + 12000 * step, OFFTANK, 28834, step + 1) for step in range(4)),
+            note(70000, "horsemen.resting", 1, OFFTANK), note(80000, "horsemen.resting", 0, OFFTANK)])
+        self.assertIn("highest marks: Baron 4 on Aegis (tank) at 1:06.000", text)
+        self.assertIn("marks from the 4th on: Aegis (tank) 1", text)
+        self.assertIn("stepped out: Aegis (tank) 1:10.000 for 10 s", text)
+        self.assertEqual(self.section("show_marks", []), "marks: none seen\n")
+
+    def test_a_long_wrath_names_the_players_it_jumped_to(self):
+        text = self.section("show_wrath", [
+            self.hit(40000, MAGE, 57466), self.hit(55000, MAGE, 57466), self.hit(55010, PRIEST, 57466),
+            self.hit(55020, OFFTANK, 57466), death(55020, OFFTANK, 57466),
+            note(50000, "horsemen.heap", 1, TANK), note(52000, "horsemen.heap", 1, OFFTANK)])
+        self.assertIn("Holy Wrath: 2 cast, players hit 1, 3; 1 died to it", text)
+        self.assertIn("0:55.000  3: Frost (ranged), Mend (heal), Aegis (tank)", text)
+        self.assertIn("at Zeliek in melee: 2 at most, 2 turns in all", text)
+
+    def test_support_times_heroism_against_the_tanks(self):
+        text = self.section("show_support", [
+            note(8000, "horsemen.tankshold", 1), {"t": 9000, "e": "cast", "s": PRIEST, "sp": 32182},
+            note(0, "horsemen.barontank", OFFTANK), note(50000, "horsemen.barontank", TANK),
+            note(60000, "horsemen.defensive", "Shield Wall", OFFTANK)])
+        self.assertIn("tanks held the front at 0:08.000; Heroism at 0:09.000", text)
+        self.assertIn("Baron's tanks: Aegis (tank) from 0:00.000, Bulwark (tank) from 0:50.000", text)
+        self.assertIn("tank buttons: 1\n  1:00.000  Aegis (tank): Shield Wall", text)
+        self.assertIn("Void Zone hits: 2; Mend (heal) 2", self.section("show_zones", [
+            self.hit(30000, PRIEST, 28865), self.hit(32500, PRIEST, 28865)]))
+
+
+class RazuviousTurns(unittest.TestCase):
+    SPARE = 4294968707
+
+    def section(self, show: str, extra: list[dict]) -> str:
+        module = READERS["instructor-razuvious"]
+        return printed(getattr(module, show), pull("instructor-razuvious", module.TITLE, extra))
+
+    def test_a_renewal_counts_from_the_first_control_on(self):
+        text = self.section("show_control", [
+            note(0, "razuvious.first", MAGE), note(0, "razuvious.second", PRIEST), note(50000, "razuvious.first", OFFTANK),
+            note(0, "razuvious.duty", "cast control", MAGE), note(5200, "razuvious.duty", "control", MAGE),
+            note(5900, "razuvious.duty", "guard", MAGE), note(26000, "razuvious.duty", "cast control", MAGE),
+            note(29500, "razuvious.duty", "control", MAGE)])
+        self.assertIn("controllers: Frost (ranged) at 0:00.000 then Aegis (tank) at 0:50.000; Mend (heal) at 0:00.000",
+                      text)
+        self.assertIn("first control: 0:05.200 by Frost (ranged)", text)
+        self.assertIn("renewals: 1; without an Understudy 3.5 s at the median, 3.5 s at most\n"
+                      "  0:26.000  Frost (ranged) for 3.5 s", text)
+        self.assertIn("first control: never\nrenewals: none", self.section("show_control", []))
+
+    def test_a_late_taunt_and_the_player_it_cost(self):
+        text = self.section("show_turns", [
+            unit(UNDERSTUDY, 16803, "Death Knight Understudy"),
+            note(0, "razuvious.holder", TANK), note(6000, "razuvious.holder", UNDERSTUDY), note(6100, "razuvious.opened", 1),
+            note(25300, "razuvious.turn", PRIEST), note(25400, "razuvious.turn", 0), note(45000, "razuvious.turn", MAGE),
+            note(45700, "razuvious.holder", MAGE), note(48200, "razuvious.holder", UNDERSTUDY),
+            note(48200, "razuvious.turn", 0)])
+        self.assertIn("first taunt: 0:06.100\nturns called: 2; Mend Frost\n  0:45.000  Frost (ranged) took 3.2 s\n", text)
+        self.assertIn("loose after the first taunt: 2.5 s; Frost (ranged) 2.5 s\n  0:45.700  on Frost (ranged) for 2.5 s",
+                      text)
+        self.assertEqual(self.section("show_turns", []), "first taunt: never\n")
+
+    def test_the_studies_and_the_damage_before_the_first_taunt(self):
+        def standing(when, *more):
+            return {"t": when, "e": "snap", "hz": [], "u": [
+                [guid, 0.0, 0.0, 267.7, 0.0, pct, 0, 0, 0, 0, 0, 0, 0, 0] for guid, pct in more]}
+
+        extra = [unit(BOSS, 16061, "Instructor Razuvious"), unit(UNDERSTUDY, 16803, "Death Knight Understudy"),
+                 unit(self.SPARE, 16803, "Death Knight Understudy"), note(0, "razuvious.firststudy", UNDERSTUDY),
+                 standing(5000, (BOSS, 99.5), (UNDERSTUDY, 100.0), (self.SPARE, 100.0)), note(6000, "razuvious.opened", 1),
+                 standing(60000, (BOSS, 40.0), (UNDERSTUDY, 61.0), (self.SPARE, 0.4)),
+                 {"t": 7000, "e": "cast", "s": PRIEST, "sp": 32182}, note(6000, "razuvious.studyhealer", 1, PRIEST),
+                 {"t": 10000, "e": "dmg", "s": BOSS, "d": MAGE, "sp": 55550, "a": 5400}]
+        self.assertIn("Understudies: 2, 1 died; controlled down to 61%, spare down to 0%", self.section("show_studies", extra))
+        text = self.section("show_support", extra)
+        self.assertIn("his health at the first taunt: 99.5%; Heroism at 0:07.000", text)
+        self.assertIn("healed the Understudies: Mend (heal)", text)
+        self.assertIn("Jagged Knife hits: 1 on 1 players", text)
+
+
+class GothikSides(unittest.TestCase):
+    ADD = 4294968705
+
+    def section(self, show: str, extra: list[dict]) -> str:
+        module = READERS["gothik-the-harvester"]
+        return printed(getattr(module, show), pull("gothik-the-harvester", module.TITLE, extra))
+
+    def test_the_raid_follows_one_landing_and_misses_the_next(self):
+        def health(when, pct):
+            return {"t": when, "e": "snap", "hz": [], "u": [[BOSS, 0.0, 0.0, 267.7, 0.0, pct, 0, 0, 0, 0, 0, 0, 0, 0]]}
+
+        text = self.section("show_sides", [
+            unit(BOSS, 16060, "Gothik the Harvester"), note(0, "gothik.deadside", 0), note(0, "gothik.landings", 0),
+            note(0, "gothik.duty", "ranged", MAGE), note(0, "gothik.duty", "healer", PRIEST),
+            note(0, "gothik.side", "living", MAGE), note(0, "gothik.side", "living", PRIEST), health(9900, 100.0),
+            note(10000, "gothik.landings", 1), note(12500, "gothik.holder", TANK), health(29900, 62.0),
+            note(30000, "gothik.landings", 2), note(30000, "gothik.deadside", 1), note(30000, "gothik.holder", 0),
+            note(32500, "gothik.side", "dead", MAGE), note(34500, "gothik.holder", MAGE), health(89000, 61.0)])
+        self.assertIn("landings: 2\n  0:10.000  living side for 20.0 s, 100% to 62%, on a tank after 2.5 s, "
+                      "2 of 2 ranged and healers across after 4 s\n", text)
+        self.assertIn("0:30.000  dead side for 60.0 s, 62% to 61%, never on a tank, "
+                      "1 of 2 ranged and healers across after 4 s", text)
+        self.assertEqual(self.section("show_sides", []), "landings: none\n")
+
+    def test_the_gate_and_who_was_marked(self):
+        text = self.section("show_gate", [
+            note(0, "gothik.gate", 0), note(48000, "gothik.pile", 1), note(56000, "gothik.gate", 1),
+            note(66000, "gothik.pile", 0), aura(20000, TANK, 27825), aura(21000, MAGE, 27825),
+            aura(30000, MAGE, 27825, gone=True), {"t": 25000, "e": "dmg", "s": self.ADD, "d": MAGE, "sp": 55638, "a": 5900}])
+        self.assertIn("gate opened: 0:56.000\ntanks at the gate: 0:48.000-1:06.000\n", text)
+        self.assertIn("Shadow Mark off the tanks: 1; Frost (ranged) 1\nrider volley hits: 1 on 1 players", text)
+        self.assertIn("gate opened: never\ntanks at the gate: never", self.section("show_gate", []))
+
+    def test_a_bolt_that_landed_and_the_cures(self):
+        extra = [note(0, "gothik.phase", 1), note(60000, "gothik.phase", 2), {"t": 60500, "e": "cast", "s": PRIEST, "sp": 32182},
+                 {"t": 61000, "e": "cast", "s": BOSS, "sp": 56405, "ct": 1000}, note(61100, "gothik.kicker", OFFTANK),
+                 {"t": 64000, "e": "cast", "s": BOSS, "sp": 56405, "ct": 1000},
+                 {"t": 65000, "e": "dmg", "s": BOSS, "d": TANK, "sp": 56405, "a": 5000},
+                 aura(20000, MAGE, 55645), aura(21500, MAGE, 55645, gone=True), note(50000, "gothik.defensive", 871)]
+        self.assertIn("Shadow Bolts: 2 begun, 1 landed\nasked to kick: Aegis (tank) 1", self.section("show_kicks", extra))
+        text = self.section("show_support", extra)
+        self.assertIn("he came down at 1:00.000; Heroism at 1:00.500\nDeath Plague: 1, 1.5 s at the median, 1.5 s at most",
+                      text)
+        self.assertIn("tank buttons at the gate: 1\n  0:50.000  Bulwark (tank): 871", text)
+
+
 class MaexxnaRounds(unittest.TestCase):
     COCOON = 4294968703
     SPIDERLING = 4294968704

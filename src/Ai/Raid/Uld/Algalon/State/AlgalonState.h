@@ -51,6 +51,13 @@ struct AlgalonKite
     ObjectGuid looseTarget;
 };
 
+struct AlgalonDodgeGoal
+{
+    Position spot;
+    float markerClearance = 0.0f;
+    float pathClearance = 0.0f;
+};
+
 struct AlgalonScanUnit
 {
     ObjectGuid guid;
@@ -179,6 +186,7 @@ struct AlgalonEncounterState
     bool focusByPair = false;
     bool focusByLeftover = false;
     std::unordered_map<ObjectGuid, AlgalonKite> kites;
+    std::unordered_map<ObjectGuid, AlgalonDodgeGoal> dodgeGoals;
     std::unordered_set<ObjectGuid> kiteRefusedHoles;
     std::unordered_map<ObjectGuid, std::vector<uint32>> petSplashHeld;
     bool wormHolesSeen = false;
@@ -205,6 +213,8 @@ void LatchAlgalonShelter(Player* bot);
 void StartAlgalonKite(Player* bot, ObjectGuid const& hole, AlgalonKite const& kite);
 void NoteAlgalonKite(Player* bot, AlgalonKite const& kite);
 void DropAlgalonKite(Player* bot);
+void KeepAlgalonDodge(Player* bot, AlgalonDodgeGoal const& goal);
+void DropAlgalonDodge(Player* bot);
 void RefuseAlgalonKiteHole(Player* bot, ObjectGuid const& hole);
 void AlgalonNoteHealAhead(Player* healer, PredictiveHealing::HealAhead const& plan);
 void AlgalonNoteSpikeHeal(Player* healer, PredictiveHealing::SpikeAnswer const& answer);

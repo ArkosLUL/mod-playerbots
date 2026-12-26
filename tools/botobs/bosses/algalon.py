@@ -2,6 +2,7 @@
 """Score an Algalon the Observer pull from a RaidObs trace: Big Bang, stars, holes, constellations."""
 from __future__ import annotations
 
+import argparse
 import bisect
 import collections
 import functools
@@ -17,8 +18,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
 from raidobs.geometry import NUMBER, Unknown, anchor, dist2, first_seen, frames, guids_of_entry, radius  # noqa: E402
-from raidobs.healing import Judge, judged_row, judged_window, show_judged  # noqa: E402
-from raidobs.paths import raid_source_defining_or_missing  # noqa: E402
+from raidobs.healing import Judge, judged_row, judged_window, show_judged, window_pulls  # noqa: E402
+from raidobs.paths import LOG_ROOT, raid_source_defining_or_missing  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, latch_spans, silent_keys  # noqa: E402
 from raidobs.records import STRIP_AT_DEATH_MS  # noqa: E402
 from raidobs.space import show_share, threat_share  # noqa: E402
@@ -4999,9 +5000,17 @@ def wave_dodge(spans, wave: dict):
     return found
 
 
+def dodge_turns(spans, wave: dict) -> int:
+    """How often the dodge went from one branch to another before the impact."""
+    held = [value for value, start, _ in spans
+            if wave["seen"] - WAVE_MS <= start < wave["impact"] and value != "idle"]
+    return sum(before != after for before, after in zip(held, held[1:]))
+
+
 def wave_rows(trace: Trace, wave: dict) -> list[dict]:
-    """Per raid member within SMASH_NEAR_YD of a meteor as it showed or hit: dodge latency, the probe's verdict,
-    where it stood at the impact, and what brought it back: the last walk, or a charge that closed in."""
+    """Per raid member within SMASH_NEAR_YD of a meteor as it showed or hit: dodge latency, the probe's verdict and
+    how often it turned, where it stood at the impact, and what brought it back: the last walk, or a charge that
+    closed in."""
     samples = samples_of(trace)
     dodges = holder_spans(trace, "algalon.dodge", pull_end(trace))
     rows = []
@@ -5025,6 +5034,7 @@ def wave_rows(trace: Trace, wave: dict) -> list[dict]:
             "at_seen": at_seen,
             "moved": dodge["t"] - wave["seen"] if dodge else None,
             "dodge": wave_dodge(dodges.get(guid, []), wave),
+            "turns": dodge_turns(dodges.get(guid, []), wave),
             "at_impact": at_impact,
             "damage": sum(rec.get("a", 0) for rec in wave["hits"] if rec.get("d") == guid),
             "back": SPELL_CHARGES[charge["sp"]] if charge else back.get("by") if back else None,
@@ -5077,14 +5087,14 @@ def show_smash(trace: Trace) -> None:
               f" (+{(wave['impact'] - wave['seen']) / 1000:.1f} s)")
         rows = wave_rows(trace, wave)
         if rows:
-            print(f"      {'who':28} {'at seen':>7} {'moved':>7} {'dodge':>6} {'at impact':>9} {'damage':>8}"
+            print(f"      {'who':28} {'at seen':>7} {'moved':>7} {'dodge':>6} {'turns':>5} {'at impact':>9} {'damage':>8}"
                   f"  brought back by")
         for row in rows:
             moved = "-" if row["moved"] is None else f"+{row['moved'] / 1000:.1f}s"
             impact = "-" if row["at_impact"] is None else f"{row['at_impact']:.1f}"
             name = who(trace, row["guid"]) + ("*" if row["guid"] in trace.humans else "")
             print(f"      {name:28} {row['at_seen']:7.1f} {moved:>7} {row['dodge'] or '-':>6}"
-                  f" {impact:>9} {row['damage']:8,}  {row['back'] or '-'}")
+                  f" {row['turns']:5} {impact:>9} {row['damage']:8,}  {row['back'] or '-'}")
             if row["damage"] and row["at_impact"] is not None:
                 by_band[band(row["at_impact"])].append(row["damage"])
         held = stale_hide_holds(trace, wave)
@@ -7836,6 +7846,109 @@ def show_ahead(trace: Trace) -> None:
     show_judged(trace, AHEAD)
 
 
+TURNS_MANY = 4
+TURNS_BIG_BANG = 2
+TURNS_FINISH_MS = 37000
+TURNS_FINISH_STARTS = 3
+TURNS_LATE_MS = (750, 17000)
+TURNS_HOLE_TAIL_MS = 10000
+TURNS_HOLE_CAUSES = ("Black Hole DoT", "Dark Matter while phased (stray)")
+TURNS_WAS = {"turned": "was 37 in 150 pulls, aim 1 in 30 at most",
+             "smash": "was 18 to 28 in 30 pulls, aim 14, back out over 28",
+             "holes": "was 5 in 150 pulls, back out at 5 in 30",
+             "late": "was 19 of 150 pulls, aim 2 of 30 at most, back out at 8",
+             "early": "was 3 of 150 pulls, back out at 8 of 30",
+             "restarted": "was 40 in 150 pulls, aim 3 in 30 at most"}
+
+
+def turns_row(trace: Trace) -> dict | None:
+    """Before Berserk: the melee dodges outside a Big Bang's cast by `turns` and whether that meteor killed them,
+    every death to a meteor, those in a hole's field from a meteor's marker to TURNS_HOLE_TAIL_MS past it; and each
+    star finished toward Big Bang 2: how often a finish started on it, when it went off from the hit, its dead."""
+    p1 = phase_start(trace, "P1")
+    if p1 is None:
+        return None
+    stop = p1 + ENRAGE_MS - AHEAD_BERSERK_LEAD_MS
+    casts = big_bang_casts(trace)
+    dead = [row for row in death_rows(trace) if row["t"] < stop]
+    waves = [wave for wave in smash_waves(trace) if wave["impact"] < stop
+             and not any(cast["start"] - WAVE_MS < wave["impact"] < cast["end"] + SAMPLE_LAG_MS for cast in casts)]
+    dodges = [(row["turns"], any(died["guid"] == row["guid"] and died["cause"] == "Cosmic Smash"
+                                 and abs(died["t"] - wave["impact"]) < SMASH_MATCH_MS for died in dead))
+              for wave in waves for row in wave_rows(trace, wave)
+              if trace.role(row["guid"]) == "melee" and row["dodge"]]
+    stars = []
+    cast = next((cast for cast in casts if cast["n"] == TURNS_BIG_BANG), None)
+    if cast:
+        starts = collections.Counter(as_guid(value) for value, start, off in
+                                     latch_spans(trace, "algalon.finishstar", pull_end(trace))
+                                     if as_guid(value) and start < cast["start"]
+                                     and off > cast["start"] - TURNS_FINISH_MS)
+        died = {row["star"]: row for row in star_rows(trace) if row["star"]}
+        stars = [{"star": star, "starts": count,
+                  "off": died[star]["t"] - cast["end"] if star in died else None,
+                  "dead": died[star]["killed"] if star in died else 0} for star, count in starts.items()]
+    ends = trace.of("end")
+    return {"kill": bool(ends) and ends[-1].get("out") == "kill", "dodges": dodges, "stars": stars,
+            "smash": sum(row["cause"] == "Cosmic Smash" for row in dead),
+            "holes": sum(row["cause"] in TURNS_HOLE_CAUSES
+                         and any(wave["seen"] <= row["t"] <= wave["impact"] + TURNS_HOLE_TAIL_MS for wave in waves)
+                         for row in dead)}
+
+
+def turns_lines(rows: list[dict]) -> list[str]:
+    dodges = [dodge for row in rows for dodge in row["dodges"]]
+    many = [dead for turns, dead in dodges if turns >= TURNS_MANY]
+    stars = [star for row in rows for star in row["stars"]]
+    low, high = TURNS_LATE_MS
+
+    def pulls(test) -> int:
+        return sum(any(star["off"] is not None and test(star["off"]) for star in row["stars"]) for row in rows)
+
+    late = [star for star in stars if star["off"] is not None and low < star["off"] < high]
+    return [
+        f"kills {sum(row['kill'] for row in rows)} of {len(rows)}",
+        f"melee dodges {len(dodges)}, {len(many)} that turned {TURNS_MANY} times or more, {sum(many)} dead to them, "
+        f"{sum(dead for _, dead in dodges) - sum(many)} to the rest; {TURNS_WAS['turned']}",
+        f"dead to Cosmic Smash before Berserk {sum(row['smash'] for row in rows)}; {TURNS_WAS['smash']}",
+        f"dead in a hole's field within {TURNS_HOLE_TAIL_MS // 1000} s of a meteor {sum(row['holes'] for row in rows)}; "
+        f"{TURNS_WAS['holes']}",
+        f"Big Bang {TURNS_BIG_BANG}'s finished stars: {len(stars)}, "
+        f"{sum(star['starts'] >= TURNS_FINISH_STARTS for star in stars)} with {TURNS_FINISH_STARTS} starts or more; "
+        f"{TURNS_WAS['restarted']}",
+        f"one off {low / 1000:.1f} to {high / 1000:.0f} s after its hit in {pulls(lambda off: low < off < high)} pulls, "
+        f"{sum(star['dead'] for star in late)} dead; {TURNS_WAS['late']}",
+        f"one off sooner than {UNDER_LEAD_MS / 1000:.0f} s before its hit in "
+        f"{pulls(lambda off: -BIG_BANG_CAST_MS < off < -UNDER_LEAD_MS)} pulls; {TURNS_WAS['early']}"]
+
+
+def show_turns(trace: Trace) -> None:
+    print("TURNS")
+    row = turns_row(trace)
+    if row is None:
+        print("  phase 1 was never seen")
+        return
+    for line in turns_lines([row]):
+        print(f"  {line}")
+
+
+def turns_window(arguments: list[str]) -> int:
+    parser = argparse.ArgumentParser(description="--turns over the pulls of window reports, or over traces")
+    parser.add_argument("--turns", action="store_true", required=True)
+    parser.add_argument("--window", action="store_true", required=True)
+    parser.add_argument("--traces", type=pathlib.Path, default=LOG_ROOT)
+    parser.add_argument("paths", type=pathlib.Path, nargs="+")
+    args = parser.parse_args(arguments)
+    comps, pulls = window_pulls(AHEAD.pulls, turns_row, args.paths, args.traces)
+    print(f"TURNS over {len(pulls)} of {len(comps)} pulls")
+    for comp in ("", *sorted({comps[path] for path in pulls} - {"-"})):
+        rows = [row for path, row in pulls.items() if comp in ("", comps[path])]
+        print(f"  {comp or 'all'}: {len(rows)} pulls")
+        for line in turns_lines(rows):
+            print(f"    {line}")
+    return 0
+
+
 SECTIONS = (
     ("phases", "phase spans, deaths per phase, boss health at each change, the enrage", show_phases),
     ("pull", "the intro's end: who stood in his reach, his first victim and swings", show_pull),
@@ -7880,6 +7993,9 @@ SECTIONS = (
                        " healer time and the swap tank's taunts before each Big Bang, seconds the kite was blocked,"
                        " parked stretches, removals", show_constellations),
     ("smash", "every Cosmic Smash wave: who stood near it, the dodge, distance at the impact", show_smash),
+    ("turns", "melee dodges of a meteor that turned from one spot to another and their dead, deaths to meteors and in"
+              " a hole's field near one, how often a finish started on each star of Big Bang 2 and whether it went off"
+              " outside the void; with --window <reports or traces> the same over a set of pulls", show_turns),
     ("tanks", "Phase Punch stacks, swaps, non-tank pickups, Quantum Strike", show_tanks),
     ("tankheal", "tank healers, each healer's share on the pair, Beacon, healing against damage before every tank"
                  " death", show_tankheal),
@@ -7915,6 +8031,8 @@ SUMMARY = ("phases",)
 
 
 def main() -> int:
+    if "--window" in sys.argv and "--turns" in sys.argv:
+        return turns_window(sys.argv[1:])
     if "--window" in sys.argv:
         return judged_window(AHEAD, ahead_row, sys.argv[1:])
     return run_sections(__doc__, SECTIONS, show_banner, SUMMARY)

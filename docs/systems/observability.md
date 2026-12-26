@@ -693,11 +693,11 @@ it for something that happens once and is in no other stream.
 
 Everything above this section is raid-agnostic and already covers every instance map — only the `note`
 stream needs per-raid wiring, because only the encounter code knows what an assignment is. Converted:
-Ulduar, Trial of the Crusader, Black Temple, Obsidian Sanctum, Ruby Sanctum, Onyxia. Still bare:
+Ulduar, Trial of the Crusader, Black Temple, Obsidian Sanctum, Ruby Sanctum, Naxxramas, Onyxia. Still bare:
 Hyjal, Tempest Keep and SSC (upstream's rewrites replaced the converted code), ICC's `IccInstanceState`
-(`std::map`, needs an ordered container variant), SWP's instance-keyed nested maps (the inner map
-must be default-constructible, which a kind-carrying container is not), and Naxx's function-local
-statics. Timestamps, thresholds and caches are left bare on purpose.
+(`std::map`, needs an ordered container variant) and SWP's instance-keyed nested maps (the inner map
+must be default-constructible, which a kind-carrying container is not). Timestamps, thresholds and
+caches are left bare on purpose.
 
 ## What a trace cannot tell you
 

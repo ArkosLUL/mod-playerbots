@@ -7,10 +7,9 @@
 #include "KelthuzadFight.h"
 #include "Creature.h"
 #include "EncounterHelpers.h"
+#include "NaxxInterrupts.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
-#include "SpellInfo.h"
-#include "SpellMgr.h"
 #include <algorithm>
 #include <iterator>
 
@@ -100,21 +99,8 @@ bool IsFightUnit(Unit* unit)
            IsOneOf(unit, GUARDIANS);
 }
 
-bool CanPay(Player* member, uint32 spellId)
-{
-    SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId);
-    return info && (info->PowerType >= MAX_POWERS || static_cast<int32>(member->GetPower(Powers(info->PowerType))) >=
-                                                         info->CalcPowerCost(member, info->GetSchoolMask()));
-}
-
 uint32 ReadySpell(Player* member, uint32 spellId, Unit* target)
 {
     return CanPay(member, spellId) && AiOf(member)->CanCastSpell(spellId, target) ? spellId : 0;
-}
-
-void CutCast(Player* member)
-{
-    member->InterruptSpell(CURRENT_GENERIC_SPELL, false);
-    member->InterruptSpell(CURRENT_CHANNELED_SPELL, false);
 }
 }

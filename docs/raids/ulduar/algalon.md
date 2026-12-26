@@ -153,6 +153,8 @@ against 1.5 for one. So on 25-man two more ranged join the star team for it.
   - The line nets out `pendingHp`: shots in flight, Explosive Shot's later ticks and a channel's.
 - **No DoT on any star**: they tick 12-24 s after the team moved on; 6 of 7 under-stars went `early` in a kill. A spell
   is judged on the target it casts at (`GetTarget()`), since an "on attacker" debuff picks its own.
+- **No Drain Soul or Drain Life on an under-star**: the line counts all ticks left, fourfold under 25%, so it dropped the
+  finish and cut the whole team (24 of 150 pulls, 54% killed against 83%).
 - **With a star draining to death by hit + 0.6 s every hide margin gains 3 s**, capped at 4. Both a later hide and none
   were tried: more died to those stars (17 against 14 in 30 pulls). An under-star above its band adds nothing.
 - Phased bots keep 8 yd off an under-star in its last 3 s: its hole lands under them at the strip.
@@ -263,8 +265,11 @@ swap tanks' taunts are held from 18 s before.
 The impact is the floor below the damage caster, which hangs 35 yd up. The dodge runs its own ring search, since
 `FleePosition` clamps to `Playerbots.FleeDistance` (5 yd): **15 yd** from every marker (10 if nothing clears), 8 from
 every hole, 44 inside the room, near the bot's slot or a hider's hole. Melee on him first try the nearest clear spot in
-his reach (`reach`). An `OwnMovement` rule holds every generic mover within 19 yd of a live marker, or `reach melee`
-walks them back before the impact; charges are blocked by the target's place too, since he can stand on the impact.
+his reach (`reach`). **The first spot stays the goal** while the bot is threatened, the spot is clear, at most 24 yd off
+and the way open; else, on a stalled walk or in a Big Bang's cast it searches anew: searched every tick it turned back
+and forth until the impact (704 of 14,600 melee dodges, 47 of the 58 dead). An `OwnMovement` rule holds every generic
+mover within 19 yd of a live marker, or `reach melee` walks them back before the impact; charges are blocked by the
+target's place too, since he can stand on the impact.
 
 ## He is held at the edge
 
@@ -412,7 +417,11 @@ his landing spot. The pick needs a shadow priest (the soaker) and, at 25, a thir
 fifth (user). Only 25-man ran.
 
 **Done** (the user, 2026-11-30: "good enough") on `b59b5c059`: 17/16/14 kills of 20 per roster design. After the
-upstream merge 4/2/3 of 5; on `9aed8c1b4` 9/6/8 of 10; on `0a1cfda74` 10/7/9 of 10.
+upstream merge 4/2/3 of 5; on `9aed8c1b4` 9/6/8 of 10; on `0a1cfda74` 10/7/9; on `0cbe79887` 9/7/10; on `f7be4cbe4` 6/6/7,
+on a loaded server.
+
+**Two tanks and 19 damage dealers** (tried on `60f627b19`): 7/2/5 of 10, out. Phase 2 comes 25 s sooner, but 76 tank
+deaths before Berserk against 15 to 39 lose the raid. The third tank stays.
 
 **Kill time**, reopened by the user (2026-12-23): a kill takes a median 5:52, and each phase 1 Big Bang costs 9-10 s of
 the raid's damage (`--bangcost`). The void walk and the later hide were tried for it and are out.
@@ -438,7 +447,8 @@ opening the under window later than hit − 4; dropping every hide walk on a rol
 ## The trace
 
 Pulls file under `algalon-the-observer`, aliased to `algalon`. `tools/botobs/bosses/algalon.py` reads all of it:
-`--verdict` is the entry point, `--deaths` the second, `--help` lists the views.
+`--verdict` is the entry point, `--deaths` the second, `--turns` counts dodges and finishes that start over, `--help` lists
+the views.
 
 - **Raid-wide:** `algalon.` `phase` (0 idle, 1 intro, 2 phase 1, 3 phase 2, 4 won), `bigbang` (the cast's ordinal while
   latched), `soaker`, `backup`, `disperser`, `shadowaura`, `firetotem`, `lightjudge`, `berserkhold`, `unreach`,
@@ -471,7 +481,7 @@ What the rows do not say outright:
 ## What it costs
 
 No trigger, multiplier or rule sweeps the map: `ScanRoom` runs once per instance per 250 ms and every helper reads its
-cached lists. Only that tick and the action setters in `AlgalonState.cpp` write the state, and `FindState` returns none
+cached lists. Only that tick and the setters in `AlgalonState.cpp` write the state, and `FindState` returns none
 once the tick is over 1 s old. What is dear is sight raycasts, `CanCastSpell` and the dodge's collision checks, so their
 order is deliberate:
 

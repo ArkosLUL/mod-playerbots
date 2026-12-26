@@ -316,7 +316,7 @@ void UpdateValkyrs(LateState& st, Player* bot, Creature* boss, std::vector<Playe
             if (info.carrier)
                 carriers.push_back(&info);
 
-    st.push = phase == IccLichKingPhaseId::Two && !boss->HealthAbovePct(PUSH_PCT);
+    st.push = phase == IccLichKingPhaseId::Two && !boss->HealthAbovePct(PUSH_PCT) && (st.push || carriers.empty());
     if (carriers.empty() || st.push)
         st.focus = ObjectGuid::Empty;
 

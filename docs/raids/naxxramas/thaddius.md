@@ -1,6 +1,6 @@
 # Thaddius
 
-Slug `thaddius`, prefix `thaddius.` ([Naxxramas](../naxxramas.md)). Code: `src/Ai/Raid/Naxx/Thaddius/`; nodes `thaddius`
+Slug `thaddius`, prefix `thaddius.` ([Naxxramas](README.md)). Code: `src/Ai/Raid/Naxx/Thaddius/`; nodes `thaddius`
 prepull split, phase thaddius, phase transition, raid low, power surge, off target, phase pet lose aggro, off add place,
 redirect threat. Script `boss_thaddius.cpp`.
 

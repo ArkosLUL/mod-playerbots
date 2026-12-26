@@ -4,7 +4,9 @@ The user's ask (2026-12-26): "let's run the same research for Flame Leviathan ha
 [Halion study](../halion-video-study/halion-video-study.PLAN.md). Research only: no code changes, the user picks what gets built, and only the picks go to the
 progression loop.
 
-**Status:** research finished 2026-12-26: our 30 pulls of window 230, 26 kills on video and two guides. The proposals wait for the user's pick.
+**Status:** research finished 2026-12-26: our 30 pulls of window 230, 26 kills on video and two guides. **Picked by the user the same day: all four** ("Pass
+all 4"), sent to the raid progression loop. 4 loosens the user's own rule that a demolisher is topped up before it throws its gunner: only while a spare
+waits to take that gun; without one the rule stands.
 
 Our bots win every pull (30 of 30, median 4:23), so this study is about time, lost vehicles and needless driving. The December study read eight kills in
 one sheet ([facts](../ulduar-speedrun-study/facts/flame-leviathan.md)); its proposals 1 and 2 are built. Read that sheet first and don't repeat it.

@@ -1,6 +1,6 @@
 # Sapphiron
 
-Slug `sapphiron`, prefix `sapphiron.` ([Naxxramas](../naxxramas.md)). Code: `src/Ai/Raid/Naxx/Sapphiron/`; nodes
+Slug `sapphiron`, prefix `sapphiron.` ([Naxxramas](README.md)). Code: `src/Ai/Raid/Naxx/Sapphiron/`; nodes
 `sapphiron` hide position, remove curse, raid save, avoid chill, frost aura, frost totem, position, choose target.
 Script `boss_sapphiron.cpp`, but `spell_sapphiron_frost_explosion` comes from `boss_sapphiron_40.cpp` in
 `mod-individual-progression`.

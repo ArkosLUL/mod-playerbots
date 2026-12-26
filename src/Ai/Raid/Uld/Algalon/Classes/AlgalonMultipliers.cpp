@@ -88,6 +88,12 @@ bool MostlyPeriodic(SpellInfo const* info, Player* caster)
 
     return periodic > direct;
 }
+
+bool DrainsHealth(SpellInfo const* info)
+{
+    return info && info->IsChanneled() &&
+           (info->HasAura(SPELL_AURA_PERIODIC_DAMAGE) || info->HasAura(SPELL_AURA_PERIODIC_LEECH));
+}
 }
 
 float AlgalonTargetGuardMultiplier::GetValue(Action* action)
@@ -125,11 +131,11 @@ float AlgalonTargetGuardMultiplier::GetValue(Action* action)
             uint32 const spellId =
                 spellAction ? context->GetValue<uint32>("spell id", spellAction->getSpell())->Get() : 0;
             SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-            cachedSpell = starSpells.emplace(action, StarSpell{info, MostlyPeriodic(info, bot)}).first;
+            cachedSpell = starSpells.emplace(action, StarSpell{info, MostlyPeriodic(info, bot), DrainsHealth(info)}).first;
         }
 
         StarSpell const& spell = cachedSpell->second;
-        if (spell.lingers)
+        if (spell.lingers || (spell.drains && IsAlgalonUnderStar(bot, target)))
             return 0.0f;
 
         if (spell.info && !spell.info->IsChanneled() && !spell.info->IsAutoRepeatRangedSpell() &&
