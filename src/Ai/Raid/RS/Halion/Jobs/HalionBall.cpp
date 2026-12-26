@@ -153,6 +153,9 @@ void FollowArrivals(HalionState& state, std::vector<Player*> const& crew, uint32
 
 void LeaveLateCarriers(HalionState& state, Player* bot, uint32 now)
 {
+    if (MeteorPending(state, now))
+        return;
+
     for (auto& [guid, carrier] : state.carriers)
     {
         Player* player = PlayerOf(bot, guid);

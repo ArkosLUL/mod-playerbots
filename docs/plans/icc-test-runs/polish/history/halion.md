@@ -207,3 +207,68 @@ work against each other. 1 rests on 2: without the paladin inside there is no Be
 
 **Where the study was off.** Its "45-50°, no extra walking" holds only with the changes in 4. `BeaconCopies` needs no realm
 check, since each realm's `Fight` holds only its own members. Its 20 and 16% under 80% read 25 and 20% with the reader's rule.
+
+## Round 5
+
+**Read.** The plan `plans/halion-r5-tactics.md`, its counts run again over the 30 parsed pulls of `79cf53b7c`.
+
+**Round 4: every change stays.** By `--ahead --window` (25H; round 3's build `d7d266eda`, 29 pulls; round 4's, 30):
+
+| Figure | Aim | Before 3 | Round 3 | Round 4 |
+|---|---|---|---|---|
+| a tank dead within 4 s from 60% or more, the raid up | falls | 10 of 31 | 20 of 29 | **5 of 30** |
+| first tank inside dead before 50% | 1 in 10 | 12 of 30 | 12 of 29 | **4 of 30** |
+| big hit finds the inside tank under 80%, phase 2, 3 | 10% | 25%, 20% | 22%, 23% | **4%, 10%** |
+| outside tank dead within 25 s after 50% | 1 in 10 | 3 of 23 | 3 of 21 | **0 of 26** |
+| paladin's casts a minute in phase 2 | 25 | 7 | 8 | **42** |
+| Beacon, Earth Shield on the inside tank | 90, 80% | 27, 0% | 36, 0% | **95, 93%** |
+| cast heal under way at a big hit | rises | 18% | 16% | **63%** |
+| healer mana at +60, +120 s | over 34% | 67, 61% | 70, 65% | 73, 62% |
+| melee in the front half, phase 2, 3 | 20% | 59, 63% | 68, 61% | 30, 29% |
+| beam hits, Tail Lash hits a minute | no more | 0.07, 0.16 | 0.09, 0.48 | 0.03, 0.13 |
+| warrior's shout outside, phase 1, 3 | 90% | 70, 20% | 73, 27% | 91, 93% |
+| the same inside, phase 2, 3 | 90% | 0, 0% | 0, 0% | 94, 96% |
+| raid deaths by anything but a mouth, a pull | under +2 | 2.6 | 2.1 | 7.8 |
+
+A, B, C had 1, 0 and 4 pulls with such a tank death (6, 6, 8 on round 3's build). The last line met its back-out, but
+healing isn't the cause: raids now live into phase three (698 big hits on its inside tank, 309 before), and 4.1 of the 5.2
+such deaths with 20 up fall there. None of them is the berserk's, the reader stops at half the raid dead.
+
+**Picked and changed** (how each works: `docs/raids/ruby-sanctum/halion.md`)
+
+1. *The Inferno.* The tank hit Halion 79% of the time an Inferno was on him, at 1.1k a second on it instead of 3.2k, because he
+   left Halion only when the next there was under 70% of his threat. Now he stays on the Inferno until somebody reaches
+   90%, then on Halion until that is under 80%. The raid brakes at 90% of **his** threat while the Inferno is within 15 yd of
+   him, its victim too. Both stand in front of him (within 90° of each other in 99% of the samples). Hunters shoot early only under Misdirection and keep it at 50%: in five pulls the first Inferno came
+   22 to 27 s later without one, all five broke. Replay of 122 Infernos: lost ones 30 to 0 in phase one, 19 to 2 in three.
+2. *The way in.* The raid went in from the ball, 15 yd out: 488 of 627 arrived in his front half. Now, heroic, each waits at
+   the portal on the clump's bearing, and nobody but his tank goes in during a breath. Replay against his real Cleaves and
+   breaths: hit 61 times as it was, 7 from 6 yd out, 1 from 11.
+3. *Last moment.* With the Inferno dead and five Embers left the tank goes in the last 1.5 s before the first volley shuts the
+   door. The raid waits at the portal, so 8.5 s before a volley do instead of 9.5: up to 4.5 s behind him, then 4 s to spare for
+   whoever already stands at his place there. All six late pulls fit.
+4. *Carriers*, heroic: dispelled from 60% health, healers from 90%, or after 8 s. Freedom first, healers first, the nearest
+   healer heals him meanwhile.
+5. *Burn.* Ranged finish a living Inferno first.
+
+New walking: only the raid's way at 75% from the ball to the far side of the portal, median 25 yd (22 to 26 by role). They walk it
+while the tank goes in. Replayed over the 30 pulls, healers come in 2.5 s after him (median, 1.5 before), the others
+2.4 to 3.0 s as before; the clump's bearing turns by over 40° meanwhile in 16 pulls, the walk follows it.
+
+**Where the plan was changed.** Its change 4, Heroism at the pull, is out until the user answers (§ State). Ring at 11 yd, not 6, for
+the replay above; the portal works from up to 18 yd, so without a rule about the side bots clicked it from the ball on their way. The
+brake falls back to the old rule for an Inferno out of the tank's reach or without threat on him. The way in and the carriers' rules run on 10H too. "The Ember tank never targets the Inferno" was already so. Its back-out for the outside in phase two stands on 1 of 30.
+
+**Next pulls must show** (25H, all in `--ahead --window`)
+
+| Change | Figure | Now | Must show | Back if |
+|---|---|---|---|---|
+| 1 | Infernos on the tank 80% of their time, phase 3 (phase 1) | 49% (71%) | 80% | Halion over 1 s a pull on a non-tank after 50% (0.1) |
+| 2 | dead by his mouth within 4 s of going in | 1.4 a pull | 0.3 | |
+| 3 | tank in later than 20 s after 75% | 6 of 30 | none | an outside tank or healer dead in phase two in over 2 of 30 (1) |
+| 4 | carriers dead within 4 s of the dispel | 10% | 4% | over 1 in 10 held past 8 s (1%), or blasts hit others more |
+| 5 | alive 30 s into the burn, from 18 up | 6, 14, 8 | 18 | he loses health slower than before it |
+| all | 25N | 30 of 30 | 8 of 10 a design | below that |
+
+**Places** (map 724, height 72.9): a ring 11 yd round the portal, (3156.04, 533.27) give or take the 6 yd Halion is off
+home. No new floor needed: the room is probed flat out to 50 yd.
