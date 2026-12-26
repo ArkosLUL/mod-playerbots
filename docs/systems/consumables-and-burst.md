@@ -311,7 +311,9 @@ from the *soulwell owner's* Improved Healthstone aura (18693 R2 / 18692 R1), so 
 must cast. Among nearby warlock bots with the strategy, a shard, and the ritual off cooldown, the
 winner is: higher ritual rank (a Fel soulwell beats an improved Master one), then talent rank, then
 lowest GUID. Only the winner scans members' bags; the group cast reservation stays as backstop and
-must outlast the cached cast decision (8 s vs 5 s), or a stale yes recasts.
+must outlast the cached cast decision (8 s vs 5 s), or a stale yes recasts. It casts once 3 members within
+30 yd, itself included, lack a healthstone; bots without the strategy don't count, since they click
+neither the portal nor the soulwell.
 
 **Combat stops the channel.** A helper's portal click casts the ritual spell itself (29893/58887, a
 60 s channel, effects ignored), as the warlock does. A bot entering combat while channelling it
@@ -327,9 +329,11 @@ back to a `stay` or `guard` spot and the walk to loot during the channel; never 
 movement goes on.
 
 **The soulwell hands out nothing beyond about 8 yd from its warlock**, players included: `go_soulwell`
-casts the stone spell from its owner. That is for a core fix, not a workaround here. A bot refused there
-keeps trying until the soulwell is gone or its master is over 40 yd from it. That distance counts only
-for a master in the bot's group: test-run bots have the driver outside it, and would never get a stone.
+casts the stone spell from its owner. That is for a core fix
+([azerothcore#29328](https://github.com/azerothcore/azerothcore-wotlk/issues/29328)), so no walk to the
+warlock here: a bot without a stone right after its click leaves that soulwell alone, also once it could
+get one. Nor does a bot go while its master is over 40 yd from the soulwell, but only for a master in the
+bot's group: test-run bots have the driver outside it, and would never get a stone.
 
 **No walk wakes a mob.** The portal join and the soulwell walk are refused (`isUseful`) while the
 straight line from the bot to the object passes, in 2D (a mob a floor away counts too), within an
@@ -368,9 +372,12 @@ Reusable patterns this established:
   GUID for helper slots and on the group GUID so only one warlock casts, the shape of
   `soulstoneReservations` (`WarlockActions.cpp`).
 
-**UX gotchas:** the `ritual of souls` chat command (trigger in `ChatTriggerContext`; other classes
-lack the action, so the engine skips it) invokes the cast action directly, bypassing the caster
-pick, but helpers only respond with *their* strategy on. It is lost while the warlock sits or moves.
+**UX gotchas:** the `ritual of souls` chat command runs `ritual of souls command` (other classes lack
+it, so the engine skips it): the warlock stops, stands up and casts, or says why it can't. It bypasses
+the caster pick and the raid blocks on `ritual of souls`, but helpers only respond with *their* strategy
+on, and with the warlock's off a drink can break the channel. It checks the group reservation in
+`Execute`: the reaction engine runs a command one update after its `isUseful`, so two warlocks ordered at
+once both pass there.
 Bots with a saved `nc` string (logged out while grouped with a real player) reload that list, so they
 lack the default until sent `nc +ritualofsouls` once.
 
