@@ -22,7 +22,7 @@ about 6 s: Thane (2542.9, -3015.0), Lady (2469.4, -2947.6), Baron (2583.9, -2971
 | Meteor 28884 / 57467 (Thane) | Shared by all within 8 yd of his victim, 47-52k on 25 | One stack |
 | Unholy Shadow (Baron) | Every 15 s on his victim: 5k and 1.5k a second for 8 s | Tank buttons |
 | Void Zone, creature 16697 (Lady) | Every 15 s under her victim, 90 s, hits within 2 yd every 2.5 s: 3k / 4.5k. The generic area dodge can't see it | Step out |
-| Holy Wrath 28883 / 57466 (Sir) | Every 15 s on his victim, jumps 13 yd to up to 10 players, 1.5 times as hard each time | Room between players |
+| Holy Wrath 28883 / 57466 (Sir) | Every 15 s on whoever has the most threat, jumps 13 yd to up to 10 players, 1.5 times as hard each time. Beyond 45 yd it fails, as while a resting baiter has the most | Room between players |
 
 ## Places
 
@@ -61,8 +61,9 @@ follows the spot where a tank holds Thane still.
   241.3: with the platform's, the walk ends at its edge.
 - **Sir alone**: every ranged and healer has a place of its own from the moment Lady becomes the target. On 25 one tank and three
   melee fight him, real players counted; at three marks they change with melee who have none and wait in the middle.
-- **The walk to Sir** takes 8 s and starts only if his next Holy Wrath, 16.6 s after the last, is that far off: a bunch on the way
-  takes ten hits. The two healers in the middle leave last, or nobody heals his baiter meanwhile.
+- **The walk to Sir** leaves the raid bunched for 12 s and starts only if his next Holy Wrath is that far off: a bunch takes ten
+  hits. He tries one every 16.6 s (15 on 40), and failed tries count: while Lady lives most fail, so the last hit says nothing. The
+  two healers in the middle leave last, or nobody heals his baiter meanwhile.
 - **Heroism and damage cooldowns** wait until tanks hold both front bosses, 15 s at most. **Tank buttons**: Baron's tank from
   three marks on.
 

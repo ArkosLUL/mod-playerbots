@@ -125,7 +125,7 @@ bool HealsFromTheMiddle(Player* bot)
 
 bool WaitsBeforeSir(Player* bot)
 {
-    if (!InStage(bot, Stage::Zeliek) || !StillWalks(bot))
+    if (!InStage(bot, Stage::Zeliek) || Rests(bot) || !StillWalks(bot))
         return false;
 
     if (!HorsemenStateOf(bot).toSir)

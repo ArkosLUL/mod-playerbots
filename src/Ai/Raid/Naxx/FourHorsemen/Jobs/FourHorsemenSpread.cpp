@@ -50,7 +50,7 @@ constexpr float NEAREST_TOLERANCE = 0.75f;
 constexpr float ARRIVED_YARDS = 3.0f;
 constexpr uint32 WRATH_EVERY_MS = 16600;
 constexpr uint32 WRATH_LATE_MS = 3000;
-constexpr uint32 WALK_MS = 8000;
+constexpr uint32 WALK_MS = 12000;
 
 bool TakenByPlayer(std::vector<Player*> const& raid, Point slot)
 {

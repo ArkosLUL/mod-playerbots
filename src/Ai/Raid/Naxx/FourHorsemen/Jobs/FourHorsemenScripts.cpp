@@ -6,9 +6,9 @@
 
 #include "FourHorsemenState.h"
 #include "ScriptMgr.h"
+#include "Spell.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
-#include "Unit.h"
 
 namespace
 {
@@ -17,12 +17,16 @@ constexpr uint32 SPELL_HOLY_WRATH = 28883;
 class NaxxFourHorsemenHolyWrathScript : public AllSpellScript
 {
 public:
-    NaxxFourHorsemenHolyWrathScript() : AllSpellScript("NaxxFourHorsemenHolyWrathScript") {}
-
-    void OnSpellCast(Spell* /*spell*/, Unit* caster, SpellInfo const* spellInfo, bool /*skipCheck*/) override
+    NaxxFourHorsemenHolyWrathScript()
+        : AllSpellScript("NaxxFourHorsemenHolyWrathScript", {ALLSPELLHOOK_ON_SPELL_CHECK_CAST})
     {
-        if (!caster || !caster->IsCreature() || !caster->GetInstanceId() || !spellInfo ||
-            spellInfo->Id != sSpellMgr->GetSpellIdForDifficulty(SPELL_HOLY_WRATH, caster))
+    }
+
+    void OnSpellCheckCast(Spell* spell, bool /*strict*/, SpellCastResult& /*res*/) override
+    {
+        WorldObject* caster = spell->GetCaster();
+        if (!caster->IsCreature() || !caster->GetInstanceId() ||
+            spell->GetSpellInfo()->Id != sSpellMgr->GetSpellIdForDifficulty(SPELL_HOLY_WRATH, caster))
             return;
 
         NaxxFourHorsemen::NoteHolyWrath(caster->GetInstanceId());
