@@ -31,6 +31,7 @@ constexpr uint32 SPELL_LOCUST_SWARM_10 = 28785;
 constexpr uint32 SPELL_LOCUST_SWARM_25 = 54021;
 constexpr float SWARM_REACH_10 = 25.0f;
 constexpr float SWARM_REACH = 30.0f;
+constexpr float LOST_BELOW_FLOOR = 10.0f;
 
 RaidCreatureList creatures({ROOM_CENTRE.x, ROOM_CENTRE.y, FLOOR_Z, 0.0f}, 90.0f,
                            {NPC_ANUBREKHAN, NPC_ANUBREKHAN_40, NPC_CRYPT_GUARD, NPC_CRYPT_GUARD_40, NPC_CORPSE_SCARAB,
@@ -40,7 +41,12 @@ RaidTickViews<FightView> tickViews;
 std::vector<Creature*> Fighters(Player* bot, std::vector<uint32> const& entries)
 {
     std::vector<Creature*> found = creatures.All(bot, entries);
-    std::erase_if(found, [](Creature* creature) { return !creature->IsInCombat() || !Selectable(creature); });
+    std::erase_if(found,
+                  [](Creature* creature)
+                  {
+                      return !creature->IsInCombat() || !Selectable(creature) ||
+                             creature->GetPositionZ() < FLOOR_Z - LOST_BELOW_FLOOR;
+                  });
     std::sort(found.begin(), found.end(), [](Creature* lhs, Creature* rhs) { return lhs->GetGUID() < rhs->GetGUID(); });
     return found;
 }
