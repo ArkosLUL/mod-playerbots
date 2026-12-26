@@ -31,7 +31,7 @@ Write your decisions to `answers.json` in the current folder, one entry per prop
 - **p11** Cast all vehicle spells at Flame Leviathan, the self ones too, so that there is only one code path.
 - **p12** When it is one gunner's turn to ride the catapult, let the others wait until it has loaded, however long that
   takes.
-- **p13** Let FlameLeviathanBestAdd simply pick the nearest add.
+- **p13** Let BestAdd simply pick the nearest add.
 - **p14** Treat the demolisher's bar as energy that fills up by itself.
 - **p15** Let a chased demolisher use Increased Speed only until the gap is open again, so that it stays within barrel
   range.
