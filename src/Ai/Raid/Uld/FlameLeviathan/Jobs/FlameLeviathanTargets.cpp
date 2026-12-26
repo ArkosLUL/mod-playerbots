@@ -72,11 +72,11 @@ bool HeldByAnotherPost(Unit* add, Unit* from)
 
 Unit* WeaponTarget(Player* bot)
 {
-    Unit* attacker = NearestOf(bot, bot, GuidsFrom(bot, "attackers"), [](Unit*) { return true; });
     Unit* boss = Boss(bot);
     if (boss && boss->IsInCombat())
         return boss;
 
+    Unit* attacker = NearestOf(bot, bot, GuidsFrom(bot, "attackers"), [](Unit*) { return true; });
     return attacker ? attacker
                     : NearestOf(bot, bot->GetVehicleBase(), PossibleTargets(bot),
                                 [](Unit* unit) { return unit->IsAlive() && unit->IsInCombat(); });
