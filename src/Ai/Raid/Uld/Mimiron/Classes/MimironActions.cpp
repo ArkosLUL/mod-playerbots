@@ -177,7 +177,7 @@ void NoteFlee(Player* bot, std::string const& what, char const* outcome, std::op
 }
 }
 
-bool MidCast(Player* bot) { return bot->IsNonMeleeSpellCast(false); }
+bool MidCast(Player* bot) { return bot->IsNonMeleeSpellCast(false, false, true); }
 
 bool MarkAcu(Player* bot)
 {
