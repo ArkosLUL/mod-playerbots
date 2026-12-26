@@ -28,7 +28,8 @@ constexpr uint32 SWAP_MARKS = 3;
 
 enum class BaitRank : uint8
 {
-    StartHealer,
+    FirstHealer,
+    FirstPaladin,
     ShadowPriest,
     BalanceDruid,
     Warlock,
@@ -43,9 +44,9 @@ BaitRank RankOf(Player* member, bool healerFirst)
     if (PlayerbotAI::IsHeal(member))
     {
         if (member->getClass() == CLASS_PALADIN)
-            return BaitRank::PaladinHealer;
+            return healerFirst ? BaitRank::FirstPaladin : BaitRank::PaladinHealer;
 
-        return healerFirst ? BaitRank::StartHealer : BaitRank::Healer;
+        return healerFirst ? BaitRank::FirstHealer : BaitRank::Healer;
     }
 
     if (!PlayerbotAI::IsRanged(member))
@@ -64,8 +65,18 @@ BaitRank RankOf(Player* member, bool healerFirst)
     }
 }
 
-Player* NextBaiter(Player* bot, Player* partner, bool healerFirst)
+bool WantsHealer(Player* bot, Player* partner)
 {
+    if (!partner || PlayerbotAI::IsHeal(partner) || IsRaid25Man(bot))
+        return false;
+
+    std::vector<Player*> const raid = LivingRaiders(bot);
+    return std::count_if(raid.begin(), raid.end(), [](Player* member) { return PlayerbotAI::IsHeal(member); }) > 1;
+}
+
+Player* NextBaiter(Player* bot, Player* partner)
+{
+    bool const healerFirst = WantsHealer(bot, partner);
     return Lowest(LivingRaiders(bot),
                   [=](Player* member)
                   { return member != partner && IsDutyBot(member) && !PlayerbotAI::IsTank(member); },
@@ -74,8 +85,8 @@ Player* NextBaiter(Player* bot, Player* partner, bool healerFirst)
 
 Player* StartBaiter(Player* bot, std::size_t seat)
 {
-    Player* first = NextBaiter(bot, nullptr, false);
-    return seat ? NextBaiter(bot, first, !IsRaid25Man(bot)) : first;
+    Player* first = NextBaiter(bot, nullptr);
+    return seat ? NextBaiter(bot, first) : first;
 }
 
 Player* BaiterAt(HorsemenState const& state, Player* bot, std::size_t seat)
@@ -120,7 +131,7 @@ void FillSeats(HorsemenState& state, Player* bot)
         if (BaiterAt(state, bot, seat))
             continue;
 
-        Player* next = starts ? StartBaiter(bot, seat) : NextBaiter(bot, BaiterAt(state, bot, 1 - seat), false);
+        Player* next = NextBaiter(bot, BaiterAt(state, bot, 1 - seat));
         state.Baiter(seat) = next ? next->GetGUID() : ObjectGuid::Empty;
         if (next && !starts)
             state.filler = next->GetGUID();

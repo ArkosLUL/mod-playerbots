@@ -43,11 +43,12 @@ follows the spot where a tank holds Thane still.
 
 - **Order**: Thane, Baron, Lady, Sir. A player's skull goes first for everyone but tanks on their boss and baiters.
 - **Tanks**: main tank on Thane, off-tank on Baron. When Thane is dead the main tank walks over and taunts Baron within 8 yd; the
-  off-tank stops taunting and rests in the middle until his marks are gone. From then on a tank with no marks takes over at four.
+  off-tank stops taunting and waits in the middle, out of the marks, to take over when the holder has four or dies.
 - **Baiters** (`horsemen.first`, `horsemen.second`): two ranged damage dealers on 25, shadow priest, balance druid, warlock first;
   one and a healer on 10. Both change corners once either shows three marks and the other corner has fewer for them. A dead one is
-  replaced in the same tick; the survivor stands in reach of both until the new one is in reach. A real player whom a rear boss
-  shoots has that corner, the two bots take turns at the other one: three marks, then rest.
+  replaced in the same tick, on 10 the healer by a healer while two live; the survivor stands in reach of both until the new one is
+  in reach. A real player whom a rear boss shoots has that corner, the two bots take turns at the other one: three marks, then rest,
+  cut short when nobody else is in that boss's reach.
 - **Healers**, paladins first: one at the front healer's place, on 25 the last two in the middle, the rest in the stack and, with
   Thane dead, at the front healer's place. One at a time rests at five of Baron's marks if he is above 20%.
 - **Void Zones**: whoever stands within 3.5 yd (melee 2.75) takes the shortest step out that keeps his target or his baiting.

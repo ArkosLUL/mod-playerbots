@@ -61,7 +61,7 @@ Player* BaronTankNow(HorsemenState& state, Player* bot, Player* thaneTank)
                                     [&state](Player* tank) { return tank->GetGUID() == state.baronTank.Get(); });
     Player* owner = known == view.tanks.end() || *known == thaneTank ? nullptr : *known;
     if (!owner || view.thane)
-        return owner ? owner : view.tanks.size() > 1 ? FirstTankBut(view, thaneTank) : thaneTank;
+        return owner ? owner : FirstTankBut(view, view.tanks.size() > 1 ? thaneTank : nullptr);
 
     Player* relief = Lowest(view.tanks,
                             [&](Player* tank) { return tank != owner && IsDutyBot(tank) && !MarksOf(tank, view.baron); },
@@ -81,21 +81,26 @@ void UpdateStack(HorsemenState& state, Creature* thane)
         state.stack = {At(thane), Bearing(At(thane), At(tank))};
 }
 
-bool BaiterRests(HorsemenState const& state, Player* baiter, FightView const& view)
+Creature* BaitOrSir(Player* baiter, FightView const& view)
 {
     Creature* bait = BaitOf(baiter);
-    bait = bait ? bait : view.sir;
-    return bait && MarksOf(baiter, bait) >= BAITER_MARKS && IsHeldByAnother(state, baiter, bait);
+    return bait ? bait : view.sir;
+}
+
+bool BaiterMayRest(HorsemenState const& state, Player* baiter, FightView const& view)
+{
+    Creature* bait = BaitOrSir(baiter, view);
+    return !bait || (state.filler.Get() != baiter->GetGUID() && IsHeldByAnother(state, baiter, bait));
 }
 
 bool LeavesMarks(HorsemenState const& state, Player* member, FightView const& view)
 {
     if (PlayerbotAI::IsTank(member))
         return view.baron && !view.thane && state.baronTank.Get() != member->GetGUID() &&
-               HeldBy(view.baron) != member && MarksOf(member, view.baron);
+               HeldBy(view.baron) != member;
 
     if (SeatOf(state, member))
-        return BaiterRests(state, member, view);
+        return MarksOf(member, BaitOrSir(member, view)) >= BAITER_MARKS && BaiterMayRest(state, member, view);
 
     if (!view.baron || !PlayerbotAI::IsHeal(member) || MarksOf(member, view.baron) < HEALER_MARKS ||
         view.baron->GetHealthPct() <= BARON_LOW_PCT)
@@ -110,6 +115,14 @@ uint32 LivingMarks(Player* member, FightView const& view)
 {
     return MarksOf(member, view.thane) + MarksOf(member, view.baron) + MarksOf(member, view.lady) +
            MarksOf(member, view.sir);
+}
+
+bool RestIsOver(HorsemenState const& state, Player* member, FightView const& view)
+{
+    if (SeatOf(state, member) && !BaiterMayRest(state, member, view))
+        return true;
+
+    return !LivingMarks(member, view) && !LeavesMarks(state, member, view);
 }
 
 bool NeedsButton(Player* tank)
@@ -182,7 +195,7 @@ void UpdateRests(HorsemenState& state, Player* bot)
     for (ObjectGuid const guid : known)
     {
         Player* member = ObjectAccessor::GetPlayer(*bot, guid);
-        if (!member || !member->IsAlive() || !LivingMarks(member, view))
+        if (!member || !member->IsAlive() || RestIsOver(state, member, view))
             state.resting.erase(guid);
     }
 
