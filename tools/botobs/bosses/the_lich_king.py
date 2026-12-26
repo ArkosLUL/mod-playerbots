@@ -86,7 +86,8 @@ What the generic views miss here:
   bearings; then the pulls whose sixth death came after it, and Soul Shrieks up to 40 s from the second Quake.
 - **Harvest Soul on normal** (`--frostmourne`, `--aims`): each victim dead in the 6 s drain (a priest that turns into a
   Spirit of Redemption there too), dead in his sword or back, and the tank deaths within 20 s of a lost one, while he
-  carries Harvested Soul; the summed line takes those with 18 in 25 alive. `lk.harvest` is the duty inside: `warden`,
+  carries Harvested Soul; the summed line takes those with 18 in 25 alive, and how many of the dead had their healers
+  walk 10 yd or more in the drain's first 5 s. `lk.harvest` is the duty inside: `warden`,
   `kick`, `stun`, `dispel`, `bear` and `rage` on the way to Bash, `caster` back out of a form, `stance` for Pummel,
   `heal` Terenas, `self`, `nuke` a healer on the warden. `lk.drainheal` is the healer kept on the victim, `lk.drainsave`
   the outside cooldown it gets, and `lk.defensive` `strong N` a tank's strongest button against his harder hits.
@@ -117,7 +118,8 @@ What the generic views miss here:
   not died, those within 10 s of a Soul Reaper (his haste lasts that long, whoever has him), and the Shamblings alive in
   phase two, their time on the free tank from 5 s in and whom they killed. A cast heal is under way from its cast
   row until its cast time is up, the healer's next cast or its note of a cast let go, on the tank or through a Beacon
-  of Light on it; hits count from 5 s in at 25k or more, the killing ones too; a save is a button's or external's aura
+  of Light on it; hits count from 5 s in at 25k or more, the killing ones too, and phase
+  three, which nobody heals ahead in, has one line for them; a save is a button's or external's aura
   on a tank, on top of another with a second or more of that one left. `--ahead`, `--aims` and `--window` end with how
   well both phases' heals ahead were spent (`quality_lines`, `raidobs/healing.py`) and the discipline priests' Power
   Word: Shield casts a minute alive with their part of the heals ahead. A window that ran with
@@ -480,6 +482,8 @@ HARVEST_BACK_MS = 75000
 HARVEST_INSIDE_MS = 1500
 HARVEST_TANK_MS = 20000
 HARVEST_UP = (18, 25)
+DRAIN_LOOK_MS = 5000
+DRAIN_WALK_YD = 10.0
 WINTER_RUN_MS = 12000
 THE_LICH_KING = 36597
 MISDIRECTION = 34477
@@ -523,7 +527,6 @@ VALKYR_CONTROL_RULES = ("stun", "slow")
 FLOOR_Z = 835.0
 DROP_REACH_YD = 60.0
 PUSH_PCT = 41
-PUSH_GRACE_MS = 500
 SIDE_MIN_YD = 28.0
 HEALER_ROLES = {"1": "tank", "2": "free", "3": "raid"}
 HEAL_SHARE = 0.5
@@ -550,6 +553,8 @@ DEFILE_AFTER_MS = 7000
 DEFILE_FIRST_MS = 1500
 DEFILE_KILLS_MS = 1000
 DEFILE_OTHERS = 1
+DEFILE_WALK = "icc lich king defile"
+DEFILE_START_MS = 5000
 RIDER_LEAD_MS = 1000
 RIDER_DEATH_MS = 20000
 FOCUS_SHARE = 0.8
@@ -2620,7 +2625,8 @@ def show_vile(trace: Trace) -> None:
 def harvest_rows(trace: Trace) -> list[dict]:
     """Per Harvest Soul on a member, normal only: `t`, `g`, `role`, `up`, HARVEST_UP of the raid alive then, `end`, `drain`
     for a victim dead before it entered his sword, `inside`, `back`, or None with the pull over first, `lost`, when a
-    dead one died, and `tank`, a tank dead within HARVEST_TANK_MS of that."""
+    dead one died, `tank`, a tank dead within HARVEST_TANK_MS of that, and `walked`, the mean yards its `lk.drainheal`
+    healers walk in the DRAIN_LOOK_MS from its start, None without one."""
     roster = roster_guids(trace)
     taken: dict[int, int] = {}
     begun = []
@@ -2636,6 +2642,8 @@ def harvest_rows(trace: Trace) -> list[dict]:
     deaths = [(rec["t"], rec["g"]) for rec in combat_deaths(trace) if (rec["g"], rec["t"]) not in gone]
     redeemed = [(rec["t"], rec["d"]) for rec in trace.of("aura")
                 if rec.get("sp") == SPIRIT_OF_REDEMPTION and not rec.get("r")]
+    held = spans_of(trace, "lk.drainheal")
+    places = track(trace, set(held), ("t", "x", "y"))
     part, whole = HARVEST_UP
     out = []
     for when, guid in begun:
@@ -2653,8 +2661,12 @@ def harvest_rows(trace: Trace) -> list[dict]:
         else:
             end, lost = None, None
         alive = len(roster) - len({who for at, who in deaths if at < when})
+        look = when + DRAIN_LOOK_MS
+        paths = [[row[1:] for row in places.get(healer, []) if when <= row[0] <= look] for healer, spans in held.items()
+                 if any(not off(value) and start < look and stop > when for value, start, stop in spans)]
+        yards = [sum(map(dist2, path, path[1:])) for path in paths]
         out.append({"t": when, "g": guid, "role": trace.role(guid), "up": alive * whole >= len(roster) * part,
-                    "end": end, "lost": lost,
+                    "end": end, "lost": lost, "walked": sum(yards) / len(yards) if yards else None,
                     "tank": lost is not None and any(who in tanks and lost <= at <= lost + HARVEST_TANK_MS
                                                      for at, who in deaths)})
     return out
@@ -2667,9 +2679,11 @@ def harvest_text(rows: list[dict]) -> str:
     roles = {role: [row["end"] == "back" for row in entered if row["role"] == role]
              for role in sorted({row["role"] for row in entered})}
     told = ", ".join(f"{role} {sum(back)} of {len(back)}" for role, back in roles.items())
+    away = [row["end"] == "drain" for row in ended if row["walked"] is not None and row["walked"] >= DRAIN_WALK_YD]
     part, whole = HARVEST_UP
     return (f"Harvest Souls with {part} in {whole} of the raid alive: {len(ended) - len(entered)} of {len(ended)} dead in"
-            f" the drain; back out of his sword {sum(row['end'] == 'back' for row in entered)} of {len(entered)}"
+            f" the drain, {sum(away)} of the {len(away)} whose healers walked {DRAIN_WALK_YD:.0f} yd or more in its first"
+            f" {DRAIN_LOOK_MS // 1000} s; back out of his sword {sum(row['end'] == 'back' for row in entered)} of {len(entered)}"
             f" ({told or 'nobody entered'}); a tank dead within {HARVEST_TANK_MS // 1000} s of"
             f" {sum(row['tank'] for row in lost)} of {len(lost)} lost ones")
 
@@ -3217,6 +3231,35 @@ def defile_lands(trace: Trace) -> list[dict]:
     return out
 
 
+def defile_starts(trace: Trace) -> list[tuple[bool, int]]:
+    """Per Defile cast whose target walks off within DEFILE_START_MS: whether the cast caught it casting, and the ms from
+    the cast to its first accepted defile walk."""
+    casts: dict[int, list[tuple[int, int]]] = {}
+    for rec in trace.of("cast"):
+        if rec.get("ct") and not rec.get("tr"):
+            casts.setdefault(rec.get("s"), []).append((rec["t"], rec["t"] + rec["ct"]))
+    walks: dict[int, list[int]] = {}
+    for rec in trace.of("move"):
+        if rec.get("ok") and rec.get("by") == DEFILE_WALK:
+            walks.setdefault(rec.get("g"), []).append(rec["t"])
+    out = []
+    for rec in trace.of("cast"):
+        if rec.get("sp") not in DEFILE_CAST:
+            continue
+        when, target = rec["t"], rec.get("tgt")
+        first = next((at for at in walks.get(target, []) if when <= at <= when + DEFILE_START_MS), None)
+        if first is not None:
+            out.append((any(start <= when < stop for start, stop in casts.get(target, [])), first - when))
+    return out
+
+
+def defile_start_text(rows: list[list[tuple[bool, int]]]) -> str:
+    starts = {busy: [ms for row in rows for caught, ms in row if caught == busy] for busy in (True, False)}
+    told = [f"{len(late)} caught casting a median {median(late):.0f} ms after it, {max(late)} at most" if busy else
+            f"the other {len(late)} after {median(late):.0f} ms" for busy, late in starts.items() if late]
+    return f"Defile targets start their run: {', '.join(told) or 'none'}"
+
+
 def still_row(trace: Trace) -> dict | None:
     """What decision 433's second build is judged by, one pull that reached phase two."""
     twos = [(start, stop) for value, start, stop in icc.phase_steps(trace) if value == "two"]
@@ -3333,11 +3376,10 @@ def guide_push(trace: Trace) -> tuple[str, bool | None]:
         low = next((when for when, pct in health if start <= when < stop and pct <= PUSH_PCT), None)
         if low is None:
             continue
-        held = {bot for wave in valkyr_waves(trace) for begin, end, rule, bot, _ in wave
-                if rule in VALKYR_BUCKET_RULES and trace.role(bot) in ("melee", "ranged")
-                and begin < stop and end > low + PUSH_GRACE_MS}
+        after = [row for row in carry_rows(trace) if row["t"] < stop and row["stop"] > low]
+        lost = sum(not row["lived"] for row in after)
         return (f"{PUSH_PCT}% at {clock(low)}, phase two over {(stop - low) / 1000:.1f} s later; "
-                f"{len(held)} DPS still on a Val'kyr after it"), not held
+                f"{lost} of the {len(after)} still carried then or after dead"), not lost
     return f"phase two never reached {PUSH_PCT}%", None
 
 
@@ -5488,6 +5530,24 @@ def two_text(rows: list[dict]) -> list[str]:
     ]
 
 
+def three_row(trace: Trace) -> dict | None:
+    """His hits on his tank in phase three, one pull that got there: `under`, those with a cast heal under way of all,
+    his Soul Reapers left out, and `deaths`, his tank dead with RAID_UP of the raid not dead yet."""
+    if all(value != "three" for value, _, _ in icc.phase_steps(trace)):
+        return None
+    healed = [blow["healed"] for blow in tank_blows(trace, "three")
+              if blow["duty"] == "holder" and blow["his"] and not blow["reaper"]]
+    return {"under": (sum(healed), len(healed)),
+            "deaths": sum(death["up"] and death["duty"] == "holder" for death in tank_deaths(trace, "three")[0])}
+
+
+def three_text(rows: list[dict]) -> str:
+    under = [sum(row["under"][index] for row in rows) for index in (0, 1)]
+    return (f"phase three, a cast heal under way at {share(*under)} of his {under[1]} hits of {BIG_HIT // 1000}k or more on"
+            f" his tank; his tank dead with the raid up {sum(row['deaths'] for row in rows)} time(s) in"
+            f" {sum(row['deaths'] > 0 for row in rows)} of {len(rows)} pull(s)")
+
+
 def show_ahead(trace: Trace) -> None:
     if refuse(trace, "AHEAD"):
         return
@@ -5498,6 +5558,9 @@ def show_ahead(trace: Trace) -> None:
     if later:
         for line in two_text([later]):
             print(f"  phase two, {line}")
+    last = three_row(trace)
+    if last:
+        print(f"  {three_text([last])}")
     for line in spent_text([spent_row(trace)]):
         print(f"  {line}")
     if row["healers"]:
@@ -5610,7 +5673,7 @@ def sixth_after_winter(trace: Trace) -> bool | None:
 
 
 def aims_row(trace: Trace) -> dict:
-    """What decisions 402, 403, 410, 413, 414, 416, 423 and 433 and rounds 48 to 50 are judged by, one pull."""
+    """What decisions 402, 403, 410, 413, 414, 416, 423 and 433 and rounds 48 to 51 are judged by, one pull."""
     first = first_winter(trace)
     end = icc.pull_end(trace)
     born = [row for row in life_rows(trace) if first is None or row["born"] <= first]
@@ -5620,7 +5683,8 @@ def aims_row(trace: Trace) -> dict:
             "up": shamblings_up(trace), "seventy": first, "born": len(born), "pulled": ranged_pulls(trace),
             "ranged": winter_targets(trace), "leftover": leftover_ends(trace), "burst": ice_burst_deaths(trace),
             "pets": winter_pets(trace), "tolls": winter_tolls(trace), "ahead": ahead_row(trace),
-            "two": two_row(trace), "carry": carry_row(trace), "still": still_row(trace), "moves": move_shockwaves(trace),
+            "two": two_row(trace), "three": three_row(trace), "defiles": defile_starts(trace),
+            "carry": carry_row(trace), "still": still_row(trace), "moves": move_shockwaves(trace),
             "cooldowns": cooldown_row(trace), "spent": spent_row(trace), "entrance": entrance_row(trace),
             "swings": first_swings(trace), "unhealed": unhealed_row(trace), "vile": vile_waves(trace),
             "crossings": vile_crossings(trace),
@@ -5696,6 +5760,10 @@ def aims_text(rows: list[dict]) -> list[str]:
         lines += [f"phase two, {line}" for line in two_text(twos)]
         lines += carry_text([row["carry"] for row in rows if row["carry"]])
         lines += still_text([row["still"] for row in rows if row["still"]])
+        lines.append(defile_start_text([row["defiles"] for row in rows]))
+    threes = [row["three"] for row in rows if row["three"]]
+    if threes:
+        lines.append(three_text(threes))
     return lines + spent_text([row["spent"] for row in rows])
 
 
@@ -5771,7 +5839,7 @@ GUIDE = (
     ("valkyr drops", "0", guide_valkyr_drops),
     ("valkyr drag", f"{DRAG_YD:.0f} yd or less", guide_drag),
     ("edge casters", "every wave", guide_edge_casters),
-    ("push", f"no bucket after {PUSH_PCT}%", guide_push),
+    ("push", "0", guide_push),
     ("edge walk", f"{EDGE_WALK_YD:.0f} yd or more", guide_edge_walk),
     ("defile others", f"{DEFILE_OTHERS} a Defile or fewer", guide_defile_others),
     ("sacrifice", "one or more", guide_sacrifice),

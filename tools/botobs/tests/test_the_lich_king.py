@@ -1296,6 +1296,15 @@ class Defile(unittest.TestCase):
                       printed(lk.show_defile, load(records)))
         self.assertIn("2 others hit as 1 Defile(s) land  [1 a Defile or fewer]  FAIL", guide_line(records, "defile others"))
 
+    def test_when_the_target_starts_its_run(self):
+        records = two_pull({**cast(49000, ARCANE, 42833), "ct": 2500}, cast(50000, LICH_KING, 72762, ARCANE),
+                           walk(51600, ARCANE, "icc lich king defile"), cast(80000, LICH_KING, 72762, SHIV),
+                           walk(80100, SHIV, "icc lich king defile"), cast(110000, LICH_KING, 72762, MEND))
+        rows = lk.defile_starts(load(records))
+        self.assertEqual(rows, [(True, 1600), (False, 100)])
+        self.assertEqual(lk.defile_start_text([rows]), "Defile targets start their run: 1 caught casting a median 1600 ms"
+                                                       " after it, 1600 at most, the other 1 after 100 ms")
+
 
 class Vile(unittest.TestCase):
     def test_section(self):
@@ -1329,8 +1338,9 @@ class Frostmourne(unittest.TestCase):
             "FROSTMOURNE\n"
             "    6:20.000  Shiv: open\n"
             "    7:35.000  Mend: open\n"
-            "  Harvest Souls with 18 in 25 of the raid alive: 0 of 0 dead in the drain; back out of his sword 0 of 0"
-            " (nobody entered); a tank dead within 20 s of 0 of 0 lost ones\n"
+            "  Harvest Souls with 18 in 25 of the raid alive: 0 of 0 dead in the drain, 0 of the 0 whose healers"
+            " walked 10 yd or more in its first 5 s; back out of his sword 0 of 0 (nobody entered);"
+            " a tank dead within 20 s of 0 of 0 lost ones\n"
             "  lk.harvest per bot: duties by rule\n"
             "    Mend  dispel 1, heal 2\n"
             "    Shiv  kick 1, warden 2\n"))
@@ -1516,8 +1526,8 @@ class Guide(unittest.TestCase):
             "    valkyr drag   him a median 6.0 yd from the Val'kyr called, else the nearest, in phase two"
             "  [10 yd or less]  PASS\n"
             "    edge casters  1 of 1 Val'kyr waves with a Circle Teleport or Disengage back  [every wave]  PASS\n"
-            "    push          41% at 4:50.000, phase two over 10.0 s later; 0 DPS still on a Val'kyr after it"
-            "  [no bucket after 41%]  PASS\n"
+            "    push          41% at 4:50.000, phase two over 10.0 s later; 0 of the 0 still carried then or after dead"
+            "  [0]  PASS\n"
             "    edge walk     him 33.0 yd from C at 40% (6:10.000)  [25 yd or more]  PASS\n"
             "    defile others 0 others hit as 1 Defile(s) land  [1 a Defile or fewer]  PASS\n"
             "    sacrifice     1 of 1 Vile Spirits waves with a Divine Sacrifice  [one or more]  PASS\n"
@@ -1738,17 +1748,12 @@ class Guide(unittest.TestCase):
         self.assertIn("    tanks         first holder Bulwark (paladin), free tank Bastion (death knight)"
                       "  [no paladin holder beside another tank]  FAIL\n", printed(lk.show_guide, load(records)))
 
-    def test_a_bucket_past_the_push_fails(self):
-        records = guide_pull() + [note(291000, ARCANE, "lk.valkyr", tag("dps", VALKYR_B)),
-                                  note(296000, ARCANE, "lk.valkyr", "none")]
-        self.assertIn("; 1 DPS still on a Val'kyr after it  [no bucket after 41%]  FAIL\n",
-                      printed(lk.show_guide, load(records)))
-
-    def test_a_stun_past_the_push_is_no_bucket(self):
-        records = guide_pull() + [note(291000, ARCANE, "lk.valkyr", tag("stun", VALKYR_B)),
-                                  note(296000, ARCANE, "lk.valkyr", "none")]
-        self.assertIn("; 0 DPS still on a Val'kyr after it  [no bucket after 41%]  PASS\n",
-                      printed(lk.show_guide, load(records)))
+    def test_a_passenger_dead_past_the_push_fails(self):
+        records = guide_pull() + carried(VALKYR_B, MEND, 288000, 296000) + [
+            frame(288000, ((VALKYR_B, spot(0, 40), 0, 90.0),)), frame(295000, ((VALKYR_B, spot(0, 64), 0, 60.0),))]
+        self.assertIn("; 0 of the 1 still carried then or after dead  [0]  PASS\n", printed(lk.show_guide, load(records)))
+        self.assertIn("; 1 of the 1 still carried then or after dead  [0]  FAIL\n",
+                      printed(lk.show_guide, load(records + [blow(297000, MEND, VALKYR_B)])))
 
     def test_a_due_phase_three_lust_fails(self):
         records = [rec for rec in guide_pull() if not (rec.get("e") == "cast" and rec.get("sp") == 32182)]
@@ -2327,6 +2332,13 @@ class HarvestSoul(unittest.TestCase):
         self.assertEqual(self.rows(*taken(MEND, (77000, CENTRE, 40.0), (84000, SWORD, 100.0)), aura(80000, MEND, 27827),
                                    blow(95000, MEND, LICH_KING)), [("drain", 80000, False)])
 
+    def test_the_yards_its_healers_walk(self):
+        records = sword_pull(*taken(SHIV, (77000, CENTRE, 40.0)), note(75000, MEND, "lk.drainheal", "1"),
+                             note(81000, MEND, "lk.drainheal", "0"),
+                             *(frame(when, ((MEND, (500.0 + yards, -2120.0), 0, 100.0),))
+                               for when, yards in ((75000, 0.0), (77000, 8.0), (79000, 20.0), (82000, 60.0))))
+        self.assertEqual([row["walked"] for row in lk.harvest_rows(load(records))], [20.0])
+
     def test_dead_in_his_sword_or_back(self):
         inside = taken(ARCANE, (84000, SWORD, 100.0), (100000, SWORD, 60.0))
         self.assertEqual(self.rows(*inside, blow(101000, ARCANE, LICH_KING)), [("inside", 101000, False)])
@@ -2336,12 +2348,14 @@ class HarvestSoul(unittest.TestCase):
         self.assertEqual(self.rows(*inside), [(None, None, False)])
 
     def test_the_line_counts_the_ended_with_the_raid_up(self):
-        row = {"t": 0, "g": MEND, "role": "heal", "up": True, "end": "back", "lost": None, "tank": False}
-        rows = [row, {**row, "end": "inside", "tank": True}, {**row, "role": "melee"}, {**row, "end": "drain"},
+        row = {"t": 0, "g": MEND, "role": "heal", "up": True, "end": "back", "lost": None, "tank": False, "walked": 1.0}
+        rows = [row, {**row, "end": "inside", "tank": True}, {**row, "role": "melee", "walked": 12.0},
+                {**row, "end": "drain", "walked": 25.0},
                 {**row, "up": False}, {**row, "end": None}]
         self.assertEqual(lk.harvest_text(rows),
-                         "Harvest Souls with 18 in 25 of the raid alive: 1 of 4 dead in the drain; back out of his sword"
-                         " 2 of 3 (heal 1 of 2, melee 1 of 1); a tank dead within 20 s of 1 of 2 lost ones")
+                         "Harvest Souls with 18 in 25 of the raid alive: 1 of 4 dead in the drain, 1 of the 2 whose"
+                         " healers walked 10 yd or more in its first 5 s; back out of his sword 2 of 3"
+                         " (heal 1 of 2, melee 1 of 1); a tank dead within 20 s of 1 of 2 lost ones")
 
     def test_the_aims_carry_it_on_normal(self):
         told = sword_pull(*taken(SHIV, (77000, CENTRE, 40.0)), blow(80000, SHIV, LICH_KING, 68980))

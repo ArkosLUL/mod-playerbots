@@ -227,23 +227,6 @@ void UpdateInfestStop(LkState& st, Creature* boss, uint32 now)
     st.infestStop = wanted && !st.infestStopDone ? 1 : 0;
 }
 
-bool HarvestWindow(LkState const& st, uint32 now)
-{
-    if (st.phase != IccLichKingPhaseId::Three || st.harvestCasting)
-        return false;
-
-    uint32 due = 0;
-    if (st.harvestMs)
-        due = st.harvestMs + (st.heroic ? HEROIC_HARVEST_EVERY_MS : HARVEST_EVERY_MS);
-    else if (st.quakeMs && st.quakeSecond)
-        due = st.quakeMs + QUAKE_HARVEST_MS;
-    else
-        return false;
-
-    int32 const fromDue = MsFrom(due, now);
-    return fromDue >= -static_cast<int32>(SHIELD_LEAD_MS) && fromDue <= static_cast<int32>(HARVEST_LATE_MS);
-}
-
 bool HarvestCast(Creature* boss)
 {
     return std::any_of(std::begin(ICC_LK_HARVEST_SOULS), std::end(ICC_LK_HARVEST_SOULS),
@@ -275,6 +258,23 @@ void UpdateHarvestVictim(LkState& st, Creature* boss, std::vector<Player*> const
 }
 }
 
+bool IsLkHarvestDue(LkState const& st, uint32 now, uint32 leadMs)
+{
+    if (st.phase != IccLichKingPhaseId::Three || st.harvestCasting)
+        return false;
+
+    uint32 due = 0;
+    if (st.harvestMs)
+        due = st.harvestMs + (st.heroic ? HEROIC_HARVEST_EVERY_MS : HARVEST_EVERY_MS);
+    else if (st.quakeMs && st.quakeSecond)
+        due = st.quakeMs + QUAKE_HARVEST_MS;
+    else
+        return false;
+
+    int32 const fromDue = MsFrom(due, now);
+    return fromDue >= -static_cast<int32>(leadMs) && fromDue <= static_cast<int32>(HARVEST_LATE_MS);
+}
+
 void UpdateInfest(LkState& st, Creature* boss, std::vector<Player*> const& members, uint32 now)
 {
     Spell* cast = InfestCast(boss);
@@ -290,7 +290,8 @@ void UpdateInfest(LkState& st, Creature* boss, std::vector<Player*> const& membe
 
     bool const vile =
         st.phase == IccLichKingPhaseId::Three && IsVileShieldDue(boss->GetInstanceId(), now, VILE_SHIELD_MS);
-    st.infest = static_cast<uint8>(ShieldWindow(st, now) ? 1 : HarvestWindow(st, now) ? 2 : vile ? 3 : 0);
+    bool const harvestDue = IsLkHarvestDue(st, now, SHIELD_LEAD_MS);
+    st.infest = static_cast<uint8>(ShieldWindow(st, now) ? 1 : harvestDue ? 2 : vile ? 3 : 0);
     st.infested = std::any_of(members.begin(), members.end(),
                               [](Player* member) { return member->IsAlive() && IsLkInfested(member); });
     UpdateInfestStop(st, boss, now);

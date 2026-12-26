@@ -4537,3 +4537,91 @@ today's 6 yd layout reaches the soaker's place.
 - The camp at C behind him (to r46): 15; 13% of full waves flew on one line, 0.66; 2.29 freed (433).
 - The spread 3 s before each Defile, ranged and healers walking after a carrier, siphoners first (to r46): 433.
 - The floor rescue (`lk.floorsnap`, to r38): it hid our own walks through the floor (405).
+
+## Round 50 (phase three: the Vile Spirits, and a second stop in the sword)
+
+**Read:** the plan `plans/the-lich-king-r50-tactics.md`; the 30 pulls at 25N of `e548a2feb`, 1 kill, whose figures these are. The
+plan's scripts were run again and agree with it, but for the two points under Reader.
+
+**Round 49, settled** (18 or more alive):
+
+| 25N | Before | Now (A, B, C) | Verdict |
+|---|---|---|---|
+| 1 back from his sword | 17 of 32 | 26 of 37 (3 of 8, 13 of 17, 10 of 12) | works for damage dealers, 25 of 27; healers 1 of 10, **missed** |
+| 2 dead in the drain | 12 of 44 | 5 of 42 (1 of 9, 1 of 18, 3 of 15) | aim 1 in 10, just missed; stays |
+| 3 a tank dead within 20 s of a lost one | 21 of 27 | 14 of 16 (6 of 6, 4 of 5, 4 of 5) | over its back-out of 3 in 4: out |
+| 2, 3 his tank dead in a covered Soul Reaper | 7 of 63 | 7 of 66 | under the back-out |
+| 4 dead in the second winter's first 12 s | 36 in 29 | 3 in 30 | aim 5, works |
+| pulls at 10% | 1 | 1 (C) | aim 3 to 8, **missed** |
+
+**Root causes:**
+
+- *A wave closed before it was born.* `UpdateVileWave` ended a wave 2.0 s after its cast when it saw no spirit, and the first one
+  comes 1.3 to 2.9 s after it. Then nobody soaks and the raid stands tight: 9 of 80 waves with both tanks alive (A 5, C 4; the
+  reader counts who lives 5 s in, 8 of 79), 12.6 deaths each, against 1.5 in a kept one.
+- *Crossing into the last wave.* Raid and soaker changed sides at the cast, while old spirits still flew in 56 of 75 waves. In kept
+  waves a burst before the next cast hits 0.58 of the raid and lands on a tank in 76%, after it 1.95 and 40%.
+- *One stop in the sword.* Two death knights cast Mind Freeze, the Rip ran on, and nothing else was tried; one of three shadow
+  priests had no stop.
+
+**Built:**
+
+1. *A wave ends no sooner than 5 s after its cast* (`Jobs/LichKingVile.cpp`).
+2. *The raid crosses once the old spirits are gone.* Side, soaker and stands stay while a woken spirit lives, at most 4 s after
+   the cast, less once a puddle reaches his tank's place or one of the raid's. The new spirits sleep until 16.5 s, crossing takes 8 to 9 s.
+   The shields still count from the cast. Nobody walks more; the walk only starts later.
+3. *No strong save after a lost Harvest.* The one in Soul Reaper's haste stays (433's pick 9).
+4. *A second stop in the sword:* Strangulate for a death knight, Silence, then Dispel Magic, for a shadow priest. All land: the Rip is
+   a magic channel that a silence stops, and Dispel Magic is allowed in Shadowform (spell data).
+
+One code path for all sizes; 1 and 2 act on heroic too, 4 only on normal, as heroic has no warden.
+
+**Reader.** `--vile`, `--aims` and `--window` have a line for 1 and 2. Two of the plan's figures were wrong:
+
+- It counts 55 deaths after the next cast; they are 48 members, as a member in two bursts at once was counted twice.
+- "The button was pressed in 4, and a tank died each time": the strong save came in 3, and in one of them (631_17, 23 alive) the
+  tank that pressed it lived; the fourth cut is a Survival Instincts in the one pull without a dead tank (631_25). So cuts may help
+  there. It goes by its back-out all the same: in the other 11 no cut came, most of them spent before.
+
+**Next pulls must show** (30 at 25N, `--window`; 18 or more alive):
+
+| Change | Before | Aim | Out |
+|---|---|---|---|
+| 1 waves without a soaker 5 s in, two tanks alive | 8 of 79 (A 4, C 4) | 0 | |
+| 1, 2 Spirit Burst deaths a pull | 12.1 | under 8.5 | not under 11 with the line above at 0 |
+| 2 raid hit a burst after the next cast | 1.95 (A 1.56, B 2.58, C 1.42) | under 1.0 | no fall over 40 waves |
+| 2 killed there | 48 in 57 waves | under 26 | |
+| 2 a quarter of the raid still crossing as the spirits wake | 5 of 79 | no more | over 1 in 10 |
+| 3 his tank dead in a covered Soul Reaper | 7 of 66 | - | over 1 in 5 |
+| 4 death knights and shadow priests back | 0 of 2, 2 of 3 | 3 in 4 | under half after 8 |
+| pulls at 10% | 1 of 30 | 3 to 5 (a guess) | |
+
+A gains nothing from 2 in the replay (25 raid hits to 23; B 117 to 63, C 78 to 32); it gains from 1.
+
+**If it fails:** the raid parked by C as the spirits wake: a puddle on the new side slides the stack there, most of
+today's 5 of 79 waves.
+
+**Places:** none new.
+
+**Next:** the free tank taunting spirits that pass him (the plan's 5), once 2 is judged and question 1 is answered. Then
+`raid-positions` with the looser stand: loose without a soaker 1.36 raid hits a burst, tight behind him 2.43. Of the approved picks 13
+and 15 for the margin at 25N, 8 and 11 for 25H.
+
+**Questions:**
+
+1. May the free tank taunt Vile Spirits? Decision 94 holds back Army of the Dead, stuns and knockbacks on them until pulls meet
+   them, which they now do. Recommended: yes.
+2. A video of a healer, best a holy paladin, winning inside the sword on normal: healers came back 1 of 10 times.
+3. Pick 12 (looser threat rules) is in decision 433, but "the 90% threat brake stays" is in the answers above. Which holds? The brake
+   costs all 18 dealers together 209 s a pull in A, 387 s in C. Recommended: pick 12 as approved, in a round of its own.
+
+**Shared code:** none.
+
+**Rejected ideas taken out of State in round 51:**
+
+- A cure slack past jump reach (r27): the core's player reach is exactly 10 yd 3D.
+- An immune damage dealer 10 yd ahead for the Vile Spirits (to r47): 95 of 445 bursts on three or more (433).
+- The second winter always north (to r47): 433.
+- The second winter's side only kept as first picked (replayed, r49): its way out fouled in one more pull.
+- The free tank's spot clamped to 5 yd (replayed, r46): the cone on a camp member twice as often.
+- A threat brake alone against spirit flips (r5): spells in flight, procs and DoTs carry a braked DPS past it.
