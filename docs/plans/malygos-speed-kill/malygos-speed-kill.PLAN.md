@@ -1,12 +1,14 @@
 # Malygos speed kill: an optional Phase 1
 
 The user (2026-12-22) is happy with the current Malygos strategy and wants a setting that swaps in
-another Phase 1 for a fast kill. **Goal** (the user, 2026-12-24): burn him to 1 health before Phase 2.
+another Phase 1 for a fast kill. **Goal** (the user, 2026-12-26, decision 441): the shortest time from the
+pull to the kill. Burning him to 1 health before Phase 2, the goal until then, is only a means.
 **Status:** built in polish round 2 (merged `d0bdaba21`), first pulled in window 216 (Test pulls, below).
 Decisions 6 to 9, on the sparks that reached him, were built in polish round 3 and pulled in window 221. Polish
-round 5 built what keeps a fourth spark (Vortex rule, below) and waits for a window with the setting on, 25
-only. How it runs, its trace keys and its `--guide` checks are in the boss doc's "P1 — the speed kill" and "What
-a trace answers". Only Malygos reads the setting, so its pulls can share a window with other bosses, but pulls
+round 5 built what keeps a fourth spark (Vortex rule, below) and was pulled in window 228. Polish round 6 has
+the ranged fight the Phase 2 adds from the pools and waits for a window with the setting on, 25 only. How it
+runs, its trace keys and its `--guide` checks are in the boss doc's "P1 — the speed kill" and "What a trace
+answers". Only Malygos reads the setting, so its pulls can share a window with other bosses, but pulls
 with the setting on and off cannot share one.
 
 **Built differently from Design:** the pool spot is 20 yd behind him (Death Knights 21), not 16, since each
@@ -91,7 +93,8 @@ all, against 6:30. Better gear shortens the burn, not the rest.
 
 **Setting**: `Playerbots.MalygosSpeedKill`, default 0, beside the Ulduar hard-mode options in
 `conf/playerbots.conf.dist` and `PlayerbotAIConfig`, and in the trace header's `hardmode` block. Off, not
-one bot behaves differently. It runs at 25 only (decision 9). Phase 2 and 3 stay as they are.
+one bot behaves differently. It runs at 25 only (decision 9). After a burn it changes Phase 2 and 3 too
+(polish round 6): [the boss doc](../../raids/eye-of-eternity.md#after-the-burn-the-adds-from-the-pools).
 
 **Places**, as offsets from the centre, the main tank's bearing being 0°. Every one lies on the flat inner
 floor (r 29 or less). `MALYGOS_LANDING_ANGLES` gives the four corners, which lie at ±45° and ±135°.
@@ -226,5 +229,8 @@ three ideas above would be worth on these pulls:
 - **A burn from a Vortex landing:** 25 of 45 releases were one already, with no gain: four pools gave 1 health in
   2 of 6 there and in 11 of 13 elsewhere.
 
-**Done when** 8 of 10 pulls per test group are clean kills with four or more pools at the burn (three with two
-warlocks), no spark reached him before 50%, and at 25 he enters Phase 2 at 1 health in most pulls.
+Window 228 (`dda78e56e`, 2026-12-26), setting on, 25: 30 kills of 30, all clean, median 5:07, four pools in 26,
+1 health in 14 (A 7, B 7, C 0).
+
+**Done when** 8 of 10 pulls per test group are clean kills and a round finds nothing more that shortens the kill
+(decision 441).

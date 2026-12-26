@@ -49,6 +49,7 @@ public:
 
 protected:
     bool CastDrakeSpell(Unit* target, uint32 spellId);
+    bool FinishRotation(Unit* drake, Unit* target);
     bool DpsRotation(Unit* drake, Unit* target);
     bool HealRotation(Unit* drake, std::vector<ObjectGuid> const& healers);
 };

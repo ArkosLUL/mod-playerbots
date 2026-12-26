@@ -138,9 +138,10 @@ the tank ping-ponged, sweeping the cone through the raid. A bot corrects only pa
 
 ## P1 — the speed kill
 
-`Playerbots.MalygosSpeedKill` (default 0) swaps in another P1 at 25; 10 players always play the
-normal one. **Goal: 1 health before P2.** `SetInvincibility(true)` floors him there until P3 starts,
-so the burn saves P3, never the adds. **Not one bot behaves differently with it off.**
+`Playerbots.MalygosSpeedKill` (default 0) swaps in another P1 at 25 and changes P2 and P3 after its
+burn; 10 players always play the normal fight. **Goal: the shortest kill** (user call, decision 441);
+1 health before P2 is only a means. `SetInvincibility(true)` floors him there until P3 starts, so the
+burn saves P3, never the adds. **Not one bot behaves differently with it off.**
 
 `MalygosSpeedKillRuns` is the single gate, and every normal path yields to it: setting on, 25
 players, a living Death Knight bot that isn't the main tank, two living warlock bots. Real players
@@ -208,7 +209,37 @@ tank starts 54 yd from where he lands, his first Taunt only draws level, and one
 dealer then takes the raid still walking to the pool spot in one clump, warlocks included.
 
 **It falls back to the normal P1 for the rest of the pull** when a death leaves the raid short for 1
-s or the sparks refuse Banish; one bot says so in raid chat.
+s or the sparks refuse Banish; one bot says so in raid chat. P2 and P3 are then the normal ones too.
+
+### After the burn: the adds from the pools
+
+T0 is the moment he turns untouchable and the adds appear. The pools last until about T0+32, and
+four of them are worth 5 times the damage: a ranged bot does 21,000 to 40,000 a second there, 4,700
+in a bubble.
+
+- **T0+54 is a cliff.** He checks every 3 s whether the adds are dead, but his Surge of Power at
+  T0+55 cancels the check, which answers again at about T0+68. From the last check it is a fixed 26
+  s to the first hit on him in P3.
+- **Ranged damage dealers skip the bubbles until T0+50**: they hold the burn spot while a pool is
+  up, then stand while any add is in reach, else walk to the point 20 yd from the centre under the
+  nearest Scion. Without that walk 10 to 14 of 30 replayed pulls missed the cliff. The Scions circle
+  at 7.8° a second, 30 yd out and 20 yd up; about three of eight are in reach from the burn spot.
+- **Under 50% health a ranged bot takes a bubble** and stays on that rule until 80%, or it would
+  walk back and forth. While no bubble is up it keeps its place. With unsheltered hits about 4 of 10
+  get there by T0+50, most from Arcane Barrage, which starts at T0+20.
+- **Healers keep the bubbles**, but only one within 36 yd of the burn spot; else they hold their
+  speed kill place. They are the ones an unsheltered Arcane Barrage could kill.
+- **Every second ranged in group order takes a Scion first**, the rest a Lord, each the other kind
+  when its own is out of reach. A druid or shadow priest whose Treants or Shadowfiend are ready
+  takes a Lord until they are out, since they go only on a Lord it is targeting.
+- **`GetMalygosPhase` answers P1 for up to 500 ms after T0**, when the speed kill is already over:
+  the normal P1 then sent the ranged 14 to 30 yd out of the pools. So the adds' places are read
+  before the phase in `MalygosPositionAction`.
+
+**P3:** the flight first parks at the first drake's own bearing, not at −90°, since a drake on the
+ring only turns forward and one flight took the long way round. When he starts P3 at 1% or less, all
+25 drakes cast only Flame Spike, healers included: Engulf in Flames deals its damage over 14 s.
+Flame Shield stays.
 
 ## P2 — bubbles, adds, disks
 
@@ -225,7 +256,8 @@ cache.
 - **Targets**: a Nexus Lord or Scion only inside `spellDistance` by **`IsWithinCombatRange`**, as
   the Scions hover 20–30 yd up. A held add is kept **by GUID**: matching on entry welded bots to an
   add they could never reach, and re-picking flipped two equidistant Scions forever. Lords come
-  first for everyone.
+  first for everyone, except for half the ranged [after a speed kill's
+  burn](#after-the-burn-the-adds-from-the-pools).
 - `MalygosScionTankAssistMultiplier` zeroes `tank assist` onto a Scion: that tank ends up standing
   under it. A `Block` on `Flee` keeps bots off the edge.
 - **Mages steal the Nexus Lords' Haste** (57060) with `malygos spellsteal`, off the nearest Lord in
@@ -358,24 +390,20 @@ drops at the entrance's landing point (728.06, 1329.03, 275), and the main tank 
 Iris every pull. Two tanks and five healers at 25, two and three at 10.
 
 **Done** by [the done rule](../systems/raid-test-runs.md#the-done-rule). **Normal P1**: 25N on
-`9bf26f496` 29 kills of 30 at a median 6:25; 10N on `d0bdaba21` 26 of 30 at 8:04.
+`3d49bc45e` 60 kills of 60, 57 clean, medians 6:04 to 6:21; 10N on `d0bdaba21` 26 of 30 at 8:04.
 
-**Speed kill**, 25N on `7a4835dc6`: 45 kills of 47, every burn a kill; both wipes were one Arcane
-Breath on the walking raid in the first 20 s. Four pools left him at 1 health in 13 of 21 burns with
-a median kill at 5:33, three in 1 of 22 at 7:49. 46 of 233 sparks reached him. All 14 burns before
-the third Vortex had four pools, 7 of the 31 later ones: a fourth spark came with every warlock
-holding and no Death Grip ready. The setting is server-wide, so its pulls and normal ones cannot
-share a window. Done when 8 of 10 pulls per design are clean kills with four pools or more at the
-burn (three with two warlocks), no spark reached him before 50%, and most pulls enter P2 at 1
-health.
+**Speed kill**, 25N on `dda78e56e`: 30 clean kills of 30, median 5:07, best 4:37 (`7a4835dc6`: 45 of
+47). Four pools at 26 of 30 burns, 1 health in 14, never in design C, which brings nine ranged. A burn
+before the third Vortex kills at 4:58, one after it at 5:55, one with three pools at 6:18. Medians:
+171 s from the landing to the release, which the fourth spark decides; 29 s to T0; 97 s to the kill, 71
+of them until the last add dies. The adds from the pools have no pull yet. The setting is server-wide,
+so its pulls and normal ones cannot share a window. Judged by kill time.
 
 **Open:**
 
 - The off-tank's own threat from the flank is not braked.
 - Every carrier of one breath walks to the one flank spot, so a breath across several bots stacks
   their explosions on the off-tank.
-- The swap to a loose spark, the wait for a fourth after a Vortex and the opening threat brake have
-  no pull yet.
 - Released as a Vortex sets him down, four pools gave 1 health in 2 of 6 burns, later in 11 of 13.
 - At 10 only design A has a Death Knight, its off-tank, and none has a warlock.
 
@@ -398,4 +426,5 @@ its place). The speed kill's, all `malygos.sk.*`:
 | `kill`, `leak`, `lost` | the spark's end: a pool, his buff (`half=1` once past 50%), gone unseen |
 | `release`, `burn`, `half`, `adds` | his health and the pools up at each; `adds` is when he turns untouchable. `release` also has `kept`, sparks left banished, and `after`, ms since he landed |
 | `spent`, `cd` | a long cooldown not ready at the release; one used in the burn |
+| `out` | after the burn, where a ranged bot or healer fights the adds: `pools`, `stand`, `follow` a Scion, `low` on health so on the bubble rule, `healer` with no bubble in reach |
 | `back`, `told` | the fall back and its reason; the raid chat line |

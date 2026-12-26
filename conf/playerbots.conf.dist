@@ -424,7 +424,8 @@ Playerbots.UlduarMimironHardMode = 0
 # banish the Power Sparks behind him instead of killing them one by one. Bots save Bloodlust/Heroism and
 # long damage cooldowns and stop damaging him at 55% health until enough sparks are held, or until he has
 # been on the ground for 5 minutes. Then they kill the sparks they hold on one spot and burn him in their
-# buff before Phase 2 starts. It needs a living Death Knight bot that isn't the main tank and two living
+# buff before Phase 2 starts. Ranged bots stay in that buff for the Phase 2 adds and use the shielding
+# bubbles late or at low health. It needs a living Death Knight bot that isn't the main tank and two living
 # Warlock bots, or the bots play the normal Phase 1 and say in raid chat what is missing.
 # Banish must work on Power Sparks, so the server needs AzerothCore PR 29158 with its SQL.
 # Default: 0 (disabled)

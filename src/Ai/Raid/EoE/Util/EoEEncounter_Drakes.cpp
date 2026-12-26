@@ -7,6 +7,7 @@
 #include "EoEEncounter_Drakes.h"
 #include "CreatureAI.h"
 #include "EoEEncounter_Malygos.h"
+#include "EoEEncounter_SpeedKill.h"
 #include "Playerbots.h"
 #include "RaidDifficulty.h"
 #include "RaidInstanceState.h"
@@ -104,7 +105,12 @@ bool GetDrakeStackPoint(Player* bot, std::vector<Unit*> const& fields, float& x,
     DrakeStackAngle& cachedAngle = DrakeStateFor(bot).stackAngle;
     uint32 const nowMs = getMSTime();
     if (cachedAngle.at && getMSTimeDiff(cachedAngle.at, nowMs) >= EOE_LATCH_STALE_MS)
-        cachedAngle.angle = DRAKE_STACK_ANGLE;
+        cachedAngle = {};
+    if (!cachedAngle.at && MalygosSpeedKillBurned(bot))
+    {
+        Unit* drake = bot->GetVehicleBase();
+        cachedAngle.angle = std::atan2(drake->GetPositionY() - bossY, drake->GetPositionX() - bossX);
+    }
     cachedAngle.at = nowMs;
 
     float& held = cachedAngle.angle;

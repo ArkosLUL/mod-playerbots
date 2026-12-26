@@ -261,3 +261,86 @@ more in any set; the breath left him, lowest tenth and lowest, 39% and 21% on
 
 **Take it up again** if a pull shows him dead to a breath from under full health
 with no cast heal under way.
+
+## Round 5 (2026-12-25)
+
+**Read:** the 47 pulls of `7a4835dc6` with the setting on (`616_66`-`616_340`,
+stamps 1798192854 to 1798194768), an analyst's report on them, `spell_dk.cpp`,
+`spell_warlock.cpp`, the spell data of Banish and Chains of Ice.
+
+**Round 3's verdict** (speed kill): no `why=sparks`, no grip past him, no summon
+before the Lords: met. Sparks reaching him 46 of 233, from 92 of 175: met. Four
+pools at most burns: A only (12 of 18, B 5 of 13, C 4 of 14). Tank side no worse
+than the pool's: not met. Its back-outs' counts are there (15 of 94 sparks
+gripped to a side place later reached him, 18 of 96 side grips came under 24
+yd), but the causes below explain the losses, so no constant moved. Round 4
+changed no code.
+
+**What keeps 31 of 45 burns past the third Vortex:** the fourth spark, every
+time. Health, the 12 s rule and the raid's places block none.
+
+- 12 of 31 had lost one of the first three. **The cause of the largest group:**
+  a renewal before a Vortex skipped Chains of Ice because the aura of an older
+  one was still there. It slows 95% and loses 10% each second, so after 2 s it no
+  longer holds:
+
+  | At the renewal | renewals | lost 4 yd or more |
+  |---|---|---|
+  | a new Chains | 131 | 5 |
+  | Chains 2-10 s old, a knight in reach | 12 | 9 |
+  | none, no knight in reach (side places) | 6 | 5 |
+
+- In 17 of the other 19 the fourth came with three warlocks holding and too few
+  grips ready (19 of 31 had none). Nobody restrained it, so the raid killed it
+  off the spot or it reached him.
+- 24 of 31 released within 3 s of the landing, 17 with three pools or fewer:
+  after a Vortex the code waited for a fourth only while one was already walking.
+
+**The warlock deaths:** `616_190`, `616_279`, one breath on the whole clump. The
+tank's first Taunt only drew level with the damage dealers, and one at 90% kept
+swinging and passed him.
+
+**Built**, speed kill only:
+
+1. Chains count while they slow 80% or more. A renewal under 16 yd from him waits
+   for Chains or a second warlock until 6.5 s before the Vortex. A knight steps
+   up to 8 yd (5.4 for a side place): the only new walk, for sparks he cannot
+   reach from his place.
+2. A loose spark with no free warlock: the holder of the spark nearest him on the
+   pool spot banishes it, which frees his own, and the raid kills that one.
+   Replayed on the 31 late burns (positions up to the swap only): a swap in 19,
+   10 of them for a release before the third Vortex; 14 of the 24 that burned
+   with three pools or fewer get one.
+3. After a Vortex that came 30 s or more into the hold (was 40) it waits for four
+   until 15 s before the next, then takes three; with a pool among the three and
+   no spark walking, at once. 14 of 45 pulls reached 55% 0-5 s before the second
+   Vortex: that one must not count, or six of the late burns would have gone
+   with three before the third. A pool counts with 25 s left, was 30.
+4. Threat brake 50/40% for 20 s after he lands.
+5. With a pool up, a spark held off the pool spot is fetched even while another
+   walks in: the pool's 60 s are running.
+
+Reader: `--speed` names spent sparks and the renewals that lost ground.
+
+**New stands** (z 266.10, r 19.4; they move with him): a knight chaining at a side
+place, for the four bearings in history's order: (749.21, 1282.57), (758.96,
+1282.41); (758.77, 1320.18), (749.03, 1319.92); (735.66, 1306.32), (735.57,
+1296.57); (773.21, 1296.53), (773.14, 1306.28).
+
+**Next window must show**, setting on, 25: `free why=swap` in most pulls whose
+fourth comes with no grip ready; four pools in 8 of 10 burns (was 21 of 45);
+half the burns before the third Vortex (was 14 of 45); renewals losing 4 yd or
+more under 5% (was 20 of 154); sparks reaching him under 25 in 233; no breath on
+five or more in the first 30 s; 1 health in most A and B pulls. C may stay short.
+
+**Back out or retune if:**
+
+- A spark freed by a swap reaches him or is not killed within 4 s in more than 1
+  of 10 swaps: `SPEED_KILL_SWAP_LAND_MS` 4500 to 6000; still so, take 2 out.
+- Swaps end with three pools or fewer in more than half: `SPEED_KILL_POOL_LEFT_MS`
+  back to 30000, so only the sure ones are made.
+- The wait after a Vortex brings a fourth in under 3 of 10: take 3 out.
+- Renewals miss their time before a Vortex (`free why=end` during one) more than
+  now: `SPEED_KILL_VORTEX_UNCHAINED_MS` 5000 to 7000.
+- 55% comes over 10 s later than the median 2:13: `SPEED_KILL_OPENING_MS` 20000
+  to 12000.
