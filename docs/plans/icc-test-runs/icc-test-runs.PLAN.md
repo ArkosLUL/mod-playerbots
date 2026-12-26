@@ -852,11 +852,42 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
       lost kills come from elsewhere: 14 pulls reach Berserk, B dies most to Black Hole Explosion.
   - Merged for 232: Sindragosa r41 `73cf48c6f`, Lich King r49 `2cadd1343` (433's pick 9 in it). A Lich King pull won at 10% was
     booked as a wipe; mod-dungeon-clear `a060be9` waits for his last scene now.
-  - **232**, built after 231: Lich King 25N, Sindragosa 25H, Anub'arak and Faction Champions rewrites 25H, XT-002, Vezax, Rotface
-    25H, Iron Assembly, Kologarn, 30 each. Sindragosa and the Lich King are filmed at 25H.
-  - Next lanes: Halion r6 25H, Algalon `tactics`, Malygos `tactics`, Council r23, Blood-Queen normal, Valithria `positions`,
-    Razorscale, Auriaya, Marrowgar and Hodir faster. No Trial of the Crusader round until its rewrites are merged. Running:
-    Thorim r75 (B), Mimiron r46 (438).
+  - **232**, 14:23 to 15:02 on `e548a2feb` (core `fb271727f`: player lookup without a lock), 30 pulls each, no freeze, no pull lost,
+    2.7% of the snapshots over 400 ms late:
+
+    | Boss | Kills | Median | Before | Next step |
+    |---|---|---|---|---|
+    | Lich King r49, 25N | 1 (C, 17:37), others at 18-40% | - | 0 | `tactics` r50 |
+    | Sindragosa r41, 25H | 18 (A 9, B 4, C 5) | 6:28 | 22 (9, 4, 9) | `fix` r42 |
+    | Anub'arak rewritten, 25H | 27, wipes at 0.1, 0.4, 8.8% | 7:43 (board) | 29 of 31, 7:21 | rounds after the timing run |
+    | Faction Champions rewritten, 25H | 30 | 5:12 (board) | 30, 5:09 | held until the timing run is read |
+    | XT-002 hard | 29 | 7:11 | 29, 7:06 | - |
+    | Vezax hard | 27 (9, 9, 9) | 5:10 | 29, 5:11 | - |
+    | Rotface 25H | 30 | 3:40 | 30, 3:42 | - |
+    | Iron Assembly | 30 | 4:04 | 30, 4:18 | - |
+    | Kologarn | 30 | 2:22 | 30, 2:20 | - |
+
+    - **Most of these raids had no healthstones** (0 to 3 used against 9 to 19): Lich King 29 of 31, XT-002 28 of 30, Sindragosa 27 of 31,
+      Anub'arak 21 of 30. The warlock channels Ritual of Souls alone, the two helpers never click the portal; seen in builds since 12
+      December at least, not from `09ceb36e1`. Cost on Anub'arak: 1.2 deaths a pull with stones, 7.5 without. "Ritual of Souls PR" looks
+      for the cause. Count the stones before judging a round on kills or deaths.
+    - Sindragosa r41: totems and Divine Favor met (0, 77 before). Healers in the first six dead 35 (46, aim 30); place 1 stays ending in a
+      death 23 of 154 (22 of 162), change 5's back-out met; a tank dead before the sixth in 9 of 30 (5, aim 6); stays begun under
+      70% health end in a death 14 of 50, others 9 of 104. Frost Aura kills most (198).
+    - Lich King r49: back from the sword 26 of 37 (17 of 32; healers 1 of 10); dead in the drain 5 of 42 (12 of 44); second winter
+      1.6 dead a pull (2.9). A tank dead within 20 s of a lost Harvest 14 of 16 (21 of 27): change 3's back-out met, r50 decides.
+      Vile Spirits kill most now, 12.1 a pull (7.7).
+    - Filmed at 25H: `sindragosa-25h-20261226-1429-overhead` (kill), `the-lich-king-25h-20261226-1443-overhead` (wipe at 64%).
+  - Merged for 233: Mimiron r46 (438's 1, 3, 4) `de3bef1c7`, Thorim r75 `60f627b19`; mod-dungeon-clear `f94f008` adds the row
+    `uld-algalon-two-tanks`, proposal 22's try (two tanks, 19 damage dealers).
+  - **233**, from 15:11 on `60f627b19`, 270 pulls: Mimiron, Putricide 25N, Jaraxxus 25H and Twin Val'kyr 25H (rewritten), Algalon with
+    two tanks, Thorim, 30 each, and 90 Naxxramas pulls (`docs/plans/naxx-rebuild/b-spider.jobs.json`).
+  - Merged for 234: Malygos r7 `030071f87`, speed kill only; its 30 pulls need the setting on.
+  - 234 is the ToC rewrite's timing run (160 raids, 90 at once, pmon on) only if the user has said yes to its two settings in "Raid
+    strategy simulation bottlenecks"; else a normal window.
+  - Next lanes: Sindragosa r42 `fix`, Algalon after his two-tank pulls, Council r23, Blood-Queen normal, Valithria `positions`,
+    Razorscale, Auriaya, Marrowgar and Hodir faster. No round on Jaraxxus, the Twin Val'kyr or Faction Champions until judged. Running:
+    Halion r6 25H, Lich King r50 `tactics`.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
   constellation kite at (1602, -279), Halion's note `hal.burstlet` flipping every tick.
