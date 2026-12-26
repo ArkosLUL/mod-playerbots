@@ -7,11 +7,8 @@
 #include "NaxxRaidWideMultipliers.h"
 
 #include "EncounterHelpers.h"
-#include "FourHorsemenWindows.h"
-#include "GothikWindows.h"
 #include "HunterActions.h"
 #include "Playerbots.h"
-#include "RazuviousWindows.h"
 #include "RogueActions.h"
 #include "Timer.h"
 
@@ -25,8 +22,7 @@ float NaxxThreatRedirectMultiplier::GetValue(Action* action)
 
     // Encounters where the main tank is not the right threat sink: tank swaps on a debuff stack,
     // mind-controlled tanks, or one tank per boss.
-    if (NaxxRazuvious::HoldsRedirect(botAI) || NaxxGothik::HoldsRedirect(botAI) ||
-        NaxxFourHorsemen::HoldsRedirect(botAI) || heigan.HoldsRedirect())
+    if (heigan.HoldsRedirect())
     {
         return 0.0f;
     }
@@ -68,5 +64,5 @@ float NaxxBurstWindowMultiplier::EvaluateWindow()
     {
         return *window;
     }
-    return NaxxGothik::BurstWindow(botAI).value_or(1.0f);
+    return 1.0f;
 }

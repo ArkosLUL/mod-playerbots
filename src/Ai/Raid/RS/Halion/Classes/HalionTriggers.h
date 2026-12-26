@@ -244,6 +244,33 @@ public:
     bool IsActive() override;
 };
 
+class RsHalionGroupHealTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "rs halion group heal";
+
+    RsHalionGroupHealTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class RsHalionChainHealTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "rs halion chain heal";
+
+    RsHalionChainHealTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class RsHalionInnervateTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "rs halion innervate";
+
+    RsHalionInnervateTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class RsHalionRealmHealTrigger : public Trigger
 {
 public:

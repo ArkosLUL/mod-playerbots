@@ -7,11 +7,8 @@
 #ifndef PLAYERBOTS_NAXXTRIGGERS_H
 #define PLAYERBOTS_NAXXTRIGGERS_H
 
-#include "FourHorsemenTriggers.h"
-#include "GothikTriggers.h"
 #include "HeiganTriggers.h"
 #include "LoathebTriggers.h"
 #include "NothTriggers.h"
-#include "RazuviousTriggers.h"
 
 #endif

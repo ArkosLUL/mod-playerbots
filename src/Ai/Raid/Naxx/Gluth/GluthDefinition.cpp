@@ -41,6 +41,7 @@ void DefineGluth(EncounterBuilder& e)
     rows.Node("gluth frenzy stays", WhenReady(&EnrageButton), "gluth tank cooldown",
               Press(&EnrageButton, "gluth.defensive"), ACTION_EMERGENCY + 1);
 
+    rows.Node("gluth tank form due", When(&TankFormDue), "gluth tank form", Do(&TakeTankForm), ACTION_RAID + 7);
     rows.Node("gluth zombie loose", When(&ZombieToCatch), "gluth catch zombie", Do(&CatchZombie), ACTION_RAID + 6);
     rows.Node("gluth slow due", When(&SlowDue), "gluth slowdown", Do(&LaySlow), ACTION_RAID + 5);
     rows.Node("gluth off place", When(&Place), "gluth position", MoveTo(&Place), ACTION_RAID + 4, EncounterRow::Mover);
@@ -52,7 +53,7 @@ void DefineGluth(EncounterBuilder& e)
 
     e.OwnTargeting("gluth targeting", Role::Any, Rule<&PicksTarget>);
     e.LiveMultiplier<RaidVeto>(Family::AnyAction, "gluth burst hold", &VetoBurst);
-    e.Block("gluth zombie debuffs", Role::Any, Rule<&SparesZombies>, Family::DebuffOnAttacker);
+    e.Block("gluth zombie debuffs", Role::Any, Rule<&SparesZombies>, Family::DebuffOnAttacker, {"starfall"});
     e.Block("gluth taunts", Role::Tank, Rule<&LeavesTaunts>, Family::Taunt);
     e.Block("gluth redirect owner", Role::Any, Rule<&Fighting>, 0,
             {"tricks of the trade on main tank", "misdirection on main tank"});

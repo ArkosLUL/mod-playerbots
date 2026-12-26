@@ -36,7 +36,9 @@ void TickGrobbulus(PlayerbotAI* botAI)
         Unit* victim = ViewOf(bot).boss->GetVictim();
         state.holder = victim ? victim->GetGUID() : ObjectGuid::Empty;
         UpdateStop(state, bot);
+        UpdateBrake(state, bot);
         UpdateInjections(state, bot);
     }
+    KeepBrake(bot);
 }
 }

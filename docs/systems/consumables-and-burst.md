@@ -368,9 +368,10 @@ Reusable patterns this established:
   (inline in each `RitualOfSoulsActions.cpp` action: a shared base class breaks SonarCloud's
   depth-5 limit; `RaidPortalAction` in `RaidRows.cpp` does the same). A
   [locked GO](../engine/pitfalls.md#the-core-drops-a-handler-call-a-client-would-never-send) ignores it.
-- **Cross-bot reservation** to stop a stampede: static map + mutex + expiry cleanup, keyed on the GO
-  GUID for helper slots and on the group GUID so only one warlock casts, the shape of
-  `soulstoneReservations` (`WarlockActions.cpp`).
+- **Cross-bot reservation** to stop a stampede: static map + mutex + expiry cleanup, keyed on the
+  warlock's GUID for helper slots and on the group GUID so only one warlock casts, the shape of
+  `soulstoneReservations` (`WarlockActions.cpp`). Never key it on a creature or GO GUID alone: every copy
+  of a map counts those from 1, so parallel raids took each other's helper slots and got no soulwell.
 
 **UX gotchas:** the `ritual of souls` chat command runs `ritual of souls command` (other classes lack
 it, so the engine skips it): the warlock stops, stands up and casts, or says why it can't. It bypasses

@@ -12,6 +12,7 @@
 #include "HalionClump.h"
 #include "HalionCovers.h"
 #include "HalionLust.h"
+#include "HalionMana.h"
 #include "HalionMultipliers.h"
 #include "HalionState.h"
 #include "HalionTanks.h"
@@ -58,14 +59,18 @@ void DefineHalion(EncounterBuilder& e)
     e.Node<RsHalionPreHealTrigger, RsHalionPreHealAction>(ACTION_RAID + 6);
     e.Node<RsHalionAuraTrigger, RsHalionAuraAction>(ACTION_RAID + 5);
     e.Node<RsHalionTankBuffTrigger, RsHalionTankBuffAction>(ACTION_RAID + 4.75f);
+    e.Node<RsHalionInnervateTrigger, RsHalionInnervateAction>(ACTION_RAID + 4.7f);
+    e.Node<RsHalionGroupHealTrigger, RsHalionGroupHealAction>(ACTION_RAID + 4.6f);
     e.Node<RsHalionHealAheadTrigger, RsHalionHealAheadAction>(ACTION_RAID + 4.5f);
     e.Node<RsHalionHoldTrigger, RsHalionHoldAction>(ACTION_RAID + 4);
     e.Node<RsHalionTargetTrigger, RsHalionTargetAction>(ACTION_RAID + 3);
     e.Node<RsHalionStandTrigger, RsHalionStandAction>(ACTION_RAID + 2, EncounterRow::Mover);
+    e.Node<RsHalionChainHealTrigger, RsHalionChainHealAction>(ACTION_RAID + 1.5f);
     e.Node<RsHalionRealmHealTrigger, RsHalionRealmHealAction>(ACTION_MEDIUM_HEAL + 7.5f);
     e.Node<RsHalionDemoralizeTrigger>("demoralizing shout", ACTION_HIGH + 3);
 
     e.LiveMultiplier<RsHalionHoldMultiplier>(Family::Spell | Family::Melee | Family::Attack);
+    e.LiveMultiplier<RsHalionCollectMultiplier>(Family::Spell);
     e.LiveMultiplier<RsHalionHelpMultiplier>(Family::Spell);
 
     e.OwnTargeting("rs halion targeting", Role::Any, &IsHalionTargetOwned,
@@ -86,6 +91,7 @@ void DefineHalion(EncounterBuilder& e)
     e.Block("rs halion tank buffs", Role::Heal, &IsHalionTankBuffOwned, 0,
             {"beacon of light on tank", "beacon of light on main tank", "sacred shield on tank",
              "sacred shield on main tank", "earth shield on main tank"});
+    e.Block("rs halion innervate hold", Role::Heal, &IsHalionInnervateOwned, 0, {"innervate"});
     e.Block("rs halion tank form", Role::Tank, &IsHalionMovementOwned, 0, {"caster form"});
     e.Block("rs halion tank wrath hold", Role::Tank, &IsHalionMovementOwned, 0, {"avenging wrath"});
     e.Block("rs halion tank defensive hold", Role::Tank, &IsHalionTankDefensiveHeld, 0, HeldTankDefensiveNames());

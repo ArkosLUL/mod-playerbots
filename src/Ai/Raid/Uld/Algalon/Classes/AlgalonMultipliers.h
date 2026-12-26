@@ -98,6 +98,8 @@ private:
         Near,
         GroundAtBot,
         GroundAtTarget,
+        Cleave,
+        BerserkCleave,
     };
 
     std::unordered_map<Action*, Splash> splashes;

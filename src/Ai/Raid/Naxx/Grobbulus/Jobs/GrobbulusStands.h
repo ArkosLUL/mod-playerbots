@@ -22,8 +22,11 @@ std::optional<Stand> FightPlace(Player* bot);
 bool HoldsPlace(Player* bot);
 
 bool VetoEarlyBurst(Player* bot, Action* action, RaidSplashCache& splash);
+bool VetoThreat(Player* bot, Action* action, RaidSplashCache& splash);
+void KeepBrake(Player* bot);
 
 void UpdateStop(GrobbulusEncounterState& state, Player* bot);
+void UpdateBrake(GrobbulusEncounterState& state, Player* bot);
 }
 
 #endif

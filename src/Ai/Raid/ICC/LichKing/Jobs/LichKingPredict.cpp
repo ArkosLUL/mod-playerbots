@@ -12,10 +12,12 @@
 
 #include "Creature.h"
 #include "LichKingControl.h"
+#include "LichKingDefile.h"
 #include "LichKingHealers.h"
 #include "LichKingInfest.h"
 #include "LichKingSaves.h"
 #include "LichKingStands.h"
+#include "LichKingVile.h"
 #include "LichKingWalks.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -48,15 +50,14 @@ std::vector<Player*> PredictedTanks(LkState const& st, std::vector<Player*> cons
 
 std::vector<PredictiveHealing::Attacker> Attackers(LkState const& st, Player* bot, Creature* boss)
 {
-    bool const two = st.phase == IccLichKingPhaseId::Two;
     std::vector<PredictiveHealing::Attacker> attackers;
-    attackers.push_back({boss, two && boss->HasAura(SPELL_LK_SOUL_REAPER_HASTE) ? HASTED_LAND_SHARE : 0.0f});
+    attackers.push_back({boss, boss->HasAura(SPELL_LK_SOUL_REAPER_HASTE) ? HASTED_LAND_SHARE : 0.0f});
     for (AddInfo const& add : st.adds)
         if (add.entry == NPC_LK_SHAMBLING_HORROR && add.emerged)
             attackers.push_back({CreatureOf(bot, add.guid)});
 
     for (SpiritInfo const& spirit : st.spirits)
-        if (two && spirit.inCombat && !spirit.passive)
+        if (spirit.inCombat && !spirit.passive)
             attackers.push_back({CreatureOf(bot, spirit.guid)});
 
     return attackers;
@@ -98,6 +99,31 @@ void AddShockwaves(PredictiveHealing::Fight& fight, LkState const& st, Player* b
     }
 }
 
+void AddBursts(PredictiveHealing::Fight& fight, LkState const& st, Player* bot)
+{
+    for (Player* tank : fight.tanks)
+        for (VileContact const& contact : VilesComing(st, tank))
+            if (Creature* unit = CreatureOf(bot, contact.spirit))
+                if (SpellInfo const* burst =
+                        sSpellMgr->GetSpellInfo(sSpellMgr->GetSpellIdForDifficulty(SPELL_LK_SPIRIT_BURST, unit)))
+                    PredictiveHealing::AddCast(fight, unit, tank, burst, contact.inMs);
+}
+
+void BreakInDefile(LkState const& st, Player* bot)
+{
+    LateState const* late = st.phase == IccLichKingPhaseId::Three ? LateStateIn(bot->GetInstanceId()) : nullptr;
+    if (!late)
+        return;
+
+    for (auto const& ahead : st.prediction.aheadCasts)
+    {
+        Player* healer = PlayerOf(bot, ahead.first);
+        PlayerbotAI* healerAI = healer ? GET_PLAYERBOT_AI(healer) : nullptr;
+        if (healerAI && PuddleTrips(*late, healer->GetPosition()))
+            healerAI->RequestSpellInterrupt();
+    }
+}
+
 bool RunsOnly(Player* healer)
 {
     Position spot;
@@ -114,7 +140,18 @@ bool IsDying(Player* member)
 
 bool PredictsHits(IccLichKingPhaseId phase)
 {
+    return PredictsSaves(phase) || phase == IccLichKingPhaseId::Three;
+}
+
+bool PredictsSaves(IccLichKingPhaseId phase)
+{
     return phase == IccLichKingPhaseId::One || phase == IccLichKingPhaseId::Two;
+}
+
+bool HealsWithInstantsOnly(LkState const& st, Player* healer)
+{
+    return HasPlague(healer) ||
+           (st.phase == IccLichKingPhaseId::Three && IsLkLateWalkDue(GET_PLAYERBOT_AI(healer)));
 }
 
 bool StandsToHeal(LkState const& st, Player* healer, bool stood)
@@ -156,17 +193,24 @@ void UpdatePrediction(LkState& st, Player* bot, Creature* boss, uint32 now)
         AddReaperTick(fight, tank, boss);
 
     AddShockwaves(fight, st, bot);
+    AddBursts(fight, st, bot);
     for (Player* healer : LkHealerOrder(fight.members))
         fight.healers.push_back(
             {healer, st.healsAhead.count(healer->GetGUID()) && !IsLkLateWalkDue(GET_PLAYERBOT_AI(healer))});
 
     fight.busy = [&st](Player* healer)
-    { return UnableToAct(healer) || st.cover.count(healer->GetGUID()) || RunsOnly(healer); };
-    fight.instantsOnly = [](Player* healer) { return HasPlague(healer); };
+    {
+        return UnableToAct(healer) || st.cover.count(healer->GetGUID()) ||
+               st.drainHealers.count(healer->GetGUID()) || RunsOnly(healer);
+    };
+    fight.instantsOnly = [&st](Player* healer) { return HealsWithInstantsOnly(st, healer); };
     fight.beaconFeed = [&st](Player* healer) { return LkBeaconFeed(st, healer); };
     fight.dying = &IsDying;
     fight.tankHealDue = [](Player* healer) { return IsLkTankHealDue(GET_PLAYERBOT_AI(healer)); };
-    fight.afterSpikes = [&] { AssignSaves(st, bot, fight.members, boss, now); };
+    if (PredictsSaves(st.phase))
+        fight.afterSpikes = [&] { AssignSaves(st, bot, fight.members, boss, now); };
+
+    BreakInDefile(st, bot);
     PredictiveHealing::Run(st.prediction, bot, fight, now);
 }
 
@@ -175,6 +219,9 @@ Player* GetLkHealAhead(PlayerbotAI* botAI, PredictiveHealing::HealAhead& plan, b
     LkState const* st = LiveStateOf(botAI);
     Player* bot = botAI->GetBot();
     if (!st || !PredictsHits(st->phase) || UnableToAct(bot) || bot->isMoving())
+        return nullptr;
+
+    if (st->phase == IccLichKingPhaseId::Three && IsLkLateWalkDue(botAI))
         return nullptr;
 
     PredictiveHealing::HealAhead const* due = PredictiveHealing::DueAhead(st->prediction, bot, hold);

@@ -105,8 +105,7 @@ creators and the hand gating the definition replaces.
 - To hoist a helper while another session edits one of its call sites, alias the old name in the
   header (`inline constexpr auto& OldName = NewName;`) so the dirty file needs no change.
 
-Not migrated, by choice: Naxx's per-node helper copies, the threat redirect trio, and the Four
-Horsemen lookup ([naxxramas.md](naxxramas.md#four-horsemen)).
+Not migrated, by choice: Naxx's per-node helper copies and the threat redirect trio.
 
 ## Boss folder shape
 
@@ -489,7 +488,7 @@ fights" hides the fallback. The call carries any spell id, so it can ask a human
 For a tank that dies between two heals; one ground down gains less, and only a low `floorPct` keeps it up
 without topping it. A cast shorter than any heal gains nothing
 ([Malygos' breath](eye-of-eternity.md#settled--do-not-re-audit)).
-Off until a boss runs it: the Lich King's phases one and two (`LichKingPredict.cpp`),
+Off until a boss runs it: the Lich King's three phases (`LichKingPredict.cpp`),
 Sindragosa on the ground and in her last phase (`SindragosaPredict.cpp`), Thorim's phase 2
 (`ThorimPredict.cpp`), Algalon (`AlgalonPredict.cpp`), Yogg-Saron's phase 3 (`YoggSaronPredict.cpp`),
 Anub'arak's phase 3 (`AnubarakPredict.cpp`), Sartharion (`SartharionHealing.cpp`), Putricide's phase 3

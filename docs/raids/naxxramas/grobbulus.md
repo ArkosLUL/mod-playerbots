@@ -29,6 +29,8 @@ floor 292.6, open all round to 45 yd.
 - **Slimes**: the off-tank takes one that no tank has and holds it 22 yd from C, 40° ahead of him. Every second ranged dealer kills
   them, from three slimes on all of them. The off-tank never taunts the boss while a tank has him.
 - **Cooldowns** (`grobbulus.burst`) wait until he stands at his first stop, 15 s at most.
+- **Brake** (`grobbulus.brake`): a melee over 90% of the main tank's threat stops hitting him until it is under 80%, as on Patchwerk. A
+  death knight once drew him 1 s before the first Slime Spray: it hit 23 of 25, and their slimes killed the raid.
 - **Tank button** (`grobbulus.defensive`): under 50% health in the 2 s before a Slime Spray.
 - **Raid cooldown**: within 5 s of a blast that hit somebody else, by the shared low-raid rule.
 
@@ -53,6 +55,7 @@ floor 292.6, open all round to 45 yd.
 | `grobbulus.holder` | raid | Who he is on |
 | `grobbulus.stop` | raid | The stop, 0 to 11 |
 | `grobbulus.burst` | raid | `1` once damage cooldowns are free |
+| `grobbulus.brake` | per bot | `1` while a melee holds back for the tank's threat |
 | `grobbulus.spot` | per injected bot | Its place, `0` when the injection is gone |
 | `grobbulus.target`, `grobbulus.defensive` | per bot | The resolver's pick; the tank's button |
 

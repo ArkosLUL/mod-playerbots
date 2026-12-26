@@ -23,9 +23,10 @@ The orchestrator alone edits this table.
 | 3 | the three server fixes (decision 4) | committed 2026-12-26: core `34e8843f2`, mod-individual-progression `540126e`, `17703b1` | window 231: ice blocks and mark damage work, Sapphiron 12/15 at 25 and 3/15 at 10: [first-pulls.md](first-pulls.md#window-231-item-level-200). Faerlina's works in window 233 |
 | 3 | bots thrown to Maexxna's wall (shared code, user's yes 2026-12-26) | merged 2026-12-26: `f7be4cbe4`, `3fcca8e26` | works: 103 of 105 thrown in window 233 |
 | 3 | `b-spider` ([brief](b-boss.PLAN.md)) | merged 2026-12-26 (`11cf6b58e`), reviewed | 90 of 90 kills in window 233, no deaths; Anub'Rekhan 45 of 45 in window 234, a minute faster: [Pulls of b-spider](#pulls-of-b-spider) |
-| 3 | `b-frostwyrm`: same brief | merged 2026-12-26 (`4a72ee0d8`), reviewed | 60 pulls wait for a window: [Pulls of b-frostwyrm](#pulls-of-b-frostwyrm) |
-| 3 | `b-construct`: same brief | merged 2026-12-26 (`62fd0e34d`), reviewed | 120 pulls wait for a window: [Pulls of b-construct](#pulls-of-b-construct) |
-| 3 | `b-military`, `b-plague`: same brief | started 2026-12-26 | |
+| 3 | `b-frostwyrm`: same brief | merged 2026-12-26 (`4a72ee0d8`), reviewed | window 235: 60 of 60 kills; Kel'Thuzad round 2 in window 237: 15 of 15: [Pulls of b-frostwyrm](#pulls-of-b-frostwyrm) |
+| 3 | `b-construct`: same brief | merged 2026-12-26 (`62fd0e34d`), reviewed | window 235: 114 of 120 kills; round 2 in window 237: 45 of 45: [Pulls of b-construct](#pulls-of-b-construct) |
+| 3 | `b-military`: same brief | merged 2026-12-26 (`fca3aa93d`), reviewed | 90 pulls wait for a window: [Pulls of b-military](#pulls-of-b-military) |
+| 3 | `b-plague`: same brief | started 2026-12-26 | |
 | 4 | test pulls and rounds, by the raid progression loop's rules | | |
 | 5 | closeout | | |
 
@@ -275,15 +276,17 @@ Kel'Thuzad 3/3 each, 6:26-6:46 at 25 and 9:03-9:32 at 10 (window 228, other gear
 | Sapphiron | 15/15, 2:42, 6 deaths | 15/15, 3:29, 0 deaths | everybody covered at every breath, in cover after 2-4 s; no Life Drain ran out; at 25 five melee died to Cleave, four of them in the first 26 s; at 10 the tank stands in a Chill for 8 s |
 | Kel'Thuzad | 15/15, 6:30, 2 deaths | 15/15, 7:46, 1 death | no Frostbolt landed; 1-4 frozen, one death; chained friends held 74-88% of the time, first control after 1.3-3.2 s, by Cyclone, Hex, Polymorph, Fear; two chained melee died to our tank's Hammer of the Righteous; melee 3-8% on foot |
 
-**Round 2 for Kel'Thuzad: his Guardians stay on healers and ranged**, for up to 38 s each at 25 (2 or 3 of 4 reach their tank). Two causes, read off
-`533_130` and `533_135` (script `kt-loose.py`):
+**Round 2 for Kel'Thuzad** (`4de6119e9`, 15 pulls at 25 in window 237, [jobs](round2.jobs.json)): 2 or 3 of 4 Guardians stayed on healers and ranged
+for up to 38 s at 25 (`533_130`, `533_135`, script `kt-loose.py`).
 
-1. The Guardian tank stands at his place and picks only what is within 30 yd. Guardians beside a ranged stood 34, 37 and 50 yd from him until
-   the end. He has to step towards one that hits a player, as far as his taunt needs, while the taunt is ready.
-2. His taunts go to Guardians on Army of the Dead ghouls (they taunt too) while another hits a healer 27 yd away for 28 s. Those on a
-   player who is no tank come first.
-
-3. The boss tank's Hammer of the Righteous jumps to chained friends: `VetoFriendlyFire` has to stop strikes that hit further targets, too.
+- The tank picked only what stood within 30 yd of his place, and those on ghouls before one on a healer. Now one on a player who is no tank
+  comes first, and he steps towards it when his taunt is ready.
+- His Hammer of the Righteous killed two chained friends: strikes that jump stop near a chained one.
+- **Result:** 15 of 15 clean, 6:26-6:46. Guardians are on their tank after 0-13 s at the median, the last one after 13-23 s: one tank taunts
+  all four, once every 8 s. Nobody died of it, so it stays. Later the ghouls of Army of the Dead hold them most of the time.
+- **Still open, two chained friends died** (`533_127`, `533_129`): one of a warrior's Revenge, which Improved Revenge makes hit a second target
+  (the rule read the spell without the talent; repaired after the merge of b-plague), one of melee hits by a shaman's Greater Fire Elemental, which no
+  bot steers.
 
 The same look at the **abominations**: tanks hold them about a third of the time, ranged and healers the rest. Nobody died of it, but the gear was
 item level 200 throughout.
@@ -312,10 +315,63 @@ item level 200 throughout.
 | Grobbulus | `--stops`, `--clouds` | 12 yd off a cloud in about 2 s; ranged take far below the old 478k (25) | "never left it" |
 | Grobbulus | `--spray`, `--slimes`, `--burst` | tank hits only; dead in about 6 s; free by 0:15 | "no tank"; "never free" |
 
+**Window 235 (build `94dc0dac7`): 114 of 120 kills.**
+
+| Boss | 25N | 10N | What the readers show (6 pulls each) |
+|---|---|---|---|
+| Thaddius | 15/15, 3:55 | 15/15, 3:06 | adds fall 0.5-2.2 s apart, everybody at his camp in about 2 s; Stalagg's melee killed three at 0:13 in one pull at 25 and two in one at 10 |
+| Patchwerk | 15/15, 2:11 | 15/15, 2:43 | strikes only on soakers after the first 11 s, nobody under his floor, no death at 10, two at 25 |
+| Gluth | **10/15**, 1:57 | 15/15, 1:46 | see round 2 |
+| Grobbulus | 14/15, 1:46 | 15/15, 2:10 | no injection hit anybody else in a kill, only the tank stood in the spray; the lost pull: see round 2 |
+
+**Round 2 for Gluth** (`c6e2209bd`, 30 pulls at 25 in window 237): the five lost pulls ran to the Berserk because he ate about 75 zombies, 340-380% of his
+health.
+
+- The kiter of designs B and C is a druid tank who never took his bear form. The row that catches zombies used each free cast for Moonfire, at
+  zombies others already held too. So he had no taunt, and no mana after about 30 s. The blood death knight of design A lost 4 of 32.
+- Now every tank takes his form first, a shot goes only to a zombie that is on Gluth, and another loose one is tried when the nearest can't
+  be caught. Starfall is off: it took each new zombie from 36 yd away.
+- **Result:** 30 of 30 clean: 1:27 with design A, 1:49 with B, 1:51 with C, no Berserk. In the six pulls the report shows he ate 0 to 11 zombies.
+
+**Round 2 for Grobbulus** (`748899009`, 15 pulls at 25 in window 237): a death knight took him from the tank at 0:09, the first Slime Spray hit 23 players
+at 0:10. Melee now hold back at 90% of the tank's threat. **Result:** 15 of 15 clean, 1:45-1:49; in the six pulls the report shows the sprays hit
+only the tank.
+
+- **Thaddius' reader:** the note on the split is written before the pull opens the trace ("no note"), and a Polarity Shift after the kill counts
+  as 25 late walks.
 - **Look first** at the first seconds of Thaddius: the test starts with both adds on the main tank.
 - **Cause of the missing split** in window 228: the old rule asked for the bot's master, whom the test runner parks outside the instance.
 - **Unproven:** whether Patchwerk's ranged camp stands clear of the slime (navprobe knows no slime).
 - **Left for the closeout:** `RotateAroundTheCenterPointAction` (`MovementActions.h:504`) has no user any more.
+
+## Pulls of b-military
+
+90 pulls at item level 200: [b-military.jobs.json](b-military.jobs.json). Before (window 228, other gear, 3 pulls each):
+
+| Boss | 25N | 10N |
+|---|---|---|
+| Four Horsemen | 3/3, 1:55-2:01, 6-7 deaths each | 3/3, 2:07-2:23 |
+| Razuvious | 3/3, 1:38-1:52 | 3/3, 2:19-2:30 |
+| Gothik | 3/3, 4:57 | 3/3, 4:58-5:24 |
+
+| Boss | Reader | Works | Doesn't |
+|---|---|---|---|
+| Four Horsemen | `--baiters` | "punishing volleys: none", swaps at 3 and 0 marks | any volley, 4 or more marks |
+| Four Horsemen | `--falls` | front pair dead within 75 s | later (before, 25: 0:52) |
+| Four Horsemen | `--wrath`, `--zones` | 1-3 players a Holy Wrath, few zone hits | 8-10 players; about 88 hits as before |
+| Four Horsemen | `--marks`, `--support` | highest 3-4; Heroism right after "tanks held the front" | 5 or more; long before or after |
+| Razuvious | `--control` | first control by about 6 s (25), renewals 3-4 s | 9 s or more |
+| Razuvious | `--turns`, `--studies` | order alternates, "loose after the first taunt" never or under 1 s; Understudies well above 0% | seconds on players; several dead (before: 3 of 4) |
+| Razuvious | `--support` | his health about 100% at the first taunt | below 98% |
+| Gothik | `--gate` | opened about 2:03, tanks there from 1:55, few marks off the tanks, no volley hits | "never", 6 or more marks |
+| Gothik | `--sides` | health falls in **every** landing, on a tank within about 3 s, nearly all ranged across after 4 s | health stands still, "never on a tank" |
+| Gothik | `--kicks`, `--support` | few bolts land; Heroism within seconds of him coming down, Death Plague about 2 s | most land (before, 10: 17 of 23); Heroism 15 s late |
+
+- **Gothik at 10 is the real test**: at 25 he died before his first teleport.
+- **Watch deaths in his second phase**: idle spectral adds stood about 4 yd from the northern ranged place in one old trace.
+- **Left by the reviewer:** with three tanks, if Thane's dies, Baron's swaps to Thane. No pull can show the branches for real players and for the
+  40-player raid; they were only read.
+- **Not shared yet:** Faerlina and Razuvious each have their own Mind Control helpers.
 
 ## Lane rules
 

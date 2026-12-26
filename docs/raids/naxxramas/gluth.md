@@ -34,10 +34,12 @@ every 105 s after the first.
   then any. None on 10: nobody. Picked anew each tick, so a dead one is replaced at once. A player who has two or more zombies and half
   of all is the kiter.
 - **Circle**: 12 places, 12 yd round (3282, -3157), 42 yd or more from him. The kiter steps on when a zombie of his is within 8 yd; while
-  one is loose he goes to the side towards Gluth and takes it with a taunt or a ranged spell, the one nearest to Gluth first.
+  one is loose he goes to the side towards Gluth and takes the one nearest to Gluth: with a taunt, else with a tank's ranged spell, else
+  with a shot, but that only while the zombie is on Gluth. A shot never wins one back from another raider.
+- **Tank form first**: a druid without his bear form has no taunt, so every tank takes his form before anything else here.
 - **Slows**, on 25 only, since on 10 a zombie is slower than a player: one hunter's Frost Trap and one shaman's Earthbind Totem in the middle, renewed when gone. Both only from the ranged camp, never
   in the 10 s before an Enrage or Decimate, nor below 20% of his health. The shaman's other earth totems and Call of the Elements are off.
-- Nobody else picks a healthy zombie or puts a debuff on one.
+- Nobody else picks a healthy zombie or puts a debuff on one. Starfall is off: it takes each new zombie from 36 yd away.
 
 ## Decimate
 
@@ -65,6 +67,8 @@ Not built: a rogue's Anesthetic Poison against Enrage, since no bot puts that po
   up to six (30% of his health) in one 25-player pull.
 - **Hunters shooting zombies on their way to him**: the zombies then ran into the ranged and healers.
 - **Decimate read off his cast**: it never shows.
+- **A druid kiter in caster form**: he shot Moonfire at zombies others held, had no mana after 30 s and never taunted. Gluth ate about
+  75 zombies a pull, and four of the five raids with him lost to the Berserk.
 
 ## What a trace answers
 

@@ -9,6 +9,7 @@
 #include "Creature.h"
 #include "DKActions.h"
 #include "EncounterHelpers.h"
+#include "HalionAdds.h"
 #include "HalionCarriers.h"
 #include "HalionHeals.h"
 #include "HalionTanks.h"
@@ -18,6 +19,8 @@
 #include "PriestActions.h"
 #include "RaidCombatHelpers.h"
 #include "RaidRedirectThreat.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
 
 using namespace RsHalion;
 
@@ -37,6 +40,28 @@ bool Cures(Action* action)
 {
     return dynamic_cast<CurePartyMemberAction*>(action) || dynamic_cast<CastCureSpellAction*>(action);
 }
+
+bool HitsSeveral(PlayerbotAI* botAI, Action* action, RaidSplashCache& splash)
+{
+    if (IsRaidAreaDamage(botAI, action, splash))
+        return true;
+
+    RaidSplashCache::Facts& facts = splash.Of(action);
+    uint32 const spellId = facts.cast && !facts.heal ? facts.spellId.Get(botAI, facts.cast) : 0;
+    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+    if (!info)
+        return false;
+
+    for (SpellEffectInfo const& effect : info->Effects)
+    {
+        uint32 targets = effect.ChainTarget;
+        botAI->GetBot()->ApplySpellMod(spellId, SPELLMOD_JUMP_TARGETS, targets);
+        if (effect.IsEffect() && targets > 1)
+            return true;
+    }
+
+    return false;
+}
 }
 
 float RsHalionHoldMultiplier::GetValue(Action* action)
@@ -55,6 +80,11 @@ float RsHalionHoldMultiplier::GetValue(Action* action)
     bool const atDragon = !target || target == dragon ||
                           (IsRaidAreaDamage(botAI, action, _splash) && target->GetExactDist2d(dragon) <= DRAGON_SPLASH_REACH);
     return atDragon ? EncounterHelpers::GetDpsHoldValue(bot, action) : 1.0f;
+}
+
+float RsHalionCollectMultiplier::GetValue(Action* action)
+{
+    return action && SparesHalionInferno(botAI) && HitsSeveral(botAI, action, _splash) ? 0.0f : 1.0f;
 }
 
 float RsHalionBurstMultiplier::GetValue(Action* action)

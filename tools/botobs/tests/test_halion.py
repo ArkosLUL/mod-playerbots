@@ -351,13 +351,19 @@ class HalionReader(unittest.TestCase):
         self.assertRegex(text, r"adds +FAIL")
 
     def test_heroism_is_asked_of_living_shamans_only(self):
-        with mock.patch.dict(self.trace.classes, {PALADIN: halion.SHAMAN, DRUID: halion.SHAMAN}):
+        with mock.patch.dict(self.trace.classes, {PALADIN: halion.SHAMAN, DRUID: halion.SHAMAN}), \
+                mock.patch.dict(self.trace.header, {"diff": 1}):
             self.assertEqual(halion.guide_heroism(self.trace), (True, "1 living shaman(s), cast in: physical"))
+
+    def test_a_25_heroic_raid_casts_heroism_in_the_first_minute(self):
+        self.assertEqual(halion.guide_heroism(self.trace), (False, "first cast at 2:11.000"))
+        cast = {"t": 8_000, "e": "cast", "s": PALADIN, "sp": 32182, "tgt": 0}
+        self.assertTrue(halion.guide_heroism(load(sorted([*pull(), cast], key=lambda rec: rec.get("t", -1))))[0])
 
     def test_a_lone_shaman_may_cast_just_before_phase_three(self):
         cast = {"t": 80_000, "e": "cast", "s": PALADIN, "sp": 32182, "tgt": 0}
         trace = load([*pull()[:-1], cast, pull()[-1]])
-        with mock.patch.dict(trace.classes, {PALADIN: halion.SHAMAN}):
+        with mock.patch.dict(trace.classes, {PALADIN: halion.SHAMAN}), mock.patch.dict(trace.header, {"diff": 1}):
             self.assertEqual(halion.guide_heroism(trace), (False, "cast early at 1:20.000"))
             with mock.patch.object(halion, "LONE_LUST_PCT", 100.0):
                 self.assertTrue(halion.guide_heroism(trace)[0])
@@ -482,6 +488,37 @@ class HalionReader(unittest.TestCase):
         text = "\n".join(halion.raid_lines([row]))
         self.assertIn("phase 1 100% (n 1), phase 3 -", text)
         self.assertIn("held over 8 s 50% (n 2)", text)
+
+    def test_what_wears_the_raid_down_in_the_last_phase_is_counted(self):
+        circle, chain = 48089, 55459
+        names = {circle: "Circle of Healing", chain: "Chain Heal"}
+        late = (1 << 32) + 9
+        extra = [*({"t": 0, "e": "spell", "sp": spell, "n": name} for spell, name in names.items()),
+                 {"t": 121_000, "e": "unit", "g": late, "en": halion.LIVING_INFERNO, "n": "Living Inferno"},
+                 note(120_500, "hal.realm", "twilight", PRIEST), note(120_500, "hal.realm", "twilight", DRUID),
+                 *({"t": when, "e": "cast", "s": PRIEST, "sp": circle, "tgt": ROGUE} for when in (130_000, 150_000, 170_000)),
+                 {"t": 151_000, "e": "cast", "s": PRIEST, "sp": circle, "tgt": ROGUE, "tr": 1},
+                 {"t": 190_000, "e": "death", "g": DRUID, "killer": TWILIGHT, "blow": [TWILIGHT, 3000],
+                  "rewind": [[190_000, TWILIGHT, halion.DUSK_SHROUD[-1], 3000]]}]
+        records = [rec for rec in pull() if rec["e"] != "death"]
+        for rec in records:
+            if rec["e"] == "snap":
+                rec["u"].append([DRUID, *MIDDLE, 72.9, 0.0, 90.0, 10.0 if rec["t"] > 160_000 else 60.0, 0, 0, 0, 0, 0, 0, 0])
+                if 121_000 <= rec["t"] <= 160_000:
+                    rec["u"].append(row(late, health=50.0, target=MAGE))
+        trace = load(sorted([*records, *extra], key=lambda rec: rec.get("t", -1)))
+        with mock.patch.object(halion, "RAID_UP", 1):
+            found = halion.last_phase_row(trace, halion.raid_frames(trace))
+        self.assertEqual(found["groups"]["Circle of Healing"], (2, 45_000))
+        self.assertEqual(found["groups"]["Wild Growth"], (0, 45_000))
+        self.assertNotIn("Chain Heal", found["groups"])
+        self.assertEqual(found["waves"], [(False, 39_000, 0)])
+        self.assertEqual((found["shroud"], found["embers"], found["dry"], found["firsttank"]), (1, 0, True, False))
+        self.assertEqual((found["died"], found["at75"]), ({"3": 1}, 60_000))
+        text = "\n".join(halion.last_phase_lines([found]))
+        self.assertIn("1 by Dusk Shroud", text)
+        self.assertIn("Circle of Healing 2.7", text)
+        self.assertIn("1 got loose and lived 39 s", text)
 
     def test_an_inferno_away_from_his_tank_is_not_held(self):
         frames = halion.raid_frames(self.trace)

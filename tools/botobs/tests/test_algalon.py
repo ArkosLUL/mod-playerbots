@@ -2601,6 +2601,66 @@ class Turns(unittest.TestCase):
             self.assertIn("TURNS over 1 of 1 pulls\n  all: 1 pulls\n    kills 0 of 1\n", out.getvalue())
 
 
+UPKEEP_STAR, UPKEEP_BEAR = CREATURE | 561, 7401
+UPKEEP_RAID = tuple(range(7402, 7411))
+
+
+def upkeep_pull() -> list[dict]:
+    """A star a tank druid cleaved goes off on ten bots with nothing up, though one had Aura Mastery back; a hit 1 s
+    later kills the third, which comes back with a smaller health pool, is buffed and dies again."""
+    victim = UPKEEP_RAID[2]
+    raid = (UPKEEP_BEAR, *UPKEEP_RAID)
+    roster = [{"g": guid, "n": f"Bot{guid}", "r": "tank" if guid == UPKEEP_BEAR else "melee",
+               "c": "druid" if guid == UPKEEP_BEAR else "paladin", "h": 0} for guid in raid]
+
+    def hp(guid: int, when: int) -> float:
+        return 0.0 if guid == victim and (161000 <= when < 165000 or when >= 185000) else 100.0
+
+    return sorted([
+        {"e": "hdr", "v": 13, "ts": 1789500000000, "map": 603, "inst": 4, "diff": 1, "boss": "algalon-the-observer",
+         "roster": roster},
+        {"t": 0, "e": "pull", "boss": "algalon-the-observer", "src": "engage"},
+        {"t": 1, "e": "unit", "g": ALGALON, "en": al.NPC_ALGALON, "n": "Algalon the Observer", "b": 1},
+        {"t": 1, "e": "unit", "g": UPKEEP_STAR, "en": al.NPC_COLLAPSING_STAR, "n": "Collapsing Star", "mhp": 200000},
+        *({"t": 1, "e": "unit", "g": guid, "n": f"Bot{guid}", "mhp": 25000} for guid in raid),
+        note(1000, UPKEEP_BEAR, "algalon.phase", 2), cast(2000, UPKEEP_RAID[0], al.SPELL_AURA_MASTERY),
+        dmg(150000, UPKEEP_BEAR, UPKEEP_STAR, 48480, 2200),
+        *(dmg(160000, UPKEEP_STAR, guid, al.SPELL_BLACK_HOLE_EXPLOSION[1], 15000) for guid in raid),
+        {**dmg(161000, ALGALON, victim, 0, 12000), "ok": 2000}, death(161000, victim, ALGALON, 12000, (0, 10)),
+        {"t": 165000, "e": "mhp", "g": victim, "mhp": 20000},
+        note(168000, UPKEEP_RAID[0], "algalon.rebuff", f"20217 {victim}"),
+        {"t": 168100, "e": "mhp", "g": victim, "mhp": 22000},
+        {**dmg(185000, ALGALON, victim, 0, 30000), "ok": 8000}, death(185000, victim, ALGALON, 30000, (0, 10)),
+        *({"t": when, "e": "snap", "u": [*(row(guid, (0, 10), hp(guid, when), ALGALON) for guid in raid),
+                                         row(ALGALON, (0, 26), 60.0, UPKEEP_BEAR)]
+           + ([row(UPKEEP_STAR, (20, 20), 10.0, 0)] if when < 160000 else []), "hz": []}
+          for when in range(0, 200000, 500)),
+        {"t": 200000, "e": "end", "out": "wipe"},
+    ], key=lambda rec: rec.get("t", -1))
+
+
+class Upkeep(unittest.TestCase):
+    def test_a_bare_explosion_and_a_bot_brought_back_are_counted(self):
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, upkeep_pull())
+            found = al.upkeep_row(trace)
+            self.assertEqual(found["blasts"], [{"covered": False, "ready": 1, "dead": 1}])
+            self.assertEqual(found["returns"], [{"before": 25000, "after": 22000, "again": True}])
+            self.assertEqual((found["rebuffs"], found["bear"], found["above"], found["cast"]), (1, 2200, [], 0))
+            text = render(trace, "upkeep")
+            self.assertIn("outside a cast 1, 1 bare, 1 of those with a cover ready", text)
+            self.assertIn("health pool then 88% of what it was", text)
+
+    def test_a_window_adds_the_pulls_up(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "one.ndjson"
+            path.write_text("".join(json.dumps(rec) + "\n" for rec in upkeep_pull()), encoding="utf-8")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(al.upkeep_window(["--upkeep", "--window", str(path)]), 0)
+            self.assertIn("UPKEEP over 1 of 1 pulls\n  all: 1 pulls\n    kills 0 of 1\n", out.getvalue())
+
+
 STALE_RUNNER, STALE_DODGER, STALE_HIDER = 7311, 7312, 7313
 
 

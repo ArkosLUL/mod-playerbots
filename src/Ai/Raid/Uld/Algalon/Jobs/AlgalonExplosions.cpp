@@ -385,6 +385,30 @@ void BreakPersonalCasts(Group* group, AlgalonEncounterState& state)
     }
 }
 
+namespace
+{
+bool AnotherCoverBy(Group* group, Player* spender, uint32 spentId, int32 withinMs)
+{
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* paladin = ref->GetSource();
+        if (!IsBot(paladin) || !InFight(paladin) || paladin->getClass() != CLASS_PALADIN)
+            continue;
+
+        for (uint32 const spellId : {SPELL_ALGALON_AURA_MASTERY, SPELL_ALGALON_DIVINE_SACRIFICE})
+        {
+            bool const has = paladin->HasActiveSpell(spellId) &&
+                             (spellId == SPELL_ALGALON_AURA_MASTERY || HasDivineGuardian(paladin));
+            if (has && (paladin != spender || spellId != spentId) &&
+                static_cast<int32>(paladin->GetSpellHistory()->GetRemainingCooldown(spellId)) <= withinMs)
+                return true;
+        }
+    }
+
+    return false;
+}
+}
+
 Player* ExplosionCoverProvider(PlayerbotAI* botAI, AlgalonExplosionCover& cover)
 {
     cover = {};
@@ -401,16 +425,25 @@ Player* ExplosionCoverProvider(PlayerbotAI* botAI, AlgalonExplosionCover& cover)
     };
     AlgalonScanUnit const* star = CatchingStar(*state, bot, ULDUAR_ALGALON_EXPLOSION_COVER_LEAD_MS,
                                                ULDUAR_ALGALON_EXPLOSION_COVER_HP_PCT, catches);
+    bool const spare = !star;
+    if (spare && !state->bigBangCasting)
+        star = CatchingStar(*state, bot, ULDUAR_ALGALON_EXPLOSION_COVER_LEAD_MS, ULDUAR_ALGALON_EXPLOSION_COVER_HP_PCT,
+                            [state](AlgalonScanUnit const& candidate)
+                            { return !candidate.under && candidate.guid != state->coverStar; });
+
     if (!star || ExplosionCovered(group, *state) ||
         (star->guid == state->coverStar &&
          getMSTimeDiff(state->coverClaimMs, getMSTime()) < ULDUAR_ALGALON_EXPLOSION_COVER_MS))
         return nullptr;
 
+    int32 const untilHit = AlgalonMsToBigBangHit(botAI);
+    auto const affordable = [&](Player* paladin, uint32 spellId)
+    { return !spare || AnotherCoverBy(group, paladin, spellId, untilHit); };
     bool const phasedToo = DiesAfterStrip(*state, *star);
     Player* auraPaladin = FindGroupMember(group, state->shadowAuraPaladin.Get());
     PlayerbotAI* auraAI = auraPaladin ? GET_PLAYERBOT_AI(auraPaladin) : nullptr;
     if (auraAI && auraAI->HasAura("shadow resistance aura", auraPaladin, false, true) &&
-        CoverReady(auraPaladin, "aura mastery", phasedToo))
+        CoverReady(auraPaladin, "aura mastery", phasedToo) && affordable(auraPaladin, SPELL_ALGALON_AURA_MASTERY))
     {
         cover = {"aura mastery", star->guid};
         return auraPaladin;
@@ -426,7 +459,8 @@ Player* ExplosionCoverProvider(PlayerbotAI* botAI, AlgalonExplosionCover& cover)
                 !HasDivineGuardian(paladin) || paladin->GetHealthPct() < ULDUAR_ALGALON_SACRIFICE_MIN_PCT)
                 continue;
 
-            if (CoverReady(paladin, "divine sacrifice", phasedToo))
+            if (CoverReady(paladin, "divine sacrifice", phasedToo) &&
+                affordable(paladin, SPELL_ALGALON_DIVINE_SACRIFICE))
             {
                 cover = {"divine sacrifice", star->guid};
                 return paladin;

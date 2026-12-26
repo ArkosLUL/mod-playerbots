@@ -411,6 +411,7 @@ struct LateSpiritInfo
     ObjectGuid guid;
     Position pos;
     bool woken = false;
+    ObjectGuid victim = ObjectGuid::Empty;
 };
 
 struct ControlCast

@@ -60,4 +60,16 @@ bool OverThreat(Player* bot, Unit* target, Player* rival, bool braked)
     float const own = target->GetThreatMgr().GetThreat(bot);
     return own > 0.0f && own >= (braked ? THREAT_RELEASE : THREAT_CAP) * top;
 }
+
+void UpdateBraked(RaidObs::ObsGuidSet& braked, Player* bot, Unit* held, Player* rival, bool (*brakes)(Player*))
+{
+    for (Player* member : LivingRaiders(bot))
+    {
+        ObjectGuid const guid = member->GetGUID();
+        if (rival && brakes(member) && OverThreat(member, held, rival, braked.count(guid)))
+            braked.insert(guid);
+        else
+            braked.erase(guid);
+    }
+}
 }

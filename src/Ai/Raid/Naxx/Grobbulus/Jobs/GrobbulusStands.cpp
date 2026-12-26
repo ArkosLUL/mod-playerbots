@@ -10,8 +10,10 @@
 #include "GrobbulusInjections.h"
 #include "GrobbulusSlimes.h"
 #include "GrobbulusState.h"
+#include "NaxxHold.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "RaidCombatHelpers.h"
 #include <cmath>
 
 namespace NaxxGrobbulus
@@ -73,6 +75,10 @@ std::optional<Stand> MeleePlace(Player* bot)
                             {0.0f, 30.0f, -30.0f, 60.0f, -60.0f, 90.0f, -90.0f}, CLOUD_MARGIN + MELEE_TOLERANCE),
                    MELEE_TOLERANCE);
 }
+
+bool Braked(Player* bot) { return Fighting(bot) && GrobbulusStateOf(bot).braked.count(bot->GetGUID()); }
+
+bool Brakes(Player* member) { return IsRaidDpsBot(member) && !StandsOff(member); }
 }
 
 std::optional<Stand> TankPlace(Player* bot)
@@ -114,6 +120,22 @@ bool HoldsPlace(Player* bot) { return SpotOf(bot) || TankPlace(bot) || CampPlace
 bool VetoEarlyBurst(Player* bot, Action* action, RaidSplashCache& /*splash*/)
 {
     return Fighting(bot) && !GrobbulusStateOf(bot).burst.Get() && EncounterHelpers::IsDpsCooldownAction(bot, action);
+}
+
+bool VetoThreat(Player* bot, Action* action, RaidSplashCache& splash)
+{
+    return Braked(bot) && DamagesHeld(bot, action, splash, ViewOf(bot).boss);
+}
+
+void KeepBrake(Player* bot)
+{
+    if (Braked(bot))
+        EncounterHelpers::StopAttackingTarget(bot, ViewOf(bot).boss);
+}
+
+void UpdateBrake(GrobbulusEncounterState& state, Player* bot)
+{
+    UpdateBraked(state.braked, bot, ViewOf(bot).boss, MainTank(bot), &Brakes);
 }
 
 void UpdateStop(GrobbulusEncounterState& state, Player* bot)

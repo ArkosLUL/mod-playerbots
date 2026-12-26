@@ -13,6 +13,7 @@
 #include "KelthuzadSupport.h"
 #include "KelthuzadTargets.h"
 #include "NaxxDefinitions.h"
+#include "NaxxInterrupts.h"
 #include "RaidRows.h"
 #include "Strategy.h"
 

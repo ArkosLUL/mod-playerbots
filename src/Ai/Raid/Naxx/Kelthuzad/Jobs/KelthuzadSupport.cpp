@@ -6,6 +6,7 @@
 
 #include "KelthuzadSupport.h"
 #include "Creature.h"
+#include "NaxxInterrupts.h"
 #include "NaxxSupport.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
