@@ -7,7 +7,6 @@
 #ifndef PLAYERBOTS_NAXXACTIONS_H
 #define PLAYERBOTS_NAXXACTIONS_H
 
-#include "FaerlinaActions.h"
 #include "FourHorsemenActions.h"
 #include "GluthActions.h"
 #include "GothikActions.h"

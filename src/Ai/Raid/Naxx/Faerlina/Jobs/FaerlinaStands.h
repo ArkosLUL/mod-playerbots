@@ -4,14 +4,17 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_FAERLINAPROBES_H
-#define PLAYERBOTS_FAERLINAPROBES_H
+#ifndef _PLAYERBOT_FAERLINASTANDS_H
+#define _PLAYERBOT_FAERLINASTANDS_H
 
-class Unit;
+#include "FaerlinaFight.h"
 
 namespace NaxxFaerlina
 {
-void NoteBoss(Unit* boss);
-}  // namespace NaxxFaerlina
+std::optional<Stand> Place(Player* bot);
+bool HoldsPlace(Player* bot);
+
+void NoteDuty(Player* bot);
+}
 
 #endif

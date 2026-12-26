@@ -239,5 +239,48 @@ class AnubRekhanSwarms(unittest.TestCase):
         self.assertIn("hit by the swarm: nobody", text)
 
 
+class FaerlinaEmbraces(unittest.TestCase):
+    def section(self, show: str, extra: list[dict]) -> str:
+        module = READERS["grand-widow-faerlina"]
+        return printed(getattr(module, show), pull("grand-widow-faerlina", module.TITLE, extra))
+
+    def test_a_mind_control_a_kill_and_a_wasted_worshipper(self):
+        text = self.section("show_embraces", [
+            note(0, "faerlina.phase", 1), note(0, "faerlina.worshippers", 4),
+            note(5000, "faerlina.phase", 3), note(5000, "faerlina.worshippers", 3), note(35000, "faerlina.phase", 1),
+            note(50000, "faerlina.priest", PRIEST), note(53000, "faerlina.embracedue", 1),
+            note(56500, "faerlina.phase", 3), note(56500, "faerlina.embracedue", 0), note(56600, "faerlina.priest", 0),
+            note(70000, "faerlina.phase", 2), note(70000, "faerlina.embracedue", 1),
+            note(70000, "faerlina.sacrifice", BOSS), note(74000, "faerlina.phase", 3),
+            note(74000, "faerlina.embracedue", 0), note(74100, "faerlina.sacrifice", 0)])
+        self.assertIn("worshippers: 4 at 0:00.000, 3 at 0:05.000", text)
+        self.assertIn("Embraces: 3", text)
+        self.assertIn("0:05.000  before it was due, a worshipper nobody had picked", text)
+        self.assertIn("0:56.500  3.5 s after it was due, mind control by Mend (heal)", text)
+        self.assertIn("1:14.000  4.0 s after it was due, the raid's kill", text)
+        self.assertIn("Frenzy: 1:10.000 for 4.0 s", text)
+
+    def test_a_pull_without_any_says_so(self):
+        text = self.section("show_embraces", [note(0, "faerlina.phase", 1)])
+        self.assertIn("no faerlina.worshippers note", text)
+        self.assertIn("Embraces: none", text)
+        self.assertIn("Frenzy: never", text)
+
+    def test_poison_counts_what_ran_out(self):
+        text = self.section("show_poison", [
+            aura(10000, MAGE, 54098), aura(12000, MAGE, 54098, gone=True),
+            aura(10000, TANK, 54098), aura(18000, TANK, 54098, gone=True),
+            aura(10000, PRIEST, 54098), aura(13000, PRIEST, 54098, gone=True)])
+        self.assertEqual(text, "poison: 3 doses, 3.0 s on a player at the median, 1 ran to the end\n")
+        self.assertEqual(self.section("show_poison", []), "poison: none seen\n")
+
+    def test_rain_names_the_longest(self):
+        text = self.section("show_rain", [
+            aura(10000, MAGE, 54099), aura(11500, MAGE, 54099, gone=True),
+            aura(10000, TANK, 54099), aura(16000, TANK, 54099, gone=True)])
+        self.assertIn("2 stood in one, 7.5 s in all; longest Bulwark (tank) 6.0 s, Frost (ranged) 1.5 s", text)
+        self.assertIn("nobody stood in one", self.section("show_rain", []))
+
+
 if __name__ == "__main__":
     unittest.main()

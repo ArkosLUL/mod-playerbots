@@ -1,0 +1,186 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "NaxxSupport.h"
+
+#include "Creature.h"
+#include "Map.h"
+#include "ObjectAccessor.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
+#include "RaidTankDefensive.h"
+#include "ShamanActions.h"
+#include "SpellAuras.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
+
+#include <algorithm>
+#include <tuple>
+
+namespace Naxxramas
+{
+std::vector<std::string> const OTHER_WATER_TOTEMS = {"mana spring totem", "set mana spring totem",
+                                                     "healing stream totem", "set healing stream totem"};
+std::vector<std::string> const CLASS_POISON_CURES = {
+    "abolish poison", "abolish poison on party", "cure poison", "cure poison on party", "cleanse poison",
+    "cleanse poison on party", "cleanse spirit poison on party", "cure toxins poison on party"};
+
+namespace
+{
+constexpr uint32 SPELL_CLEANSING_TOTEM = 8170;
+constexpr uint32 SPELL_MANA_TIDE_TOTEM = 16190;
+constexpr float WATER_TOTEM_YARDS = 30.0f;
+
+constexpr uint32 SPELL_ABOLISH_POISON = 2893;
+constexpr uint32 SPELL_CURE_POISON = 8946;
+constexpr uint32 SPELL_CLEANSE = 4987;
+constexpr uint32 SPELL_PURIFY = 1152;
+constexpr uint32 SPELL_CLEANSE_SPIRIT = 51886;
+constexpr uint32 SPELL_CURE_TOXINS = 526;
+constexpr int32 WORTH_CURING_MS = 2000;
+constexpr float HEAL_TANK_FIRST_PCT = 40.0f;
+
+constexpr uint32 SPELL_PAIN_SUPPRESSION = 33206;
+constexpr uint32 SPELL_HAND_OF_SACRIFICE = 6940;
+constexpr uint32 SPELL_GUARDIAN_SPIRIT = 47788;
+constexpr float SACRIFICE_MIN_PCT = 60.0f;
+
+bool KeepsWaterTotem(Player* shaman, uint32 spellId, Unit* patient)
+{
+    Creature* totem = shaman->GetMap()->GetCreature(shaman->m_SummonSlot[SUMMON_SLOT_TOTEM_WATER]);
+    return totem && totem->IsAlive() && totem->GetUInt32Value(UNIT_CREATED_BY_SPELL) == spellId &&
+           totem->GetExactDist(patient) <= WATER_TOTEM_YARDS;
+}
+
+bool TotemCures(std::vector<Player*> const& raid, Player* patient)
+{
+    return std::any_of(raid.begin(), raid.end(),
+                       [patient](Player* shaman)
+                       {
+                           return shaman->getClass() == CLASS_SHAMAN && shaman->IsInPartyWith(patient) &&
+                                  KeepsWaterTotem(shaman, SPELL_CLEANSING_TOTEM, patient);
+                       });
+}
+
+uint32 PoisonCureOf(Player* bot)
+{
+    for (uint32 const spellId : {SPELL_ABOLISH_POISON, SPELL_CURE_POISON, SPELL_CLEANSE, SPELL_PURIFY,
+                                 SPELL_CLEANSE_SPIRIT, SPELL_CURE_TOXINS})
+        if (bot->HasSpell(spellId))
+            return spellId;
+
+    return 0;
+}
+
+bool ReachesFriend(Player* bot, Player* target, uint32 spellId)
+{
+    SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId);
+    return info && bot->IsWithinCombatRange(target, info->GetMaxRange(true, bot)) && bot->IsWithinLOSInMap(target);
+}
+
+bool Poisoned(Player* member, std::vector<uint32> const& poisons)
+{
+    return std::any_of(poisons.begin(), poisons.end(),
+                       [member](uint32 spellId)
+                       {
+                           Aura const* poison = member->GetAura(spellId);
+                           return poison && poison->GetDuration() >= WORTH_CURING_MS;
+                       });
+}
+
+uint32 SaveOf(Player* helper, Player* tank)
+{
+    std::vector<uint32> saves;
+    if (helper->getClass() == CLASS_PRIEST)
+        saves = {SPELL_PAIN_SUPPRESSION, SPELL_GUARDIAN_SPIRIT};
+    else if (helper->getClass() == CLASS_PALADIN && helper->GetHealthPct() >= SACRIFICE_MIN_PCT)
+        saves = {SPELL_HAND_OF_SACRIFICE};
+
+    auto const ready = std::find_if(saves.begin(), saves.end(),
+                                    [=](uint32 spellId) {
+                                        return helper->HasSpell(spellId) && ReachesFriend(helper, tank, spellId) &&
+                                               AiOf(helper)->CanCastSpell(spellId, tank);
+                                    });
+    return ready == saves.end() ? 0 : *ready;
+}
+}
+
+bool CleansingTotemDue(Player* bot)
+{
+    return bot->getClass() == CLASS_SHAMAN && bot->HasSpell(SPELL_CLEANSING_TOTEM) &&
+           !KeepsWaterTotem(bot, SPELL_CLEANSING_TOTEM, bot) && !KeepsWaterTotem(bot, SPELL_MANA_TIDE_TOTEM, bot);
+}
+
+bool DropCleansingTotem(Player* bot)
+{
+    ActionButton const* water = bot->GetActionButton(TOTEM_BAR_SLOT_WATER);
+    if (!water || water->GetAction() != SPELL_CLEANSING_TOTEM)
+        bot->addActionButton(TOTEM_BAR_SLOT_WATER, SPELL_CLEANSING_TOTEM, ACTION_BUTTON_SPELL);
+
+    return AiOf(bot)->CastSpell(SPELL_CLEANSING_TOTEM, bot);
+}
+
+Player* PoisonedFor(Player* bot, std::vector<uint32> const& poisons)
+{
+    if (!PoisonCureOf(bot) || PlayerbotAI::IsTank(bot))
+        return nullptr;
+
+    std::vector<Player*> raid = LivingRaiders(bot);
+    std::sort(raid.begin(), raid.end(), [](Player* lhs, Player* rhs) { return lhs->GetGUID() < rhs->GetGUID(); });
+    bool const tankLow = std::any_of(
+        raid.begin(), raid.end(),
+        [](Player* member) { return PlayerbotAI::IsTank(member) && member->GetHealthPct() < HEAL_TANK_FIRST_PCT; });
+
+    std::vector<Player*> patients;
+    for (Player* member : raid)
+        if (Poisoned(member, poisons) && !member->HasAura(SPELL_ABOLISH_POISON) && !TotemCures(raid, member))
+            patients.push_back(member);
+    std::stable_sort(patients.begin(), patients.end(),
+                     [](Player* lhs, Player* rhs)
+                     {
+                         return std::make_tuple(!PlayerbotAI::IsTank(lhs), lhs->GetHealthPct()) <
+                                std::make_tuple(!PlayerbotAI::IsTank(rhs), rhs->GetHealthPct());
+                     });
+
+    for (Player* curer : raid)
+    {
+        uint32 const cure = IsDutyBot(curer) && !PlayerbotAI::IsTank(curer) ? PoisonCureOf(curer) : 0;
+        if (!cure || (tankLow && PlayerbotAI::IsHeal(curer)))
+            continue;
+
+        auto const patient = std::find_if(patients.begin(), patients.end(),
+                                          [=](Player* member) { return ReachesFriend(curer, member, cure); });
+        if (curer == bot)
+            return patient == patients.end() ? nullptr : *patient;
+
+        if (patient != patients.end())
+            patients.erase(patient);
+    }
+
+    return nullptr;
+}
+
+bool CurePoison(Player* bot, Unit* patient) { return patient && AiOf(bot)->CastSpell(PoisonCureOf(bot), patient); }
+
+bool TankCovered(Player* tank)
+{
+    return RunningTankDefensive(tank, true, 0) || tank->HasAura(SPELL_PAIN_SUPPRESSION) ||
+           tank->HasAura(SPELL_GUARDIAN_SPIRIT) || tank->HasAura(SPELL_HAND_OF_SACRIFICE);
+}
+
+uint32 TankSaveBy(Player* bot, Player* tank)
+{
+    if (!tank || TankCovered(tank))
+        return 0;
+
+    for (Player* member : LivingRaiders(bot))
+        if (uint32 const save = member != tank && IsDutyBot(member) && !PlayerbotAI::IsTank(member) ? SaveOf(member, tank)
+                                                                                                    : 0)
+            return member == bot ? save : 0;
+
+    return 0;
+}
+}
