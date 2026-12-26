@@ -67,6 +67,7 @@ void DefineFourHorsemen(EncounterBuilder& e)
     e.Block("four horsemen stand still", Role::Any, Rule<&Fighting>,
             Family::Follow | Family::Flee | Family::RunAway | Family::MoveRandom | Family::MoveOutOfCollision |
                 Family::MoveOutOfEnemyContact | Family::CombatFormationMove | Family::AvoidAoe);
+    e.Block("four horsemen circling", Role::Any, Rule<&ZoneAtTarget>, Family::SetBehind | Family::RearFlank);
 
     e.Tick(TickHorsemen);
     e.OnFightEnd(ResetHorsemen);
