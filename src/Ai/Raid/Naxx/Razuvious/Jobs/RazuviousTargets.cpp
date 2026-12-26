@@ -58,12 +58,14 @@ Creature* StudyToHold(Player* bot)
 
 Unit* PickTarget(Player* bot)
 {
-    bool const isTank = PlayerbotAI::IsTank(bot);
-    if (IsController(bot) || (!isTank && HoldsDamage(bot)))
+    if (IsController(bot))
         return nullptr;
 
-    if (Creature* study = isTank ? StudyToHold(bot) : nullptr)
+    if (Creature* study = PlayerbotAI::IsTank(bot) ? StudyToHold(bot) : nullptr)
         return study;
+
+    if (HoldsDamage(bot))
+        return nullptr;
 
     Unit* skull = GetRaidHumanSkull(AiOf(bot), &IsFightUnit);
     return skull ? skull : ViewOf(bot).boss;

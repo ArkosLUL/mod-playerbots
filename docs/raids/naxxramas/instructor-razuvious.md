@@ -54,8 +54,8 @@ healers hold their place while he is within 33 yd of it, melee are free.
 - **Renewal**: a controller lets go once the other one holds him for 8 s or more and his own control would not last through his
   next turn. That is after every turn with Mind Control, after every second with a crystal. A lone one never lets go.
 - **Drift**: the Understudy that holds him walks back when it is 10 yd from its place, on 25 any that is 22 yd from its priest.
-- **Damage hold**: until an Understudy holds him nobody but tanks attacks, pets, swings and auto shots included, also on a real
-  player's character that plays itself. 20 s at most, none if nobody can control. Heroism and damage cooldowns wait for the same
+- **Damage hold**: until an Understudy holds him nobody attacks, pets, swings and auto shots included, also on a real player's
+  character that plays itself; tanks may hit spare Understudies. 20 s at most, none if nobody can control. Heroism and damage cooldowns wait for the same
   moment.
 - **Tanks** on 25: the main tank takes both spares and drags them aside, the off-tank any that got loose, else he hits Razuvious.
   Nobody taunts him.

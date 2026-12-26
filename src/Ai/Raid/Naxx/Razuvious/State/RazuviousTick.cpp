@@ -66,7 +66,7 @@ void TickRazuvious(PlayerbotAI* botAI)
         UpdateFight(state, bot, now);
     }
 
-    if (HoldsDamage(bot) && !PlayerbotAI::IsTank(bot))
+    if (HoldsDamage(bot) && (!PlayerbotAI::IsTank(bot) || !RazuviousTarget(bot)))
         StopDamage(bot);
 
     NoteDuty(bot);
