@@ -45,12 +45,35 @@ Formation FormationOf(Player* bot)
     return StateOf(bot).formationJoined.count(bot->GetGUID()) ? Formation::Kept : Formation::Outside;
 }
 
-bool TakesSlot(Player* member) { return PlayerbotAI::IsRanged(member) && !PlayerbotAI::IsMainTank(member); }
-
 float RowRadius(uint8 row)
 {
     return ULDUAR_VEZAX_CAMP_RADIUS + (row - (ULDUAR_VEZAX_CAMP_ROWS - 1) * 0.5f) * ULDUAR_VEZAX_CAMP_ROW_SPACING;
 }
+
+std::optional<Position> CampSpot(Player* bot)
+{
+    VezaxView const& view = ViewOf(bot);
+    if (view.mainTank)
+    {
+        NoteDerived(bot, "vezax.block", "tank");
+        return ULDUAR_VEZAX_ANCHOR;
+    }
+
+    if (!view.engaged || !view.ranged)
+        return std::nullopt;
+
+    std::optional<uint8> const slot = SlotOf(bot);
+    NoteDerived(bot, "vezax.block", !slot ? "unslotted" : InRightBlock(*slot) ? "R" : "L");
+    if (!slot)
+        return std::nullopt;
+
+    Position spot = SlotSpot(view.vezax, *slot);
+    PullSlotIntoAnimusReach(bot, spot);
+    return spot;
+}
+}
+
+bool TakesSlot(Player* member) { return PlayerbotAI::IsRanged(member) && !PlayerbotAI::IsMainTank(member); }
 
 void AssignSlots(VezaxState& state, Player* bot)
 {
@@ -91,29 +114,6 @@ void AssignSlots(VezaxState& state, Player* bot)
             break;
         }
     }
-}
-
-std::optional<Position> CampSpot(Player* bot)
-{
-    VezaxView const& view = ViewOf(bot);
-    if (view.mainTank)
-    {
-        NoteDerived(bot, "vezax.block", "tank");
-        return ULDUAR_VEZAX_ANCHOR;
-    }
-
-    if (!view.engaged || !view.ranged)
-        return std::nullopt;
-
-    std::optional<uint8> const slot = SlotOf(bot);
-    NoteDerived(bot, "vezax.block", !slot ? "unslotted" : InRightBlock(*slot) ? "R" : "L");
-    if (!slot)
-        return std::nullopt;
-
-    Position spot = SlotSpot(view.vezax, *slot);
-    PullSlotIntoAnimusReach(bot, spot);
-    return spot;
-}
 }
 
 bool InFormation(Player* bot)

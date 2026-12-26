@@ -1,0 +1,51 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#ifndef PLAYERBOTS_RAIDWAITINGPLACES_H
+#define PLAYERBOTS_RAIDWAITINGPLACES_H
+
+#include "Define.h"
+#include "Position.h"
+#include "RaidPrePull.h"
+#include <optional>
+#include <vector>
+
+class Creature;
+class Player;
+class PlayerbotAI;
+
+struct RaidWaitingBoss
+{
+    uint32 entry = 0;
+    float leaderRange = 0.0f;
+    uint8 stepsOff = 0;
+    std::optional<float> facing = std::nullopt;
+    std::optional<Position> (*opening)(PlayerbotAI* botAI, Creature* boss) = nullptr;
+    bool (*ownPlaceReady)(PlayerbotAI* botAI) = nullptr;
+};
+
+using RaidWaitingBosses = std::vector<RaidWaitingBoss>;
+
+bool HasRaidWaitingBosses(uint32 mapId);
+extern RaidPrePullConfig const RAID_WAITING_PRE_PULL;
+
+float RaidWaitingClearance(Creature* boss, Player* bot);
+float RaidWaitingPathClearance(Creature* boss, Player* bot);
+bool IsRaidWaitingLegClear(Creature* boss, Position const& from, Position const& to, float clearance);
+
+bool RaidPrePullGather(Player* leader);
+void OpenRaidWaitingForCount(Player* leader);
+bool CloseRaidWaiting(Player* leader);
+
+void OnRaidReadyCheck(Player* bot, Player* caller);
+bool DeferRaidReadyReply(PlayerbotAI* botAI);
+
+void TickRaidWaiting(PlayerbotAI* botAI);
+std::optional<Position> GetRaidWaitingWalk(PlayerbotAI* botAI);
+bool IsRaidWaitingHeld(PlayerbotAI* botAI);
+bool IsRaidWaitingWalking(PlayerbotAI* botAI);
+
+#endif

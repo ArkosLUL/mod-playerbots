@@ -12,6 +12,7 @@
 #include "Multiplier.h"
 #include "NamedObjectContext.h"
 #include "RaidCombatHelpers.h"
+#include "RaidRows.h"
 #include "Strategy.h"
 #include "Trigger.h"
 
@@ -71,6 +72,41 @@ private:
     RaidActionCache<Guard> _guards;
 };
 
+class RaidWaitingWalkTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "raid waiting walk";
+
+    RaidWaitingWalkTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class RaidWaitingWalkAction : public RaidRows::RaidWalkAction
+{
+public:
+    static constexpr char const* Name = "raid waiting walk";
+
+    RaidWaitingWalkAction(PlayerbotAI* botAI);
+};
+
+class RaidWaitingHoldMultiplier : public Multiplier
+{
+public:
+    RaidWaitingHoldMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "raid waiting hold") {}
+    float GetValue(Action* action) override;
+
+private:
+    enum class Hold : uint8
+    {
+        None,
+        Everyone,
+        Tanks,
+        Walking
+    };
+
+    RaidActionCache<Hold> _holds;
+};
+
 class RaidPrePullStrategy : public Strategy
 {
 public:
@@ -96,11 +132,13 @@ public:
     {
         creators["raid prepull step"] = &RaidPrePullTriggerContext::step;
         creators["raid prepull run"] = &RaidPrePullTriggerContext::run;
+        creators["raid waiting walk"] = &RaidPrePullTriggerContext::walk;
     }
 
 private:
     static Trigger* step(PlayerbotAI* botAI) { return new RaidPrePullStepTrigger(botAI); }
     static Trigger* run(PlayerbotAI* botAI) { return new RaidPrePullRunTrigger(botAI); }
+    static Trigger* walk(PlayerbotAI* botAI) { return new RaidWaitingWalkTrigger(botAI); }
 };
 
 class RaidPrePullActionContext : public NamedObjectContext<Action>
@@ -110,11 +148,13 @@ public:
     {
         creators["raid prepull step"] = &RaidPrePullActionContext::step;
         creators["raid prepull run"] = &RaidPrePullActionContext::run;
+        creators["raid waiting walk"] = &RaidPrePullActionContext::walk;
     }
 
 private:
     static Action* step(PlayerbotAI* botAI) { return new RaidPrePullStepAction(botAI); }
     static Action* run(PlayerbotAI* botAI) { return new RaidPrePullRunAction(botAI); }
+    static Action* walk(PlayerbotAI* botAI) { return new RaidWaitingWalkAction(botAI); }
 };
 
 #endif

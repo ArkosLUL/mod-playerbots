@@ -6,7 +6,6 @@
 
 #include "RaidPrePull.h"
 
-#include <array>
 #include <cstdio>
 #include <utility>
 #include <vector>
@@ -22,6 +21,7 @@
 #include "Playerbots.h"
 #include "RaidInstanceState.h"
 #include "RaidObs.h"
+#include "RaidWaitingPlaces.h"
 #include "ServerFacade.h"
 #include "Spell.h"
 #include "Timer.h"
@@ -41,12 +41,10 @@ RaidInstanceState<RaidPrePullState> states;
 
 RaidPrePullConfig const* ConfigFor(uint32 mapId)
 {
-    static std::array<RaidPrePullConfig const*, 1> const configs = {&TrialOfTheCrusaderHelpers::TOC_PRE_PULL};
-    for (RaidPrePullConfig const* config : configs)
-        if (config->mapId == mapId)
-            return config;
+    if (mapId == TrialOfTheCrusaderHelpers::TOC_PRE_PULL.mapId)
+        return &TrialOfTheCrusaderHelpers::TOC_PRE_PULL;
 
-    return nullptr;
+    return HasRaidWaitingBosses(mapId) ? &RAID_WAITING_PRE_PULL : nullptr;
 }
 
 bool SharesInstance(Player* member, Player* other)
@@ -216,6 +214,8 @@ void NoteEngaged(Player* bot, RaidPrePullState const& state)
 
         RaidObs::NoteDerived(member, "prepull.clock", state.engageNote);
         RaidObs::NoteDerived(member, "prepull.step", record.trace.empty() ? "none" : record.trace);
+        if (RaidPrePullConfig const* config = ConfigFor(bot->GetMapId()); config && config->placeNote)
+            RaidObs::NoteDerived(member, "prepull.place", config->placeNote(member));
     }
 }
 
@@ -390,10 +390,15 @@ std::string RaidPrePullStart(Player* leader, uint32 seconds, bool force)
     if (!bot)
         return Text("raid_prepull_no_bots", "There are no bots here");
 
+    OpenRaidWaitingForCount(leader);
     PlayerbotAI* botAI = GET_PLAYERBOT_AI(bot);
     RaidPrePullArrival const arrival = config->arrival(botAI);
     if (!arrival.id)
-        return Text("raid_prepull_no_boss", "No boss is waiting for a pull");
+        return HasRaidWaitingBosses(leader->GetMapId())
+                   ? Text("raid_prepull_no_places",
+                          "No boss is waiting for a pull. Do a ready check near him first, so the bots take their "
+                          "places")
+                   : Text("raid_prepull_no_boss", "No boss is waiting for a pull");
 
     if (arrival.scriptStarts)
         return Text("raid_prepull_script", "This boss starts by himself, the bots get ready for him without a count");
@@ -427,7 +432,8 @@ std::string RaidPrePullCancel(Player* leader)
 {
     RaidPrePullState* state = FindRaidPrePull(leader);
     if (!state || state->phase != RaidPrePullPhase::Counting || state->scripted)
-        return Text("raid_prepull_none", "No countdown is running");
+        return CloseRaidWaiting(leader) ? Text("raid_prepull_places_left", "The bots leave their places")
+                                        : Text("raid_prepull_none", "No countdown is running");
 
     if (Player* bot = AnyBotWith(leader))
     {

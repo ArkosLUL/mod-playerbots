@@ -43,6 +43,7 @@ struct RaidPrePullConfig
     RaidPrePullArrival (*arrival)(PlayerbotAI* botAI);
     RaidPrePullJob (*job)(PlayerbotAI* botAI, uint32 arrival, ObjectGuid selected);
     std::string (*missing)(PlayerbotAI* botAI, uint32 arrival, Unit* selected) = nullptr;
+    std::string (*placeNote)(Player* member) = nullptr;
 };
 
 enum class RaidPrePullPhase : uint8

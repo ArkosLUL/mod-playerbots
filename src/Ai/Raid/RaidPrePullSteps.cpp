@@ -13,7 +13,9 @@
 #include "AiFactory.h"
 #include "EncounterHelpers.h"
 #include "Playerbots.h"
+#include "RaidEncounter.h"
 #include "RaidPrePull.h"
+#include "RaidWaitingPlaces.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "Timer.h"
@@ -25,6 +27,7 @@ namespace
 constexpr float BOSS_AGGRO_RANGE = 23.0f;
 constexpr float RUN_STOP_DISTANCE = 3.0f;
 constexpr uint32 LATE_TAUNT_MS = 1500;
+constexpr uint32 WALK_STALL_MS = 500;
 constexpr uint32 SPELL_LIFE_TAP_GLYPH = 63320;
 constexpr char const* OFFENSIVE_POTION = "offensive potion";
 
@@ -370,14 +373,63 @@ float RaidPrePullGuardMultiplier::GetValue(Action* action)
     return guard == Guard::Rest && state->UntilZeroMs() > REST_ENDS_MS ? 1.0f : 0.0f;
 }
 
+bool RaidWaitingWalkTrigger::IsActive()
+{
+    TickRaidWaiting(botAI);
+    return GetRaidWaitingWalk(botAI).has_value();
+}
+
+RaidWaitingWalkAction::RaidWaitingWalkAction(PlayerbotAI* botAI)
+    : RaidWalkAction(
+          botAI, Name,
+          [botAI](RaidRows::RaidWalkAction& walk, Player* /*bot*/)
+          {
+              std::optional<Position> const leg = GetRaidWaitingWalk(botAI);
+              if (!leg)
+                  return false;
+
+              walk.ReleaseStalledWalk(WALK_STALL_MS);
+              return walk.WalkTo(*leg, MovementPriority::MOVEMENT_NORMAL);
+          },
+          false)
+{
+}
+
+float RaidWaitingHoldMultiplier::GetValue(Action* action)
+{
+    namespace Family = RaidEncounterRules::Family;
+    static std::unordered_set<std::string> const everyone = {"return to stay position", "return", "ritual of souls",
+                                                             "join ritual of souls", "use soulwell"};
+    static std::unordered_set<std::string> const walking = {"eat", "drink"};
+    constexpr RaidEncounterRules::FamilyMask HELD = Family::Follow | Family::CombatFormationMove | Family::SetBehind |
+                                                    Family::TankFace | Family::RearFlank | Family::MoveRandom |
+                                                    Family::TankAssist | Family::DpsAssist;
+
+    Hold const hold = _holds.Get(action,
+                                 [action]
+                                 {
+                                     std::string const name = action->getName();
+                                     return walking.count(name)                                    ? Hold::Walking
+                                            : name == "caster form"                                ? Hold::Tanks
+                                            : everyone.count(name) || ClassifyAction(action) & HELD ? Hold::Everyone
+                                                                                                    : Hold::None;
+                                 });
+    if (hold == Hold::None || (hold == Hold::Tanks && !PlayerbotAI::IsTank(bot)))
+        return 1.0f;
+
+    return (hold == Hold::Walking ? IsRaidWaitingWalking(botAI) : IsRaidWaitingHeld(botAI)) ? 0.0f : 1.0f;
+}
+
 void RaidPrePullStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
 {
-    // keep the step node first, its trigger moves the clock the other one reads
+    // keep the step node first, its trigger moves the clock the other ones read
     triggers.push_back(new TriggerNode("raid prepull step", {NextAction("raid prepull step", ACTION_RAID + 6)}));
     triggers.push_back(new TriggerNode("raid prepull run", {NextAction("raid prepull run", ACTION_RAID + 5.5f)}));
+    triggers.push_back(new TriggerNode("raid waiting walk", {NextAction("raid waiting walk", ACTION_RAID + 0.5f)}));
 }
 
 void RaidPrePullStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)
 {
     multipliers.push_back(new RaidPrePullGuardMultiplier(botAI));
+    multipliers.push_back(new RaidWaitingHoldMultiplier(botAI));
 }

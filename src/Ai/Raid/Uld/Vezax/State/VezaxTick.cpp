@@ -32,6 +32,19 @@ char const* HardModeStage(Player* bot)
 }
 }
 
+std::optional<Position> VezaxWaitingSpot(PlayerbotAI* botAI, Creature* vezax)
+{
+    Player* bot = botAI->GetBot();
+    if (!TakesSlot(bot))
+        return std::nullopt;
+
+    if (!SlotOf(bot))
+        AssignSlots(vezaxStates.For(bot->GetInstanceId()), bot);
+
+    std::optional<uint8> const slot = SlotOf(bot);
+    return slot ? std::optional(SlotSpot(vezax, *slot)) : std::nullopt;
+}
+
 void TickVezax(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();

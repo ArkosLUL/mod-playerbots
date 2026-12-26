@@ -1,0 +1,121 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "RaidWaitingGeometry.h"
+
+#include <cstdio>
+#include <cstdlib>
+#include <vector>
+
+// Not assert: these have to fail under NDEBUG too.
+#define CHECK(cond)                                                                \
+    do                                                                             \
+    {                                                                              \
+        if (!(cond))                                                               \
+        {                                                                          \
+            std::fprintf(stderr, "%s:%d: CHECK failed: %s\n", __FILE__, __LINE__, #cond); \
+            std::exit(1);                                                          \
+        }                                                                          \
+    } while (0)
+
+namespace
+{
+using namespace RaidWaitingGeometry;
+
+constexpr KeepOut BOSS{{100.0f, -50.0f}, 26.0f};
+constexpr float ROUNDING = 0.01f;
+
+void ALegKeepsItsNearestPointOutside()
+{
+    CHECK(LegClear({60.0f, -80.0f}, {140.0f, -80.0f}, BOSS));
+    CHECK(!LegClear({60.0f, -70.0f}, {140.0f, -70.0f}, BOSS));
+    CHECK(LegClear({60.0f, -50.0f}, {70.0f, -50.0f}, BOSS));
+    CHECK(!LegClear({100.0f, -50.0f}, {100.0f, -50.0f}, BOSS));
+}
+
+void ASpotOutsideTheCircleIsKept()
+{
+    Point const spot{100.0f, -20.0f};
+    Point const place = PlaceOnWay({100.0f, 20.0f}, spot, BOSS);
+    CHECK(place.x == spot.x && place.y == spot.y);
+}
+
+void ASpotNearTheBossBecomesTheEdgeOnTheWay()
+{
+    Point const place = PlaceOnWay({100.0f, 20.0f}, {100.0f, -45.0f}, BOSS);
+    CHECK(std::abs(place.x - 100.0f) < ROUNDING);
+    CHECK(Distance(place, BOSS.centre) >= BOSS.radius);
+    CHECK(Distance(place, BOSS.centre) < BOSS.radius + 1.0f);
+}
+
+void ABotAlreadyTooCloseStepsStraightOut()
+{
+    Point const place = PlaceOnWay({110.0f, -50.0f}, {101.0f, -50.0f}, BOSS);
+    CHECK(place.x > 126.0f);
+    CHECK(std::abs(place.y + 50.0f) < ROUNDING);
+}
+
+void EveryDetourArrivesWithoutCuttingTheCircle()
+{
+    for (int fromStep = 0; fromStep < 72; ++fromStep)
+        for (int toStep = 0; toStep < 72; ++toStep)
+            for (float fromOut : {26.0f, 27.56f, 28.0f, 45.0f})
+                for (float toOut : {26.05f, 33.0f, 60.0f})
+                {
+                    Point at = Ahead(BOSS.centre, Radians(fromStep * 5.0f), fromOut + ROUNDING);
+                    Point const goal = Ahead(BOSS.centre, Radians(toStep * 5.0f), toOut);
+                    int legs = 0;
+                    while (Distance(at, goal) > ROUNDING)
+                    {
+                        CHECK(++legs <= 8);
+                        Point const next = NextLeg(at, goal, BOSS);
+                        CHECK(LegGap(at, next, BOSS.centre) >= BOSS.radius - ROUNDING);
+                        at = next;
+                    }
+                }
+}
+
+void DefaultPlacesStayOutsideAndApart()
+{
+    for (float bearing : {0.0f, 1.3f, 3.0f, -2.2f})
+        for (float castRadius : {20.0f, 37.0f, 43.0f})
+            for (Seat seat : {Seat::Tank, Seat::Melee, Seat::Caster})
+            {
+                std::size_t const count = seat == Seat::Tank ? 4 : 20;
+                std::vector<Point> places;
+                for (std::size_t i = 0; i < count; ++i)
+                {
+                    Point const place = DefaultPlace(BOSS, bearing, castRadius, seat, i);
+                    CHECK(Distance(place, BOSS.centre) >= BOSS.radius);
+                    for (Point const& other : places)
+                        CHECK(Distance(place, other) >= 2.5f);
+
+                    places.push_back(place);
+                }
+            }
+}
+
+void TheMainTankStandsInFront()
+{
+    Point const tank = DefaultPlace(BOSS, 0.0f, 37.0f, Seat::Tank, 0);
+    CHECK(std::abs(tank.y - BOSS.centre.y) < ROUNDING);
+    CHECK(std::abs(tank.x - (BOSS.centre.x + BOSS.radius + TANK_GAP)) < ROUNDING);
+    CHECK(DefaultPlace(BOSS, 0.0f, 37.0f, Seat::Melee, 0).x > tank.x);
+}
+}  // namespace
+
+int main()
+{
+    ALegKeepsItsNearestPointOutside();
+    ASpotOutsideTheCircleIsKept();
+    ASpotNearTheBossBecomesTheEdgeOnTheWay();
+    ABotAlreadyTooCloseStepsStraightOut();
+    EveryDetourArrivesWithoutCuttingTheCircle();
+    DefaultPlacesStayOutsideAndApart();
+    TheMainTankStandsInFront();
+    std::printf("raid_waiting_geometry_test: OK\n");
+    return 0;
+}
