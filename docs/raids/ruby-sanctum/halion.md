@@ -117,11 +117,15 @@ and at the tank's place the blast reaches nobody else.
   node blocked meanwhile): it can't be taunted, so his damage is what holds it, and swings on it make Halion
   circle. He turns to Halion
   when somebody there reaches 90% of his threat, until that is under 80%. Damage on it stops at 90% of
-  **his** threat, its victim's too, while it is within 15 yd of him; farther out he can't take it back, so
-  only its victim's threat counts there and it dies sooner. The same goes for a new tank with no threat yet.
+  **his** threat, its victim's too, while it is within 15 yd of him; farther out only its victim's threat counts.
+- **In phase three a loose one burns**: off him for 2 s and more than 15 yd away, all ranged shoot it without that
+  brake or the 14 s wait. He can't fetch it back, and held back it lived 38 s among the raid instead of 20.
 - The **Ember tank** stands in the ball and collects with area threat and taunts; in phase one the
   twilight tank helps. Rogues outside keep Tricks for it. **No area taunt within 30 yd of Halion**: the
-  core adds his reach to its 10 yd, so from the ball it always turns him, and his next cone hits the ball.
+  core adds his reach to its 10 yd, so from the ball it always turns him, and his next cone hits the ball. **In phase
+  three he uses nothing that hits more than one target** until Halion's tank has the Inferno or it is 8 s old
+  (`RsHalionCollectMultiplier`, area and chain targets, glyphs and Berserk counted): a bear's Maul and Swipe took it
+  20 yd from Halion's tank, 36 dead in 3 waves.
 - **Death Grip** (`hal.grip`), one at a time, on an Ember within 16 yd of the Inferno or out of the Ember
   tank's taunt. The tank grips himself if he can, else a death knight in the ball whose Ember the tank's
   ready taunt takes over; the twilight tank leaves that one alone. It lands 17 yd or more from every
@@ -182,8 +186,8 @@ and at the tank's place the blast reaches nobody else.
 - **Consumption, heroic**: the patch hits its own carrier for 9-10k at once and again each second, so he is
   dispelled from 60% health, a healer from 90%, or after 8 s. The nearest healer heals him meanwhile, on top
   of a HoT or shield. Hand of Freedom from an inside paladin comes first, healers before others; the dispel
-  waits up to 1.5 s for it. **Under it a healer is dispelled from 70%:** at 70-90% none of 13 died with it, 6 of 23
-  without.
+  waits up to 1.5 s for it. Freedom doesn't lower the 90%: under it 3 of 22 healers dispelled at 60-90% died, 1 of 26 from
+  90%.
 - **Snare**: a walking druid shifts out of a heroic Consumption patch (`hal.shift`), a tank only while
   nothing is on him. Taking any form removes the snare. The core lets a tree or moonkin recast his own;
   a cat or bear leaves his and takes it back in the same tick. The patch snares anew every second, so a
@@ -203,6 +207,13 @@ and at the tank's place the blast reaches nobody else.
   are there and those still due to leave are at most a fifth of them, or the other shaman carries
   Exhaustion out (15 s at most), inside with no volley within 5 s. A lone shaman casts inside at 52%.
   Class nodes never cast it here.
+- **Group heals inside, 25H** (`rs halion group heal`, `rs halion chain heal`): with three raiders under 85% the holy priest
+  casts Circle of Healing and Prayer of Mending before his heals ahead, the druid Wild Growth before single heals, the
+  shaman Chain Heal after his heals ahead. A spike on the tank and a hurt Consumption carrier come first. The class
+  nodes fail here: `PartyMemberToHeal` often names somebody outside, and then `rs halion realm heal` casts single heals.
+  The shaman lets Mana Tide go first, the class node sits below his Chain Heal.
+- **Innervate from 50% on, 25H** (`rs halion innervate`): to the healer of the druid's own realm with the least mana, under
+  50%. The class node, blocked meanwhile, gives it to the druid himself.
 - **Corporeality**: while a realm's own dragon stands at step 3 or lower, every second damage dealer
   there leaves him alone until step 4. Tanks spend a cooldown at step 7.
 - **Burn** (`hal.burn`): below 4%, or in the last 40 s before the berserk, damage dealers ignore the
@@ -284,8 +295,8 @@ No cheat is left, not even a gated one.
 
 ## Known gaps
 
-- 25H is not killed yet, 10-man has never been pulled. Phase three is slower there only because the raid
-  dies in it.
+- 25H is killed in 2 of 30, at the Berserk; 10-man has never been pulled. The raid bleeds out inside in phase three, or
+  dies to a loose Inferno.
 - **A heroic tank dies faster than a healer reacts**, two hits, 74k together, within 1.8 s (median).
   Predictive healing answers it, but could have reached at most 57 of 114 tank deaths on 25H: for the
   others no healer was alive in range.
@@ -311,7 +322,7 @@ the settled tactics until half the raid is dead.
 | Who had Halion in the first 9 s, whom he hit there, each area shout and whom it turned him on, who followed the first tank inside and how late | `--opening` | `hal.tank`, `hal.entry` |
 | Swing sizes against the estimate, breath on others, each tank's lowest health and buttons | `--tanks` | `hal.tank`, `hal.twitank`, `hal.defensive` |
 | Each tank who fell with a dragon on him: his last hits, the cooldowns he had left (a Divine Protection locked by Avenging Wrath counts as left), whom the dragon took, who ran, whom his cones then killed | `--falls` | `hal.walk` (`lure`) |
-| Heals ahead and spike answers, and the figures heroic is judged by: a big hit finding the tank under 80%, the first tank inside dead before 50%, the paladin's casts, Beacon, Earth Shield, a dragon's attack power lowered, melee in the front half, beams and Tail Lash; Infernos on Halion's tank, deaths on going in, late entries, how often Halion circles, carriers dead or held long, 75% before the third meteor, the burn. `--ahead --window <reports or traces>` sums them up over many pulls | `--ahead` | `hal.ahead`, `hal.spike` |
+| Heals ahead and spike answers, and the figures heroic is judged by: a big hit finding the tank under 80%, the first tank inside dead before 50%, the paladin's casts, Beacon, Earth Shield, a dragon's attack power lowered, melee in the front half, beams and Tail Lash; Infernos on Halion's tank, deaths on going in, late entries, how often Halion circles, carriers dead or held long, 75% before the third meteor, the burn, deaths a minute with 20 up, group heals inside, what each Inferno cost, the shaman's mana. `--ahead --window <reports or traces>` sums them up over many pulls | `--ahead` | `hal.ahead`, `hal.spike` |
 | Whom each meteor marked, hit and burned | `--meteors` | `hal.meteor` (1 ball, 2 tank, 3 elsewhere) |
 | Adds alive at each meteor, how long a wave lived, on whom the Inferno was, Ember health against 263k, each Grip and when the Ember tank had it | `--adds` | `hal.embers`, `hal.infernos`, `hal.grip` |
 | Each carrier: seconds, stacks, distance, dispeller, whom the blast caught, who stood in a patch, how long druids and others stayed slowed | `--carriers` | `hal.dispel`, `hal.shift` |
@@ -371,3 +382,8 @@ going in at 75% (41) and Consumption patches (22). At the pace of 23 alive he wo
 best 11% left. 22 pulls still ran at 7:30, with a median 6 alive. The first tank inside dies before 50% in 1. The tank's
 swings on the Inferno made Halion circle: 32 dead by his cones in phase one, none before. After 50% he was on a player who
 is no tank for 1.21 s a minute, 0.08 before.
+
+`be4cc1a46` (tank's swings back on Halion, Misdirection split, brake against his tank): **25N 30 of 30**, median 4:53; **25H 2 kills in
+30**, both design A, at 8:00 and 8:14, best wipe 3.3%. Only 3 pulls had 20 up at 7:30. Raid deaths a minute with 20 up: 0.25, 0.50 and 4.03
+in the three phases. Of 24 pulls that reached phase three strong, 11 broke by Dusk Shroud inside, which outpaced the
+healing by 1k a second, 9 by a loose Inferno: 11 of 73 waves killed three or more.

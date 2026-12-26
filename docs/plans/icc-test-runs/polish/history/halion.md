@@ -272,3 +272,77 @@ brake falls back to the old rule for an Inferno out of the tank's reach or witho
 
 **Places** (map 724, height 72.9): a ring 11 yd round the portal, (3156.04, 533.27) give or take the 6 yd Halion is off
 home. No new floor needed: the room is probed flat out to 50 yd.
+
+## Round 6 (build `be4cc1a46`, judged in round 7)
+
+**Read.** The 30 pulls at 25H of round 5's build `f7be4cbe4` (window 231) against round 4's `79cf53b7c`; an analyst's report,
+its counts run again where a change stands on them.
+
+**Verdict on round 5**
+
+| Change | Figure | Before | Aim | Now | Verdict |
+|---|---|---|---|---|---|
+| 1 Inferno | on the tank 80% of their time, phase 1, 3 | 71, 49% | 80% | **84, 70%** | stays, its swings go back to Halion |
+| | Halion on no tank after 50%, s a pull (a minute) | 0.1 (0.08) | under 1 | **1.4 (1.21)** | back-out met: two causes below, neither the Inferno itself |
+| 2 way in | dead by his mouth within 4 s of going in, a pull | 1.4 | 0.3 | **0.1** | stays |
+| 3 last moment | tank in later than 20 s | 6 of 30 | none | 3 of 30 | stays; outside dead in phase two 1 of 30 |
+| 4 carriers | dead within 4 s of the dispel | 10% | 4% | 6% | stays, gate changed |
+| | held over 8 s | 1% | under 10% | **11%** | back-out met: the rule's own waiting, below |
+| 5 burn | alive 30 s into it, from 18 up | 6, 14, 8 | 18 | no pull began it with 18 | not judged |
+| all | 25N | 30 of 30 | 24 | 30 of 30 | |
+
+- **Outside tank dead within 25 s after 50%, 5 of 29** (0 of 26): no one rule. One pull at the Berserk, one died at +0.3 s
+  still in an add fight, one was short of outside healers, two had a loose dragon.
+- **Deaths by anything but a mouth, 6.1 a pull:** fewer than round 4's 7.8; the 2.6 was the reader's old text, now corrected.
+  A minute of phase three has 3.43, 3.51 before.
+- Per design they lose alike: 0 of 10 each, sixth death at 5:05 (A), 4:30 (B), 5:12 (C). A is named weakest by a tie.
+
+**Heroism at the pull stays out.** None of the 30 had 20 alive at 7:30; 22 still ran, with a median 6 and at most 15 alive, at best
+11% left. 439's condition, clean pulls that run out of time, isn't met.
+
+**Picked and changed** (how each works: `docs/raids/ruby-sanctum/halion.md`)
+
+1. *Halion circles his own tank.* The core moves a creature round its victim once something else hits that victim too, unless
+   the victim's melee target is that creature. Round 5 put the tank's swings on the Inferno: with the tank standing, Halion set off
+   79 times in phase one, 6.8 a minute, against 0.02 with the swings on him. Led home again, he swept his cones through
+   the raid: 32 dead in phase one (none before), 47 in all with 20 up. He also slept through phase two up to 13 yd off home (2.7 at
+   most before), so the tank led him in the first 3 s after 50% in 5 pulls, and he got loose in all 5. **Now the
+   tank's abilities stay on the Inferno and his swings on Halion.** It costs a paladin up to a third of his damage on it.
+2. *No Misdirection at 50%.* 28 casts on the outside tank in 19 pulls became 1 in 28; loose in the first 20 s went from 1.4 to 22.9 s.
+   **Now one hunter keeps his for the Inferno, the other gives it to Halion's tank.**
+3. *The brake let go when it was needed.* It compared with the dragon's victim only if that was a tank. In 724_2, 724_18 and
+   724_26 almost every hold went to `none` within 0.2 s of him turning on a caster; he then went through three to six players until the next
+   taunt, 8 s later. The same after a tank came back by Soulstone, with no threat (724_10, 724_13, 724_18). **Now it
+   compares with the realm's living tank.** On every size.
+4. *Raid damage opened during the lead after 50%*, when the tank makes no threat. **From 50% on, the 2 s count from its end**, 5 s after
+   his first victim at the latest.
+5. *Carriers held late.* Of 26, 9 (8 healers) never reached the gate alone, 8 did but each dip began the 1.5 s wait for Freedom
+   anew. Freedom decides who lives: healers dispelled at 70-90%, both builds, died in 0 of 13 with it and 6 of 23 without. **Now
+   the wait runs once, and a healer goes from 70% under Freedom**, still from 90% without.
+6. *The ball changed sides under a falling meteor* for a late Combustion (724_12, 9 dead; 1 of 145 meteors). **It waits for the impact.**
+7. *A Consumption taken outside* (724_26, 8 dead by its patch in the ball): it landed 0.1 s after the bot had used the portal, and nobody
+   tracked it there. **It is now carried out like a Combustion.**
+
+Reader: `--ahead` counts how often he circles and his loose seconds a minute; the guide's opening check passes at 0.5 s, two
+snapshots, which was all that failed in 7 pulls.
+
+New walking: none, the first change removes some.
+
+**Next pulls must show** (25H, all in `--ahead --window`)
+
+| Change | Figure | Now | Must show | Back if |
+|---|---|---|---|---|
+| 1 | Halion sets off while his tank stands, an Inferno on that tank | 3.5 a minute (0.3 in round 4) | under 0.5 | over 2: the swings don't stay on him |
+| 1 | Infernos on the tank 80% of their time, phase 1, 3 | 84, 70% | 80% | under 75 or 55%: his threat there is too low |
+| 1 | dead by his cones in phase one, with 20 up | 32 | under 5 | |
+| 2-4 | Halion on no tank after 50%, a minute | 1.21 s | 0.1 s | over 0.8 |
+| 2 | first Inferno of phase three on the tank | 70% | 80% | under 55%: give both Misdirections back to it |
+| 3, 4 | his health lost a second in the first 40 s of phase three, 23 up | 0.248% (round 4) | the same | under 0.22% |
+| 5 | carriers held over 8 s; dead within 4 s | 11%; 6% | 4%; 4% | dead over 8% |
+| 6, 7 | flank changes under a meteor; Consumption outside untracked | 1; 1 | none | |
+| all | 25N | 30 of 30 | 8 of 10 a design | below that |
+
+**Not traced:** the inside tank went in without an external in 7 of 30 (0 before), none of them died within 15 s; 11 flame deaths in
+phase three; Tail Lash stunning a crossing under a meteor (724_23, 5 dead).
+
+**Places.** None new.

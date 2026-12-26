@@ -10,43 +10,37 @@ table with its `(lane may tune)` marks: `docs/plans/rs-rebuild/tactics/halion.md
 
 ## State
 
-Rewritten in round 6. Newest pulls read: round 5's build `f7be4cbe4`, 30 at 25H (window 231).
+Rewritten in round 7. Newest pulls read: round 6's build `be4cc1a46`, 30 at 25H (window 234).
 
 **Fight model.** Phase one outside to 75%, phase two in the twilight realm to 50%, then both realms at once; berserk
 after 8 min. Outside a meteor every 40 s with four arms of flame, on 25H with an Inferno and up to 12 Embers. Combustion
 outside and Consumption inside mark a player who carries the blast out of the raid. Inside, one beam on normal and two
 on heroic turn through the middle every 29 s from 21-23 s after 75%, whoever is inside; 42-48k every 0.3 s on heroic.
-**A normal raid dies in the dragon's mouth**, once he turns away from his tank. **A heroic raid dies in phase three, to
-his mouth on somebody who is no tank, to the Inferno and to meteors outside.** Every heroic swing, Cleave and breath is
+**A normal raid dies in the dragon's mouth**, once he turns away from his tank. **A heroic raid dies in phase three: the nine
+raiders inside lose about 1k a second more than they are healed for, and outside a loose Inferno burns the ball.** Every heroic swing, Cleave and breath is
 22-39k, and two or three come within 2-4 s.
 
 **Status per composition**
 
 | | Newest build pulled | Valid pulls | Result |
 |---|---|---|---|
-| 25N A, B, C | `f7be4cbe4` | 10, 10, 10 | 30 of 30 kills, 4:43 |
-| 25H A, B, C | `f7be4cbe4` | 10, 10, 10 | no kill, best 11% left (A) |
+| 25N A, B, C | `be4cc1a46` | 10, 10, 10 | 30 of 30 kills, 4:53 |
+| 25H A, B, C | `be4cc1a46` | 10, 10, 10 | 2 kills (A, 8:00 and 8:14), best wipe 3.3% |
 | 10N, 10H | none | 0 | never pulled |
 
-**The race at 25H.** No phase is slow while the raid lives (`79cf53b7c`: 0.246% of his health a second in phase two, 0.248% in
-the first 40 s of phase three with 23 up). At the pace before the sixth death he would die at 7:57 (A), 8:39 (B) and 8:00
-(C); the berserk comes at 8:00. But no pull gets there clean: none of 30 had 20 alive at 7:30 (`f7be4cbe4`), 22 still ran with a
-median 6 up. 50% is reached with 24 or 25 up in 25 pulls, at 4:03 or so.
+**The race at 25H.** Carried on from the pace with 23 up, he would die at 8:05 to 8:10 (A, C) and 8:35 (B); the Berserk comes at 8:00. The
+sixth death comes at 5:37 to 5:48 with 27 to 30% left. 3 of 30 pulls had 20 up at 7:30, with 8, 7 and 3% left.
 
-**Open failures, ranked by cost (25H, `f7be4cbe4`, deaths with 20 up, 312 in all)**
+**Open failures, ranked by cost (25H, `be4cc1a46`, deaths with 20 up)**
 
-1. His cones and swings while he is on a player who is no tank: 68. Round 6.
-2. His cones after he circled his tank on the Inferno: 47, 32 in phase one. Round 6.
-3. Meteor Strike: 40. 9 by a change of flank under one, about 9 after he had circled (round 6), 5 by a Tail Lash stun; 11 flame deaths in
-   phase three not traced.
-4. The Inferno's Blazing Aura and swings: 47. It leaves the tank in 3 of 10 waves of phase three.
-5. His mouth on others while his tank has him: 26.
-6. Consumption: 20 by patches, 16 of them from three near the middle. Carriers held late: round 6.
-7. A loose Inferno isn't brought back: it stands over 18 yd from the tank, can't be taunted, and only Misdirection moves
-   it.
-8. `rs halion stand` costs the ranged 139 s of casting a pull, 98% of its walks needed by nothing. For `raid-positions`.
-9. Melee inside in his front half: 28 to 30% of the time (aim 20%).
-10. The inside tank goes in without an external in 7 of 30. No cost measured, not traced.
+1. A loose Inferno in phase three: 103 dead in 13 waves. Round 7.
+2. The inside bleeds out under Dusk Shroud: 60, raids break from 5:15. Round 7.
+3. A dragon's mouth inside, 42, and Consumption patches, 30, many on people already low. Round 7's heals first.
+4. Outside, cones, swings and Meteor together: 38.
+5. B is 10 to 20 s too slow even clean (a guess). Only his health modifier would answer that, and it stays.
+6. `rs halion stand` costs the ranged 133 s of casting a pull, 99% of its walks needed by nothing. For `raid-positions`.
+7. Melee inside in his front half: 27 to 31% of the time (aim 20%). For `raid-positions`.
+8. The inside tank went in without an external in 7 of 30 (`f7be4cbe4`). No cost measured, not traced.
 
 **Fixes in place**
 
@@ -64,10 +58,12 @@ median 6 up. 50% is reached with 24 or 25 up in 25 pulls, at 4:03 or so.
 | 3 | no area taunt by Halion, all or nobody at the entry, first lead and healers wait, slots off the exits | works: no first tank inside dead within 15 s of the entry (6 of 19), two cone deaths between 0:30 and 1:00 (95) |
 | 4 | predictive tank healing, paladin in and Discipline out, realm buffs, rest angle, warrior tank's shout | works, all stay |
 | 5 | arrival on the clump's side, last moment at 75% | works |
-| 5 | tank on the Inferno | holds it (84, 70%), but his swings there made Halion circle: changed in 6 |
-| 5 | hunters keep Misdirection at 50% | opened the handover: one hunter gives it again since 6 |
-| 5 | carriers healed first; burn | fewer die, waits too long: changed in 6; burn never judged |
-| 6 | swings on Halion, brake against the realm's tank, Misdirection split, Freedom gate, no flip under a meteor | next build |
+| 5, 6 | tank's abilities on the Inferno, his swings on Halion | works: held 81% in phase three, he never circles |
+| 5, 6 | one hunter keeps Misdirection at 50%, the other gives it to Halion's tank | works |
+| 5 | carriers healed first; burn | stay; begun with 24 or 25 up, the burn lost 0 to 6 in 30 s |
+| 6 | brake against the realm's tank, no flip under a meteor | work |
+| 6 | healer dispelled from 70% under Freedom | out in 7: 3 of 22 died at 60-90% |
+| 7 | group heals inside, loose Inferno burned, Ember tank spares it, Innervate, Heroism at the pull | next build |
 
 **Tried and rejected** (native simulation, `halion_plan_test.cpp`, unless said)
 
@@ -85,93 +81,84 @@ median 6 up. 50% is reached with 24 or 25 up in 25 pulls, at 4:03 or so.
 - The tank's swings on the Inferno too: the core then circles Halion round him, 32 dead by his cones in phase one (30 pulls).
 - The raid's brake on an Inferno measured against Halion's tank wherever it stands: a loose one is out of his reach, so
   everybody above him would stop and it would burn the ball for longer (round 5, from the recorded places).
+- Healers dispelled from 70% under Freedom: 10% of all carriers dead, 6% before (round 6).
 
 **User answers in force** (`docs/plans/rs-rebuild/rs-rebuild.PLAN.md`). 3: no 30% zone buff on heroic, Halion's health
 unchanged. **If clean heroic pulls run out of time, go back to the user with the numbers.** 4: tanks and healers 2 and 5
-(25N), 2 and 2 (10N), 3 and 5 (25H), 2 and 3 (10H). 10: Heroism in phase three, one per realm. 15: Death Grip, the
+(25N), 2 and 2 (10N), 3 and 5 (25H), 2 and 3 (10H). 10: Heroism in phase three, one per realm; on 25H 439 moves it to the pull, its condition met in round 7. 15: Death Grip, the
 druids' shift and the cooldown hold. `docs/plans/icc-test-runs/icc-test-runs.PLAN.md`: **432 c**, a player a dragon
 turns on after his tank died runs to the tank's place until another tank taunts him. **439**, the five changes of round
-4; the bots' default talents never change; Heroism early in phase one waits until clean pulls run out of time and comes
-before his health; the Ember tank goes in for phase two only if the first tank there still dies with the five built (1 of 30
+4; the bots' default talents never change; Heroism early in phase one once clean pulls run out of time, before
+anything about his health; the Ember tank goes in for phase two only if the first tank there still dies with the five built (2 of 29
 now). **Lay on Hands stays exactly as it is** ("Let's wait for now, I don't think Lay on Hands is a make or break change").
 
-**No open question.** 25H Heroism at the pull stays out (439): no clean pull has run out of time. Counted again each round as the pulls
-with 20 alive at 7:30; if they would miss 8:00, `95040290c` holds the code. Without it for phase three little is lost: the 40 s with
-it dealt no more than the next 40. If raids live and still miss by seconds, his 1.3 health modifier is the question after it.
+**No open question.** If raids live after round 7 and still miss by seconds, his 1.3 health modifier is the question after it.
 
 **Figures still open.** The marker's facing against its arms, how far Combustion throws, what a health gate for the
 externals at an Inferno would save.
 
-## Round 6
+## Round 7
 
-**Read.** The 30 pulls at 25H of round 5's build `f7be4cbe4` (window 231) against round 4's `79cf53b7c`; an analyst's report,
-its counts run again where a change stands on them.
+**Read.** The 30 pulls at 25H of round 6's build `be4cc1a46` (window 234), and the plan `plans/halion-r7-tactics.md`, its counts run
+again where a change stands on them. 2 kills (A, 8:00 and 8:14), best wipe 3.3%; 25N 30 of 30 at 4:53.
 
-**Verdict on round 5**
+**Verdict on round 6**
 
 | Change | Figure | Before | Aim | Now | Verdict |
 |---|---|---|---|---|---|
-| 1 Inferno | on the tank 80% of their time, phase 1, 3 | 71, 49% | 80% | **84, 70%** | stays, its swings go back to Halion |
-| | Halion on no tank after 50%, s a pull (a minute) | 0.1 (0.08) | under 1 | **1.4 (1.21)** | back-out met: two causes below, neither the Inferno itself |
-| 2 way in | dead by his mouth within 4 s of going in, a pull | 1.4 | 0.3 | **0.1** | stays |
-| 3 last moment | tank in later than 20 s | 6 of 30 | none | 3 of 30 | stays; outside dead in phase two 1 of 30 |
-| 4 carriers | dead within 4 s of the dispel | 10% | 4% | 6% | stays, gate changed |
-| | held over 8 s | 1% | under 10% | **11%** | back-out met: the rule's own waiting, below |
-| 5 burn | alive 30 s into it, from 18 up | 6, 14, 8 | 18 | no pull began it with 18 | not judged |
-| all | 25N | 30 of 30 | 24 | 30 of 30 | |
+| 1 swings on Halion | sets off from a standing tank, a minute | 3.5 | under 0.5 | **0.0** | stays |
+| 2-4 brake, Misdirection split, lead | Halion on no tank after 50%, s a minute | 1.21 | 0.1 | **0.18** | stay |
+| 2 | Infernos on the tank 80% of their time, phase 3 | 70% | 80% | **81%** | stays |
+| 1, 2 | the same, phase 1 | 84% | 80%, out under 75 | **73%** | back-out met, stays: 39 waves got away there and killed 7 in all. Judged by phase three only from now on |
+| 5 carriers | dead within 4 s | 6% | 4%, out over 8 | **10%** | back-out met: **the 70% goes**, change 5 |
+| | held over 8 s | 11% | 4% | 7% | |
+| 6, 7 | flank change under a meteor, Consumption outside | 1, 1 | none | not counted again | stay |
 
-- **Outside tank dead within 25 s after 50%, 5 of 29** (0 of 26): no one rule. One pull at the Berserk, one died at +0.3 s
-  still in an add fight, one was short of outside healers, two had a loose dragon.
-- **Deaths by anything but a mouth, 6.1 a pull:** fewer than round 4's 7.8; the 2.6 was the reader's old text, now corrected.
-  A minute of phase three has 3.43, 3.51 before.
-- Per design they lose alike: 0 of 10 each, sixth death at 5:05 (A), 4:30 (B), 5:12 (C). A is named weakest by a tie.
+**Raid deaths did not rise.** The reader's 2.17 a minute (1.47) counts until the first tank dies after 75%, and tanks live longer now.
+With 20 up the plan counts 1.64 a minute, 2.00 in window 231, and 4.0 in phase three, 6.6 before (the reader's new line: 1.57 and
+4.03). Outside, cones, swings and Meteor fell from 116 dead to 38. Inside, Dusk Shroud rose from 12 to 60, patches from 19 to 30, the
+mouth from 8 to 42.
 
-**Heroism at the pull stays out.** None of the 30 had 20 alive at 7:30; 22 still ran, with a median 6 and at most 15 alive, at best
-11% left. 439's condition, clean pulls that run out of time, isn't met.
+**What breaks a raid.** Of 24 that reached phase three with 20 up, 11 bled out inside, 9 broke on a loose Inferno. **439's condition for
+Heroism at the pull is met:** 3 pulls had 20 up at 7:30 (none in window 231), with 8, 7 and 3% left: a wipe at 3.3%, kills at 8:14 and
+8:00.
 
-**Picked and changed** (how each works: `docs/raids/ruby-sanctum/halion.md`)
+**Changed, 25H only, each its own commit**
 
-1. *Halion circles his own tank.* The core moves a creature round its victim once something else hits that victim too, unless
-   the victim's melee target is that creature. Round 5 put the tank's swings on the Inferno: with the tank standing, Halion set off
-   79 times in phase one, 6.8 a minute, against 0.02 with the swings on him. Led home again, he swept his cones through
-   the raid: 32 dead in phase one (none before), 47 in all with 20 up. He also slept through phase two up to 13 yd off home (2.7 at
-   most before), so the tank led him in the first 3 s after 50% in 5 pulls, and he got loose in all 5. **Now the
-   tank's abilities stay on the Inferno and his swings on Halion.** It costs a paladin up to a third of his damage on it.
-2. *No Misdirection at 50%.* 28 casts on the outside tank in 19 pulls became 1 in 28; loose in the first 20 s went from 1.4 to 22.9 s.
-   **Now one hunter keeps his for the Inferno, the other gives it to Halion's tank.**
-3. *The brake let go when it was needed.* It compared with the dragon's victim only if that was a tank. In 724_2, 724_18 and
-   724_26 almost every hold went to `none` within 0.2 s of him turning on a caster; he then went through three to six players until the next
-   taunt, 8 s later. The same after a tank came back by Soulstone, with no threat (724_10, 724_13, 724_18). **Now it
-   compares with the realm's living tank.** On every size.
-4. *Raid damage opened during the lead after 50%*, when the tank makes no threat. **From 50% on, the 2 s count from its end**, 5 s after
-   his first victim at the latest.
-5. *Carriers held late.* Of 26, 9 (8 healers) never reached the gate alone, 8 did but each dip began the 1.5 s wait for Freedom
-   anew. Freedom decides who lives: healers dispelled at 70-90%, both builds, died in 0 of 13 with it and 6 of 23 without. **Now
-   the wait runs once, and a healer goes from 70% under Freedom**, still from 90% without.
-6. *The ball changed sides under a falling meteor* for a late Combustion (724_12, 9 dead; 1 of 145 meteors). **It waits for the impact.**
-7. *A Consumption taken outside* (724_26, 8 dead by its patch in the ball): it landed 0.1 s after the bot had used the portal, and nobody
-   tracked it there. **It is now carried out like a Combustion.**
+1. *Group heals inside in phase three* (`62d2a23a7`). Priest, shaman and druid heal less there than in phase two. The class trigger
+   does open, but the class heals go to `party member to heal`, which knows no realm: while the lowest stands outside, no group heal
+   can be cast and `rs halion realm heal` gives single heals. Now two nodes of Halion's own, with their own count and target. The
+   shaman's sits above the class node for Mana Tide, so it yields to that.
+2. *A loose Inferno burns* (`354b06c21`). 3.7 of 9.4 ranged shot at it, 8.8 of 9.6 on the tank: the brake compared them with its victim,
+   and each time it left the tank the 14 s wait came back.
+3. *The Ember tank spares it* (`994cda830`). Bears took it with Maul, Mangle and Swipe in 3 waves, 36 dead. `IsRaidAreaDamage` doesn't
+   know Maul: its second target comes from the glyph, Mangle's from Berserk. Chain targets are now counted with the bot's own spell
+   mods, which covers Heart Strike and Hammer of the Righteous too.
+4. *Innervate* (`14461ec49`) to the emptiest healer of the restoration druid's realm. Moonkins and cats keep their class nodes; cats
+   already gave the shaman 12.
+5. *A healer is dispelled from 90% again, Freedom or not* (`4d4e4c206`).
+6. *Heroism at the pull* (the round's last commit, can go out alone): one shaman, once a tank has held Halion for 5 s. None is left for
+   phase three.
 
-Reader: `--ahead` counts how often he circles and his loose seconds a minute; the guide's opening check passes at 0.5 s, two
-snapshots, which was all that failed in 7 pulls.
-
-New walking: none, the first change removes some.
+New walking: none.
 
 **Next pulls must show** (25H, all in `--ahead --window`)
 
 | Change | Figure | Now | Must show | Back if |
 |---|---|---|---|---|
-| 1 | Halion sets off while his tank stands, an Inferno on that tank | 3.5 a minute (0.3 in round 4) | under 0.5 | over 2: the swings don't stay on him |
-| 1 | Infernos on the tank 80% of their time, phase 1, 3 | 84, 70% | 80% | under 75 or 55%: his threat there is too low |
-| 1 | dead by his cones in phase one, with 20 up | 32 | under 5 | |
-| 2-4 | Halion on no tank after 50%, a minute | 1.21 s | 0.1 s | over 0.8 |
-| 2 | first Inferno of phase three on the tank | 70% | 80% | under 55%: give both Misdirections back to it |
-| 3, 4 | his health lost a second in the first 40 s of phase three, 23 up | 0.248% (round 4) | the same | under 0.22% |
-| 5 | carriers held over 8 s; dead within 4 s | 11%; 6% | 4%; 4% | dead over 8% |
-| 6, 7 | flank changes under a meteor; Consumption outside untracked | 1; 1 | none | |
-| all | 25N | 30 of 30 | 8 of 10 a design | below that |
+| 1 | Circle of Healing and Chain Heal a minute inside | 2.2 and 6.5 | 5 and 12 | |
+| 1 | dead by Dusk Shroud with 20 up | 65 | 20 | |
+| 1 | first to die inside after 50% is the tank | 4 of 27 | the same | over 9 of 30 |
+| 2, 3 | Infernos of phase three on the tank 80% of their time | 81% | 90% | |
+| 2, 3 | waves that killed three or more | 11 of 73 | 3 | |
+| 2 | a loose one lives, median | 38 s | 20 s | over 30 s |
+| 3 | healers killed by Embers with 20 up | 0 | 0 | more than now |
+| 4 | the shaman's mana 2 min after 50% | 15% | 30% | the druid under 15% with 20 up in more than 3 pulls |
+| 5 | carriers dead within 4 s; held over 8 s | 10%; 7% | 6% | over 12% held |
+| 6 | 75% at a median | 2:04.5 | 1:55 | under 5 s gained, or Halion on no tank in the first minute above 0.2 s a pull |
+| all | 25N | 30 of 30 | 30 of 30 | below 8 of 10 a design |
 
-**Not traced:** the inside tank went in without an external in 7 of 30 (0 before), none of them died within 15 s; 11 flame deaths in
-phase three; Tail Lash stunning a crossing under a meteor (724_23, 5 dead).
+**Not in the plan, not traced:** Divine Hymn and Tranquility are mostly spent by 4:15, raids break from 5:15; no source shows when
+real raids use them.
 
 **Places.** None new.
