@@ -941,8 +941,9 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     - Algalon r53 stays: no melee dead after four turns (11), Cosmic Smash 12 dead before Berserk (28), a star off late in 2 pulls (8);
       stars with three finishes or more 5 (9), aim 3 missed.
   - Merged for 237: Lich King r51 `144871173`.
-  - **236**, from 17:27 on 235's build without a restart, 270 pulls, 30 each: Lich King 25H (r50), Sindragosa 25H, Lady Deathwhisper 25H,
-    Freya, XT-002, Vezax, Ignis, Festergut 25N, Sartharion.
+  - **236**, from 17:27 on 235's build without a restart, 240 pulls, 30 each: Lich King 25H (r50), Lady Deathwhisper 25H, Freya, XT-002,
+    Vezax, Ignis, Festergut 25N, Sartharion. A job asks for one pull a raid *on that build*, so Sindragosa's 30 more were taken as
+    done from 235: a second set on one build needs `"pulls": 2` in its job.
   - The ToC rewrite's timing run (160 raids, 90 at once, pmon on) takes the next window once the user has said yes to its two settings in
     "Raid strategy simulation bottlenecks".
   - Next lanes: Lich King r52 (443 b and d), Council r23, Blood-Queen normal faster, Valithria `positions`, Razorscale, Auriaya, Marrowgar
