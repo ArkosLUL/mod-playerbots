@@ -31,6 +31,7 @@ constexpr uint32 TANK_HIT_FIRST_MS = 2000;
 constexpr uint32 INFERNO_FREE_MS = 14000;
 constexpr uint32 INFERNO_COMES_MS = 10000;
 constexpr uint32 INFERNO_LOOSE_MS = 2000;
+constexpr uint32 INFERNO_SPARED_MS = 8000;
 constexpr float INFERNO_AT_TANK = 15.0f;
 constexpr float INFERNO_BRAKE = 0.9f;
 constexpr uint32 EMBER_WAKES_MS = 4000;
@@ -305,5 +306,21 @@ bool HalionAreaTauntDue(PlayerbotAI* botAI)
                 strays += IsStrayEmber(*state, ember) && Distance(At(bot), ember.at) <= AREA_TAUNT_REACH ? 1 : 0;
             });
     return strays >= AREA_TAUNT_FROM;
+}
+
+bool SparesHalionInferno(PlayerbotAI* botAI)
+{
+    HalionState const* state = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!state || state->stage != HalionStage::Both || !state->infernos || !IsDutyBot(bot) ||
+        DutyOf(*state, bot) != Duty::EmberTank)
+        return false;
+
+    uint32 const now = getMSTime();
+    bool spared = false;
+    EachAdd(*state, NPC_LIVING_INFERNO,
+            [&](ObjectGuid /*guid*/, HalionSighting const& inferno)
+            { spared = spared || (!inferno.tankedMs && !IsAwake(inferno, INFERNO_SPARED_MS, now)); });
+    return spared;
 }
 }
