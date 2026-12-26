@@ -25,11 +25,20 @@ namespace
 constexpr float BOSS_AGGRO_RANGE = 23.0f;
 constexpr float RUN_STOP_DISTANCE = 3.0f;
 constexpr uint32 LATE_TAUNT_MS = 1500;
+constexpr uint32 SPELL_LIFE_TAP_GLYPH = 63320;
 constexpr char const* OFFENSIVE_POTION = "offensive potion";
 
 enum class CastOn : uint8
 {
     Self,
+    Tank,
+    Boss
+};
+
+enum class Who : uint8
+{
+    Any,
+    Healer,
     Tank
 };
 
@@ -44,25 +53,37 @@ struct StepRow
 {
     Step step;
     uint8 playerClass;
-    bool healer;
+    Who who;
     char const* spell;
     CastOn on;
     SkipWhen skip;
+    Window window = {};
+    uint32 needsAura = 0;
 };
 
 constexpr StepRow STEP_ROWS[] = {
-    {Step::Army, CLASS_DEATH_KNIGHT, false, "army of the dead", CastOn::Self, SkipWhen::Never},
-    {Step::Totems, CLASS_SHAMAN, false, "call of the elements", CastOn::Self, SkipWhen::Never},
-    {Step::TankCare, CLASS_PRIEST, true, "prayer of mending", CastOn::Tank, SkipWhen::OwnUp},
-    {Step::TankCare, CLASS_PRIEST, true, "power word: shield", CastOn::Tank, SkipWhen::AnyUp},
-    {Step::TankCare, CLASS_SHAMAN, true, "earth shield", CastOn::Tank, SkipWhen::AnyUp},
-    {Step::TankCare, CLASS_PALADIN, true, "beacon of light", CastOn::Tank, SkipWhen::AnyUp},
-    {Step::TankCare, CLASS_PALADIN, true, "sacred shield", CastOn::Tank, SkipWhen::AnyUp},
-    {Step::TankCare, CLASS_DRUID, true, "rejuvenation", CastOn::Tank, SkipWhen::OwnUp},
-    {Step::TankCare, CLASS_DRUID, true, "lifebloom", CastOn::Tank, SkipWhen::OwnUp},
-    {Step::MirrorImage, CLASS_MAGE, false, "mirror image", CastOn::Self, SkipWhen::Never},
-    {Step::Redirect, CLASS_HUNTER, false, "misdirection", CastOn::Tank, SkipWhen::Never},
-    {Step::Redirect, CLASS_ROGUE, false, "tricks of the trade", CastOn::Tank, SkipWhen::Never},
+    {Step::Army, CLASS_DEATH_KNIGHT, Who::Any, "army of the dead", CastOn::Self, SkipWhen::Never},
+    {Step::Totems, CLASS_SHAMAN, Who::Any, "call of the elements", CastOn::Self, SkipWhen::Never},
+    {Step::TankCare, CLASS_PRIEST, Who::Healer, "prayer of mending", CastOn::Tank, SkipWhen::OwnUp},
+    {Step::TankCare, CLASS_PRIEST, Who::Healer, "power word: shield", CastOn::Tank, SkipWhen::AnyUp},
+    {Step::TankCare, CLASS_SHAMAN, Who::Healer, "earth shield", CastOn::Tank, SkipWhen::AnyUp},
+    {Step::TankCare, CLASS_PALADIN, Who::Healer, "beacon of light", CastOn::Tank, SkipWhen::AnyUp},
+    {Step::TankCare, CLASS_PALADIN, Who::Healer, "sacred shield", CastOn::Tank, SkipWhen::AnyUp},
+    {Step::TankCare, CLASS_DRUID, Who::Healer, "rejuvenation", CastOn::Tank, SkipWhen::OwnUp},
+    {Step::TankCare, CLASS_DRUID, Who::Healer, "lifebloom", CastOn::Tank, SkipWhen::OwnUp},
+    {Step::MirrorImage, CLASS_MAGE, Who::Any, "mirror image", CastOn::Self, SkipWhen::Never},
+    {Step::Redirect, CLASS_HUNTER, Who::Any, "misdirection", CastOn::Tank, SkipWhen::Never},
+    {Step::Redirect, CLASS_ROGUE, Who::Any, "tricks of the trade", CastOn::Tank, SkipWhen::Never},
+    {Step::OwnBuff, CLASS_WARRIOR, Who::Any, "bloodrage", CastOn::Self, SkipWhen::Never, {10000, 4000}},
+    {Step::OwnBuff, CLASS_WARRIOR, Who::Tank, "commanding shout", CastOn::Self, SkipWhen::Never, {8000, 3000}},
+    {Step::OwnBuff, CLASS_DRUID, Who::Tank, "enrage", CastOn::Self, SkipWhen::Never, {10000, 8500}},
+    {Step::OwnBuff, CLASS_DEATH_KNIGHT, Who::Any, "ghoul frenzy", CastOn::Self, SkipWhen::Never, {8000, 3000}},
+    {Step::OwnBuff, CLASS_DEATH_KNIGHT, Who::Any, "horn of winter", CastOn::Self, SkipWhen::Never, {1500, 200}},
+    {Step::OwnBuff, CLASS_WARLOCK, Who::Any, "life tap", CastOn::Self, SkipWhen::Never, {5000, 1000},
+     SPELL_LIFE_TAP_GLYPH},
+    {Step::OwnBuff, CLASS_PALADIN, Who::Tank, "holy shield", CastOn::Self, SkipWhen::OwnUp, {3000, 1600}},
+    {Step::OwnBuff, CLASS_PALADIN, Who::Tank, "divine plea", CastOn::Self, SkipWhen::OwnUp, {1500, 0}},
+    {Step::OwnBuff, CLASS_HUNTER, Who::Any, "hunter's mark", CastOn::Boss, SkipWhen::AnyUp, {2000, 300}},
 };
 
 constexpr uint32 ROW_COUNT = static_cast<uint32>(std::size(STEP_ROWS));
@@ -78,7 +99,7 @@ char const* LongCastSpell(Player* bot)
     switch (bot->getClass())
     {
         case CLASS_MAGE:
-            return tab == MAGE_TAB_FIRE ? "pyroblast" : "frostbolt";
+            return tab == MAGE_TAB_ARCANE ? "arcane blast" : tab == MAGE_TAB_FIRE ? "pyroblast" : "frostbolt";
         case CLASS_WARLOCK:
             return tab == WARLOCK_TAB_DESTRUCTION ? "soul fire" : "shadow bolt";
         case CLASS_DRUID:
@@ -129,8 +150,16 @@ bool DrinksPotion(Player* bot, RaidPrePullJob const& job)
 
 bool RowFits(Player* bot, StepRow const& row, RaidPrePullJob const& job)
 {
-    return row.playerClass == bot->getClass() && !StepOff(job, row.step) &&
-           (!row.healer || PlayerbotAI::IsHeal(bot));
+    if (row.playerClass != bot->getClass() || StepOff(job, row.step) ||
+        (row.needsAura && !bot->HasAura(row.needsAura)))
+        return false;
+
+    return row.who == Who::Any || (row.who == Who::Healer ? PlayerbotAI::IsHeal(bot) : PlayerbotAI::IsTank(bot));
+}
+
+Window RowWindow(StepRow const& row, uint32 longCastMs)
+{
+    return row.step == Step::OwnBuff ? BeforeCast(row.window, longCastMs) : WindowOf(row.step, longCastMs);
 }
 
 void Trace(RaidPrePullState const& state, RaidPrePullBot& record, char const* what)
@@ -142,7 +171,8 @@ void Trace(RaidPrePullState const& state, RaidPrePullBot& record, char const* wh
 
 bool CastRow(PlayerbotAI* botAI, StepRow const& row, RaidPrePullJob const& job)
 {
-    Unit* target = row.on == CastOn::Tank ? botAI->GetUnit(job.tank) : botAI->GetBot();
+    Unit* target = row.on == CastOn::Self ? botAI->GetBot()
+                                          : botAI->GetUnit(row.on == CastOn::Tank ? job.tank : job.boss);
     if (!target || !target->IsAlive())
         return false;
 
@@ -214,7 +244,7 @@ bool RaidPrePullStepTrigger::IsActive()
     LongCast const cast = ReadLongCast(botAI, *state, record->job);
     for (uint32 row = 0; row < ROW_COUNT; ++row)
         if (!(record->stepsDone & (1u << row)) && RowFits(bot, STEP_ROWS[row], record->job) &&
-            WindowOf(STEP_ROWS[row].step, cast.castMs).Holds(until))
+            RowWindow(STEP_ROWS[row], cast.castMs).Holds(until))
             return true;
 
     if (!(record->stepsDone & POTION_DONE) && DrinksPotion(bot, record->job) &&
@@ -244,7 +274,7 @@ bool RaidPrePullStepAction::Execute(Event /*event*/)
     {
         StepRow const& step = STEP_ROWS[row];
         if (record->stepsDone & (1u << row) || !RowFits(bot, step, record->job) ||
-            !WindowOf(step.step, cast.castMs).Holds(until) || !CastRow(botAI, step, record->job))
+            !RowWindow(step, cast.castMs).Holds(until) || !CastRow(botAI, step, record->job))
             continue;
 
         record->stepsDone |= 1u << row;
@@ -317,6 +347,7 @@ bool RaidPrePullRunAction::Execute(Event /*event*/)
 float RaidPrePullGuardMultiplier::GetValue(Action* action)
 {
     static std::unordered_set<std::string> const rest = {"eat", "drink"};
+    static std::unordered_set<std::string> const tanks = {"caster form", "battle shout"};
     static std::unordered_set<std::string> const everyone = {"mount", "check mount state", "ritual of souls",
                                                              "join ritual of souls", "use soulwell"};
 
@@ -326,7 +357,7 @@ float RaidPrePullGuardMultiplier::GetValue(Action* action)
                                         std::string const name = action->getName();
                                         return rest.count(name)         ? Guard::Rest
                                                : everyone.count(name)   ? Guard::Everyone
-                                               : name == "caster form" ? Guard::Tanks
+                                               : tanks.count(name)      ? Guard::Tanks
                                                                         : Guard::None;
                                     });
     if (guard == Guard::None || (guard == Guard::Tanks && !PlayerbotAI::IsTank(bot)))

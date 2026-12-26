@@ -44,7 +44,8 @@ Sources: the pre-pull lists of the local WotLK simulator (`G:\DevStuff\GitHub\wo
 | Mirror Image | mages | 2 s | 3 to 1 s |
 | Misdirection, Tricks of the Trade on the main tank | hunters, rogues | just before the pull | 3 to 0.5 s |
 | Potion (damage dealers their usual one, tanks Indestructible Potion) | all but healers | 1 s | 1.5 to 0.2 s |
-| Long cast (Soul Fire, Shadow Bolt, Pyroblast or Frostbolt, Wrath, Lightning Bolt, Vampiric Touch, Steady Shot) | casters and hunters | cast time before zero | launches 1 s after zero |
+| Own buffs (`Step::OwnBuff`), user 2026-12-26: Bloodrage; Commanding Shout (tank); Enrage (bear, over by zero, since it lowers armour); Ghoul Frenzy; Horn of Winter; Life Tap (with its glyph); Holy Shield, Divine Plea (tank); Hunter's Mark (`SPELL_ATTR1_NO_THREAT`, so it leaves an idle boss alone) | their class | simulator lists; Enrage and Hunter's Mark are ours | 10 to 4; 8 to 3; 10 to 8.5; 8 to 3; 1.5 to 0.2; 5 to 1; 3 to 1.6; 1.5 to 0; 2 to 0.3 s |
+| Long cast (Soul Fire, Shadow Bolt, Pyroblast, Arcane Blast or Frostbolt, Wrath, Lightning Bolt, Vampiric Touch, Steady Shot) | casters and hunters | cast time before zero | launches 1 s after zero |
 | Taunt, other tanks run in | tanks | zero | zero |
 
 - A potion drunk out of combat starts its cooldown at once, so a second one is possible in the fight
@@ -52,8 +53,9 @@ Sources: the pre-pull lists of the local WotLK simulator (`G:\DevStuff\GitHub\wo
 - Army ghouls (24207) taunt every enemy near them except world bosses (aura 43264, script `spell_dk_aotd_taunt`). They
   can't pull the boss, but they take adds off a tank for up to 40 s.
 
-Left out of version one: rogue stealth openers, warrior stance and Bloodrage openers, hunter traps, Berserk for cats, Holy
-Shield and Divine Plea. They are class rotation work with small gains.
+Left out: Recklessness, Death Wish and Berserk (they run out in the 2 s damage wait, look again after round 2), rogue stealth
+openers, traps and Death and Decay (someone has to go near the boss), an elemental shaman's second cast (the first would hit
+before zero), and repeated Life Taps, Gift of the Wild or presence swaps for procs.
 
 ## Design
 

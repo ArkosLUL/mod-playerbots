@@ -132,6 +132,21 @@ void ImagesAndPotionGoBeforeTheCast()
     }
 }
 
+void AnOwnBuffLeavesRoomForTheCast()
+{
+    constexpr Window lifeTap = {5000, 1000};
+    CHECK(BeforeCast(lifeTap, 0).openMs == lifeTap.openMs);
+    CHECK(BeforeCast(lifeTap, 0).closeMs == lifeTap.closeMs);
+
+    for (std::uint32_t castMs : {600u, 1500u, 2500u, 4000u, 6000u})
+    {
+        std::int32_t const castStart = WindowOf(Step::LongCast, castMs).openMs;
+        Window const window = BeforeCast(lifeTap, castMs);
+        CHECK(window.closeMs >= castStart + GLOBAL_COOLDOWN_MS);
+        CHECK(window.openMs >= window.closeMs + 500);
+    }
+}
+
 void EveryNumberIsSaidOnce()
 {
     std::uint32_t said = 12;
@@ -180,6 +195,7 @@ int main()
     ALongCastWaitsForABossThatEngagesLate();
     WithoutALongCastTheStepNeverOpens();
     ImagesAndPotionGoBeforeTheCast();
+    AnOwnBuffLeavesRoomForTheCast();
     EveryNumberIsSaidOnce();
     ASlowTickSkipsNumbersInsteadOfSayingThemLate();
     ATankLeavesInTimeToArrive();
