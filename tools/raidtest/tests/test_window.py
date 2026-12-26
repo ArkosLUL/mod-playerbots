@@ -976,7 +976,7 @@ class JobsTest(unittest.TestCase):
         self.assertEqual((normal.pools, normal.diff), ([f"rsn{n}" for n in range(1, 31)], "25n"))
         self.assertEqual((heroic.pools, heroic.diff), ([f"rsh{n}" for n in range(1, 31)], "25h"))
         (naxx,) = self.parse({"boss": "patchwerk", "scenario": "naxx-patchwerk", "raid": "naxx"})
-        self.assertEqual((naxx.pools, naxx.diff), ([f"os{n}" for n in range(1, 31)], "25n"))
+        self.assertEqual((naxx.pools, naxx.diff), ([f"naxx{n}" for n in range(1, 31)], "25n"))
 
     def test_overrides(self):
         (parsed,) = self.parse(job(BEASTS, pools=["toc2"], diff="10h", pulls=2, cap=4, head="abc", label="check-10"))
