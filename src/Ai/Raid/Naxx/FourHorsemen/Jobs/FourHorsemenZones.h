@@ -4,14 +4,17 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_FOURHORSEMENPROBES_H
-#define PLAYERBOTS_FOURHORSEMENPROBES_H
+#ifndef _PLAYERBOT_FOURHORSEMENZONES_H
+#define _PLAYERBOT_FOURHORSEMENZONES_H
 
-class Unit;
+#include "FourHorsemenFight.h"
+#include <optional>
 
 namespace NaxxFourHorsemen
 {
-void NoteBosses(Unit const* zeliek, Unit const* blaumeux);
-}  // namespace NaxxFourHorsemen
+std::optional<Stand> ZoneStep(Player* bot);
+
+void UpdateStep(HorsemenState& state, Player* bot);
+}
 
 #endif

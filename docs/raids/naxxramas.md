@@ -7,7 +7,8 @@ they stay raid-wide.
 
 Rebuilt bosses have their own doc, and their burst holds are rules in their own definition:
 [Anub'Rekhan](naxxramas/anub-rekhan.md), [Grand Widow Faerlina](naxxramas/grand-widow-faerlina.md),
-[Maexxna](naxxramas/maexxna.md), [Sapphiron](naxxramas/sapphiron.md), [Kel'Thuzad](naxxramas/kel-thuzad.md).
+[Maexxna](naxxramas/maexxna.md), [Sapphiron](naxxramas/sapphiron.md), [Kel'Thuzad](naxxramas/kel-thuzad.md),
+[Four Horsemen](naxxramas/four-horsemen.md).
 
 Noth, Heigan and Gothik were once fully commented out and were rebuilt rather than un-commented: the
 disabled code of each held a fatal detection bug. Patchwerk has no nodes.
@@ -19,7 +20,6 @@ Per-boss verdicts, against the rubric in [README.md](README.md#threat-redirect--
 | Boss | Verdict |
 |---|---|
 | **Thaddius** | Dedicated action. Thaddius activates after both pets die with a **fresh threat table** — nobody owns him. The pet phase separately wants two redirects (MT on Stalagg, OT on Feugen), which a main-tank-only node cannot express. |
-| **Four Horsemen** | Dedicated action, **pull-only** — the attractor rotation afterwards makes every later redirect land on the wrong player. Index → (horseman, tank) mapping; only the two melee horsemen get one, since Zeliek and Blaumeux belong to the rotation. |
 | **Gluth** | Dedicated action. A redirect at whoever *currently* holds Gluth beats vetoing it over the MT/OT Mortal Wound swap, and the Decimate zombie wave wants a redirect at the zombie off-tank. |
 | **Patchwerk** | **No** boss-scoped node, deliberately. One tank, no swap, no reset — the generic main-tank node is already right, and *every second* of the fight wants it, not just the pull. A boss-scoped window would take it away for most of the fight. |
 | **Instructor Razuvious** | **Keep the veto.** Mind-controlled Understudies tank him; any player-targeted redirect rips him off the Understudy and wipes the raid. |
@@ -45,40 +45,14 @@ result is cached per millisecond so a tick with several queued cooldowns sweeps 
 | Noth | balcony (`UNIT_FLAG_NOT_SELECTABLE`) | ground phase |
 | Gothik | balcony / add waves (`UNIT_FLAG_DISABLE_MOVE`) | phase 2, boss landed |
 
-Patchwerk and Four Horsemen deliberately get nothing — they are pure enrage races, so "burst once the
-MT has hold" is already correct. Grobbulus, Gluth, Heigan and Razuvious have no
-meaningful DPS check.
+Patchwerk deliberately gets nothing — it is a pure enrage race, so "burst once the MT has hold" is
+already correct. Grobbulus, Gluth, Heigan and Razuvious have no meaningful DPS check.
 
 **The Loatheb fallback is load-bearing**: Fungal Creep (29232) is *not referenced anywhere* in this
 core's `boss_loatheb.cpp` — only `SPELL_SUMMON_SPORE = 29234`. Without the 45s timer the cooldowns
 would be held for the entire fight. `EvaluateWindow()` must call `loatheb.Refresh()` **first**,
 which clears `fightStartMs` with no Loatheb up, before any other boss can take an early return —
 otherwise the timer survives into a later attempt and is already expired at the pull.
-
-## Four Horsemen
-
-| Fact | Detail |
-|---|---|
-| Marks | 28832 Korth'azz / 28833 Blaumeux / 28834 Rivendare / 28835 Zeliek. **Same ids in both difficulties**; damage is script-computed per stack (0/500/1500/4000/12500/20000/…). |
-| Cadence | First mark 24s after that boss reaches its corner, then 15s (Lady/Sir) / 12s (Thane/Baron). **Per-boss timers — deltas self-sync per corner only.** |
-| Lady/Sir | Stationary; victim is `SelectNearestPlayer(300yd)` **every tick**. ≤45 yd → bolt at the victim, else **raid-wide punish every tick**. Threat is irrelevant — baiting *is* being nearest, so both rear corners must always be covered. |
-| Void Zone | 28863 summons NPC **16697**, which casts Consumption via SmartAI every 2.5s. Victim-targeted, so it spawns at the baiter's feet. `AvoidAoeAction` **cannot see it**. |
-| Corners | Thane (2542.9, −3015.0), Lady (2469.4, −2947.6), Baron (2583.9, −2971.6), Sir (2517.8, −2896.6), z ≈ 241.3 |
-
-The bait anchors' midpoint is ≤41 yd from both rear bosses, so crossing never triggers the punish.
-
-Wipe vectors the strategy is built against: baiters eating 4-5 stacks before a wall-clock timer
-flipped; per-bot `_combat_start_ms` desync leaving a corner briefly empty; the 75s mark aura
-outliving the 67.5s away-time so a returning baiter ratchets; no front tank swap; Void Zones never
-dodged; and dead baiters never replaced because `ignoreDeadPlayers` defaults to `false`.
-
-Swaps are **mark-stack-driven**, not timer-driven: capture a baseline on arrival, flip at
-delta ≥ 3, and re-baseline when `stacks < baseline` (the aura expired while away). Mid-cross
-applications fold into the next arrival baseline. Front tanks hold at their corner and taunt on a
-30 yd **boss-proximity** gate rather than a spot gate, because Thane and Baron chase.
-
-**Open gap:** `FourhorsemanGenericMultiplier` keys on `find target "sir zeliek"`, which resolves only
-with the bot on his threat list, so a bot parked on Thane keeps generic targeting and threat checks.
 
 ## Gluth
 
