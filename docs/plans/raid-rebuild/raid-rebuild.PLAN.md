@@ -17,14 +17,16 @@ The user gave the go for "What the go covers" on 2026-12-25. Workflow scripts an
 | 1 Obsidian Sanctum | done: every limit met in window 225, its plan is closed |
 | 2 to 4 shared parts, contract check, brief | merged (`c74c460fd`) |
 | 6 timing before | done in `rebuild-before-2/`: 160 pulls on mod-playerbots `b41aa01fd`, core `cf27b0149`, mod-dungeon-clear `d660699`. The run in `rebuild-before/` is void, its pmon made every map thread wait for one lock |
+| 10 timing after | done in `rebuild-timing-after/`, 160 pulls on mod-playerbots `aeb1f818d`, 2026-12-26. **Limit met:** the raid's share of bot time went from 25.2% to 23.6%, and its time per bot pass fell by 4.7% after correcting for the rows nobody rewrote. Per boss (`bucket_compare.py` in `build-toc-wt/perf/_pmon/`, corrected by untouched rows of the same cost a call): Hodir -54%, XT-002 -47%, Mimiron -32%, Kologarn -18%, Razorscale and Assembly of Iron -15%, Flame Leviathan -7%; Ignis, Vezax, Freya and Auriaya within 4%, like the three bosses nobody rewrote. The ToC fights come out dearer, Twin Val'kyr +11%, Jaraxxus +13%, Anub'arak +14%, Faction Champions +22%, each under 2 us of a bot pass. ToC has no untouched boss to check the correction against, and uncorrected each of them is cheaper than before. One row is dearer for sure: `xt002 avoid hazard` went from 0.5 to 3.6 us a pass with its action. 159 kills of 160 (158 before). Median kill at most 1.5% over the run before on 14 bosses; Faction Champions 5:44 against 5:34, see lane 8; Twin Val'kyr 3:53 against 3:42 was chance: 30 pulls of the same build in window 238 had a median of 196.4 s in combat, the old code 196.5 s |
+| 11 old mistakes | merged (`28a7d8489`), 2026-12-26. 30 pulls each: window 240 Hodir, XT-002, Kologarn, Razorscale, Faction Champions and Anub'arak, window 241 Mimiron, Freya, Assembly of Iron and Flame Leviathan. Compare with windows 233 and 236 and the table under "Limits a boss must meet" |
 | Lane 1, Hodir and XT-002 | merged (`65135a6dc`): 2,785 lines of code became 1,905 and 2,332 became 1,522. **Limits met** in window 227, 30 pulls each: Hodir 30 kills, 2:42; XT-002 29 kills, 7:07. All their rows still run as often as before. Open: server time (step 10) |
 | Lanes 2, 4 and 5 | reviewed, "plays the same", and merged (`040d98edf`, `18b9dd23e`, `3f9715bde`): Auriaya 1,325 lines of code to 769, Razorscale 1,589 to 780, Ignis 1,004 to 575, Kologarn 739 to 388, Assembly of Iron 4,817 to 3,112, Mimiron 6,598 to 4,402. **Limits met** in window 228, 30 kills of 30 each: Razorscale 6:23, Assembly of Iron 4:18 (limit 4:20; 90 old pulls on the same item level had 4:13), Auriaya 3:07, Kologarn 2:20. Rows that ran less often were checked in the traces: Kologarn's "body uncovered" because the first tank reaches him sooner, Razorscale's "avoid whirlwind" because fewer Whirlwinds land near bots; three rows that ran in under 1 of 10 old pulls did not come up. **Limits met** in window 229: Ignis 30 kills of 30, 2:43; Mimiron 29 of 30, 8:54. Open: server time (step 10) |
 | Lanes 3, 7 and 9 | reviewed, "plays the same", and merged (`defce4696`, `794a3dec5`, `ce2cc5527`): General Vezax 2,589 to 1,718, Flame Leviathan 4,019 to 2,982, Northrend Beasts 7,005 to 4,549, Freya 4,715 to 2,685. **Limits met** in window 229: Freya 30 kills of 30, 5:41 (limit 5:42; 30 old pulls of window 225 had 5:35), General Vezax 29 of 30, 5:10. All their rows still run as often as before. **Limits met** in window 230: Northrend Beasts 30 kills of 30, 7:31 (limit 7:37; their pulls in window 229 were void, the server froze 2.7 s); Flame Leviathan 60 of 60 over both windows, 4:33 (4:47 with 4.4% of the updates over 400 ms late, then 4:22 with 0.9%, so probably server lag; the Beasts' 7:31 came with 9.8% late). References: `build-toc-wt/perf/_pmon/rebuild-refs/`. Open: server time (step 10) |
 | Lane 10, Anub'arak | reviewed, "plays the same", and merged (`4bea94eca`) with the user's yes of 2026-12-26: 15,338 lines of code became 13,148, 14% less, just under the 15% limit of "A lane may stop". **Passes** on window 232, 27 kills of 30, 7:27. The limit is 7:26, but 21 of the raids had no healthstones, which is the server build's fault, not the rewrite's (below). The 9 raids with stones: 9 kills, median 440 s; the old code on 37 kills of 2026-12-25: 441 s |
 | Compile check of `Custom` with all merged bosses | done at `79cf53b7c`: the ten bosses merged after `f1275fc03` and every file that joins several bosses; Hodir and XT-002 are in the server build of `f1275fc03` |
-| Lane 8, Faction Champions | reviewed, "plays the same", and merged (`e548a2feb`): 8,177 lines of code became 6,074. Window 232: 30 kills of 30, 5:48 (limit 5:44). **Kill time open:** 1% slower than 30 old pulls of 2026-12-22 (chance), 6% slower than the 10 reference pulls (not chance, also after correcting for the champions' line-up, `fc_roster.py`). Every row runs, spells cast match the 30 old pulls one by one (`cast_diff.py`), the opener's code is the same. Decide on their 10 pulls of the timing run, on the reference's server settings. Still about 6% slower there: look for the cause |
-| Healthstones | most raids of window 232 had none, on every boss, rewritten or not (`stones.py`, `stone_effect.py` in `build-toc-wt/perf/_pmon/`). It costs kills and time, so split a boss's pulls by it before judging. Reported to "Ritual of Souls PR" and "Raid progression loop" on 2026-12-26 |
-| Lane 6, Lord Jaraxxus, Twin Val'kyr, ToC shared code | reviewed, "plays the same", and merged (`9c4cd7ab6`): Lord Jaraxxus 1,954 lines of code to 1,145, Twin Val'kyr 3,364 to 2,391, `ToC/RaidWide` 1,434 to 1,186, `ToC/Shared` 502 to 562. Pulls: 30 each at 25 heroic in window 233, `rebuild-pulls-7.json`. Watch the twins' orb dodge, soak and cover rows, Jaraxxus's flame, interrupt and add-tank rows, and `toc staging stand` before every boss |
+| Lane 8, Faction Champions | reviewed, "plays the same", and merged (`e548a2feb`): 8,177 lines of code became 6,074. Window 232: 30 kills of 30, 5:48 (limit 5:44). **Kill time open:** 1% slower than 30 old pulls of 2026-12-22 (chance), 6% slower than the 10 reference pulls (not chance, also after correcting for the champions' line-up, `fc_roster.py`). Every row runs, spells cast match the 30 old pulls one by one (`cast_diff.py`), the opener's code is the same. **Settled on the limit** with `fc_settle.py` (same folder), which evens out line-up, healthstones and countdown: 70 new pulls (windows 232, 238, timing run) against 40 old ones, all kills, new code 9 s slower a kill, +3.0% (95%: 1 to 17 s). The limit is 3%. Not separable from the server, which now does at most about 29 update rounds a second and did 47 to 72 in the reference pulls (nobody checked the 30 old pulls of 2026-12-22). Their pulls in window 240 have the purge fix, so judge them again there; over 3% then: look for the cause |
+| Healthstones | most raids of window 232 had none, on every boss, rewritten or not (`stones.py`, `stone_effect.py` in `build-toc-wt/perf/_pmon/`). It costs kills and time, so split a boss's pulls by it before judging. Cause: raids of one boss that run side by side share one list of ritual helpers and take each other's places, so no soulwell appears. The session "Ritual of Souls PR" has it; its fix stays out of the timing run's build. In the timing runs compare kills and times only between raids with stones |
+| Lane 6, Lord Jaraxxus, Twin Val'kyr, ToC shared code | reviewed, "plays the same", and merged (`9c4cd7ab6`): Lord Jaraxxus 1,954 lines of code to 1,145, Twin Val'kyr 3,364 to 2,391, `ToC/RaidWide` 1,434 to 1,186, `ToC/Shared` 502 to 562. **Limits met** in window 233, 30 kills of 30 each at 25 heroic: Lord Jaraxxus 4:39 (limit 4:45), Twin Val'kyr 3:48 (limit 3:49; no slower than all 39 old pulls). All their rows still do the same work (`boss_casts.py` in `build-toc-wt/perf/_pmon/`) |
 | Raid countdown | `RaidWide/ToCPrePullHelpers.cpp` (merged as `f3310cbc2`, switched off by default) calls into every ToC boss, and no test pull runs it. The reviewers of lanes 6 and 8 read its path line by line: same results |
 
 **The server is shared with the progression loop's session.** Agreed on 2026-12-25: it runs this plan's pulls inside its
@@ -101,15 +103,21 @@ changes nothing: several Ulduar bosses already have one-line triggers, so they m
    session holds the server, so each window is agreed with it.
 9. **Verdict** per boss against its limits. Missed: read the traces, fix the cause. No cause found after one round: ask the
    user about a revert, which is one commit.
-10. **Timing after** the last lane, on a server set as in the run before: `configurationOverrides/ServerPerformance.env` with
-    `AC_MIN_WORLD_UPDATE_TIME` at 10 (34 since window 229) and without the `MALLOC_CONF` line. Write to the sessions "Raid
-    strategy simulation bottlenecks", which does both edits, and "Raid progression loop" first. Planned as
-    window 234 on 2026-12-26, on the build of window 233, 90 raids at once. Two changes since the run before make every
-    row cheaper, and that gain is not the rewrite's: `984f04e1c` (aura and dispel checks, about 3.5% of the map threads'
-    CPU) and core `fb271727f` (finding a player by GUID without the global lock, 3.5 to 5.4%, more with more raids at
-    once). So compare the rewritten rows' change with that of rows nobody rewrote (class and general rows, same bosses).
-    Then the lasting
-    facts move to the docs and this plan goes.
+10. **Timing after** the last lane, on the server's settings as they are. The user kept them on 2026-12-26, so they differ
+    from the run before: `AC_MIN_WORLD_UPDATE_TIME` is 34 (was 10) and the `MALLOC_CONF` line is on. So compare only what
+    `compare_dumps.py` prints: a row's cost per bot pass, corrected by the rows nobody rewrote. Never compare totals per
+    second. At 34 ms more bots share a view of the fight, which makes rows on a shared view a little cheaper in the run after only, so
+    a small gain there proves nothing.
+    The progression loop runs it right after window 237, or after 238 if a lane still reads traces, with 90 raids at once
+    and nothing beside it. Job rows: `build-toc-wt/perf/_pmon/rebuild-timing-after.json`. Nothing merges under `src/`
+    until its dump is in `build-toc-wt/perf/_pmon/rebuild-timing-after/`.
+    Three changes since the run before make rows cheaper, and that gain is not the rewrite's: `045405bef` (value lookups
+    by name, about 4%; rows that mostly read values gain up to 15%, rows on the shared view of the fight least, so it
+    favours the old form slightly), `984f04e1c` (aura and dispel checks, about 3.5% of the map threads' CPU) and core
+    `fb271727f` (finding a player by GUID without the global lock, 3.5 to 5.4%, more with more raids at once).
+11. **Old mistakes**: merge `rr/old-mistakes` once the timing dump is in, then 30 pulls of each changed boss: Hodir, XT-002,
+    Kologarn, Razorscale, Assembly of Iron, Mimiron, Freya, Flame Leviathan, Faction Champions and Anub'arak. Then the
+    lasting facts move to the docs and this plan goes.
 
 ## Limits a boss must meet
 
@@ -146,12 +154,25 @@ Docker, but for navprobe's throwaway container.
 
 Everything above without asking again for each step: the merges into `Custom` of `rt/os-rebuild`, `rr/shared` and every lane
 that passed its review and checks, and the server builds, restarts and test windows for their pulls. Not covered: a push,
-a revert, a tactic change, fixing an old mistake, and the three bosses under "later". Those come back as questions, one
+a revert, a tactic change, and the three bosses under "later". Those come back as questions, one
 message per test window.
 
 ## Old mistakes found
 
-Copied into the new code. Nobody checked a recording for what they cost.
+Copied into the new code. Nobody checked a recording for what they cost. On 2026-12-26 the user ordered all of them fixed,
+one commit each: branch `rr/old-mistakes`, worktree `build-toc-wt/rr-mistakes`, 31 commits, three of them on findings of
+the fresh reviewer, merged as `28a7d8489`. Two rows have no commit:
+
+- `HeldRuneSpot`: the user wants the Assembly of Iron unchanged (decision 434), so ask before fixing it.
+- `WormSpewHalfArc`: no mistake. Both worms spew the same cone in every difficulty (`spell_cone` and the DBC target type).
+
+The reviewer found two more. The user was asked on 2026-12-26 whether to fix them and has not answered, so they are not
+fixed:
+
+- Faction Champions, `UpdatePurge` in `FactionChampionsDefenceDispels.cpp`: the next purger is chosen without asking
+  whether he sees the champion. Fix: `IsWithinLOSInMap(champion)` in the filter.
+- Flame Leviathan, `IsVentInterrupter` in `FlameLeviathanVents.cpp`: a real player who drives a siege engine is ranked too,
+  so the bot drivers wait for him. Fix: rank only members with a bot AI.
 
 | Boss | Where | What | Fix |
 |---|---|---|---|
