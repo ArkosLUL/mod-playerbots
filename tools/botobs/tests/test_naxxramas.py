@@ -532,6 +532,52 @@ class RazuviousTurns(unittest.TestCase):
         self.assertIn("Jagged Knife hits: 1 on 1 players", text)
 
 
+class GothikSides(unittest.TestCase):
+    ADD = 4294968705
+
+    def section(self, show: str, extra: list[dict]) -> str:
+        module = READERS["gothik-the-harvester"]
+        return printed(getattr(module, show), pull("gothik-the-harvester", module.TITLE, extra))
+
+    def test_the_raid_follows_one_landing_and_misses_the_next(self):
+        def health(when, pct):
+            return {"t": when, "e": "snap", "hz": [], "u": [[BOSS, 0.0, 0.0, 267.7, 0.0, pct, 0, 0, 0, 0, 0, 0, 0, 0]]}
+
+        text = self.section("show_sides", [
+            unit(BOSS, 16060, "Gothik the Harvester"), note(0, "gothik.deadside", 0), note(0, "gothik.landings", 0),
+            note(0, "gothik.duty", "ranged", MAGE), note(0, "gothik.duty", "healer", PRIEST),
+            note(0, "gothik.side", "living", MAGE), note(0, "gothik.side", "living", PRIEST), health(9900, 100.0),
+            note(10000, "gothik.landings", 1), note(12500, "gothik.holder", TANK), health(29900, 62.0),
+            note(30000, "gothik.landings", 2), note(30000, "gothik.deadside", 1), note(30000, "gothik.holder", 0),
+            note(32500, "gothik.side", "dead", MAGE), note(34500, "gothik.holder", MAGE), health(89000, 61.0)])
+        self.assertIn("landings: 2\n  0:10.000  living side for 20.0 s, 100% to 62%, on a tank after 2.5 s, "
+                      "2 of 2 ranged and healers across after 4 s\n", text)
+        self.assertIn("0:30.000  dead side for 60.0 s, 62% to 61%, never on a tank, "
+                      "1 of 2 ranged and healers across after 4 s", text)
+        self.assertEqual(self.section("show_sides", []), "landings: none\n")
+
+    def test_the_gate_and_who_was_marked(self):
+        text = self.section("show_gate", [
+            note(0, "gothik.gate", 0), note(48000, "gothik.pile", 1), note(56000, "gothik.gate", 1),
+            note(66000, "gothik.pile", 0), aura(20000, TANK, 27825), aura(21000, MAGE, 27825),
+            aura(30000, MAGE, 27825, gone=True), {"t": 25000, "e": "dmg", "s": self.ADD, "d": MAGE, "sp": 55638, "a": 5900}])
+        self.assertIn("gate opened: 0:56.000\ntanks at the gate: 0:48.000-1:06.000\n", text)
+        self.assertIn("Shadow Mark off the tanks: 1; Frost (ranged) 1\nrider volley hits: 1 on 1 players", text)
+        self.assertIn("gate opened: never\ntanks at the gate: never", self.section("show_gate", []))
+
+    def test_a_bolt_that_landed_and_the_cures(self):
+        extra = [note(0, "gothik.phase", 1), note(60000, "gothik.phase", 2), {"t": 60500, "e": "cast", "s": PRIEST, "sp": 32182},
+                 {"t": 61000, "e": "cast", "s": BOSS, "sp": 56405, "ct": 1000}, note(61100, "gothik.kicker", OFFTANK),
+                 {"t": 64000, "e": "cast", "s": BOSS, "sp": 56405, "ct": 1000},
+                 {"t": 65000, "e": "dmg", "s": BOSS, "d": TANK, "sp": 56405, "a": 5000},
+                 aura(20000, MAGE, 55645), aura(21500, MAGE, 55645, gone=True), note(50000, "gothik.defensive", 871)]
+        self.assertIn("Shadow Bolts: 2 begun, 1 landed\nasked to kick: Aegis (tank) 1", self.section("show_kicks", extra))
+        text = self.section("show_support", extra)
+        self.assertIn("he came down at 1:00.000; Heroism at 1:00.500\nDeath Plague: 1, 1.5 s at the median, 1.5 s at most",
+                      text)
+        self.assertIn("tank buttons at the gate: 1\n  0:50.000  Bulwark (tank): 871", text)
+
+
 class MaexxnaRounds(unittest.TestCase):
     COCOON = 4294968703
     SPIDERLING = 4294968704

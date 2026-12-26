@@ -8,7 +8,6 @@
 #define PLAYERBOTS_NAXXMULTIPLIERS_H
 
 #include "GluthMultipliers.h"
-#include "GothikMultipliers.h"
 #include "HeiganMultipliers.h"
 #include "LoathebMultipliers.h"
 #include "NaxxRaidWideMultipliers.h"

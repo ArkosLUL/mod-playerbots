@@ -8,9 +8,10 @@ they stay raid-wide.
 Rebuilt bosses have their own doc, and their burst holds are rules in their own definition:
 [Anub'Rekhan](naxxramas/anub-rekhan.md), [Grand Widow Faerlina](naxxramas/grand-widow-faerlina.md),
 [Maexxna](naxxramas/maexxna.md), [Sapphiron](naxxramas/sapphiron.md), [Kel'Thuzad](naxxramas/kel-thuzad.md),
-[Four Horsemen](naxxramas/four-horsemen.md), [Instructor Razuvious](naxxramas/instructor-razuvious.md).
+[Four Horsemen](naxxramas/four-horsemen.md), [Instructor Razuvious](naxxramas/instructor-razuvious.md),
+[Gothik the Harvester](naxxramas/gothik-the-harvester.md).
 
-Noth, Heigan and Gothik were once fully commented out and were rebuilt rather than un-commented: the
+Noth and Heigan were once fully commented out and were rebuilt rather than un-commented: the
 disabled code of each held a fatal detection bug. Patchwerk has no nodes.
 
 ## Threat redirect
@@ -22,7 +23,6 @@ Per-boss verdicts, against the rubric in [README.md](README.md#threat-redirect--
 | **Thaddius** | Dedicated action. Thaddius activates after both pets die with a **fresh threat table** — nobody owns him. The pet phase separately wants two redirects (MT on Stalagg, OT on Feugen), which a main-tank-only node cannot express. |
 | **Gluth** | Dedicated action. A redirect at whoever *currently* holds Gluth beats vetoing it over the MT/OT Mortal Wound swap, and the Decimate zombie wave wants a redirect at the zombie off-tank. |
 | **Patchwerk** | **No** boss-scoped node, deliberately. One tank, no swap, no reset — the generic main-tank node is already right, and *every second* of the fight wants it, not just the pull. A boss-scoped window would take it away for most of the fight. |
-| **Gothik** | Keeps the blanket veto. |
 | **Loatheb** | Generic node is enough — single tank, no threat reset, no add wave, and `"neglect threat"` is already forced. |
 | **Heigan** | Generic node. The multiplier zeroes both generic redirects while Heigan is `REACT_PASSIVE` on his ledge, so the charges are available for the arena return — the moment the tank has to rebuild through. |
 | Grobbulus | Tier 2, unimplemented. The value is redirecting the **add** waves at the assist tank that picks them up, not the boss. `GetRedirectTank()` wants `GetTankHolding()` on the add rather than a tank index. |
@@ -42,7 +42,6 @@ result is cached per millisecond so a tick with several queued cooldowns sweeps 
 | Thaddius | pet phase or transition | Thaddius phase — saved for the 5-minute enrage race |
 | Loatheb | no Fungal Creep on the bot **and** < 45s into the fight | spore buff, or the 45s fallback |
 | Noth | balcony (`UNIT_FLAG_NOT_SELECTABLE`) | ground phase |
-| Gothik | balcony / add waves (`UNIT_FLAG_DISABLE_MOVE`) | phase 2, boss landed |
 
 Patchwerk deliberately gets nothing — it is a pure enrage race, so "burst once the MT has hold" is
 already correct. Grobbulus, Gluth and Heigan have no meaningful DPS check.
@@ -159,47 +158,6 @@ rooted, `REACT_PASSIVE`.
 **Verified working — do not "fix":** the burst-window hold resolves the boss via `FindTargetValue`,
 which walks `GetThreatenedByMeList()` rather than `"attackers"` — that list keeps Noth through the
 balcony phase *and* through `DoResetThreatList()`, so the check holds in both phases.
-
-## Gothik
-
-| Fact | Source |
-|---|---|
-| Living side is `Y < -3360.78` | `IN_LIVE_SIDE` |
-| Boss takes **zero damage** until phase 2 | `DamageTaken` |
-| `UNIT_FLAG_DISABLE_MOVE` set on pull, removed at phase 2 | the phase discriminator |
-| Phase 2 starts after the 24-wave table (~4:45) and teleports him to the **living** side first | |
-| In phase 2 he teleports side-to-side every 20s until below 30% | |
-| Gate opens at 30% HP **or** at the 2-minute check if the raid is *not* split | |
-| Entry 16060 | |
-
-**Consequence of the living-side-only tactic**: `CheckGroupSplitted()` returns false when everyone
-stands on one side, so **the gate opens ~2 minutes in** and every dead-side add walks over at once,
-long before phase 2. The strategy therefore has to handle mixed living/dead adds — which is why the
-kill-priority table covers all seven entries:
-
-| Prio | Entry | Add | Why |
-|---|---|---|---|
-| 70 | 16150 | Dead Rider | Drain Life self-heal + Unholy Frenzy snowball |
-| 60 | 16126 | Living Rider | Shadow Bolt Volley, biggest P1 raid damage |
-| 50 | 16148 | Dead Knight | Whirlwind |
-| 40 | 16149 | Dead Horse | Stomp |
-| 30 | 16125 | Living Knight | Shadow Mark |
-| 20 | 16127 | Dead Trainee | Arcane Explosion |
-| 10 | 16124 | Living Trainee | Death Plague |
-
-Add selection walks `"possible targets no los"` — the **no-los** variant, because the gate wall would
-otherwise hide adds the bot is about to face; side bookkeeping is done on coordinates anyway, so an
-add that crosses becomes a valid target automatically with no gate-state lookup.
-
-`"find target"` resolves him from the pull despite `REACT_PASSIVE` on the balcony, because
-`JustEngagedWith` calls `SetInCombatWithZone()`. Fall back to `GetFirstAliveUnitByEntry` for a bot
-that battle-rezzed and never made the threat list.
-
-The old `GothikGenericMultiplier` referenced `boss_botAI->GetEvents()` and `Action::GetTarget()`,
-neither of which exists — **it never compiled. Dead code, not a reference.**
-
-Deliberately out of scope: skull-marking the priority add (adds die every few seconds, so the mark
-would thrash) and any side-splitting.
 
 ## Thaddius (phase 1)
 

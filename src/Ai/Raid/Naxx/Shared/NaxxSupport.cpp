@@ -32,6 +32,10 @@ std::vector<std::string> const CLASS_POISON_CURES = {
 std::vector<std::string> const CLASS_CURSE_CURES = {
     "remove curse", "remove curse on party", "remove lesser curse", "remove lesser curse on party", "cleanse spirit",
     "cleanse spirit curse on party"};
+std::vector<std::string> const CLASS_DISEASE_CURES = {
+    "abolish disease", "abolish disease on party", "cure disease", "cure disease on party", "cleanse disease",
+    "cleanse disease on party", "purify disease", "purify disease on party", "cleanse spirit disease on party",
+    "cure toxins disease on party"};
 
 namespace
 {
@@ -47,6 +51,8 @@ constexpr uint32 SPELL_CLEANSE_SPIRIT = 51886;
 constexpr uint32 SPELL_CURE_TOXINS = 526;
 constexpr uint32 SPELL_REMOVE_CURSE_MAGE = 475;
 constexpr uint32 SPELL_REMOVE_CURSE_DRUID = 2782;
+constexpr uint32 SPELL_PRIEST_CURE_DISEASE = 528;
+constexpr uint32 SPELL_PRIEST_ABOLISH_DISEASE = 552;
 constexpr int32 WORTH_CURING_MS = 2000;
 constexpr float HEAL_TANK_FIRST_PCT = 40.0f;
 
@@ -89,6 +95,12 @@ uint32 PoisonCureOf(Player* bot)
 uint32 CurseCureOf(Player* bot)
 {
     return FirstCastable(bot, {SPELL_REMOVE_CURSE_MAGE, SPELL_REMOVE_CURSE_DRUID, SPELL_CLEANSE_SPIRIT});
+}
+
+uint32 DiseaseCureOf(Player* bot)
+{
+    return FirstCastable(bot, {SPELL_PRIEST_ABOLISH_DISEASE, SPELL_PRIEST_CURE_DISEASE, SPELL_CLEANSE, SPELL_PURIFY,
+                               SPELL_CLEANSE_SPIRIT, SPELL_CURE_TOXINS});
 }
 
 bool ReachesFriend(Player* bot, Player* target, uint32 spellId)
@@ -220,6 +232,20 @@ Player* CursedFor(Player* bot, std::vector<uint32> const& curses)
 }
 
 bool CureCurse(Player* bot, Unit* patient) { return patient && AiOf(bot)->CastSpell(CurseCureOf(bot), patient); }
+
+Player* DiseasedFor(Player* bot, std::vector<uint32> const& diseases)
+{
+    if (!DiseaseCureOf(bot) || PlayerbotAI::IsTank(bot))
+        return nullptr;
+
+    std::vector<Player*> const raid = RaidByGuid(bot);
+    std::vector<Player*> patients = raid;
+    std::erase_if(patients, [&diseases](Player* member)
+                  { return !WorthCuring(member, diseases) || member->HasAura(SPELL_PRIEST_ABOLISH_DISEASE); });
+    return DealtPatient(bot, raid, std::move(patients), &DiseaseCureOf, false);
+}
+
+bool CureDisease(Player* bot, Unit* patient) { return patient && AiOf(bot)->CastSpell(DiseaseCureOf(bot), patient); }
 
 bool HasOutsideSave(Player* tank)
 {

@@ -4,14 +4,15 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_GOTHIKPROBES_H
-#define PLAYERBOTS_GOTHIKPROBES_H
+#ifndef _PLAYERBOT_GOTHIKSTATEWRITE_H
+#define _PLAYERBOT_GOTHIKSTATEWRITE_H
 
-class GothikBossHelper;
+#include "GothikState.h"
+#include "RaidInstanceState.h"
 
 namespace NaxxGothik
 {
-void NoteBoss(GothikBossHelper const& helper);
-}  // namespace NaxxGothik
+extern RaidInstanceState<GothikState> gothikStates;
+}
 
 #endif

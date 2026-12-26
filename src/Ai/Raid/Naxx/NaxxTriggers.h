@@ -8,7 +8,6 @@
 #define PLAYERBOTS_NAXXTRIGGERS_H
 
 #include "GluthTriggers.h"
-#include "GothikTriggers.h"
 #include "GrobbulusTriggers.h"
 #include "HeiganTriggers.h"
 #include "LoathebTriggers.h"
