@@ -97,6 +97,10 @@ void ScanEncounter(MimironState& state, Player* bot)
                 : view.vx001                        ? MIMIRON_TRACE_VX001
                                                     : MIMIRON_TRACE_MKII;
     obs.acuGrounded = view.AcuGrounded();
+    state.fight.acuLanded |= view.AcuGrounded();
+    if (view.Phase3() && !state.fight.acuUpMs)
+        state.fight.acuUpMs = obs.scanMs;
+
     UpdateFirstBarrageEnd(state.fight, view.vx001);
 
     if (!RaidObs::Active())

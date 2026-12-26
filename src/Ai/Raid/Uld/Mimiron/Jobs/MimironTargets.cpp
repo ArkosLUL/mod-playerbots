@@ -13,6 +13,7 @@
 #include "EncounterHelpers.h"
 #include "Map.h"
 #include "MimironApproach.h"
+#include "MimironCore.h"
 #include "MimironDodges.h"
 #include "MimironSpread.h"
 #include "Playerbots.h"
@@ -77,6 +78,13 @@ std::vector<Unit*> HeldJunkBots(Player* bot, std::vector<Unit*> junkBots)
     return junkBots;
 }
 
+bool AcuOpening(Player* bot)
+{
+    MimironState const* state = ViewOf(bot).Phase3() ? MimironStateOf(bot) : nullptr;
+    return state && !state->fight.acuLanded &&
+           (!ScanDue(state->fight.acuUpMs, ULDUAR_MIMIRON_ACU_OPENING_MS) || TargetsOf(bot, NPC_ASSAULT_BOT).empty());
+}
+
 std::vector<Candidate> KillOrder(Player* bot)
 {
     MimironView const& view = ViewOf(bot);
@@ -92,11 +100,12 @@ std::vector<Candidate> KillOrder(Player* bot)
         order.push_back(Pick(bot, NPC_BOMB_BOT, bombBots));
     }
 
-    if ((!view.ranged || rangedDps) && view.AcuGrounded() && !view.phase4)
-        order.push_back({NPC_AERIAL_COMMAND_UNIT, view.acu});
-
     std::vector<Unit*> const junkBots = TargetsOf(bot, NPC_JUNK_BOT);
     std::vector<Unit*> const held = HeldJunkBots(bot, junkBots);
+    if (((!view.ranged || rangedDps) && view.AcuGrounded() && !view.phase4) ||
+        (rangedDps && held.empty() && AcuOpening(bot)))
+        order.push_back({NPC_AERIAL_COMMAND_UNIT, view.acu});
+
     if (!view.ranged && (junkBots.size() >= ULDUAR_MIMIRON_JUNK_BOT_PILE || !held.empty() ||
                          (current && current->GetEntry() == NPC_JUNK_BOT)))
         order.push_back(Pick(bot, NPC_JUNK_BOT, held.empty() ? junkBots : held));
@@ -123,6 +132,9 @@ bool Allowed(Player* bot, Unit* unit)
         return false;
 
     MimironView const& view = ViewOf(bot);
+    if (!view.ranged && CoreLanding(bot))
+        return false;
+
     switch (unit->GetEntry())
     {
         case NPC_BOMB_BOT:

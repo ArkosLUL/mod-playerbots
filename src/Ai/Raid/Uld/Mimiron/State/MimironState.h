@@ -65,6 +65,8 @@ struct MimironFightState
     std::unordered_set<ObjectGuid> coreCorpses;
 
     uint32 coreSpentMs = 0;
+    uint32 acuUpMs = 0;
+    bool acuLanded = false;
     ObjectGuid playerCoreCarrier;
 
     std::vector<ObjectGuid> keptFireBots;

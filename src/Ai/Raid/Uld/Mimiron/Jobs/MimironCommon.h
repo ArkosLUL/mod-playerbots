@@ -37,6 +37,7 @@ enum UlduarMimironIds
     NPC_PROXIMITY_MINE = 34362,
     NPC_MIMIRON_DB_TARGET = 33576,
     NPC_JUNK_BOT = 33855,
+    NPC_BOT_SUMMON_TRIGGER = 33856,
     NPC_MAGNETIC_CORE = 34068,
     SPELL_SPINNING_UP = 63414,
     SPELL_SHOCK_BLAST = 63631,
@@ -151,13 +152,17 @@ inline constexpr float ULDUAR_MIMIRON_CORE_USE_RANGE = 12.0f;
 inline constexpr uint32 ULDUAR_MIMIRON_CORE_BANK = 2;
 
 inline constexpr uint32 ULDUAR_MIMIRON_CORE_HOLD_EXPIRY_MS = 10000;
-inline constexpr float ULDUAR_MIMIRON_CORE_HOLD_RELEASE_PCT = 25.0f;
+inline constexpr float ULDUAR_MIMIRON_CORE_HOLD_RELEASE_PCT = 40.0f;
 
 inline constexpr float ULDUAR_MIMIRON_CORE_SEARCH_RANGE = 90.0f;
 
 inline constexpr float ULDUAR_MIMIRON_CORE_PENDING_RANGE = 100.0f;
 
 inline constexpr uint32 ULDUAR_MIMIRON_CORE_ARM_MS = 6000;
+
+inline constexpr float ULDUAR_MIMIRON_ASSAULT_PAD_RADIUS = 3.0f;
+
+inline constexpr uint32 ULDUAR_MIMIRON_ACU_OPENING_MS = 40000;
 
 inline constexpr float ULDUAR_MIMIRON_PHASE4_HOLD_PCT = 2.0f;
 
@@ -316,6 +321,7 @@ extern const Position ULDUAR_MIMIRON_POCKET_NORTH;
 extern const Position ULDUAR_MIMIRON_POCKET_SOUTH;
 
 extern const std::array<Position, 2> ULDUAR_MIMIRON_PHASE1_STACK_SPOTS;
+extern const std::array<Position, 3> ULDUAR_MIMIRON_ASSAULT_PADS;
 
 struct MimironBombBot
 {
@@ -405,6 +411,7 @@ std::vector<Creature*> RoomUnits(Player* bot, std::vector<uint32> const& entries
 Creature* NearestUnit(Player* bot, uint32 entry, float range);
 Creature* StagedUnit(Player* bot, uint32 entry);
 Creature* StagingFocus(Player* bot);
+Creature* AssaultBeam(Player* bot);
 
 bool NearRoom(Player* bot);
 bool InRoom(Player* player);
