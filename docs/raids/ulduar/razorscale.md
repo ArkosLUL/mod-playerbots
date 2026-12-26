@@ -31,7 +31,7 @@ reads the phase off a boss already in hand. The harpoon
 pick replays `FindNearestGameObject`'s range check per entry over one grid visit in its own
 searcher's order (same phase filter, same cells), so it picks what that call would.
 
-## Devouring Flame is 5 yd, and the skull has one owner
+## Devouring Flame is 5 yd
 
 The patch is NPC 34188 carrying 64709, a 2 s periodic trigger of 64704 (64733 in 25-man), **whose
 damage radius index is 8 = 5.0 yd**. Bots clear `DEVOURING_FLAME_CLEAR_RADIUS` (7 yd) so a step
@@ -94,17 +94,20 @@ which summons NPC 34188 for **22 s**; she is the summoner, so every patch sits i
 and both `_JustDied` and `EnterEvadeMode` `DespawnAll()` in the same call that sets the state. No
 patch can outlive the encounter flag.
 
-`razorscale kill target action` is the **only** thing that sets the skull, driven by one bot
-(`IsMechanicTrackerBot`) so the raid does not fight over the icon: the boss whenever she is on the
-floor, otherwise Sentinel (whirlwinds the raid) → Watcher (ranged caster) → Guardian. Of two Sentinels
-it marks the lower-health one, since list order is per bot and unstable and the skull would flip as
-the marking bot moves; the other tiers take the first found. `DpsTargetValue` prefers the RTI target,
-so a skull left on an add is the whole raid left on an add. Moon stays on the boss while she is
-airborne — it is excluded from every DPS target scan — and is cleared on landing. The main tank bot
-sets the Moon, or, under a human main tank, a bot assist tank of index 0-2 (`RAZORSCALE_ASSIST_TANK_SLOTS`).
+## Targeting is direct, no icons
 
-While she flies, a bot more than `RAZORSCALE_ARENA_LEASH_MARGIN` (25 yd) past the arena edge (30 yd
-round (587.54, -175.04)) walks back to 10 yd inside it before anything else.
+`razorscale kill target action` puts every bot but the tanks on `TargetToKill`, and `razorscale
+targeting` stands the generic pickers down while there is one: the boss whenever she is on the floor,
+otherwise Sentinel (whirlwinds the raid) → Watcher (ranged caster) → Guardian. Each bot works it out for
+itself, so the pick may not hang on list order, which is per bot: of two Sentinels the lower-health one,
+else the lowest guid. A tank takes it only while it hits someone who is no tank, and otherwise keeps the
+generic tank pick. That one, and a bot who cannot see its target, must never choose her in the air, so
+`AppendRazorscaleTargetExclusions` takes her out of both generic picks while she flies.
+
+While she flies and no add is up, a bot more than `RAZORSCALE_ARENA_LEASH_MARGIN` (25 yd) past the arena
+edge (30 yd round (587.54, -175.04)) walks back to 10 yd inside it before anything else. The main tank
+bot, or under a human main tank a bot assist tank of index 0-2 (`RAZORSCALE_ASSIST_TANK_SLOTS`), does so
+from anywhere further out, to be there when the adds come.
 
 **Flame Breath** is a grounded-only frontal cone, 75° in `spell_cone` and dodged
 as 90° (`FLAME_BREATH_CONE_DEG`) out to 40 yd. The main tank and assist tank 0 hold

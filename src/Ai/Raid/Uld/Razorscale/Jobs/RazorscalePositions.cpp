@@ -13,7 +13,6 @@
 #include "Group.h"
 #include "Playerbots.h"
 #include "RazorscaleHazards.h"
-#include "RtiTargetValue.h"
 
 using namespace EncounterHelpers;
 
@@ -30,22 +29,17 @@ Player* MainTankOf(Player* bot)
     return mainTank ? mainTank->ToPlayer() : nullptr;
 }
 
-bool HasMoonDuty(Player* bot, bool leads)
+bool LeadsTanks(Player* bot)
 {
     Player* mainTank = MainTankOf(bot);
     if (!mainTank || AiOf(mainTank))
-        return leads;
+        return mainTank == bot;
 
     for (int i = 0; i < RAZORSCALE_ASSIST_TANK_SLOTS; ++i)
         if (PlayerbotAI::IsAssistTankOfIndex(bot, i))
             return true;
 
     return false;
-}
-
-bool MoonOnHer(Player* bot)
-{
-    return bot->GetGroup()->GetTargetIcon(RtiTargetValue::moonIndex) == ViewOf(bot).boss->GetGUID();
 }
 
 bool FliesAlone(Player* bot)
@@ -62,10 +56,9 @@ bool FliesAlone(Player* bot)
                                 });
 }
 
-bool StrayedFromArena(Player* bot)
+bool OutsideArena(Player* bot, float margin)
 {
-    return bot->GetDistance2d(RAZORSCALE_ARENA_CENTER.x, RAZORSCALE_ARENA_CENTER.y) >
-           RAZORSCALE_ARENA_RADIUS + RAZORSCALE_ARENA_LEASH_MARGIN;
+    return bot->GetDistance2d(RAZORSCALE_ARENA_CENTER.x, RAZORSCALE_ARENA_CENTER.y) > RAZORSCALE_ARENA_RADIUS + margin;
 }
 
 std::optional<Stance> LandingStance(Unit* boss)
@@ -141,36 +134,28 @@ std::optional<Point> StackSlot(Player* bot)
 bool ArenaHoldDue(Player* bot)
 {
     Unit* boss = ViewOf(bot).boss;
-    if (!boss || !IsAirborne(boss) || !bot->GetGroup() || !FliesAlone(bot))
+    if (!boss || !IsAirborne(boss) || !bot->GetGroup())
         return false;
 
-    return StrayedFromArena(bot) || (PlayerbotAI::IsTank(bot) && !MoonOnHer(bot) &&
-                                     HasMoonDuty(bot, MainTankOf(bot) == bot));
+    bool const strayed =
+        OutsideArena(bot, RAZORSCALE_ARENA_LEASH_MARGIN) ||
+        (OutsideArena(bot, -RAZORSCALE_ARENA_RETURN_INSET) && PlayerbotAI::IsTank(bot) && LeadsTanks(bot));
+    return strayed && FliesAlone(bot);
 }
 
 bool HoldArena(RazorscaleHold& act, Player* bot)
 {
-    if (!ArenaHoldDue(bot))
-        return false;
-
-    if (!StrayedFromArena(bot))
-    {
-        SetMoon(bot, ViewOf(bot).boss);
-        act.SetNextMovementDelay(1000);
-    }
-
-    return act.MoveInside(ULDUAR_MAP_ID, RAZORSCALE_ARENA_CENTER.x, RAZORSCALE_ARENA_CENTER.y, bot->GetPositionZ(),
-                          RAZORSCALE_ARENA_RADIUS - RAZORSCALE_ARENA_RETURN_INSET, MovementPriority::MOVEMENT_NORMAL);
+    return ArenaHoldDue(bot) && act.MoveInside(ULDUAR_MAP_ID, RAZORSCALE_ARENA_CENTER.x, RAZORSCALE_ARENA_CENTER.y,
+                                               bot->GetPositionZ(),
+                                               RAZORSCALE_ARENA_RADIUS - RAZORSCALE_ARENA_RETURN_INSET,
+                                               MovementPriority::MOVEMENT_NORMAL);
 }
 
 bool GroundedMoveDue(Player* bot)
 {
     Unit* boss = ViewOf(bot).boss;
-    if (!boss || IsAirborne(boss) || !bot->GetGroup())
+    if (!boss || IsAirborne(boss) || !bot->GetGroup() || PlayerbotAI::IsMainTank(bot))
         return false;
-
-    if (PlayerbotAI::IsMainTank(bot))
-        return MoonOnHer(bot);
 
     if (PlayerbotAI::IsTank(bot))
     {
@@ -188,13 +173,6 @@ bool TakeGround(RazorscaleHold& act, Player* bot)
     if (!GroundedMoveDue(bot))
         return false;
 
-    if (MoonOnHer(bot) && HasMoonDuty(bot, PlayerbotAI::IsMainTank(bot)))
-    {
-        bot->GetGroup()->SetTargetIcon(RtiTargetValue::moonIndex, bot->GetGUID(), ObjectGuid::Empty);
-        act.SetNextMovementDelay(1000);
-        return true;
-    }
-
     if (PlayerbotAI::IsRanged(bot))
     {
         Unit* boss = ViewOf(bot).boss;
@@ -207,7 +185,7 @@ bool TakeGround(RazorscaleHold& act, Player* bot)
                                   MovementPriority::MOVEMENT_COMBAT);
     }
 
-    Player* mainTank = PlayerbotAI::IsMainTank(bot) ? nullptr : MainTankOf(bot);
+    Player* mainTank = MainTankOf(bot);
     return mainTank && act.MoveNear(mainTank, MAIN_TANK_FOLLOW_DISTANCE, MovementPriority::MOVEMENT_COMBAT);
 }
 }

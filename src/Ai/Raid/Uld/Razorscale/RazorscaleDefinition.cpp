@@ -50,8 +50,8 @@ void DefineRazorscale(EncounterBuilder& e)
               ACTION_MOVE);
     rows.Node("razorscale fuse armor trigger", When(&FuseArmorSwapDue), "razorscale fuse armor action",
               Move(&SwapMainTank), ACTION_RAID + 2);
-    rows.Node("razorscale kill target trigger", When(&TargetToMark), "razorscale kill target action",
-              Do(&MarkKillTarget), ACTION_RAID);
+    rows.Node("razorscale kill target trigger", WhenOffPick(&TargetToKill), "razorscale kill target action",
+              AttackPick(&TargetToKill), ACTION_RAID);
     rows.Node("razorscale flame breath trigger", When(&InFlameBreath), "razorscale flame breath action",
               Move(&LeaveFlameBreath), ACTION_RAID + 1);
 
@@ -68,6 +68,7 @@ void DefineRazorscale(EncounterBuilder& e)
                            ACTION_RAID);
                    });
 
+    e.OwnTargeting("razorscale targeting", Role::Any, Rule<&HasTargetToKill>);
     e.Block("razorscale", Role::Any, Rule<&FlamesHoldMovers>,
             Family::Reach | Family::ReachHeal | Family::Charge | Family::CombatFormationMove | Family::TankFace |
                 Family::SetBehind | Family::RearFlank | Family::Follow | Family::AvoidAoe);

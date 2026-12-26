@@ -6,11 +6,12 @@
 
 #include "UldStrategy.h"
 
-#include "Playerbots.h"
 #include "Algalon.h"
-#include "RaidBurstWindow.h"
-#include "UldDefinitions.h"
 #include "Mimiron.h"
+#include "Playerbots.h"
+#include "RaidBurstWindow.h"
+#include "Razorscale.h"
+#include "UldDefinitions.h"
 #include "UldMultipliers.h"
 #include "YoggSaron.h"
 
@@ -21,6 +22,9 @@ void RaidUlduarStrategy::AppendTargetExclusionsFor(GuidSet& exclusions, TargetVa
         exclusions.insert(guid);
 
     AppendAlgalonTargetExclusions(botAI, exclusions);
+
+    if (type == TargetValueExclusionType::DpsTarget || type == TargetValueExclusionType::TankTarget)
+        AppendRazorscaleTargetExclusions(botAI, exclusions);
 
     if (type == TargetValueExclusionType::DpsTarget || type == TargetValueExclusionType::DebuffTarget)
         AppendYoggSaronTargetExclusions(botAI, exclusions, candidates);

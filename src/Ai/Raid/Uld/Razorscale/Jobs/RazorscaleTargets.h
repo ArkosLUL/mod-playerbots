@@ -11,8 +11,9 @@
 
 namespace UldRazorscale
 {
-Unit* TargetToMark(Player* bot);
-bool MarkKillTarget(Player* bot);
+void AppendRazorscaleTargetExclusions(PlayerbotAI* botAI, GuidSet& exclusions);
+Unit* TargetToKill(Player* bot);
+bool HasTargetToKill(Player* bot);
 bool HasPetToSend(Player* bot);
 bool SendPet(Player* bot);
 }
