@@ -5,7 +5,7 @@ Audit of today's code: `../audit/thaddius.md`. Server facts: `../facts/thaddius.
 from +x. "Stack" = +10% damage for each other player of the same charge within 13 yd.
 
 **The fight here.** Two adds, Stalagg and Feugen, who must fall within 5 s of each other; then a jump to Thaddius, who wakes
-14 s after the second one. Thaddius 39.5M health on 25, 5.0M on 10; adds 2.7M each on 25, 195 each on 10 (a data error, question 3).
+14 s after the second one. Thaddius 39.5M health on 25, 5.0M on 10; adds 2.7M each on 25, 1.1M each on 10 (195 until the repair of 2026-12-25).
 Berserk 6 minutes after he wakes, none before. On 25 that is 110,000 damage a second for the whole raid: the stacks decide it.
 
 | # | Mechanic | Guides | What our server does | Our bots today | Proposed play |
@@ -44,12 +44,7 @@ come 23 seconds later, and in a 25-player raid they roughly double everyone's da
   doubled damage.
 - **B. At once, as today.** Cooldowns with a short wait can be used once more in the fight.
 
-**3. May I repair the two adds of the 10-player version?** Each has 195 health on our server, so one hit kills it. The cause is
-the module `mod-individual-progression`: it sets them to level 63, and the game's table has almost no health for that level.
-The original value is 836,700 each. The same error sits on small adds of Faerlina and Anub'Rekhan in the 10-player version.
-- **A. Put the original level and health back, for all of them (my recommendation).** The 10-player fight then has a real first
-  phase, and we test what the bots really have to play.
-- **B. Leave it.** The 10-player version stays easier than it should be, and our 10-player results say little.
+Already done, on the user's yes of 2026-12-25: the two adds of the 10-player version have their original health back.
 
 ## Assumptions
 

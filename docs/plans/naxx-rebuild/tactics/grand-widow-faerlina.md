@@ -34,8 +34,8 @@ round floor she stands on is at z 261.0; two steps at y -3636 lead down to the e
   Embrace also stops the poison volleys for 30 seconds.
 - **B. Leave it.** The bots only use the Embrace before the Frenzy. That works too, but one missed Mind Control then costs the tank.
 
-Not asked here: on 10 players the worshippers (entry 16506) have 40 health instead of 83,888. Question 3 of `thaddius.md` asks
-whether to repair such adds. Rows 5 and 6 need the repair. Without it, one splash kills all four at the pull and row 8 is the fight.
+Already done: the worshippers of the 10-player version (entry 16506) had 40 health and have their 83,888 back since 2026-12-25, so
+rows 5 and 6 hold there too.
 
 ## Assumptions
 
