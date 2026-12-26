@@ -1039,7 +1039,35 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
       60); a raised raider's health 88% (80), dead again 1 in 4; the bear's damage on stars 15k (102k), out at 2 pulls lost to him
       loose off a bear; stars over the band at the second Big Bang's cast 3 (4); stars paced off in its cast 0 (out at 4); B and C 8
       kills each.
-  - **240** started 20:56 on `f9419357b`, 390 pulls, from the list above.
+  - **240**, 20:57 to 21:39 on `f9419357b`, 390 pulls, no freeze, no pull lost, 0.46% of the snapshots late:
+
+    | Boss | Kills (clean) | Median | Before | Next step |
+    |---|---|---|---|---|
+    | Lich King r53, 25H | 0 | - | 0 | `fix`, below |
+    | Halion r8, 25H | 0 | - | 0 | Heroism, asked; then `tactics` |
+    | Algalon r54 | 28 (25) | 6:13 | 22, 6:18 | `pull`, in 240b |
+    | Hodir / Kologarn / Razorscale, old fixes | 30 / 30 / 30 (all) | 2:39 / 2:21 / 6:14 | 2:39 / 2:16 / 6:18 | - |
+    | XT-002, old fixes | 30 (29) | 7:21 | 30, 7:10 | `pull`, in 240b |
+    | Faction Champions, old fixes | 29 (27) | 5:12 | 30, 5:12 | `positions` |
+    | Anub'arak, old fixes | 30 (30) | 7:40 | 24 to 27 of 30, 7:43 | faster |
+    | Loatheb, Noth, Heigan, 25N and 10N | 90 of 90 | - | - | with the Naxx session |
+    | Four Horsemen, 25N and 10N | 30 of 30 | 2:26 / 2:58 | 0 of 30 | with the Naxx session |
+
+    - Lich King r53, against window 236 (r50): 10 of 30 pulls reach 40% (3), median wipe at 46.5% (51), dropped 9.1 a pull (12.7), let go at
+      half her health in the first wave 51 of 61 (47 of 79), freed a wave with 14 dealers or more 1.72 (1.31), damage on him in phase
+      two 91k (76k). Aims: ranged on a Val'kyr at 1.5 s 81% (70), passengers alive after the first wave 45 of 61, 74% (75), fresh
+      Shamblings lost 2 of 94 (2), Raging Spirits 7 of 88 (6), none left a tank for ranged. All of these stay.
+    - Missed: no hammer in 9 s on 26 of 61 first carriers (8), and she stood still 3.5 s (6), under change 3's 5.1 s. Judge it with r54,
+      which changes the stuns (446): out if her stops are no longer there.
+    - **New, phase two's start:** 49 deaths before the first wave in 12 pulls (25 in 12). A Shambling alive past the first winter, in 4
+      of 30 pulls (1), shot its Shockwave through the raid gathering in the middle, 43 dead; a Raging Spirit alive past it killed 8 with
+      one Soul Shriek. Three wipes at 69%: traces `631_10`, `631_17`, `631_25`. Four pulls called a fourth Shambling (1). For round 56, `fix`.
+    - Halion r8: 50% at a median 3:59.5 (4:08), so over the 3:57 that sends Heroism back to phase three: with the user. The rest is met or close: tank
+      late in 3 pulls (10), 0 dead at his mouth (0.5 a pull), an add alive at 50% in 2 of 29 (3 of 24), half the dealers inside at 16.3 s (16.0,
+      aim 15). Wipes at a median 23% (28%), five at 3% or less.
+    - Algalon r54 met every aim: explosions nobody covered 15 (63), dead within 3 s of one 19 (49), a raised raider's health 90%, dead again 12
+      of 47, the bear's damage on stars 11k (102k), stars over the band 2 (4), none paced off. All of it stays.
+  - **240b**, from 21:37 on the same build while 241's builds: Algalon and XT-002, 30 more each.
   - **241**, built on `7bb049ffc` beside 240, 240 pulls: Sindragosa 25H and 25N, Mimiron, Freya, the Assembly, Flame Leviathan, 30 each,
     and Naxxramas' Four Horsemen (`e61e051dd`) and Razuvious, 30 each. Merged for it: Sindragosa r43 with 448 `7bb049ffc`,
     `nx/razuvious` `e61e051dd`. Her aims are in [her log](polish/sindragosa.md). Flame Leviathan's 30 pulls are the ones 444 waits for.
