@@ -163,8 +163,6 @@ HARD_HIT = 5000
 TURNS_MS = 20_000
 WALKS_BEFORE_MS = 4500
 LONE_LUST_PCT = 53.0
-EARLY_LUST_MS = 60_000
-TWENTY_FIVE_HEROIC = 3
 TANK_COOLDOWNS = {
     1: {871: 300, 12975: 180},
     2: {498: 180},
@@ -1202,9 +1200,6 @@ def guide_entry(trace: Trace):
 def guide_heroism(trace: Trace):
     third = next((start for value, start, _ in rs.steps(trace, PHASE_KEY) if value == "3"), None)
     casts = [(rec["t"], rec.get("s")) for rec in trace.of("cast") if rec.get("sp") in LUSTS]
-    if trace.header.get("diff") == TWENTY_FIVE_HEROIC:
-        first = min((when for when, _ in casts), default=None)
-        return first is not None and first <= EARLY_LUST_MS, "never cast" if first is None else f"first cast at {clock(first)}"
     inside = dragon_tracks(trace)[TWILIGHT]
     low = next((when for when, row in inside if row[rs.SNAP_HEALTH] <= LONE_LUST_PCT), rs.pull_end(trace))
     early = [when for when, _ in casts if when < min(low, (third or rs.pull_end(trace)) - LUST_LEAD_MS)]
@@ -1262,7 +1257,7 @@ GUIDE = (
     ("carriers", f"clean within {CARRY_MS / 1000:.1f} s, nobody caught", guide_carriers),
     ("entry", "an external on the twilight tank as he goes in", guide_entry),
     ("followers", f"a healer inside {HEALERS_WITHIN_MS / 1000:.0f} s after the tank", guide_followers),
-    ("heroism", "25H in the first minute, else phase three, a cast per realm while two shamans live", guide_heroism),
+    ("heroism", "phase three, a cast per realm while two shamans live", guide_heroism),
     ("adds", "a wave dead before the next meteor", guide_adds),
 )
 

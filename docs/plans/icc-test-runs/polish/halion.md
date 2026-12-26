@@ -72,7 +72,7 @@ weakened, a warrior 92-97%): weakening cut a paladin's swings by 3%.
 | 6 | healer dispelled from 70% under Freedom | out in 7: 3 of 22 died at 60-90% |
 | 7 | group heals inside, Innervate, carriers from 90% | work |
 | 7 | loose Inferno burned; Ember tank spares it | works, 6.7 of 7.4 ranged shoot it (3.7 of 6.9); stays |
-| 7 | Heroism at the pull | 75% 10 s earlier, 50% later; stays until the next window |
+| 7 | Heroism at the pull | 75% 10 s earlier, 50% later; back to phase three (449), 50% at 3:59.5 in window 240 |
 | 8 | falling meteor counts, last moment for the tank, mouth check, Ember tank within 14 yd | next build |
 
 **Tried and rejected** (native simulation, `halion_plan_test.cpp`, unless said)
@@ -96,15 +96,13 @@ weakened, a warrior 92-97%): weakening cut a paladin's swings by 3%.
 
 **User answers in force** (`docs/plans/rs-rebuild/rs-rebuild.PLAN.md`). 3: no 30% zone buff on heroic, Halion's health
 unchanged. **If clean heroic pulls run out of time, go back to the user with the numbers.** 4: tanks and healers 2 and 5
-(25N), 2 and 2 (10N), 3 and 5 (25H), 2 and 3 (10H). 10: Heroism in phase three, one per realm; on 25H 439 moves it to the pull, its condition met in round 7. 15: Death Grip, the
+(25N), 2 and 2 (10N), 3 and 5 (25H), 2 and 3 (10H). 10: Heroism in phase three, one per realm, 25H too again (449). 15: Death Grip, the
 druids' shift and the cooldown hold. `docs/plans/icc-test-runs/icc-test-runs.PLAN.md`: **432 c**, a player a dragon
 turns on after his tank died runs to the tank's place until another tank taunts him. **439**, the five changes of round
-4; the bots' default talents never change; Heroism early in phase one once clean pulls run out of time, before
-anything about his health; the Ember tank goes in for phase two only if the first tank there still dies with the five built (6 of 30
+4; the bots' default talents never change; Heroism early in phase one was tried (rounds 7 and 8) and taken out; the Ember tank goes in for phase two only if the first tank there still dies with the five built (6 of 30
 now, all in raids already below 20: not met). **Lay on Hands stays exactly as it is** ("Let's wait for now, I don't think Lay on Hands is a make or break change").
 
-**Open question.** Heroism at the pull or in phase three (439's 6): if 50% still comes later than 3:57 with the way in mended, back to phase
-three. Recommended: yes. If raids then live and still miss by seconds, his 1.3 health modifier is the question after it.
+**Open question.** If raids live with Heroism in phase three and still miss by seconds: his 1.3 health modifier.
 
 **Idea, not tested.** When the third meteor is marked with him under 77%, melee stop on Halion until its Inferno is dead: he sleeps at 75%
 with no wave up, and all go in about 12 s sooner than after the volley. A damage stop, so it needs a plan.
