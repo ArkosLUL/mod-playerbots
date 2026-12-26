@@ -967,7 +967,7 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     Then `rr/old-mistakes` is merged, and 30 pulls of each of its ten bosses follow.
   - **238** tests the raid countdown (`raid-pre-pull`): the five ToC bosses 25H, 30 each, `RAID_PRE_PULL` and `RAID_PRE_PULL_ALTERNATE` on for
     this window only, beside Algalon r54 and Lich King r52. The countdown's session reads the pulls.
-  - Next lanes: Council r23, Blood-Queen normal
+  - Next lanes: Lich King 25H r53 (445, `tactics`, after r52), Council r23, Blood-Queen normal
     faster, Valithria `positions`, Auriaya and Marrowgar faster; 443 c with Sindragosa's next change. The rewritten ToC bosses wait for the
     timing run. No round on Hodir, XT-002, Kologarn, Razorscale, the Assembly, Mimiron, Freya, Flame Leviathan, the Beasts, Faction
     Champions or Anub'arak until "Raid strategy simplification" has merged its 30 old fixes (`rr/old-mistakes`); then 30 pulls of
@@ -4946,6 +4946,22 @@ proposal of the study is agreed.
      gunner, only while a spare waits to take that gun. Unchanged: no pyrite shot before the pull, no hunters thrown, a real player
      keeps any seat in the cycle, no cheats, 10-man as it is. The study's kill times are replays about 0.8 stacks better than real
      pulls; navprobe the grid points of 1 before a merge.
+445. **The Lich King at 25 heroic: everyone alive as the first Val'kyrs come** (2026-12-26, the user: "We also need to optimize
+     previous LK phases so that all bots are alive before Valkyrs so that we have everyone to burn Valkyrs"). Round 53, 25H, every
+     difficulty where the mechanic exists. Measured on window 236 (30 pulls, r50):
+     - Before the first wave 25 died in 13 pulls: 8 in phase one, 14 in the first winter, 3 at the start of phase two. 11 to a
+       Shambling Horror (melee, 2 a Shockwave), 8 to a Raging Spirit's melee, 3 tank deaths to him, 2 to 73787, one to Infest. 18
+       stood again within 7 s by a battle rez, which phase two then misses. So 25 of 29 first waves had all 25 alive. List:
+       window 236's `firstdead.txt`.
+     - Even so, with all 18 damage dealers alive 59 of 95 carried lived; in the first wave 51 of 79, two of three in 16 of 22 pulls,
+       all three in one. 13 more were let go too far out. The reader's `freed` misses a let-go whose last snapshot shows 51 to 53%
+       (`FREED_PCT` 51): fix it first. Until the first
+       Val'kyr lets go (12.4 s after the grab) the raid takes 7.2% of one's health a second off them, after it 4.7%: the other two
+       are 25 yd out by then with 80 to 83% left, fly on to 47 to 53 yd, and the third goes over with 71%. At the first 12 s's speed
+       all three would let go in 21 s, about when the third is lost. So the round also looks for that speed after the first one.
+     - Later waves fall apart from there: 27 of the 40 dead between waves 1 and 2 fell, 46 of 49 before wave 3.
+     - Aims: deaths before the first wave 25 to 8, battle rezzes left for phase two, 4.7% to 6.5% a second after the first let-go, 51
+       of 79 alive after the first wave to 70.
 
 ## Facts
 
