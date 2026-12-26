@@ -110,6 +110,9 @@ inline constexpr float ULDUAR_MIMIRON_ROOM_FLOOR_RADIUS = 75.0f;
 
 inline constexpr float ULDUAR_MIMIRON_SHOCK_BLAST_SAFE_DIST = 18.0f;
 inline constexpr float ULDUAR_MIMIRON_SHOCK_FLEE_MARGIN = 2.0f;
+inline constexpr float ULDUAR_MIMIRON_SHOCK_MELEE_SAFE_DIST = 16.0f;
+inline constexpr float ULDUAR_MIMIRON_SHOCK_MELEE_FLEE_MARGIN = 1.0f;
+inline constexpr float ULDUAR_MIMIRON_SHOCK_MELEE_SPARE_SECONDS = 1.2f;
 
 inline constexpr float ULDUAR_MIMIRON_HOLDER_RADIUS_SLACK = 7.0f;
 
@@ -341,6 +344,7 @@ struct MimironFloor
     std::vector<Stance> sprayLanes;
     std::vector<MimironBombBot> bombBots;
     std::optional<Point> shock;
+    float shockReach = ULDUAR_MIMIRON_SHOCK_BLAST_SAFE_DIST;
 };
 
 struct MimironBarrageWindow

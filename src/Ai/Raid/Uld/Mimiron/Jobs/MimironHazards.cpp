@@ -155,6 +155,9 @@ MimironFloor const& FloorOf(Player* bot)
                     if (mkII && mkII->FindCurrentSpellBySpellId(SPELL_SHOCK_BLAST))
                         floor.shock = At(mkII);
 
+                    if (ShockMelee(bot))
+                        floor.shockReach = ULDUAR_MIMIRON_SHOCK_MELEE_SAFE_DIST;
+
                     return floor;
                 });
 }
@@ -243,9 +246,11 @@ bool RocketSafe(MimironFloor const& floor, Point at)
     return !AnyNear(floor.rockets, at, ULDUAR_MIMIRON_ROCKET_CLEARANCE);
 }
 
+bool ShockMelee(Player* bot) { return !ViewOf(bot).ranged && !PlayerbotAI::IsTank(bot); }
+
 bool ShockSafe(MimironFloor const& floor, Point at)
 {
-    return !floor.shock || !Within(*floor.shock, at, ULDUAR_MIMIRON_SHOCK_BLAST_SAFE_DIST);
+    return !floor.shock || !Within(*floor.shock, at, floor.shockReach);
 }
 
 bool BlastSafe(Player* bot, MimironFloor const& floor, Point at)

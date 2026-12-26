@@ -18,6 +18,7 @@
 #include "MimironWedge.h"
 #include "MotionMaster.h"
 #include "Playerbots.h"
+#include "Spell.h"
 #include "StringFormat.h"
 
 namespace UldMimiron
@@ -75,6 +76,36 @@ bool FireHeld(Player* bot)
     return mine && GetMSTimeDiffToNow(mine->fireDodgeMs) < ULDUAR_MIMIRON_FLAMES_HOLD_MS;
 }
 
+bool ShockUp(Player* bot)
+{
+    MimironView const& view = ViewOf(bot);
+    return view.mkII && view.mkII->HasUnitState(UNIT_STATE_CASTING) &&
+           view.mkII->FindCurrentSpellBySpellId(SPELL_SHOCK_BLAST) &&
+           (!view.ranged || Within(At(view.mkII), At(bot), ULDUAR_MIMIRON_SHOCK_BLAST_SAFE_DIST));
+}
+
+bool ShockWaits(Player* bot)
+{
+    MimironView const& view = ViewOf(bot);
+    MimironFloor const& floor = FloorOf(bot);
+    Point const mkII = At(view.mkII);
+    Point const from = At(bot);
+    if (!ShockMelee(bot) || ShockSafe(floor, from))
+        return false;
+
+    Point const out = Ahead(mkII, Bearing(mkII, from),
+                            ULDUAR_MIMIRON_SHOCK_MELEE_SAFE_DIST + ULDUAR_MIMIRON_SHOCK_MELEE_FLEE_MARGIN);
+    float const travel = TravelSeconds(bot, out);
+    int32 const left = view.mkII->FindCurrentSpellBySpellId(SPELL_SHOCK_BLAST)->GetCastTimeRemaining();
+    if (left <= (travel + ULDUAR_MIMIRON_SHOCK_MELEE_SPARE_SECONDS) * IN_MILLISECONDS)
+        return false;
+
+    return !BurningAt(floor, from) && !AnyNear(floor.mines, from, ULDUAR_MIMIRON_MINE_LEG_CLEARANCE) &&
+           !RocketDue(bot) && !InBarrage(bot) && !InSpray(floor, from, ULDUAR_MIMIRON_FIREBOT_SPRAY_HALF_WIDTH) &&
+           LegFireSafe(from, floor, out) && LegMineSafe(from, floor, out) && LegRocketSafe(from, floor, out) &&
+           Standable(bot, floor, out) && BarrageSafe(view.vx001, BarrageOf(bot), out, travel);
+}
+
 std::optional<float> BombLean(Player* bot, Point frostBomb)
 {
     Unit* const mkII = Phase4MkII(bot);
@@ -83,13 +114,7 @@ std::optional<float> BombLean(Player* bot, Point frostBomb)
 }
 }
 
-bool ShockDue(Player* bot)
-{
-    MimironView const& view = ViewOf(bot);
-    return view.mkII && view.mkII->HasUnitState(UNIT_STATE_CASTING) &&
-           view.mkII->FindCurrentSpellBySpellId(SPELL_SHOCK_BLAST) &&
-           (!view.ranged || Within(At(view.mkII), At(bot), ULDUAR_MIMIRON_SHOCK_BLAST_SAFE_DIST));
-}
+bool ShockDue(Player* bot) { return ShockUp(bot) && !ShockWaits(bot); }
 
 bool DodgeShock(MimironMover& mover, Player* bot)
 {
@@ -98,11 +123,12 @@ bool DodgeShock(MimironMover& mover, Player* bot)
 
     bool const melee = !ViewOf(bot).ranged;
     Point const mkII = At(ViewOf(bot).mkII);
-    if (!Within(mkII, At(bot), ULDUAR_MIMIRON_SHOCK_BLAST_SAFE_DIST))
+    if (ShockSafe(FloorOf(bot), At(bot)))
         return melee && !RocketDue(bot);
 
-    if (!FleeOrBurn(mover, bot, "shock", mkII,
-                    ULDUAR_MIMIRON_SHOCK_BLAST_SAFE_DIST + ULDUAR_MIMIRON_SHOCK_FLEE_MARGIN))
+    float const margin =
+        ShockMelee(bot) ? ULDUAR_MIMIRON_SHOCK_MELEE_FLEE_MARGIN : ULDUAR_MIMIRON_SHOCK_FLEE_MARGIN;
+    if (!FleeOrBurn(mover, bot, "shock", mkII, FloorOf(bot).shockReach + margin))
     {
         std::optional<MimironSlot> const& slot = SlotOf(bot);
         bool const anchored = slot && ShockSafe(FloorOf(bot), PointOf(slot->at));
@@ -159,7 +185,7 @@ bool FlamesDodgeDue(Player* bot)
         return false;
 
     uint32 const nodes = CountNear(FloorOf(bot).flames, At(bot), ULDUAR_MIMIRON_FLAMES_BURN_RADIUS);
-    if (!nodes || ShockDue(bot) || RocketDue(bot) || FrostBombDue(bot) || InBarrage(bot) ||
+    if (!nodes || ShockUp(bot) || RocketDue(bot) || FrostBombDue(bot) || InBarrage(bot) ||
         InSpray(FloorOf(bot), At(bot), ULDUAR_MIMIRON_FIREBOT_SPRAY_HALF_WIDTH))
         return false;
 
@@ -343,7 +369,7 @@ Unit* Phase4MkII(Player* bot)
 bool LethalWindow(Player* bot)
 {
     MimironView const& view = ViewOf(bot);
-    return view.Focus() && (ShockDue(bot) || BarrageUp(view.vx001) || RocketDue(bot) || FlamesDodgeDue(bot) ||
+    return view.Focus() && (ShockUp(bot) || BarrageUp(view.vx001) || RocketDue(bot) || FlamesDodgeDue(bot) ||
                             FrostBombDue(bot));
 }
 

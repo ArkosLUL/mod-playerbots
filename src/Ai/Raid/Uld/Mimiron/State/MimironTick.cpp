@@ -115,7 +115,7 @@ void ScanEncounter(MimironState& state, Player* bot)
     NoteSweep(bot, view.vx001);
 }
 
-void CutCastsInFire(Player* bot)
+void CutCastsInDanger(Player* bot)
 {
     for (Player* member : LivingRaiders(bot))
     {
@@ -127,14 +127,16 @@ void CutCastsInFire(Player* bot)
 
         MimironFloor const floor = ReadFloor(member);
         bool const spray = InSpray(floor, At(member), ULDUAR_MIMIRON_FIREBOT_SPRAY_HALF_WIDTH);
-        if (!spray && (spell->GetCastTimeRemaining() <= ULDUAR_MIMIRON_FLAMES_CAST_FINISH_MS ||
-                       !BurningAt(floor, At(member)) || !FlamesDodgeDue(member)))
+        bool const shock = ShockMelee(member) && ShockDue(member) && !ShockSafe(FloorOf(member), At(member));
+        if (!spray && !shock &&
+            (spell->GetCastTimeRemaining() <= ULDUAR_MIMIRON_FLAMES_CAST_FINISH_MS ||
+             !BurningAt(floor, At(member)) || !FlamesDodgeDue(member)))
             continue;
 
         memberAI->RequestSpellInterrupt();
         if (RaidObs::Active())
             RaidObs::Note(member, "mimiron.castcut",
-                          std::to_string(spell->GetSpellInfo()->Id) + (spray ? " spray" : ""));
+                          std::to_string(spell->GetSpellInfo()->Id) + (spray ? " spray" : shock ? " shock" : ""));
     }
 }
 }
@@ -155,7 +157,7 @@ void TickMimironEncounter(PlayerbotAI* botAI)
     UpdateFireBots(state.fight, bot);
     UpdateSpread(state.fight, bot);
 
-    if (scanned && ViewOf(bot).firefighter)
-        CutCastsInFire(bot);
+    if (scanned)
+        CutCastsInDanger(bot);
 }
 }
