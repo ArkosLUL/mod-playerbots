@@ -6,133 +6,96 @@
 
 #include "TwinValkyrSoak.h"
 
-#include <cmath>
-#include <unordered_map>
-#include <vector>
+#include <algorithm>
 
-#include "Group.h"
-#include "ObjectAccessor.h"
-#include "Player.h"
-#include "PlayerbotAI.h"
-#include "Playerbots.h"
 #include "TwinValkyrCamp.h"
-#include "TwinValkyrSoakPlanner.h"
 #include "TwinValkyrState.h"
-
-using namespace TrialOfTheCrusaderHelpers;
+#include "TwinValkyrWalks.h"
 
 namespace ToCTwinValkyr
 {
 namespace
 {
-constexpr float TWIN_SOAK_ARRIVED = 0.8f;
+constexpr float SOAK_ARRIVED = 0.8f;
 
-TwinValkyrSoakPlanner::Point PointOf(Position const& position)
+TwinValkyrSoakPlanner::Field FieldOf(TwinValkyrState const& state)
 {
-    return {position.GetPositionX(), position.GetPositionY()};
-}
-
-void ClearSoaks(TwinValkyrState& state)
-{
-    std::vector<ObjectGuid> held;
-    for (auto const& [soaker, orb] : state.soak)
-        held.push_back(soaker);
-
-    for (ObjectGuid const& soaker : held)
-        state.soak.erase(soaker);
-
-    state.soakSpots.clear();
-}
-
-bool SoakerFree(Player* member, TwinColour colour, TwinColour vortex)
-{
-    return member && member->IsAlive() && EssenceOf(member) == colour &&
-           (vortex == TwinColour::None || vortex == colour);
-}
-}
-
-void PlanSoaks(TwinValkyrState& state, Player* bot)
-{
-    Group* group = bot->GetGroup();
-    if (!state.pull.engaged || state.soakers.empty() || !group)
-    {
-        ClearSoaks(state);
-        return;
-    }
-
-    TwinColour const colour = SoakColourOf(state.pull);
-    Position const stack = CampStackSpot(state.pull.camp);
+    TwinFight const& fight = state.fight;
+    TwinColour const colour = SoakColourOf(fight.pull);
 
     TwinValkyrSoakPlanner::Field field;
-    field.stack = PointOf(stack);
-    float const wallX = stack.GetPositionX() - ARENA_CENTER.GetPositionX();
-    float const wallY = stack.GetPositionY() - ARENA_CENTER.GetPositionY();
-    float const wallSpan = std::hypot(wallX, wallY);
-    if (wallSpan > 0.0f)
-        field.wall = {wallX / wallSpan, wallY / wallSpan};
+    field.stack = Flat(CampStackSpot(fight.pull.camp));
+    TwinValkyrSoakPlanner::Path const wall = TwinValkyrSoakPlanner::LineOf(Flat(ARENA_CENTER), field.stack);
+    field.wall = {wall.dx, wall.dy};
 
-    for (TwinOrb const& orb : state.orbs)
+    for (TwinOrb const& orb : fight.orbs)
         if (orb.colour == colour && orb.speed > 0.0f)
-            field.orbs.push_back({orb.guid.GetRawValue(), PointOf(orb.position), PointOf(orb.destination), orb.speed});
+            field.orbs.push_back(orb);
 
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        if (member && member->IsAlive() && member->IsInMap(bot) && EssenceOf(member) != colour)
-            field.blockers.push_back(PointOf(member->GetPosition()));
-    }
+    for (TwinAlly const& ally : fight.allies)
+        if (ally.essence != colour)
+            field.blockers.push_back(ally.at);
 
-    for (ObjectGuid const& guid : state.soakers)
-    {
-        Player* member = ObjectAccessor::GetPlayer(*bot, guid);
-        if (SoakerFree(member, colour, state.vortex) && member->IsInMap(bot))
-            field.soakers.push_back({guid.GetRawValue(), PointOf(member->GetPosition()), member->GetSpeed(MOVE_RUN)});
-    }
+    if (fight.vortex == TwinColour::None || fight.vortex == colour)
+        for (ObjectGuid const& guid : fight.soakers)
+        {
+            auto const ally = std::ranges::find(fight.allies, guid, &TwinAlly::guid);
+            if (ally != fight.allies.end() && ally->essence == colour)
+                field.soakers.push_back({guid.GetRawValue(), ally->at, ally->speed});
+        }
 
     for (auto const& [soaker, orb] : state.soak)
-    {
-        auto const spot = state.soakSpots.find(soaker);
-        if (spot != state.soakSpots.end())
-            field.held.push_back({soaker.GetRawValue(), orb.GetRawValue(), PointOf(spot->second)});
-    }
+        if (auto const spot = fight.soakSpots.find(soaker); spot != fight.soakSpots.end())
+            field.held.push_back({soaker.GetRawValue(), orb.GetRawValue(), Flat(spot->second)});
 
+    return field;
+}
+}
+
+void PlanSoaks(TwinValkyrState& state)
+{
+    TwinFight& fight = state.fight;
+    std::vector<TwinValkyrSoakPlanner::Job> jobs;
+    if (fight.pull.engaged && !fight.soakers.empty())
+        jobs = TwinValkyrSoakPlanner::Plan(FieldOf(state));
+
+    float const z = CampStackSpot(fight.pull.camp).GetPositionZ();
     std::unordered_map<ObjectGuid, Position> spots;
-    for (TwinValkyrSoakPlanner::Job const& job : TwinValkyrSoakPlanner::Plan(field))
+    for (TwinValkyrSoakPlanner::Job const& job : jobs)
     {
         ObjectGuid const soaker(job.soaker);
         state.soak.Set(soaker, ObjectGuid(job.orb));
-        spots[soaker] = Position(job.spot.x, job.spot.y, stack.GetPositionZ());
+        spots[soaker] = Position(job.spot.x, job.spot.y, z);
     }
 
-    std::vector<ObjectGuid> dropped;
+    GuidVector dropped;
     for (auto const& [soaker, orb] : state.soak)
-        if (!spots.count(soaker))
+        if (!spots.contains(soaker))
             dropped.push_back(soaker);
 
     for (ObjectGuid const& soaker : dropped)
         state.soak.erase(soaker);
 
-    state.soakSpots = std::move(spots);
+    fight.soakSpots = std::move(spots);
 }
 
-bool TwinSoakSpot(Player* bot, Position& spot)
+Position const* SoakWalk(Player* bot)
 {
-    PlayerbotAI* botAI = bot ? GET_PLAYERBOT_AI(bot) : nullptr;
-    TwinValkyrState const* state = botAI ? StateOf(botAI) : nullptr;
-    if (!state)
-        return false;
+    TwinFight const& fight = FightOf(bot);
+    auto const spot = fight.soakSpots.find(bot->GetGUID());
+    if (spot == fight.soakSpots.end() || !bot->IsAlive() || bot->GetExactDist2d(spot->second) <= SOAK_ARRIVED)
+        return nullptr;
 
-    auto const found = state->soakSpots.find(bot->GetGUID());
-    if (found == state->soakSpots.end())
-        return false;
-
-    spot = found->second;
-    return true;
+    return &spot->second;
 }
 
-bool TwinValkyrSoakWalkDue(PlayerbotAI* botAI, Position& spot)
+bool SoakOrb(RaidWalkAction& walk, Player* bot)
 {
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    return bot && bot->IsAlive() && TwinSoakSpot(bot, spot) && bot->GetExactDist2d(spot) > TWIN_SOAK_ARRIVED;
+    Position const* spot = SoakWalk(bot);
+    if (!spot)
+        return false;
+
+    StopPinningCast(bot, true);
+    return GoTo(walk, bot, CampFloor(bot, *spot), {.exact = true, .dropOther = true});
 }
 }

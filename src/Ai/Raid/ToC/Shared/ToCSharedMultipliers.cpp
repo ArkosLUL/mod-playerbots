@@ -3,7 +3,7 @@
 #include "AnubarakMultipliers.h"
 #include "FactionChampionsMultipliers.h"
 #include "NorthrendBeastsMultipliers.h"
-#include "TwinValkyrMultipliers.h"
+#include "TwinValkyrLust.h"
 
 RaidBurstWindow ToCLiveBurstWindow(PlayerbotAI* botAI)
 {

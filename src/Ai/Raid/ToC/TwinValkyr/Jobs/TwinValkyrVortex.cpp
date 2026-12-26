@@ -8,52 +8,37 @@
 
 #include <algorithm>
 
-#include "Creature.h"
-#include "Player.h"
-#include "PlayerbotAI.h"
-#include "RaidDefensive.h"
 #include "Spell.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
-#include "Timer.h"
-#include "TwinValkyrState.h"
-
-using namespace TrialOfTheCrusaderHelpers;
 
 namespace ToCTwinValkyr
 {
 namespace
 {
-constexpr uint32 TWIN_NITRO_SPARE_MS = 1500;
+constexpr uint32 VORTEX_SPARE_MS = 1500;
 
-Spell* RunningVortex(PlayerbotAI* botAI, TwinValkyrState const& state, Creature*& twin)
+Spell* RunningVortex(Player* bot)
 {
-    twin = nullptr;
-    if (state.vortex == TwinColour::None)
-        return nullptr;
-
-    bool const light = state.vortex == TwinColour::Light;
-    twin = ResolveAlive(botAI, light ? state.fjola : state.eydis);
-    return twin ? twin->FindCurrentSpellBySpellId(
-                      sSpellMgr->GetSpellIdForDifficulty(light ? SPELL_LIGHT_VORTEX : SPELL_DARK_VORTEX, twin))
-                : nullptr;
+    TwinColour const colour = FightOf(bot).vortex;
+    return RunningSpell(TwinOf(bot, colour), KitOf(colour).vortex);
 }
 
-bool VortexHit(PlayerbotAI* botAI, TwinValkyrState const& state, RaidPredictedHit& hit)
+std::optional<RaidPredictedHit> VortexHit(Player* bot)
 {
-    Creature* twin = nullptr;
-    Spell* spell = RunningVortex(botAI, state, twin);
-    SpellInfo const* info = spell ? spell->GetSpellInfo() : nullptr;
-    if (!info)
-        return false;
+    TwinView const& view = ViewOf(bot);
+    Spell* spell = view.held != view.fight->vortex ? RunningVortex(bot) : nullptr;
+    if (!spell)
+        return std::nullopt;
 
+    SpellInfo const* info = spell->GetSpellInfo();
     SpellEffectInfo const& periodic = info->Effects[EFFECT_0];
     int32 const period = periodic.Amplitude;
     int32 const channelMs = info->GetDuration();
     SpellInfo const* tick =
-        sSpellMgr->GetSpellInfo(sSpellMgr->GetSpellIdForDifficulty(periodic.TriggerSpell, twin));
+        sSpellMgr->GetSpellInfo(sSpellMgr->GetSpellIdForDifficulty(periodic.TriggerSpell, spell->GetCaster()));
     if (period <= 0 || channelMs < period || !tick)
-        return false;
+        return std::nullopt;
 
     uint32 const ticks = static_cast<uint32>(channelMs / period);
     uint32 const perTick = static_cast<uint32>(
@@ -70,31 +55,35 @@ bool VortexHit(PlayerbotAI* botAI, TwinValkyrState const& state, RaidPredictedHi
         ticksLeft -= std::min(ticks, static_cast<uint32>(elapsed / period));
     }
 
-    hit = RaidPredictedHit();
+    RaidPredictedHit hit;
     hit.startMs = channelStart + static_cast<uint32>(period);
     hit.durationMs = (ticks - 1) * static_cast<uint32>(period);
     hit.damage = perTick * ticksLeft;
     hit.school = info->GetSchoolMask();
-    return true;
+    return hit;
 }
 }
 
-bool VortexWalkFits(PlayerbotAI* botAI, TwinValkyrState const& state, float walk)
+Spell* RunningSpell(Creature* twin, uint32 spellId)
 {
-    Creature* twin = nullptr;
-    Spell* spell = RunningVortex(botAI, state, twin);
+    return twin ? twin->FindCurrentSpellBySpellId(sSpellMgr->GetSpellIdForDifficulty(spellId, twin)) : nullptr;
+}
+
+bool VortexWalkFits(Player* bot, float walk)
+{
+    Spell* spell = RunningVortex(bot);
     if (!spell || spell->getState() != SPELL_STATE_PREPARING)
         return false;
 
-    float const speed = std::max(botAI->GetBot()->GetSpeed(MOVE_RUN), 1.0f);
-    uint32 const walkMs = static_cast<uint32>(walk / speed * IN_MILLISECONDS);
-    return walkMs + TWIN_NITRO_SPARE_MS <= static_cast<uint32>(std::max(spell->GetCastTimeRemaining(), 0));
+    uint32 const walkMs = static_cast<uint32>(walk / std::max(bot->GetSpeed(MOVE_RUN), 1.0f) * IN_MILLISECONDS);
+    return walkMs + VORTEX_SPARE_MS <= static_cast<uint32>(std::max(spell->GetCastTimeRemaining(), 0));
 }
 
-bool GetTwinVortexHit(PlayerbotAI* botAI, RaidPredictedHit& hit)
+RaidPersonalPick VortexDefensive(Player* bot)
 {
-    TwinValkyrState const* state = botAI ? StateOf(botAI) : nullptr;
-    return state && state->vortex != TwinColour::None && EssenceOf(botAI->GetBot()) != state->vortex &&
-           VortexHit(botAI, *state, hit);
+    std::optional<RaidPredictedHit> const hit = VortexHit(bot);
+    return GetRaidPersonalDefensive(AiOf(bot), TOC_DEFENSIVE_SCOPE, hit ? &*hit : nullptr);
 }
+
+bool CastVortexDefensive(Player* bot) { return PressToCDefensive(bot, VortexDefensive(bot)); }
 }

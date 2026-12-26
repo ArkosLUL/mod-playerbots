@@ -6,110 +6,78 @@
 
 #include "TwinValkyrCommon.h"
 
-#include "Creature.h"
-#include "Map.h"
-#include "Player.h"
-#include "SpellMgr.h"
-#include "TwinValkyrState.h"
-#include "Unit.h"
+#include <algorithm>
 
-using namespace TrialOfTheCrusaderHelpers;
+#include "TwinValkyrState.h"
 
 namespace ToCTwinValkyr
 {
-Creature* ResolveAlive(PlayerbotAI* botAI, ObjectGuid guid)
+namespace
 {
-    if (guid.IsEmpty())
-        return nullptr;
+constexpr uint32 FIGHT_STALE_MS = 1000;
 
-    Map* map = botAI->GetBot()->FindMap();
-    Creature* creature = map ? map->GetCreature(guid) : nullptr;
-    return creature && creature->IsAlive() ? creature : nullptr;
+RaidTickViews<TwinView> tickViews;
+
+TwinTankRole TankRoleOf(GuidVector const& tanks, ObjectGuid guid)
+{
+    if (tanks.empty() || (tanks[0] != guid && (tanks.size() == 1 || tanks[1] != guid)))
+        return TwinTankRole::None;
+
+    if (tanks[0] != guid)
+        return TwinTankRole::Eydis;
+
+    return tanks.size() == 1 ? TwinTankRole::Both : TwinTankRole::Fjola;
 }
 
-char const* ColourName(TwinColour colour)
+TwinView Look(Player* bot)
 {
-    switch (colour)
-    {
-        case TwinColour::Light:
-            return "light";
-        case TwinColour::Dark:
-            return "dark";
-        default:
-            return "none";
-    }
+    TwinView view;
+    view.held = EssenceOf(bot);
+    TwinValkyrState const* state = StateOf(bot);
+    if (!state || !state->fight.valid || getMSTimeDiff(state->fight.stampMs, getMSTime()) > FIGHT_STALE_MS)
+        return view;
+
+    TwinFight const& fight = state->fight;
+    view.fight = &fight;
+    view.role = TankRoleOf(fight.tanks, bot->GetGUID());
+    for (TwinColour colour : COLOURS)
+        view.twins[Slot(colour)] = LivingCreature(bot, fight.twins[Slot(colour)]);
+
+    auto const stand = fight.stands.find(bot->GetGUID());
+    if (stand != fight.stands.end())
+        view.stand = stand->second;
+
+    return view;
+}
 }
 
-Unit* GetFjola(PlayerbotAI* botAI)
+TwinView& ViewOf(Player* bot) { return tickViews.Of(bot, &Look); }
+
+void ForgetView(Player* bot) { tickViews.Forget(bot); }
+
+TwinColour TwinColourOf(Unit* unit)
 {
-    TwinValkyrState const* state = StateOf(botAI);
-    return state ? ResolveAlive(botAI, state->fjola) : nullptr;
-}
-
-Unit* GetEydis(PlayerbotAI* botAI)
-{
-    TwinValkyrState const* state = StateOf(botAI);
-    return state ? ResolveAlive(botAI, state->eydis) : nullptr;
-}
-
-bool IsTwinAttackable(Unit* twin) { return twin && !twin->HasUnitFlag(UNIT_FLAG_NON_ATTACKABLE); }
-
-TwinColour TwinColourOf(Unit* twin)
-{
-    if (!twin)
-        return TwinColour::None;
-
-    switch (twin->GetEntry())
-    {
-        case static_cast<uint32>(ToCNpcs::NPC_FJOLA_LIGHTBANE):
-            return TwinColour::Light;
-        case static_cast<uint32>(ToCNpcs::NPC_EYDIS_DARKBANE):
-            return TwinColour::Dark;
-        default:
-            return TwinColour::None;
-    }
+    return FirstColour([unit](TwinColour colour) { return unit && unit->GetEntry() == KitOf(colour).twin; });
 }
 
 TwinColour EssenceOf(Unit* unit)
 {
-    if (HasLightEssence(unit))
-        return TwinColour::Light;
-
-    return HasDarkEssence(unit) ? TwinColour::Dark : TwinColour::None;
+    return FirstColour([unit](TwinColour colour) { return ToCAura(unit, KitOf(colour).essence) != nullptr; });
 }
 
 TwinColour OtherColour(TwinColour colour)
 {
-    switch (colour)
-    {
-        case TwinColour::Light:
-            return TwinColour::Dark;
-        case TwinColour::Dark:
-            return TwinColour::Light;
-        default:
-            return TwinColour::None;
-    }
+    if (colour == TwinColour::None)
+        return colour;
+
+    return colour == TwinColour::Light ? TwinColour::Dark : TwinColour::Light;
 }
 
-bool HasLightEssence(Unit* unit)
-{
-    return unit && unit->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_LIGHT_ESSENCE, unit));
-}
+char const* ColourName(TwinColour colour) { return ByColour<char const*>{"none", "light", "dark"}[Slot(colour)]; }
 
-bool HasDarkEssence(Unit* unit)
+Creature* LivingCreature(Player* bot, ObjectGuid guid)
 {
-    return unit && unit->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_DARK_ESSENCE, unit));
-}
-
-Unit* GetTwinCastingPact(PlayerbotAI* botAI)
-{
-    TwinValkyrState const* state = StateOf(botAI);
-    return state ? ResolveAlive(botAI, state->pactTwin) : nullptr;
-}
-
-Unit* GetShieldedTwin(PlayerbotAI* botAI)
-{
-    TwinValkyrState const* state = StateOf(botAI);
-    return state ? ResolveAlive(botAI, state->shieldedTwin) : nullptr;
+    Creature* creature = guid ? bot->GetMap()->GetCreature(guid) : nullptr;
+    return creature && creature->IsAlive() ? creature : nullptr;
 }
 }

@@ -7,104 +7,64 @@
 #ifndef PLAYERBOTS_TOCTWINVALKYRSTATE_H
 #define PLAYERBOTS_TOCTWINVALKYRSTATE_H
 
-#include <array>
 #include <unordered_map>
-#include <vector>
 
-#include "ObjectGuid.h"
-#include "Position.h"
 #include "RaidObs.h"
 #include "TwinValkyrCommon.h"
 
 namespace ToCTwinValkyr
 {
-struct TwinOrb
+struct TwinWaitBudget
 {
-    ObjectGuid guid;
-    TwinColour colour = TwinColour::None;
-    Position position;
-    Position destination;
-    float speed = 0.0f;
-};
-
-struct TwinPortal
-{
-    ObjectGuid guid;
-    TwinColour colour = TwinColour::None;
-    Position position;
-};
-
-struct TwinApproach
-{
-    bool valid = false;
-    float mark = 0.0f;
     uint32 sinceMs = 0;
+    uint32 lastMs = 0;
 };
 
-enum TwinSpecialKind : uint8
+struct TwinTankWalk
 {
-    TWIN_SPECIAL_LIGHT_VORTEX = 0x1,
-    TWIN_SPECIAL_DARK_VORTEX = 0x2,
-    TWIN_SPECIAL_LIGHT_PACT = 0x4,
-    TWIN_SPECIAL_DARK_PACT = 0x8,
-    TWIN_SPECIAL_ALL = 0xF
-};
+    Position home;
+    bool homing = false;
+    bool homeward = false;
 
-struct TwinPull
-{
-    bool engaged = false;
-    uint32 startMs = 0;
-    TwinColour raid = TwinColour::Dark;
-    TwinCamp camp = TwinCamp::Staging;
-    uint8 cycle = 0;
-    uint8 special = 0;
-    uint8 specials = 0;
-    bool bruteShield = false;
-    bool lustOpen = false;
-    uint32 lustOpenMs = 0;
-    std::array<TwinApproach, 2> approach{};
+    bool leading = false;
+    uint32 leadReachedMs = 0;
+
+    Position stepSpot;
+    bool stepping = false;
+    bool stepUnjudged = false;
+    uint32 outMs = 0;
+    uint32 stepMs = 0;
+    uint32 stepReachedMs = 0;
+    uint32 stepDoneMs = 0;
+    uint32 stepMisses = 0;
 };
 
 struct TwinValkyrMine
 {
     bool standParked = false;
     bool nextPortalParked = false;
+    TwinWaitBudget vortexWait;
+    TwinWaitBudget essenceWait;
+    TwinWaitBudget nextPortalWait;
+    TwinWaitBudget standWait;
+    Position dodgeSpot;
+    uint32 dodgeMs = 0;
+    ByColour<TwinTankWalk> tankWalks;
 };
 
 struct TwinValkyrState
 {
+    TwinFight fight;
+    std::unordered_map<ObjectGuid, TwinValkyrMine> mine;
     RaidObs::ObsValue<TwinColour> shield{"tv.shield"};
     RaidObs::ObsValue<TwinColour> raid{"tv.raid"};
     RaidObs::ObsValue<TwinCamp> camp{"tv.camp"};
     RaidObs::ObsValue<TwinColour> cover{"tv.cover"};
     RaidObs::ObsGuidMap<ObjectGuid> soak{"tv.soak"};
-
-    uint32 memoMs = 0;
-    bool memoValid = false;
-    ObjectGuid fjola;
-    ObjectGuid eydis;
-    ObjectGuid pactTwin;
-    ObjectGuid shieldedTwin;
-    TwinColour vortex = TwinColour::None;
-    std::vector<TwinOrb> orbs;
-    std::vector<TwinPortal> portals;
-    ObjectGuid tankGroup;
-    std::vector<ObjectGuid> tanks;
-    TwinPull pull;
-
-    bool standDealValid = false;
-    uint32 standDealMs = 0;
-    ObjectGuid standGroup;
-    TwinCamp standCamp = TwinCamp::Staging;
-    std::unordered_map<ObjectGuid, TwinStand> stands;
-    std::vector<ObjectGuid> soakers;
-    std::unordered_map<ObjectGuid, Position> soakSpots;
-    TwinColour coverDue = TwinColour::None;
-    std::unordered_map<ObjectGuid, TwinValkyrMine> mine;
 };
 
-TwinValkyrState const* StateOf(PlayerbotAI* botAI);
-TwinValkyrMine* Mine(Player* self);
+TwinValkyrState const* StateOf(Player* bot);
+TwinValkyrMine& MineOf(Player* bot);
 void TickTwinValkyr(PlayerbotAI* botAI);
 }
 
