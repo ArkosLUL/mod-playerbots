@@ -357,7 +357,6 @@ struct LkState
     bool harvestCasting = false;
     ObjectGuid drained;
     ObjectGuid harvestVictim;
-    uint32 harvestLostMs = 0;
     RaidObs::ObsGuidSet drainHealers{"lk.drainheal"};
     RaidObs::ObsValue<ObjectGuid> drainSaver{"lk.drainsave"};
     uint32 drainSpell = 0;
@@ -517,6 +516,7 @@ struct LateState
     RaidObs::ObsValue<uint8> side{"lk.side"};
     uint8 oldSide = 0;
     bool vileCasting = false;
+    bool crossDue = false;
 
     uint32 defileCastMs = 0;
     ObjectGuid defileTarget;

@@ -153,10 +153,9 @@ replaces any booked move. A query reads a state as missing 1 s after its last sc
 - **Externals** (`lk.external`), winters and phase three: one per Soul Reaper victim, else per holder
   under 60%. Pain Suppression and Guardian Spirit wait for Soul Reaper from the first winter on: healers
   spent them 25-150 s before the first one, inside their 3 min cooldown. Hand of Sacrifice stays free.
-- **While he strikes harder**, with Harvested Soul or Soul Reaper's haste on him or a Harvest Soul victim just dead (433's
-  pick 9), his tank presses its strongest damage cut at once, and one outside cooldown, Pain Suppression first, follows when no
-  cut of its own runs or is ready: after a lost Harvest his swings went from a median 27k to 77k and killed a tank within
-  20 s in 21 of 27 (25N).
+- **In Soul Reaper's haste** (433's pick 9), his tank presses its strongest damage cut at once, and one outside cooldown, Pain
+  Suppression first, follows when no cut of its own runs or is ready. Not after a lost Harvest: his swings, 47k to 154k there,
+  killed a tank in 14 of 16 even with that rule (25N), the button mostly spent before.
 - **No damage dealer tanks** a Shambling, a Raging Spirit, the swap or a siphoner: their swings kill one,
   and Life Siphon heals the Val'kyr 10x whoever it hits.
 
@@ -436,8 +435,11 @@ User call (405): no snap puts a bot back on the platform.
 
 ### Phase three and Frostmourne
 
-- **Sides** swap at each Vile Spirits cast, 32 yd out so a slide off a puddle stays on the broken floor. The
-  free tank takes the spirits (user call, 433, after raids on video): 20-25 yd ahead of the stack, into each that wakes
+- **Sides** swap at each Vile Spirits cast, 32 yd out so a slide off a puddle stays on the broken floor. While a woken
+  spirit of the last wave lives, raid and soaker stay up to 4 s after the cast, less when a puddle reaches a place: a burst after
+  the next cast hit 1.95 of the crossing raid, 0.58 before it (25N). The first spirit is born up to 2.9 s after the cast, so a wave
+  without one ends no sooner than 5 s; at 2 s, 1 in 9 lost its soaker, 12.6 deaths each against 1.5.
+- **The free tank takes the spirits** (user call, 433, after raids on video): 20-25 yd ahead of the stack, into each that wakes
   within 25 yd of it and is down to 8 yd, 10 yd or more off the stack, a button of 12 s or longer once one is within
   10 yd. The immune damage dealer 10 yd ahead before it left 95 of 445 bursts on three or more and 219 dead in 80
   waves at 25N. Meanwhile the other tank keeps him through a Soul Reaper, its button kept for that, and one tank healer
@@ -447,12 +449,13 @@ User call (405): no snap puts a bot back on the platform.
 - **Lust** on the pull, while Plague Siphon ramps, and again in phase three once every spirit is dead.
 - **Harvest Soul's drain, normal**: priests shield non-tanks before it, two raid healers (one at 10) heal the victim alone, even
   at full health (`lk.drainheal`), and it gets a Hand of Sacrifice, else Pain Suppression, while another outside cooldown stays
-  ready for his tank (`lk.drainsave`). Before, 12 of 44 victims died in it at 25N: survivors got 51k healing, the dead 13k.
+  ready for his tank (`lk.drainsave`). 5 of 42 victims die in it at 25N, 12 of 44 before.
 - **Normal Frostmourne** (`lk.harvest`): a lost fight costs the raid more than anything else in phase three. DPS stop Soul Rip
-  with a kick, else a stun, Bash from bear form; an arms warrior changes to Berserker Stance, which Pummel needs. Healers
-  dispel (a shaman kicks, a druid bashes from beside the warden), bring Terenas to 98%, whose damage grows with his health, then
+  with a kick, else Strangulate or Silence, a stun, Bash from bear form, a shadow priest's Dispel Magic; an arms warrior
+  changes to Berserker Stance, which Pummel needs. Healers dispel (a shaman kicks, a druid bashes from beside the warden), bring Terenas to 98%, whose damage grows with his health, then
   hit the warden until he is under 80%. A bot in the middle of a cast skips its own tick, so the raid outside breaks that
-  cast as the Rip starts. Stopped by a damage dealer 11 of 13 came back, else 8 of 21; healers 0 of 5.
+  cast as the Rip starts. Damage dealers come back 25 of 27 at 25N; healers 1 of 10, at the 60 s limit: the warden takes about 115k,
+  priests do 93k to 111k, shamans 85k, paladins 41k.
 - **Heroic Frostmourne**: one group behind a leader who steps off the bombs, reach held.
 - Harvest Soul's hold keys on its stun: Harvest Souls 73654 has no duration.
 
@@ -573,8 +576,8 @@ phase two under 3 deaths and 3 Soul Shriek hits on non-tanks a pull, an Ice Burs
 healer-less second for the free tank; `--valkyrs` chained stuns, `inferno` in waves 1-3, no drop, `round` only
 beside a puddle, and in `--aims` 70% of full waves on one line, one freed in the first wave (every one at 25N)
 and no 2-3 min damage cooldown cast in the first winter; `--defile` runs with no puddle hits, nobody else
-walking but a step off it; `--vile` one soaker, no burst on the stack; `--frostmourne` 3 in 4 back from his sword and under 1 in 10 dead in
-the drain. 25H:
+walking but a step off it; `--vile` one soaker, still there 5 s in, no burst on the stack;
+`--frostmourne` 3 in 4 back from his sword and under 1 in 10 dead in the drain. 25H:
 the same plus `--traps` with no hit and `reach` over `hold`, Frenzy stuns and tank buttons, siphon taunts,
 bomb dodges with no death inside and no `winter2` after the return.
 
@@ -589,8 +592,8 @@ Two tanks at 25 and 10, five healers at 25, two at 10.
 **Done** by the rule: 8 of 10 clean kills (at most 5 deaths) per roster design on one build at 25N
 (`iccn`) and 25H (`icch`), then one pull per pool at 10N and 10H.
 
-One pull has beaten him, at 25N on `360f5758b`, 13 alive at 14:30; the harness calls a wipe 15 s after Fury of Frostmourne, so
-the reader calls the kill. Best health and median wipe over 30 pulls a size, for the builds that changed the plan; the window
+Two pulls have beaten him, at 25N: one on `360f5758b`, 13 alive at 14:30, one on `e548a2feb` at 13:36. The
+harness calls a wipe 15 s after Fury of Frostmourne, so the reader calls the kill. Best health and median wipe over 30 pulls a size, for the builds that changed the plan; the window
 reports hold the rest:
 
 | Build | What it brought | 25N | 25H |
@@ -607,6 +610,7 @@ reports hold the rest:
 | `9bf26f496` | predicted hits in phase one | 32%, 10:15 | 55%, 8:26 |
 | `b41aa01fd` | one camp for phase two, only a Defile's target runs | 24%, 10:16 | 40%, 10:41 |
 | `360f5758b` | the second winter off the puddle, a tank on the Vile Spirits | 10% | 40% |
+| `e548a2feb` | the Harvest Soul won inside the sword | 10% | not run |
 
 The pulls since, 90 at 25H on `7a4835dc6` and 60 at 25N on `9e5afc2f4`, had the server freeze over 2 s in all but
 8, so they judge what bots do and not who wins: every damage dealer on one Val'kyr (96-100%), no 2-3 min
@@ -623,9 +627,9 @@ thirds of the raid up in 12; 12 pulls, the free one in 5; 0, a heal under way at
 two leftover Shamblings killed 24 at 25H, each once the free tank had died in phase two's first 5 s. The
 first wave let 17 of 67; 74 of 81 go in time, 8.8; 5.4 a pull went over the edge.
 
-**Now** on `360f5758b` (30 pulls a size): at 25N 29 reach the second winter, 28 phase three, the sixth death at 8:02, 10:02 and
-8:49 (A, B, C) with him at 40, 32 and 38%; what ends the raid is a lost Harvest Soul, 27 of 44 with 18 or more alive.
-Killers: his melee, Spirit Burst, Raging Spirits, Defile. 25H: a median 53%, 0.74 Val'kyrs freed a wave.
+**Now**, 25N on `e548a2feb` (30 pulls): all reach the second winter, 29 phase three, the sixth death at 8:48, 9:11 and 9:25 (A, B,
+C) with him at 39, 36 and 37%. Spirit Burst ends 16 of the 30, 12.1 deaths a pull; 16 of 42 Harvest Souls are lost, 27 of 44
+before. A alone loses 2.2 members a pull to Val'kyrs. 25H on `360f5758b`: a median 53%, 0.74 Val'kyrs freed a wave.
 
 **Open:** how long phase one's Shamblings outlive the plague (`--life`), a 25N third one, out just
 before the winter, untouched by it in 19 of 20; the 25H free tank dying under two to four Shamblings
@@ -688,7 +692,7 @@ raid), Raging Spirit melee at both, the Val'kyr drag and drops.
 | `lk.drainheal`, `lk.drainsave` | traced set, healer bot; traced value | the healers kept on the victim in the drain; who gives it an outside cooldown, `0` |
 | `lk.bombdodge` | per bot, heroic Frostmourne | the leader's `safe`, `dodge`, `stuck`; `none` |
 | `lk.target` | per bot | rule and unit: `skull`, `outro`, `valkyr`, `siphon`, `vile`, `warden`, `wicked`, `frostmourne`, `held`, `brake`, `winter`, `sphere`, `spirit`, `spiritbrake`, `leftover`, `walkback`, `redirect`, `boss`, `infeststop`, `emerge`, `loose`, `add`, `frenzy`, `help`, `none` |
-| `lk.defensive`, `lk.humancall` | per tank | the button (phases one and two: only a save's), `strong <button>` while he strikes harder, `idle`; the call to a human tank |
+| `lk.defensive`, `lk.humancall` | per tank | the button (phases one and two: only a save's), `strong <button>` in Soul Reaper's haste, `idle`; the call to a human tank |
 
 Change-only per bot; units are guid counters. Traces before plan decision 323 also carry the `focus`
 stand and target, and health steps began at 90% up to `59a710cf1`, so `386 steps` misses on those.

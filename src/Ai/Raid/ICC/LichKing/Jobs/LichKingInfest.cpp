@@ -256,7 +256,7 @@ bool Drained(Player* member)
                        [member](uint32 spellId) { return member->HasAura(spellId); });
 }
 
-void UpdateHarvestVictim(LkState& st, Creature* boss, std::vector<Player*> const& members, uint32 now)
+void UpdateHarvestVictim(LkState& st, Creature* boss, std::vector<Player*> const& members)
 {
     auto const drained = std::find_if(members.begin(), members.end(), &Drained);
     st.drained = drained != members.end() ? (*drained)->GetGUID() : ObjectGuid::Empty;
@@ -271,9 +271,6 @@ void UpdateHarvestVictim(LkState& st, Creature* boss, std::vector<Player*> const
         (victim->GetVehicle() || InFrostmourne(victim) || victim->HasAura(SPELL_LK_HARVEST_TELEPORT)))
         return;
 
-    if (victim && !victim->IsAlive())
-        st.harvestLostMs = now;
-
     st.harvestVictim.Clear();
 }
 }
@@ -285,7 +282,7 @@ void UpdateInfest(LkState& st, Creature* boss, std::vector<Player*> const& membe
     if (cast)
         st.infestMs = now - static_cast<uint32>(std::max(0, cast->GetCastTime() - cast->GetCastTimeRemaining()));
 
-    UpdateHarvestVictim(st, boss, members, now);
+    UpdateHarvestVictim(st, boss, members);
     bool const harvest = HarvestCast(boss) || st.drained;
     if (harvest && !st.harvestCasting)
         st.harvestMs = now;
