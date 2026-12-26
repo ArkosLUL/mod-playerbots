@@ -4,11 +4,17 @@
  * or (at your option) any later version.
  */
 
-#include "RazuviousWindows.h"
+#ifndef _PLAYERBOT_RAZUVIOUSTURNS_H
+#define _PLAYERBOT_RAZUVIOUSTURNS_H
 
-#include "NaxxFindTarget.h"
+#include "RazuviousFight.h"
 
 namespace NaxxRazuvious
 {
-bool HoldsRedirect(PlayerbotAI* botAI) { return NaxxFindTarget(botAI, "instructor razuvious") != nullptr; }
-}  // namespace NaxxRazuvious
+bool Commands(Player* bot);
+bool CommandStudy(Player* bot);
+
+void UpdateTurn(RazuviousState& state, Player* bot);
+}
+
+#endif

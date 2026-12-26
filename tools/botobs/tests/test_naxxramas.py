@@ -482,6 +482,56 @@ class FourHorsemenFight(unittest.TestCase):
             self.hit(30000, PRIEST, 28865), self.hit(32500, PRIEST, 28865)]))
 
 
+class RazuviousTurns(unittest.TestCase):
+    SPARE = 4294968707
+
+    def section(self, show: str, extra: list[dict]) -> str:
+        module = READERS["instructor-razuvious"]
+        return printed(getattr(module, show), pull("instructor-razuvious", module.TITLE, extra))
+
+    def test_a_renewal_counts_from_the_first_control_on(self):
+        text = self.section("show_control", [
+            note(0, "razuvious.first", MAGE), note(0, "razuvious.second", PRIEST), note(50000, "razuvious.first", OFFTANK),
+            note(0, "razuvious.duty", "cast control", MAGE), note(5200, "razuvious.duty", "control", MAGE),
+            note(5900, "razuvious.duty", "guard", MAGE), note(26000, "razuvious.duty", "cast control", MAGE),
+            note(29500, "razuvious.duty", "control", MAGE)])
+        self.assertIn("controllers: Frost (ranged) at 0:00.000 then Aegis (tank) at 0:50.000; Mend (heal) at 0:00.000",
+                      text)
+        self.assertIn("first control: 0:05.200 by Frost (ranged)", text)
+        self.assertIn("renewals: 1; without an Understudy 3.5 s at the median, 3.5 s at most\n"
+                      "  0:26.000  Frost (ranged) for 3.5 s", text)
+        self.assertIn("first control: never\nrenewals: none", self.section("show_control", []))
+
+    def test_a_late_taunt_and_the_player_it_cost(self):
+        text = self.section("show_turns", [
+            unit(UNDERSTUDY, 16803, "Death Knight Understudy"),
+            note(0, "razuvious.holder", TANK), note(6000, "razuvious.holder", UNDERSTUDY), note(6100, "razuvious.opened", 1),
+            note(25300, "razuvious.turn", PRIEST), note(25400, "razuvious.turn", 0), note(45000, "razuvious.turn", MAGE),
+            note(45700, "razuvious.holder", MAGE), note(48200, "razuvious.holder", UNDERSTUDY),
+            note(48200, "razuvious.turn", 0)])
+        self.assertIn("first taunt: 0:06.100\nturns called: 2; Mend Frost\n  0:45.000  Frost (ranged) took 3.2 s\n", text)
+        self.assertIn("loose after the first taunt: 2.5 s; Frost (ranged) 2.5 s\n  0:45.700  on Frost (ranged) for 2.5 s",
+                      text)
+        self.assertEqual(self.section("show_turns", []), "first taunt: never\n")
+
+    def test_the_studies_and_the_damage_before_the_first_taunt(self):
+        def standing(when, *more):
+            return {"t": when, "e": "snap", "hz": [], "u": [
+                [guid, 0.0, 0.0, 267.7, 0.0, pct, 0, 0, 0, 0, 0, 0, 0, 0] for guid, pct in more]}
+
+        extra = [unit(BOSS, 16061, "Instructor Razuvious"), unit(UNDERSTUDY, 16803, "Death Knight Understudy"),
+                 unit(self.SPARE, 16803, "Death Knight Understudy"), note(0, "razuvious.firststudy", UNDERSTUDY),
+                 standing(5000, (BOSS, 99.5), (UNDERSTUDY, 100.0), (self.SPARE, 100.0)), note(6000, "razuvious.opened", 1),
+                 standing(60000, (BOSS, 40.0), (UNDERSTUDY, 61.0), (self.SPARE, 0.4)),
+                 {"t": 7000, "e": "cast", "s": PRIEST, "sp": 32182}, note(6000, "razuvious.studyhealer", 1, PRIEST),
+                 {"t": 10000, "e": "dmg", "s": BOSS, "d": MAGE, "sp": 55550, "a": 5400}]
+        self.assertIn("Understudies: 2, 1 died; controlled down to 61%, spare down to 0%", self.section("show_studies", extra))
+        text = self.section("show_support", extra)
+        self.assertIn("his health at the first taunt: 99.5%; Heroism at 0:07.000", text)
+        self.assertIn("healed the Understudies: Mend (heal)", text)
+        self.assertIn("Jagged Knife hits: 1 on 1 players", text)
+
+
 class MaexxnaRounds(unittest.TestCase):
     COCOON = 4294968703
     SPIDERLING = 4294968704

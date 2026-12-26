@@ -4,14 +4,15 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_RAZUVIOUSPROBES_H
-#define PLAYERBOTS_RAZUVIOUSPROBES_H
+#ifndef _PLAYERBOT_RAZUVIOUSSTATEWRITE_H
+#define _PLAYERBOT_RAZUVIOUSSTATEWRITE_H
 
-class Unit;
+#include "RaidInstanceState.h"
+#include "RazuviousState.h"
 
 namespace NaxxRazuvious
 {
-void NoteBoss(Unit const* boss);
-}  // namespace NaxxRazuvious
+extern RaidInstanceState<RazuviousState> razuviousStates;
+}
 
 #endif

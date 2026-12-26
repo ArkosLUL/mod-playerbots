@@ -4,14 +4,16 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_RAZUVIOUSWINDOWS_H
-#define PLAYERBOTS_RAZUVIOUSWINDOWS_H
+#ifndef _PLAYERBOT_RAZUVIOUSSTANDS_H
+#define _PLAYERBOT_RAZUVIOUSSTANDS_H
 
-class PlayerbotAI;
+#include "RazuviousFight.h"
 
 namespace NaxxRazuvious
 {
-bool HoldsRedirect(PlayerbotAI* botAI);
-}  // namespace NaxxRazuvious
+std::optional<Stand> Place(Player* bot);
+bool HoldsPlace(Player* bot);
+void NoteDuty(Player* bot);
+}
 
 #endif
