@@ -1067,10 +1067,22 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
       aim 15). Wipes at a median 23% (28%), five at 3% or less.
     - Algalon r54 met every aim: explosions nobody covered 15 (63), dead within 3 s of one 19 (49), a raised raider's health 90%, dead again 12
       of 47, the bear's damage on stars 11k (102k), stars over the band 2 (4), none paced off. All of it stays.
-  - **240b**, from 21:37 on the same build while 241's builds: Algalon and XT-002, 30 more each.
+  - **240b**, 21:37 to 21:58 on the same build: Algalon 57 of 60 with 240's (clean A 19, B 18, C 19 of 20) and XT-002 60 of 60 (19 of 20
+    each), so both meet the done bar. XT-002 stays open: melee behind the scrap pile lost sight of him and stood there, out of every
+    healer's reach, until a Tympanic Tantrum. Fixed in `4c7902cf5`, 30 pulls in 242.
   - **241**, built on `7bb049ffc` beside 240, 240 pulls: Sindragosa 25H and 25N, Mimiron, Freya, the Assembly, Flame Leviathan, 30 each,
     and Naxxramas' Four Horsemen (`e61e051dd`) and Razuvious, 30 each. Merged for it: Sindragosa r43 with 448 `7bb049ffc`,
     `nx/razuvious` `e61e051dd`. Her aims are in [her log](polish/sindragosa.md). Flame Leviathan's 30 pulls are the ones 444 waits for.
+    - Sindragosa r43 met every aim: 28 kills (27 clean, 9 a design), median 6:15 (6:23); 25N 30 of 30, 7:24. Paladins dead within 13 s of a
+      last-phase Hand 1 of 37 (10 of 83, aim 2), the holy paladin gave 6 of the 37 (42 of 83), no holder dead within 5 s of a dropped
+      Hand, a tank dead before the 6th death in 2 of 30 (aim 6), no first swing on a non-tank in 58 landings. All of it stays.
+  - **241b**, right after 241 on its build, before 242's restart: Sindragosa 25H and 25N, Mimiron and Freya, 30 more each, for the done bar.
+  - **242**, built on `3a9b15526` beside 241, 360 pulls: the Lich King 25H and 25N (r54, r55, 450), Halion 25H (449), XT-002, 30 each, and
+    `naxx-rebuild/final-1.jobs.json` (240). Merged for it: Lich King r54 `ba31b7d2e` and r55 `3a9b15526`, 449 and 450 `97ddb58ee`,
+    XT-002 `4c7902cf5`, `nx/razuvious` `9308d569e`. Aims are in the bosses' logs. `src/Ai/Raid/Naxx` is frozen until `final-4` has
+    played, 242 to 245.
+  - **243** takes `final-2` and the second countdown round, the Twins and Anub'arak 25H, 30 each, with both `raid-pre-pull` settings at 1 for
+    that window only (the user's yes, 2026-12-26). Its session wants the start, the end and the report folder.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
   constellation kite at (1602, -279), Halion's note `hal.burstlet` flipping every tick.
@@ -5092,6 +5104,10 @@ proposal of the study is agreed.
        breath, Blistering Cold and landing covers. Amends 399b and 432 a. A retribution one was ready at 32 of the holy paladin's 42
        last-phase Hands; 2 of 41 retribution Hands cost their paladin its life, 8 of 42 holy ones.
      - b) 443 c stays and is built, though it covers only 2.3% of the last phase.
+449. **Halion 25H: Heroism back in phase three** (2026-12-26, the user: "Yes to both"). At the pull (439's 6) 75% came 10 s sooner, but 50% at
+     3:59.5, over the 3:57 set for it. Built in `5c3dc5f7d`.
+450. **The Lich King's sword at normal: balance druids and holy paladins walk up to the Spirit Warden** (2026-12-26, the same answer), to 2.5
+     yd as restoration druids do, for Bash and the paladin's nukes. Amends r49's stand. Built in `d5877f01b`.
 
 ## Facts
 
