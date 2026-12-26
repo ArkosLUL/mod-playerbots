@@ -6,64 +6,23 @@
 
 #include "KelthuzadInterrupts.h"
 #include "Creature.h"
-#include "EncounterHelpers.h"
+#include "NaxxInterrupts.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
-#include "Spell.h"
-#include "SpellInfo.h"
-#include "SpellMgr.h"
 #include "Timer.h"
 #include <algorithm>
-#include <tuple>
 
 namespace NaxxKelthuzad
 {
-std::vector<std::string> const CLASS_INTERRUPTS = {
-    "kick", "kick on enemy healer", "pummel", "pummel on enemy healer", "shield bash", "shield bash on enemy healer",
-    "mind freeze", "strangulate", "wind shear", "wind shear on enemy healer", "counterspell",
-    "counterspell on enemy healer", "silencing shot"};
-
 namespace
 {
 constexpr uint32 SPELL_FROSTBOLT_10 = 28478;
 constexpr uint32 SPELL_FROSTBOLT_25 = 55802;
 constexpr uint32 NEXT_IN_LINE_MS = 700;
 
-struct Interrupter
-{
-    uint8 playerClass;
-    uint32 spellId;
-};
-
-constexpr Interrupter INTERRUPTS[] = {
-    {CLASS_ROGUE, 1766},   {CLASS_WARRIOR, 6552}, {CLASS_WARRIOR, 72}, {CLASS_DEATH_KNIGHT, 47528},
-    {CLASS_SHAMAN, 57994}, {CLASS_HUNTER, 34490}, {CLASS_MAGE, 2139},  {CLASS_DEATH_KNIGHT, 47476}};
-
-uint32 CooldownOf(uint32 spellId) { return sSpellMgr->AssertSpellInfo(spellId)->GetRecoveryTime(); }
-
 uint32 InterruptOf(Player* member, Creature* boss)
 {
-    if (!IsDutyBot(member) || !member->IsAlive() || Chained(member) || Frozen(member))
-        return 0;
-
-    for (Interrupter const& row : INTERRUPTS)
-        if (row.playerClass == member->getClass() && ReadySpell(member, row.spellId, boss) &&
-            EncounterHelpers::IsInSpellReach(member, boss, row.spellId))
-            return row.spellId;
-
-    return 0;
-}
-
-Player* NextInterrupter(KelthuzadEncounterState const& state, Player* bot)
-{
-    Creature* boss = ViewOf(bot).boss;
-    return Lowest(LivingRaiders(bot),
-                  [&](Player* member) { return !state.asked.count(member->GetGUID()) && InterruptOf(member, boss); },
-                  [boss](Player* member)
-                  {
-                      return std::make_tuple(PlayerbotAI::IsTank(member), StandsOff(member),
-                                             CooldownOf(InterruptOf(member, boss)), member->GetGUID());
-                  });
+    return Chained(member) || Frozen(member) ? 0 : ReadyInterrupt(member, boss);
 }
 
 bool CastsFrostbolt(Creature* boss)
@@ -106,7 +65,8 @@ void UpdateInterrupter(KelthuzadEncounterState& state, Player* bot, uint32 now)
     if (waits)
         return;
 
-    Player* next = NextInterrupter(state, bot);
+    Player* next = NextInterrupter(bot, ViewOf(bot).boss, [&state](Player* member)
+                                   { return !state.asked.count(member->GetGUID()) && !Chained(member) && !Frozen(member); });
     state.interrupter = next ? next->GetGUID() : ObjectGuid::Empty;
     state.boltOpen = !next;
     if (!next)

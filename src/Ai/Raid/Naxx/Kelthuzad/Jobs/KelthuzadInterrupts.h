@@ -12,7 +12,6 @@
 
 namespace NaxxKelthuzad
 {
-extern std::vector<std::string> const CLASS_INTERRUPTS;
 
 uint32 InterruptDue(Player* bot);
 bool Interrupt(Player* bot);

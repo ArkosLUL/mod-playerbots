@@ -8,6 +8,7 @@
 #include "Action.h"
 #include "KelthuzadHazards.h"
 #include "Map.h"
+#include "NaxxInterrupts.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "PlayerbotAI.h"

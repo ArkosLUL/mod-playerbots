@@ -105,8 +105,7 @@ creators and the hand gating the definition replaces.
 - To hoist a helper while another session edits one of its call sites, alias the old name in the
   header (`inline constexpr auto& OldName = NewName;`) so the dirty file needs no change.
 
-Not migrated, by choice: Naxx's per-node helper copies, the threat redirect trio, and the Four
-Horsemen lookup ([naxxramas.md](naxxramas.md#four-horsemen)).
+Not migrated, by choice: Naxx's per-node helper copies and the threat redirect trio.
 
 ## Boss folder shape
 
