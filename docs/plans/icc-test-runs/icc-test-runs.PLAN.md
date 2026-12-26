@@ -900,13 +900,36 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     - Mimiron r46, every aim met: phase three 86 s (114), unit at 74% at its first landing (87%), melee out of reach 5.1 s a blast (6.5),
       sidesteps 784 yd (1,224).
     - Proposal 22's try fails: Algalon's swings kill 9.9 a pull and the pulls break from 3:30 on, so three tanks stay.
-  - Merged for 234: Malygos r7 `030071f87`, speed kill only; Halion r6 `d8cbcb170`.
-  - **234**, from 16:01 on `3d35d9583`, speed kill setting on, 285 pulls: Halion 25H and 25N, Malygos, Sindragosa 25N, Blood-Queen 25N,
-    Sartharion, Shadron, Vesperon, 30 each, Anub'Rekhan 45.
-  - 235 is the ToC rewrite's timing run (160 raids, 90 at once, pmon on) only if the user has said yes to its two settings in "Raid
+  - Merged for 234: Malygos r7 `030071f87`, speed kill only; Halion r6 `d8cbcb170`; Lich King r50 `be4cc1a46`.
+  - **234**, 15:57 to 16:36 on `be4cc1a46`, speed kill setting on, 285 pulls, no pull lost, 1.1% of the snapshots over 400 ms late:
+
+    | Boss | Kills | Median | Before | Next step |
+    |---|---|---|---|---|
+    | Lich King r50, 25N | 5 (A 3, B 2, C 0), 3 clean | 13:36 | 1 | `fix`, r51 runs |
+    | Halion r6, 25H | 2 (A 2) at 8:00 and 8:14, best wipe 3.3% | 8:07 | 0 | `tactics`, r7 runs |
+    | Halion 25N | 30 | 4:53 | 30, 4:43 | - |
+    | Malygos r7, speed kill | 30 | 4:23, average 4:28 | 30, 4:38, average 5:05 | - |
+    | Sindragosa 25N | 30 | 7:33 | 30, 7:30 | - |
+    | Sartharion, three drakes | 30 | 3:58 | 30, 3:58 | - |
+    | Shadron, Vesperon | 30 each | 0:31, 0:20 | 5 of 5 each | - |
+    | Anub'Rekhan 25N, 10N | 30, 15 of 15 | 1:25, 1:31 | 2:34, 2:35 | with the Naxx session |
+
+    - Lich King r50: no wave without a soaker (149 waves; 8 of 79), Spirit Burst deaths 7.6 a pull (12.1), raid hit a burst after the
+      next cast 1.17 (1.95, aim 1.0). One back-out met, a quarter of the raid still crossing as the spirits wake in 19 of 149 (out over
+      1 in 10): r51 judges what those waves cost. 23 of the 25 wipes are in his last phase.
+    - Halion r6: he no longer sets off from a standing tank (3.5 a minute) and runs loose 0.18 s a minute after 50% (1.21). Back-outs met:
+      carriers dead within 4 s 10% (out over 8), Infernos on the tank in phase one 73% (out under 75). Raids break near 5:40 at 28%.
+    - Malygos r7, every aim met: burns before Vortex 3 in 26 (19), missed grips 0 (8), 63% or less at Vortex 2 in 30 (23), third spark in
+      time 28.
+    - Filmed at 25H: `the-lich-king-25h-20261226-1606-overhead` (wipe at 69%).
+  - Merged for 235: Sindragosa r42, Algalon r53, Naxxramas `4a72ee0d8` and `62fd0e34d`, cheaper value lookups in the shared bot code
+    `045405bef` (watch for ignored ready checks, invites, trades and loot).
+  - **235**, speed kill setting off, 300 pulls: Sindragosa 25H, Algalon, Blood-Queen 25N, Lady Deathwhisper 25N, 30 each, Naxxramas 180
+    (Sapphiron, Kel'Thuzad, Thaddius, Patchwerk, Gluth, Grobbulus).
+  - 236 is the ToC rewrite's timing run (160 raids, 90 at once, pmon on) only if the user has said yes to its two settings in "Raid
     strategy simulation bottlenecks"; else a normal window.
-  - Next lanes: Algalon `tactics` (three tanks), Council r23, Blood-Queen normal, Valithria `positions`, Razorscale, Auriaya, Marrowgar
-    and Hodir faster. The rewritten ToC bosses wait for the timing run. Running: Lich King r50 `tactics`, Sindragosa r42 `fix`.
+  - Next lanes: Council r23, Blood-Queen normal, Valithria `positions`, Razorscale, Auriaya, Marrowgar and Hodir faster. The rewritten
+    ToC bosses wait for the timing run. Running: Lich King r51 25N `fix`, Halion r7 25H `tactics`.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
   constellation kite at (1602, -279), Halion's note `hal.burstlet` flipping every tick.
