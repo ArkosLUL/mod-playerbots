@@ -105,7 +105,6 @@ Guardian from a carrier.
   death, 22 of 162 before.
 - A stop at 3 Instability by health (r40 replay): 2-4 of 31 saved. A discipline
   priest's Pain Suppression on itself blocked (r40): 11 of 12 priests lived.
-- A retribution paladin judging Light (443 c, r43): covers 2.3% of the last phase.
 
 **User answers in force** (`icc-test-runs.PLAN.md` Decisions): every difficulty
 and size, a design without the class skips the job (30); Instability hold (83);
@@ -191,6 +190,9 @@ her (415); the holy paladin's Beacon of Light on that tank, moved at each swap
    Magic and (b) also at the breath, Cold and landing covers? Today it comes last, under 35% (432 a). I recommend yes to
    both: one was ready at 32 of the holy paladin's 42 last-phase Hands, and 2 of 41 retribution Hands cost their
    paladin, 8 of 42 holy ones.
+4. You said yes to a retribution paladin judging Light instead of Wisdom while the holy paladin is dead, in an ice block
+   or out of her sight (443 c). Shall it still be built? Measured for a dead or tombed one it would cover 2.3% of the
+   last phase, about 0.25% of its healing; out of her sight wasn't measured. I recommend no.
 
 ## Round 43 (90de859d4 pulled: round 42 judged)
 
@@ -236,7 +238,8 @@ warrior, who dip more. Raid damage and healing are alike in all three.
 No reason to walk is added, none removed.
 
 **443 c, not built:** a retribution paladin was up with Judgement of Light off her and the holy paladin dead or tombed
-for 168 s of 7,317 (A 46, B 100, C 22): 2.3% of the last phase, about 0.25% of its healing. Not worth a row.
+for 168 s of 7,317 (A 46, B 100, C 22): 2.3% of the last phase, about 0.25% of its healing. The user
+had said yes, so he is asked again: open question 4.
 
 **Left alone:** B's druid and warrior take 10 of the 15 first tank deaths at 3 or more Buffet stacks, mostly to a
 breath: open question 1. Paladins that died without a Hand were mostly silent carriers without a place, under Frost
@@ -259,8 +262,8 @@ Aura.
 
 25N stays 30 of 30 clean; 2-4 run there too.
 
-**Reader:** `--window` counts her first swings on non-tanks as she lands. `399 low cover` holds a carrier's Hand to the
-80% floor. `338 circle` graded grips whose warlock ran behind the last phase's tomb, as 385 asks: 178 of the 183 others
-ported, so it no longer does.
+**Reader:** `--window` counts her first swings on non-tanks as she lands. `399 low cover` and `432 sacrifice` hold a
+carrier's Hand to the 80% floor. `338 circle` graded grips whose warlock ran behind the last phase's tomb, as 385 asks:
+178 of the 183 others ported, so it no longer does.
 
 **No new place, no tank place or run touched. Shared code:** none.

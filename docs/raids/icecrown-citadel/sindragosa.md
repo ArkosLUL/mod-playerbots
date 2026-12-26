@@ -537,7 +537,8 @@ Tanks:
 - Cleave and Frost Breath hit non-tanks mostly with no tank alive and untombed or within 6 s of a holder death.
 - The opening: her landing puts the whole raid on her threat list at once, so her first victim can be a non-tank before
   the holder's threat builds; one 25N pull had no tank on her for 34 s though the holder taunted.
-- A human holder tombed in the air phase must taunt her himself as she lands.
+- A human who holds her must taunt her himself as she lands. Tombed in the air he hands her to a bot tank that is not,
+  and that bot taunts her even if he is out of the ice by then.
 - H stays while she drifts east, so the holder can leave its 38 yd: he was in them in 80 of 90 25H ground Colds.
 
 Tombs and hides:
@@ -579,8 +580,8 @@ Unchained Magic, heroic:
 - Divine Shield or Ice Block on Unchained Magic leaves none for the caster's own emergencies for up to 5 minutes.
 - A paladin tombed or unchained-held as the holder changes leaves its Beacon of Light on the old one.
 - Judgement of Light lapses while the holy paladin is dead or out of her sight; the retribution paladins all judge
-  Wisdom. One judging Light for a dead or tombed one (**user call**, 443 c) isn't built: that covers 2.3% of the last
-  phase, about 0.25% of its healing.
+  Wisdom. One judging Light for a dead or tombed one (**user call**, 443 c) isn't built yet: it would cover 2.3% of the
+  last phase, about 0.25% of its healing, so the user is asked again.
 
 Elsewhere:
 

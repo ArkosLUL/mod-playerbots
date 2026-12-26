@@ -1032,6 +1032,12 @@ class LastHealing(unittest.TestCase):
         self.assertEqual(self.sacrifice(healers_ready=True), (sg.NONE, "no such dip"))
         self.assertEqual(self.sacrifice(hp=40), (sg.NONE, "no such dip"))
 
+    def test_a_hurt_retribution_paladin_under_unchained_magic_owes_no_hand(self):
+        carrying = aura(210000, SHIV, sg.UNCHAINED_MAGIC)
+        self.assertEqual(self.sacrifice(carrying, hp=75), (sg.NONE, "no such dip"))
+        self.assertEqual(self.sacrifice(carrying, hp=85), (sg.FAIL, "0 of 1"))
+        self.assertEqual(self.sacrifice(hp=75), (sg.FAIL, "0 of 1"))
+
 
 FROST_AURA = 71052
 
@@ -1714,7 +1720,7 @@ class Guide(unittest.TestCase):
             "  432 sacrifice      n/a   no such dip  [in the last phase Hand of Sacrifice or a healer's own save "
             "lands on the holder within 2 s of its health falling under 35% with none running and none ready on a "
             "healer; graded as 399 low cover, with Hand of Sacrifice ready on a retribution paladin bot within 31.5 yd, "
-            "at 50% health or more]\n"
+            "at 50% health or more, under Unchained Magic 80%]\n"
             "  last beacons       FAIL  1 of 2  [every last-phase Frost Beacon on a bot sends it to the one tomb "
             "spot (sg.beacon 7)]\n"
             "  334 hold           FAIL  0 of 2  [from 5 to 15 s after the pull and after each landing she stands "

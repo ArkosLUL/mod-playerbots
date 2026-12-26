@@ -3637,6 +3637,11 @@ def external_casts(trace: Trace) -> list[tuple[int, int, int, int]]:
                   if rec.get("sp") in EXTERNALS and rec.get("s") in roster and not rec.get("tr"))
 
 
+def sacrifice_floor(sight: HealSight, guid: int, when: int) -> float:
+    """The health a paladin needs for its Hand of Sacrifice."""
+    return SACRIFICE_CARRIER_MIN_PCT if held_at(sight.charged, guid, when) else SACRIFICE_MIN_PCT
+
+
 def ready_externals(trace: Trace, sight: HealSight, casts, when: int, holder: int) -> list[tuple[int, int, str]]:
     """`(healer, spell, state)` per external off cooldown on a living healer in reach of the holder and no tomb, Hand of
     Sacrifice with the reach and health it needs."""
@@ -3654,23 +3659,23 @@ def ready_externals(trace: Trace, sight: HealSight, casts, when: int, holder: in
             continue
         out += [(guid, spell, state) for spell in EXTERNAL_CLASS.get(member.get("c"), ())
                 if EXTERNAL_SPEC.get(spell, spec) == spec
-                and (spell != HAND_OF_SACRIFICE or (off <= SACRIFICE_REACH and me[4] >= (
-                    SACRIFICE_CARRIER_MIN_PCT if held_at(sight.charged, guid, when) else SACRIFICE_MIN_PCT)))
+                and (spell != HAND_OF_SACRIFICE
+                     or (off <= SACRIFICE_REACH and me[4] >= sacrifice_floor(sight, guid, when)))
                 and not any(who == guid and used == spell and at <= when < at + EXTERNAL_COOLDOWN_MS[spell]
                             for at, who, used, _ in casts)]
     return out
 
 
 def ready_sacrifice(trace: Trace, sight: HealSight, casts, when: int, holder: int) -> bool:
-    """Hand of Sacrifice off cooldown on a living retribution paladin bot in reach of the holder, in no tomb and at
-    SACRIFICE_MIN_PCT or more of its health."""
+    """Hand of Sacrifice off cooldown on a living retribution paladin bot in reach of the holder, in no tomb and with
+    the health it needs."""
     for member in trace.header.get("roster", []):
         guid = member.get("g")
         if (guid in trace.humans or member.get("c") != CLASS_PALADIN or member.get("s") != SPEC_RETRIBUTION
                 or trace.roles.get(guid) != "melee"):
             continue
         me = sight.pos.at(guid, when)
-        if (me and me[4] >= SACRIFICE_MIN_PCT and not held_at(sight.tombed, guid, when)
+        if (me and me[4] >= sacrifice_floor(sight, guid, when) and not held_at(sight.tombed, guid, when)
                 and apart(me, sight.pos.at(holder, when)) <= SACRIFICE_REACH
                 and not any(who == guid and used == HAND_OF_SACRIFICE
                             and at <= when < at + EXTERNAL_COOLDOWN_MS[HAND_OF_SACRIFICE]
@@ -4859,7 +4864,8 @@ def guide_sacrifice(trace: Trace) -> GuideLine:
     rule = (f"in the last phase Hand of Sacrifice or a healer's own save lands on the holder within "
             f"{LOW_COVER_MS / 1000:g} s of its health falling under {COVER_LOW_PCT:g}% with none running and none ready "
             f"on a healer; graded as 399 low cover, with Hand of Sacrifice ready on a retribution paladin bot within "
-            f"{SACRIFICE_REACH:g} yd, at {SACRIFICE_MIN_PCT:g}% health or more")
+            f"{SACRIFICE_REACH:g} yd, at {SACRIFICE_MIN_PCT:g}% health or more, under Unchained Magic "
+            f"{SACRIFICE_CARRIER_MIN_PCT:g}%")
     dips = low_covers(trace, retribution=True)
     if not dips:
         return GuideLine(tactic, "no such dip", NONE, rule)
