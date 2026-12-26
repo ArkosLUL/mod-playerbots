@@ -1,18 +1,19 @@
 # Naxxramas (map 533)
 
 Cross-raid conventions are in [README.md](README.md). Strategy key `naxx`, auto-applied by map id.
-Every boss is declared in `<Boss>/<Boss>Definition.cpp` (Patchwerk's has no rows), behind its
-encounter gate; `NaxxThreatRedirectMultiplier` and `NaxxBurstWindowMultiplier` span bosses, so
-they stay raid-wide.
+Every boss is declared in `<Boss>/<Boss>Definition.cpp`, behind its encounter gate;
+`NaxxThreatRedirectMultiplier` and `NaxxBurstWindowMultiplier` span bosses, so they stay raid-wide.
 
 Rebuilt bosses have their own doc, and their burst holds are rules in their own definition:
-[Anub'Rekhan](naxxramas/anub-rekhan.md), [Grand Widow Faerlina](naxxramas/grand-widow-faerlina.md),
-[Maexxna](naxxramas/maexxna.md), [Sapphiron](naxxramas/sapphiron.md), [Kel'Thuzad](naxxramas/kel-thuzad.md),
-[Four Horsemen](naxxramas/four-horsemen.md), [Instructor Razuvious](naxxramas/instructor-razuvious.md),
-[Gothik the Harvester](naxxramas/gothik-the-harvester.md).
+[Anub'Rekhan](naxxramas/anub-rekhan.md), [Four Horsemen](naxxramas/four-horsemen.md), [Gluth](naxxramas/gluth.md),
+[Gothik the Harvester](naxxramas/gothik-the-harvester.md),
+[Grand Widow Faerlina](naxxramas/grand-widow-faerlina.md), [Grobbulus](naxxramas/grobbulus.md),
+[Instructor Razuvious](naxxramas/instructor-razuvious.md), [Kel'Thuzad](naxxramas/kel-thuzad.md),
+[Maexxna](naxxramas/maexxna.md), [Patchwerk](naxxramas/patchwerk.md), [Sapphiron](naxxramas/sapphiron.md),
+[Thaddius](naxxramas/thaddius.md).
 
 Noth and Heigan were once fully commented out and were rebuilt rather than un-commented: the
-disabled code of each held a fatal detection bug. Patchwerk has no nodes.
+disabled code of each held a fatal detection bug.
 
 ## Threat redirect
 
@@ -20,56 +21,27 @@ Per-boss verdicts, against the rubric in [README.md](README.md#threat-redirect--
 
 | Boss | Verdict |
 |---|---|
-| **Thaddius** | Dedicated action. Thaddius activates after both pets die with a **fresh threat table** — nobody owns him. The pet phase separately wants two redirects (MT on Stalagg, OT on Feugen), which a main-tank-only node cannot express. |
-| **Gluth** | Dedicated action. A redirect at whoever *currently* holds Gluth beats vetoing it over the MT/OT Mortal Wound swap, and the Decimate zombie wave wants a redirect at the zombie off-tank. |
-| **Patchwerk** | **No** boss-scoped node, deliberately. One tank, no swap, no reset — the generic main-tank node is already right, and *every second* of the fight wants it, not just the pull. A boss-scoped window would take it away for most of the fight. |
 | **Loatheb** | Generic node is enough — single tank, no threat reset, no add wave, and `"neglect threat"` is already forced. |
 | **Heigan** | Generic node. The multiplier zeroes both generic redirects while Heigan is `REACT_PASSIVE` on his ledge, so the charges are available for the arena return — the moment the tank has to rebuild through. |
-| Grobbulus | Tier 2, unimplemented. The value is redirecting the **add** waves at the assist tank that picks them up, not the boss. `GetRedirectTank()` wants `GetTankHolding()` on the add rather than a tank index. |
-
-Once Thaddius is up there is **no dump shot**: Polarity Shift can land at any moment and a bot
-standing still to finish a Steady Shot dies to it, so the action only applies the buff and lets the
-rotation spend the charges.
 
 ## Burst windows
 
-`NaxxBurstWindowMultiplier` is one multiplier holding all the helpers, not six per-boss ones — the
-shared `IsDpsCooldownAction` early-out then runs once per action instead of six times, and the
+`NaxxBurstWindowMultiplier` is one multiplier holding all the helpers, not one per boss — the
+shared `IsDpsCooldownAction` early-out then runs once per action, and the
 result is cached per millisecond so a tick with several queued cooldowns sweeps the bosses once.
 
 | Boss | Suppress while | Release when |
 |---|---|---|
-| Thaddius | pet phase or transition | Thaddius phase — saved for the 5-minute enrage race |
 | Loatheb | no Fungal Creep on the bot **and** < 45s into the fight | spore buff, or the 45s fallback |
 | Noth | balcony (`UNIT_FLAG_NOT_SELECTABLE`) | ground phase |
 
-Patchwerk deliberately gets nothing — it is a pure enrage race, so "burst once the MT has hold" is
-already correct. Grobbulus, Gluth and Heigan have no meaningful DPS check.
+Heigan has no meaningful DPS check.
 
 **The Loatheb fallback is load-bearing**: Fungal Creep (29232) is *not referenced anywhere* in this
 core's `boss_loatheb.cpp` — only `SPELL_SUMMON_SPORE = 29234`. Without the 45s timer the cooldowns
 would be held for the entire fight. `EvaluateWindow()` must call `loatheb.Refresh()` **first**,
 which clears `fightStartMs` with no Loatheb up, before any other boss can take an early return —
 otherwise the timer survives into a later attempt and is already expired at the pull.
-
-## Gluth
-
-- **Fear Ward is deliberately skipped.** WotLK Gluth casts no fear — Terrifying Roar is classic-only,
-  and this core's `boss_gluth.cpp` has only Mortal Wound, Decimate, Frenzy and Berserk. A Fear Ward
-  would never be consumed. Positioning drift is handled by anchor-keeping instead.
-- **Frenzy needs a boss-explicit tranquilizing shot.** The generic `"tranquilizing shot"` action
-  targets `"current target"`, which during Gluth is usually a zombie for hunters #0/#1 — and raid
-  actions at `ACTION_RAID + 1` starve the generic trigger anyway. The Gluth action sits at
-  `ACTION_RAID + 4`. Frenzy is 28371 / 54427.
-- **Every tank beyond MT and assist-0 kites zombies**, sharing the same 12-waypoint circle (each
-  advances from its own nearest waypoint), rather than standing on the boss as DPS.
-- The **non-aggro boss tank stages at the door anchor** at radius 5.0 (against the holder's 2.0), so
-  a taunt swap does not strand it while keeping both within taunt range.
-- All `IsAssistTankOfIndex` calls pass `ignoreDeadPlayers = true` so a dead tank's role promotes.
-
-**Remaining gap:** if *all* extra tanks die, zombies fixate Gluth and get eaten (healing him 5%
-each); hunters shooting boss-bound zombies are the only mitigation left. Also: 10-man uses the 25-man
-positions.
 
 ## Heigan
 
@@ -159,75 +131,3 @@ rooted, `REACT_PASSIVE`.
 which walks `GetThreatenedByMeList()` rather than `"attackers"` — that list keeps Noth through the
 balcony phase *and* through `DoResetThreatList()`, so the check holds in both phases.
 
-## Thaddius (phase 1)
-
-Two encounter rules must hold: **each add stays pinned at its tesla coil** (dragging it off overloads
-the coil and blasts the raid), and **both adds die within ~5s** or both revive at full HP.
-
-Decisions: split **evenly by per-role index parity** (≥1 tank, ~half DPS, ~half healers per add), not
-the first N healers (3 healers in 10-man went 1 vs 2); pet engagement does not depend on RTI marks, so
-an unmarked raid still plays phase 1; tanks **hard-hold at the coil, never chase**, and walk there
-before aggro rather than dragging the add off it; target the ~5s window with a symmetric balance
-margin plus a hard floor, so neither add can be pushed to 0 until the other is within the floor band.
-**Tanks and healing are never suppressed.**
-
-**Stalagg and Feugen never actually die during the pet phase.** Upstream clamps fatal damage to
-`health - 1` and drops the add into feign death (`UNIT_FLAG_NOT_SELECTABLE`, `REACT_PASSIVE`,
-`UNIT_STAND_STATE_DEAD`, rooted); the real death is `KillSelf()` from Thaddius' overload 12 s later,
-about 1.75 s before he engages. Asking `IsAlive()` parked bots on the pet platforms for the whole
-revive window, leaving ~1.7 s to reach their polarity spots, or kept them swinging at an unattackable
-1-HP add. Everything goes through the shared `IsDownOrFeigning()` in `EncounterHelpers`, and
-`PetSyncSuppress` bails as soon as either pet is down so the survivor is not throttled against a
-corpse.
-
-### Pre-pull staging
-
-Bots walk to their assigned side **before** the pull and wait there, so the 5-minute enrage race does
-not start with the raid scrambling out of one blob. Raid strategies run out of combat (map 533 is on
-both engines, and nothing filters raid triggers by bot state), but the encounter gate is open only
-while Thaddius is `IN_PROGRESS`, so the split row and `ThaddiusPrepullMultiplier` sit in
-`e.BetweenPulls` with the room test `IsInThaddiusRoom` as `where`. The out-of-combat lookup has to be
-`GetFirstAliveUnitByEntry`; `"find target"` walks the bot's own (empty) threat list. Ulduar's Thorim
-gauntlet positioning is the precedent for the shape.
-
-**There is no on-platform staging solution.** The adds spawn at `(3450.45, -2931.42)` and
-`(3508.14, -2988.65)`, the platforms are only ~20 yd across (confirmed by the Frozen Rune GO spawns),
-and a level-83 elite aggroes a level-80 player at ~23 yd — every walkable point on a platform is
-12–20 yd from its add. Staging is therefore on the **catwalk**, ~5 yd below platform level, at
-measured `.gps` coordinates that each carry their own Z:
-
-| Side | Spot | To own add |
-|---|---|---|
-| Stalagg | `3422.97, -2959.07, 307.40` | 39.0 yd |
-| Feugen | `3480.12, -3017.49, 306.88` | 40.2 yd |
-
-`IsPrepullStagingSafe` rejects any spot within `PREPULL_AGGRO_SAFE_DIST` (28 yd) of either add or
-whose ground height misses its own Z by more than 2 yd, and an unsafe spot means that side simply
-does not stage. `ROOM_RADIUS` is 100, not 80: the Thaddius Door is 80.55 yd from the room anchor, so
-a leader standing in the doorway failed the check by half a yard; the Construct Quarter trash is
-141 yd out, so 100 does not reach back into it.
-
-Four things have to hold, all found in live testing:
-
-- **`FollowAction` is zeroed while staging.** The action returns false once parked (so bots can
-  still buff and drink), which hands the tick to `follow` at relevance 1.0 and starts an oscillation
-  on the ramp. A dedicated `ThaddiusPrepullMultiplier` re-decides this every tick from the same
-  `IsPrepullStagingUsable()` test the trigger uses, so unlike a strategy removal it cannot leak.
-- **`UpdateBossAI()` needs an entry lookup, accepted only when the resolved add is already in
-  combat.** A bot parked 40 yd out has no threat and, unmarked, no RTI icon, so it never joined the
-  fight. The in-combat condition is what keeps `IsPhasePet()` false for idle adds — otherwise
-  `ThaddiusGenericMultiplier` kills follow-master for anyone walking past the room.
-- **Non-tank side assignments are latched.** The parity walk skips dead members, so one death
-  re-parities everyone behind it and half the raid changes sides mid-fight. `LatchedPrimarySide`
-  freezes the first answer per player in a file-static GUID-keyed map (the
-  `HeiganBossHelper::PhaseStateFor` convention), stale after 30 s. **Tanks deliberately keep the live
-  answer** — Magnetic Pull teleports them across and they must follow their add.
-- **`GetAssignedPetForBot` does not fall back** to the sibling add or nearest pet for non-tanks; both
-  fallbacks sent half the raid across the room the moment their own add feigned. It returns null and
-  the bot holds. If the death sync fails badly that side idles, which is what `PetSyncSuppress` exists
-  to prevent.
-
-Pet resolution caches each add's `ObjectGuid` (revalidated through `botAI->GetUnit`) because
-`sightDistance` is 100 yd while the coils are ~120 yd apart — a bot on its own staging spot loses the
-grid search on the far add. Residual risk: a heavily lowered `Playerbots.SightDistance` leaves a
-non-tank idle rather than falling back.

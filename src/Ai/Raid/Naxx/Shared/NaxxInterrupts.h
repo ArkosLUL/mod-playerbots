@@ -8,6 +8,7 @@
 #define _PLAYERBOT_NAXXINTERRUPTS_H
 
 #include "Define.h"
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -16,10 +17,13 @@ class Unit;
 
 namespace Naxxramas
 {
-uint32 ReadyKick(Player* member, Unit* target);
-uint32 KickCooldown(uint32 spellId);
+extern std::vector<std::string> const CLASS_INTERRUPTS;
 
-extern std::vector<std::string> const CLASS_KICKS;
+bool CanPay(Player* member, uint32 spellId);
+void CutCast(Player* member);
+
+uint32 ReadyInterrupt(Player* member, Unit* target);
+Player* NextInterrupter(Player* bot, Unit* target, std::function<bool(Player*)> const& mayAsk);
 }
 
 #endif

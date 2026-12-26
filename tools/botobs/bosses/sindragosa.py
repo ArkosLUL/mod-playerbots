@@ -312,6 +312,9 @@ PLACE_HURT_PCT = 70.0
 DIVINE_FAVOR = "Divine Favor"
 MANA_TIDE = "Mana Tide Totem"
 HAND_AFTER_MS = 1500
+JUDGEMENT_OF_LIGHT = 20271
+LIGHT_LASTS_MS = 20000
+STRIDE_GAP_MS = 800
 SPIRIT_SAVE_PCT = 45.0
 HIDE_SAMPLE_MS = 500
 HIDE_CAST_MS = 1000
@@ -4572,6 +4575,10 @@ class HealerLoss(NamedTuple):
     hurt_deaths: int
     idle_ms: int
     wasted: int
+    phase_ms: int
+    light_ms: int
+    stride_ms: int
+    stride_casts: int
 
 
 def place_visits(rules: dict[int, list[tuple[str, int, int]]], guid: int, start: int, stop: int) -> list[list[int]]:
@@ -4591,13 +4598,41 @@ def heals_nobody(spell: str) -> bool:
     return spell == DIVINE_FAVOR or ("Totem" in spell and spell != MANA_TIDE) or spell == "Call of the Elements"
 
 
+def light_time(trace: Trace, start: int, stop: int) -> int:
+    """How long a Judgement of Light stood on her, by its casts and LIGHT_LASTS_MS."""
+    total, until = 0, start
+    for when in sorted(rec["t"] for rec in trace.of("cast")
+                       if rec.get("sp") == JUDGEMENT_OF_LIGHT and not rec.get("tr")):
+        end = min(when + LIGHT_LASTS_MS, stop)
+        total += max(end - max(when, until), 0)
+        until = max(until, end)
+    return total
+
+
+def healer_strides(trace: Trace, healers: set[int], start: int, stop: int) -> tuple[int, int]:
+    """The time healers without Unchained Magic or a tomb walked, and their casts in it."""
+    barred = aura_windows(trace, (UNCHAINED_MAGIC, INSTABILITY, ICE_TOMB))
+    walked = [(guid, rec["t"]) for rec in trace.of("snap") if start <= rec["t"] < stop for guid, moving in
+              ((row[0], len(row) > 8 and row[8] and row[5] > 0) for row in rec.get("u", []))
+              if guid in healers and moving and not held_at(barred, guid, rec["t"])]
+    after = {}
+    for guid in healers:
+        times = [rec["t"] for rec in trace.of("snap") if any(row[0] == guid for row in rec.get("u", []))]
+        after[guid] = dict(zip(times, times[1:]))
+    spans = [(guid, at, after[guid][at]) for guid, at in walked
+             if at in after[guid] and after[guid][at] - at <= STRIDE_GAP_MS]
+    casts = sum(1 for rec in trace.of("cast") if rec.get("s") in healers and not rec.get("tr")
+                and start <= rec["t"] < stop and held_at(spans, rec["s"], rec["t"]))
+    return sum(end - at for _, at, end in spans), casts
+
+
 def healer_loss(trace: Trace) -> HealerLoss | None:
     """Until the SIXTHth death of the last phase: healers lost, to their own Backlash, and on the tank healers' place,
     which no other healer sees; how long carriers stood there and whom they healed; Hands of Sacrifice on a tank and the
     paladins dead under them; Guardian Spirits off the tanks from her SPIRIT_SAVE_PCT to the phase. Of the stays booked
     on that place, those begun under PLACE_HURT_PCT and those whose healer died in it or PLACE_AFTER_MS after; the time
     held there without Instability; totems and Divine Favor cast under Unchained Magic, each a stack that heals
-    nobody."""
+    nobody; the phase's length, the time Judgement of Light stood on her, and healers' walks with their casts."""
     start = last_start(trace)
     if start is None:
         return None
@@ -4651,7 +4686,8 @@ def healer_loss(trace: Trace) -> HealerLoss | None:
                       sum(placed(fall.guid, fall.at - PLACE_LEAD_MS) for fall in lost), place_ms,
                       sum(who == target for who, target in aimed),
                       sum(trace.roles.get(target) == "tank" for _, target in aimed), hands, hand_deaths, spirits,
-                      len(stays), sum(ended), sum(hurt), sum(map(all, zip(hurt, ended))), idle_ms, wasted)
+                      len(stays), sum(ended), sum(hurt), sum(map(all, zip(hurt, ended))), idle_ms, wasted,
+                      stop - start, light_time(trace, start, stop), *healer_strides(trace, healers, start, stop))
 
 
 def healer_loss_text(rows: list[HealerLoss]) -> str:
@@ -4664,7 +4700,9 @@ def healer_loss_text(rows: list[HealerLoss]) -> str:
             f"{SPIRIT_SAVE_PCT:.0f}% to the phase; {total.visits} stay(s) on {TANK_PLACE}, {total.visit_deaths} ending "
             f"in a death, {total.hurt_visits} and {total.hurt_deaths} of them begun under {PLACE_HURT_PCT:.0f}% health, "
             f"{total.idle_ms / 1000:.0f} s held there without Instability; {total.wasted} totem(s) and {DIVINE_FAVOR}s "
-            f"cast by carriers")
+            f"cast by carriers; Judgement of Light on her {total.light_ms / max(total.phase_ms, 1):.0%} of the phase; "
+            f"free healers walked {total.stride_ms / 1000:.0f} s at "
+            f"{1000 * total.stride_casts / max(total.stride_ms, 1):.2f} casts a second")
 
 
 class WindowRow(NamedTuple):

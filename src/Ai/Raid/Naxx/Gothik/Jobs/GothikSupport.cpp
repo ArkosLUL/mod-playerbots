@@ -21,7 +21,6 @@
 #include "SpellMgr.h"
 #include "Timer.h"
 #include <algorithm>
-#include <tuple>
 
 namespace NaxxGothik
 {
@@ -42,7 +41,7 @@ bool CastsShadowBolt(Creature* boss)
 
 uint32 KickOf(Player* member, Creature* boss)
 {
-    return IsDutyBot(member) && !member->IsNonMeleeSpellCast(false, false, true) ? ReadyKick(member, boss) : 0;
+    return member->IsNonMeleeSpellCast(false, false, true) ? 0 : ReadyInterrupt(member, boss);
 }
 
 bool ReadyAgainForHim(Player* bot, Action* action, RaidSplashCache& splash)
@@ -109,12 +108,8 @@ void UpdateKicker(GothikState& state, Player* bot, uint32 now)
     if (state.kicker.Get() && getMSTimeDiff(state.askedMs, now) < NEXT_IN_LINE_MS)
         return;
 
-    Player* next = Lowest(LivingRaiders(bot),
-                          [&](Player* member) { return !state.asked.count(member->GetGUID()) && KickOf(member, boss); },
-                          [boss](Player* member) {
-                              return std::make_tuple(PlayerbotAI::IsTank(member), StandsOff(member),
-                                                     KickCooldown(KickOf(member, boss)), member->GetGUID());
-                          });
+    Player* next = NextInterrupter(bot, boss, [&](Player* member)
+                                   { return !state.asked.count(member->GetGUID()) && KickOf(member, boss); });
     state.kicker = next ? next->GetGUID() : ObjectGuid::Empty;
     if (!next)
         return;

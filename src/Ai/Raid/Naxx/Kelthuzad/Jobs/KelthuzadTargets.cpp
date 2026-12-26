@@ -30,6 +30,7 @@ constexpr float MELEE_ADD_YARDS = 20.0f;
 constexpr float SOLDIER_NEAR_YARDS = 15.0f;
 constexpr float HEALTH_MARGIN_PCT = 10.0f;
 constexpr float GUARDIAN_TAUNT_YARDS = 30.0f;
+constexpr float TAUNT_SPOT_YARDS = 28.0f;
 constexpr float PET_SENT_YARDS = 22.0f;
 constexpr float PET_RECALL_YARDS = 26.0f;
 constexpr uint32 LONG_COOLDOWN_MS = 120000;
@@ -38,13 +39,24 @@ bool NearMiddle(Unit* unit, float yards) { return Distance(MIDDLE, At(unit)) <= 
 
 bool IsPlayersTank(Player* player) { return PlayerbotAI::IsTank(player) && !IsDutyBot(player); }
 
+bool InTauntReach(Player* bot, Unit* guardian) { return Distance(At(bot), At(guardian)) <= GUARDIAN_TAUNT_YARDS; }
+
+bool OnRaider(Unit* guardian)
+{
+    Player* victim = HeldBy(guardian);
+    return victim && !PlayerbotAI::IsTank(victim);
+}
+
 Unit* GuardianPick(Player* bot)
 {
     auto const& guardians = ViewOf(bot).guardians;
+    bool const walks = EncounterHelpers::ClassTauntReady(AiOf(bot));
     auto const held = [bot](Creature* guardian) { return HeldBy(guardian) == bot; };
-    auto const loose = [&](Creature* guardian)
-    { return !held(guardian) && Distance(At(bot), At(guardian)) <= GUARDIAN_TAUNT_YARDS; };
-    Unit* next = NearestOrCurrent(bot, guardians, loose);
+    auto const hitsRaider = [&](Creature* guardian)
+    { return OnRaider(guardian) && (walks || InTauntReach(bot, guardian)); };
+    auto const loose = [&](Creature* guardian) { return !held(guardian) && InTauntReach(bot, guardian); };
+    Unit* next = NearestOrCurrent(bot, guardians, hitsRaider);
+    next = next ? next : NearestOrCurrent(bot, guardians, loose);
     return next ? next : NearestOrCurrent(bot, guardians, held);
 }
 
@@ -146,6 +158,15 @@ Unit* KelthuzadTarget(Player* bot)
     Unit* target = Once(ViewOf(bot).pick, [bot] { return PickFor(bot); });
     NoteDerivedUnit(bot, "kel.target", "", target);
     return target;
+}
+
+std::optional<Point> TauntSpot(Player* bot)
+{
+    Unit* guardian = HoldsGuardians(bot) ? KelthuzadTarget(bot) : nullptr;
+    if (!guardian || !OnRaider(guardian) || Distance(GUARDIAN_PLACE, At(guardian)) <= GUARDIAN_TAUNT_YARDS)
+        return std::nullopt;
+
+    return Ahead(At(guardian), Bearing(At(guardian), GUARDIAN_PLACE), TAUNT_SPOT_YARDS);
 }
 
 bool TargetDue(Player* bot)

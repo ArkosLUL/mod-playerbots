@@ -23,6 +23,7 @@
 #include "SindragosaHeals.h"
 #include "Spell.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "Timer.h"
@@ -197,7 +198,14 @@ bool GripLoad(SgState const* st, Player* bot)
            !(bs && bs->unchainedHeld);
 }
 
-char const* CoverSpell(Player* healer, Unit* holder)
+bool ReadyAfterGlobal(Player* bot, uint32 spellId, SpellInfo const* info)
+{
+    SpellHistory const* history = bot->GetSpellHistory();
+    return bot->HasSpell(spellId) && history->HasGlobalCooldown(info) && !history->HasCooldown(spellId) &&
+           !bot->HasUnitState(UNIT_STATE_LOST_CONTROL) && !bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL);
+}
+
+char const* CoverSpell(Player* healer, Unit* holder, bool afterGlobal = false)
 {
     PlayerbotAI* ai = GET_PLAYERBOT_AI(healer);
     if (!ai)
@@ -214,11 +222,39 @@ char const* CoverSpell(Player* healer, Unit* holder)
         uint32 const spellId = ai->GetAiObjectContext()->GetValue<uint32>("spell id", name)->Get();
         SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
         if (info && healer->IsWithinCombatRange(holder, healer->GetSpellMaxRangeForTarget(holder, info)) &&
-            ai->CanCastSpell(spellId, holder))
+            (ai->CanCastSpell(spellId, holder) || (afterGlobal && ReadyAfterGlobal(healer, spellId, info))))
             return name;
     }
 
     return nullptr;
+}
+
+Player* PickCover(SgState const& st, std::vector<Player*> const& members, Player* holder, bool afterGlobal)
+{
+    Player* best = nullptr;
+    std::tuple<bool, bool, bool, bool, float> bestKey;
+    for (Player* member : members)
+    {
+        auto const bs = st.bots.find(member->GetGUID());
+        bool const held = bs != st.bots.end() && bs->second.unchainedHeld;
+        bool const healer = IsHealer(member);
+        if (!IsDutyBot(member) || (!healer && !(st.coverLow && CoversLowHolder(member))) || IsTombed(member) ||
+            (held && !st.coverLow))
+            continue;
+
+        float const distance = member->GetExactDist(holder);
+        std::tuple<bool, bool, bool, bool, float> const key(
+            !healer, held, st.coverLow && member->IsNonMeleeSpellCast(false),
+            st.coverLow && member->getClass() == CLASS_PALADIN, distance);
+        if (distance > COVER_RANGE || (best && key >= bestKey) || !member->IsWithinLOSInMap(holder) ||
+            !CoverSpell(member, holder, afterGlobal))
+            continue;
+
+        best = member;
+        bestKey = key;
+    }
+
+    return best;
 }
 }
 
@@ -291,28 +327,9 @@ void AssignCover(SgState& st, Player* bot, std::vector<Player*> const& members, 
     if (!last && !st.coverLow && !ColdCoverDue(st, holder, boss, now) && !FirstLanding(st, now))
         return;
 
-    Player* best = nullptr;
-    std::tuple<bool, bool, bool, bool, float> bestKey;
-    for (Player* member : members)
-    {
-        auto const bs = st.bots.find(member->GetGUID());
-        bool const held = bs != st.bots.end() && bs->second.unchainedHeld;
-        bool const healer = IsHealer(member);
-        if (!IsDutyBot(member) || (!healer && !(st.coverLow && CoversLowHolder(member))) || IsTombed(member) ||
-            (held && !st.coverLow))
-            continue;
-
-        float const distance = member->GetExactDist(holder);
-        std::tuple<bool, bool, bool, bool, float> const key(
-            !healer, held, st.coverLow && member->IsNonMeleeSpellCast(false),
-            st.coverLow && member->getClass() == CLASS_PALADIN, distance);
-        if (distance > COVER_RANGE || (best && key >= bestKey) || !member->IsWithinLOSInMap(holder) ||
-            !CoverSpell(member, holder))
-            continue;
-
-        best = member;
-        bestKey = key;
-    }
+    Player* best = PickCover(st, members, holder, false);
+    if (!best)
+        best = PickCover(st, members, holder, true);
 
     if (best)
         st.coverBy = best->GetGUID();

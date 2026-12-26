@@ -22,15 +22,19 @@ bool DropCleansingTotem(Player* bot);
 
 Player* PoisonedFor(Player* bot, std::vector<uint32> const& poisons, bool healLowTankFirst);
 bool CurePoison(Player* bot, Unit* patient);
-Player* CursedFor(Player* bot, std::vector<uint32> const& curses);
-bool CureCurse(Player* bot, Unit* patient);
+uint32 DiseaseCure(Player* bot, Player* patient);
 Player* DiseasedFor(Player* bot, std::vector<uint32> const& diseases);
 bool CureDisease(Player* bot, Unit* patient);
+Player* CursedFor(Player* bot, std::vector<uint32> const& curses, bool healersNext = false);
+bool CureCurse(Player* bot, Unit* patient);
 
 bool HasOutsideSave(Player* tank);
 bool TankCovered(Player* tank);
 uint32 TankSaveBy(Player* bot, Player* tank);
 uint32 ReadyRaidCover(Player* member, RaidCover cover);
+
+RaidCover LowRaidCover(Player* bot);
+bool CastLowRaidCover(Player* bot);
 
 Unit* NovaTarget(Player* bot, std::vector<Creature*> const& adds);
 

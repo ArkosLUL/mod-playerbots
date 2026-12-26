@@ -842,7 +842,8 @@ void UpdateBot(LateState& st, LateBot& bs, PlayerbotAI* botAI, Creature* boss, I
                     hold = true;
                     sphereHeld = true;
                 }
-                else if (phase == IccLichKingPhaseId::Two && HeldToHeal(st, bs, botAI, now))
+                else if (GetLkDrainHealTarget(botAI) ||
+                         (phase == IccLichKingPhaseId::Two && HeldToHeal(st, bs, botAI, now)))
                 {
                     stackNote += " heal";
                     hold = true;

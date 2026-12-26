@@ -25,7 +25,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from bosses import ruby_sanctum as rs  # noqa: E402
-from bosses.naxxramas import Reader, aura_spans  # noqa: E402
+from bosses.naxxramas import Reader, aura_spans, show_time_in  # noqa: E402
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.trace import Trace, clock  # noqa: E402
 
@@ -91,16 +91,8 @@ def show_poison(trace: Trace) -> None:
 
 
 def show_rain(trace: Trace) -> None:
-    if not READER.live(trace):
-        return
-    stays = sorted(((stop - start, guid) for guid, start, stop in aura_spans(trace, RAIN)), reverse=True)
-    if not stays:
-        print("Rain of Fire: nobody stood in one")
-        return
-    spans = [span for span, _ in stays]
-    print(f"Rain of Fire: {len({guid for _, guid in stays})} stood in one, {len(stays)} stays, "
-          f"{statistics.median(spans) / 1000:.1f} s at the median; longest stays "
-          + ", ".join(f"{rs.who(trace, guid)} {span / 1000:.1f} s" for span, guid in stays[:3]))
+    if READER.live(trace):
+        show_time_in(trace, "Rain of Fire", RAIN)
 
 
 SECTIONS = (*READER.sections[:1],

@@ -7,11 +7,8 @@
 #ifndef PLAYERBOTS_NAXXTRIGGERS_H
 #define PLAYERBOTS_NAXXTRIGGERS_H
 
-#include "GluthTriggers.h"
-#include "GrobbulusTriggers.h"
 #include "HeiganTriggers.h"
 #include "LoathebTriggers.h"
 #include "NothTriggers.h"
-#include "ThaddiusTriggers.h"
 
 #endif

@@ -7,11 +7,9 @@
 #ifndef PLAYERBOTS_NAXXMULTIPLIERS_H
 #define PLAYERBOTS_NAXXMULTIPLIERS_H
 
-#include "GluthMultipliers.h"
 #include "HeiganMultipliers.h"
 #include "LoathebMultipliers.h"
 #include "NaxxRaidWideMultipliers.h"
 #include "NothMultipliers.h"
-#include "ThaddiusMultipliers.h"
 
 #endif

@@ -200,6 +200,10 @@ buffet or splash walk.
 - **The holder drops a Hand of Sacrifice once its paladin is under 30% health** and he himself at 50% or more. Health at
   the cast tells nothing, health under it does: of 119 Hands 13 cost the paladin, 9 of them in the 35 this cuts (5-6 s
   early), and no tank died within 13 s of those cuts.
+- **One held back only by the global cooldown is owed too**, after any ready at once, and pressed as it ends: Hand of
+  Sacrifice and Pain Suppression are on it, Guardian Spirit is not. A paladin striking every 1.5 s was seldom ready as
+  the owner was picked: 6 of 11 dips under 35% with only its Hand left got it within 1.5 s, 2 never.
+- **Pressing one outranks every walk**: a walk takes each tick, and Hands owed on one came 1.4-2.4 s late.
 - **Last-phase Guardian Spirits are the holder's alone** (**user call**), and from her 45% on: class actions put 11 of
   23 25H ones on damage dealers and healers, and 7 in 60 pulls at 35-40%, away for the whole phase. A discipline
   priest's Pain Suppression on itself stays: 11 of 12 priests lived on by 30 s or more.
@@ -291,8 +295,8 @@ before it: 22 of 51 hits followed such a dodge. **User call**: 25H hits are a bo
   - A carrier on it heals itself, before Beacon of Light and any heal or buff on others, when the next Backlash would
     leave it under 60%: the 5 s until Instability drops cost 45-55% at 3 Buffet stacks. A holder under 60%, or a tank
     the next hits would kill, still comes first.
-  - Carriers at 70% health or more pick their places first, so a lower one goes there only if none of them does: 15 of
-    58 stays begun lower ended in a death, 7 of 104 others. It is never left empty for health.
+  - The carrier with the fewest Buffet stacks picks first, and it is never left empty for health. Carriers at 70% health
+    or more first saved nobody: 23 of 154 stays ended in a death, 22 of 162 without.
   - Stopped for a grip, a beacon or its stacks, it goes back to the raid once Instability is gone. Nobody walks out to
     any place in the last 5 s before a grip's stop.
 - **Healers carrying it cast no totem but Mana Tide, and no Divine Favor**: each is a stack that heals nobody. Place 1
@@ -444,6 +448,11 @@ s a trip and still left 68% of ranged seen at a covered cast.
   two no more. So one healer, and only in the last phase, to save mana. The breath's size held on 834 real ones: never
   over its top roll, 0.07 s after the cast.
 - **A beaconed non-tank is healed first**, so it lives through its Ice Tomb hit.
+- **The holy paladin keeps Judgement of Light on her**, recast in its last 6 s, above its raid heals and under a tank in
+  danger, as a carrier too: it adds no Instability (none of 84). Up, it heals 5-7k a second of the 45k the last phase
+  deals; the class's node at 27 lies under this boss's heal row, so it stood 43% of that phase.
+- **Healers cast instants as they walk**, the judgement first, carriers nothing else: a walk takes each tick, so free
+  healers cast 0.31 times a second on one, 0.76 standing.
 
 ### Raid covers
 
@@ -453,8 +462,8 @@ s a trip and still left 68% of ranged seen at a covered cast.
   dealt to one with Unchained Magic.
 - **A spare Aura Mastery once in the last phase**, when the raid's average falls under 55% (the sheet's extra one on
   call).
-- Aura Mastery comes only from the holy paladin (every design at 25, A and B at 10), Divine Sacrifice from it or the
-  protection paladin tank (A, C; retribution has neither), Hymn from any priest. A missing class skips its cover: C at
+- At 25 a retribution paladin has Aura Mastery and wears the Frost Resistance Aura in every design; Divine Sacrifice
+  comes from the holy paladin or the protection tank (A, C), Hymn from any priest. A missing class skips its cover: C at
   10 has Divine Sacrifice alone.
 - A Hymn caster stands still once clear of a splash: a forced walk cuts the channel.
 
@@ -557,6 +566,7 @@ Unchained Magic, heroic:
 - An external pressed by a silent carrier stacks one Instability among the raid.
 - Divine Shield or Ice Block on Unchained Magic leaves none for the caster's own emergencies for up to 5 minutes.
 - A paladin tombed or unchained-held as the holder changes leaves its Beacon of Light on the old one.
+- Judgement of Light lapses while the holy paladin is dead or out of her sight; the retribution paladins all judge Wisdom.
 
 Elsewhere:
 
@@ -565,6 +575,7 @@ Elsewhere:
 - Unprobed: T, F and M at L, the air pairs, the stage detours (x 4453.0, y 2454.57-2472.57 and 2496.57-2514.57), places
   as they give way or drift, the turned Cold runs; the hides' sight only with her at L. A long last phase drifts her
   east, the tomb spot toward the lower step, where the floor checks bend it.
+- Damage dealers cast no instant on her walks: 19-24% of that time casting, 65-75% standing.
 - Humans hold no duty; bots still dodge a beaconed human.
 - Cleanup: unused `IccInstanceState` `sg*` members (`ICCScripts.h`) and `NPC_TOMB1-4`, `SPELL_FROST_BEACON`,
   `SPELL_ICE_TOMB`, `SPELL_FROST_BOMB_VISUAL`, `SPELL_BLISTERING_COLD1-4` in `ICCData.h`; one walk base for
@@ -598,24 +609,26 @@ before these:
 | `f31924e91` | the hides' clock and re-pick, paladins' Hand of Sacrifice, carriers silent for the last grip (432) | - | 22 |
 | `f8552ef2d` | Tricks held to 0:45, no Intervene, the later Colds' cooldowns saved, a new holder off the tomb | 30 | 19 |
 | `360f5758b` | place 1's self heal, the heal pick counts Backlash, a Hand that kills its paladin dropped, Guardian Spirit and Avenging Wrath held from 45% | - | 22 |
+| `e548a2feb` | carriers cast no totems, place 1 left when nothing heals from it, healthy carriers first onto it, the self heal from 60% | - | 18 |
 
-**Now**: 25N all clean on `f8552ef2d`. 25H on `360f5758b`: 20 of 30 clean (A 9 of 10, B 4, C 7), kills at a median
-6:17-6:22. All 8 wipes come from the last phase, five of B's 6 with her under 4%. Healers are 46 of the 86 among the
-phase's first 6 dead (A 7, B 18, C 21), and a stay on place 1 ends in a death in 1 of 59 in A, 21 of 103 in B and C. A
-tank died before the 6th death in 5. A cast heal is under way at 36% of her swings and 48% of her breaths (aim 60 of
-both), Backlash hits others 16.1 times a pull (aim 7-8).
+**Now**: 25N all clean on `f8552ef2d`. 25H on `e548a2feb`: 18 of 30 clean (A 9 of 10, B 4, C 5), kills at a median
+6:19-6:24. The other 12 are lost in the last phase, B's and C's with her at 9-10%. Healers are 35 of the 91 among the
+phase's first 6 dead (A 10, B 14, C 11), and a stay on place 1 ends in a death in 6 of 57 in A, 17 of 97 in B and C. A
+tank died before the 6th death in 9 (B 5). A cast heal is under way at 39% of her swings and 51% of her breaths (aim 60
+of both), Backlash hits others 14.4 times a pull (aim 7-8).
 
-**Built since, not pulled**: carriers cast no totems, place 1 is left when nothing heals from it, healthy carriers pick
-it first and heal themselves from 60%.
+**Built since, not pulled**: Judgement of Light kept up, healers' instants on walks, externals owed through the global
+cooldown and pressed over walks; healthy carriers no longer pick place 1 first.
 
-**Open**, ranked by 25H pulls missed on `360f5758b` (of 30, or of those graded):
+**Open**, ranked by 25H pulls missed on `e548a2feb` (of 30, or of those graded):
 
-1. The last phase: `buffet peak` 29, `407 ticks` 28, `buffet cover` 24, `swap rhythm`, `swap stacks`, `357 swap` 14,
-   `last covers`, `388 old tomb`, `384 moving` 8, `384 tomb spot` 6.
-2. `backlash` 27, `244 free cast` 14 of 27.
-3. Air tombs: `asphyxiation` 8, `359 hold`, `356 break` 2.
-4. `melee flank` 26 (1.7 s a kill), `338 circle` 25, `383 healer ground` 19, `cold healers` 14, `367 leap` 8, `tank heal`
-   7, `front hits` 4, `131 tail smash` 3.
+1. The last phase: `buffet peak` 30, `407 ticks` 28, `buffet cover` 28, `swap rhythm` 21, `swap stacks` 20, `357 swap`
+   14, `last covers` 8, `384 moving` 7, `399 low cover` 5 of 20, `384 tomb spot` 5, `432 sacrifice` 4 of 9, `388 old
+   tomb` 3.
+2. `backlash` 30, `244 free cast` 13 of 22.
+3. Air tombs: `asphyxiation` 9, `359 hold` 2, `356 break` 1.
+4. `melee flank` 27 (1.7 s a kill), `338 circle` 26, `383 healer ground` 19 of 27, `cold healers` 18, `367 leap` 6,
+   `tank heal` 5, `front hits` 4, `131 tail smash` 2.
 
 25N on `0cbe79887` misses the same lines, and `ice guard` before the prisoners kept their shield.
 

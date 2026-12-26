@@ -42,8 +42,8 @@ to the settled play in the short form of the Obsidian Sanctum, and deletes the o
 - Only your bosses' folders, `NaxxDefinitions.h`, `NaxxStrategy.cpp`, the umbrella headers (`NaxxActions.h`, `NaxxTriggers.h`,
   `NaxxMultipliers.h`), contexts and the raid-wide multipliers where a deleted name forces it, your readers and
   their tests, `NAXX_PREFIXES`, your docs. A helper that several Naxx bosses need goes into `Naxx/Shared/`; look there first:
-  `NaxxFight` (tanks, reach, keeping a target) and `NaxxSupport` (poison cures, Cleansing Totem, saves on a tank, raid cooldowns, Frost Nova)
-  exist. **No code shared with other raids and no class code**: what one boss needs lives in its folder, for
+  `NaxxFight` (tanks, reach, keeping a target), `NaxxTanks`, `NaxxHold` and `NaxxSupport` (cures, Cleansing Totem, saves on a tank, raid
+  cooldowns, Frost Nova) exist. **No code shared with other raids and no class code**: what one boss needs lives in its folder, for
   example as a rule or multiplier that blocks a class action. What you miss in shared code goes into the report. Other bosses' readers
   and tests stay as they are.
 - Raid-wide burst holds: a new hold is a rule in your own definition, never a new case in `NaxxBurstWindowMultiplier`.
@@ -54,6 +54,8 @@ to the settled play in the short form of the Obsidian Sanctum, and deletes the o
 
 ## Lessons of the first lanes
 
+- **Never ask for a bot's master.** The test runner parks him outside the instance, and the rule then never fires: that was why the raid
+  never split up at Thaddius. Ask for the raid leader in the instance, else decide without one.
 - **A veto stops actions, not a running attack.** Swings, auto shots, chat commands and direct calls go past it. Where nobody may hit, stop
   the attack as well, on every bot, also on a player's character that plays itself.
 - **Read the 40-player script of each ability on its own.** It may look for another unit: Sapphiron's cover there is the frozen player, not

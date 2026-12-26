@@ -5,34 +5,70 @@
  */
 
 #include "NaxxDefinitions.h"
-
-#include "GluthActions.h"
-#include "GluthMultipliers.h"
-#include "GluthTriggers.h"
+#include "GluthDecimate.h"
+#include "GluthFight.h"
+#include "GluthKiter.h"
+#include "GluthSlows.h"
+#include "GluthStands.h"
+#include "GluthState.h"
+#include "GluthTanks.h"
+#include "GluthTargets.h"
+#include "RaidRows.h"
+#include "RaidTankDefensive.h"
 #include "Strategy.h"
 
+using namespace NaxxGluth;
+
 namespace Family = RaidEncounterRules::Family;
+namespace Role = RaidEncounterRules::Role;
 
 namespace
 {
+constexpr uint32 SPELL_TRANQUILIZING_SHOT = 19801;
+
 void DefineGluth(EncounterBuilder& e)
 {
-    e.Node<GluthTrigger, GluthChooseTargetAction>(ACTION_RAID + 1);
-    e.Node<GluthTrigger, GluthPositionAction>(ACTION_RAID + 1);
-    e.Node<GluthTrigger, GluthSlowdownAction>(ACTION_RAID);
+    RaidRowBuilder rows(e);
+    rows.Node("gluth decimate button due", When(&DecimateButton), "gluth decimate button", Do(&PressDecimateButton),
+              ACTION_EMERGENCY + 6);
+    rows.Node("gluth decimate shield due", When(&TankToShield), "gluth decimate shield",
+              Cast("power word: shield", &TankToShield), ACTION_EMERGENCY + 5);
+    rows.Node("gluth decimated tank", When(&DecimatedTank), "gluth heal tank", Do(&HealDecimatedTank),
+              ACTION_EMERGENCY + 4);
+    rows.Node("gluth wounds high", When(&SwapDue), "gluth take boss", Do(&TakeBoss), ACTION_EMERGENCY + 3);
+    rows.Node("gluth frenzy", When(&EnragedBoss), "gluth tranquilizing shot",
+              Cast(SPELL_TRANQUILIZING_SHOT, &EnragedBoss), ACTION_EMERGENCY + 2);
+    rows.Node("gluth frenzy stays", WhenReady(&EnrageButton), "gluth tank cooldown",
+              Press(&EnrageButton, "gluth.defensive"), ACTION_EMERGENCY + 1);
 
-    e.Node<GluthMainTankMortalWoundTrigger>("taunt spell", ACTION_RAID + 1);
-    e.Node<GluthRedirectThreatTrigger, GluthRedirectThreatAction>(ACTION_RAID + 2);
-    e.Node<GluthFrenzyTrigger, GluthTranquilizingShotAction>(ACTION_RAID + 4);
+    rows.Node("gluth tank form due", When(&TankFormDue), "gluth tank form", Do(&TakeTankForm), ACTION_RAID + 7);
+    rows.Node("gluth zombie loose", When(&ZombieToCatch), "gluth catch zombie", Do(&CatchZombie), ACTION_RAID + 6);
+    rows.Node("gluth slow due", When(&SlowDue), "gluth slowdown", Do(&LaySlow), ACTION_RAID + 5);
+    rows.Node("gluth off place", When(&Place), "gluth position", MoveTo(&Place), ACTION_RAID + 4, EncounterRow::Mover);
+    rows.Node("gluth redirect threat", When(&RedirectDue), "gluth redirect threat",
+              Redirect(&RedirectTank, &RedirectDump), ACTION_RAID + 3);
+    rows.Node("gluth zombie crowd", When(&CrowdedZombie), "gluth crowd spell", Do(&CastOnCrowd), ACTION_RAID + 2);
+    rows.Node("gluth off target", WhenOffPick(&GluthTarget), "gluth choose target", AttackPick(&GluthTarget),
+              ACTION_RAID + 1);
 
-    e.Node<GluthLowHealthZombieAoeTrigger>("starfall", ACTION_RAID + 1);
-    e.Node<GluthLowHealthZombieAoeTrigger>("blizzard", ACTION_RAID + 1);
-    e.Node<GluthLowHealthZombieAoeTrigger>("volley", ACTION_RAID + 1);
-    e.Node<GluthLowHealthZombieAoeTrigger>("rain of fire", ACTION_RAID + 1);
+    e.OwnTargeting("gluth targeting", Role::Any, Rule<&PicksTarget>);
+    e.LiveMultiplier<RaidVeto>(Family::AnyAction, "gluth burst hold", &VetoBurst);
+    e.Block("gluth zombie debuffs", Role::Any, Rule<&SparesZombies>, Family::DebuffOnAttacker, {"starfall"});
+    e.Block("gluth taunts", Role::Tank, Rule<&LeavesTaunts>, Family::Taunt);
+    e.Block("gluth redirect owner", Role::Any, Rule<&Fighting>, 0,
+            {"tricks of the trade on main tank", "misdirection on main tank"});
+    e.Block("gluth tank defensive hold", Role::Tank, Rule<&SavesButtons>, 0, HeldTankDefensiveNames());
+    e.Block("gluth healthstone hold", Role::Dps, Rule<&LeavesHealthstone>, 0, {"healthstone"});
+    e.Block("gluth earthbind keep", Role::Any, Rule<&KeepsEarthbind>, 0, EARTHBIND_REPLACERS);
 
-    e.Multiplier<GluthGenericMultiplier>(Family::AnyMovement | Family::Spell | Family::PetAttack);
+    e.OwnMovement("gluth place movement", Role::Any, Rule<&HoldsPlace>, Family::Attack);
+    e.Block("gluth leaps", Role::Any, Rule<&HoldsPlace>, Family::Charge | Family::Blink | Family::Disengage);
+    e.Block("gluth flee", Role::Any, Rule<&Fighting>, Family::Flee);
+
+    e.Tick(TickGluth);
+    e.OnFightEnd(ResetGluth);
 }
-}  // namespace
+}
 
 EncounterDefinition const& NaxxGluthDefinition()
 {

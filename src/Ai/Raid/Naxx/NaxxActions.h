@@ -7,11 +7,8 @@
 #ifndef PLAYERBOTS_NAXXACTIONS_H
 #define PLAYERBOTS_NAXXACTIONS_H
 
-#include "GluthActions.h"
-#include "GrobbulusActions.h"
 #include "HeiganActions.h"
 #include "LoathebActions.h"
 #include "NothActions.h"
-#include "ThaddiusActions.h"
 
 #endif
