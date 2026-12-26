@@ -19,8 +19,7 @@
 namespace NaxxGluth
 {
 std::vector<std::string> const EARTHBIND_REPLACERS = {"strength of earth totem", "stoneskin totem", "tremor totem",
-                                                       "stoneclaw totem", "earth elemental totem",
-                                                       "call of the elements"};
+                                                       "stoneclaw totem", "call of the elements"};
 
 namespace
 {
