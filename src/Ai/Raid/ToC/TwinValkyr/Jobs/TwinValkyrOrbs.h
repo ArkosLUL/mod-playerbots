@@ -7,42 +7,22 @@
 #ifndef PLAYERBOTS_TOCTWINVALKYRORBS_H
 #define PLAYERBOTS_TOCTWINVALKYRORBS_H
 
-#include "Position.h"
 #include "TwinValkyrCommon.h"
 
 namespace ToCTwinValkyr
 {
-inline constexpr float TWIN_ORB_TRIGGER_RADIUS = 3.0f;
-inline constexpr float TWIN_ORB_BLAST_RADIUS = 6.0f;
 inline constexpr float TWIN_ORB_DODGE_CLEARANCE = 4.0f;
-inline constexpr float TWIN_ORB_DODGE_SEARCH_CLEARANCE = 5.0f;
-inline constexpr float TWIN_ORB_DODGE_SEARCH_RADIUS = 12.0f;
-inline constexpr float TWIN_ORB_HORIZON = 7.0f;
-inline constexpr float TWIN_ORB_SPLASH_ALLY_RADIUS = 7.0f;
+inline constexpr float TWIN_ORB_BLAST_RADIUS = 6.0f;
+inline constexpr float TWIN_ORB_SAFE_PASS = TWIN_ORB_BLAST_RADIUS + 0.5f;
 
-bool TwinOrbThreatens(PlayerbotAI* botAI, float clearance);
-bool TwinOrbSpotClear(PlayerbotAI* botAI, Position const& spot, float clearance);
-bool TwinOrbStepClear(PlayerbotAI* botAI, Position const& to);
-bool FindTwinOrbDodgeSpot(PlayerbotAI* botAI, Position& spot);
+using TwinOrbs = std::vector<TwinOrb const*>;
 
-enum class TwinWalkWait : uint8
-{
-    None,
-    Orb,
-    Swap,
-    Heal
-};
-
-struct TwinWaitBudget
-{
-    uint32 sinceMs = 0;
-    uint32 lastMs = 0;
-    bool Allow(uint32 now);
-};
-
-TwinWalkWait TwinValkyrWalkWait(PlayerbotAI* botAI, Position const& to, TwinEssenceReason reason, TwinColour swap,
-                                TwinWaitBudget& budget);
-bool TwinValkyrDodgeYields(PlayerbotAI* botAI);
+TwinOrbs Threats(Player* bot, TwinColour held);
+float ClosestPass(Player* bot, TwinOrbs const& orbs, Position const& to);
+bool OrbStepClear(Player* bot, Position const& to);
+bool OrbThreatens(Player* bot, float clearance = TWIN_ORB_DODGE_CLEARANCE);
+bool OrbIncoming(Player* bot);
+bool DodgeOrb(RaidWalkAction& walk, Player* bot);
 }
 
 #endif

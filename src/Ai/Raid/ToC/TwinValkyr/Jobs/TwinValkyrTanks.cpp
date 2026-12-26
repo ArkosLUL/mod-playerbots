@@ -7,66 +7,50 @@
 #include "TwinValkyrTanks.h"
 
 #include <algorithm>
-#include <optional>
-#include <vector>
 
+#include "AiObjectContext.h"
+#include "EncounterHelpers.h"
 #include "Group.h"
+#include "MoveSpline.h"
 #include "ObjectAccessor.h"
-#include "Player.h"
-#include "PlayerbotAI.h"
-#include "Playerbots.h"
 #include "RaidObs.h"
 #include "RaidPrePull.h"
-#include "Timer.h"
 #include "TwinValkyrCamp.h"
+#include "TwinValkyrOrbs.h"
 #include "TwinValkyrState.h"
-#include "Unit.h"
-
-using namespace TrialOfTheCrusaderHelpers;
+#include "TwinValkyrTankStep.h"
+#include "TwinValkyrWalks.h"
 
 namespace ToCTwinValkyr
 {
 namespace
 {
-constexpr float TWIN_TAUNT_RANGE = 30.0f;
-constexpr uint32 TWIN_FETCH_STALL_MS = 2000;
+constexpr float TAUNT_RANGE = 30.0f;
+constexpr float FETCH_STOP = 25.0f;
+constexpr uint32 FETCH_STALL_MS = 2000;
+constexpr float LEAD_TRIGGER = 7.5f;
+constexpr uint32 PARK_SETTLE_MS = 3000;
+constexpr uint32 OUT_SETTLE_MS = 500;
+constexpr uint32 STEP_WAIT_MS = 600;
+constexpr uint32 STEP_CAP_MS = 5000;
+constexpr uint32 STEP_PAUSE_MS = 3000;
+constexpr uint32 STEP_GIVE_UP_MS = 15000;
+constexpr uint32 STEP_MISSES = 3;
 
-char const* TankRoleName(TwinTankRole role)
+bool CountCalled(Player* bot)
 {
-    switch (role)
-    {
-        case TwinTankRole::Fjola:
-            return "fjola";
-        case TwinTankRole::Eydis:
-            return "eydis";
-        case TwinTankRole::Both:
-            return "both";
-        default:
-            return "none";
-    }
-}
-
-void NoteTankRole(Player* bot, TwinTankRole role)
-{
-    if (RaidObs::Active() && (PlayerbotAI::IsTank(bot) || PlayerbotAI::IsTank(bot, true)))
-        RaidObs::NoteDerived(bot, "tv.tank", TankRoleName(role));
-}
-
-bool CountCalled(PlayerbotAI* botAI)
-{
-    Player* bot = botAI->GetBot();
     std::optional<RaidPrePullClock> const clock = GetRaidPrePullClock(bot);
     if (!clock)
         return false;
 
     std::optional<int32> leadMs;
-    for (Unit* twin : {GetFjola(botAI), GetEydis(botAI)})
+    for (Creature* twin : ViewOf(bot).twins)
     {
-        Player* tank = twin ? GetTwinTank(bot, twin) : nullptr;
-        if (!tank || !GET_PLAYERBOT_AI(tank))
+        Player* tank = GetTwinTank(bot, twin);
+        if (!tank || !AiOf(tank))
             continue;
 
-        float const reach = TWIN_TAUNT_RANGE + twin->GetCombatReach() + tank->GetCombatReach();
+        float const reach = TAUNT_RANGE + twin->GetCombatReach() + tank->GetCombatReach();
         int32 const departMs =
             RaidPrePullSchedule::DepartMs(tank->GetExactDist2d(twin), reach, tank->GetSpeed(MOVE_RUN));
         leadMs = leadMs ? std::min(*leadMs, departMs) : departMs;
@@ -75,154 +59,310 @@ bool CountCalled(PlayerbotAI* botAI)
     return leadMs && clock->untilZeroMs <= *leadMs;
 }
 
-bool PullCalled(PlayerbotAI* botAI, TwinValkyrState const& state)
+bool PullCalled(Player* bot)
 {
-    if (CountCalled(botAI))
+    if (CountCalled(bot))
         return true;
 
-    Player* bot = botAI->GetBot();
-    for (ObjectGuid const& guid : TwinTankGuids(bot))
-    {
-        Player* tank = ObjectAccessor::GetPlayer(*bot, guid);
-        PlayerbotAI* tankAI = tank ? GET_PLAYERBOT_AI(tank) : nullptr;
-        if (!tankAI)
-            continue;
-
-        ObjectGuid const target = tankAI->GetAiObjectContext()->GetValue<ObjectGuid>("pull target")->Get();
-        if (!target.IsEmpty() && (target == state.fjola || target == state.eydis))
-            return true;
-    }
-
-    return false;
-}
+    TwinFight const& fight = FightOf(bot);
+    return std::ranges::any_of(
+        fight.tanks,
+        [&](ObjectGuid guid)
+        {
+            Player* tank = ObjectAccessor::GetPlayer(*bot, guid);
+            PlayerbotAI* tankAI = tank ? AiOf(tank) : nullptr;
+            ObjectGuid const target =
+                tankAI ? tankAI->GetAiObjectContext()->GetValue<ObjectGuid>("pull target")->Get() : ObjectGuid::Empty;
+            return target && std::ranges::find(fight.twins, target) != fight.twins.end();
+        });
 }
 
-std::vector<ObjectGuid> ResolveTwinTanks(Group* group)
+bool StepOpen(Player* bot, Unit* twin)
 {
-    auto const isTank = [](Player* member)
-    { return PlayerbotAI::IsTank(member) || PlayerbotAI::IsTank(member, true); };
+    TwinFight const& fight = FightOf(bot);
+    if (!fight.pull.engaged || twin->GetVictim() != bot || fight.pull.camp != CampFor(fight.pull.raid) ||
+        fight.pact != TwinColour::None || fight.shield != TwinColour::None)
+        return false;
 
-    ObjectGuid flagged;
-    for (Group::MemberSlot const& slot : group->GetMemberSlots())
-    {
-        if (slot.flags & MEMBER_FLAG_MAINTANK)
-        {
-            flagged = slot.guid;
-            break;
-        }
-    }
-
-    Player* mainTank = nullptr;
-    std::vector<Player*> assistants;
-    std::vector<Player*> others;
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        if (!member || !member->IsAlive())
-            continue;
-
-        if (member->GetGUID() == flagged)
-        {
-            mainTank = member;
-            continue;
-        }
-
-        if (!isTank(member))
-            continue;
-
-        if (flagged.IsEmpty() && !mainTank)
-            mainTank = member;
-        else
-            (group->IsAssistant(member->GetGUID()) ? assistants : others).push_back(member);
-    }
-
-    std::vector<ObjectGuid> tanks;
-    if (mainTank)
-        tanks.push_back(mainTank->GetGUID());
-
-    for (std::vector<Player*> const* list : {&assistants, &others})
-        for (Player* tank : *list)
-            if (tanks.size() < 2)
-                tanks.push_back(tank->GetGUID());
-
-    return tanks;
+    return fight.vortex == TwinColour::None || (fight.tanks.size() > 1 && fight.vortex != TwinColourOf(twin));
 }
 
-std::vector<ObjectGuid> TwinTankGuids(Player* bot)
+struct TankWalker
+{
+    ToCTankAction& tank;
+    Player* bot;
+    Unit* twin;
+    TwinTankWalk& walk;
+    TwinFight const& fight = FightOf(bot);
+    TwinColour colour = TwinColourOf(twin);
+    uint32 now = getMSTime();
+
+    float To(Position const& spot) const { return bot->GetExactDist2d(spot); }
+    bool Settled() const { return twin->movespline->Finalized(); }
+    bool OffTheStack() const
+    {
+        return twin->GetExactDist2d(CampStackSpot(fight.pull.camp)) > TWIN_STACK_MELEE_REACH;
+    }
+
+    Position HomeAt(Position const& spot) const
+    {
+        Point const home = TwinValkyrTankStep::HomeOf(Flat(spot), At(twin));
+        return CampFloor(bot, Position(home.x, home.y, spot.GetPositionZ()));
+    }
+
+    bool Facing(Position const& to) const
+    {
+        Point const from = At(bot);
+        bool const behind = (to.GetPositionX() - from.x) * (twin->GetPositionX() - from.x) +
+                                (to.GetPositionY() - from.y) * (twin->GetPositionY() - from.y) <
+                            0.0f;
+        return GoTo(tank, bot, to, {.priority = MovementPriority::MOVEMENT_COMBAT,
+                                    .exact = true,
+                                    .backwards = twin->GetVictim() == bot && behind});
+    }
+
+    bool Fetch() const
+    {
+        walk.homing = false;
+        walk.stepping = false;
+        walk.homeward = false;
+        Position const spot = TankSpot(fight, colour);
+        if (To(*twin) <= FETCH_STOP || twin->GetExactDist2d(spot) <= 0.0f)
+            return false;
+
+        Point const to = Ahead(At(twin), Bearing(At(twin), Flat(spot)), FETCH_STOP);
+        float const ground = bot->GetMapWaterOrGroundLevel(to.x, to.y, bot->GetPositionZ());
+        return GoTo(tank, bot, Position(to.x, to.y, ground > INVALID_HEIGHT ? ground : bot->GetPositionZ()),
+                    {.priority = MovementPriority::MOVEMENT_COMBAT});
+    }
+
+    bool StepDue(float off) const
+    {
+        if (walk.leading || walk.homeward || off > LEAD_TRIGGER || !Settled() || !StepOpen(bot, twin) || !OffTheStack())
+        {
+            walk.outMs = 0;
+            return false;
+        }
+
+        if (!walk.outMs)
+            walk.outMs = now;
+
+        uint32 const pause = walk.stepMisses < STEP_MISSES ? STEP_PAUSE_MS : STEP_GIVE_UP_MS;
+        if (getMSTimeDiff(walk.outMs, now) < OUT_SETTLE_MS ||
+            (walk.stepDoneMs && getMSTimeDiff(walk.stepDoneMs, now) < pause))
+            return false;
+
+        walk.stepSpot = CampFloor(bot, TankStepSpot(fight, twin, walk.stepMisses));
+        return OrbStepClear(bot, walk.stepSpot);
+    }
+
+    void JudgeStep() const
+    {
+        if (!walk.stepUnjudged || walk.homeward)
+            return;
+
+        bool const open = StepOpen(bot, twin);
+        if (open && !Settled())
+            return;
+
+        walk.stepUnjudged = false;
+        if (open)
+            walk.stepMisses = OffTheStack() ? std::min(walk.stepMisses + 1, STEP_MISSES) : 0;
+    }
+
+    bool StepsIn(Position const& spot, float off) const
+    {
+        if (!walk.stepping)
+        {
+            JudgeStep();
+            walk.stepping = StepDue(off);
+            walk.stepMs = now;
+            walk.stepReachedMs = 0;
+            return walk.stepping;
+        }
+
+        bool const open = StepOpen(bot, twin);
+        if (!walk.stepReachedMs && To(walk.stepSpot) <= TWIN_STAND_PARK)
+            walk.stepReachedMs = now;
+
+        bool const waited =
+            walk.stepReachedMs && getMSTimeDiff(walk.stepReachedMs, now) >= STEP_WAIT_MS && Settled();
+        if (open && !waited && getMSTimeDiff(walk.stepMs, now) < STEP_CAP_MS)
+            return true;
+
+        walk.stepping = false;
+        walk.stepUnjudged = open;
+        walk.stepDoneMs = now;
+        walk.outMs = 0;
+        walk.homing = true;
+        walk.homeward = true;
+        walk.home = HomeAt(spot);
+        return false;
+    }
+
+    bool ToSpot() const
+    {
+        Position const spot = CampFloor(bot, TankSpot(fight, colour));
+        Position const lead = CampFloor(bot, TankSpot(fight, colour, TWIN_TANK_LEAD - TWIN_TANK_OUT));
+        float const off = To(spot);
+
+        bool const stepping = StepsIn(spot, off);
+        walk.homing = walk.homing && walk.home.GetExactDist2d(spot) <= TWIN_STAND_UNPARK;
+        walk.homeward = walk.homeward && walk.homing && To(walk.home) > TWIN_STAND_PARK;
+        NoteDerived(bot, "tv.step", stepping ? "out" : walk.homeward ? "back" : "none");
+        if (stepping)
+            return !walk.stepReachedMs && Facing(walk.stepSpot);
+
+        bool const holds = twin->GetVictim() == bot;
+        if (!holds)
+        {
+            walk.leading = false;
+        }
+        else if (!walk.leading && !walk.homeward && off > LEAD_TRIGGER && To(lead) > TWIN_STAND_UNPARK)
+        {
+            walk.leading = true;
+            walk.leadReachedMs = 0;
+            walk.homing = false;
+        }
+
+        if (walk.leading)
+        {
+            if (!walk.leadReachedMs && To(lead) > TWIN_STAND_PARK)
+                return Facing(lead);
+
+            if (!walk.leadReachedMs)
+                walk.leadReachedMs = now;
+
+            if (!Settled() && getMSTimeDiff(walk.leadReachedMs, now) < PARK_SETTLE_MS)
+                return false;
+
+            walk.leading = false;
+        }
+
+        if (!walk.homing)
+        {
+            if (off <= TWIN_STAND_UNPARK)
+                return false;
+
+            walk.home = holds ? HomeAt(spot) : spot;
+        }
+
+        walk.homing = To(walk.home) > TWIN_STAND_PARK;
+        return walk.homing && Facing(walk.home);
+    }
+};
+
+bool HoldTwin(ToCTankAction& tank, Player* bot, TwinColour colour)
+{
+    Unit* twin = TwinOf(bot, colour);
+    if (!twin)
+        return false;
+
+    TankWalker const walker{tank, bot, twin, MineOf(bot).tankWalks[Slot(colour)]};
+    bool const fetch = FetchDue(bot, twin);
+    if (!twin->IsInCombat() && !fetch)
+        return walker.ToSpot();
+
+    if (CurrentTargetOf(bot) != twin && tank.Attack(twin))
+        return true;
+
+    char const* form = EncounterHelpers::TankFormSpell(AiOf(bot));
+    if (form && AiOf(bot)->CastSpell(form, bot))
+        return true;
+
+    for (Creature* assigned : ViewOf(bot).twins)
+        if (assigned && assigned->GetVictim() != bot && IsTwinTank(bot, assigned) &&
+            EncounterHelpers::CastClassTaunt(AiOf(bot), assigned))
+            return true;
+
+    return fetch ? walker.Fetch() : walker.ToSpot();
+}
+
+bool Holds(Player* bot, TwinColour colour)
+{
+    Unit* twin = TwinOf(bot, colour);
+    return IsTwinAttackable(twin) && IsTwinTank(bot, twin);
+}
+}
+
+GuidVector ResolveTanks(Player* bot)
 {
     Group* group = bot->GetGroup();
     if (!group)
         return {};
 
-    PlayerbotAI* botAI = GET_PLAYERBOT_AI(bot);
-    TwinValkyrState const* state = botAI ? StateOf(botAI) : nullptr;
-    if (state && state->tankGroup == group->GetGUID())
-        return state->tanks;
+    ObjectGuid flagged;
+    for (Group::MemberSlot const& slot : group->GetMemberSlots())
+        if (!flagged && (slot.flags & MEMBER_FLAG_MAINTANK))
+            flagged = slot.guid;
 
-    return ResolveTwinTanks(group);
-}
+    std::vector<Player*> tanks = Raiders(bot);
+    std::erase_if(tanks, [&](Player* member)
+                  { return !member->IsAlive() || (member->GetGUID() != flagged && !IsToCTank(member)); });
+    auto const rank = [&](Player* tank)
+    { return tank->GetGUID() == flagged ? 0 : group->IsAssistant(tank->GetGUID()) ? 1 : 2; };
+    std::size_t const settled = !flagged && !tanks.empty() ? 1 : 0;
+    std::ranges::stable_sort(tanks.begin() + settled, tanks.end(), {}, rank);
 
-TwinTankRole TankRoleOf(Player* bot)
-{
-    std::vector<ObjectGuid> const tanks = TwinTankGuids(bot);
-    if (tanks.empty())
-        return TwinTankRole::None;
+    GuidVector guids;
+    for (std::size_t i = 0; i < std::min<std::size_t>(tanks.size(), 2); ++i)
+        guids.push_back(tanks[i]->GetGUID());
 
-    if (tanks[0] == bot->GetGUID())
-        return tanks.size() == 1 ? TwinTankRole::Both : TwinTankRole::Fjola;
-
-    return tanks.size() > 1 && tanks[1] == bot->GetGUID() ? TwinTankRole::Eydis : TwinTankRole::None;
+    return guids;
 }
 
 Player* GetTwinTank(Player* bot, Unit* twin)
 {
+    GuidVector const& tanks = FightOf(bot).tanks;
     TwinColour const colour = TwinColourOf(twin);
-    if (!bot || colour == TwinColour::None)
+    if (colour == TwinColour::None || tanks.empty())
         return nullptr;
 
-    std::vector<ObjectGuid> const tanks = TwinTankGuids(bot);
-    if (tanks.empty())
-        return nullptr;
-
-    return ObjectAccessor::GetPlayer(*bot, colour == TwinColour::Light || tanks.size() == 1 ? tanks[0] : tanks[1]);
+    return ObjectAccessor::GetPlayer(*bot, colour == TwinColour::Light ? tanks.front() : tanks.back());
 }
 
 bool IsTwinTank(Player* bot, Unit* twin)
 {
     TwinColour const colour = TwinColourOf(twin);
-    if (!bot || colour == TwinColour::None)
+    if (colour == TwinColour::None)
         return false;
 
-    TwinTankRole const role = TankRoleOf(bot);
-    NoteTankRole(bot, role);
+    TwinTankRole const role = ViewOf(bot).role;
+    if (RaidObs::Active() && IsToCTank(bot))
+    {
+        constexpr std::array<char const*, 4> NAMES = {"none", "fjola", "eydis", "both"};
+        RaidObs::NoteDerived(bot, "tv.tank", NAMES[static_cast<std::size_t>(role)]);
+    }
+
     return role == TwinTankRole::Both ||
            role == (colour == TwinColour::Light ? TwinTankRole::Fjola : TwinTankRole::Eydis);
 }
 
-bool TwinValkyrFetchDue(PlayerbotAI* botAI, Unit* twin)
+bool FetchDue(Player* bot, Unit* twin)
 {
-    TwinValkyrState const* state = botAI ? StateOf(botAI) : nullptr;
+    TwinFight const& fight = FightOf(bot);
+    if (twin->GetVictim() == bot)
+        return false;
+
+    if (!fight.pull.engaged)
+        return IsTwinAttackable(twin) && PullCalled(bot);
+
     TwinColour const colour = TwinColourOf(twin);
-    if (!state || colour == TwinColour::None || twin->GetVictim() == botAI->GetBot())
-        return false;
-
-    if (!state->pull.engaged)
-        return IsTwinAttackable(twin) && PullCalled(botAI, *state);
-
-    TwinApproach const& approach = state->pull.approach[colour == TwinColour::Light ? 0 : 1];
-    Position const spot = CampTankSpot(state->pull.camp, colour, state->tanks.size());
-    return approach.valid && twin->GetExactDist2d(spot) > TWIN_TAUNT_RANGE &&
-           getMSTimeDiff(approach.sinceMs, getMSTime()) >= TWIN_FETCH_STALL_MS;
+    TwinApproach const& approach = fight.pull.approach[Slot(colour)];
+    return approach.valid && twin->GetExactDist2d(TankSpot(fight, colour)) > TAUNT_RANGE &&
+           getMSTimeDiff(approach.sinceMs, getMSTime()) >= FETCH_STALL_MS;
 }
 
-bool TwinValkyrStepOpen(PlayerbotAI* botAI, Unit* twin)
+bool HoldsFjola(Player* bot) { return Holds(bot, TwinColour::Light); }
+
+bool HoldsEydis(Player* bot)
 {
-    TwinValkyrState const* state = botAI ? StateOf(botAI) : nullptr;
-    if (!state || !state->pull.engaged || twin->GetVictim() != botAI->GetBot() ||
-        state->pull.camp != CampFor(state->pull.raid) || !state->pactTwin.IsEmpty() || !state->shieldedTwin.IsEmpty())
-        return false;
-
-    return state->vortex == TwinColour::None ||
-           (state->tanks.size() > 1 && state->vortex != TwinColourOf(twin));
+    return Holds(bot, TwinColour::Dark) && !IsTwinTank(bot, TwinOf(bot, TwinColour::Light));
 }
+
+bool HoldsEitherTwin(Player* bot) { return Holds(bot, TwinColour::Light) || Holds(bot, TwinColour::Dark); }
+
+bool HoldFjola(ToCTankAction& tank, Player* bot) { return HoldTwin(tank, bot, TwinColour::Light); }
+
+bool HoldEydis(ToCTankAction& tank, Player* bot) { return HoldTwin(tank, bot, TwinColour::Dark); }
 }

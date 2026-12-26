@@ -8,37 +8,27 @@
 #define PLAYERBOTS_TOCJARAXXUSSTATE_H
 
 #include <unordered_map>
-#include <vector>
 
-#include "ObjectGuid.h"
-#include "RaidObs.h"
 #include "JaraxxusCommon.h"
+#include "RaidObs.h"
 
 namespace ToCJaraxxus
 {
-struct JaraxxusScan
+struct WalkLeg
 {
-    uint32 stampMs = 0;
-    bool valid = false;
-    std::vector<ObjectGuid> bosses;
-    std::vector<ObjectGuid> portals;
-    std::vector<ObjectGuid> volcanoes;
-    std::vector<ObjectGuid> mistresses;
-    std::vector<ObjectGuid> infernals;
-    std::vector<Position> flames;
-};
-
-struct ThreatCapLatch
-{
-    bool capped = false;
-    bool memoValid = false;
-    uint32 memoMs = 0;
-    bool value = false;
+    Position spot;
+    uint32 issuedMs = 0;
 };
 
 struct JaraxxusMine
 {
-    ThreatCapLatch threatCap;
+    bool threatCapped = false;
+    uint32 flameTickMs = 0;
+    std::optional<float> flameHeading;
+    std::optional<WalkLeg> flameLeg;
+    Position flameLegStart;
+    Position flameLegIssued;
+    std::optional<WalkLeg> portalLeg;
 };
 
 struct JaraxxusState
@@ -53,9 +43,8 @@ struct JaraxxusState
 };
 
 JaraxxusState const* StateOf(Player* bot);
-JaraxxusScan const* ScanFor(Player* bot);
-JaraxxusMine* Mine(Player* self);
-bool JaraxxusFinishing(Player* bot);
+JaraxxusMine& MineOf(Player* bot);
+bool Finishing(Player* bot);
 void TickJaraxxus(PlayerbotAI* botAI);
 }
 

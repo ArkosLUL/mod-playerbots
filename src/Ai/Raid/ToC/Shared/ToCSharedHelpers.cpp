@@ -9,6 +9,10 @@
 #include "GridNotifiersImpl.h"
 #include "Group.h"
 #include "Player.h"
+#include "RaidDefensive.h"
+#include "RaidFight.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
 #include "Unit.h"
 
 namespace TrialOfTheCrusaderHelpers
@@ -53,6 +57,36 @@ void GetCreatureListWithEntriesInGrid(WorldObject const* origin, std::vector<Cre
     CreaturesOfEntrySetInRange check(origin, entries, radius);
     Acore::CreatureListSearcher<CreaturesOfEntrySetInRange> searcher(origin, creatures, check);
     Cell::VisitObjects(origin, searcher, radius);
+}
+
+bool IsToCTank(Player* player) { return PlayerbotAI::IsTank(player) || PlayerbotAI::IsTank(player, true); }
+
+std::vector<Player*> ToCFighters(Player* bot)
+{
+    return bot->GetGroup() || !bot->IsAlive() ? RaidRows::LivingRaiders(bot) : std::vector<Player*>{bot};
+}
+
+Aura* ToCAura(Unit const* unit, uint32 spellId)
+{
+    return unit ? unit->GetAura(sSpellMgr->GetSpellIdForDifficulty(spellId, unit)) : nullptr;
+}
+
+bool ToCCanPayFor(Player* bot, SpellInfo const* info)
+{
+    return info->PowerType >= static_cast<uint32>(MAX_POWERS) ||
+           static_cast<int32>(bot->GetPower(Powers(info->PowerType))) >=
+               info->CalcPowerCost(bot, info->GetSchoolMask());
+}
+
+bool PressToCDefensive(Player* bot, RaidPersonalPick const& pick)
+{
+    if (!pick)
+        return false;
+
+    bot->InterruptNonMeleeSpells(false);
+    PlayerbotAI* botAI = GET_PLAYERBOT_AI(bot);
+    return pick.consumable ? botAI->DoSpecificAction(pick.consumable, Event(), true)
+                           : botAI->CastSpell(pick.spellId, bot);
 }
 
 ObjectGuid ToCGroupGuid(Player* bot)

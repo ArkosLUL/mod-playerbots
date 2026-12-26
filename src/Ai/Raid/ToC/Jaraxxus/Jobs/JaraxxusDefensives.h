@@ -7,19 +7,20 @@
 #ifndef PLAYERBOTS_TOCJARAXXUSDEFENSIVES_H
 #define PLAYERBOTS_TOCJARAXXUSDEFENSIVES_H
 
-#include <vector>
-
-#include "RaidDefensive.h"
 #include "JaraxxusCommon.h"
+#include "RaidDefensive.h"
 
 namespace ToCJaraxxus
 {
-bool GetJaraxxusBurningInferno(PlayerbotAI* botAI, RaidPredictedHit& hit);
-bool GetJaraxxusPersonalHit(PlayerbotAI* botAI, RaidPredictedHit& hit);
-bool JaraxxusRaidCoverHeld(PlayerbotAI* botAI);
-bool JaraxxusMagicHitOnBot(PlayerbotAI* botAI);
-bool JaraxxusRaidCoverPinned(Player* member);
-std::vector<Player*> GetJaraxxusPinnedCasters(Player* bot);
+RaidCover DueRaidCover(Player* bot);
+bool CastRaidCover(Player* bot);
+RaidPersonalPick DuePersonal(Player* bot);
+bool CastPersonal(Player* bot);
+bool AnyPinnedCaster(Player* bot);
+bool ReleasePinnedCasters(Player* bot);
+
+bool SavesRaidCover(Player* bot);
+bool TakesMagicHit(Player* bot);
 }
 
 #endif

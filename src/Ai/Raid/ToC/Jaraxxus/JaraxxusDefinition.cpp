@@ -1,20 +1,16 @@
 #include "ToCDefinitions.h"
 
-#include "PlayerbotAI.h"
-#include "RaidDefensive.h"
-#include "Strategy.h"
-#include "JaraxxusActions.h"
-#include "ToCEncounterGate.h"
+#include "EncounterHelpers.h"
+#include "GenericSpellActions.h"
+#include "JaraxxusCasts.h"
 #include "JaraxxusDefensives.h"
-#include "JaraxxusFlames.h"
-#include "JaraxxusPortals.h"
 #include "JaraxxusState.h"
 #include "JaraxxusTanks.h"
 #include "JaraxxusTargets.h"
-#include "JaraxxusMultipliers.h"
-#include "JaraxxusTriggers.h"
+#include "JaraxxusWalks.h"
+#include "Strategy.h"
+#include "ToCEncounterGate.h"
 
-using namespace TrialOfTheCrusaderHelpers;
 using namespace ToCJaraxxus;
 
 namespace Family = RaidEncounterRules::Family;
@@ -22,50 +18,100 @@ namespace Role = RaidEncounterRules::Role;
 
 namespace
 {
-bool JaraxxusDpsTargetOwned(PlayerbotAI* botAI) { return GetJaraxxusDpsTarget(botAI) != nullptr; }
+constexpr float AREA_THREAT_REACH = 30.0f;
 
-bool JaraxxusTankTargetOwned(PlayerbotAI* botAI)
+bool InFlames(Player* bot) { return FlameRoleOf(bot) != FlameRole::None; }
+bool HasDpsPick(Player* bot) { return DpsPick(bot); }
+bool HasTankTarget(Player* bot) { return HoldsJaraxxus(bot) || AssistDutyOf(bot).add; }
+bool ClearsPortal(Player* bot) { return PortalToClear(bot); }
+
+bool LeavesTankSpot(Player* bot, Action* action, RaidSplashCache&)
 {
-    return JaraxxusMainTankHolds(botAI) || JaraxxusAssistTankHolds(botAI, 0) || JaraxxusAssistTankHolds(botAI, 1);
+    Unit* victim = bot->GetVictim();
+    return dynamic_cast<CombatFormationMoveAction*>(action) && IsToCTank(bot) && victim &&
+           KindOf(victim) < LEGION_FLAME;
 }
 
-bool JaraxxusPortalHeld(PlayerbotAI* botAI) { return GetJaraxxusPortalToClear(botAI) != nullptr; }
+bool TauntsOffTank(Player* bot, Action* action, RaidSplashCache&)
+{
+    if (!action || !EncounterHelpers::IsTauntAction(bot, action))
+        return false;
+
+    Unit* target = CurrentTargetOf(bot);
+    Player* holder = target && KindOf(target) == JARAXXUS ? HeldBy(target) : nullptr;
+    return holder && holder != bot && IsToCTank(holder);
+}
+
+bool CastsWhileKissed(Player* bot, Action* action, RaidSplashCache&)
+{
+    CastSpellAction* cast = dynamic_cast<CastSpellAction*>(action);
+    return cast && IsKissed(bot) && HasCastTime(bot, cast->getSpell());
+}
+
+bool AvoidsFlameAsAoe(Player* bot, Action* action, RaidSplashCache&)
+{
+    return dynamic_cast<AvoidAoeAction*>(action) && !ScanOf(bot).flames.empty();
+}
+
+bool PassesThreatCap(Player* bot, Action* action, RaidSplashCache& splash)
+{
+    if (!action || dynamic_cast<CastHealingSpellAction*>(action) || !ThreatCapped(bot))
+        return false;
+
+    Unit* boss = JaraxxusOf(bot);
+    Unit* target = action->GetTarget();
+    return target == boss || (!target && CurrentTargetOf(bot) == boss) ||
+           (IsRaidAreaDamage(AiOf(bot), action, splash) && bot->GetExactDist2d(boss) <= AREA_THREAT_REACH);
+}
 
 void DefineJaraxxus(EncounterBuilder& e)
 {
-    e.Node<JaraxxusFelFireballInterruptibleTrigger, JaraxxusInterruptFelFireballAction>(ACTION_EMERGENCY + 9);
+    RaidRowBuilder rows(e);
+    rows.Node("jaraxxus fel fireball interruptible", When(&InterruptsFelFireball), "jaraxxus interrupt fel fireball",
+              Do(&InterruptFelFireball), ACTION_EMERGENCY + 9);
 
-    e.Node<JaraxxusRaidCoverTrigger, JaraxxusCastRaidCoverAction>(ACTION_EMERGENCY + 8.6f);
-    e.Node<JaraxxusPersonalDefensiveTrigger, JaraxxusCastPersonalDefensiveAction>(ACTION_EMERGENCY + 8.4f);
-    e.Node<JaraxxusLegionFlameNearbyTrigger, JaraxxusAvoidLegionFlameAction>(ACTION_EMERGENCY + 8);
-    e.Node<JaraxxusPinnedCastTrigger, JaraxxusBreakPinnedCastAction>(ACTION_EMERGENCY + 7);
-    e.Node<JaraxxusPortalSpawnTrigger, JaraxxusLeavePortalAction>(ACTION_EMERGENCY + 6);
-    e.Node<JaraxxusEngagedByMainTankTrigger, JaraxxusMainTankHoldBossAction>(ACTION_RAID + 5);
-    e.Node<JaraxxusAddNeedsAssistTankTrigger, JaraxxusAssistTankHoldAddAction>(ACTION_RAID + 4);
-    e.Node<JaraxxusSecondAddNeedsAssistTankTrigger, JaraxxusAssistTankHoldSecondAddAction>(ACTION_RAID + 3);
-    e.Node<JaraxxusNetherPowerActiveTrigger, JaraxxusRemoveNetherPowerAction>(ACTION_RAID + 2);
-    e.Node<JaraxxusDpsTargetTrigger, JaraxxusDpsTargetAction>(ACTION_RAID + 1);
+    rows.Node("jaraxxus raid cover", When(&DueRaidCover), "jaraxxus cast raid cover", Do(&CastRaidCover),
+              ACTION_EMERGENCY + 8.6f);
+    rows.Node("jaraxxus personal defensive", When(&DuePersonal), "jaraxxus cast personal defensive",
+              Do(&CastPersonal), ACTION_EMERGENCY + 8.4f);
+    rows.Node("jaraxxus legion flame nearby", When(&InFlames), "jaraxxus avoid legion flame", Walk(&AvoidFlame),
+              ACTION_EMERGENCY + 8);
+    rows.Node("jaraxxus pinned cast", When(&AnyPinnedCaster), "jaraxxus break pinned cast", Do(&ReleasePinnedCasters),
+              ACTION_EMERGENCY + 7);
+    rows.Node("jaraxxus portal spawn", When(&PortalTooNear), "jaraxxus leave portal", Walk(&LeavePortal),
+              ACTION_EMERGENCY + 6);
+    rows.Node("jaraxxus engaged by main tank", When(&HoldsJaraxxus), "jaraxxus main tank hold boss",
+              JaraxxusTank(&HoldJaraxxus), ACTION_RAID + 5);
+    rows.Node("jaraxxus add needs assist tank", When(&HoldsAdd<0>), "jaraxxus assist tank hold add",
+              JaraxxusTank(&HoldAdd), ACTION_RAID + 4);
+    rows.Node("jaraxxus second add needs assist tank", When(&HoldsAdd<1>), "jaraxxus assist tank hold second add",
+              JaraxxusTank(&HoldAdd), ACTION_RAID + 3);
+    rows.Node("jaraxxus nether power active", When(&RemovesNetherPower), "jaraxxus remove nether power",
+              Do(&RemoveNetherPower), ACTION_RAID + 2);
+    rows.Node("jaraxxus dps target", WhenOffPick(&DpsPick), "jaraxxus dps target", AttackPick(&DpsPick),
+              ACTION_RAID + 1);
 
-    e.Node<JaraxxusIncinerateFleshOnRaidTrigger, JaraxxusHealIncinerateTargetAction>(ACTION_MEDIUM_HEAL + 5);
+    rows.Node("jaraxxus incinerate flesh on raid", When(&CanHealIncinerate), "jaraxxus heal incinerate target",
+              Do(&HealIncinerate), ACTION_MEDIUM_HEAL + 5);
 
-    e.Multiplier<JaraxxusControlTankMovementMultiplier>(Family::AnyMovement);
-    e.LiveMultiplier<JaraxxusTauntGuardMultiplier>(Family::Spell);
-    e.Multiplier<JaraxxusKissCastHoldMultiplier>(Family::Spell);
-    e.Multiplier<JaraxxusAvoidAoeGuardMultiplier>(Family::AnyMovement);
+    e.Multiplier<RaidVeto>(Family::AnyMovement, "jaraxxus control tank movement multiplier", &LeavesTankSpot);
+    e.LiveMultiplier<RaidVeto>(Family::Spell, "jaraxxus taunt guard", &TauntsOffTank);
+    e.Multiplier<RaidVeto>(Family::Spell, "jaraxxus kiss cast hold", &CastsWhileKissed);
+    e.Multiplier<RaidVeto>(Family::AnyMovement, "jaraxxus avoid aoe guard", &AvoidsFlameAsAoe);
 
-    e.OwnTargeting("jaraxxus dps target guard", Role::Any, JaraxxusDpsTargetOwned, Family::DpsAssist);
-    e.OwnTargeting("jaraxxus tank target guard", Role::Any, JaraxxusTankTargetOwned, Family::TankAssist);
+    e.OwnTargeting("jaraxxus dps target guard", Role::Any, &Rule<&HasDpsPick>, Family::DpsAssist);
+    e.OwnTargeting("jaraxxus tank target guard", Role::Any, &Rule<&HasTankTarget>, Family::TankAssist);
 
-    e.Block("jaraxxus portal hold", Role::Any, JaraxxusPortalHeld,
+    e.Block("jaraxxus portal hold", Role::Any, &Rule<&ClearsPortal>,
             Family::SetBehind | Family::RearFlank | Family::CombatFormationMove | Family::Follow |
                 Family::MoveRandom | Family::Charge,
             {"reach melee"});
-    e.Block("jaraxxus flame stand", Role::Any, JaraxxusFlameNear,
+    e.Block("jaraxxus flame stand", Role::Any, &Rule<&FlameNear>,
             Family::SetBehind | Family::RearFlank | Family::CombatFormationMove);
-    e.Block("jaraxxus raid cover hold", Role::Any, JaraxxusRaidCoverHeld, 0, RaidCoverClassNodes());
-    e.Block("jaraxxus magic button guard", Role::Any, JaraxxusMagicHitOnBot, 0, {"evasion", "deterrence"});
+    e.Block("jaraxxus raid cover hold", Role::Any, &Rule<&SavesRaidCover>, 0, RaidCoverClassNodes());
+    e.Block("jaraxxus magic button guard", Role::Any, &Rule<&TakesMagicHit>, 0, {"evasion", "deterrence"});
 
-    e.Multiplier<JaraxxusThreatCapMultiplier>(Family::Spell | Family::Melee);
+    e.Multiplier<RaidVeto>(Family::Spell | Family::Melee, "jaraxxus threat cap", &PassesThreatCap);
 
     e.Tick(&TickJaraxxus);
 }

@@ -7,14 +7,23 @@
 #ifndef PLAYERBOTS_TOCJARAXXUSTANKS_H
 #define PLAYERBOTS_TOCJARAXXUSTANKS_H
 
-#include "JaraxxusState.h"
+#include "JaraxxusCommon.h"
+#include "ToCSharedActions.h"
 
 namespace ToCJaraxxus
 {
-Unit* GetJaraxxusAssistTankAdd(PlayerbotAI* botAI, uint8 index);
-bool JaraxxusMainTankHolds(PlayerbotAI* botAI);
-bool JaraxxusAssistTankHolds(PlayerbotAI* botAI, uint8 index);
-void TraceAddTanks(PlayerbotAI* botAI, JaraxxusState& state);
+AssistDuty const& AssistDutyOf(Player* bot);
+bool HoldsJaraxxus(Player* bot);
+bool HoldJaraxxus(ToCTankAction& tank, Player* bot);
+bool HoldAdd(ToCTankAction& tank, Player* bot);
+
+template <int32 Index>
+bool HoldsAdd(Player* bot)
+{
+    return AssistDutyOf(bot).index == Index && AssistDutyOf(bot).add;
+}
+
+inline RowAction JaraxxusTank(ToCTankAction::Hold hold) { return MakeRow<ToCTankAction>(hold); }
 }
 
 #endif

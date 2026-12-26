@@ -7,14 +7,16 @@
 #ifndef PLAYERBOTS_TOCTWINVALKYRLUST_H
 #define PLAYERBOTS_TOCTWINVALKYRLUST_H
 
+#include "RaidBurstWindow.h"
+
 class Player;
-class PlayerbotAI;
 
 namespace ToCTwinValkyr
 {
-bool TwinValkyrLustWindowOpen(PlayerbotAI* botAI);
-bool TwinValkyrBurstHeld(PlayerbotAI* botAI);
-bool TwinValkyrLustAtHand(Player* bot);
+bool HoldsBurst(Player* bot);
+bool LustAtHand(Player* bot);
 }
+
+RaidBurstWindow ToCTwinValkyrBurstWindow(PlayerbotAI* botAI);
 
 #endif

@@ -7,31 +7,25 @@
 #ifndef PLAYERBOTS_TOCTWINVALKYRCAMP_H
 #define PLAYERBOTS_TOCTWINVALKYRCAMP_H
 
-#include "Position.h"
 #include "TwinValkyrCommon.h"
 
 namespace ToCTwinValkyr
 {
-struct TwinValkyrState;
-struct TwinPull;
+inline constexpr float TWIN_TANK_OUT = 9.0f;
+inline constexpr float TWIN_TANK_LEAD = 5.0f;
 
 TwinCamp CampFor(TwinColour raid);
 TwinColour SoakColourOf(TwinPull const& pull);
 Position CampStackSpot(TwinCamp camp);
-Position CampTankSpot(TwinCamp camp, TwinColour twin, size_t tankCount);
-Position CampLeadPoint(TwinCamp camp, TwinColour twin, size_t tankCount);
-Position CampStepPoint(TwinCamp camp, TwinColour twin, size_t tankCount, Position const& at, uint32 misses);
-bool ParkedWalkDue(bool& parked, float distance);
-void DealStands(TwinValkyrState& state, Player* bot, uint32 now);
+Position TankSpot(TwinFight const& fight, TwinColour twin, float along = -TWIN_TANK_OUT);
+Position TankStepSpot(TwinFight const& fight, Unit* twin, uint32 misses);
+void DealStands(TwinFight& fight, Player* bot, uint32 now);
 
-TwinStand GetTwinCampStand(Player* bot);
-Position GetTwinTankSpot(Player* bot, Unit* twin);
-Position GetTwinLeadPoint(Player* bot, Unit* twin);
-Position GetTwinStepPoint(Player* bot, Unit* twin, uint32 misses);
-Position TwinTankHome(Position const& spot, Unit* twin);
-bool TwinOffTheStack(PlayerbotAI* botAI, Unit* twin);
-bool TwinValkyrCampHold(PlayerbotAI* botAI);
-bool TwinValkyrStandWalkDue(PlayerbotAI* botAI);
+TwinStand const& GetTwinCampStand(Player* bot);
+bool HoldsCamp(Player* bot);
+bool ParkedWalkDue(bool& parked, float distance);
+bool StandWalkDue(Player* bot);
+bool WalkToStand(RaidWalkAction& walk, Player* bot);
 }
 
 #endif

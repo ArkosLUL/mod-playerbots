@@ -7,17 +7,15 @@
 #ifndef PLAYERBOTS_TOCTWINVALKYRVORTEX_H
 #define PLAYERBOTS_TOCTWINVALKYRVORTEX_H
 
+#include "RaidDefensive.h"
 #include "TwinValkyrCommon.h"
-
-struct RaidPredictedHit;
 
 namespace ToCTwinValkyr
 {
-struct TwinValkyrState;
-
-bool VortexWalkFits(PlayerbotAI* botAI, TwinValkyrState const& state, float walk);
-
-bool GetTwinVortexHit(PlayerbotAI* botAI, RaidPredictedHit& hit);
+Spell* RunningSpell(Creature* twin, uint32 spellId);
+bool VortexWalkFits(Player* bot, float walk);
+RaidPersonalPick VortexDefensive(Player* bot);
+bool CastVortexDefensive(Player* bot);
 }
 
 #endif

@@ -6,224 +6,225 @@
 
 #include "TwinValkyrEssence.h"
 
-#include <cmath>
-#include <string>
+#include <algorithm>
 
-#include "Creature.h"
 #include "EncounterHelpers.h"
-#include "Player.h"
-#include "PlayerbotAI.h"
-#include "Playerbots.h"
+#include "LastMovementValue.h"
 #include "RaidObs.h"
 #include "TwinValkyrCamp.h"
 #include "TwinValkyrState.h"
-#include "TwinValkyrTanks.h"
 #include "TwinValkyrVortex.h"
-
-using namespace EncounterHelpers;
-using namespace TrialOfTheCrusaderHelpers;
+#include "TwinValkyrWalks.h"
 
 namespace ToCTwinValkyr
 {
 namespace
 {
-constexpr float TWIN_NITRO_MIN_WALK = 15.0f;
-constexpr float TWIN_NEXT_PORTAL_DIST = 10.0f;
-constexpr float TWIN_PREPULL_PORTAL_CLEAR = 42.0f;
+constexpr float NITRO_MIN_WALK = 15.0f;
+constexpr float NEXT_PORTAL_DIST = 10.0f;
+constexpr float PREPULL_PORTAL_CLEAR = 42.0f;
 
 char const* ReasonName(TwinEssenceReason reason)
 {
-    switch (reason)
-    {
-        case TwinEssenceReason::Tank:
-            return "tank";
-        case TwinEssenceReason::Stack:
-            return "stack";
-        case TwinEssenceReason::Soak:
-            return "soak";
-        case TwinEssenceReason::Hold:
-            return "hold";
-        case TwinEssenceReason::Vortex:
-            return "vortex";
-        default:
-            return "none";
-    }
+    constexpr std::array<char const*, 6> NAMES = {"none", "tank", "stack", "soak", "hold", "vortex"};
+    return NAMES[static_cast<std::size_t>(reason)];
 }
 
-bool PortalNearIdleTwin(PlayerbotAI* botAI, TwinValkyrState const& state, TwinPortal const& portal)
+bool NearIdleTwin(Player* bot, TwinPortal const& portal)
 {
-    if (state.pull.engaged)
-        return false;
-
-    for (ObjectGuid const& guid : {state.fjola, state.eydis})
-    {
-        Creature* twin = ResolveAlive(botAI, guid);
-        if (twin && !twin->IsInCombat() && twin->GetExactDist2d(portal.position) < TWIN_PREPULL_PORTAL_CLEAR)
-            return true;
-    }
-
-    return false;
-}
+    TwinView const& view = ViewOf(bot);
+    return !view.fight->pull.engaged &&
+           std::ranges::any_of(view.twins,
+                               [&](Creature* twin)
+                               {
+                                   return twin && !twin->IsInCombat() &&
+                                          twin->GetExactDist2d(portal.position) < PREPULL_PORTAL_CLEAR;
+                               });
 }
 
-TwinColour BaseColourOf(Player* bot)
+void BoostVortexWalk(Player* bot, Creature* portal)
 {
-    return TankRoleOf(bot) == TwinTankRole::Eydis ? TwinColour::Light : TwinColour::Dark;
+    if (!FightOf(bot).pull.engaged || bot->HasAura(EncounterHelpers::NITRO_BOOSTS_SPEED_SPELL) ||
+        !EncounterHelpers::NitroBoostsReady(bot))
+        return;
+
+    float const walk = bot->GetExactDist2d(portal);
+    if (walk > NITRO_MIN_WALK && !VortexWalkFits(bot, walk) && EncounterHelpers::UseNitroBoosts(bot) &&
+        RaidObs::Active())
+        RaidObs::Note(bot, "tv.nitro", ReasonName(TwinEssenceReason::Vortex));
+}
 }
 
-TwinEssenceWant BaseWant(PlayerbotAI* botAI, TwinValkyrState const& state)
+TwinEssenceWant BaseWantOf(Player* bot)
 {
-    Player* bot = botAI->GetBot();
-    if (TankRoleOf(bot) != TwinTankRole::None)
-        return {BaseColourOf(bot), TwinEssenceReason::Tank};
+    TwinView const& view = ViewOf(bot);
+    if (view.role != TwinTankRole::None)
+        return {view.role == TwinTankRole::Eydis ? TwinColour::Light : TwinColour::Dark, TwinEssenceReason::Tank};
 
-    auto const stand = state.stands.find(bot->GetGUID());
-    if (stand != state.stands.end() && stand->second.role == TwinStandRole::Soak)
-        return {SoakColourOf(state.pull), TwinEssenceReason::Soak};
+    TwinPull const& pull = view.fight->pull;
+    if (view.stand.role == TwinStandRole::Soak)
+        return {SoakColourOf(pull), TwinEssenceReason::Soak};
 
-    return {state.pull.raid, TwinEssenceReason::Stack};
+    return {pull.raid, TwinEssenceReason::Stack};
 }
 
-TwinEssenceWant WantedEssence(PlayerbotAI* botAI)
+TwinEssenceWant const& WantOf(Player* bot)
 {
-    TwinValkyrState const* state = StateOf(botAI);
-    if (!state || (state->fjola.IsEmpty() && state->eydis.IsEmpty()))
-        return {};
+    TwinView& view = ViewOf(bot);
+    return Once(view.want,
+                [&]() -> TwinEssenceWant
+                {
+                    TwinColour const vortex = view.fight->vortex;
+                    if (!view.twins[1] && !view.twins[2])
+                        return {};
 
-    Player* bot = botAI->GetBot();
-    if (state->vortex != TwinColour::None)
-    {
-        TwinColour const held = EssenceOf(bot);
-        if (TankRoleOf(bot) != TwinTankRole::None && held != TwinColour::None && held != state->vortex)
-            return {held, TwinEssenceReason::Hold};
+                    if (vortex == TwinColour::None)
+                        return BaseWantOf(bot);
 
-        return {state->vortex, TwinEssenceReason::Vortex};
-    }
+                    if (view.role != TwinTankRole::None && view.held == OtherColour(vortex))
+                        return {view.held, TwinEssenceReason::Hold};
 
-    return BaseWant(botAI, *state);
+                    return {vortex, TwinEssenceReason::Vortex};
+                });
+}
+
+TwinEssenceWant const& NotedWant(Player* bot)
+{
+    TwinEssenceWant const& want = WantOf(bot);
+    if (RaidObs::Active())
+        RaidObs::NoteDerived(bot, "tv.essence", std::string(ReasonName(want.reason)) + ":" + ColourName(want.colour));
+
+    return want;
+}
+
+bool ClickDue(Player* bot, TwinEssenceWant const& want)
+{
+    return want.colour != TwinColour::None && want.colour != ViewOf(bot).held;
 }
 
 bool MustSwap(Player* bot, TwinEssenceWant const& want, bool urgentOnly)
 {
-    if (urgentOnly && want.reason != TwinEssenceReason::Vortex)
-        return false;
-
-    return TwinEssenceClickDue(bot, want);
+    return (!urgentOnly || want.reason == TwinEssenceReason::Vortex) && ClickDue(bot, want);
 }
 
-Creature* NextPortal(PlayerbotAI* botAI, TwinValkyrState const& state, Position& spot, TwinEssenceReason& reason)
+Creature* EssencePortalOf(Player* bot, TwinColour colour, bool fastest)
 {
-    Player* bot = botAI->GetBot();
-    if (!state.pull.engaged || !bot->IsAlive() || state.vortex == TwinColour::None ||
-        TankRoleOf(bot) != TwinTankRole::None || EssenceOf(bot) != state.vortex)
+    TwinFight const& fight = FightOf(bot);
+    if (colour == TwinColour::None || !fight.valid)
         return nullptr;
 
-    TwinEssenceWant const next = BaseWant(botAI, state);
-    if (next.colour == state.vortex)
-        return nullptr;
-
-    Creature* portal = GetEssencePortal(bot, next.colour);
-    if (!portal)
-        return nullptr;
-
-    reason = next.reason;
-
-    TwinStand const stand = GetTwinCampStand(bot);
-    Position const toward = stand.role != TwinStandRole::None ? stand.spot : bot->GetPosition();
-    float const angle = portal->GetAngle(toward.GetPositionX(), toward.GetPositionY());
-    spot.Relocate(portal->GetPositionX() + TWIN_NEXT_PORTAL_DIST * std::cos(angle),
-                  portal->GetPositionY() + TWIN_NEXT_PORTAL_DIST * std::sin(angle), portal->GetPositionZ());
-    return portal;
-}
-
-TwinEssenceWant GetWantedEssence(PlayerbotAI* botAI)
-{
-    if (!botAI)
-        return {};
-
-    TwinEssenceWant const want = WantedEssence(botAI);
-    if (RaidObs::Active())
-        RaidObs::NoteDerived(botAI->GetBot(), "tv.essence",
-                             std::string(ReasonName(want.reason)) + ":" + ColourName(want.colour));
-    return want;
-}
-
-bool TwinValkyrMustSwapEssence(PlayerbotAI* botAI, bool urgentOnly)
-{
-    return botAI && MustSwap(botAI->GetBot(), GetWantedEssence(botAI), urgentOnly);
-}
-
-bool TwinEssenceClickDue(Player* bot, TwinEssenceWant const& want)
-{
-    return want.colour != TwinColour::None && want.colour != EssenceOf(bot);
-}
-
-Creature* GetEssencePortal(Player* bot, TwinColour colour, bool fastest)
-{
-    if (!bot || colour == TwinColour::None)
-        return nullptr;
-
-    PlayerbotAI* botAI = GET_PLAYERBOT_AI(bot);
-    TwinValkyrState const* state = botAI ? StateOf(botAI) : nullptr;
-    if (!state)
-        return nullptr;
-
-    TwinStand const stand = GetTwinCampStand(bot);
-    auto const walk = [&](TwinPortal const& portal)
-    {
-        float const there = bot->GetExactDist2d(portal.position);
-        return fastest || stand.role == TwinStandRole::None ? there
-                                                            : there + portal.position.GetExactDist2d(stand.spot);
-    };
-
+    TwinStand const& stand = GetTwinCampStand(bot);
     TwinPortal const* best = nullptr;
-    for (TwinPortal const& portal : state->portals)
-        if (portal.colour == colour && !PortalNearIdleTwin(botAI, *state, portal) &&
-            (!best || walk(portal) < walk(*best)))
-            best = &portal;
-
-    return best ? ResolveAlive(botAI, best->guid) : nullptr;
-}
-
-bool TwinValkyrArrived(PlayerbotAI* botAI)
-{
-    TwinValkyrState const* state = botAI ? StateOf(botAI) : nullptr;
-    return state && !state->portals.empty();
-}
-
-bool TwinValkyrBoostEssenceWalk(PlayerbotAI* botAI, TwinEssenceReason reason, Creature* portal)
-{
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    TwinValkyrState const* state = bot && portal ? StateOf(botAI) : nullptr;
-    if (!state || !state->pull.engaged || reason != TwinEssenceReason::Vortex ||
-        bot->HasAura(NITRO_BOOSTS_SPEED_SPELL) || !NitroBoostsReady(bot))
-        return false;
-
-    float const walk = bot->GetExactDist2d(portal);
-    if (walk <= TWIN_NITRO_MIN_WALK || VortexWalkFits(botAI, *state, walk) || !UseNitroBoosts(bot))
-        return false;
-
-    if (RaidObs::Active())
-        RaidObs::Note(bot, "tv.nitro", ReasonName(reason));
-
-    return true;
-}
-
-bool TwinValkyrNextPortalDue(PlayerbotAI* botAI, Position& spot, Creature*& portal, TwinEssenceReason& reason)
-{
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    TwinValkyrState const* state = bot ? StateOf(botAI) : nullptr;
-    TwinValkyrMine* mine = state ? Mine(bot) : nullptr;
-    if (!mine)
-        return false;
-
-    portal = NextPortal(botAI, *state, spot, reason);
-    if (!portal)
+    float shortest = 0.0f;
+    for (TwinPortal const& portal : fight.portals)
     {
-        mine->nextPortalParked = false;
-        return false;
+        if (portal.colour != colour || NearIdleTwin(bot, portal))
+            continue;
+
+        float walk = bot->GetExactDist2d(portal.position);
+        if (!fastest && stand.role != TwinStandRole::None)
+            walk += portal.position.GetExactDist2d(stand.spot);
+
+        if (!best || walk < shortest)
+        {
+            best = &portal;
+            shortest = walk;
+        }
     }
 
-    return ParkedWalkDue(mine->nextPortalParked, bot->GetExactDist2d(spot));
+    return best ? LivingCreature(bot, best->guid) : nullptr;
+}
+
+NextPortal const& NextPortalOf(Player* bot)
+{
+    TwinView& view = ViewOf(bot);
+    return Once(view.next,
+                [&]
+                {
+                    NextPortal next;
+                    TwinColour const vortex = view.fight->vortex;
+                    if (!view.fight->pull.engaged || !bot->IsAlive() || vortex == TwinColour::None ||
+                        view.role != TwinTankRole::None || view.held != vortex)
+                        return next;
+
+                    TwinEssenceWant const want = BaseWantOf(bot);
+                    next.reason = want.reason;
+                    next.portal = want.colour != vortex ? EssencePortalOf(bot, want.colour, false) : nullptr;
+                    if (!next.portal)
+                        return next;
+
+                    TwinStand const& stand = GetTwinCampStand(bot);
+                    Point const toward = stand.role != TwinStandRole::None ? Flat(stand.spot) : At(bot);
+                    Point const spot = Ahead(At(next.portal), Bearing(At(next.portal), toward), NEXT_PORTAL_DIST);
+                    next.spot = Position(spot.x, spot.y, next.portal->GetPositionZ());
+                    return next;
+                });
+}
+
+bool NextPortalDue(Player* bot)
+{
+    if (!bot->GetInstanceId())
+        return false;
+
+    NextPortal const& next = NextPortalOf(bot);
+    bool& parked = MineOf(bot).nextPortalParked;
+    if (next.portal)
+        return ParkedWalkDue(parked, bot->GetExactDist2d(next.spot));
+
+    parked = false;
+    return false;
+}
+
+bool WalkToNextPortal(RaidWalkAction& walk, Player* bot)
+{
+    if (!NextPortalDue(bot))
+        return false;
+
+    NextPortal const& next = NextPortalOf(bot);
+    if (auto const waits = WaitFor(bot, next.spot, next.reason, TwinColour::None, MineOf(bot).nextPortalWait))
+        return *waits;
+
+    StopPinningCast(bot, false);
+    return GoTo(walk, bot, next.spot, {});
+}
+
+bool TakeEssence(RaidWalkAction& walk, Player* bot, bool vortex)
+{
+    TwinEssenceWant const want = NotedWant(bot);
+    Creature* portal = (want.reason == TwinEssenceReason::Vortex) == vortex
+                           ? EssencePortalOf(bot, want.colour, vortex)
+                           : nullptr;
+    if (!portal)
+        return false;
+
+    Position const spot = portal->GetPosition();
+    bool const atPortal = bot->GetDistance(portal) <= INTERACTION_DISTANCE;
+    TwinWaitBudget& budget = vortex ? MineOf(bot).vortexWait : MineOf(bot).essenceWait;
+    if (auto const waits = WaitFor(bot, spot, want.reason, atPortal ? want.colour : TwinColour::None, budget))
+        return *waits;
+
+    if (!atPortal)
+    {
+        StopPinningCast(bot, vortex);
+        if (vortex)
+            BoostVortexWalk(bot, portal);
+
+        return GoTo(walk, bot, spot, {.dropOther = vortex});
+    }
+
+    bot->CastStop();
+    bot->SetFacingToObject(portal);
+    portal->HandleSpellClick(bot);
+    ForgetView(bot);
+    if (EssenceOf(bot) != want.colour)
+        return false;
+
+    if (bot->isMoving())
+    {
+        bot->StopMoving();
+        walk.Booked().clear();
+    }
+
+    return true;
 }
 }

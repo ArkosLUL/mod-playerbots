@@ -210,10 +210,10 @@ answers a hit the encounter predicts as a `RaidPredictedHit` (start of its first
 damage per player, school, members who can't channel); ToC's scope is `TOC_DEFENSIVE_SCOPE`. A boss
 plugs in by predicting its own hit and wiring the two nodes and the holds below.
 
-- **The Inferno**, as predicted by `GetJaraxxusBurningInferno`: an Incinerate Flesh with 2 s or less
+- **The Inferno**, as predicted by `InfernoOf`: an Incinerate Flesh with 2 s or less
   left and absorb remaining, first damage 1 s after it ends, 5 ticks of the DBC average roll × (1 +
   0.2 × Nether Power stacks); or, once running, a member's Burning Inferno and what its ticks still
-  owe. Read once per instance per ms.
+  owe.
 - **Raid cooldowns**: dealt on the first read where the hit would leave 3+ members under 25% health,
   taking off each one's average fire resistance (`Unit::GetEffectiveResistChance` against level 83)
   and damage taken modifiers. One bot per cooldown, one cooldown per bot, among bots that know it,
@@ -245,13 +245,13 @@ plugs in by predicting its own hit and wiring the two nodes and the holds below.
 
 Direct, no icon or `rti` ([README.md](README.md#targeting-is-direct-no-raid-icons)).
 
-- **DPS** (`IsToCDpsBot`): `GetJaraxxusDpsTarget`, while the gate is open: a player's skull on him
+- **DPS** (`IsToCDpsBot`): `DpsPick`, while the gate is open: a player's skull on him
   or an add, else the kill-order add (in the finish burn only the one it is on), else him once in
   combat.
   `jaraxxus dps target guard` zeroes `dps assist`.
 - **Tanks** `Attack()` their unit from their hold. `jaraxxus tank target guard` zeroes `tank assist`
-  on the three holds' own trigger tests (`JaraxxusMainTankHolds`, `JaraxxusAssistTankHolds`), so a
-  tank between holds keeps it.
+  on the three holds' own trigger tests (`HoldsJaraxxus`, `AssistDutyOf`), so a tank between holds
+  keeps it.
 
 ## Node ladder
 
@@ -277,10 +277,10 @@ is never an assist tank), so their order is arbitrary.
 `jaraxxus threat cap` (Spell and Melee families) is wired from the definition.
 
 Read once per group per ms ([`ToCGroupMemo`](README.md#code-layout), per thread): the pinned
-casters, the Incinerate target, whether a non-healing remover lives, the Fel Fireball interrupter
-and whether assist tank 1 lives. The tick rescans him, his adds and the flames (200 yd) every
-200 ms from a bot within 120 yd of `ARENA_CENTER`, so it covers the ~80 yd floor; a scan over 1 s
-old reads as none.
+casters, the Incinerate target and the coming Inferno. Read once per bot tick (`ViewOf`): him, his
+adds, the DPS pick, the assist duty, the threat cap and the portal to clear. The tick rescans him,
+his adds and the flames (200 yd) every 200 ms from a bot within 120 yd of `ARENA_CENTER`, so it
+covers the ~80 yd floor; a scan over 1 s old reads as none.
 
 ## Traps
 
