@@ -23,6 +23,9 @@ Ordering rationale:
   for topping off a 60% target.
 - **`call of the elements` sits at 21, not 60.** Its trigger fires whenever ≥2 totem slots are empty
   or out of range, so at 60 it re-dropped the whole totem set mid-fight while a raider sat at 10% HP.
+- **Every spec calls the elements only with the mana for its whole totem bar.** The call is free and the core skips each
+  totem that can't be paid, so a shaman at 2% mana got the two cheapest, still missed two and called again every GCD,
+  which kept it empty.
 - **Nature's Swiftness (16188) and Tidal Force (55198)** resolve by spell **name** against the bot's
   own known spells, so no id constants are needed and untalented bots simply fail `CanCastSpell`.
   Registration must be in the **Shaman** context — the Druid registration is not visible to Shaman
