@@ -9,6 +9,7 @@ from __future__ import annotations
 import collections
 import dataclasses
 import pathlib
+import statistics
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
@@ -122,16 +123,14 @@ def show_burst(trace: Trace, key: str) -> None:
 
 
 def show_time_in(trace: Trace, name: str, spells: tuple[int, ...]) -> None:
-    """How long the raid stood in a ground effect, read off the aura it puts on whoever is inside."""
-    soaked: dict[int, int] = {}
-    for guid, start, stop in aura_spans(trace, spells):
-        soaked[guid] = soaked.get(guid, 0) + stop - start
-    if not soaked:
+    """How long each stay in a ground effect lasted, read off the aura it puts on whoever is inside."""
+    stays = sorted(((stop - start, guid) for guid, start, stop in aura_spans(trace, spells)), reverse=True)
+    if not stays:
         print(f"{name}: nobody stood in one")
         return
-    worst = sorted(soaked.items(), key=lambda row: -row[1])
-    print(f"{name}: {len(soaked)} stood in one, {sum(soaked.values()) / 1000:.1f} s in all; longest "
-          + ", ".join(f"{rs.who(trace, guid)} {span / 1000:.1f} s" for guid, span in worst[:3]))
+    print(f"{name}: {len({guid for _, guid in stays})} stood in one, {len(stays)} stays, "
+          f"{statistics.median(span for span, _ in stays) / 1000:.1f} s at the median; longest stays "
+          + ", ".join(f"{rs.who(trace, guid)} {span / 1000:.1f} s" for span, guid in stays[:3]))
 
 
 def show_holder(trace: Trace, key: str, name: str) -> None:

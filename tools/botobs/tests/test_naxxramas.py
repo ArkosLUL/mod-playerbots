@@ -316,8 +316,8 @@ class SapphironFlights(unittest.TestCase):
             aura(17000, MAGE, 55665), aura(18500, MAGE, 55665, gone=True),
             aura(17000, TANK, 55665), aura(29000, TANK, 55665, gone=True)])
         self.assertEqual(text, "Life Drain: 2, 6.8 s on a player at the median, 1 ran to the end\n")
-        self.assertIn("Chill: 1 stood in one, 1.5 s in all; longest Frost (ranged) 1.5 s", self.section(
-            "show_chill", [aura(17000, MAGE, 55699), aura(18500, MAGE, 55699, gone=True)]))
+        self.assertIn("Chill: 1 stood in one, 1 stays, 1.5 s at the median; longest stays Frost (ranged) 1.5 s",
+                      self.section("show_chill", [aura(17000, MAGE, 55699), aura(18500, MAGE, 55699, gone=True)]))
 
     def test_support_names_the_aura_and_the_raid_cooldown(self):
         text = self.section("show_support", [
