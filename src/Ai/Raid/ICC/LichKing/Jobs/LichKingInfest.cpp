@@ -426,7 +426,8 @@ Unit* GetLkInfestShieldTarget(PlayerbotAI* botAI, uint32& spellId)
     spellId = 0;
     LkState const* st = LiveStateOf(botAI);
     Player* bot = botAI->GetBot();
-    if (!st || !st->infest.Get() || bot->getClass() != CLASS_PRIEST || !IsLkDutyBot(bot) || UnableToAct(bot))
+    if (!st || !st->infest.Get() || bot->getClass() != CLASS_PRIEST || !IsLkDutyBot(bot) || UnableToAct(bot) ||
+        st->drainHealers.count(bot->GetGUID()))
         return nullptr;
 
     auto const role = st->healer.find(bot->GetGUID());

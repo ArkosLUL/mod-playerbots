@@ -209,7 +209,7 @@ scripts were run again and agree with it, but for the two points under Reader.
 
 - *Lost Harvests.* 27 of 44 with 18 or more alive are lost, 12 in the drain and 15 of 32 inside. Harvested Soul then triples his
   swings for 15 s (a median 27k to 77k before mitigation): 15.8 deaths a minute, 2.0 otherwise. A tank dies within 20 s in 21 of
-  the 27, and 32 of the 67 tanks that died there had no save running.
+  the 27; with 15 or more alive 67 tank deaths followed 34 lost ones within 16 s, 32 of them with no save running.
 - *Inside.* Soul Rip deals 180k to Terenas unless stopped. A damage dealer that stopped it came back in 11 of 13, else in 8 of 21.
   Arms warriors arrived in Battle Stance, where Pummel fails; nobody used a stun; a bot in the middle of a cast doesn't run its own
   tick, so it stopped late or never. All five healers that got in died: they healed Terenas to 80% and stood idle, so his damage
@@ -226,8 +226,9 @@ scripts were run again and agree with it, but for the two points under Reader.
    starts. Healers dispel first (shaman: Wind Shear, druid: Bash), heal themselves under 50%, bring Terenas to 98%, then hit the
    warden until he is under 80%. Reason to walk: a druid healer goes once to melee range of the warden, about 15 yd, for Bash.
 2. *The drain* (`lk.drainheal`, `lk.drainsave`). Priests shield non-tanks 8 s ahead on normal too, by its 75 s timer. Two raid
-   healers (one at 10) heal the victim alone, even at full health. Hand of Sacrifice, else Pain Suppression, on it when two or more
-   outside cooldowns are ready.
+   healers (one at 10) heal the victim alone, even at full health; a priest among them casts none of a Vile Spirits wave's shields
+   meanwhile, as the second Harvest starts 9 s into one and priests cast 4.6 shields a drain there. Hand of Sacrifice, else Pain
+   Suppression, on it when two or more outside cooldowns are ready.
 3. *His tank after a lost one, and with Soul Reaper's haste* (pick 9; `lk.defensive` `strong N`). While he strikes harder his
    tank presses its strongest cut at once, and one outside cooldown follows when no cut of its own runs or is ready.
 4. *Second winter's side.* Ways and bearing are measured from the raid's middle, and the first pick is left only for one with

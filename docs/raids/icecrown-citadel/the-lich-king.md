@@ -286,9 +286,10 @@ living hunter 39-57 yd off. Anesthetic Poison needs weapon poisons bots don't ma
 ### Infest
 
 - **Shields first** (`lk.infest`, user calls, 47, 227 and 233): every priest bot, shadow too, shields the
-  lowest in health points before each hit, heroic Harvest Souls included: the hit is flat, and at 25H it
+  lowest in health points before each hit, Harvest Soul and Harvest Souls included: the hit is flat, and at 25H it
   killed 354 in phase one with 0.6-3.2 members shielded. Anti-Magic Shell and Shadow Ward go on each too. From
-  each Vile Spirits cast on, for 20 s, everybody too (user call, 433), a tank healer for the first 12 s only.
+  each Vile Spirits cast on, for 20 s, everybody too (user call, 433), a tank healer for the first 12 s only, a
+  priest healing a Harvest Soul's victim not until its drain ends.
 - **One raid cooldown an Infest**, in turn (VG); the sheet's three paladins are one holy paladin here, so
   Anti-Magic Zone, Tranquility and, from phase two, Divine Hymn join the turn. Hymns stay out of the shield
   window and of any Infest up until the first winter ends.
