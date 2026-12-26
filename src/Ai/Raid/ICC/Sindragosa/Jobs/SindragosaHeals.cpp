@@ -83,7 +83,6 @@ float HealPickPct(Player* member)
     return TakesHeal(member) ? HealthPctAfterBacklash(member) : member->GetHealthPct();
 }
 
-// No other healer has line of sight to the place of the tank healers.
 bool HealsSelfFirst(SgState const& st, Player* bot)
 {
     return HealPlaceDuty(st, bot) == HealDuty::Tanks && TakesHeal(bot) &&
