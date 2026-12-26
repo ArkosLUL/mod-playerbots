@@ -77,5 +77,6 @@ test pulls must show**: the probe or reader line, the value that means it works,
   the four worshippers die to splash within 15 s today, so the splash hold decides whether row 6 can work at all.
 - **Maexxna.** Three findings: cocoons hang about 18 yd above the victim's place and not at the wall, the ranged flip between cocoon and
   boss, bots fall below the floor (cause open; look for it first, in the traces of the slow pulls). The cocoon's place
-  came from a fault in the shared knockback code, fixed on `Custom` on 2026-12-26: a bot's cocoon should now stand on the floor at the
-  foot of the wall, a real player's hangs up to 20 yd above it. The cocoon crew must work with both. No stop below 30%.
+  came from a fault in the shared knockback code: since the fix (`f7be4cbe4`, `nx/knockback`) a bot's cocoon hangs in the air about
+  20 yd up, most of the way to the wall, a real player's at the wall at the same height. Until `nx/knockback` is in the build, three
+  bots in four are not thrown and their cocoon stands at their own place. The cocoon crew must work with all three. No stop below 30%.

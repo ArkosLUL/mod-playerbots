@@ -68,10 +68,8 @@ and takes 5.3k at most.
 ## Maexxna
 
 - **Wrapped players hang about 18 yd straight above their place**, not at the wall (39 of 39). The core pulls with a negative
-  horizontal speed (`boss_maexxna.cpp:191`), `src/Bot/PlayerbotAI.cpp:1484` raises every speed under 0.1 to 0.11. **Fixed
-  2026-12-26, not pulled yet:** a wrapped bot now lands on the floor at the foot of the wall within about 1.5 s, before the stun at
-  2 s, so its cocoon should stand there. All seven wall points have floor up to the end of the mesh (navprobe). By the throw's arc a
-  real player is about 17 yd up the wall at that moment.
+  horizontal speed (`boss_maexxna.cpp:191`), `src/Bot/PlayerbotAI.cpp:1484` raises every speed under 0.1 to 0.11. Fixed in two
+  steps, see [window 231](#window-231-item-level-200).
 - **Ranged flip between cocoon and boss and shoot neither:** `maexxna attack web wrap` returns false once the cocoon is the target
   (`MaexxnaActions.cpp:50`), then `dps assist` takes the boss again. 23 of 38 cocoons never had a spell cast at them. Without the flip
   a cocoon dies in 2.6-5.5 s.
@@ -92,3 +90,23 @@ and takes 5.3k at most.
 - **Loatheb 10N:** the spore was cast 7 times a pull and its buff reached nobody; at 25N 6, 6 and 0 players got it.
 - **Gothik:** the gate opened at 2:00 as computed (from the positions; nothing logs the gate). No player ever crossed it: the raid
   stands idle for half the last phase.
+
+## Window 231, item level 200
+
+2026-12-26, build `f7be4cbe4` with the three server fixes, still today's play, pools `naxx1`-`naxx30`.
+
+| Boss | 25N kills, times | 10N kills, times | What kills |
+|---|---|---|---|
+| Sapphiron | 12/15, about 3:00, 2 clean | **3/15**, 4:38, only design C | Frost Breath, 171 deaths at 25 and 82 at 10, from the first flight (1:06) on; at 10 also Frost Aura 22, his melee 21, Cleave 18 |
+| Maexxna | 4/6, 1:44-1:55, design C wiped twice | 6/6, 2:30-2:59 | at 25 Web Wrap 27, her melee 27, Web Spray 8 |
+| Four Horsemen | 15/15, 2:03-2:17, 3 clean | 12/15, 2:29-3:07 | at 25 Holy Wrath, 90 of 92; at 10 Condemnation 21, Unyielding Pain 12, Holy Bolt 9, two wipes on Lady |
+
+- **Sapphiron's ice blocks give cover now:** the `540126e` fix works, before it he won 6 of 6.
+- **Maexxna's tanks die in Frenzy** within seconds of a Web Spray: 4 of 6 pulls at 25, 1 of 6 at 10, with no tank cooldown in the
+  play yet.
+- **Maexxna's throw moves one bot in four.** The throw aims about 1.9 times as far as the wall. For wall points 2-6 that spot lies
+  outside the building, without navmesh or floor, and the bot stays where it stands: 41 of 41 such throws, against 13 of 13 thrown
+  where the spot has a floor. `nx/knockback` halves a throw that goes nowhere; at half the distance all 54 spots have a floor. The
+  thrown bots hang 14-30 yd above their place when the stun catches them at 2 s, not at the foot of the wall as assumed before.
+- **Bots still fall below Maexxna's floor:** first falls in groups near (3507, -3924) and (3515, -3915), on the steep rim by her spawn,
+  not after a wrap.

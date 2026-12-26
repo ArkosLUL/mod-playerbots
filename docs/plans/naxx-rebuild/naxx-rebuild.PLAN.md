@@ -20,7 +20,8 @@ The orchestrator alone edits this table.
 | 1 | `t-tests`: test rows, `naxx` in the runner ([brief](t-tests.PLAN.md)) | merged 2026-12-25 (DC `4982dcf`, here `nx/t-tests`) | 15 rows, 10N and 25N, on the `os` pools; job file [first-window.jobs.json](first-window.jobs.json), 90 pulls. Needs `s-split` merged and a build |
 | 1 | `r-spider-plague`, `r-military-construct`, `r-thaddius-frostwyrm`: audit and tactic tables ([brief](g-research.PLAN.md)) | done 2026-12-25 | `audit/<slug>.md`, `tactics/<slug>.md` for all 15 bosses, ten open questions for the interview |
 | 2 | first pulls of today's play, then one interview with the user | done 2026-12-26: pulls in window 228, interview answered | 13 of 15 bosses died in every pull, Sapphiron and Thaddius did not: [first-pulls.md](first-pulls.md) |
-| 3 | the three server fixes (decision 4) | committed 2026-12-26: core `34e8843f2`, mod-individual-progression `540126e`, `17703b1` | pulls asked for in window 231: [server-fixes.jobs.json](server-fixes.jobs.json) |
+| 3 | the three server fixes (decision 4) | committed 2026-12-26: core `34e8843f2`, mod-individual-progression `540126e`, `17703b1` | all three work in window 231, Sapphiron 12/15 at 25 and 3/15 at 10: [first-pulls.md](first-pulls.md#window-231-item-level-200) |
+| 3 | bots thrown to Maexxna's wall (shared code, user's yes 2026-12-26) | first half `f7be4cbe4`; second half on `nx/knockback`, merge once the server is back up | three bots in four were not thrown yet |
 | 3 | `b-spider` ([brief](b-boss.PLAN.md)) | started 2026-12-26 | |
 | 3 | `b-frostwyrm`, `b-construct`, `b-military`, `b-plague`: same brief, two at a time | wait for the review of `b-spider` | |
 | 4 | test pulls and rounds, by the raid progression loop's rules | | |
