@@ -718,8 +718,8 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
       1:00, both after a tank's death at 0:46.
     - Recorded: `D:/OBSRecordings/raid-pov/sindragosa-25h-20261225-2239-overhead` (a kill).
   - Merged for 227: Halion r3 `d7d266eda`, Sindragosa r39 `f1275fc03`.
-  - Merged for 228: Malygos' speed kill r5 `dda78e56e`, Halion r4 `79cf53b7c` (all five of 439). Halion r4 also lets **every**
-    warrior tank keep Demoralizing Shout on a boss (439's 3), held back on Anub'arak only: watch adds pulled off other tanks.
+  - Merged for 228: Malygos' speed kill r5 `dda78e56e`, Halion r4 `79cf53b7c` (all five of 439). Halion r4 also let **every**
+    warrior tank keep Demoralizing Shout on a boss (439's 3); since `f2afd9971` it is Halion's own row (442).
     By other sessions: the rewrites of Assembly of Iron, Auriaya, Razorscale, Ignis, Kologarn, Mimiron, Freya, Northrend
     Beasts, General Vezax and Flame Leviathan (`rr/*`), Naxxramas (`nx/*`). Anub'arak's rewrite waits for the user.
   - The server ran 54 to 60 update rounds a second with 90 raids in 227, 2 to 8 in 226. 227 has large memory pages on
@@ -775,6 +775,42 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     read again on r25. Not on the list on purpose: Malygos with the speed kill off, `tactics`, since the user is happy with him as
     he is.
   - The 25H recordings of the Lich King, Putricide and Sindragosa (408) go beside them.
+  - **229**, 11:32 to 12:29 on `360f5758b`, 34 ms between update rounds, up to 120 raids. One freeze of 2.7 s at 11:39:26, as 30
+    raids entered Ulduar beside about 12 cores of builds and checks, spoiled 30 pulls each of the Lich King's two sizes (repeated),
+    all Beasts pulls and 6 of Mimiron (their job allowed no repeat; rebuild jobs have `cap` 2 since):
+
+    | Boss | Kills (clean) | Median | Before or limit | Next step |
+    |---|---|---|---|---|
+    | The Lich King r48 25N | 0 of 30, best 10%, median 32% | - | 0, best 24%, 35% | `tactics`: r49 runs |
+    | The Lich King r48 25H | 0 of 30, best 40%, median 53% | - | 0, best 40%, 49% | the Val'kyrs' health (440 d) |
+    | Sindragosa r40 25H | 22 (20: A 9, B 4, C 7) | 6:27 | 19 (11) | `fix` B: r41 runs |
+    | Council 25N | 30 (27) | 3:26 | 3:41 | `tactics`, kill faster |
+    | Ignis, Vezax, Freya rewrites | 30, 29 of 30, 30 | 2:43, 5:10, 5:41 | limits 2:46, 5:17, 5:42 | passed |
+    | Mimiron rewrite, hard | 29 of 30 | 8:54 | limit 9:03 | passed; 438 may be built (r46) |
+    | Flame Leviathan rewrite, hard | 30 | 4:47 | limit 4:42 | 30 more in 230 |
+    | Northrend Beasts rewrite 25H | 30, none counts | 7:40 | limit 7:37 | again in 230 |
+
+    - Lich King r48 at 25N (r47 in brackets), all changes stay: second winter deaths 2.9 a winter (8.1), a puddle's 29 (150), his
+      strip's 4 (22), the sixth death after it in 24 of 30 (18). Missed: Spirit Burst deaths 7.7 a pull (7.3, aim 3) though
+      the free tank soaks 86 of 126 waves (it died in 11, his tank in 7 of 63 Soul Reapers), spirits killed 45 there (29, aim 10),
+      first swings 17 (10, aim 5).
+    - At 25H: a Val'kyr freed a wave 0.74 (0.64, aim 0.75), 1.30 (1.15) with 14 or more dealers alive, 15.7 a pull over the edge
+      (16.3, aim 15). Infest kills 1.24 a minute there (0.90). His health at the end did not
+      move, so 440 d can be asked with these figures. `--window` reads a report's spoiled pulls too: use a copy without them.
+    - Sindragosa r40, no back-out met: 46 healers among the first six dead (51, aim 30), 6.4 deaths per 1000 s on place 1 (aim 5, out
+      over 9), a tank dead before the sixth in 5 of 30 (12), 3 paladins dead under a Hand (aim 2). Frost Aura kills B.
+    - Recorded, all 25H from above: the Lich King `the-lich-king-25h-20261226-1136-overhead` (wipe, 51%), Sindragosa
+      `sindragosa-25h-20261226-1156-overhead` (kill), and on the user's order Halion `halion-25h-20261226-1143-overhead` (wipe, 35%), Lady
+      Deathwhisper `lady-deathwhisper-25h-20261226-1211-overhead` (kill), Valithria `valithria-dreamwalker-25h-20261226-1223-overhead` (kill).
+      Yogg-Saron with no Keeper from a melee bot is filmed on 230's build, pool `uld31`.
+  - **230**, from 12:41 on `eda8d51cc`, 270 raids, 30 each: Malygos' speed kill r6, Yogg-Saron r5 with no Keeper and with Freya, Putricide
+    and Festergut 25N in the usual gear, Council 25H, Thorim before r75, Flame Leviathan and Northrend Beasts 25H again.
+  - Merged for 231: Halion r5 25H `c71ec1328` (without Heroism at the pull: 439 lets it in only once clean pulls run out of
+    time; its code is `95040290c`), Putricide r41 `506dd79cc` (ranged up to 36 yd from him), Yogg-Saron's totem check out of the shaman
+    class into his own strategy `1af8f8df4` (442).
+  - 231 also takes 60 Naxxramas pulls (`docs/plans/naxx-rebuild/server-fixes.jobs.json`) on new pools `naxx1`-`naxx30`, item level 200.
+  - Next lanes: Mimiron r46 (438; notes and plan ready), Council r23, Blood-Queen normal, Thorim r75 after 230, Algalon, Valithria
+    `positions`, Razorscale, Auriaya, Marrowgar and Hodir faster. No Trial of the Crusader round until its rewrites are merged.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
   constellation kite at (1602, -279), Halion's note `hal.burstlet` flipping every tick.
@@ -4731,6 +4767,8 @@ proposal of the study is agreed.
     change priority - now the goal is to improve the kill time, not necessarily bring him to 1 HP in one burn"). 1 health before
     phase two is only a means. Whether a held spark is spent early and how long the burn waits for a fourth pool after the
     third Vortex (both built in r5) follow from kill time. The strategy itself and the setting stay.
+442. **What one boss needs goes into that boss's strategy, never into shared class code** (2026-12-26, the user in the session
+    "Raid strategy simplification", on Demoralizing Shout; as in 409's first answer). Predictive healing stays the exception.
 
 ## Facts
 
