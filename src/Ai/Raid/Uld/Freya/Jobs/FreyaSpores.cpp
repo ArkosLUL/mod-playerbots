@@ -37,7 +37,7 @@ Creature* SporeToTake(Player* bot)
     auto const unbombed = Unbombed(bot);
     if (ViewOf(bot).melee && !TakesFreyaInBurn(bot))
     {
-        Creature* parked = ConservatorSpore(bot, Hostile(bot, NPC_ANCIENT_CONSERVATOR));
+        Creature* parked = ConservatorSpore(bot, WaveOf(bot).conservator);
         if (parked && unbombed(parked))
             return parked;
     }
@@ -97,7 +97,7 @@ std::optional<Position> StandToWalkTo(Player* bot)
     if (std::optional<Position> const burnSpot = BurnMeleeSpot(bot))
         return OffBurnSpot(bot, *burnSpot) ? burnSpot : std::nullopt;
 
-    if (bot->HasAura(SPELL_POTENT_PHEROMONES) || !Hostile(bot, NPC_ANCIENT_CONSERVATOR))
+    if (bot->HasAura(SPELL_POTENT_PHEROMONES) || !WaveOf(bot).conservator)
         return std::nullopt;
 
     Creature* spore = SporeToTake(bot);
