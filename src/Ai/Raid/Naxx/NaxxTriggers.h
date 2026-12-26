@@ -7,8 +7,6 @@
 #ifndef PLAYERBOTS_NAXXTRIGGERS_H
 #define PLAYERBOTS_NAXXTRIGGERS_H
 
-#include "AnubrekhanTriggers.h"
-#include "FaerlinaTriggers.h"
 #include "FourHorsemenTriggers.h"
 #include "GluthTriggers.h"
 #include "GothikTriggers.h"
@@ -16,7 +14,6 @@
 #include "HeiganTriggers.h"
 #include "KelthuzadTriggers.h"
 #include "LoathebTriggers.h"
-#include "MaexxnaTriggers.h"
 #include "NothTriggers.h"
 #include "RazuviousTriggers.h"
 #include "SapphironTriggers.h"

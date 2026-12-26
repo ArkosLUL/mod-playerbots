@@ -2,8 +2,8 @@
 
     python -m unittest discover -s tools/botobs/tests
 
-No trace of a Naxxramas pull with these probes exists yet, so synthetic pulls pin what each section reads,
-and the shared fixture shows every reader refuses another boss's trace rather than raising.
+Synthetic pulls pin what each section reads, and the shared fixture shows every reader refuses another boss's
+trace rather than raising.
 """
 from __future__ import annotations
 
@@ -37,8 +37,17 @@ MAGE = 8103
 PRIEST = 8104
 
 
-def note(when: int, key: str, value) -> dict:
-    return {"t": when, "e": "note", "g": TANK, "k": key, "txt": str(value)}
+def note(when: int, key: str, value, guid: int = TANK) -> dict:
+    return {"t": when, "e": "note", "g": guid, "k": key, "txt": str(value)}
+
+
+def aura(when: int, guid: int, spell: int, gone: bool = False) -> dict:
+    return {"t": when, "e": "aura", "d": guid, "s": BOSS, "sp": spell, **({"r": 1} if gone else {})}
+
+
+def places(when: int, **spots: tuple[int, float, float]) -> dict:
+    return {"t": when, "e": "snap", "hz": [], "u": [
+        [guid, x, y, 287.0, 0.0, 90.0, 0, 0, 0, 0, 0, 0, 0, 0] for guid, x, y in spots.values()]}
 
 
 def unit(guid: int, entry: int, name: str) -> dict:
@@ -191,6 +200,137 @@ class Holders(unittest.TestCase):
         text = self.tanks("patchwerk", [unit(BOSS, 16028, "Patchwerk"),
                                         *(snap(at, (BOSS, TANK)) for at in range(0, 10001, 250))])
         self.assertIn("Patchwerk, off the snapshots: Bulwark (tank) 10 s", text)
+
+
+class AnubRekhanSwarms(unittest.TestCase):
+    def swarms(self, extra: list[dict]) -> str:
+        module = READERS["anub-rekhan"]
+        return printed(module.show_swarms, pull("anub-rekhan", module.TITLE, extra))
+
+    def test_no_swarm_reads_as_none(self):
+        self.assertEqual(self.swarms([note(0, "rekhan.phase", 1)]), "swarms: none\n")
+
+    def test_a_swarm_names_the_lead_the_aspect_the_wall_and_who_was_hit(self):
+        text = self.swarms([
+            unit(BOSS, 15956, "Anub'Rekhan"),
+            note(0, "rekhan.phase", 1), note(0, "rekhan.duty", "boss", TANK),
+            note(40000, "rekhan.swarms", 1), note(40000, "rekhan.phase", 3), note(40100, "rekhan.pack", MAGE),
+            note(40400, "rekhan.duty", "kite", TANK), note(41000, "rekhan.duty", "guard wall", OFFTANK),
+            note(43000, "rekhan.phase", 2),
+            places(44000, boss=(BOSS, 0.0, 0.0), tank=(TANK, 33.0, 0.0)),
+            places(50000, boss=(BOSS, 0.0, 0.0), tank=(TANK, 31.0, 0.0)),
+            aura(47000, PRIEST, 54022), aura(53000, PRIEST, 54022, gone=True),
+            note(63000, "rekhan.phase", 1), note(63000, "rekhan.pack", 0), note(63000, "rekhan.duty", "boss", TANK),
+            note(63000, "rekhan.duty", "guard", OFFTANK)])
+        self.assertIn("swarms: 1", text)
+        self.assertIn("1: cast 0:40.000, up 0:43.000-1:03.000", text)
+        self.assertIn("tank Bulwark (tank) left 0.4 s after the cast, closest 31 yd, the swarm reaches 30", text)
+        self.assertIn("Aspect of the Pack: Frost (ranged) 23 s", text)
+        self.assertIn("guard tank at the wall: Aegis (tank) 22 s", text)
+        self.assertIn("hit by the swarm: 1 (Mend (heal))", text)
+
+    def test_a_swarm_nobody_answered_says_so(self):
+        text = self.swarms([note(0, "rekhan.phase", 1), note(40000, "rekhan.swarms", 1),
+                            note(40000, "rekhan.phase", 3), note(43000, "rekhan.phase", 2)])
+        self.assertIn("up 0:43.000-1:30.000", text)
+        self.assertIn("no bot tank kited him", text)
+        self.assertIn("Aspect of the Pack: nobody", text)
+        self.assertIn("guard tank at the wall: nobody", text)
+        self.assertIn("hit by the swarm: nobody", text)
+
+
+class FaerlinaEmbraces(unittest.TestCase):
+    def section(self, show: str, extra: list[dict]) -> str:
+        module = READERS["grand-widow-faerlina"]
+        return printed(getattr(module, show), pull("grand-widow-faerlina", module.TITLE, extra))
+
+    def test_a_mind_control_a_kill_and_a_wasted_worshipper(self):
+        text = self.section("show_embraces", [
+            note(0, "faerlina.phase", 1), note(0, "faerlina.worshippers", 4),
+            note(5000, "faerlina.phase", 3), note(5000, "faerlina.worshippers", 3), note(35000, "faerlina.phase", 1),
+            note(50000, "faerlina.priest", PRIEST), note(53000, "faerlina.embracedue", 1),
+            note(56500, "faerlina.phase", 3), note(56500, "faerlina.embracedue", 0), note(56600, "faerlina.priest", 0),
+            note(70000, "faerlina.phase", 2), note(70000, "faerlina.embracedue", 1),
+            note(70000, "faerlina.sacrifice", BOSS), note(74000, "faerlina.phase", 3),
+            note(74000, "faerlina.embracedue", 0), note(74100, "faerlina.sacrifice", 0)])
+        self.assertIn("worshippers: 4 at 0:00.000, 3 at 0:05.000", text)
+        self.assertIn("Embraces: 3", text)
+        self.assertIn("0:05.000  before it was due, a worshipper nobody had picked", text)
+        self.assertIn("0:56.500  3.5 s after it was due, mind control by Mend (heal)", text)
+        self.assertIn("1:14.000  4.0 s after it was due, the raid's kill", text)
+        self.assertIn("Frenzy: 1:10.000 for 4.0 s", text)
+
+    def test_a_pull_without_any_says_so(self):
+        text = self.section("show_embraces", [note(0, "faerlina.phase", 1)])
+        self.assertIn("no faerlina.worshippers note", text)
+        self.assertIn("Embraces: none", text)
+        self.assertIn("Frenzy: never", text)
+
+    def test_poison_counts_what_ran_out(self):
+        text = self.section("show_poison", [
+            aura(10000, MAGE, 54098), aura(12000, MAGE, 54098, gone=True),
+            aura(10000, TANK, 54098), aura(18000, TANK, 54098, gone=True),
+            aura(10000, PRIEST, 54098), aura(13000, PRIEST, 54098, gone=True)])
+        self.assertEqual(text, "poison: 3 doses, 3.0 s on a player at the median, 1 ran to the end\n")
+        self.assertEqual(self.section("show_poison", []), "poison: none seen\n")
+
+    def test_rain_names_the_longest(self):
+        text = self.section("show_rain", [
+            aura(10000, MAGE, 54099), aura(11500, MAGE, 54099, gone=True),
+            aura(10000, TANK, 54099), aura(16000, TANK, 54099, gone=True)])
+        self.assertIn("2 stood in one, 7.5 s in all; longest Bulwark (tank) 6.0 s, Frost (ranged) 1.5 s", text)
+        self.assertIn("nobody stood in one", self.section("show_rain", []))
+
+
+class MaexxnaRounds(unittest.TestCase):
+    COCOON = 4294968703
+    SPIDERLING = 4294968704
+
+    def section(self, show: str, extra: list[dict]) -> str:
+        module = READERS["maexxna"]
+        return printed(getattr(module, show), pull("maexxna", module.TITLE, extra))
+
+    def test_a_cocoon_on_the_wall_and_one_nobody_broke(self):
+        text = self.section("show_cocoons", [
+            unit(self.COCOON, 16486, "Web Wrap"),
+            aura(22000, PRIEST, 28622), note(22100, "maexxna.crew", PRIEST, MAGE),
+            {"t": 23000, "e": "snap", "hz": [], "u": [[PRIEST, 3497.4, -3852.2, 317.7, 0.0, 80.0, 0, 0, 0, 0, 0, 0, 0, 0]]},
+            {"t": 26500, "e": "cast", "s": MAGE, "sp": 42842, "tgt": self.COCOON},
+            aura(30000, PRIEST, 28622, gone=True), note(30100, "maexxna.crew", 0, MAGE),
+            aura(62000, OFFTANK, 28622), death(80000, OFFTANK, 28622), aura(80000, OFFTANK, 28622, gone=True)])
+        self.assertIn("cocoons: 2, 1 died inside; the others held 8.0 s at the median, 8.0 s at most", text)
+        self.assertIn("0:22.000  Mend (heal) at (3497, -3852, 318) free after 8.0 s, crew Frost, "
+                      "first shot after 4.5 s", text)
+        self.assertIn("1:02.000  Aegis (tank)", text)
+        self.assertIn("died after 18.0 s, crew none, no shot", text)
+        self.assertIn("nobody was wrapped", self.section("show_cocoons", []))
+
+    def test_a_covered_spray_and_a_bare_one(self):
+        def standing(when, health, *more):
+            return {"t": when, "e": "snap", "hz": [], "u": [
+                [guid, 0.0, 0.0, 300.0, 0.0, pct, 0, 0, 0, 0, 0, 0, 0, 0] for guid, pct in ((TANK, health), *more)]}
+
+        text = self.section("show_sprays", [
+            unit(self.SPIDERLING, 17055, "Maexxna Spiderling"), note(0, "maexxna.holder", TANK),
+            aura(39000, TANK, 871), standing(39900, 98.0), aura(40000, TANK, 54125), aura(40000, MAGE, 54125),
+            standing(43000, 61.0), aura(46000, TANK, 54125, gone=True), aura(51000, TANK, 871, gone=True),
+            aura(75000, TANK, 28776), standing(79900, 90.0, (self.SPIDERLING, 100.0)),
+            aura(80000, TANK, 54125), standing(84000, 12.0)])
+        self.assertIn("Web Sprays: 2; 1 without cover on the tank, 1 with Necrotic Poison on him, "
+                      "1 with spiderlings alive", text)
+        self.assertIn("0:40.000  Bulwark (tank) 98% to 61%, spell 871, 0 spiderlings", text)
+        self.assertIn("1:20.000  Bulwark (tank) 90% to 12%, no cover, Necrotic Poison, 1 spiderlings", text)
+        self.assertIn("Web Sprays: none", self.section("show_sprays", []))
+
+    def test_a_fall_counts_once(self):
+        def height(when, z):
+            return {"t": when, "e": "snap", "hz": [], "u": [[MAGE, 0.0, 0.0, z, 0.0, 90.0, 0, 0, 0, 0, 0, 0, 0, 0]]}
+
+        text = self.section("show_floor", [
+            note(3200, "maexxna.opened", 1), height(1000, 294.0), height(9000, 212.0), height(10000, 158.6)])
+        self.assertIn("opened fire: at 0:03.200", text)
+        self.assertIn("below the floor: 1\n  0:09.000  Frost (ranged)", text)
+        self.assertIn("below the floor: nobody", self.section("show_floor", [height(1000, 294.0)]))
 
 
 if __name__ == "__main__":

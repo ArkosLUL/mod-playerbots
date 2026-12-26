@@ -72,6 +72,20 @@ class Reader:
             show_deaths(trace)
 
 
+def aura_spans(trace: Trace, spells: tuple[int, ...]) -> list[tuple[int, int, int]]:
+    """(player, start, stop) for each time one of these auras stood on a raider; a fresh stack starts a new span."""
+    raid, open_since, spans = roster_guids(trace), {}, []
+    for rec in trace.of("aura"):
+        guid = rec.get("d")
+        if rec.get("sp") not in spells or guid not in raid:
+            continue
+        if guid in open_since:
+            spans.append((guid, open_since.pop(guid), rec["t"]))
+        if not rec.get("r"):
+            open_since[guid] = rec["t"]
+    return spans + [(guid, start, rs.pull_end(trace)) for guid, start in open_since.items()]
+
+
 def show_holder(trace: Trace, key: str, name: str) -> None:
     held = rs.holder_seconds(trace, key)
     if not held:

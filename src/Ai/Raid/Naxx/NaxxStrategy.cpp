@@ -8,6 +8,12 @@
 #include "NaxxDefinitions.h"
 #include "NaxxMultipliers.h"
 
+void RaidNaxxStrategy::OnTick()
+{
+    for (EncounterDefinition const* encounter : NaxxEncounterDefinitions())
+        encounter->OnTick(botAI);
+}
+
 void RaidNaxxStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
 {
     NaxxGrobbulusDefinition().AddTriggerNodes(triggers);
@@ -37,6 +43,8 @@ void RaidNaxxStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)
     NaxxRazuviousDefinition().AddMultipliers(botAI, multipliers);
     NaxxKelthuzadDefinition().AddMultipliers(botAI, multipliers);
     NaxxAnubrekhanDefinition().AddMultipliers(botAI, multipliers);
+    NaxxFaerlinaDefinition().AddMultipliers(botAI, multipliers);
+    NaxxMaexxnaDefinition().AddMultipliers(botAI, multipliers);
     NaxxFourHorsemenDefinition().AddMultipliers(botAI, multipliers);
     NaxxGluthDefinition().AddMultipliers(botAI, multipliers);
     NaxxGothikDefinition().AddMultipliers(botAI, multipliers);
