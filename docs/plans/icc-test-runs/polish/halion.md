@@ -25,7 +25,7 @@ and his dragon takes the raid, or an Inferno gets loose outside.** Every heroic 
 | | Newest build pulled | Valid pulls | Result |
 |---|---|---|---|
 | 25N A, B, C | `748899009` | 10, 10, 10 | 30 of 30 kills, 4:48 |
-| 25H A, B, C | `748899009` | 10, 10, 10 | 0 kills, best wipe 3.7%; `be4cc1a46` 2 kills (A, 8:00 and 8:14) |
+| 25H A, B, C | `748899009` | 10, 10, 10 | 0 kills, best wipe 1.8%; `be4cc1a46` 2 kills (A, 8:00 and 8:14) |
 | 10N, 10H | none | 0 | never pulled |
 
 **The race at 25H.** At the pace since the pull he would die at 8:19 (A), 8:31 (B) and 7:50 (C); the Berserk comes at 8:00. The sixth
@@ -115,7 +115,7 @@ externals at an Inferno would save.
 ## Round 8
 
 **Read.** The 30 pulls at 25H of round 7's build `748899009` (window 237), 30 valid, with the analyst's report; 25N 30 of 30 at 4:48.
-0 kills (2), 7 pulls under 10% (4), best 3.7%.
+0 kills (2), 7 pulls under 10% (4), best 1.8%, 2.9% at 8:00.
 
 **Verdict on round 7**
 
@@ -147,6 +147,7 @@ loses 16 and 25k in its first two 40 s.
 1. *The add tank spares a passing Inferno* (`73f5e180b`). The first moment on Halion's tank ended the ban, and Swipe at +4.0 and
    +6.7 s took it from 4-11 yd (40: 12 dead; 55). Now until 14 s while it is within 14 yd.
 2. *A meteor falling at 75% counts as adds* (`82b2d27c5`), every size: nobody goes in until 1 s after it lands, no external before.
+   Cooldowns wait the 20 s of adds only on 25H.
 3. *Tank and healers ahead at the last moment* (`1edaeb724`): Inferno at 45% or less, seven Embers at most; the raid follows when it is
    dead and five live. Played over the 30 recorded pulls the raid gets in at 14.6-15.4 s in all 10 late ones (33.7-40.1), 17 being the last
    chance. A new walk: the raid waits at the portal while it shoots, a walk it had to make anyway.

@@ -37,7 +37,6 @@ constexpr uint32 EMBERS_LEFT = 3;
 constexpr uint32 EMBERS_LAST_MOMENT = 5;
 constexpr uint32 EMBERS_ONE_WAVE = 7;
 constexpr float INFERNO_LAST_MOMENT_PCT = 45.0f;
-constexpr uint32 WAVE_LANDS_MS = 7500;
 constexpr uint32 HEALERS_AFTER_TANK_MS = 1000;
 constexpr uint32 RAID_AFTER_TANK_MS = 2000;
 constexpr uint32 TANK_LATE_MS = 15000;
@@ -87,11 +86,6 @@ bool AddsLeft(HalionState const& state, uint32 embersLeft = EMBERS_LEFT)
     }
 
     return embers > embersLeft;
-}
-
-bool WaveFalls(HalionState const& state, uint32 now)
-{
-    return state.meteor.guid && getMSTimeDiff(state.meteor.seenMs, now) < WAVE_LANDS_MS;
 }
 
 bool WaveNearlyDead(HalionState const& state, Player* bot)
@@ -318,8 +312,8 @@ float SecondsAway(HalionState const& state, Player* bot, uint32 now)
     if (state.stage == HalionStage::Physical)
     {
         Player* tank = HolderOf(state, bot, Duty::TwilightTank);
-        float const adds =
-            AddsLeft(state) || WaveFalls(state, now) ? static_cast<float>(ADDS_FIRST_MS) / 1000.0f : 0.0f;
+        bool const wave = AddsLeft(state) || (IsBigHeroic(bot) && WaveFalls(state, now));
+        float const adds = wave ? static_cast<float>(ADDS_FIRST_MS) / 1000.0f : 0.0f;
         float const lead = tank && tank != bot ? WalkSeconds(tank, state.physical.at) +
                                                      static_cast<float>(RAID_AFTER_TANK_MS) / 1000.0f
                                                : 0.0f;

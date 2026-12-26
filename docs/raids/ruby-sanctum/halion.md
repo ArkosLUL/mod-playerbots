@@ -145,9 +145,9 @@ and at the tank's place the blast reaches nobody else.
 
 - **Going in**: the twilight tank with one external, HoTs and a shield; his healers 1 s after him (the one
   who heals outside later only once the adds are done), the raid 2 s. Without adds he enters within 0.4 s of 75%, so the HoTs start 6 s and the external 2 s before
-  it (with adds: no Inferno and three Embers at most, else at the portal). An external dealt to him but
+  it (with adds: no Inferno, no falling meteor and three Embers at most, else at the portal). An external dealt to him but
   not up yet holds him at the portal, 1.5 s at most. If he isn't in after 15 s, the next tank goes.
-  - **All or nobody before a volley**: he goes only when his walk and 9.5 s more fit before it (the raid's
+  - **All or nobody before a volley**, but for a raid still killing the last adds on 25H: he goes only when his walk and 9.5 s more fit before it (the raid's
     longest wait, its own 4 s, 1 s to walk; heroic 8.5 s, whoever stands at his place there needs no walk), else
     after it, 35 s after 75% at the latest. A tank who went
     in 5-8 s before one was alone for 15 s, because healers and raid can't come out under the beams, and

@@ -215,7 +215,7 @@ bool AtTheDoor(HalionState const& state, Player* tank, uint32 now)
         return false;
 
     if (EntryWithin(state, DOOR_EARLY))
-        return !MeteorPending(state, now) && !state.infernos && state.embers <= DOOR_EMBERS && !HasCombustion(tank);
+        return !WaveFalls(state, now) && !state.infernos && state.embers <= DOOR_EMBERS && !HasCombustion(tank);
 
     return state.stage == HalionStage::Twilight && state.entry == HalionEntry::Tank &&
            RsHalionPlan::Distance(At(tank), state.physical.at) <= DOOR_WITHIN;
