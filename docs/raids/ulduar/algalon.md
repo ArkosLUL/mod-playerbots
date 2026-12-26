@@ -150,6 +150,8 @@ against 1.5 for one. So on 25-man two more ranged join the star team for it.
     dealer off him.
   - The finisher casts no instant on its finish star: it can't be cut, and Kill Shot took two under their band (18
     dead).
+  - **It stays on its star through a paced kill in Big Bang 2's last 15 s**, alone: earlier the kill takes it along and
+    it resumes after, but there 3 of 15 stars left so reached the cast above their band, 0 of 41 others.
   - The line nets out `pendingHp`: shots in flight, Explosive Shot's later ticks and a channel's.
 - **No DoT on any star**: they tick 12-24 s after the team moved on; 6 of 7 under-stars went `early` in a kill. A spell
   is judged on the target it casts at (`GetTarget()`), since an "on attacker" debuff picks its own.
@@ -187,7 +189,9 @@ all:
 none of the spells.** `AlgalonSplashHoldMultiplier` holds Starfall, Blade Flurry, Sweeping Strikes, Bladestorm,
 Explosive Trap and Fire Elemental Totem all of phase 1, the rest while a star is within 15 yd of the bot or in splash
 reach of its target, ground AoE within 25. Revenge counts (Improved Revenge jumps), and so do a pet's area autocasts,
-the Felguard's Cleave above all. Wandering Plague and humans' splash can't be held.
+the Felguard's Cleave above all. **A bear's Maul and Mangle under Berserk are held with a star within 12 yd of the
+bear**, not of its target: they chain from the caster (measured to 10.6 yd). Wandering Plague and humans' splash can't
+be held.
 
 - **The team works a far star from a spot of its own** (`starhold`, `star`): from its ring slot `reach spell` and the
   slot node take turns. The spot does not follow the star, or the team walks 14-57% of its time.
@@ -370,7 +374,9 @@ a window**: a 20 s hold saw every one spent on the way. Swap tanks then never ca
 Divine Protection). A **lone holder** gets everything back outside the cast: dying first, it soaks nothing.
 
 **Explosion cover**: with a star forecast to die within 3.5 s and **2 or more** unphased members under the top roll, one
-cover per star. Covers spent on one or none left a star that caught 17 with nothing.
+cover per star. Covers spent on one or none left a star that caught 17 with nothing, so with fewer caught a paced star
+gets one **only if another cover is back before the next Big Bang hit**. It needs one: the killer is mostly the
+explosion plus an Arcane Barrage within 2 s, on bots over the top roll.
 
 - Aura Mastery from the **shadow aura paladin**, which runs Shadow Resistance Aura while stars live. The aura alone adds
   nothing over Prayer of Shadow Protection; Aura Mastery takes it to 260 for 6 s. The role moves to a paladin whose Aura
@@ -388,6 +394,10 @@ drops; none without a duplicate, as Mana Spring is worth more. Frost Resistance 
 
 **Judgement of Light**: with no bot holy paladin alive and nobody else's Light on him, `algalon.lightjudge` judges it
 while another judges Wisdom: 11% of the raid's healing.
+
+**Rebuff** (`algalon rebuff`): a battle-rezzed bot lacks Kings, Fortitude and Mark, a fifth of its health, and 30 of 76
+died again. One bot per buff casts the single-target one, a damage dealer before a healer, a tank healer last; never a
+tank, the finisher or by leaving a form.
 
 **Personal buttons** (after the cover, so a covered bot keeps its own): with a star dying within 1.5 s, a bot outside
 the swap pair under the top roll casts the cheapest button that leaves it alive, once per star, else a healthstone or
@@ -418,7 +428,7 @@ fifth (user). Only 25-man ran.
 
 **Done** (the user, 2026-11-30: "good enough") on `b59b5c059`: 17/16/14 kills of 20 per roster design. After the
 upstream merge 4/2/3 of 5; on `9aed8c1b4` 9/6/8 of 10; on `0a1cfda74` 10/7/9; on `0cbe79887` 9/7/10; on `f7be4cbe4` 6/6/7,
-on a loaded server.
+on a loaded server; on `94dc0dac7` 9/7/6.
 
 **Two tanks and 19 damage dealers** (tried on `60f627b19`): 7/2/5 of 10, out. Phase 2 comes 25 s sooner, but 76 tank
 deaths before Berserk against 15 to 39 lose the raid. The third tank stays.
@@ -426,15 +436,15 @@ deaths before Berserk against 15 to 39 lose the raid. The third tank stays.
 **Kill time**, reopened by the user (2026-12-23): a kill takes a median 5:52, and each phase 1 Big Bang costs 9-10 s of
 the raid's damage (`--bangcost`). The void walk and the later hide were tried for it and are out.
 
-**What still wipes it**: Berserk, a few % short; Big Bang 2's cast (an under-star going off just before its window, one
-sent `early`, the near hole eaten); paced kills on a raid under the line; Barrage and tank bursts.
+**What still wipes it**: damage dealers dead to paced stars, meteors and Barrage and not brought back, so phase 2 starts
+past ~307 s and Berserk comes first; Big Bang 2's cast (an under-star going off just before its window, one sent
+`early`, the near hole eaten); tank bursts with a healer dead.
 
 **Open leads:**
 
 - Big Bang 2 is overbooked: the leftover, the pair star and two under-stars need ~60 s of the five members' 44.
 - The no-clear fallback opens a `deadline` kill the keep test drops the next tick (few dead).
 - A star within 7 yd of a hunter finisher stops its shots.
-- Battle-rezzed bots come back without raid buffs.
 - Kill time, small and not agreed: release the staged melee once a swap tank has held him ~4 s (~2 s a kill; a loose
   boss among them is the risk), and clear meteors by 11 yd instead of 15 unless a star is about to go off (up to ~4 s).
 - Core: `ChaseMovementGenerator` keeps the cannot-reach flag with its target back in reach, which is why the step-out
@@ -447,8 +457,8 @@ opening the under window later than hit − 4; dropping every hide walk on a rol
 ## The trace
 
 Pulls file under `algalon-the-observer`, aliased to `algalon`. `tools/botobs/bosses/algalon.py` reads all of it:
-`--verdict` is the entry point, `--deaths` the second, `--turns` counts dodges and finishes that start over, `--help` lists
-the views.
+`--verdict` is the entry point, `--deaths` the second, `--turns` counts dodges and finishes that start over, `--upkeep`
+the uncovered explosions, the rezzed bots and the bear's cleaves (both with `--window`), `--help` lists the views.
 
 - **Raid-wide:** `algalon.` `phase` (0 idle, 1 intro, 2 phase 1, 3 phase 2, 4 won), `bigbang` (the cast's ordinal while
   latched), `soaker`, `backup`, `disperser`, `shadowaura`, `firetotem`, `lightjudge`, `berserkhold`, `unreach`,
@@ -463,8 +473,8 @@ the views.
   83s u | smash 2..11 | under 66..69`; `u` under, `s` shelter, `p` pair star).
 - **Events:** `holelost`, `stardeath` (`under`/`early`/`late`, else `killed`, `drained`, `chewed`), `soakkit`,
   `tankdef`, `cover`, `underdrop`, `bulkspeed`, `petsplash`, `offtaunt`, `personal`, `personalbreak`, `unblock`,
-  `nitro`, `speed`, `hidebreak`, `handover`, `pull`, `call`, `berserktaunt`, `rebirthform`, `ahead`, `spike`; each
-  meteor is a `haz` circle (62311 / 64596, the impact point).
+  `nitro`, `speed`, `hidebreak`, `handover`, `pull`, `call`, `berserktaunt`, `rebirthform`, `ahead`, `spike`, `rebuff`
+  (spell id, guid counter); each meteor is a `haz` circle (62311 / 64596, the impact point).
 
 What the rows do not say outright:
 

@@ -181,6 +181,7 @@ void AlgalonTickEncounterState(PlayerbotAI* botAI)
             member->RemoveOwnedAura(SPELL_ALGALON_DIVINE_SACRIFICE);
     }
 
+    TrackRevived(group, *state);
     BreakSpentIceBlocks(group, *state);
     BreakPersonalCasts(group, *state);
 
@@ -246,6 +247,9 @@ void AlgalonTickEncounterState(PlayerbotAI* botAI)
         finish = FindScanned(state->stars, state->finishLatch);
         ElectFinishHelp(group, *state, !star, now);
     }
+    else if (star && !state->bigBangCasting)
+        finish = FinishThroughPacedKill(group, *state, now);
+
     ObjectGuid const previous = state->focusStar.Get();
     ObjectGuid const next = star ? star->guid : ObjectGuid::Empty;
     for (auto left = state->starLeft.begin(); left != state->starLeft.end();)

@@ -473,6 +473,22 @@ AlgalonScanUnit const* UnderBulkStar(Group* group, AlgalonEncounterState& state,
     return next;
 }
 
+AlgalonScanUnit const* FinishThroughPacedKill(Group* group, AlgalonEncounterState& state, uint32 now)
+{
+    if (state.starTeam.size() <= ULDUAR_ALGALON_STAR_TEAM_10 || state.urgent.Get() ||
+        !LastFinishWindow(state, MsUntil(state.nextBigBangMs, now)))
+        return nullptr;
+
+    ValidateUnderFinish(group, state);
+    AlgalonScanUnit const* finish = FindScanned(state.stars, state.finishLatch);
+    if (!finish)
+        return nullptr;
+
+    state.finishPaired = true;
+    state.finishHelpLatch.clear();
+    return finish;
+}
+
 void ElectFinishHelp(Group* group, AlgalonEncounterState& state, bool teamFree, uint32 now)
 {
     std::unordered_set<ObjectGuid> const helping = std::move(state.finishHelpLatch);

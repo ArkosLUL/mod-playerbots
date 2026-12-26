@@ -7932,21 +7932,124 @@ def show_turns(trace: Trace) -> None:
         print(f"  {line}")
 
 
-def turns_window(arguments: list[str]) -> int:
-    parser = argparse.ArgumentParser(description="--turns over the pulls of window reports, or over traces")
-    parser.add_argument("--turns", action="store_true", required=True)
+UPKEEP_HITS = 8
+UPKEEP_AFTER_MS = 3000
+UPKEEP_POOL_MS = 30000
+UPKEEP_BIG_BANG = 2
+UPKEEP_LAST_MS = 15000
+UPKEEP_PACED = {"deadline", "open", "pair", "leftover"}
+CLASS_DRUID = 11
+UPKEEP_WAS = {"bare": "was 63 of 122, 53 with a cover ready, aim 20 bare at most",
+              "blast": "was 49, 38 at bare ones, aim 35 in 30 pulls at most, back out over 60",
+              "pool": "was 80%, aim 88% at least",
+              "again": "was 30 of 76, aim 1 in 4 at most",
+              "bear": "was 102k in 30 pulls, aim 15k at most",
+              "above": "was 4 in 30 pulls, 3 of them broken off, aim 1 at most",
+              "cast": "was 0 in 30 pulls, back out at 4"}
+
+
+def upkeep_row(trace: Trace) -> dict | None:
+    """Phase 1 before Berserk: each star explosion outside a cast that hit UPKEEP_HITS bots or more, its cover and the
+    bots it hit dead within UPKEEP_AFTER_MS; each death's return, the health pool before it and after, whether it died
+    again; tank druids' damage on stars; Big Bang 2's under-stars above their band at the cast, and the paced stars that
+    went off in its cast."""
+    p1 = phase_start(trace, "P1")
+    if p1 is None:
+        return None
+    stop = min(phase_start(trace, "P2") or pull_end(trace), p1 + ENRAGE_MS - AHEAD_BERSERK_LEAD_MS)
+    dead = [row for row in death_rows(trace) if p1 <= row["t"] < p1 + ENRAGE_MS]
+    blasts = []
+    for row in explosion_rows(trace):
+        hit = {rec.get("d") for rec in row["hits"] if rec.get("a", 0) > 0}
+        if p1 <= row["t"] < stop and not row["bang"] and len(hit) >= UPKEEP_HITS:
+            blasts.append({"covered": row["covered"], "ready": len(row["ready"]),
+                           "dead": sum(died["guid"] in hit and row["t"] - ECHO_MS <= died["t"]
+                                       <= row["t"] + UPKEEP_AFTER_MS for died in dead)})
+    returns = []
+    samples = samples_of(trace)
+    for died in dead:
+        guid, when = died["guid"], died["t"]
+        back = next((at for at, row in samples.timed(guid, when + SAMPLE_LAG_MS, stop) if alive(row)), None)
+        if back is None or died["t"] >= stop:
+            continue
+        returns.append({"before": trace.maxhp_at(guid, when - SAMPLE_LAG_MS),
+                        "after": trace.maxhp_at(guid, back + UPKEEP_POOL_MS),
+                        "again": any(row["guid"] == guid and row["t"] > back for row in dead)})
+    bears = {member["g"] for member in trace.header.get("roster", [])
+             if member["r"] == "tank" and member["c"] in (CLASS_DRUID, "druid")}
+    cast = next((cast for cast in big_bang_casts(trace) if cast["n"] == UPKEEP_BIG_BANG), None)
+    windows = latch_spans(trace, "algalon.starwindow", pull_end(trace))
+    above = []
+    for star in under_handoffs(trace):
+        if star["n"] != UPKEEP_BIG_BANG or not star["above"] or cast is None:
+            continue
+        guid = star_by_counter(trace).get(star["counter"])
+        above.append(any(row["star"] == guid and cast["start"] - UPKEEP_LAST_MS <= row["stop"] < cast["start"]
+                         and value_at(windows, row["stop"] + ECHO_MS) in UPKEEP_PACED for row in bulk_finishes(trace)))
+    ends = trace.of("end")
+    return {"kill": bool(ends) and ends[-1].get("out") == "kill", "blasts": blasts, "returns": returns,
+            "rebuffs": len(notes(trace, "algalon.rebuff")), "above": above,
+            "bear": sum(rec.get("a", 0) for guid in guids_of_entry(trace, NPC_COLLAPSING_STAR)
+                        for rec in victim_hits(trace).get(guid, []) if rec.get("s") in bears),
+            "cast": sum(row["window"] in UPKEEP_PACED and cast["start"] <= row["t"] <= cast["end"]
+                        for row in star_rows(trace)) if cast else 0}
+
+
+def upkeep_lines(rows: list[dict]) -> list[str]:
+    blasts = [blast for row in rows for blast in row["blasts"]]
+    bare = [blast for blast in blasts if not blast["covered"]]
+    returns = [back for row in rows for back in row["returns"]]
+    pools = [100.0 * back["after"] / back["before"] for back in returns if back["before"] and back["after"]]
+    above = [cut for row in rows for cut in row["above"]]
+    pool = f"{statistics.median(pools):.0f}%" if pools else "-"
+    return [
+        f"kills {sum(row['kill'] for row in rows)} of {len(rows)}",
+        f"star explosions on the raid outside a cast {len(blasts)}, {len(bare)} bare,"
+        f" {sum(blast['ready'] > 0 for blast in bare)} of those with a cover ready; {UPKEEP_WAS['bare']}",
+        f"dead within {UPKEEP_AFTER_MS // 1000} s of one {sum(blast['dead'] for blast in blasts)},"
+        f" {sum(blast['dead'] for blast in bare)} of them at bare ones; {UPKEEP_WAS['blast']}",
+        f"brought back {len(returns)}, {sum(row['rebuffs'] for row in rows)} buffs cast on them, health pool then"
+        f" {pool} of what it was; {UPKEEP_WAS['pool']}",
+        f"dead again before Berserk {sum(back['again'] for back in returns)}; {UPKEEP_WAS['again']}",
+        f"tank druids' damage on stars {sum(row['bear'] for row in rows) / 1000:.0f}k; {UPKEEP_WAS['bear']}",
+        f"Big Bang {UPKEEP_BIG_BANG}'s under-stars above their band at the cast {len(above)}, {sum(above)} broken off for"
+        f" a paced kill in its last {UPKEEP_LAST_MS // 1000} s; {UPKEEP_WAS['above']}",
+        f"paced stars off in its cast {sum(row['cast'] for row in rows)}; {UPKEEP_WAS['cast']}"]
+
+
+def show_upkeep(trace: Trace) -> None:
+    print("UPKEEP")
+    row = upkeep_row(trace)
+    if row is None:
+        print("  phase 1 was never seen")
+        return
+    for line in upkeep_lines([row]):
+        print(f"  {line}")
+
+
+def summed_window(flag: str, judge, lines, arguments: list[str]) -> int:
+    parser = argparse.ArgumentParser(description=f"--{flag} over the pulls of window reports, or over traces")
+    parser.add_argument(f"--{flag}", action="store_true", required=True)
     parser.add_argument("--window", action="store_true", required=True)
     parser.add_argument("--traces", type=pathlib.Path, default=LOG_ROOT)
     parser.add_argument("paths", type=pathlib.Path, nargs="+")
     args = parser.parse_args(arguments)
-    comps, pulls = window_pulls(AHEAD.pulls, turns_row, args.paths, args.traces)
-    print(f"TURNS over {len(pulls)} of {len(comps)} pulls")
+    comps, pulls = window_pulls(AHEAD.pulls, judge, args.paths, args.traces)
+    print(f"{flag.upper()} over {len(pulls)} of {len(comps)} pulls")
     for comp in ("", *sorted({comps[path] for path in pulls} - {"-"})):
         rows = [row for path, row in pulls.items() if comp in ("", comps[path])]
         print(f"  {comp or 'all'}: {len(rows)} pulls")
-        for line in turns_lines(rows):
+        for line in lines(rows):
             print(f"    {line}")
     return 0
+
+
+def turns_window(arguments: list[str]) -> int:
+    return summed_window("turns", turns_row, turns_lines, arguments)
+
+
+def upkeep_window(arguments: list[str]) -> int:
+    return summed_window("upkeep", upkeep_row, upkeep_lines, arguments)
 
 
 SECTIONS = (
@@ -7996,6 +8099,10 @@ SECTIONS = (
     ("turns", "melee dodges of a meteor that turned from one spot to another and their dead, deaths to meteors and in"
               " a hole's field near one, how often a finish started on each star of Big Bang 2 and whether it went off"
               " outside the void; with --window <reports or traces> the same over a set of pulls", show_turns),
+    ("upkeep", "the star explosions outside a cast, their cover and the dead of the 3 s after; the bots brought back, the"
+               " buffs cast on them, their health pool and how many died again; tank druids' damage on stars; Big Bang 2's"
+               " under-stars above their band at the cast and the paced stars off in it; with --window <reports or"
+               " traces> the same over a set of pulls", show_upkeep),
     ("tanks", "Phase Punch stacks, swaps, non-tank pickups, Quantum Strike", show_tanks),
     ("tankheal", "tank healers, each healer's share on the pair, Beacon, healing against damage before every tank"
                  " death", show_tankheal),
@@ -8033,6 +8140,8 @@ SUMMARY = ("phases",)
 def main() -> int:
     if "--window" in sys.argv and "--turns" in sys.argv:
         return turns_window(sys.argv[1:])
+    if "--window" in sys.argv and "--upkeep" in sys.argv:
+        return upkeep_window(sys.argv[1:])
     if "--window" in sys.argv:
         return judged_window(AHEAD, ahead_row, sys.argv[1:])
     return run_sections(__doc__, SECTIONS, show_banner, SUMMARY)
