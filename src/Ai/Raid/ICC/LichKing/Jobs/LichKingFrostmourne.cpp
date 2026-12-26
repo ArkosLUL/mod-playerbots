@@ -350,7 +350,6 @@ void WardenWalk(LateState const& st, Player* bot, LateWalkKind& kind, Position& 
     spot = beside;
 }
 
-// a bot in the middle of a cast does not run its own tick, so the raid outside has to break it
 void BreakForRip(LateState const& st, Player* bot, std::vector<Player*> const& members)
 {
     Creature* warden = IsHeroic(bot) ? nullptr : CreatureOf(bot, st.warden);
