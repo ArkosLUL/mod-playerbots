@@ -9,7 +9,6 @@
 
 #include "Action.h"
 #include "NamedObjectContext.h"
-#include "NaxxActions.h"
 #include "NaxxDefinitions.h"
 
 class RaidNaxxActionContext : public NamedObjectContext<Action>

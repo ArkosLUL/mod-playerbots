@@ -43,6 +43,7 @@ constexpr uint32 TURN_AFTER_MS = 5000;
 constexpr float ANCHOR_PLAY = 0.1f;
 constexpr uint32 ARRIVAL_MS = 8000;
 constexpr uint32 METEOR_FALLS_MS = 6500;
+constexpr uint32 WAVE_LANDS_MS = 7500;
 constexpr uint32 ARMS_SPREAD_MS = 9000;
 constexpr float LATE_CARRIER_WITHIN = 18.0f;
 constexpr Point TANK_PLACE{3141.05f, 532.55f};
@@ -215,6 +216,11 @@ Point BallCentre(HalionState const& state)
 bool MeteorPending(HalionState const& state, uint32 now)
 {
     return state.meteor.guid && getMSTimeDiff(state.meteor.seenMs, now) < METEOR_FALLS_MS;
+}
+
+bool WaveFalls(HalionState const& state, uint32 now)
+{
+    return state.meteor.guid && getMSTimeDiff(state.meteor.seenMs, now) < WAVE_LANDS_MS;
 }
 
 float MeteorLandsIn(HalionState const& state, uint32 now)

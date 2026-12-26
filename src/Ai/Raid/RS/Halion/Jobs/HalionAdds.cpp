@@ -32,6 +32,7 @@ constexpr uint32 INFERNO_FREE_MS = 14000;
 constexpr uint32 INFERNO_COMES_MS = 10000;
 constexpr uint32 INFERNO_LOOSE_MS = 2000;
 constexpr uint32 INFERNO_SPARED_MS = 8000;
+constexpr float INFERNO_SPLASHED = 14.0f;
 constexpr float INFERNO_AT_TANK = 15.0f;
 constexpr float INFERNO_BRAKE = 0.9f;
 constexpr uint32 EMBER_WAKES_MS = 4000;
@@ -320,7 +321,12 @@ bool SparesHalionInferno(PlayerbotAI* botAI)
     bool spared = false;
     EachAdd(*state, NPC_LIVING_INFERNO,
             [&](ObjectGuid /*guid*/, HalionSighting const& inferno)
-            { spared = spared || (!inferno.tankedMs && !IsAwake(inferno, INFERNO_SPARED_MS, now)); });
+            {
+                bool const unclaimed = !inferno.tankedMs && !IsAwake(inferno, INFERNO_SPARED_MS, now);
+                bool const inReach =
+                    !IsAwake(inferno, INFERNO_FREE_MS, now) && Distance(At(bot), inferno.at) <= INFERNO_SPLASHED;
+                spared = spared || unclaimed || inReach;
+            });
     return spared;
 }
 }

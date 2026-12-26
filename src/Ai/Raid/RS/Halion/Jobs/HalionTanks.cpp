@@ -12,6 +12,7 @@
 #include <tuple>
 
 #include "HalionAdds.h"
+#include "HalionBall.h"
 #include "HalionCommon.h"
 #include "HalionHeals.h"
 #include "HalionPredict.h"
@@ -208,13 +209,13 @@ bool EntryWithin(HalionState const& state, float seconds)
     return state.stage == HalionStage::Physical && state.pace.changes && state.pace.changeIn <= seconds;
 }
 
-bool AtTheDoor(HalionState const& state, Player* tank)
+bool AtTheDoor(HalionState const& state, Player* tank, uint32 now)
 {
     if (DutyOf(state, tank) != Duty::TwilightTank || RealmOf(tank) != HalionRealm::Physical)
         return false;
 
     if (EntryWithin(state, DOOR_EARLY))
-        return !state.infernos && state.embers <= DOOR_EMBERS && !HasCombustion(tank);
+        return !WaveFalls(state, now) && !state.infernos && state.embers <= DOOR_EMBERS && !HasCombustion(tank);
 
     return state.stage == HalionStage::Twilight && state.entry == HalionEntry::Tank &&
            RsHalionPlan::Distance(At(tank), state.physical.at) <= DOOR_WITHIN;
@@ -225,7 +226,7 @@ bool WantsExternal(HalionState const& state, Player* tank, uint32 now)
     if (HasExternal(tank))
         return false;
 
-    if (AtTheDoor(state, tank))
+    if (AtTheDoor(state, tank, now))
         return true;
 
     Need const need = NeedOf(state, tank, now);

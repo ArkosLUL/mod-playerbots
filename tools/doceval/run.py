@@ -271,11 +271,10 @@ def one_run(name: str, task: dict, arm: str, number: int) -> dict:
         answer = str(result.get("result") or "")
         (keep / "change.diff").write_text(diff, encoding="utf-8")
         (keep / "answer.md").write_text(answer, encoding="utf-8")
+        if (work / "answers.json").exists():
+            shutil.copyfile(work / "answers.json", keep / "answers.json")
         if void or not diff:
             return {**row, "void": void or "changed nothing"}
-        if "answers" in task:
-            verdict = grade_answers(task["answers"], work / "answers.json")
-            return {**row, "void": verdict} if isinstance(verdict, str) else {**row, "checks": verdict}
         cost, verdict = judge(task, keep, diff, answer, top)
         row["cost"] += cost
         return {**row, **verdict}
@@ -285,6 +284,9 @@ def one_run(name: str, task: dict, arm: str, number: int) -> dict:
 
 def judge(task: dict, keep: pathlib.Path, diff: str, answer: str, top: pathlib.Path) -> tuple[float, dict]:
     """What it cost, and `checks` or why there are none."""
+    if "answers" in task:
+        graded = grade_answers(task["answers"], keep / "answers.json")
+        return 0.0, {"void" if isinstance(graded, str) else "checks": graded}
     seat, judge_keep = top / "judge", keep / "judge"
     seat.mkdir()
     judge_keep.mkdir(exist_ok=True)

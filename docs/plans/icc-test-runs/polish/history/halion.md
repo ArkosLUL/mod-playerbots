@@ -346,3 +346,71 @@ New walking: none, the first change removes some.
 phase three; Tail Lash stunning a crossing under a meteor (724_23, 5 dead).
 
 **Places.** None new.
+
+## Round 7 (build `748899009`, judged in round 8)
+
+**Read.** The 30 pulls at 25H of round 6's build `be4cc1a46` (window 234), and the plan `../plans/halion-r7-tactics.md`, its counts run
+again where a change stands on them. 2 kills (A, 8:00 and 8:14), best wipe 3.3%; 25N 30 of 30 at 4:53.
+
+**Verdict on round 6**
+
+| Change | Figure | Before | Aim | Now | Verdict |
+|---|---|---|---|---|---|
+| 1 swings on Halion | sets off from a standing tank, a minute | 3.5 | under 0.5 | **0.0** | stays |
+| 2-4 brake, Misdirection split, lead | Halion on no tank after 50%, s a minute | 1.21 | 0.1 | **0.18** | stay |
+| 2 | Infernos on the tank 80% of their time, phase 3 | 70% | 80% | **81%** | stays |
+| 1, 2 | the same, phase 1 | 84% | 80%, out under 75 | **73%** | back-out met, stays: 39 waves got away there and killed 7 in all. Judged by phase three only from now on |
+| 5 carriers | dead within 4 s | 6% | 4%, out over 8 | **10%** | back-out met: **the 70% goes**, change 5 |
+| | held over 8 s | 11% | 4% | 7% | |
+| 6, 7 | flank change under a meteor, Consumption outside | 1, 1 | none | not counted again | stay |
+
+**Raid deaths did not rise.** The reader's 2.17 a minute (1.47) counts until the first tank dies after 75%, and tanks live longer now.
+With 20 up the plan counts 1.64 a minute, 2.00 in window 231, and 4.0 in phase three, 6.6 before (the reader's new line: 1.57 and
+4.03). Outside, cones, swings and Meteor fell from 116 dead to 38. Inside, Dusk Shroud rose from 12 to 60, patches from 19 to 30, the
+mouth from 8 to 42.
+
+**What breaks a raid.** Of 24 that reached phase three with 20 up, 11 bled out inside, 9 broke on a loose Inferno. **439's condition for
+Heroism at the pull is met:** 3 pulls had 20 up at 7:30 (none in window 231), with 8, 7 and 3% left: a wipe at 3.3%, kills at 8:14 and
+8:00.
+
+**Changed, each its own commit. 1 and 4 run at every size (the class nodes know no realm anywhere, decision 30), 2 and 3 are
+about adds only 25H has, 5 is heroic, 6 is 25H only (439)**
+
+1. *Group heals inside in phase three* (`62d2a23a7`). Priest, shaman and druid heal less there than in phase two. The class trigger
+   does open, but the class heals go to `party member to heal`, which knows no realm: while the lowest stands outside, no group heal
+   can be cast and `rs halion realm heal` gives single heals. Now two nodes of Halion's own, with their own count and target. The
+   shaman's sits above the class node for Mana Tide, so under 40% mana it casts the totem itself. Waiting for the class node would have
+   held Chain Heal back while the other heals beat the totem: 449 s in 26 pulls with three hurt inside, up to 64 s in one.
+2. *A loose Inferno burns* (`354b06c21`). 3.7 of 9.4 ranged shot at it, 8.8 of 9.6 on the tank: the brake compared them with its victim,
+   and each time it left the tank the 14 s wait came back.
+3. *The Ember tank spares it* (`994cda830`). Bears took it with Maul, Mangle and Swipe in 3 waves, 36 dead. `IsRaidAreaDamage` doesn't
+   know Maul: its second target comes from the glyph, Mangle's from Berserk. Chain targets are now counted with the bot's own spell
+   mods, which covers Heart Strike and Hammer of the Righteous too.
+4. *Innervate* (`14461ec49`) to the emptiest healer of the restoration druid's realm. Moonkins and cats keep their class nodes; cats
+   already gave the shaman 12.
+5. *A healer is dispelled from 90% again, Freedom or not* (`4d4e4c206`).
+6. *Heroism at the pull* (the round's last commit, can go out alone): one shaman, once a tank has held Halion for 5 s. None is left for
+   phase three.
+
+New walking: none.
+
+**Next pulls must show** (25H, all in `--ahead --window`)
+
+| Change | Figure | Now | Must show | Back if |
+|---|---|---|---|---|
+| 1 | Circle of Healing and Chain Heal a minute inside | 2.2 and 6.5 | 5 and 12 | |
+| 1 | dead by Dusk Shroud with 20 up | 65 | 20 | |
+| 1 | first to die inside after 50% is the tank | 4 of 27 | the same | over 9 of 30 |
+| 2, 3 | Infernos of phase three on the tank 80% of their time | 81% | 90% | |
+| 2, 3 | waves that killed three or more | 11 of 73 | 3 | |
+| 2 | a loose one lives, median | 38 s | 20 s | over 30 s |
+| 3 | healers killed by Embers with 20 up | 0 | 0 | more than now |
+| 4 | the shaman's mana 2 min after 50% | 15% | 30% | the druid under 15% with 20 up in more than 3 pulls |
+| 5 | carriers dead within 4 s; held over 8 s | 10%; 7% | 6% | over 12% held |
+| 6 | 75% at a median | 2:04.5 | 1:55 | under 5 s gained, or Halion on no tank in the first minute above 0.2 s a pull |
+| all | 25N | 30 of 30 | 30 of 30 | below 8 of 10 a design |
+
+**Not in the plan, not traced:** Divine Hymn and Tranquility are mostly spent by 4:15, raids break from 5:15; no source shows when
+real raids use them.
+
+**Places.** None new.

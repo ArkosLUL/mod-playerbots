@@ -25,8 +25,8 @@ The orchestrator alone edits this table.
 | 3 | `b-spider` ([brief](b-boss.PLAN.md)) | merged 2026-12-26 (`11cf6b58e`), reviewed | 90 of 90 kills in window 233, no deaths; Anub'Rekhan 45 of 45 in window 234, a minute faster: [Pulls of b-spider](#pulls-of-b-spider) |
 | 3 | `b-frostwyrm`: same brief | merged 2026-12-26 (`4a72ee0d8`), reviewed | window 235: 60 of 60 kills; Kel'Thuzad round 2 in window 237: 15 of 15: [Pulls of b-frostwyrm](#pulls-of-b-frostwyrm) |
 | 3 | `b-construct`: same brief | merged 2026-12-26 (`62fd0e34d`), reviewed | window 235: 114 of 120 kills; round 2 in window 237: 45 of 45: [Pulls of b-construct](#pulls-of-b-construct) |
-| 3 | `b-military`: same brief | merged 2026-12-26 (`fca3aa93d`), reviewed | 90 pulls wait for a window: [Pulls of b-military](#pulls-of-b-military) |
-| 3 | `b-plague`: same brief | started 2026-12-26 | |
+| 3 | `b-military`: same brief | merged 2026-12-26 (`fca3aa93d`), reviewed | 90 pulls in window 238: [Pulls of b-military](#pulls-of-b-military) |
+| 3 | `b-plague`: same brief | merged 2026-12-26 (`639831fe2`), reviewed; the raid-wide files are gone and the overview is `docs/raids/naxxramas/README.md` | 90 pulls in window 239: [Pulls of b-plague](#pulls-of-b-plague) |
 | 4 | test pulls and rounds, by the raid progression loop's rules | | |
 | 5 | closeout | | |
 
@@ -38,7 +38,7 @@ The orchestrator alone edits this table.
 - **Missing against the conventions:** a tick that owns shared state (helpers keep static maps behind their own mutexes);
   per-bot helper copies in every trigger, action and multiplier; one hand-written multiplier per boss that zeroes many
   things where rules would do; `ChangeStrategy("cure")` in the Sapphiron code; `ThaddiusBossHelper` still reads a raid icon.
-- **Never measured:** no trace of map 533 exists yet. What [naxxramas.md](../../raids/naxxramas.md) calls fixed was judged by
+- **Never measured:** no trace of map 533 exists yet. What the old overview `naxxramas.md` calls fixed was judged by
   eye in the user's own raids.
 
 ## Bugs the split left alone
@@ -211,9 +211,16 @@ row helpers offer a shorter form than a convention describes, the row helpers wi
 
 4. **Pulls and rounds** by [raid-test-runs.md](../../systems/raid-test-runs.md): 30 pulls a boss at 25N, the scoreboard's next
    step, then the 10N check. Done: at least 8 of 10 clean kills in each roster design. A lane's first pulls are 15 a size; the bar is judged in
-   one final round on one build after the last lane's merge, 30 pulls a boss and size.
-5. **Closeout:** `docs/raids/naxxramas/` holds a README and one doc per boss, `docs/raids/naxxramas.md` is gone, the Naxx lines in
-   `docs/raids/README.md` (layout, "Not migrated") are true again, this folder is deleted.
+   one final round after the last lane's merge, 30 pulls a boss and size. It runs in four parts of 200-240 pulls, one a window, each boss and
+   size whole in one part (30 rosters, so 30 raids at once). Each window has its own build, so nothing under `src/Ai/Raid/Naxx` is
+   committed between the first part and the last.
+5. **Closeout.** Done with b-plague: the README and one doc per boss, the Naxx lines in `docs/raids/README.md`, the raid-wide files and
+   `EncounterHelpers::GetFirstAliveUnitByEntry` deleted. Left:
+   - `RotateAroundTheCenterPointAction` (`MovementActions.h:504`) has no user.
+   - `tools/doceval/tasks/window/rule.md` quotes `HeiganBossHelper` and `GetFirstAliveUnitByEntry`.
+   - The table "How far a creature's spell reaches" above is in no permanent doc yet.
+   - Optional: one Mind Control helper for Faerlina and Razuvious, one Pack helper for Anub'Rekhan and Heigan.
+   - A short check at item level 213, then this folder is deleted.
 
 ## Pulls of b-spider
 
@@ -285,7 +292,7 @@ for up to 38 s at 25 (`533_130`, `533_135`, script `kt-loose.py`).
 - **Result:** 15 of 15 clean, 6:26-6:46. Guardians are on their tank after 0-13 s at the median, the last one after 13-23 s: one tank taunts
   all four, once every 8 s. Nobody died of it, so it stays. Later the ghouls of Army of the Dead hold them most of the time.
 - **Still open, two chained friends died** (`533_127`, `533_129`): one of a warrior's Revenge, which Improved Revenge makes hit a second target
-  (the rule read the spell without the talent; repaired after the merge of b-plague), one of melee hits by a shaman's Greater Fire Elemental, which no
+  (the rule read the spell without the talent; repaired in `e14698782`), one of melee hits by a shaman's Greater Fire Elemental, which no
   bot steers.
 
 The same look at the **abominations**: tanks hold them about a third of the time, ranged and healers the rest. Nobody died of it, but the gear was
@@ -372,6 +379,41 @@ only the tank.
 - **Left by the reviewer:** with three tanks, if Thane's dies, Baron's swaps to Thane. No pull can show the branches for real players and for the
   40-player raid; they were only read.
 - **Not shared yet:** Faerlina and Razuvious each have their own Mind Control helpers.
+
+## Pulls of b-plague
+
+90 pulls at item level 200: [b-plague.jobs.json](b-plague.jobs.json). Before (window 228, other gear, 3 pulls each):
+
+| Boss | 25N | 10N |
+|---|---|---|
+| Loatheb | 3/3, 2:55-3:02 | 3/3, 3:53-4:17 |
+| Noth | 3/3, 1:23-1:37 | 3/3, 1:23-1:44 |
+| Heigan | 3/3, 2:18-2:26 | 3/3, 2:36-2:38 |
+
+| Boss | Reader | Works | Doesn't |
+|---|---|---|---|
+| Loatheb | `--spores` | the buff reaches nearly all due players | a few (before: at most 6 a pull on 25, none on 10), "killed before it was free" |
+| Loatheb | `--auras` | a tank button per aura while one is ready | none from the 1st (25) or 3rd (10) aura on |
+| Loatheb | `--doom` | from the 7th, a cover or an escape while one is ready | deaths to Doom |
+| Loatheb | `--burst` | cooldowns after the first buff | most at the limits of 60, 95 and 130 s |
+| Noth | `--blinks` | boss off a tank under 1 s, the hold ends before 4 s | boss on others, every hold runs to 4 s |
+| Noth | `--curses` | all gone within 10 s | any explosion |
+| Noth | `--adds`, `--kicks` | on the balcony a tank has each add within seconds, most Arcane Explosions kicked | loose adds, explosions landing |
+| Noth | `--burst` | 0 cooldowns while held | any |
+| Heigan | `heigan.clock` | `1` throughout | `0` after the pull |
+| Heigan | `--dance` | 0 hits | any (before: 2-7 cloud hits) |
+| Heigan | `--ledge` | the last one clear before +1.0 s, at place 1 before +7.0 s | later, or never |
+| Heigan | `--casts` | tank and melee hit before an eruption about as often as otherwise | before: tank 24 against 60, melee 11 against 36 |
+| Heigan | `--fever` | tank clean in about 1 s | up to 5 s as before |
+| Heigan | `--pack` | one span inside the fast dance, no daze | any outside, any daze |
+| Heigan | `--burst` | 0 while held, Heroism about 0:04-0:08 | cooldowns in the fast dance |
+
+- **Noth's balcony needs a pull over 110 s.** Below that, `--adds` and `--kicks` stay unproven.
+- **Eruption damage is in no trace** (RaidObs records none from game objects), so the reader infers hits from lost health.
+- **Spores:** a paladin can lead one with Righteous Defense only. Without a hunter or death knight in the due group, a spore on
+  the boss tank stays there. Thorns or Retribution Aura may kill a spore; nobody checked.
+- **Hunters shoot nothing while walking** (`PlayerbotAI.cpp:3546` counts the shot as a 0.5 s cast): shared code, left alone.
+- Heigan's 40 s teleport in the 40-player raid is not handled.
 
 ## Lane rules
 

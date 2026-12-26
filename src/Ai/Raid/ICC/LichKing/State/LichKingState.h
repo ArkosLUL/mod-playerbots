@@ -71,6 +71,7 @@ struct AddInfo
     ObjectGuid victim;
     bool held = false;
     bool settled = false;
+    bool firm = false;
     bool enraged = false;
     bool enraging = false;
     bool shocking = false;
@@ -93,7 +94,7 @@ struct SpiritInfo
     ObjectGuid hates;
 };
 
-struct SpiritHold
+struct TankHold
 {
     ObjectGuid tank;
     uint32 sinceMs = 0;
@@ -266,13 +267,15 @@ struct LkState
     std::unordered_map<ObjectGuid, uint32> addSeen;
     std::unordered_set<ObjectGuid> heldAdds;
     std::unordered_map<ObjectGuid, uint32> addTanked;
+    std::unordered_map<ObjectGuid, TankHold> addHolds;
     std::unordered_map<ObjectGuid, ObjectGuid> tankHealerOf;
     uint32 shamblingMs = 0;
     uint8 shamblings = 0;
     RaidObs::ObsValue<ObjectGuid> help{"lk.help"};
     std::vector<SpiritInfo> spirits;
-    std::unordered_map<ObjectGuid, SpiritHold> spiritHolds;
+    std::unordered_map<ObjectGuid, TankHold> spiritHolds;
     std::unordered_map<ObjectGuid, uint32> spiritSeen;
+    uint32 spiritMs = 0;
     std::unordered_map<ObjectGuid, uint32> shriekMs;
     std::vector<SphereInfo> spheres;
     std::vector<TrapInfo> traps;
@@ -394,6 +397,7 @@ struct ValkyrInfo
 {
     ObjectGuid guid;
     Position pos;
+    bool coming = false;
     bool carrier = false;
     bool siphoner = false;
     float healthPct = 100.0f;
@@ -530,9 +534,12 @@ struct LateState
     std::unordered_map<ObjectGuid, Position> spreadSpots;
 
     RaidObs::ObsValue<ObjectGuid> focus{"lk.focus"};
+    ObjectGuid early;
     bool push = false;
+    std::unordered_map<ObjectGuid, uint32> carriedMs;
     std::unordered_map<ObjectGuid, ControlCast> stunCast;
     std::unordered_map<ObjectGuid, ControlCast> slowCast;
+    std::unordered_map<ObjectGuid, ObjectGuid> hammerer;
     std::unordered_map<ObjectGuid, ObjectGuid> stunner;
     std::unordered_map<ObjectGuid, ObjectGuid> slower;
     std::unordered_map<ObjectGuid, ObjectGuid> inferno;

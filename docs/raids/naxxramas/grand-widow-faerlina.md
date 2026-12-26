@@ -1,6 +1,6 @@
 # Grand Widow Faerlina
 
-Slug `grand-widow-faerlina`, prefix `faerlina.` ([Naxxramas](../naxxramas.md)). Code: `src/Ai/Raid/Naxx/Faerlina/`;
+Slug `grand-widow-faerlina`, prefix `faerlina.` ([Naxxramas](README.md)). Code: `src/Ai/Raid/Naxx/Faerlina/`;
 nodes `faerlina` widow's embrace, mind control, priest position, tank cooldown, tank save, avoid rain, cleansing
 totem, cure poison, redirect threat, position, choose target. Script `boss_faerlina.cpp`. She stands at
 (3353.25, -3620.1) on a round floor at z 261.0; two steps at y -3636 lead south to the entrance side at z 259.1.

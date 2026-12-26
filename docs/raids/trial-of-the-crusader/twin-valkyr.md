@@ -284,7 +284,7 @@ the swap lands as the channel ends. `twin valkyr camp stand` walks a non-tank ba
 stand and parks it within 1 yd, yielding to essence walks, the next-portal walk and a soak job.
 `BoostVortexWalk` spends Nitro Boosts on a Vortex walk over 15 yd that wouldn't otherwise
 end 1.5 s before the cast. No essence-swap multiplier: a blanket `MovementAction` veto also vetoes
-`AttackAction` ([pitfalls.md](../../engine/pitfalls.md)).
+`AttackAction` ([action-selection.md](../../engine/action-selection.md)).
 
 **Walk waits** (`WaitFor`, `tv.wait`). Each essence walk, the next-portal walk and the
 stand walk predict the closest pass of every orb the dodge counts (straight to its destination at its

@@ -1,6 +1,6 @@
 # Instructor Razuvious
 
-Slug `instructor-razuvious`, prefix `razuvious.` ([Naxxramas](../naxxramas.md)). Code: `src/Ai/Raid/Naxx/Razuvious/`; nodes
+Slug `instructor-razuvious`, prefix `razuvious.` ([Naxxramas](README.md)). Code: `src/Ai/Raid/Naxx/Razuvious/`; nodes
 `razuvious` prepull position, command understudy, tank cooldown, control position, mind control, use obedience crystal, taunt
 understudy, heal patient, position, target. Script `boss_razuvious.cpp`; the 40-player raid has `boss_razuvious_40.cpp` in
 `mod-individual-progression`, where bots control nothing: tanks take the Understudies, the rest hit him, none of the holds, places

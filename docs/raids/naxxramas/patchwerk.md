@@ -1,6 +1,6 @@
 # Patchwerk
 
-Slug `patchwerk`, prefix `patchwerk.` ([Naxxramas](../naxxramas.md)). Code: `src/Ai/Raid/Naxx/Patchwerk/`; nodes `patchwerk`
+Slug `patchwerk`, prefix `patchwerk.` ([Naxxramas](README.md)). Code: `src/Ai/Raid/Naxx/Patchwerk/`; nodes `patchwerk`
 healthstone, frenzy save, tank cooldown, position, spike heal, beacon, shield, heal ahead, heal tank, redirect threat,
 choose target. Script `boss_patchwerk.cpp`.
 

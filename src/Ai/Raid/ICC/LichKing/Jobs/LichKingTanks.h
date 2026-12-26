@@ -33,6 +33,7 @@ AddInfo const* RisingShambling(LkState const& st, Player* tank, uint32 now);
 void UpdateBrake(LkState& st, LkBotState& bs, Player* bot, Creature* boss);
 bool BrakedOnBoss(LkState const& st, Player* bot);
 bool KillableShambling(AddInfo const& add);
+bool IsFreshShambling(LkState const& st, ObjectGuid const& tank, AddInfo const& add);
 bool HolderMayFlip(Player* holder, AddInfo const& add);
 void CallHumanTank(LkState& st, Player* sender, Creature* boss, uint32 now);
 
@@ -47,6 +48,7 @@ Unit* GetLkTauntTarget(PlayerbotAI* botAI, uint32& aoeSpell);
 bool IsLkVileTauntDue(PlayerbotAI* botAI);
 bool GetLkPickup(PlayerbotAI* botAI, PickupDuty& duty, Unit*& target);
 Unit* GetLkSpiritThrow(PlayerbotAI* botAI, uint32& spellId);
+bool IsLkThrowHeld(PlayerbotAI* botAI);
 bool IsLkPickupSpellHeld(PlayerbotAI* botAI);
 bool IsLkReaperTauntDue(PlayerbotAI* botAI);
 bool IsLkQuakeAside(PlayerbotAI* botAI);

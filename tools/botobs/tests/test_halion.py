@@ -512,13 +512,39 @@ class HalionReader(unittest.TestCase):
         self.assertEqual(found["groups"]["Circle of Healing"], (2, 45_000))
         self.assertEqual(found["groups"]["Wild Growth"], (0, 45_000))
         self.assertNotIn("Chain Heal", found["groups"])
-        self.assertEqual(found["waves"], [(False, 39_000, 0)])
+        self.assertEqual(found["waves"], [(False, 39_000, 0, False)])
         self.assertEqual((found["shroud"], found["embers"], found["dry"], found["firsttank"]), (1, 0, True, False))
         self.assertEqual((found["died"], found["at75"]), ({"3": 1}, 60_000))
         text = "\n".join(halion.last_phase_lines([found]))
         self.assertIn("1 by Dusk Shroud", text)
         self.assertIn("Circle of Healing 2.7", text)
-        self.assertIn("1 got loose and lived 39 s", text)
+        self.assertIn("1 got loose and lived 39 s, 0 outlived the raid; another tank took 0", text)
+
+    def test_a_wave_taken_by_the_other_tank_that_outlives_the_raid_says_so(self):
+        late, records = (1 << 32) + 9, pull()
+        for rec in records:
+            if rec["e"] == "snap" and rec["t"] >= 125_000:
+                rec["u"].append(row(late, health=50.0, target=INNER if rec["t"] < 130_000 else TANK))
+        records.append({"t": 125_000, "e": "unit", "g": late, "en": halion.LIVING_INFERNO, "n": "Living Inferno"})
+        trace = load(sorted(records, key=lambda rec: rec.get("t", -1)))
+        with mock.patch.object(halion, "RAID_UP", 1):
+            waves = halion.loose_waves(trace, halion.Realms(trace), halion.raid_frames(trace), (120_000, 200_000))
+        self.assertEqual(waves, [(True, None, 0, True)])
+
+    def test_the_way_in_is_timed_and_adds_left_behind_are_counted(self):
+        falling = [rec for rec in pull() if rec.get("k") != "hal.meteor"]
+        falling += [note(56_000, "hal.meteor", 1), note(86_000, "hal.meteor", 0),
+                    note(68_000, "hal.realm", "twilight", PRIEST)]
+        for rec in falling:
+            if rec["e"] == "snap" and rec["t"] == 120_000:
+                rec["u"].append(row(EMBER, health=50.0, target=ROGUE))
+        trace = load(sorted(falling, key=lambda rec: rec.get("t", -1)))
+        found = halion.entry_figures(trace, halion.raid_frames(trace))
+        self.assertEqual(found, {"falling": True, "raid": 5500, "healer": 6000, "at50": 120_000, "left": 1})
+        self.assertFalse(halion.entry_figures(self.trace, halion.raid_frames(self.trace))["falling"])
+        text = "\n".join(halion.entry_lines([found, None]))
+        self.assertIn("1 of 1 pulls; half the damage dealers inside 5.5 s after 75% there, - else", text)
+        self.assertIn("an add alive at 50%: 1 of 1 pulls; 50% at a median 120.0 s", text)
 
     def test_an_inferno_away_from_his_tank_is_not_held(self):
         frames = halion.raid_frames(self.trace)

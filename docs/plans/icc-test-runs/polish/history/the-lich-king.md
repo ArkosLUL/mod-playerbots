@@ -4703,3 +4703,68 @@ three; `--guide` counts passengers carried at 41% that died, where it had judged
 
 **Rejected idea taken out of State in round 52:** freeing the called Val'kyr faster by stopping area spells (measured, r48): their casters do
 no less to her.
+
+## Round 52 (phase three: heals ahead of the hits, the free tank's taunt)
+
+**Read:** the 30 pulls at 25N of `be4cc1a46` again, for the baseline. Built from `plans/the-lich-king-r52-build.md` (decision 443 b, d).
+
+**Round 51: not judged,** no pulls yet and nothing of it changed. Its table of what must move closes `history/the-lich-king.md`; the pulls
+of round 51 alone are what to judge both rounds against.
+
+**Root causes** (18 or more alive):
+
+- *Nobody healed ahead.* The rule stopped at phase two. At his hits of 25k or more a cast heal was under way at 38% of 261 with a tank
+  healer standing in reach, at 5% of the others, so a third of the hits are out of reach while healers may not be held.
+- *Spirits flew past the free tank.* In 8 pulls 126 of 150 bursts on him were spirits chasing a raid member through his place, 12 were
+  chasing him; he never taunted one.
+
+**Built** (all sizes and difficulties; each comes out alone):
+
+1. *Heals ahead and spike answers in phase three* (`Jobs/LichKingPredict.cpp`). What follows the phase:
+   - Raging Spirits and Soul Reaper's haste count in every phase, and the Spirit Bursts due on a tank are forecast, as the soaker's own
+     hits are those (median 11.7k, up to 20.2k).
+   - The predicted saves stay with phases one and two: externals and tank buttons are kept for Soul Reaper.
+   - The Harvest Soul's victim and its two healers never heal ahead; the shields before a landing rank above it.
+   - No healer is held. With a crossing or puddle walk due it gives instants only; casting ahead where a puddle reaches, it breaks off.
+     The walk is looked at again as a heal ahead is cast: it does not update during a cast, so a second heal could follow before the crossing.
+2. *The free tank taunts the woken spirit nearest the stack that chases somebody else* (`Jobs/LichKingVile.cpp`), within 30 yd, 10 yd or
+   more off the stack, after any Raging Spirit. He neither attacks nor follows it. Its row had to go above his soak walk, which takes every
+   tick while it runs.
+
+Out alone: 1 with phase three taken from `PredictsHits`; 2 with the `icc lich king vile taunt` row and the `vile` election.
+
+Neither adds a walk.
+
+**Reader:** `--ahead` and `--window` split the heals under way in phase three by a healer standing in reach, list its spike answers and
+count healers caught casting ahead (dead to a Defile or Spirit Burst within 4 s); `--vile`, `--aims` and `--window` show bursts on a tank
+before the next cast, the taunts and the free tank's deaths by bursts.
+
+**Next pulls must show** (30 at 25N, `--window`; 18 or more alive):
+
+| Change | Before (A, B, C) | Aim | Out |
+|---|---|---|---|
+| 1 cast heal under way at his hits of 25k or more, phase three | 27% of 394 (24, 31, 23) | 50% | under 35% |
+| 1 his tank dead there with the raid up | 36 in 17 of 28 pulls (11, 18, 7) | 15 | no fall |
+| 1 healers caught casting ahead | 0 | 0 | 3 or more in 30 pulls |
+| 2 bursts on a tank before the next cast | 75% of 989 (87, 68, 71) | 85% | |
+| 2 free tank dead by a burst | 9 of 133 waves (2, 3, 4) | no more | over 1 in 8 waves |
+| 1, 2 Spirit Burst deaths a pull | 7.6 (4.0, 8.6, 9.9) | under 6 | over 9 |
+| pulls at 10% | 5 of 30 | 10 (a guess) | |
+
+The plan's figures for 2 (76%, 4 of 57 waves) are `e548a2feb`'s, not this build's; the table has the right ones. He starts at 1 in 15 waves,
+so the back-out is under twice that.
+
+**If it fails:** 1 at 35 to 50% with healers standing at under 60% of the hits: the walks are the limit, not the rule. 2 near its back-out:
+no taunt while he is under 40%, first.
+
+**Places:** none new.
+
+**Next:** judge 51 and 52 apart by the pulls of 51 alone; 433's pick 12 in a round of its own, as it changes 402's threat stop.
+
+**Questions:** none new; the open ones are in State.
+
+**Shared code:** none.
+
+**Taken out of State in round 53:** the last Defile before 40% lands 0.1-13 s before the second winter, 20-30° off his bearing at 22-40 yd
+with the target running sideways, and lies there for all of the walk out; Infest's ticks kill cloth in about 5 s unless healed past
+90%; a minute into phase three a kill has 0 dead, a wipe 3, and all five kills entered it with one Raging Spirit, 6 of 23 wipes with two.
