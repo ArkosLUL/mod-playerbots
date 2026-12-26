@@ -38,7 +38,6 @@ constexpr Ring RING_OF_12 = {24.0f, 30.0f, ORDER_OF_12};
 constexpr Ring RING_OF_16 = {28.0f, 22.5f, ORDER_OF_16};
 constexpr Ring RING_OF_20 = {33.5f, 18.0f, ORDER_OF_20};
 
-constexpr Point GUARDIAN_PLACE = {3725.5f, -5122.0f};
 constexpr float PLACE_TOLERANCE = 1.0f;
 constexpr float CAMP_TOLERANCE = 0.5f;
 constexpr float ADDS_TOLERANCE = 1.5f;
@@ -157,7 +156,7 @@ Stand DutyPlace(Player* bot)
         return AddsPlace(bot);
 
     if (HoldsGuardians(bot))
-        return StandAt(GUARDIAN_PLACE, PLACE_TOLERANCE);
+        return StandAt(TauntSpot(bot).value_or(GUARDIAN_PLACE), PLACE_TOLERANCE);
 
     if (IsBossTank(bot))
         return StandAt(TANK_PLACE, PLACE_TOLERANCE);
