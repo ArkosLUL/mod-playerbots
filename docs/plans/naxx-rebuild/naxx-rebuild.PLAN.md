@@ -268,8 +268,25 @@ Kel'Thuzad 3/3 each, 6:26-6:46 at 25 and 9:03-9:32 at 10 (window 228, other gear
 | Kel'Thuzad | `--guardians` (from 45%) | all on their tank in seconds, no area spells meanwhile | spread over tanks |
 | Kel'Thuzad | `--moving` | melee well under 28% on foot; phases 2 and 3 at 10 well under 5 min | unchanged |
 
-- **Look first** whether Kel'Thuzad's melee keep hitting from the camp behind him (8.2 of 8.8 yd reach), and whether any bot casts Cyclone
-  or Hex on a chained friend at all.
+**Window 235 (build `94dc0dac7`): 60 of 60 kills.**
+
+| Boss | 25N | 10N | What the readers show (6 pulls each) |
+|---|---|---|---|
+| Sapphiron | 15/15, 2:42, 6 deaths | 15/15, 3:29, 0 deaths | everybody covered at every breath, in cover after 2-4 s; no Life Drain ran out; at 25 five melee died to Cleave, four of them in the first 26 s; at 10 the tank stands in a Chill for 8 s |
+| Kel'Thuzad | 15/15, 6:30, 2 deaths | 15/15, 7:46, 1 death | no Frostbolt landed; 1-4 frozen, one death; chained friends held 74-88% of the time, first control after 1.3-3.2 s, by Cyclone, Hex, Polymorph, Fear; two chained melee died to our tank's Hammer of the Righteous; melee 3-8% on foot |
+
+**Round 2 for Kel'Thuzad: his Guardians stay on healers and ranged**, for up to 38 s each at 25 (2 or 3 of 4 reach their tank). Two causes, read off
+`533_130` and `533_135` (script `kt-loose.py`):
+
+1. The Guardian tank stands at his place and picks only what is within 30 yd. Guardians beside a ranged stood 34, 37 and 50 yd from him until
+   the end. He has to step towards one that hits a player, as far as his taunt needs, while the taunt is ready.
+2. His taunts go to Guardians on Army of the Dead ghouls (they taunt too) while another hits a healer 27 yd away for 28 s. Those on a
+   player who is no tank come first.
+
+3. The boss tank's Hammer of the Righteous jumps to chained friends: `VetoFriendlyFire` has to stop strikes that hit further targets, too.
+
+The same look at the **abominations**: tanks hold them about a third of the time, ranged and healers the rest. Nobody died of it, but the gear was
+item level 200 throughout.
 - **Left by the reviewer:** a Sapphiron raid-cooldown caster who gets frozen is not replaced; a Kel'Thuzad volley counts as answered even
   if the caster never casts; Strangulate is in the interrupt order, but he is immune to it.
 
