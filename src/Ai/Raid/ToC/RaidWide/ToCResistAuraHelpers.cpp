@@ -1,48 +1,27 @@
 #include "ToCResistAuraHelpers.h"
 
+#include <array>
+
 #include "Anubarak.h"
+#include "NorthrendBeasts.h"
 #include "ToCEncounterGate.h"
 #include "ToCStagingHelpers.h"
-#include "NorthrendBeasts.h"
 
 namespace TrialOfTheCrusaderHelpers
 {
 namespace
 {
-uint8 SchoolsOfArrival(ToCStagingBoss arrival)
+uint8 SchoolsOf(ToCStagingBoss arrival)
 {
-    switch (arrival)
-    {
-        case ToCStagingBoss::Gormok:
-            return RAID_RESIST_FIRE;
-        case ToCStagingBoss::Worms:
-            return RAID_RESIST_FIRE | RAID_RESIST_NATURE;
-        case ToCStagingBoss::Icehowl:
-            return RAID_RESIST_FROST;
-        case ToCStagingBoss::Jaraxxus:
-            return RAID_RESIST_FIRE | RAID_RESIST_NATURE;
-        case ToCStagingBoss::Twins:
-            return RAID_RESIST_FIRE | RAID_RESIST_SHADOW;
-        case ToCStagingBoss::Anubarak:
-            return RAID_RESIST_FROST;
-        case ToCStagingBoss::Champions:
-            return RAID_RESIST_FIRE;
-        default:
-            return 0;
-    }
-}
-
-uint8 SchoolsOfBeastsStage(uint32 mask)
-{
-    uint8 schools = 0;
-    if (mask & BEASTS_STAGE_GORMOK)
-        schools |= SchoolsOfArrival(ToCStagingBoss::Gormok);
-    if (mask & BEASTS_STAGE_WORMS)
-        schools |= SchoolsOfArrival(ToCStagingBoss::Worms);
-    if (mask & BEASTS_STAGE_ICEHOWL)
-        schools |= SchoolsOfArrival(ToCStagingBoss::Icehowl);
-
-    return schools;
+    constexpr std::array<uint8, 8> SCHOOLS = {0,
+                                              RAID_RESIST_FIRE,
+                                              RAID_RESIST_FIRE | RAID_RESIST_NATURE,
+                                              RAID_RESIST_FROST,
+                                              RAID_RESIST_FIRE | RAID_RESIST_NATURE,
+                                              RAID_RESIST_FIRE,
+                                              RAID_RESIST_FIRE | RAID_RESIST_SHADOW,
+                                              RAID_RESIST_FROST};
+    return SCHOOLS[static_cast<std::size_t>(arrival)];
 }
 }
 
@@ -67,28 +46,32 @@ uint8 ToCResistWantedSchools(PlayerbotAI* botAI, uint8 previous)
     {
         case ToCEncounter::NorthrendBeasts:
         {
-            uint8 const schools = SchoolsOfBeastsStage(GetBeastsStageMask(botAI));
+            uint32 const stages = GetBeastsStageMask(botAI);
+            uint8 schools = 0;
+            if (stages & BEASTS_STAGE_GORMOK)
+                schools |= SchoolsOf(ToCStagingBoss::Gormok);
+            if (stages & BEASTS_STAGE_WORMS)
+                schools |= SchoolsOf(ToCStagingBoss::Worms);
+            if (stages & BEASTS_STAGE_ICEHOWL)
+                schools |= SchoolsOf(ToCStagingBoss::Icehowl);
+
             return schools ? schools : previous;
         }
         case ToCEncounter::Jaraxxus:
-            return SchoolsOfArrival(ToCStagingBoss::Jaraxxus);
+            return SchoolsOf(ToCStagingBoss::Jaraxxus);
         case ToCEncounter::FactionChampions:
-            return SchoolsOfArrival(ToCStagingBoss::Champions);
+            return SchoolsOf(ToCStagingBoss::Champions);
         case ToCEncounter::TwinValkyr:
-            return SchoolsOfArrival(ToCStagingBoss::Twins);
+            return SchoolsOf(ToCStagingBoss::Twins);
         case ToCEncounter::Anubarak:
         {
             AnubarakPhase const phase = GetAnubarakPhase(botAI);
             bool const nature = phase == AnubarakPhase::Submerged || phase == AnubarakPhase::Swarm;
-            return static_cast<uint8>(SchoolsOfArrival(ToCStagingBoss::Anubarak) | (nature ? RAID_RESIST_NATURE : 0));
+            return static_cast<uint8>(SchoolsOf(ToCStagingBoss::Anubarak) | (nature ? RAID_RESIST_NATURE : 0));
         }
         default:
-            return SchoolsOfArrival(GetToCStagedArrival(botAI));
+            return SchoolsOf(GetToCStagedArrival(botAI));
     }
 }
-
-bool IsToCResistPaladinHolding(PlayerbotAI* botAI) { return IsRaidResistPaladinHolding(botAI, TOC_RESIST_AURA); }
-
-bool IsToCResistHunterHolding(PlayerbotAI* botAI) { return IsRaidResistHunterHolding(botAI, TOC_RESIST_AURA); }
 
 }

@@ -1,5 +1,7 @@
 #include "ToCOpenerHelpers.h"
 
+#include <array>
+
 #include "ToCEncounterGate.h"
 
 namespace TrialOfTheCrusaderHelpers
@@ -7,28 +9,17 @@ namespace TrialOfTheCrusaderHelpers
 
 std::vector<uint32> const& ToCOpenerBosses(PlayerbotAI* botAI)
 {
-    static std::vector<uint32> const beasts = {
-        static_cast<uint32>(ToCNpcs::NPC_GORMOK), static_cast<uint32>(ToCNpcs::NPC_ACIDMAW),
-        static_cast<uint32>(ToCNpcs::NPC_DREADSCALE), static_cast<uint32>(ToCNpcs::NPC_ICEHOWL)};
-    static std::vector<uint32> const jaraxxus = {static_cast<uint32>(ToCNpcs::NPC_JARAXXUS)};
-    static std::vector<uint32> const twins = {static_cast<uint32>(ToCNpcs::NPC_FJOLA_LIGHTBANE),
-                                              static_cast<uint32>(ToCNpcs::NPC_EYDIS_DARKBANE)};
-    static std::vector<uint32> const anubarak = {static_cast<uint32>(ToCNpcs::NPC_ANUBARAK)};
-    static std::vector<uint32> const none;
-
-    switch (ToCLiveEncounter(botAI))
-    {
-        case ToCEncounter::NorthrendBeasts:
-            return beasts;
-        case ToCEncounter::Jaraxxus:
-            return jaraxxus;
-        case ToCEncounter::TwinValkyr:
-            return twins;
-        case ToCEncounter::Anubarak:
-            return anubarak;
-        default:
-            return none;
-    }
+    static std::array<std::vector<uint32>, 6> const bosses = {{
+        {},
+        {static_cast<uint32>(ToCNpcs::NPC_GORMOK), static_cast<uint32>(ToCNpcs::NPC_ACIDMAW),
+         static_cast<uint32>(ToCNpcs::NPC_DREADSCALE), static_cast<uint32>(ToCNpcs::NPC_ICEHOWL)},
+        {static_cast<uint32>(ToCNpcs::NPC_JARAXXUS)},
+        {},
+        {static_cast<uint32>(ToCNpcs::NPC_FJOLA_LIGHTBANE), static_cast<uint32>(ToCNpcs::NPC_EYDIS_DARKBANE)},
+        {static_cast<uint32>(ToCNpcs::NPC_ANUBARAK)},
+    }};
+    static_assert(static_cast<std::size_t>(ToCEncounter::Anubarak) == 5, "the list is by encounter");
+    return bosses[static_cast<std::size_t>(ToCLiveEncounter(botAI))];
 }
 
 }
