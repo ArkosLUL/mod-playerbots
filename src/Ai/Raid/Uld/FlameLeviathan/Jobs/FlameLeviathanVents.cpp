@@ -63,8 +63,9 @@ bool IsVentInterrupter(Player* bot)
 
     auto const rank = [](Player* member)
     { return std::pair(-int32(member->GetVehicleBase()->GetPower(POWER_ENERGY)), member->GetGUID()); };
-    return std::ranges::none_of(Raiders(bot), [&](Player* member)
-                                { return MayShock(member, boss) && rank(member) < rank(bot); });
+    return std::ranges::none_of(
+        Raiders(bot),
+        [&](Player* member) { return AiOf(member) && MayShock(member, boss) && rank(member) < rank(bot); });
 }
 
 uint32 MsToNextVent(Player* bot, Unit* boss)

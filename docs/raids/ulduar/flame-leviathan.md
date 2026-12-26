@@ -107,7 +107,7 @@ only **Mortar** and **Blue Pyrite** ignite it, incidentally. **Fire Cannon is ph
 - **One Electroshock per channel**: the first shot claims it, as ranking by energy alone re-elected every tick and four
   engines emptied 80 energy into one. A miss retries after 3 s: charging the 10 s cooldown left every engine out of step
   with the 20 s cycle. Ram keeps energy back for Electroshock and for the Steam Rush of a Pursued engine or the vent
-  reserve. Only drivers are ranked: a player in an engine's spare seat could outrank its driver, and nobody shocked.
+  reserve. Only bot drivers are ranked: a player, driving or in a spare seat, could outrank them, and nobody shocked.
 - **Pursued 62374** picks a random crewed siege engine or demolisher, never a chopper, every 31 s, and re-fires at once
   when he kills his victim. The aura lands on the ridden vehicle or its parent: check both.
 - **Battering Ram 62376** is a **25 yd sphere centred on the pursued vehicle**; his facing is irrelevant. **Distance to
