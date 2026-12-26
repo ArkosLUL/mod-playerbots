@@ -181,6 +181,13 @@ Unit* GunOf(Unit* demolisher)
     return gun && gun->GetVehicleKit() ? gun : nullptr;
 }
 
+Unit* GunHolder(Unit* demolisher)
+{
+    Unit* gunner = PassengerOf(GunOf(demolisher), 0);
+    return gunner || demolisher->GetMap()->Is25ManRaid() ? gunner
+                                                         : PassengerOf(demolisher, ULDUAR_FL_DEMOLISHER_CATAPULT_SEAT);
+}
+
 Player* CatapultPassenger(Unit* demolisher)
 {
     return demolisher && demolisher->GetEntry() == NPC_SALVAGED_DEMOLISHER
@@ -197,7 +204,7 @@ Player* ChopperPassenger(Unit* chopper)
 bool IsGunnerless(Unit* demolisher)
 {
     return demolisher && demolisher->IsAlive() && demolisher->GetEntry() == NPC_SALVAGED_DEMOLISHER &&
-           PassengerOf(demolisher, 0) && GunOf(demolisher) && !PassengerOf(GunOf(demolisher), 0);
+           PassengerOf(demolisher, 0) && GunOf(demolisher) && !GunHolder(demolisher);
 }
 
 Seat SeatOf(Player* member)

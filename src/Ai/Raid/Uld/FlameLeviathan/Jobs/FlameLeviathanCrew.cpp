@@ -13,6 +13,7 @@
 #include "FlameLeviathanCatapult.h"
 #include "Map.h"
 #include "ObjectAccessor.h"
+#include "RaidDifficulty.h"
 #include "UldScripts.h"
 #include "Vehicle.h"
 
@@ -64,8 +65,7 @@ Unit* PickupHull(Player* member, ObjectGuid chopperGuid)
 
 ObjectGuid GunSeatHolder(Unit* demolisher)
 {
-    Unit* gun = GunOf(demolisher);
-    Unit* holder = gun ? PassengerOf(gun, 0) : demolisher;
+    Unit* holder = GunOf(demolisher) ? GunHolder(demolisher) : demolisher;
     return holder ? holder->GetGUID() : ObjectGuid::Empty;
 }
 
@@ -162,14 +162,16 @@ void TickMember(FlameLeviathanState& state, Crews& crews, Player* member)
         if (IsGunnerless(base))
         {
             crews.gunnerless.push_back(base);
-            state.pull.gunOpenMs.try_emplace(base->GetGUID(), getMSTime());
+            if (IsRaid25Man(member))
+                state.pull.gunOpenMs.try_emplace(base->GetGUID(), getMSTime());
         }
         else
         {
             state.pull.gunOpenMs.erase(base->GetGUID());
             if (SwapGunner(base))
                 crews.swappable.push_back(base);
-            else if (Player* gunner = PlayerIn(GunOf(base), 0); gunner && IsNextToThrow(state, gunner))
+            else if (Player* gunner = IsRaid25Man(member) ? PlayerIn(GunOf(base), 0) : nullptr;
+                     gunner && IsNextToThrow(state, gunner))
                 crews.nextToThrow.push_back(base);
         }
     }
@@ -244,7 +246,8 @@ std::vector<Player*> AssignPickups(FlameLeviathanState& state, Crews& crews)
 {
     std::ranges::sort(crews.onFoot, {}, [&state](Player* member)
                       {
-                          return std::tuple(state.yielded.count(member->GetGUID()), CrewTier(member),
+                          return std::tuple(state.yielded.count(member->GetGUID()),
+                                            IsRaid25Man(member) ? CrewTier(member) : 0,
                                             member->GetGUID().GetRawValue());
                       });
 

@@ -128,7 +128,8 @@ Seat PlannedSeat(Player* bot)
 bool IsChopperDriverPlanned(Player* bot)
 {
     FlameLeviathanState const* state = StateOf(bot);
-    return state && std::ranges::any_of(state->plan, [](auto const& each) { return each.second == Seat::ChopperDriver; });
+    return state && std::ranges::any_of(state->plan,
+                                        [](auto const& each) { return each.second == Seat::ChopperDriver; });
 }
 
 bool IsOpenFor(Unit* hull, Seat seat, bool& waiting)
@@ -162,7 +163,7 @@ bool IsOpenFor(Unit* hull, Seat seat, bool& waiting)
         default:
         {
             Unit* gun = entry == NPC_SALVAGED_DEMOLISHER ? GunOf(hull) : nullptr;
-            if (!gun || PassengerOf(gun, 0))
+            if (!gun || GunHolder(hull))
                 return false;
             break;
         }
@@ -198,6 +199,8 @@ Unit* VehicleToBoard(Player* bot)
         Listed(bot, GuidsFrom(bot, "nearest vehicles far"),
                {NPC_SALVAGED_DEMOLISHER, NPC_SALVAGED_SIEGE_ENGINE, NPC_VEHICLE_CHOPPER});
     bool const engaged = Engaged(bot);
+    Unit* boss = Boss(bot);
+    bool const walledIn = boss && boss->IsInCombat();
     bool waiting = false;
     auto const nearest = [&](Seat seat, float maxDist = std::numeric_limits<float>::max())
     {
@@ -207,7 +210,8 @@ Unit* VehicleToBoard(Player* bot)
             {
                 return hull->IsAlive() && !hull->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) &&
                        bot->GetExactDist(hull) <= maxDist &&
-                       (!engaged || InArena(hull->GetPosition(), ULDUAR_FL_ON_FOOT_ARENA_MARGIN)) && IsOpenFor(hull, seat, waiting) &&
+                       (!walledIn || InArena(hull->GetPosition(), ULDUAR_FL_ON_FOOT_ARENA_MARGIN)) &&
+                       IsOpenFor(hull, seat, waiting) &&
                        !(seat == Seat::DemolisherGunner && IsBarredFromGun(bot, hull));
             },
             [bot](Unit* hull) { return bot->GetExactDist(hull); });

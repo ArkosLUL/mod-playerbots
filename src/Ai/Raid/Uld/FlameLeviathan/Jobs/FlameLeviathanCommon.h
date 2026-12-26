@@ -302,6 +302,7 @@ bool IsVentChanneling(Unit* boss);
 Unit* PassengerOf(Unit* hull, int8 seat);
 Player* PlayerIn(Unit* hull, int8 seat);
 Unit* GunOf(Unit* demolisher);
+Unit* GunHolder(Unit* demolisher);
 Player* CatapultPassenger(Unit* demolisher);
 Player* ChopperPassenger(Unit* chopper);
 bool IsGunnerless(Unit* demolisher);
