@@ -313,10 +313,11 @@ granted:
 - Hodir: the Rare Cache is required at 25 and waived at 10.
 - A boss stuck short of the rule may be called "good enough" by the user.
 
-**Stable** is the second bar. Once every design holds 8 of 10, or one alone
-is at 7, the same build gets 10 more pulls a design, and each design needs
-16 of all 20. A design further short gets a fix, not more pulls: pulling
-until it passes rewards luck.
+**Stable** is the second bar: 10 more pulls a design on the same build, and
+each design needs 16 of all 20. It is asked once every design holds 8 of 10
+and no faster kill is left to win (faster code would need new pulls anyway),
+or when one design alone is at 7. A design further short gets a fix, not more
+pulls: pulling until it passes rewards luck.
 
 The report's done rule applies the kill exceptions (`KILLS_ARE_ENOUGH` in
 `score.py`). Its hard-mode column shows only the server toggle: read hard
@@ -369,14 +370,33 @@ worth doing after it. The orchestrator does the first one:
 
 | Step | When | Who |
 |---|---|---|
-| `pull` | under 10 valid pulls in a design; every design at 8 of 10, or one alone at 7 | the runner: 10 more a design, same build |
-| `fix` | a design further short | a lane: analyst, builder, reviewer |
+| `pull` | under 10 valid pulls in a design; or the [stable](#the-done-rule) bar is due | the runner |
+| `fix` | a design short; before its 10 pulls too, once its clears, or all designs' together, would come up in under 1 of 100 tests of a true 8 of 10 | a lane: analyst, builder, reviewer |
 | `positions` | walks nobody needed cost a role 5% of its time | a lane: `raid-positions` plans, then builder, reviewer |
-| `tactics` | short, and the failed pulls' kill would come after the Berserk at the better of their two paces, or two builds in a row gained neither 5 points of clears nor 3% of boss health; or stable but over the target kill time | a lane: `raid-strategist` plans, then builder, reviewer |
+| `tactics` | short, and the failed pulls' kill would come after the Berserk at the better of their two paces, or two builds in a row gained neither 5 points of clears nor 3% of boss health; or every design at 8 of 10 but over the target kill time | a lane: `raid-strategist` plans, then builder, reviewer |
 | `done` | stable, and the slowest design meets the target; without a target, two builds in a row saved under 3% | nobody until the next upstream merge |
 
 It cannot see a cause. When the reason does not explain the failed pulls, ask
 `raidobs-analyst` before starting a lane.
+
+A `fix` with `positions` after it gets both at once, or the walks wait
+forever: a second lane with `step: "positions"`, `only: "plan"` and
+`plan: "<file in the scratchpad>"` writes the layout while the fix is built,
+and the next round builds it.
+
+### The board
+
+`board.py` lists every boss's next step, one row per boss, difficulty and
+scenario, kept in `G:/DevStuff/GitHub/.wave-loop/board/`. Each report a window
+writes updates its row, and the window's output ends with the list. Choose
+from it, never from memory or a plan's list: lanes from the top of "A lane
+can start", the next window's jobs from "New code" and "More pulls".
+
+- `board.py note <boss> <diff> "<text>"` names the lane that runs or why the
+  row waits, until a newer build is judged. A row waiting over a day without
+  one is called out: do it or note it.
+- `board.py close <boss> <diff> "<decision>"` takes a row off, only on the
+  user's word; `open` brings it back.
 
 ### Walks
 

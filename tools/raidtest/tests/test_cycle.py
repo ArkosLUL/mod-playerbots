@@ -434,7 +434,8 @@ class ReportOnlyTest(unittest.TestCase):
     def report(self, *extra: str) -> int:
         with mock.patch.object(soap, "read_env", side_effect=soap.SoapError("no .env")):
             args = raidtest.parse_args(["report", "--boss", "xt-002", "--raid", "uld", *extra])
-        deps = raidtest.Deps(call=lambda command: "", out=io.StringIO(), log=io.StringIO())
+        deps = raidtest.Deps(call=lambda command: "", out=io.StringIO(), log=io.StringIO(),
+                             board=getattr(self, "board", None))
         with mock.patch.object(raidtest, "Corpus", return_value=self.corpus), \
                 mock.patch.object(dcmod, "read_log", side_effect=lambda path: self.dc.read(path)):
             return raidtest.report_only(args, deps)
@@ -514,6 +515,18 @@ class ReportOnlyTest(unittest.TestCase):
                                          "--scenario", "uld-xt002"), 0)
             self.assertEqual(target.read_text(encoding="utf-8"), "job 1|['a note']\n")
             self.assertEqual(list(pathlib.Path(folder).iterdir()), [target])
+
+    def test_a_file_report_goes_on_the_board_and_a_broken_board_does_not_stop_it(self):
+        self.dc.write_run("uld1", 1, AFTER)
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(raidtest.board, "record") as record:
+            self.board = pathlib.Path(folder) / "board"
+            target = pathlib.Path(folder) / "w-xt-002.md"
+            self.assertEqual(self.report("--scenario", "uld-xt002"), 0)
+            record.assert_not_called()
+            record.side_effect = OSError("disk")
+            self.assertEqual(self.report("--out", str(target), "--scenario", "uld-xt002"), 0)
+            self.assertEqual(record.call_args.args[1:4], ("uld-xt002", str(target), self.board))
+            self.assertTrue(target.exists())
 
     def test_out_leaves_a_stub_naming_the_failure(self):
         raidtest.render.side_effect = RuntimeError("reader blew up")

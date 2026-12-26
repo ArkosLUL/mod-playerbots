@@ -319,11 +319,14 @@ def score_line(state: State) -> str:
     return headline_of(state.boss, newest_build_pulls(state))
 
 
+def older_pulls(state: State, pulls: list[tuple[str, TraceFacts]]) -> list[tuple[str, TraceFacts]]:
+    counted = {facts.path for _, facts in pulls}
+    return [(pool, facts) for pool, facts in state.history if facts.path not in counted]
+
+
 def section_scoreboard(state: State, out: TextIO) -> None:
     pulls = newest_build_pulls(state)
-    counted = {facts.path for _, facts in pulls}
-    render_scoreboard(state.boss, state.diff, pulls, out,
-                      [(pool, facts) for pool, facts in state.history if facts.path not in counted])
+    render_scoreboard(state.boss, state.diff, pulls, out, older_pulls(state, pulls))
     reader = boss_reader(state.boss)
     if reader and "\ndef show_guide(" in reader.read_text(encoding="utf-8"):
         print("\nWhat each failed guide check cost: `python tools/raidtest/checks.py <this report>`, once the "
