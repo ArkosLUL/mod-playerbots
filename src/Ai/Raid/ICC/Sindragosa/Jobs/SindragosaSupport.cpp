@@ -496,7 +496,7 @@ Unit* GetSgBeaconHealTarget(PlayerbotAI* botAI, std::string& spell)
         return nullptr;
 
     SgBotState const* bs = BotOf(*st, bot);
-    if ((bs && bs->unchainedHeld) || GetSgLowHolder(botAI))
+    if ((bs && bs->unchainedHeld) || GetSgHealFirst(botAI))
         return nullptr;
 
     std::vector<char const*> names;

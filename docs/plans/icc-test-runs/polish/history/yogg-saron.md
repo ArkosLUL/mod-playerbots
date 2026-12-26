@@ -148,3 +148,76 @@ No new coordinates on map 603. Shared code: none (one paragraph in `docs/engine/
 **The next build's summons have 3-10% less health** (their own level again). The lines on the Guardians' health, Yogg at 12%
 and the Brain's trip are 2 points, 5 s and 1 point tighter for it, and some of a rise in kills is the build's. Turns, deaths
 to them, area taunts and armies hang on threat and time, not health: untouched.
+
+## Round 4 (HEAD `5f85eeacb`, judged on 57 pulls with no Keeper and 30 with Freya of `476b865af`, changed)
+
+**Read.** Both window reports, the survival reader over all 87 traces, the analyst's tables, replays of the area taunt's
+rule over the 57 pulls (calibrated: 99 shouts against 97 real ones).
+
+**Verdict on round 3**
+
+| | Aim, out | No Keeper: A / B / C | Freya | |
+|---|---|---|---|---|
+| Kills that count | 8 | 7 / 4 / 10 | 10 / 9 / 10 | A, B short |
+| Area taunts | 1.5 | 1.9 / 1.6 / 1.6 | 0.97 | works |
+| Back on a tank 2 s after | 80%, 50% | 81 / 82 / 88 | 91 | works |
+| Turns onto the ranged, dead in 4 s | 3.6, 0.3 | 2.3, .17 / 2.6, .26 / 1.7, .10 | 1.9, .07 | works |
+| Ranged dead before the first tank | 0.5, 1.0 | .83 / .58 / .55 | .28 | the places stay |
+| Yogg at 12% | +165 / +150 s out | 146 / 169 / 143 | 130 | B past it |
+| Guardians at 90%+ | 24% out | 23 / 22 / 25 | 25 | says nothing |
+| Pulls losing a tank | - | 6 of 18, 13 of 19, 5 of 20 (22 of 30) | none (10) | works |
+
+- **The margin stays**, though B crosses 12% late: over all 57 pulls it is +147 s (was +158), and B's warrior build-up is
+  the same code as C's bear.
+- **The 90% line is dropped.** Freya stands past it at 25% with 29 of 30 kills, and kills and wipes with no Keeper read 22
+  and 28%, so it follows a lost pull and does not warn of one.
+- "Raiders killed in the 6 s after a taunt" (94: A 33, B 59, C 2) is no fault of the taunt: with both tanks alive, 72
+  shouts were followed by 6 deaths. In A 31 of 33 came with a tank dead by then.
+
+**Picked, and why**
+
+1. **B loses by its fourth trips and by its warrior.** With three trips it kills 8 of 9, with four 3 of 10. Decision 436
+   is the fix. The Brain was over 53% as the third portals opened in **25 of 57 pulls (A 8, B 10, C 7)**, 20 of which
+   needed a fourth, against 5 of the other 32; with Freya 1 of 29. A shaman of the brain team had the Brain as his target
+   in all 25, 23-42 s after the portals, with 8-10 raiders on it. The class's own Heroism is zeroed there
+   (`ulduar burst window`), so it is a row of its own.
+2. **A tank under Last Stand counted as covered.** 24 first tank deaths: at 4 of them, all B's and all under 13%, a button
+   that only adds health was running (Last Stand 3, Survival Instincts 1), and the area taunt waits until 4 s before a
+   button ends. Under 13% with 600 pile weight, dead within 8 s: Last Stand 3 of 6 moments, druid buttons 1 of 6, nothing
+   11 of 93, Guardian Spirit or Sacrifice 2 of 22, real cuts 0 of 26.
+3. **Melee walk back and forth in phase 1.** `set behind` sends them past the pile's leash and the leash fetches them: 234
+   walks back a pull (Freya 214), 23,163 reversals within 2 s over the 57. Phase 1 waits for spawns, so little kill time;
+   they stand and swing now.
+
+Not picked: the five warrior deaths before 13% (66-168 s into phase 3). He drops from 80-100% in 1-2 s, Shield Wall was
+unused in 2 and Last Stand in 3, but keeping them until 13% is the user's rule, and the opposite was tried.
+
+**The fix**
+
+1. `YoggSaronPortals.cpp`, `YoggSaronPhase3.cpp`, `YoggSaronBrainPace.h`: `brainLust` is judged as each wave opens (trip 3,
+   no Keeper, over 53%). The new trigger `yogg-saron brain lust` casts once the shaman stands in the brain room with the
+   Brain as his target and 15 s are left before he has to walk out; else Heroism stays for 12%.
+   Trips are counted per pull (`pullWaves`): `waveOrdinal` runs on after a wipe in the same instance, which no test pull
+   shows, as each has its own.
+2. `YoggSaronTankSaves.cpp`: the area taunt (and the Army, which reads the same line) counts only what cuts damage or saves
+   from death. The chain of saves itself is as it was; open question 1.
+3. `YoggSaronMultipliers.cpp`: no `set behind` for a melee dealer in phase 1 if the nearer of the two spots, the
+   one it takes, is past the pile's leash. Judging both would also stop 601 of the 1,539 walks that end inside it (15
+   pulls).
+4. Reader `--survival`: Heroism in the third trip, walks back in phase 1; its baselines are now this window's.
+
+No new places on map 603. Shared code: none.
+
+**Next window should show** (30 pulls each, `--survival --window <report>`)
+
+| No Keeper / Freya | Was | Aim | Back out |
+|---|---|---|---|
+| Kills | A 7, B 4, C 10 / 29 | 8 a design / 27+ | 2 and 3: Freya under 27 |
+| Heroism in trip 3, of the pulls over 53% | 0 of 25 / 0 of 1 | 9 of 10 / none | a bug if less |
+| The Brain's loss in that trip with it | 23% | 27% | 436 back to the user: under 25% |
+| Those that need a fourth trip | 20 of 25 | half | - |
+| Yogg from 12% to the kill in those pulls | 46 s all pulls | 55 s | 436 back to the user: over 65 s |
+| Area taunts | 1.70 / 0.97 | 1.9 / 1.1 | - |
+| First tank deaths under 13% with Last Stand or a druid button up | 4 of 24 | 1 | 2: pulls losing a tank over 45% (42% now) |
+| Walks back to Sara in phase 1 | 234 / 214 | under 100 | - |
+| Phase 1's length; Shadow Nova deaths | 145 s; 0.6 | the same | 3: over 155 s, or over 0.9 |

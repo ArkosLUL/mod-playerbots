@@ -7,8 +7,11 @@ import os
 import pathlib
 
 from .encounter import boss_from_path, boss_key, canonical_boss, filed_under_map, map_of, recover_boss
+from .paths import SERVER_LOCK
 
 BELOW_NORMAL = 0x00004000
+READERS_BESIDE_RAIDS = 2
+MOST_READERS = 8
 
 
 def pull_time(path: pathlib.Path) -> datetime.datetime | None:
@@ -29,6 +32,10 @@ def low_priority() -> None:
         ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), BELOW_NORMAL)
     else:
         os.nice(10)
+
+
+def readers() -> int:
+    return READERS_BESIDE_RAIDS if SERVER_LOCK.exists() else min(MOST_READERS, os.cpu_count() or 1)
 
 
 def find_traces(roots, boss: str | None = None) -> list[pathlib.Path]:

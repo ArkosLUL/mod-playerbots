@@ -10,3 +10,10 @@ BreakBeforeBraces: Allman
 AccessModifierOffset: -4
 DerivePointerAlignment: false
 PointerAlignment: Left
+SortIncludes: CaseSensitive
+IncludeBlocks: Merge
+IncludeCategories:
+  - Regex: '^(<|"G3D/)'
+    Priority: 2
+  - Regex: '.*'
+    Priority: 1

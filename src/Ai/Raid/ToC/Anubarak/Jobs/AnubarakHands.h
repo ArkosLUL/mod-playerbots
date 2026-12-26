@@ -7,23 +7,23 @@
 #ifndef PLAYERBOTS_TOCANUBARAKHANDS_H
 #define PLAYERBOTS_TOCANUBARAKHANDS_H
 
-#include "AnubarakCommon.h"
+#include "AnubarakWalks.h"
 
 namespace ToCAnubarak
 {
-Player* GetAnubarakKiterToProtect(Player* bot);
-bool GetAnubarakEscortSpot(Player* bot, Position& out, bool* post = nullptr, bool* patchPost = nullptr,
-                           bool* standby = nullptr);
-bool IsAnubarakEscort(PlayerbotAI* botAI);
-bool AnubarakHandReserved(PlayerbotAI* botAI);
-bool AnubarakSwarmFreedomHeld(PlayerbotAI* botAI);
-Player* GetAnubarakKiterToFree(Player* bot);
-bool AnubarakKiterNeedsImmunity(Player* bot);
-
+void RefreshProtection(Player* bot, AnubarakState& state);
+void RefreshPaladinDuties(Player* bot, AnubarakState& state);
 std::vector<Player*> ProtectorOrder(Player* bot);
-void RefreshProtection(Player* bot, AnubarakState* state);
-void RefreshPaladinDuties(Player* bot, AnubarakState* state);
-bool AnubarakHopEscortDue(PlayerbotAI* botAI, Player* bot);
+
+bool AnubarakKiterNeedsImmunity(Player* bot);
+Player* GetAnubarakKiterToProtect(Player* bot);
+Player* GetAnubarakKiterToFree(Player* bot);
+bool AnubarakHandReserved(Player* bot);
+bool AnubarakSwarmFreedomHeld(Player* bot);
+
+bool IsAnubarakEscort(Player* bot);
+bool AnubarakHopEscortDue(Player* bot);
+bool WalkAnubarakEscort(RaidWalkAction& legs, Player* bot);
 }
 
 #endif

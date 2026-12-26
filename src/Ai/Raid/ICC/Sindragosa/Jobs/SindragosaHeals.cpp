@@ -24,7 +24,7 @@ namespace IccSindragosa
 namespace
 {
 constexpr float HOLDER_FIRST_PCT = 60.0f;
-constexpr float PLACE_SELF_HEAL_PCT = 45.0f;
+constexpr float PLACE_SELF_HEAL_PCT = 60.0f;
 constexpr uint32 SPELL_SG_BEACON_OF_LIGHT = 53563;
 constexpr int32 LIGHT_BEACON_LOW_MS = 5000;
 
@@ -89,6 +89,13 @@ bool HealsSelfFirst(SgState const& st, Player* bot)
            HealthPctAfterBacklash(bot, 1) < PLACE_SELF_HEAL_PCT;
 }
 
+Player* TankInDanger(SgState const& st, Player* bot)
+{
+    SgBotState const* bs = BotOf(st, bot);
+    Player* tank = bs && bs->tankHeal ? PlayerOf(bot, bs->tankHeal) : nullptr;
+    return tank && tank->IsAlive() && !IsTombed(tank) ? tank : nullptr;
+}
+
 bool KeepsLightBeacon(Player* bot)
 {
     return bot->getClass() == CLASS_PALADIN && IsDutyBot(bot) && IsHealer(bot);
@@ -149,6 +156,19 @@ Player* GetSgLowHolder(PlayerbotAI* botAI)
     return st && CanHeal(*st, bot) ? LowHolder(*st, bot) : nullptr;
 }
 
+Player* GetSgHealFirst(PlayerbotAI* botAI)
+{
+    SgState const* st = LiveStateOf(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st || !CanHeal(*st, bot))
+        return nullptr;
+
+    if (Player* holder = LowHolder(*st, bot))
+        return holder;
+
+    return !TankInDanger(*st, bot) && HealsSelfFirst(*st, bot) ? bot : nullptr;
+}
+
 Player* GetSgHealTarget(PlayerbotAI* botAI)
 {
     SgState const* st = LiveStateOf(botAI);
@@ -159,10 +179,8 @@ Player* GetSgHealTarget(PlayerbotAI* botAI)
     if (Player* holder = LowHolder(*st, bot))
         return holder;
 
-    SgBotState const* bs = BotOf(*st, bot);
-    if (bs && bs->tankHeal)
-        if (Player* tank = PlayerOf(bot, bs->tankHeal); tank && tank->IsAlive() && !IsTombed(tank))
-            return tank;
+    if (Player* tank = TankInDanger(*st, bot))
+        return tank;
 
     if (HealsSelfFirst(*st, bot))
         return bot;
@@ -230,7 +248,7 @@ Player* GetSgLightBeaconTarget(PlayerbotAI* botAI)
         return nullptr;
 
     Player* tank = LightBeaconTank(*st, bot);
-    if (!tank || !tank->IsAlive() || IsTombed(tank) || HealsFirst(*st, bot, tank))
+    if (!tank || !tank->IsAlive() || IsTombed(tank) || HealsFirst(*st, bot, tank) || HealsSelfFirst(*st, bot))
         return nullptr;
 
     Aura const* held = tank->GetAura(SPELL_SG_BEACON_OF_LIGHT, bot->GetGUID());

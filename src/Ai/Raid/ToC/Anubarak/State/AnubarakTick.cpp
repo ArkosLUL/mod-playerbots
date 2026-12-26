@@ -86,26 +86,8 @@ std::vector<uint32> const SWEEP_ENTRIES = {
 
 void ClearPullLatches(AnubarakState& state)
 {
-    state.swarm = false;
-    state.swarmBurrowers.clear();
-    state.swarmHealth.clear();
-    state.pushSamples.clear();
-    state.push = false;
-    state.waveLeave = false;
-    state.waveReadMs = 0;
-    state.waveAlive = 0;
-    state.phaseValue = AnubarakPhase::None;
-    state.phaseMemoValid = false;
-    state.dutyMemoValid = false;
-    state.strikeMemoValid = false;
-    state.submergeSpotValid = false;
-    state.submergeDragStarted = false;
-    state.mainTank.Clear();
-    state.sideTanks[0].Clear();
-    state.sideTanks[1].Clear();
+    static_cast<AnubarakPull&>(state) = AnubarakPull();
     state.standIn = -1;
-    state.humanSwapValid = false;
-    state.deadSideTanks.clear();
     state.patch0 = ObjectGuid::Empty;
     state.patch1 = ObjectGuid::Empty;
     state.focus0 = ObjectGuid::Empty;
@@ -114,101 +96,23 @@ void ClearPullLatches(AnubarakState& state)
     state.grip = 0;
     state.burrowerSide.clear();
     state.dpsSide.clear();
-    state.dpsSideValid = false;
     state.sideMelee.clear();
-    state.sideMeleeOn[0] = false;
-    state.sideMeleeOn[1] = false;
-    state.sideMeleeMemoValid = false;
-    state.exits.clear();
     state.lateLeft.clear();
-    state.waveSeen = false;
-    state.mine.clear();
-    state.settles.clear();
-    state.nearValid = false;
-    state.nearPatches[0].Clear();
-    state.nearPatches[1].Clear();
-    state.nearTouchMs[0] = 0;
-    state.nearTouchMs[1] = 0;
     state.near0 = 0;
     state.near1 = 0;
     state.together = 0;
-    state.waveAims.clear();
     state.sending = 0;
-    state.sendTrackMs = 0;
     state.sent.clear();
-    state.sendMet.clear();
-    state.sendUnder.clear();
-    state.sendBelow.clear();
-    state.sendStands.clear();
     state.sendFrost.clear();
-    state.sendCalls[0] = SendCall();
-    state.sendCalls[1] = SendCall();
-    state.waveCount[0] = 0;
-    state.waveCount[1] = 0;
-    state.sendSides[0] = SendSide();
-    state.sendSides[1] = SendSide();
     state.send0 = ObjectGuid::Empty;
     state.send1 = ObjectGuid::Empty;
-    state.sendOrder.clear();
-    state.sendShooters.clear();
-    state.sendHoldValid[0] = false;
-    state.sendHoldValid[1] = false;
-    state.sendMeetValid[0] = false;
-    state.sendMeetValid[1] = false;
-    state.sendHoldTried = false;
-    state.kiteBudgetSet = false;
-    state.kiteBudgetFlying = 0;
-    state.kiteLeftover = 0;
-    state.kitePatchesSeen.clear();
-    state.kitePatchesSpent = 0;
-    state.tankPatchSeen[0] = false;
-    state.tankPatchSeen[1] = false;
-    state.kitePatchKiter.Clear();
-    state.kiteStage = KiteStageRead();
-    state.kitePlan = KitePlan();
-    state.escortPost = EscortPostLatch();
-    state.escortPatch = EscortPatchLatch();
-    state.standby.Clear();
-    state.standbyKiter.Clear();
-    state.submerges = 0;
-    state.submergePosValid = false;
-    state.needs[0] = SideNeed();
-    state.needs[1] = SideNeed();
-    state.gripUsed = false;
-    for (GripCast& cast : state.grips)
-        cast = GripCast();
-    state.gripDuties.clear();
-    state.grippedFor.clear();
-    state.farGripped.clear();
-    state.sphereHomes.clear();
-    state.firstPairDone = false;
-    state.refillKeyValid = false;
-    state.refillValid[0] = false;
-    state.refillValid[1] = false;
-    state.raidPointValid = false;
-    state.raidPointHeld = false;
-    state.duties.clear();
-    state.bossStillValid = false;
-    state.behindSet = false;
-    state.behindStands.clear();
     state.healDuty.clear();
     state.coldOf.clear();
-    state.coldAtRisk.clear();
-    state.healDutySet = false;
-    state.coldMemoValid = false;
-    state.protect = ProtectClaim();
-    state.escort = EscortRead();
-    state.freedom = FreedomRead();
-    state.lightJudge.Clear();
-    state.lightDue = false;
-    state.lightMemoValid = false;
 }
 
 void TrackBossStillness(AnubarakState& state, Creature* boss, uint32 now)
 {
-    bool const drifted =
-        state.bossStillValid && Dist2d(boss->GetPosition(), state.bossStillPos) > ANUBARAK_STILL_DRIFT;
-    if (boss->isMoving() || drifted)
+    if (boss->isMoving() || (state.bossStillValid && Dist2d(*boss, state.bossStillPos) > ANUBARAK_STILL_DRIFT))
     {
         state.bossStillValid = false;
         for (auto& [guid, mine] : state.mine)
@@ -253,29 +157,20 @@ void RefreshSideTanks(Player* bot, AnubarakState& state, bool placed[2])
         held.Clear();
     }
 
-    state.deadSideTanks.erase(std::remove_if(state.deadSideTanks.begin(), state.deadSideTanks.end(),
-                                             [bot](ObjectGuid const& guid)
-                                             {
-                                                 Player* tank = ObjectAccessor::GetPlayer(*bot, guid);
-                                                 return !tank || tank->IsAlive();
-                                             }),
-                              state.deadSideTanks.end());
+    std::erase_if(state.deadSideTanks,
+                  [bot](ObjectGuid const& guid)
+                  {
+                      Player* tank = ObjectAccessor::GetPlayer(*bot, guid);
+                      return !tank || tank->IsAlive();
+                  });
 
     for (uint8 side = 0; side < 2; ++side)
-    {
-        if (!state.sideTanks[side].IsEmpty())
-            continue;
-
         for (ObjectGuid const& guid : roster)
-        {
-            if (guid != state.sideTanks[1 - side])
+            if (state.sideTanks[side].IsEmpty() && guid != state.sideTanks[1 - side])
             {
                 state.sideTanks[side] = guid;
                 placed[side] = true;
-                break;
             }
-        }
-    }
 }
 
 void TrackKiter(Player* bot, AnubarakState& state, Player* target)
@@ -284,16 +179,14 @@ void TrackKiter(Player* bot, AnubarakState& state, Player* target)
     if (guid == state.kiter)
         return;
 
-    if (Player* last = state.kiter.IsEmpty() ? nullptr : ObjectAccessor::GetPlayer(*bot, state.kiter))
+    Player* last = state.kiter.IsEmpty() ? nullptr : ObjectAccessor::GetPlayer(*bot, state.kiter);
+    if (last && AiOf(last))
     {
-        if (GET_PLAYERBOT_AI(last))
-        {
-            RaidObs::NoteDerived(last, "anub.kite", "none");
-            RaidObs::NoteDerived(last, "anub.kitestage", "none");
-            RaidObs::NoteDerived(last, "anub.kitemove", "none");
-            RaidObs::NoteDerived(last, "anub.kitepath", "none");
-            RaidObs::NoteDerived(last, "anub.kitepred", "none");
-        }
+        RaidObs::NoteDerived(last, "anub.kite", "none");
+        RaidObs::NoteDerived(last, "anub.kitestage", "none");
+        RaidObs::NoteDerived(last, "anub.kitemove", "none");
+        RaidObs::NoteDerived(last, "anub.kitepath", "none");
+        RaidObs::NoteDerived(last, "anub.kitepred", "none");
     }
 
     state.kiter = guid;
@@ -302,9 +195,8 @@ void TrackKiter(Player* bot, AnubarakState& state, Player* target)
     state.escortPost = EscortPostLatch();
     state.escortPatch = EscortPatchLatch();
 
-    PlayerbotAI* kiterAI = target ? GET_PLAYERBOT_AI(target) : nullptr;
-    if (kiterAI &&
-        (target->GetCurrentSpell(CURRENT_GENERIC_SPELL) || target->GetCurrentSpell(CURRENT_CHANNELED_SPELL)))
+    PlayerbotAI* kiterAI = target ? AiOf(target) : nullptr;
+    if (kiterAI && (target->GetCurrentSpell(CURRENT_GENERIC_SPELL) || target->GetCurrentSpell(CURRENT_CHANNELED_SPELL)))
         kiterAI->RequestSpellInterrupt();
 }
 
@@ -314,17 +206,9 @@ bool SwarmStarted(Player* bot, Creature* boss)
         return true;
 
     uint32 const swarm = sSpellMgr->GetSpellIdForDifficulty(SPELL_LEECHING_SWARM, boss);
-    if (boss->FindCurrentSpellBySpellId(swarm))
-        return true;
-
-    bool carried = false;
-    ForEachGroupMember(bot, [&](Player* member)
-    {
-        carried = member->HasAura(swarm);
-        return carried;
-    });
-
-    return carried;
+    Members const members = MembersOf(bot);
+    return boss->FindCurrentSpellBySpellId(swarm) ||
+           std::any_of(members.begin(), members.end(), [swarm](Player* member) { return member->HasAura(swarm); });
 }
 
 void RecordSphereHomes(AnubarakState& state, std::vector<Creature*> const& spheres)
@@ -336,8 +220,7 @@ void RecordSphereHomes(AnubarakState& state, std::vector<Creature*> const& spher
 
         uint8 nearest = 0;
         for (uint8 slot = 1; slot < ANUBARAK_SPHERE_HOME_COUNT; ++slot)
-            if (Dist2d(sphere->GetPosition(), ANUBARAK_SPHERE_HOMES[slot]) <
-                Dist2d(sphere->GetPosition(), ANUBARAK_SPHERE_HOMES[nearest]))
+            if (Dist2d(*sphere, ANUBARAK_SPHERE_HOMES[slot]) < Dist2d(*sphere, ANUBARAK_SPHERE_HOMES[nearest]))
                 nearest = slot;
 
         state.sphereHomes[sphere->GetGUID()] = nearest;
@@ -346,22 +229,30 @@ void RecordSphereHomes(AnubarakState& state, std::vector<Creature*> const& spher
 
 bool RefillOnFloor(Player* bot, Position raw, Position& out)
 {
-    Vec2 const fromCenter = Delta(ANUBARAK_ROOM_CENTER, raw);
-    float const radius = Length(fromCenter);
-    if (radius > ANUBARAK_REFILL_FLOOR)
-        raw = Offset(ANUBARAK_ROOM_CENTER, {fromCenter.x / radius, fromCenter.y / radius}, ANUBARAK_REFILL_FLOOR);
+    if (Dist2d(ANUBARAK_ROOM_CENTER, raw) > ANUBARAK_REFILL_FLOOR)
+        raw = StepToward(ANUBARAK_ROOM_CENTER, raw, ANUBARAK_REFILL_FLOOR);
 
     raw.m_positionZ = ANUBARAK_ROOM_CENTER.GetPositionZ();
     return OnFloor(bot, raw, out);
 }
 
-bool PairOnFloor(Player* bot, Position const& north, Position const& south, Position (&spots)[2])
+void RefillSide(AnubarakState& state, uint8 side, Position const& spot)
 {
-    std::array<AnubarakPursuit::Point, 2> const pair = PairSpotsOf(north, south);
-    float const z = ANUBARAK_ROOM_CENTER.GetPositionZ();
-    return RefillOnFloor(bot, Position(pair[0].x, pair[0].y, z), spots[0]) &&
-           RefillOnFloor(bot, Position(pair[1].x, pair[1].y, z), spots[1]) &&
-           Dist2d(spots[0], spots[1]) >= ANUBARAK_TANK_PATCH_GAP;
+    state.refill[side] = spot;
+    state.refillValid[side] = true;
+}
+
+void RefillBoth(Player* bot, AnubarakState& state, uint8 north, uint8 south)
+{
+    auto const pair = PairSpotsOf(ANUBARAK_SPHERE_HOMES[north], ANUBARAK_SPHERE_HOMES[south]);
+    Position spots[2];
+    if (!RefillOnFloor(bot, Position(pair[0].x, pair[0].y), spots[0]) ||
+        !RefillOnFloor(bot, Position(pair[1].x, pair[1].y), spots[1]) ||
+        Dist2d(spots[0], spots[1]) < ANUBARAK_TANK_PATCH_GAP)
+        return;
+
+    RefillSide(state, 0, spots[0]);
+    RefillSide(state, 1, spots[1]);
 }
 
 void UpdateRefillSpots(Player* bot, AnubarakState& state, std::vector<Creature*> const& spheres)
@@ -377,13 +268,12 @@ void UpdateRefillSpots(Player* bot, AnubarakState& state, std::vector<Creature*>
     std::vector<uint8> homes;
     for (Creature* sphere : spheres)
     {
-        auto const home = state.sphereHomes.find(sphere->GetGUID());
-        if (home == state.sphereHomes.end() || !(IsFrostSphereFlying(sphere) || IsFrostSphereFalling(sphere)) ||
-            (key.homes & (1u << home->second)))
+        uint8 const* home = Known(state.sphereHomes, sphere->GetGUID());
+        if (!home || !(IsFrostSphereFlying(sphere) || IsFrostSphereFalling(sphere)) || (key.homes & (1u << *home)))
             continue;
 
-        key.homes = static_cast<uint8>(key.homes | (1u << home->second));
-        homes.push_back(home->second);
+        key.homes = static_cast<uint8>(key.homes | (1u << *home));
+        homes.push_back(*home);
     }
 
     if (state.refillKeyValid && state.refillKey == key)
@@ -397,18 +287,7 @@ void UpdateRefillSpots(Player* bot, AnubarakState& state, std::vector<Creature*>
         return;
 
     if (!key.firstPairDone)
-    {
-        Position spots[2];
-        if (PairOnFloor(bot, ANUBARAK_SPHERE_HOMES[ANUBARAK_TANK_HOME_NORTH],
-                        ANUBARAK_SPHERE_HOMES[ANUBARAK_TANK_HOME_SOUTH], spots))
-            for (uint8 side = 0; side < 2; ++side)
-            {
-                state.refill[side] = spots[side];
-                state.refillValid[side] = true;
-            }
-
-        return;
-    }
+        return RefillBoth(bot, state, ANUBARAK_TANK_HOME_NORTH, ANUBARAK_TANK_HOME_SOUTH);
 
     bool const open[2] = {key.held[0].IsEmpty(), key.held[1].IsEmpty()};
     if (open[0] && open[1])
@@ -431,16 +310,8 @@ void UpdateRefillSpots(Player* bot, AnubarakState& state, std::vector<Creature*>
                 apart = dist;
             }
 
-        if (north < 0)
-            return;
-
-        Position spots[2];
-        if (PairOnFloor(bot, ANUBARAK_SPHERE_HOMES[north], ANUBARAK_SPHERE_HOMES[south], spots))
-            for (uint8 side = 0; side < 2; ++side)
-            {
-                state.refill[side] = spots[side];
-                state.refillValid[side] = true;
-            }
+        if (north >= 0)
+            RefillBoth(bot, state, static_cast<uint8>(north), static_cast<uint8>(south));
 
         return;
     }
@@ -455,8 +326,8 @@ void UpdateRefillSpots(Player* bot, AnubarakState& state, std::vector<Creature*>
     for (uint8 slot : homes)
     {
         Position const& home = ANUBARAK_SPHERE_HOMES[slot];
-        bool const past = side == 0 ? home.GetPositionY() > kept.GetPositionY()
-                                    : home.GetPositionY() < kept.GetPositionY();
+        bool const past =
+            side == 0 ? home.GetPositionY() > kept.GetPositionY() : home.GetPositionY() < kept.GetPositionY();
         float const dist = Dist2d(home, kept);
         if (!past || dist < ANUBARAK_TANK_PATCH_GAP || (best >= 0 && dist >= bestDist))
             continue;
@@ -468,15 +339,11 @@ void UpdateRefillSpots(Player* bot, AnubarakState& state, std::vector<Creature*>
     if (best < 0)
         return;
 
-    Vec2 const toward = Delta(kept, ANUBARAK_SPHERE_HOMES[best]);
-    Position const raw = Offset(kept, {toward.x / bestDist, toward.y / bestDist},
-                                std::min(bestDist, ANUBARAK_REFILL_MAX));
     Position spot;
-    if (RefillOnFloor(bot, raw, spot) && Dist2d(spot, kept) >= ANUBARAK_TANK_PATCH_GAP)
-    {
-        state.refill[side] = spot;
-        state.refillValid[side] = true;
-    }
+    if (RefillOnFloor(bot, StepToward(kept, ANUBARAK_SPHERE_HOMES[best], std::min(bestDist, ANUBARAK_REFILL_MAX)),
+                      spot) &&
+        Dist2d(spot, kept) >= ANUBARAK_TANK_PATCH_GAP)
+        RefillSide(state, side, spot);
 }
 
 void UpdateRaidPoint(Player* bot, AnubarakState& state, Position const& spot0, Position const& spot1)
@@ -488,15 +355,12 @@ void UpdateRaidPoint(Player* bot, AnubarakState& state, Position const& spot0, P
     bool const released = !down && state.raidPointHeld;
     state.raidPointHeld = down;
     state.raidPointHeldMs = state.submergedMs;
-    Position const anchor((spot0.GetPositionX() + spot1.GetPositionX()) / 2.0f,
-                          (spot0.GetPositionY() + spot1.GetPositionY()) / 2.0f,
-                          (spot0.GetPositionZ() + spot1.GetPositionZ()) / 2.0f);
+    Position const anchor = Midpoint(spot0, spot1);
     if (!released && state.raidPointValid && Dist2d(anchor, state.raidPointAnchor) < ANUBARAK_RAID_POINT_SLACK)
         return;
 
-    Vec2 const along = Delta(spot0, spot1);
-    float const length = Length(along);
-    Vec2 normal = length > 1.0f ? Vec2{-along.y / length, along.x / length} : Vec2{-1.0f, 0.0f};
+    Vec2 const along = Toward(spot0, spot1, {0.0f, 1.0f}, 1.0f);
+    Vec2 normal{-along.y, along.x};
     Vec2 const toCenter = Delta(anchor, ANUBARAK_ROOM_CENTER);
     float const lean = normal.x * toCenter.x + normal.y * toCenter.y;
     if (lean <= -1.0f || (lean < 1.0f && normal.x > 0.0f))
@@ -529,10 +393,10 @@ void StepGatherOff(Player* bot, AnubarakState& state, Position const& patch)
         state.raidPoint = valid;
 }
 
-void FollowHumanSideTank(Player* bot, AnubarakState& state, std::vector<Creature*> const& spheres,
-                         bool const placed[2], uint32 now)
+void FollowHumanSideTank(Player* bot, AnubarakState& state, std::vector<Creature*> const& spheres, bool const placed[2],
+                         uint32 now)
 {
-    ObjectGuid const held[2] = {state.patch0.Get(), state.patch1.Get()};
+    ObjectGuid const held[2] = {state.Patch(0), state.Patch(1)};
     Position const spots[2] = {SideSpot(state, spheres, held, 0), SideSpot(state, spheres, held, 1)};
     if (HumanOnOtherSpot(bot, state.sideTanks, spots) < 0)
     {
@@ -558,7 +422,7 @@ void FollowHumanSideTank(Player* bot, AnubarakState& state, std::vector<Creature
 
 void RefreshTankPatches(AnubarakState& state, std::vector<Creature*> const& spheres)
 {
-    ObjectGuid held[2] = {state.patch0.Get(), state.patch1.Get()};
+    ObjectGuid held[2] = {state.Patch(0), state.Patch(1)};
     for (ObjectGuid& guid : held)
         if (!IsPermafrostPatch(FindSphere(spheres, guid)))
             guid.Clear();
@@ -579,11 +443,11 @@ void RefreshTankPatches(AnubarakState& state, std::vector<Creature*> const& sphe
             if (!IsPermafrostPatch(sphere) || sphere == other || !PatchFor(state, sphere, side, point, otherPoint))
                 continue;
 
-            bool const gripped = GrippedSide(state, sphere->GetGUID()) == static_cast<int8>(side);
-            if (gripped && other && Dist2d(sphere->GetPosition(), other->GetPosition()) < ANUBARAK_TANK_PATCH_GAP)
+            bool const gripped = SideIn(state.grippedFor, sphere) == static_cast<int8>(side);
+            if (gripped && other && Dist2d(*sphere, *other) < ANUBARAK_TANK_PATCH_GAP)
                 continue;
 
-            float const dist = Dist2d(sphere->GetPosition(), point);
+            float const dist = Dist2d(*sphere, point);
             if (!nearest || (gripped && !nearestGripped) || (gripped == nearestGripped && dist < nearestDist))
             {
                 nearest = sphere;
@@ -611,15 +475,14 @@ void RefreshTankPatches(AnubarakState& state, std::vector<Creature*> const& sphe
 
 uint8 NorthExitSide(AnubarakState const& state)
 {
-    Position const spots[2] = {state.spot0.Get(), state.spot1.Get()};
-    auto const yards = [&spots](uint8 north)
+    auto const yards = [&state](uint8 north)
     {
         float sum = 0.0f;
         for (Position const& exit : ANUBARAK_NORTH_EXITS)
-            sum += Dist2d(exit, spots[north]);
+            sum += Dist2d(exit, state.Spot(north));
 
         for (Position const& exit : ANUBARAK_SOUTH_EXITS)
-            sum += Dist2d(exit, spots[1 - north]);
+            sum += Dist2d(exit, state.Spot(1 - north));
 
         return sum;
     };
@@ -638,8 +501,8 @@ void TrackWaves(Player* bot, AnubarakState& state, uint32 now)
 
         bool const north = burrower->GetPositionY() >= ANUBARAK_ROOM_CENTER.GetPositionY();
         uint8 const side = north ? northSide : static_cast<uint8>(1 - northSide);
-        bool const late = state.phaseValue == AnubarakPhase::Surface &&
-                          SurfacedLeftMs(state, now) <= ANUBARAK_LATE_WAVE_LEFT_MS;
+        bool const late =
+            state.phaseValue == AnubarakPhase::Surface && SurfacedLeftMs(state, now) <= ANUBARAK_LATE_WAVE_LEFT_MS;
         state.exits[guid] = BurrowerExit{side, now, late};
         if (!state.waveSeen || getMSTimeDiff(state.lastWaveMs, now) > ANUBARAK_WAVE_GAP_MS)
         {
@@ -671,8 +534,8 @@ void TrackStandIn(Player* bot, AnubarakState& state)
 
 void TrackLateWave(Player* bot, AnubarakState& state)
 {
-    bool const leave = state.phaseValue == AnubarakPhase::Surface && UsableSideTank(bot, state, 0) &&
-                       UsableSideTank(bot, state, 1);
+    bool const leave =
+        state.phaseValue == AnubarakPhase::Surface && UsableSideTank(bot, state, 0) && UsableSideTank(bot, state, 1);
     std::unordered_set<ObjectGuid> left;
     for (Creature* burrower : ResolveAlive(bot, state.burrowers))
     {
@@ -686,14 +549,7 @@ void TrackLateWave(Player* bot, AnubarakState& state)
             exit->second.late = false;
     }
 
-    std::vector<ObjectGuid> dropped;
-    for (ObjectGuid const& guid : state.lateLeft)
-        if (!left.count(guid))
-            dropped.push_back(guid);
-
-    for (ObjectGuid const& guid : dropped)
-        state.lateLeft.erase(guid);
-
+    EraseMissing(state.lateLeft, left);
     for (ObjectGuid const& guid : left)
         state.lateLeft.insert(guid);
 }
@@ -744,16 +600,17 @@ void ReadSwarmWave(Player* bot, AnubarakState& state, Creature* boss, uint32 now
 
 void CountSpentKitePatches(Player* bot, AnubarakState& state, std::vector<Creature*> const& spheres)
 {
-    ObjectGuid const tanks[2] = {state.patch0.Get(), state.patch1.Get()};
+    auto const tankPatch = [&state](ObjectGuid const& guid)
+    { return guid == state.Patch(0) || guid == state.Patch(1); };
     std::unordered_set<ObjectGuid>& landed = state.kitePatchesLanded;
     landed.clear();
     for (Creature* sphere : spheres)
-        if (IsPermafrostPatch(sphere) && sphere->GetGUID() != tanks[0] && sphere->GetGUID() != tanks[1])
+        if (IsPermafrostPatch(sphere) && !tankPatch(sphere->GetGUID()))
             landed.insert(sphere->GetGUID());
 
     if (state.phaseValue == AnubarakPhase::Submerged)
         for (ObjectGuid const& guid : state.kitePatchesSeen)
-            if (!landed.count(guid) && guid != tanks[0] && guid != tanks[1])
+            if (!landed.count(guid) && !tankPatch(guid))
             {
                 ++state.kitePatchesSpent;
                 RaidObs::NoteDerived(bot, "anub.kitespent", std::to_string(state.kitePatchesSpent));
@@ -770,16 +627,12 @@ void ReadPush(Player* bot, AnubarakState& state, Creature* boss, uint32 now)
 
     uint32 dps = 0;
     uint32 on = 0;
-    ForEachGroupMember(bot, [&](Player* member)
-    {
-        if (member->IsAlive() && GET_PLAYERBOT_AI(member) && IsToCDpsBot(member))
+    for (Player* member : BotsOf(bot))
+        if (IsToCDpsBot(member))
         {
             ++dps;
             on += member->GetTarget() == boss->GetGUID() ? 1 : 0;
         }
-
-        return false;
-    });
 
     float const health = boss->GetHealthPct();
     state.pushSamples.push_back({now, health, dps ? static_cast<float>(on) / dps : 0.0f});
@@ -809,8 +662,7 @@ void ReadPush(Player* bot, AnubarakState& state, Creature* boss, uint32 now)
     state.pushPerS = allOnPerS;
     if (RaidObs::Active())
         RaidObs::NoteDerived(bot, "anub.push",
-                             "on:" + std::to_string(std::lround(neededS)) + ":" +
-                                 std::to_string(std::lround(leftS)));
+                             "on:" + std::to_string(std::lround(neededS)) + ":" + std::to_string(std::lround(leftS)));
 }
 
 AnubarakState* Sweep(Player* bot)
@@ -819,12 +671,9 @@ AnubarakState* Sweep(Player* bot)
         return nullptr;
 
     AnubarakState& state = anubarakStates.For(bot->GetInstanceId());
-    uint32 const now = getMSTime();
-    if (state.sweepMemoValid && state.sweepMemoMs == now)
+    if (!state.sweepMemo.Begin(getMSTime()))
         return &state;
 
-    state.sweepMemoValid = true;
-    state.sweepMemoMs = now;
     state.spheres.clear();
     state.burrowers.clear();
     state.scarabs.clear();
@@ -842,41 +691,28 @@ AnubarakState* Sweep(Player* bot)
         if (!creature->IsAlive())
             continue;
 
-        switch (static_cast<ToCNpcs>(creature->GetEntry()))
-        {
-            case ToCNpcs::NPC_FROST_SPHERE:
-                state.spheres.push_back(creature->GetGUID());
-                break;
-            case ToCNpcs::NPC_NERUBIAN_BURROWER:
-                state.burrowers.push_back(creature->GetGUID());
-                break;
-            case ToCNpcs::NPC_SWARM_SCARAB:
-                state.scarabs.push_back(creature->GetGUID());
-                break;
-            case ToCNpcs::NPC_PURSUING_SPIKE:
-                state.spikeGuid = creature->GetGUID();
-                break;
-            default:
-                break;
-        }
+        if (IsNpc(creature, ToCNpcs::NPC_PURSUING_SPIKE))
+            state.spikeGuid = creature->GetGUID();
+        else if (IsNpc(creature, ToCNpcs::NPC_FROST_SPHERE))
+            state.spheres.push_back(creature->GetGUID());
+        else if (IsNpc(creature, ToCNpcs::NPC_NERUBIAN_BURROWER))
+            state.burrowers.push_back(creature->GetGUID());
+        else
+            state.scarabs.push_back(creature->GetGUID());
     }
 
     return &state;
 }
 
-AnubarakState* ReadPhase(PlayerbotAI* botAI)
+AnubarakState* ReadPhase(Player* bot)
 {
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!InToCInstance(bot) || !AnubarakEngaged(botAI))
-        return nullptr;
-
     Creature* boss = GetAnubarak(bot);
     AnubarakState* state = boss ? Sweep(bot) : nullptr;
     if (!state)
         return nullptr;
 
     uint32 const now = getMSTime();
-    if (state->phaseMemoValid && state->phaseMemoMs == now)
+    if (state->phaseMemo.Holds(now))
         return state;
 
     if (!state->engagedSeen || getMSTimeDiff(state->lastEngagedMs, now) > ANUBARAK_PULL_GAP_MS)
@@ -887,11 +723,10 @@ AnubarakState* ReadPhase(PlayerbotAI* botAI)
     }
 
     state->lastEngagedMs = now;
-    state->phaseMemoValid = true;
-    state->phaseMemoMs = now;
+    state->phaseMemo.Begin(now);
 
     AnubarakPhase const before = state->phaseValue;
-    if (boss->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) || boss->HasAura(SPELL_SUBMERGE_ANUB))
+    if (!Selectable(boss) || boss->HasAura(SPELL_SUBMERGE_ANUB))
         state->phaseValue = AnubarakPhase::Submerged;
     else
     {
@@ -958,11 +793,10 @@ AnubarakState* ReadPhase(PlayerbotAI* botAI)
     std::vector<Position> lostAt;
     for (uint8 side = 0; side < 2; ++side)
     {
-        ObjectGuid const guid = side == 0 ? state->patch0.Get() : state->patch1.Get();
-        if (guid.IsEmpty())
+        if (state->Patch(side).IsEmpty())
             continue;
 
-        Creature* patch = FindSphere(spheres, guid);
+        Creature* patch = FindSphere(spheres, state->Patch(side));
         if (IsPermafrostPatch(patch))
         {
             state->tankPatchSeen[side] = true;
@@ -980,7 +814,7 @@ AnubarakState* ReadPhase(PlayerbotAI* botAI)
     RefreshTankPatches(*state, spheres);
     if (AnubarakHeroic(bot))
         CountSpentKitePatches(bot, *state, spheres);
-    if (!state->patch0.Get().IsEmpty() && !state->patch1.Get().IsEmpty())
+    if (!state->Patch(0).IsEmpty() && !state->Patch(1).IsEmpty())
         state->firstPairDone = true;
 
     UpdateRefillSpots(bot, *state, spheres);
@@ -992,7 +826,7 @@ AnubarakState* ReadPhase(PlayerbotAI* botAI)
     state->side1 = state->sideTanks[1];
     TrackStandIn(bot, *state);
 
-    ObjectGuid const held[2] = {state->patch0.Get(), state->patch1.Get()};
+    ObjectGuid const held[2] = {state->Patch(0), state->Patch(1)};
     Position const spots[2] = {SideSpot(*state, spheres, held, 0), SideSpot(*state, spheres, held, 1)};
     state->spot0 = spots[0];
     state->spot1 = spots[1];
@@ -1006,12 +840,10 @@ AnubarakState* ReadPhase(PlayerbotAI* botAI)
     uint32 patchCount = 0;
     uint32 flyingCount = 0;
     for (Creature* sphere : spheres)
-    {
         if (IsPermafrostPatch(sphere))
             ++patchCount;
         else if (IsFrostSphereFlying(sphere))
             ++flyingCount;
-    }
 
     TrackKiter(bot, *state, GetSpikeTarget(bot));
     state->phase = static_cast<uint32>(state->phaseValue);
@@ -1030,22 +862,22 @@ AnubarakState* ReadPhase(PlayerbotAI* botAI)
 void TickAnubarak(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    if (!InToCInstance(bot) || !AnubarakEngaged(botAI))
+    if (!InToCInstance(bot) || !AnubarakEngaged(bot))
         return;
 
     Sweep(bot);
-    AnubarakState* state = ReadPhase(botAI);
+    AnubarakState* state = ReadPhase(bot);
     if (!state)
         return;
 
     UpdateThreatCap(bot, state);
-    RefreshProtection(bot, state);
+    RefreshProtection(bot, *state);
     if (bot->HasAura(SPELL_MARK) && AnubarakHeroic(bot))
         if (Creature* spike = GetPursuingSpike(bot))
             RefreshKiteStage(bot, spike, *state);
 
     if (bot->getClass() == CLASS_PALADIN)
-        RefreshPaladinDuties(bot, state);
+        RefreshPaladinDuties(bot, *state);
 
     if (IsAnubarakPickupTank(bot))
         RefreshSubmergeSpot(bot, state);
@@ -1057,11 +889,11 @@ void TickAnubarak(PlayerbotAI* botAI)
     if (IsToCDpsBot(bot))
         RefreshDpsFocus(bot, *state);
 
-    RefreshLightJudge(bot, state);
+    RefreshLightJudge(bot, *state);
     if (PlayerbotAI::IsHeal(bot))
-        RefreshSwarmHeals(botAI, state);
+        RefreshSwarmHeals(bot, *state);
 
-    RefreshTankPrediction(botAI, state);
-    RefreshBehind(botAI, *state);
+    RefreshTankPrediction(bot, state);
+    RefreshBehind(bot, *state);
 }
 }

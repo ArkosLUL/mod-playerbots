@@ -198,11 +198,13 @@ Pure functions with native tests, so change them there first: the kite planner a
   `possible targets`, which drop `UNIT_FLAG_NOT_SELECTABLE`, and both carry it in phase 2. Through it the submerged
   phase never read true.
 - Spheres, spike, burrowers and scarabs come from one sweep the tick takes per instance per ms, from him, so a bot
-  that never landed can't blank it; a sweep over 1 s old reads as none. NPC entries are the base entry on every
-  difficulty.
+  that never landed can't blank it; a sweep over 1 s old reads as none. `StateOf` can go null that way between two
+  calls in one function, so test the pointer you use. NPC entries are the base entry on every difficulty.
 - `IsTank` can read false for a tick, so side tanks and jobs are **latched per pull**: a re-read index swaps sides.
 - Every taunt first checks `CanCastSpell` and range: `CastSpell` selects and faces the target before failing, so a
   taunt on cooldown would do that every tick.
+- The mark blocks every row built with `Hold` but the sphere shot (`VetoMarkedWalk`), so a tank row that must run on
+  the kiter needs another maker.
 - No two nodes share a relevance: a tie falls to insertion order.
 - A walk must be one latched decision. Every pair of nodes here that both walk a bot has a hold multiplier on one of
   them (`... hold`, `... guard`); add one with any new walk, by the action's reported name (`tree of life`, not
@@ -285,8 +287,8 @@ Pure functions with native tests, so change them there first: the kite planner a
   short step, so still also means drifted under 0.3 yd. The tank backs up, keeping its front to him.
 - The action returns true only on the tick it issues the walk, so threat abilities get the ticks between. While a leg
   is in flight every other walk is blocked: he stops wherever the tank stops.
-- Only the hold action may call `GetAnubarakDragPoints` (it times the stall) and `GetAnubarakDragLeg` (it latches);
-  everything else reads `IsAnubarakDragInFlight`.
+- Only `HoldAnubarak` may call `DragPoints` (it times the stall) and `NextDragLeg` (it latches); everything else
+  reads `IsAnubarakDragInFlight`.
 - The line between the patches is all Permafrost, so off the anchor the hold tries detour points round it. **On the
   anchor only the anchor is offered**: with the detours offered there too he was sent 14-26 yd off and back all phase,
   in 8 of the 11 pulls that came to a third submerge against 7 of the other 177.
@@ -347,8 +349,8 @@ Pure functions with native tests, so change them there first: the kite planner a
 - **Phase 1's late wave stays on its side tanks** (user call) and dies in the submerge.
 - The test pools' side tanks avoid as well as the user's (0.55 of frontal swings land on both): their extra hits come
   from burrowers behind them.
-- **Demoralizing Shout** has its own node and the class one is held all fight: not with a burrower no tank holds in its
-  10 yd, the shout's threat pulls it.
+- **Demoralizing Shout** has its own node, since the class one never got a global cooldown. Not with a burrower no tank
+  holds in its 10 yd: the shout's threat pulls it.
 - DPS targets are direct, no raid icon; a player's skull wins, but never on a sphere.
 - **DPS are split by side** (user call), re-split each wave: one raid-wide focus switched sides 13-25 times a phase 1 and
   melee walked 1,500 yd each.

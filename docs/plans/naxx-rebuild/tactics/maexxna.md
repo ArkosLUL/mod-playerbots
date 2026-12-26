@@ -17,27 +17,21 @@ Frenzy under 30%. Estimated kill 2:15 to 2:45, so three or four sprays.
 | 6 | Spiderlings | Slow or root, area damage, dead before the spray (all) | 8 at her centre 10 s before each spray, 6.3k / 12.6k health | Off tank alone | Ranged and healers stand within 8 yd of each other, so the spiderlings come to one place. Frost Nova, Earthbind Totem or Frost Trap there, area damage from everybody in range. No cocoon is left for them |
 | 7 | Web Spray | HoTs, shields and a defensive on the tank before it (all) | 34k melee on the stunned tank on 25, 5.5k on everyone | Nothing | From 5 s before: tank to full, all HoTs, Power Word: Shield, Sacred Shield. One tank button at each spray 1 s before it: own, own, then Pain Suppression or Hand of Sacrifice |
 | 8 | Necrotic Poison | Dispel at once; Cleansing Totem or Abolish before the spray (all) | -75% / -90% healing on the tank, 5 s before the first spray | Class nodes | First duty of one paladin, druid or shaman, above every raid row. Cleansing Totem in the tank's reach, Abolish Poison on him 5 s before each spray |
-| 9 | Frenzy | Don't let a spray fall into it; defensives (all) | About 90k in one spray on 25 | Nothing | **Question 1** |
-| 10 | Heroism, cooldowns | Silent | - | At the pull | With question 1: at the start of the last 30% |
+| 9 | Frenzy | Don't let a spray fall into it; defensives (all) | About 90k in one spray on 25 | Nothing | Settled below |
+| 10 | Heroism, cooldowns | Silent | - | At the pull | At the pull, see below |
 | 11 | Target order | Cocoon, spiderlings, her (all) | - | Mixed | Player's skull, own cocoon duty, spiderlings in reach, her |
 | 12 | Wrapped healer or tank | Free fast (`wt25`) | Never the player she attacks | - | A healer's cocoon first |
 | 13 | Interrupts | None | Nothing to interrupt | - | None |
 | 14 | After a wipe | - | Spiderlings go with her reset | No state | Round clock in the raid state, dropped on reset |
 
-## Questions for the user
+## Settled by the first pulls (2026-12-26), open to the user's veto
 
-**1. How should the raid take her last 30%?** Below 30% Maexxna hits much harder and faster. Every 40 seconds her Web Spray stuns everyone, the
-tank and the healers too. On 25 players the tank takes about 34,000 damage during a normal spray. During a spray in her Frenzy he
-takes about 90,000, and nobody can heal him. The guides say: don't let the two fall together. Our 25-player raid needs about 40
-seconds for the last 30%, and there are 34 free seconds between two sprays.
+**Her last 30%:** never stop. Heroism goes off at the pull; the tank and the healers cover a Web Spray in Frenzy with two big cooldowns
+together, for example Shield Wall and Pain Suppression. No tank died in any of the 6 pulls. If item level 200 shows tank deaths in such a spray, the
+raid waits instead: stop at 32% when the next spray is less than 20 s away, and burn her after it.
 
-- **A. Wait for the spray, then use everything (recommended).** If the raid gets her to 32% and the next spray is less than 20
-  seconds away, everyone stops damaging her until that spray is over. Then Heroism and all cooldowns go off, and the raid tries to
-  kill her before the next spray. This costs up to 20 seconds. The tank still keeps his strongest cooldown for the case that it takes longer.
-- **B. Never stop.** Heroism goes off at the pull. The tank and the healers cover the one spray in Frenzy with two big cooldowns
-  together, for example Shield Wall and Pain Suppression. This is faster, but one missing cooldown kills the tank.
-
-On 10 players a spray in Frenzy costs the tank only about 26,000, so there I would use B in both cases.
+**What the first pulls add** ([first-pulls.md](../first-pulls.md#maexxna)): cocoons hang 18 yd above the floor, ranged flip between cocoon and boss, bots fall
+below the floor.
 
 ## Assumptions
 

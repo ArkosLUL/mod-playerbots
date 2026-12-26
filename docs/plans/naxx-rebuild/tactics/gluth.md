@@ -15,7 +15,7 @@ by 5%. Decimate at 1:50 on 10 and 1:30 on 25 takes everyone to 5% health. Model:
 | 4 | Swap | After 3 to 4 wounds (`bc25`), "a few" (`wt25`) | One wound every 10 s, 15 s long, -10% healing each | At 5, one way only | The other tank taunts at 3 wounds if he has none left. Same rule both ways |
 | 5 | Enrage | One hunter or rogue removes it at once (all) | Every 22 s; 25: +100% speed, +50% damage | All hunters at once | One hunter by order. No hunter: a rogue with Anesthetic Poison. Nobody: a tank cooldown |
 | 6 | Zombie kiter, 25 | A paladin tank, or anyone who holds them all (`wt25`); the whole raid slows (`bc25`) | Two every 10 s, 8.0 yd/s, 1M health each | Third tank if there is one | Third tank, who takes a damage dealer's place |
-| 7 | Zombie kiter, 10 | One kiter, any class (`wt10`) | One every 10 s, 6.0 yd/s | Nobody | **Question 1** |
+| 7 | Zombie kiter, 10 | One kiter, any class (`wt10`) | One every 10 s, 6.0 yd/s | Nobody | Settled below |
 | 8 | Kite circle | Back of the room (all) | He notices a zombie within 20 yd | Near the ranged | Moved to the back, see places: 54 yd from him, 26 from the ranged |
 | 9 | Slows | Earthbind, Frost Trap, Frost Nova (all) | Zombies can be slowed, rooted, stunned | Traps at the ranged | One Earthbind Totem and one Frost Trap in the middle of the circle, renewed. Nothing on a zombie that is under way from the grate |
 | 10 | Healthy zombies | Not killed, kited (all) | 0.65M / 1.3M with our x1.3 | Hunters shoot them | Only the kiter touches them |
@@ -26,19 +26,10 @@ by 5%. Decimate at 1:50 on 10 and 1:30 on 25 takes everyone to 5% health. Model:
 | 15 | Heroism, cooldowns | Silent | Berserk far away | At the pull | At the pull. Personal cooldowns that are ready again at Decimate are held for it from 15 s before |
 | 16 | After a wipe | - | Zombies vanish | Per-bot clock | Swap, kiter, clock in the raid state, dropped on reset |
 
-## Questions for the user
+## Settled by the first pulls (2026-12-26), open to the user's veto
 
-**1. Who should keep the zombies away from Gluth when we play with 10 players?**
-Every 10 seconds one zombie climbs out of the floor and runs to Gluth. If he eats it, he heals 5% of his health. Both tanks are busy with
-Gluth, so today nobody holds the zombies. By my calculation he can eat 11 of them before Decimate, the moment when all zombies drop to 5%
-health and the raid kills them. That would heal him for about 2 million, more than half of his health.
-
-- **A. One ranged damage dealer runs in circles with them, a hunter if we have one (recommended).** On 10 players the zombies are slower than a
-  player, so this is safe. We lose most of the damage of one bot, about 600,000 over the fight, but he does not get the 2 million back.
-- **B. A third tank does it.** That is the safest way to hold them. But the raid then has five damage dealers instead of six, and every
-  10-player test group for this boss needs a third tank.
-- **C. Nobody, and the raid just kills him.** Simple, but the fight gets about a minute longer, and it goes wrong if a few more zombies
-  arrive.
+**Zombies on 10 (row 7):** nobody kites them. He ate two at most in 3 pulls. If pulls at item level 200 show him healing more than a tenth of his health,
+one ranged damage dealer kites them in circles, a hunter first.
 
 ## Assumptions
 

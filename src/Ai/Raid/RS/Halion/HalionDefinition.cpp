@@ -63,6 +63,7 @@ void DefineHalion(EncounterBuilder& e)
     e.Node<RsHalionTargetTrigger, RsHalionTargetAction>(ACTION_RAID + 3);
     e.Node<RsHalionStandTrigger, RsHalionStandAction>(ACTION_RAID + 2, EncounterRow::Mover);
     e.Node<RsHalionRealmHealTrigger, RsHalionRealmHealAction>(ACTION_MEDIUM_HEAL + 7.5f);
+    e.Node<RsHalionDemoralizeTrigger>("demoralizing shout", ACTION_HIGH + 3);
 
     e.LiveMultiplier<RsHalionHoldMultiplier>(Family::Spell | Family::Melee | Family::Attack);
     e.LiveMultiplier<RsHalionHelpMultiplier>(Family::Spell);

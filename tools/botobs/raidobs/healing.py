@@ -15,6 +15,7 @@ import statistics
 from concurrent.futures import ProcessPoolExecutor
 from typing import Callable
 
+from .corpus import low_priority, readers
 from .geometry import frames
 from .paths import LOG_ROOT
 from .trace import Trace, combat_deaths, notes, roster_guids
@@ -508,7 +509,7 @@ def judged_window(judge: Judge, row: Callable[[Trace], dict | None], arguments: 
         else:
             comps.update({args.traces / found[2]: found[1] for found in named.finditer(path.read_text(encoding="utf-8"))})
     paths = sorted(path for path in comps if path.is_file())
-    with ProcessPoolExecutor() as pool:
+    with ProcessPoolExecutor(readers(), initializer=low_priority) as pool:
         read = pool.map(functools.partial(_judged_path, row), paths)
         pulls = {path: found for path, found in zip(paths, read) if found is not None}
     print(f"{judge.title} over {len(pulls)} of {len(comps)} pulls")

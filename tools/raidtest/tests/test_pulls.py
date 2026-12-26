@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import os
 import pathlib
 import sys
 import tempfile
@@ -48,6 +49,7 @@ def write_trace(folder: pathlib.Path, pulled: datetime.datetime, built: datetime
         lines.append({"e": "end", "t": length_ms, "out": out})
     path = folder / f"{map_id}_{inst}_{boss}_{int(pulled.timestamp())}.ndjson"
     path.write_text("\n".join(json.dumps(line) for line in lines) + "\n", encoding="utf-8")
+    os.utime(path, (pulled.timestamp(), pulled.timestamp()))
     return path
 
 

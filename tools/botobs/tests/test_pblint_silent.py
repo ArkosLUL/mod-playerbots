@@ -259,10 +259,8 @@ class OutsideTest(Tree):
         self.assertIn("lost_text", found[0])
 
 
-class NewOnlyTest(Tree):
-    REL = "src/Ai/Base/Gate.cpp"
-    OLD = "bool A(Player* bot) { return bot->IsNonMeleeSpellCast(true); }\n"
-    NEW = "bool B(Player* healer) { return healer->IsNonMeleeSpellCast(false); }\n"
+class GitTree(Tree):
+    REL = OLD = ""
 
     def git(self, *args: str) -> None:
         env = {**os.environ, "GIT_CEILING_DIRECTORIES": str(self.repo.parent)}
@@ -282,6 +280,12 @@ class NewOnlyTest(Tree):
                 mock.patch.object(spelldata, "load", return_value=SPELLS):
             code = pblint.main()
         return code, out.getvalue()
+
+
+class NewOnlyTest(GitTree):
+    REL = "src/Ai/Base/Gate.cpp"
+    OLD = "bool A(Player* bot) { return bot->IsNonMeleeSpellCast(true); }\n"
+    NEW = "bool B(Player* healer) { return healer->IsNonMeleeSpellCast(false); }\n"
 
     def test_old_findings_warn_and_new_ones_fail(self):
         code, out = self.lint("--only", "autorepeat-cast-gate", "--warnings")
@@ -309,6 +313,102 @@ class NewOnlyTest(Tree):
         self.write("src/Ai/Base/Other.cpp", self.NEW)
         code, _ = self.lint("--only", "autorepeat-cast-gate", str(self.repo / self.REL))
         self.assertEqual(code, 0)
+
+
+class IncludeOrderTest(GitTree):
+    REL = "src/Ai/Base/Old.cpp"
+    OLD = '#include "Old.h"\n\n#include <vector>\n\n#include "Bag.h"\n#include "Unit.h"\n\nint a;\n'
+
+    def found(self, text: str, rel: str = "src/Ai/Base/Foo.cpp") -> list[str]:
+        self.write(rel, text)
+        _, out = self.lint("--only", "include-order", str(self.repo / rel))
+        return [line.split("[include-order] ")[1] for line in out.splitlines() if "[" in line]
+
+    def test_the_standard_order_passes(self):
+        self.assertEqual(self.found("""
+            /*
+             * License
+             */
+
+            #include "Foo.h"
+            #include "DBCStores.h"
+            #include "DatabaseEnv.h"
+            #include "G3D/Vector3.h"
+            #include <cmath>
+            #include <vector>
+
+            #ifdef _WIN32
+            #include <Windows.h>
+            #endif
+
+            int a;
+            #include "Late.inc"
+        """), [])
+
+    def test_a_header_with_its_guard_passes(self):
+        self.assertEqual(self.found("""
+            #ifndef PLAYERBOTS_FOO_H
+            #define PLAYERBOTS_FOO_H
+
+            #include "Define.h"
+            #include <vector>
+
+            #endif
+        """, "src/Ai/Base/Foo.h"), [])
+
+    def test_each_misplaced_include_is_named(self):
+        found = self.found("""
+            #include "Bag.h"
+            #include "Foo.h"
+            #include "Zeta.h"
+            #include "Unit.h"
+            #include <vector>
+
+            #include "Aura.h"
+        """)
+        self.assertEqual([line.split(". ")[0] for line in found], [
+            '"Foo.h" is the file\'s own header and belongs first',
+            '"Unit.h" belongs above "Zeta.h"',
+            '"Aura.h" belongs above <vector>',
+            '"Aura.h" is cut off from the include above it',
+        ])
+
+    def test_a_guarded_include_inside_the_block(self):
+        found = self.found("""
+            #include "Bag.h"
+            #ifdef _WIN32
+            #include <Windows.h>
+            #endif
+            #include "Unit.h"
+        """)
+        self.assertEqual(len(found), 1)
+        self.assertIn('"Unit.h" is cut off', found[0])
+
+    def test_an_order_kept_on_purpose(self):
+        self.assertEqual(self.found("""
+            #include "Bag.h"
+            // clang-format off
+            #include "Unit.h"
+            #include "Aura.h"
+            // clang-format on
+            #include <vector>
+        """), [])
+
+    def test_an_old_file_takes_a_well_placed_include_and_no_other(self):
+        self.write(self.REL, self.OLD.replace('#include "Bag.h"', '#include "Aura.h"\n#include "Bag.h"'))
+        code, _ = self.lint("--only", "include-order")
+        self.assertEqual(code, 0)
+        self.write(self.REL, self.OLD.replace('#include "Unit.h"', '#include "Unit.h"\n#include "Aura.h"'))
+        code, out = self.lint("--only", "include-order")
+        self.assertEqual((code, out.count("[include-order]")), (1, 1))
+        self.assertIn('Old.cpp:7: [include-order] "Aura.h" belongs above "Unit.h"', out)
+
+    def test_another_checkout(self):
+        self.write("src/Ai/Base/Foo.cpp", '#include <vector>\n#include "Bag.h"\n')
+        with mock.patch.object(pblint, "REPO", self.root), mock.patch.object(pblint, "SRC", self.root / "src"):
+            code, out = self.lint("--repo", str(self.repo), "--only", "include-order")
+        self.assertEqual(code, 1)
+        self.assertIn('src/Ai/Base/Foo.cpp:2: [include-order] "Bag.h" belongs above <vector>', out)
 
 
 class StripTest(unittest.TestCase):

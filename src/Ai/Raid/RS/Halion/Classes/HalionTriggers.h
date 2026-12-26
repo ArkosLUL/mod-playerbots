@@ -7,6 +7,7 @@
 #ifndef PLAYERBOTS_RSHALIONTRIGGERS_H
 #define PLAYERBOTS_RSHALIONTRIGGERS_H
 
+#include "GenericTriggers.h"
 #include "Trigger.h"
 
 class RsHalionPortalTrigger : public Trigger
@@ -222,6 +223,15 @@ public:
     static constexpr char const* Name = "rs halion tank buff";
 
     RsHalionTankBuffTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class RsHalionDemoralizeTrigger : public DebuffOnBossTrigger
+{
+public:
+    static constexpr char const* Name = "rs halion demoralize";
+
+    RsHalionDemoralizeTrigger(PlayerbotAI* botAI) : DebuffOnBossTrigger(botAI, "demoralizing shout") {}
     bool IsActive() override;
 };
 

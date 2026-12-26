@@ -528,6 +528,15 @@ class ReportOnlyTest(unittest.TestCase):
             self.assertEqual(record.call_args.args[1:4], ("uld-xt002", str(target), self.board))
             self.assertTrue(target.exists())
 
+    def test_a_trial_and_a_gear_test_stay_off_the_board(self):
+        self.dc.write_run("uld1", 1, AFTER)
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(raidtest.board, "record") as record:
+            self.board = pathlib.Path(folder) / "board"
+            target = str(pathlib.Path(folder) / "w-xt-002.md")
+            self.assertEqual(self.report("--out", target, "--scenario", "uld-xt002", "--trial"), 0)
+            self.assertEqual(self.report("--out", target, "--scenario", "icc-festergut"), 0)
+            record.assert_not_called()
+
     def test_out_leaves_a_stub_naming_the_failure(self):
         raidtest.render.side_effect = RuntimeError("reader blew up")
         with tempfile.TemporaryDirectory() as folder:
@@ -566,9 +575,9 @@ class ArgsTest(unittest.TestCase):
         args = self.parse("cycle", "--boss", "northrend-beasts", "--scenario", "toc-beasts", "--raid", "toc")
         self.assertEqual((args.diff, args.pools), ("25h", [f"toc{n}" for n in range(1, 31)]))
 
-    def test_naxxramas_takes_the_os_pools_and_no_heroic(self):
+    def test_naxxramas_has_no_heroic(self):
         args = self.parse("cycle", "--boss", "gluth", "--scenario", "naxx-gluth", "--raid", "naxx")
-        self.assertEqual((args.diff, args.pools), ("25n", [f"os{n}" for n in range(1, 31)]))
+        self.assertEqual((args.diff, args.pools), ("25n", [f"naxx{n}" for n in range(1, 31)]))
         self.refused("cycle", "--boss", "gluth", "--scenario", "naxx-gluth", "--raid", "naxx", "--diff", "10h")
         self.refused("report", "--boss", "gluth", "--raid", "naxx", "--diff", "25h")
 

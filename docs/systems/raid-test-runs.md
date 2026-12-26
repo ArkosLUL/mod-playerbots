@@ -176,10 +176,10 @@ The runs depend on:
 ## Roster pools
 
 30 pools per raid, 27 members each: `uld` (ilvl 226, tier 14), `toc` (245,
-15), `eoe` and `os` (213, tier 13, Naxxramas gear), `iccn` (~256, ICC 25
+15), `naxx` (200, tier 13, a raid's first Naxxramas), `eoe` and `os` (213,
+tier 13, Naxxramas gear), `iccn` (~256, ICC 25
 normal) and `icch` (~265, 25 heroic), tier 16, `rsn` (270) and `rsh` (283),
-Ruby Sanctum normal and heroic, tier 17. Naxxramas (`naxx`) pulls on the `os`
-pools (`BORROWED_POOLS`). Pool n is design A, B or C by
+Ruby Sanctum normal and heroic, tier 17. Pool n is design A, B or C by
 (n-1) mod 3. Pool 31 records [POV videos](#pov-recordings). Templates and
 records are `env/dist/logs/dc/dc_roster_<pool>.{conf,json}`.
 mod-individual-progression stomps bot-account level-80 characters to tier 13
@@ -395,6 +395,9 @@ writes updates its row, and the window's output ends with the list. Choose
 from it, never from memory or a plan's list: lanes from the top of "A lane
 can start", the next window's jobs from "New code" and "More pulls".
 
+- Pulls that compare something else stay off it: a boss on another raid's
+  rosters (a gear test) by itself, a changed setting only when its job says
+  `"trial": true`.
 - `board.py note <boss> <diff> "<text>"` names the lane that runs or why the
   row waits, until a newer build is judged. A row waiting over a day without
   one is called out: do it or note it.
@@ -475,6 +478,11 @@ All under `tools/raidtest/`, run by the orchestrator only.
   three trees' commits to `<out>/build-<label>.head`, this repo's being the
   last one outside `docs/`, `tools/` and Markdown. Commit only those until it
   returns.
+- `buildcap.py` runs with every window and cycle and holds all compile work
+  beside the raids to 8 cores together, 4 per container; a `build.sh` build
+  counts as 4 and uses 4 jobs instead of 12 if raids run when it starts. It
+  finds containers by the image `acore/ac-wotlk-build:master`, so run your own
+  builds from that one.
 - `merge-lane.sh <branch> "<subject>" [repo]` merges `--no-ff` as
   `Merge <branch>: <subject>` (pass only the subject). It refuses during a
   rebuild or a build, and on no commits, a conflict, `src/` comment lines the
@@ -510,8 +518,9 @@ pass the head from `build-<label>.head`, never a newer docs commit.
   worse: on the same code Putricide 25N fell from 20 kills of 30 at 60 to 13
   at 90, Deathwhisper 25H from 27 to 23 at 120. Before `RefreshShare`, the
   refresh capped throughput at ~6 pulls a minute.
-- `build.sh` beside 30 raids: p95 449-775 ms, logins up to 88 s against the
-  90 s 10-man spawn limit.
+- `build.sh` with 12 jobs beside 30 raids: p95 449-775 ms, logins up to 88 s
+  against the 90 s 10-man spawn limit. Builds on 12 cores beside 120 25-man
+  raids: p95 1.1 s, and one freeze voided 36 pulls.
 - Traces run ~21 MB per 25-man pull, ~10 GB an hour at 60 raids.
 
 ## The loop
@@ -619,7 +628,7 @@ pov.py record --boss lord-marrowgar --scenario icc-marrowgar --raid icch \
   [--diff 25h] [--pulls 1] [--at <anchor>|x,y,z] [--height N]
 ```
 
-- **Pool** `<raid>31` (`--pool`; `os31` for `naxx`), one per raid, made per
+- **Pool** `<raid>31` (`--pool`), one per raid, made per
   "New pools" before its first recording: `POOLS_PER_RAID` stops at 30, so no
   window takes it.
 - **Camera:** a talentless mage on a GM account of its own, which carries

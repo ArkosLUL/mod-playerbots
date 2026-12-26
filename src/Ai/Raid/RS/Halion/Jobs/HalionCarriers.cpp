@@ -44,6 +44,9 @@ constexpr float ALONE_WITHIN = 13.0f;
 constexpr float HUMAN_OUT = 30.0f;
 constexpr uint32 LATE_MS = 8000;
 constexpr uint32 LAST_MS = 12500;
+constexpr float PATCH_FROM_PCT = 60.0f;
+constexpr float PATCH_HEALER_FROM_PCT = 90.0f;
+constexpr uint32 FREEDOM_WAIT_MS = 1500;
 constexpr float DISPEL_RANGE = 39.0f;
 constexpr float FREEDOM_RANGE = 29.0f;
 constexpr uint32 SPELL_HAND_OF_FREEDOM = 1044;
@@ -233,25 +236,55 @@ void DropClean(HalionState& state, Player* bot)
         state.dispel.erase(guid);
 }
 
-bool IsReady(HalionCarrier const& carrier, Player* player, std::vector<Player*> const& members, uint32 now)
-{
-    uint32 const since = getMSTimeDiff(carrier.sinceMs, now);
-    if (since >= LAST_MS)
-        return true;
-
-    bool const alone = Alone(player, members);
-    if (!IsDutyBot(player) || carrier.realm == HalionRealm::Twilight)
-        return alone && (since >= LATE_MS || Distance(At(player), MIDDLE) >= HUMAN_OUT);
-
-    return Distance(At(player), carrier.slot) <= SLOT_REACHED || (alone && since >= LATE_MS);
-}
-
 bool CanFree(Player* player, Player* carrier)
 {
     return IsDutyBot(player) && player != carrier && player->getClass() == CLASS_PALADIN &&
            player->HasSpell(SPELL_HAND_OF_FREEDOM) && !player->GetSpellHistory()->HasCooldown(SPELL_HAND_OF_FREEDOM) &&
            player->InSamePhase(carrier) && player->GetExactDist(carrier) <= FREEDOM_RANGE &&
            player->IsWithinLOSInMap(carrier);
+}
+
+bool PatchHurts(HalionCarrier const& carrier, Player* player)
+{
+    return carrier.realm == HalionRealm::Twilight && IsHeroicRaid(player);
+}
+
+bool FitForThePatch(Player* player)
+{
+    return player->GetHealthPct() >= (IsHealer(player) ? PATCH_HEALER_FROM_PCT : PATCH_FROM_PCT);
+}
+
+bool FreedomComes(HalionState const& state, Player* player, std::vector<Player*> const& members)
+{
+    if (player->HasAura(SPELL_HAND_OF_FREEDOM))
+        return false;
+
+    return std::any_of(members.begin(), members.end(),
+                       [&](Player* member)
+                       {
+                           auto const busy = state.freedom.find(member->GetGUID());
+                           return CanFree(member, player) &&
+                                  (busy == state.freedom.end() || busy->second == player->GetGUID());
+                       });
+}
+
+bool IsReady(HalionState const& state, HalionCarrier const& carrier, Player* player,
+             std::vector<Player*> const& members, uint32 now)
+{
+    uint32 const since = getMSTimeDiff(carrier.sinceMs, now);
+    if (since >= LAST_MS)
+        return true;
+
+    bool const alone = Alone(player, members);
+    if (alone && since < LATE_MS && PatchHurts(carrier, player) &&
+        (!carrier.fitMs ||
+         (getMSTimeDiff(carrier.fitMs, now) < FREEDOM_WAIT_MS && FreedomComes(state, player, members))))
+        return false;
+
+    if (!IsDutyBot(player) || carrier.realm == HalionRealm::Twilight)
+        return alone && (since >= LATE_MS || Distance(At(player), MIDDLE) >= HUMAN_OUT);
+
+    return Distance(At(player), carrier.slot) <= SLOT_REACHED || (alone && since >= LATE_MS);
 }
 }
 
@@ -295,7 +328,9 @@ void UpdateCarriers(HalionState& state, Player* bot, std::vector<Player*> const&
             state.slot.Set(guid, Spot(carrier.slot));
         }
 
-        carrier.ready = carrier.ready || IsReady(carrier, player, members, now);
+        bool const fit = PatchHurts(carrier, player) && Alone(player, members) && FitForThePatch(player);
+        carrier.fitMs = !fit ? 0 : carrier.fitMs ? carrier.fitMs : now;
+        carrier.ready = carrier.ready || IsReady(state, carrier, player, members, now);
         if (!carrier.ready)
             continue;
 
@@ -317,6 +352,11 @@ HalionCarrier const* CarrierOf(HalionState const& state, Player const* player)
 {
     auto const itr = state.carriers.find(player->GetGUID());
     return itr != state.carriers.end() ? &itr->second : nullptr;
+}
+
+bool AwaitsHealth(HalionCarrier const& carrier, Player* player)
+{
+    return !carrier.ready && PatchHurts(carrier, player) && !FitForThePatch(player);
 }
 
 bool IsOverdueCarrier(HalionCarrier const& carrier, uint32 now)
@@ -349,12 +389,21 @@ void UpdateFreedom(HalionState& state, Player* bot, std::vector<Player*> const& 
     if (!IsHeroicRaid(bot))
         return;
 
+    std::vector<Player*> slowed;
     for (auto const& [guid, carrier] : state.carriers)
     {
-        Player* snared = carrier.realm == HalionRealm::Twilight && carrier.ready ? PlayerOf(bot, guid) : nullptr;
+        Player* player = carrier.realm == HalionRealm::Twilight ? PlayerOf(bot, guid) : nullptr;
+        if (player && (carrier.ready || carrier.fitMs || getMSTimeDiff(carrier.sinceMs, now) >= LATE_MS))
+            slowed.push_back(player);
+    }
+
+    std::stable_partition(slowed.begin(), slowed.end(), [](Player* player) { return IsHealer(player); });
+    for (Player* snared : slowed)
+    {
+        ObjectGuid const guid = snared->GetGUID();
         bool const dealt = std::any_of(state.freedom.begin(), state.freedom.end(),
-                                       [&guid = guid](auto const& entry) { return entry.second == guid; });
-        if (!snared || dealt || snared->HasAura(SPELL_HAND_OF_FREEDOM))
+                                       [guid](auto const& entry) { return entry.second == guid; });
+        if (dealt || snared->HasAura(SPELL_HAND_OF_FREEDOM))
             continue;
 
         Player* best = nullptr;

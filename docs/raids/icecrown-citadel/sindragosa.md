@@ -286,10 +286,18 @@ before it: 22 of 51 hits followed such a dodge. **User call**: 25H hits are a bo
   alone on 2 45% at 6.4k. Sharing still beats silence once none is free: Backlash is about 1.7k a stack and player hit,
   a heal 13k.
 - **No other healer has line of sight to place 1**: of 826 heals cast past a carrier there under 65% health none went to
-  it, elsewhere 1 in 6 did. Silent there, healers died 15-17 times per 1000 s, silent elsewhere 4. So a carrier on it
-  heals itself before the tank when the next Backlash would leave it under 45%, as every fourth time 25-30% more goes
-  until Instability drops; a holder under 60% still comes first. A stop at 3 Instability by health instead saved 2-4 of
-  31 in replay. Moved into sight, the place would be within Backlash of T.
+  it, elsewhere 1 in 6 did. Silent there, healers died 15-17 times per 1000 s, silent elsewhere 4. A stop at 3
+  Instability by health saved only 2-4 of 31 in replay, and moved into sight the place would be within Backlash of T. So:
+  - A carrier on it heals itself, before Beacon of Light and any heal or buff on others, when the next Backlash would
+    leave it under 60%: the 5 s until Instability drops cost 45-55% at 3 Buffet stacks. A holder under 60%, or a tank
+    the next hits would kill, still comes first.
+  - Carriers at 70% health or more pick their places first, so a lower one goes there only if none of them does: 15 of
+    58 stays begun lower ended in a death, 7 of 104 others. It is never left empty for health.
+  - Stopped for a grip, a beacon or its stacks, it goes back to the raid once Instability is gone. Nobody walks out to
+    any place in the last 5 s before a grip's stop.
+- **Healers carrying it cast no totem but Mana Tide, and no Divine Favor**: each is a stack that heals nobody. Place 1
+  lies over 30 yd from the raid's totems, where the class code drops the set anew, so shamans went silent on four totems
+  and the raid lost its own. Totems wait for the end of a healer's walk too.
 - **Healers pick by the health left after Backlash**, not by health: they healed players at 50-65% beside a carrier at
   40% about to lose 30%. At 85% health or more Backlash is left out, here and for place 1's self heal: at 4 or more
   Instability a full carrier would otherwise come before hurt players.
@@ -533,7 +541,9 @@ Tombs and hides:
 
 Unchained Magic, heroic:
 
-- A carrier on place 1 silenced for a grip, a beacon or its stacks gets no heal at all there: 7 of 24 deaths on it.
+- A carrier silent on place 1 until its Instability drops gets no heal there but its own HoTs and shields.
+- The raid's Aura Mastery, Divine Sacrifice and Divine Hymn skip a carrier, so a design whose only such paladin heals has
+  a third of the others' Divine Guardians.
 - A carrier beaconed with Instability on it, or on a Cold run, drops it among the raid, up to 19 hit at once in few
   pulls: 2.7 of 11.4 hits on others a 25H pull. The beacon's 7 s leave no wait.
 - A damage dealer whose cast ended just as Unchained Magic landed has 5 s to leave the ranged; with a beacon up it may
@@ -587,24 +597,25 @@ before these:
 | `9e5afc2f4` | the prisoners' ice shield kept, no Tricks onto melee at the pull | - | 5 of 13 |
 | `f31924e91` | the hides' clock and re-pick, paladins' Hand of Sacrifice, carriers silent for the last grip (432) | - | 22 |
 | `f8552ef2d` | Tricks held to 0:45, no Intervene, the later Colds' cooldowns saved, a new holder off the tomb | 30 | 19 |
+| `360f5758b` | place 1's self heal, the heal pick counts Backlash, a Hand that kills its paladin dropped, Guardian Spirit and Avenging Wrath held from 45% | - | 22 |
 
-**Now**: 25N all clean on `f8552ef2d`. 25H there: 11 of 30 clean (A 4 of 10, B 4, C 3), kills at a median 6:19-6:25; the
-drop from 20 may be chance. All 11 wipes come from the last phase. Healers are 51 of the 122 among the phase's first 6
-dead (C 25 in 10 pulls), 16 to their own Backlash, 14 on place 1, and 8 paladins died under 31 Hands of Sacrifice. A
-tank died before the 6th death in 12. A cast heal is under way at 34% of her swings and 50% of her breaths (aim 60 of
-both), Backlash hits others 12.7 times a pull (aim 7-8).
+**Now**: 25N all clean on `f8552ef2d`. 25H on `360f5758b`: 20 of 30 clean (A 9 of 10, B 4, C 7), kills at a median
+6:17-6:22. All 8 wipes come from the last phase, five of B's 6 with her under 4%. Healers are 46 of the 86 among the
+phase's first 6 dead (A 7, B 18, C 21), and a stay on place 1 ends in a death in 1 of 59 in A, 21 of 103 in B and C. A
+tank died before the 6th death in 5. A cast heal is under way at 36% of her swings and 48% of her breaths (aim 60 of
+both), Backlash hits others 16.1 times a pull (aim 7-8).
 
-**Built since, not pulled**: place 1's carrier heals itself, the heal pick counts Backlash, the holder drops a Hand that
-kills its paladin, Guardian Spirit and a holy paladin's Avenging Wrath held from her 45%.
+**Built since, not pulled**: carriers cast no totems, place 1 is left when nothing heals from it, healthy carriers pick
+it first and heal themselves from 60%.
 
-**Open**, ranked by 25H pulls missed on `f8552ef2d` (of 30, or of those graded):
+**Open**, ranked by 25H pulls missed on `360f5758b` (of 30, or of those graded):
 
-1. The last phase: `407 ticks`, `buffet peak` 28, `buffet cover` 27, `swap rhythm` 22, `swap stacks` 21, `388 old tomb`
-   12 of 29, `last covers`, `357 swap` 11, `384 moving`, `384 tomb spot` 6.
-2. `backlash` 28, `244 purge` 14, `244 free cast` 7 of 22.
-3. Air tombs: `asphyxiation` 5, `359 hold` 3.
-4. `melee flank` 28 (2.3 s a kill), `338 circle` 25, `383 healer ground` 23 of 29, `tank heal` 7, `front hits` 6, `131
-   tail smash` 4.
+1. The last phase: `buffet peak` 29, `407 ticks` 28, `buffet cover` 24, `swap rhythm`, `swap stacks`, `357 swap` 14,
+   `last covers`, `388 old tomb`, `384 moving` 8, `384 tomb spot` 6.
+2. `backlash` 27, `244 free cast` 14 of 27.
+3. Air tombs: `asphyxiation` 8, `359 hold`, `356 break` 2.
+4. `melee flank` 26 (1.7 s a kill), `338 circle` 25, `383 healer ground` 19, `cold healers` 14, `367 leap` 8, `tank heal`
+   7, `front hits` 4, `131 tail smash` 3.
 
 25N on `0cbe79887` misses the same lines, and `ice guard` before the prisoners kept their shield.
 

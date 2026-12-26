@@ -8,7 +8,7 @@ these homes that can hold it.
 
 | Tool | Finds | Runs in |
 |---|---|---|
-| `tools/pblint` | names, ids, spells and core calls that compile and never work | `pb-check`, `merge-lane.sh` |
+| `tools/pblint` | names, ids, spells and core calls that compile and never work; includes out of AzerothCore's order | `pb-check` (upstream branches: only the includes), `merge-lane.sh` |
 | `tools/doclint` | dead links, gone names, options and numbers in the docs; `--message`: commit messages | `pb-check` |
 | `tools/botobs/suspects.py` | bots under the floor, two movers against each other, flickering notes | the window report ([raid test runs](raid-test-runs.md)) |
 | `static_assert`, `tools/nativetest` | geometry and decisions that need no server | the compiler, `pb-check` |

@@ -16,33 +16,26 @@ Berserk 6 minutes after he wakes, none before. On 25 that is 110,000 damage a se
 | 4 | Static Field, Power Surge | Heal; mitigate the surge | 3.5k to all within 60 yd of Feugen every 3 s; Stalagg hits three times as fast for 10 s of every 19 | Healers heal, no tank button | One tank button per surge while Stalagg is his. Nobody moves |
 | 5 | The jump | Easy, but a miss is deadly; Levitate, Slow Fall as help (`wt25`, `wtbc25`) | 14 s from the second death until he wakes, with an empty threat list | All run to one of two edges, jump, walk to his feet | Keep the edges and the jump. Tank first. Whoever has arrived heals and drinks |
 | 6 | Redirects | - | New threat list | Hunters and rogues on the tank above 95% | Keep |
-| 7 | Where each charge stands | One group on each side of him, the tank alone in front (`wt25`) | 50:50 by chance. Every 5 s each player hits everyone within 13 yd without his charge for 4.5k | Minus on Stalagg's side of him, plus on Feugen's. Ranged camps 32 yd apart, melee camps 16 | Same sides, same melee points. All ranged and healers except hunters stand with the melee of their charge: 16 yd to cross, 2.3 s. Hunters 14 yd out: 28 yd, 4.0 s. The walk avoids 4.5k from every player of the other charge (**question 1**) |
+| 7 | Where each charge stands | One group on each side of him, the tank alone in front (`wt25`) | 50:50 by chance. Every 5 s each player hits everyone within 13 yd without his charge for 4.5k | Minus on Stalagg's side of him, plus on Feugen's. Ranged camps 32 yd apart, melee camps 16 | Same sides, same melee points. All ranged and healers except hunters stand with the melee of their charge: 16 yd to cross, 2.3 s. Hunters 14 yd out: 28 yd, 4.0 s. The walk avoids 4.5k from every player of the other charge (settled below) |
 | 8 | Before the shift lands | Be ready to move | 3 s cast, every 30 s, the first 20 s after he wakes | Nothing: a caster can't leave a cast he began | While he casts it, no bot starts a spell that ends more than 1 s after the shift. Instants go on |
 | 9 | A player without a charge (raised, late) | Stay away from the raid until the next shift (`wtbc25`) | Hit by both charges | Stands 8 yd from both camps | Waits on "center ranged", 16 yd from both camps, and still casts or heals from there |
 | 10 | Tank and charge | Tank alone (`wt25`) | His charge counts like any other | Tank goes to the camp of his charge | Keep: stacks for his threat, he stays in melee range |
 | 11 | Chain Lightning | Heal the five targets | 7-8k, five targets, every 15 s | Nothing | Nothing. Spreading would cost the stacks |
 | 12 | Ball Lightning | Always someone in melee range | 20k on the highest threat when nobody is within 12.8 yd | Follows from the tank's place | Tank jumps first; no more needed |
-| 13 | Cooldowns, Heroism | Damage cooldowns together with the charge buff (`wt25`) | First stacks 23 to 28 s after he wakes | Free the moment he wakes | Hold until the first shift has settled, 5 s after its cast (**question 2**) |
+| 13 | Cooldowns, Heroism | Damage cooldowns together with the charge buff (`wt25`) | First stacks 23 to 28 s after he wakes | Free the moment he wakes | Hold until the first shift has settled, 5 s after its cast (settled below) |
 | 14 | Interrupts, dispels, soaks | None | None | None | None |
 | 15 | Raid cooldowns | - | Raid-wide damage comes in small steps | None | One if three or more players are under 40%; no plan by the clock |
 | 16 | After a wipe | - | Charges are removed; adds return | Sides kept for 30 s | Per-instance state, cleared by the reset |
 
-## Questions for the user
+## Settled with the user (2026-12-26)
 
-**1. Where do casters and healers stand while Thaddius lives?** You tuned today's places in August, so I ask before I change
-them. Today a caster with a new charge has to run 32 yards. That takes 4.6 seconds, and the charges start to hit after 5
-seconds. If he is in the middle of a spell when the charge comes, he can't run at once, so he arrives too late. Then he and
-the players around him take 4,500 damage from each other.
-- **A. Casters and healers stand with the melee of their charge, hunters stay further out (my recommendation).** They run 16
-  yards instead of 32, so even a caster who first finishes a spell arrives in time. Hunters need the distance to shoot.
-- **B. Everybody keeps today's places; casters only stop starting long spells just before the charges change.** Nothing looks
-  different to you. A few casters will still come late.
+**Places (row 7):** casters and healers with the melee of their charge, hunters further out. **Cooldowns (row 13):** Heroism and damage cooldowns
+after the first charges, once both groups stand together.
 
-**2. When do the bots use Heroism and their damage cooldowns?** Today they use them the moment Thaddius wakes. But the charges
-come 23 seconds later, and in a 25-player raid they roughly double everyone's damage.
-- **A. After the first charges, when both groups stand together (my recommendation).** Every cooldown then works on the
-  doubled damage.
-- **B. At once, as today.** Cooldowns with a short wait can be used once more in the fight.
+**What the first pulls add** ([first-pulls.md](../first-pulls.md#thaddius)): rows 1 to 3 say "keep", but that play fails when the raid does not stand
+split already. Each tank owns one add from before the pull, whatever is nearer. Bots go to where their add **is**. If a
+tank dies, the other half still gets a holder. The stop for the lower add also stops auto shots, swings and pets. `flee` and its
+kin are off in his own phase.
 
 Already done, on the user's yes of 2026-12-25: the two adds of the 10-player version have their original health back.
 

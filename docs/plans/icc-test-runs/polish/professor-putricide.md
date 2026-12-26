@@ -72,33 +72,22 @@ tanks, 5 healers; 10 2 tanks, 2 healers. Reader
 - Healers: never short of mana. Mutated Plague: 180 s, removal heals him
   per stack.
 
-### Status on the newest build (`24171ceaa`, round 38's code)
+### Status on the newest build
 
-Few valid pulls, most lost to server freezes; the lists name no design.
+25H on `7a4835dc6` (window 220, rounds 39 and 40): 25 clean kills of 30, A 9, B 8, C 8 of 10, median 7:01-7:18. 25N in our
+gear: 4 of 5 on `24171ceaa`, 30 more pulls in window 230 (its 25N pulls between were at item level 226). 10-man unchecked.
 
-| Size | Kills | Clean | Closest wipes | Median kill |
-|---|---|---|---|---|
-| 25H | 9 of 23 | 7 | 0.2%, 1.2% | 7:27 |
-| 25N | 4 of 5 | 4 | 36.8% | 7:55 |
+### Round 39 (422), judged on window 220: all seven changes stay
 
-Per design on `18506d3c4` (clean of 10): 25N A 8, B 8, C 9; 25H A 2, B 3,
-C 3. 10-man unchecked.
-
-### Still to judge: round 39 (422)
-
-A commit a change; each back-out reverts its own.
-
-| Change | Aim | Back out |
+| Change | Aim | Now |
 |---|---|---|
-| 1 `82bb470c9` no crossing with an add | a third add at 2 of 60 at most | over 2 of 60 |
-| 2 `6586f6f39` transition place | 60%+ of the time there; 82/86, 95/89 yd a minute | with 3: hits on 9 or fewer over 34 / 43% at 80 / 35% |
-| 3 `16fd02325` 12 to an eruption | those hits 24, 36%; under 20% of the called missing | as 2 |
-| 4 `59fe8dd1f` place where a dodge ends | 3 new places a minute | over 23 Unbound Plague deaths in 53 pulls |
-| 5 `4d8dd5c04` melee nearest behind him | 180 yd a minute; 50%+ near the ooze | melee slime time over 1.3 s a minute, 1.4 at 25N |
-| 6 `562447986` he moves when forced | 90 yd a minute | over 4 tank or melee slime deaths in P3 in 23 pulls |
-| 7 `126ef98bf` bites within 13 yd | 90%+ reach, slime 9 yd | none, a bug |
-
-Also 3.4 healers within 40 yd of his tank as he returns, 25H clean 14+ of 30.
+| 1 no crossing with an add | a third add at 2 of 60 | 2 of 57 |
+| 2 transition place | 60%+ of the time there; 82/86, 95/89 yd a minute | 72, 71%; 153/133, 151/118: walks more than wanted |
+| 3 twelve to an eruption | hits on 9 or fewer 24, 36%; under 20% of the called missing | 30, 29%; 11% |
+| 4 place where a dodge ends | 3 new places a minute | 3.0; 9 Unbound Plague deaths |
+| 5 melee nearest behind him | 180 yd a minute; 50%+ near the ooze | 184 in P2, 132 in P3; 97% |
+| 6 he moves when forced | 90 yd a minute | 73 in P2, 105 in P3, no slime deaths |
+| 7 bites within 13 yd | 90%+ reach, slime 9 yd | 96%, 6 yd |
 
 ### Open failures, ranked
 
@@ -128,8 +117,9 @@ Pulls missed by `--guide` on `24171ceaa` with round 39's reader (25N of 5,
 | 36 | 360, 361, 362 (c), 364, 365; the pet hold | hold but 361 |
 | 37 | 374-380; the pre-pull circle | 374, 375, 377, 380, 342, 362, the circle hold; 376, 377 and 361 rebuilt (39) |
 | 38 | 414 (l), the kite planner, slimes closing round a bot, the walk stall, Killing Spree, the gate's last percent | hold but the gate's 1%, replaced (Round 39) |
-| 39 | 422: all seven changes of the video study | pending, above |
+| 39 | 422: all seven changes of the video study | hold, above |
 | 40 | 421: heals timed before his P3 swings | pending |
+| 41 | ranged keep a place up to 36 yd from him, hunters 41 | pending, Round 41 |
 
 ### Rejected
 
@@ -281,3 +271,21 @@ of big hits with a heal under way fell by at most 1.1 points (Sindragosa 25H
 
 **Reader:** `--ahead` and its window. Tested. **Navprobe:** no new place.
 **Questions:** none.
+
+## Round 41 (step `positions` on window 220's 30 pulls at 25H)
+
+**Read:** [the plan](plans/professor-putricide-r41-positions.md): where ranged and healers walk, why, and a replay of nine
+layouts. No layout wins more than about 2 s of a 7:05 kill.
+
+- *Half the walks back into his reach began in casting range:* our 30 yd ignored his combat reach. Now 36 yd, hunters 41;
+  a live ooze keeps 30 and 35, its combat reach is 2. Replay: ranged walk 9% less, 17% in P2 and P3.
+- *The ooze stack stays.* The walks reader called 88-92% of its steps not needed as it did not know that the eruption is
+  shared: with sharers counted 64-78%. Without its walkers 302 of 428 eruptions hit 9 or fewer, not 114. `WALK_JOBS` names it.
+- *Rejected in the replay:* home kept to 20 yd (3 s more, but hits on 9 or fewer at 80% go to 39%, past 34), 8 sharers
+  (under 1 s), 38 yd, healers to 37.5 yd.
+
+**Next pulls must show** (30 at 25H, `--window`): `422.4` yards a bot-minute in the phases, ranged and healers, 55 → 50, out at
+55 or more; eruptions on 9 or fewer in P1 and P2 23%, out over 30%.
+
+**Not studied yet:** melee walk 855 bot-seconds a pull in P2 and P3, 250 of them not needed by the reader (about 10 s of kill); the
+holds before 80 and 35% last 52 s a pull.

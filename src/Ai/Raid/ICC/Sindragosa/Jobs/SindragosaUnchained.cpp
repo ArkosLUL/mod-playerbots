@@ -75,6 +75,8 @@ constexpr uint32 LAST_GRIP_FROM_MS = 36000;
 constexpr uint32 LAST_GRIP_AGAIN_MS = 60000;
 constexpr uint32 LAST_GRIP_LEAD_MS = 5500;
 constexpr uint32 LAST_GRIP_SPREAD_MS = 19000;
+constexpr uint32 LAST_WALK_OUT_MS = 5000;
+constexpr float HOLDER_PLACE_PCT = 70.0f;
 
 struct CarrierPlace
 {
@@ -474,13 +476,13 @@ bool NextUnchainedDue(SgState const& st, uint32 now)
     return since >= NEXT_CAST_FROM_MS && since <= NEXT_CAST_LATEST_MS;
 }
 
-bool KeepsHealPlace(SgState& st, Player* member, uint16 slot, Creature* boss)
+bool KeepsHealPlace(SgState& st, Player* member, uint16 slot, Creature* boss, uint32 now)
 {
     if (!HealPlace(st, slot) || st.carrierSpots.fouled[slot - 1] || IsBeaconed(member))
         return false;
 
     if (FarHides(st, slot) || !ShedDue(st, member, boss))
-        return true;
+        return slot != LAST_HEAL_SLOT || CastsFreely(st, member, boss, now) || !RelayStops(st, member, boss, now);
 
     st.shedding.insert(member->GetGUID());
     return false;
@@ -511,13 +513,13 @@ void RelayHealers(SgState& st, std::vector<Player*> healers, Creature* boss, uin
             shedding.insert(member->GetGUID());
 
     st.shedding = shedding;
-    std::sort(healers.begin(), healers.end(),
-              [&](Player* a, Player* b)
-              {
-                  return std::make_pair(BuffetStacks(a, boss), a->GetGUID()) <
-                         std::make_pair(BuffetStacks(b, boss), b->GetGUID());
-              });
-    bool const cold = LastGripNear(st, boss, now);
+    auto const rank = [&](Player* member)
+    {
+        return std::make_tuple(member->GetHealthPct() < HOLDER_PLACE_PCT, BuffetStacks(member, boss),
+                               member->GetGUID());
+    };
+    std::sort(healers.begin(), healers.end(), [&](Player* a, Player* b) { return rank(a) < rank(b); });
+    bool const cold = LastGripNear(st, boss, now) || LastGripNear(st, boss, now + LAST_WALK_OUT_MS);
     for (Player* member : healers)
     {
         Aura const* magic = member->GetAura(SPELL_SG_UNCHAINED_MAGIC);
@@ -640,7 +642,7 @@ void AssignUnchained(SgState& st, Player* bot, std::vector<Player*> const& membe
         bool const waits =
             !air && !idle && relay == relaying.end() && itr->second != CARRIER_PARK && waiting.count(guid) != 0;
         bool const keeps = relay != relaying.end()
-                               ? !shaky && KeepsHealPlace(st, relay->second, itr->second, boss)
+                               ? !shaky && KeepsHealPlace(st, relay->second, itr->second, boss, now)
                                : !idle && (!settled || KeepsSlot(st, guid, itr->second, healing.count(guid) != 0));
         bool const carries = !air && roster.count(guid) && keeps;
         if (shaky || waits || carries)
@@ -856,6 +858,18 @@ bool IsSgWrathHeld(PlayerbotAI* botAI)
     SgBotState const* bs = st ? BotOf(*st, bot) : nullptr;
     return bs && !bs->purgedLast && boss->GetHealthPct() <= LAST_PHASE_SAVE_PCT && !FreeCasting(boss) &&
            SpellReady(bot, SPELL_SG_DIVINE_SHIELD);
+}
+
+bool IsSgCarrierSparing(PlayerbotAI* botAI, bool totem)
+{
+    Player* bot = botAI->GetBot();
+    if (!IsHealer(bot))
+        return false;
+
+    SgState const* st = LiveStateOf(botAI);
+    SgBotState const* bs = st ? BotOf(*st, bot) : nullptr;
+    bool const walks = bs && bs->walk != WalkKind::None && !bs->walkParked;
+    return st && (CarriesUnchained(bot) || (totem && walks));
 }
 
 uint32 GetSgPurge(PlayerbotAI* botAI, bool& drop)
