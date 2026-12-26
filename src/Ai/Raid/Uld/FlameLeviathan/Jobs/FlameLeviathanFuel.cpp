@@ -29,6 +29,12 @@ uint32 ThrowEnergy(Unit* demolisher)
     uint32 const pool = demolisher->GetMaxPower(POWER_ENERGY);
     return pool - std::min(pool, ULDUAR_FL_CATAPULT_FUEL_SLACK);
 }
+
+bool FillsForThrow(FlameLeviathanState const& state, Player* gunner, Unit* demolisher)
+{
+    return gunner && state.catapultSlots.Get() && IsNextToThrow(state, gunner) &&
+           HasCrateRoom(state, gunner, demolisher);
+}
 }
 
 bool IsFuelledForThrow(Unit* demolisher)
@@ -49,8 +55,17 @@ bool WantsCrate(FlameLeviathanState const& state, Player* driver)
     Unit* demolisher = driver->GetVehicleBase();
     Player* gunner = PlayerIn(GunOf(demolisher), 0);
     return gunner && (demolisher->GetPower(POWER_ENERGY) <= ULDUAR_FL_STAND_LOW_FUEL ||
-                      (state.catapultSlots.Get() && IsNextToThrow(state, gunner) &&
-                       HasCrateRoom(state, gunner, demolisher)));
+                      FillsForThrow(state, gunner, demolisher));
+}
+
+bool WantsCrateDetour(Player* driver)
+{
+    Unit* demolisher = driver->GetVehicleBase();
+    if (demolisher->GetPower(POWER_ENERGY) < ULDUAR_FL_CRATE_DETOUR_ENERGY)
+        return true;
+
+    FlameLeviathanState const* state = StateOf(driver);
+    return state && FillsForThrow(*state, PlayerIn(GunOf(demolisher), 0), demolisher);
 }
 
 std::vector<Player*> CratesOwedTo(FlameLeviathanState const& state, Player* bot, Unit* demolisher)

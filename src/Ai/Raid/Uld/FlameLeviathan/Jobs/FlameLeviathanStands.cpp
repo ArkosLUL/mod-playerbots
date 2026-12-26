@@ -10,6 +10,7 @@
 #include "FlameLeviathanHazards.h"
 #include "FlameLeviathanRam.h"
 #include "FlameLeviathanTargets.h"
+#include "RaidDifficulty.h"
 #include "UldScripts.h"
 #include <algorithm>
 #include <iterator>
@@ -152,8 +153,13 @@ std::optional<Position> PickStand(Field const& field, Rig const& rig, bool wants
 }
 }
 
+bool TakesStands(Player* bot) { return IsRaid25Man(bot); }
+
 void TickStands(FlameLeviathanState& state, Player* bot, Unit* boss)
 {
+    if (!TakesStands(bot))
+        return;
+
     bool const walks = boss->isMoving() && !boss->HasUnitState(UNIT_STATE_STUNNED);
     float const lead =
         walks ? std::min(boss->GetSpeed(MOVE_RUN) * ULDUAR_FL_STAND_LEAD_S, ULDUAR_FL_STATION_LEAD_MAX) : 0.0f;

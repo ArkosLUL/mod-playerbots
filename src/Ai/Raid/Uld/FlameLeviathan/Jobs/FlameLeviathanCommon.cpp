@@ -135,6 +135,12 @@ bool InArena(Position const& pos, float margin)
     return within(&Position::GetPositionX) && within(&Position::GetPositionY);
 }
 
+float DemolisherStandDist(Unit* boss)
+{
+    return std::min(ULDUAR_FL_DEMOLISHER_BAND,
+                    ULDUAR_FL_HURL_BOULDER_MAX_RANGE - boss->GetCombatReach() - 2.0f * ULDUAR_FL_ARRIVE_TOLERANCE);
+}
+
 Unit* Boss(Player* bot)
 {
     InstanceScript* instance = bot->GetInstanceScript();

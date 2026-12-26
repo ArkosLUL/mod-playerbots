@@ -121,6 +121,7 @@ extern std::vector<Position> const ULDUAR_FL_ARENA_CORNERS;
 inline constexpr float ULDUAR_FL_SIEGE_STAND_DIST = 8.0f;
 
 inline constexpr float ULDUAR_FL_CHOPPER_STAND_DIST = 20.0f;
+inline constexpr float ULDUAR_FL_DEMOLISHER_BAND = 50.0f;
 
 inline constexpr float ULDUAR_FL_STATION_LEAD_S = 1.5f;
 inline constexpr float ULDUAR_FL_STATION_LEAD_MAX = 10.0f;
@@ -223,6 +224,9 @@ inline constexpr uint32 ULDUAR_FL_CRATE_YIELD_MS = 2000;
 
 inline constexpr float ULDUAR_FL_CRATE_GRAB_RANGE = 49.0f;
 
+inline constexpr uint32 ULDUAR_FL_CRATE_DETOUR_ENERGY = 15;
+inline constexpr float ULDUAR_FL_CRATE_DETOUR_RADIUS = 60.0f;
+
 inline constexpr float ULDUAR_FL_LIFT_DROP_RADIUS = 20.0f;
 
 inline constexpr float ULDUAR_FL_KITE_WALL_INSET = 15.0f;
@@ -288,6 +292,7 @@ float TurnBetween(float bearing, float reference);
 Position ArenaCentre();
 Position CornerPostPoint(uint8 corner);
 bool InArena(Position const& pos, float margin = 0.0f);
+float DemolisherStandDist(Unit* boss);
 
 Unit* Boss(Player* bot);
 bool Engaged(Player* bot);
