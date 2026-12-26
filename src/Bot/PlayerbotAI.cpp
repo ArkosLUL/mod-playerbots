@@ -1519,6 +1519,21 @@ void PlayerbotAI::HandleBotOutgoingPacket(WorldPacket const& packet)
             bot->StopMoving();
             bot->GetMotionMaster()->Clear();
 
+            // The core drops a knockback whose far end lies outside the building, so shorten it until it fits.
+            constexpr float minThrow = 2.0f;
+            constexpr uint8 maxHalvings = 3;
+            float const flightTime = 2.0f * verticalSpeed / Movement::gravity;
+            float const throwAngle = std::atan2(vsin, vcos) - bot->GetOrientation();
+            for (uint8 i = 0; i < maxHalvings; ++i)
+            {
+                float const distance = horizontalSpeed * flightTime;
+                if (distance <= minThrow ||
+                    bot->GetExactDist2d(bot->GetFirstCollisionPosition(distance, throwAngle)) > minThrow)
+                    break;
+
+                horizontalSpeed = std::max(horizontalSpeed * 0.5f, 0.11f);
+            }
+
             // Unit* currentTarget = GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
             // Bots are client-controlled players, so opt past the guard that protects real clients.
             bot->GetMotionMaster()->MoveKnockbackFrom(bot->GetPositionX() - vcos, bot->GetPositionY() - vsin,
