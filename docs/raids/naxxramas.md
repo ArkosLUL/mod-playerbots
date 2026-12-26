@@ -5,7 +5,7 @@ Every boss is declared in `<Boss>/<Boss>Definition.cpp`, behind its encounter ga
 `NaxxThreatRedirectMultiplier` and `NaxxBurstWindowMultiplier` span bosses, so they stay raid-wide.
 
 Rebuilt bosses have their own doc, and their burst holds are rules in their own definition:
-[Anub'Rekhan](naxxramas/anub-rekhan.md), [Grand Widow Faerlina](naxxramas/grand-widow-faerlina.md),
+[Anub'Rekhan](naxxramas/anub-rekhan.md), [Gluth](naxxramas/gluth.md), [Grand Widow Faerlina](naxxramas/grand-widow-faerlina.md),
 [Maexxna](naxxramas/maexxna.md), [Patchwerk](naxxramas/patchwerk.md), [Thaddius](naxxramas/thaddius.md).
 
 Noth, Heigan and Gothik were once fully commented out and were rebuilt rather than un-commented: the
@@ -18,7 +18,6 @@ Per-boss verdicts, against the rubric in [README.md](README.md#threat-redirect--
 | Boss | Verdict |
 |---|---|
 | **Four Horsemen** | Dedicated action, **pull-only** — the attractor rotation afterwards makes every later redirect land on the wrong player. Index → (horseman, tank) mapping; only the two melee horsemen get one, since Zeliek and Blaumeux belong to the rotation. |
-| **Gluth** | Dedicated action. A redirect at whoever *currently* holds Gluth beats vetoing it over the MT/OT Mortal Wound swap, and the Decimate zombie wave wants a redirect at the zombie off-tank. |
 | **Kel'Thuzad** | Dedicated phase-aware action (phase 2 dumps into the boss, phase 1 into the current add). |
 | **Instructor Razuvious** | **Keep the veto.** Mind-controlled Understudies tank him; any player-targeted redirect rips him off the Understudy and wipes the raid. |
 | **Gothik** | Keeps the blanket veto. |
@@ -42,7 +41,7 @@ result is cached per millisecond so a tick with several queued cooldowns sweeps 
 | Gothik | balcony / add waves (`UNIT_FLAG_DISABLE_MOVE`) | phase 2, boss landed |
 
 Four Horsemen deliberately get nothing — a pure enrage race, so "burst once the MT has hold" is
-already correct. Grobbulus, Gluth, Heigan and Razuvious have no
+already correct. Grobbulus, Heigan and Razuvious have no
 meaningful DPS check.
 
 **The Loatheb fallback is load-bearing**: Fungal Creep (29232) is *not referenced anywhere* in this
@@ -75,25 +74,6 @@ applications fold into the next arrival baseline. Front tanks hold at their corn
 
 **Open gap:** `FourhorsemanGenericMultiplier` keys on `find target "sir zeliek"`, which resolves only
 with the bot on his threat list, so a bot parked on Thane keeps generic targeting and threat checks.
-
-## Gluth
-
-- **Fear Ward is deliberately skipped.** WotLK Gluth casts no fear — Terrifying Roar is classic-only,
-  and this core's `boss_gluth.cpp` has only Mortal Wound, Decimate, Frenzy and Berserk. A Fear Ward
-  would never be consumed. Positioning drift is handled by anchor-keeping instead.
-- **Frenzy needs a boss-explicit tranquilizing shot.** The generic `"tranquilizing shot"` action
-  targets `"current target"`, which during Gluth is usually a zombie for hunters #0/#1 — and raid
-  actions at `ACTION_RAID + 1` starve the generic trigger anyway. The Gluth action sits at
-  `ACTION_RAID + 4`. Frenzy is 28371 / 54427.
-- **Every tank beyond MT and assist-0 kites zombies**, sharing the same 12-waypoint circle (each
-  advances from its own nearest waypoint), rather than standing on the boss as DPS.
-- The **non-aggro boss tank stages at the door anchor** at radius 5.0 (against the holder's 2.0), so
-  a taunt swap does not strand it while keeping both within taunt range.
-- All `IsAssistTankOfIndex` calls pass `ignoreDeadPlayers = true` so a dead tank's role promotes.
-
-**Remaining gap:** if *all* extra tanks die, zombies fixate Gluth and get eaten (healing him 5%
-each); hunters shooting boss-bound zombies are the only mitigation left. Also: 10-man uses the 25-man
-positions.
 
 ## Heigan
 

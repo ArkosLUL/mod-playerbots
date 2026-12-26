@@ -465,5 +465,69 @@ class PatchwerkPull(unittest.TestCase):
         self.assertIn("spike answers: -", text)
 
 
+class GluthPull(unittest.TestCase):
+    ZOMBIE, STRAY = 4294968711, 4294968712
+    UNITS = [unit(BOSS, 15932, "Gluth"), unit(ZOMBIE, 16360, "Zombie Chow"), unit(STRAY, 16360, "Zombie Chow")]
+    HOLDS = [note(100, "gluth.holder", TANK), note(100, "gluth.wounds", 0)]
+
+    def section(self, show: str, extra: list[dict]) -> str:
+        module = READERS["gluth"]
+        return printed(getattr(module, show), pull("gluth", module.TITLE, [*self.UNITS, *extra]))
+
+    @staticmethod
+    def cast(when: int, who: int, spell: int) -> dict:
+        return {"t": when, "e": "cast", "s": who, "sp": spell}
+
+    def test_a_swap_names_the_wounds_behind_it(self):
+        text = self.section("show_swaps", [*self.HOLDS, note(30000, "gluth.wounds", 3), note(30400, "gluth.holder", MAGE),
+                                           note(30600, "gluth.holder", OFFTANK), note(30600, "gluth.wounds", 0)])
+        self.assertIn("swaps: 1, most wounds on a tank 3\n  0:30.600  Bulwark with 3 wound(s), then Aegis", text)
+        self.assertEqual(self.section("show_swaps", []), "swaps: no gluth.wounds note\n")
+
+    def test_an_eaten_zombie_counts_and_a_kited_one_does_not(self):
+        text = self.section("show_zombies", [
+            note(1000, "gluth.kiter", OFFTANK),
+            self.cast(12000, MAGE, 13809),
+            standing(20000, (BOSS, 3325.0, -3117.0, 297.8, 80.0, TANK), (self.ZOMBIE, 3283.0, -3150.0, 297.8, 100.0, OFFTANK),
+                     (self.STRAY, 3312.0, -3125.0, 297.8, 100.0, BOSS), (OFFTANK, 3282.0, -3145.0, 297.8, 100.0, 0)),
+            self.cast(20300, BOSS, 28404),
+            standing(21000, (BOSS, 3325.0, -3117.0, 297.8, 85.0, TANK), (self.ZOMBIE, 3283.0, -3150.0, 297.8, 100.0, OFFTANK),
+                     (OFFTANK, 3250.0, -3145.0, 297.8, 100.0, 0))])
+        self.assertIn("zombies: 2, he ate 1 and healed 5% of his health: 0:20.300 x1", text)
+        self.assertIn("kiter: Aegis (tank) from 0:01.000", text)
+        self.assertIn("healthy ones ran at: Aegis (tank) 67%, him 33%", text)
+        self.assertIn("kiter at the circle: 50% of the time; slows: Frost Trap 0:12.000 (Frost)", text)
+        self.assertIn("zombies: none, he ate 0 and healed 0% of his health\nkiter: nobody", self.section("show_zombies", []))
+
+    def test_an_enrage_removed_and_one_that_stood(self):
+        text = self.section("show_enrage", [self.cast(22000, BOSS, 28371), self.cast(22600, MAGE, 19801),
+                                            self.cast(44000, BOSS, 28371)])
+        self.assertIn("Enrages: 2\n  0:22.000  off after 0.6 s (Frost), 1 shot(s)\n  0:44.000  nobody removed it", text)
+
+    def test_decimate_follows_the_tank_and_the_low_zombies(self):
+        def after(when, health, *pack):
+            return standing(when, (BOSS, 3325.0, -3117.0, 297.8, 50.0, TANK), (TANK, 3331.0, -3109.0, 297.8, health, 0), *pack)
+
+        text = self.section("show_decimate", [
+            *self.HOLDS,
+            after(39000, 90.0, (self.ZOMBIE, 3283.0, -3150.0, 297.8, 100.0, OFFTANK),
+                  (self.STRAY, 3283.0, -3150.0, 297.8, 100.0, OFFTANK)),
+            self.cast(40000, BOSS, 28374),
+            after(40500, 5.0, (self.ZOMBIE, 3284.0, -3150.0, 297.8, 5.0, 0), (self.STRAY, 3284.0, -3150.0, 297.8, 5.0, 0)),
+            after(43000, 45.0, (self.ZOMBIE, 3290.0, -3146.0, 297.8, 1.0, 0), (self.STRAY, 3290.0, -3146.0, 297.8, 5.0, 0)),
+            after(45000, 75.0, (self.STRAY, 3305.0, -3130.0, 297.8, 5.0, 0)), self.cast(45300, BOSS, 28404),
+            after(46000, 95.0)])
+        self.assertIn("Decimate 0:40.000: tank at 45% when he moved, over 60% after 5.0 s", text)
+        self.assertIn("  low zombies 2: killed 1, the last after 3.0 s, eaten 1, the first after 5.3 s", text)
+        self.assertEqual(self.section("show_decimate", []), "Decimate: none\n")
+
+    def test_cooldowns_in_the_hold_and_after_it(self):
+        text = self.section("show_cooldowns", [
+            self.cast(500, MAGE, 12472), note(75000, "gluth.burst.held", 1), self.cast(76000, MAGE, 12472),
+            note(80000, "gluth.burst.held", 0), self.cast(80500, MAGE, 12472)])
+        self.assertIn("cooldowns used: 3, the first at 0:00.500", text)
+        self.assertIn("held 1:15.000-1:20.000: 1 used in the hold, 1 in the 10 s after", text)
+
+
 if __name__ == "__main__":
     unittest.main()

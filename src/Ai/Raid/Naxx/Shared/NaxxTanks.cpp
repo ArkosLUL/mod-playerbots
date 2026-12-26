@@ -10,6 +10,7 @@
 #include "PlayerbotAI.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
+#include <algorithm>
 #include <tuple>
 
 namespace Naxxramas
@@ -37,6 +38,12 @@ uint32 ReadyTaunt(Player* bot, Unit* target)
             return spellId;
 
     return 0;
+}
+
+uint32 SpellCooldownMs(uint32 spellId)
+{
+    SpellInfo const* info = sSpellMgr->AssertSpellInfo(spellId);
+    return std::max(info->RecoveryTime, info->CategoryRecoveryTime);
 }
 
 Player* StandInTank(std::vector<Player*> const& group)

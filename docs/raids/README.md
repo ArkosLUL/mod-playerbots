@@ -324,7 +324,7 @@ and dungeons are not covered.
 `GenericBossHelper<BossAiType>` works only when the boss AI class is visible and exposes `events`.
 It is **unusable** for Anub'rekhan, Gothik and Heigan (AI class file-local to its `.cpp`) and for any
 `TaskScheduler`-driven script. Fall back to the plain-`AiObject` + timer-model shape used by
-`GluthBossHelper` and `HeiganBossHelper`.
+`HeiganBossHelper`.
 
 For a clock every bot in the instance must agree on, keep it in a
 [`RaidInstanceState`](#per-instance-state), re-anchored on phase edges with a staleness guard as

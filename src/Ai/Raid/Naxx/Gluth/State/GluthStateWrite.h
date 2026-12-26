@@ -4,14 +4,15 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_GLUTHWINDOWS_H
-#define PLAYERBOTS_GLUTHWINDOWS_H
+#ifndef _PLAYERBOT_GLUTHSTATEWRITE_H
+#define _PLAYERBOT_GLUTHSTATEWRITE_H
 
-class PlayerbotAI;
+#include "GluthState.h"
+#include "RaidInstanceState.h"
 
 namespace NaxxGluth
 {
-bool HoldsRedirect(PlayerbotAI* botAI);
-}  // namespace NaxxGluth
+extern RaidInstanceState<GluthEncounterState> gluthStates;
+}
 
 #endif

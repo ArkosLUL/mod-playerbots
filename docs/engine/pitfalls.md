@@ -875,7 +875,7 @@ nothing marks spent hands out a fresh item every time the last is used: Mimiron'
 
 `GenericBossHelper<BossAiType>` is **unusable** when the boss AI class is file-local to its `.cpp`
 (Anub'rekhan, Gothik, Heigan) or when the script is `TaskScheduler`-driven with no `events` member.
-Fall back to the plain-`AiObject` + timer-model pattern (`GluthBossHelper`, `HeiganBossHelper`).
+Fall back to the plain-`AiObject` + timer-model pattern (`HeiganBossHelper`).
 
 **An AI value set by one encounter is still set in the next one.** `disperse distance` is written by
 Mimiron (`MimironPhase1PositioningAction`), the only encounter that writes it, and was once never

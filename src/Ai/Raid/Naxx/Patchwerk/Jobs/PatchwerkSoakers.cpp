@@ -7,7 +7,6 @@
 #include "PatchwerkSoakers.h"
 #include "Creature.h"
 #include "Event.h"
-#include "Map.h"
 #include "NaxxSupport.h"
 #include "NaxxTanks.h"
 #include "ObjectAccessor.h"
@@ -16,8 +15,6 @@
 #include "PlayerbotAI.h"
 #include "RaidDefensive.h"
 #include "RaidTankDefensive.h"
-#include "SpellInfo.h"
-#include "SpellMgr.h"
 #include <algorithm>
 
 namespace NaxxPatchwerk
@@ -33,17 +30,9 @@ constexpr uint32 SHORT_COOLDOWN_MS = 60000;
 constexpr float KEEP_BUTTONS_PCT = 35.0f;
 constexpr float HEALTHSTONE_PCT = 40.0f;
 
-bool TenPlayers(Player* bot) { return bot->GetMap()->GetDifficulty() == RAID_DIFFICULTY_10MAN_NORMAL; }
-
 bool SavesForFrenzy(Player* bot)
 {
     return !InFrenzy(bot) && ViewOf(bot).boss->GetHealthPct() <= SAVE_BUTTONS_BELOW_PCT;
-}
-
-uint32 CooldownMs(uint32 spellId)
-{
-    SpellInfo const* info = sSpellMgr->AssertSpellInfo(spellId);
-    return std::max(info->RecoveryTime, info->CategoryRecoveryTime);
 }
 
 bool OthersTurn(Player* bot)
@@ -100,7 +89,7 @@ uint32 SoakerButton(Player* bot, char const* note)
         return 0;
 
     uint32 const button = NextPhysicalDefensive(AiOf(bot), bot, nullptr, 0);
-    if (!button || (SavesForFrenzy(bot) && CooldownMs(button) > SHORT_COOLDOWN_MS))
+    if (!button || (SavesForFrenzy(bot) && SpellCooldownMs(button) > SHORT_COOLDOWN_MS))
         return 0;
 
     return note ? NextPhysicalDefensive(AiOf(bot), bot, note, 0) : button;

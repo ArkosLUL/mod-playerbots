@@ -4,14 +4,16 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_GLUTHPROBES_H
-#define PLAYERBOTS_GLUTHPROBES_H
+#ifndef _PLAYERBOT_GLUTHSTANDS_H
+#define _PLAYERBOT_GLUTHSTANDS_H
 
-class GluthBossHelper;
+#include "GluthFight.h"
 
 namespace NaxxGluth
 {
-void NoteBoss(GluthBossHelper& helper);
-}  // namespace NaxxGluth
+std::optional<Stand> Place(Player* bot);
+bool HoldsPlace(Player* bot);
+void NoteJob(Player* bot);
+}
 
 #endif

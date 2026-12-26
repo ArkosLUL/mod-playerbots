@@ -8,7 +8,6 @@
 #define PLAYERBOTS_NAXXMULTIPLIERS_H
 
 #include "FourHorsemenMultipliers.h"
-#include "GluthMultipliers.h"
 #include "GothikMultipliers.h"
 #include "HeiganMultipliers.h"
 #include "KelthuzadMultipliers.h"

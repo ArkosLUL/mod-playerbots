@@ -16,6 +16,7 @@ class Unit;
 namespace Naxxramas
 {
 uint32 ReadyTaunt(Player* bot, Unit* target);
+uint32 SpellCooldownMs(uint32 spellId);
 Player* StandInTank(std::vector<Player*> const& group);
 }
 

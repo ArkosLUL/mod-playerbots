@@ -5,8 +5,8 @@
  */
 
 #include "NaxxFight.h"
-
 #include "EncounterHelpers.h"
+#include "Map.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 
@@ -42,6 +42,8 @@ Player* TankAt(std::vector<Player*> const& tanks, std::size_t place)
 {
     return place < tanks.size() ? tanks[place] : nullptr;
 }
+
+bool TenPlayers(Player* bot) { return bot->GetMap()->GetDifficulty() == RAID_DIFFICULTY_10MAN_NORMAL; }
 
 bool StandsOff(Player* player)
 {

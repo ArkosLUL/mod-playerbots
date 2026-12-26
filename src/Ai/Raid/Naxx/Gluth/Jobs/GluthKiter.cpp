@@ -1,0 +1,241 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "GluthKiter.h"
+#include "AiObjectContext.h"
+#include "Creature.h"
+#include "GluthState.h"
+#include "NaxxTanks.h"
+#include "ObjectAccessor.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
+#include <algorithm>
+#include <array>
+#include <string>
+
+namespace NaxxGluth
+{
+namespace
+{
+constexpr std::size_t BOSS_TANKS = 2;
+
+struct CirclePlace
+{
+    Point at;
+    float z;
+};
+
+constexpr std::array<CirclePlace, 12> CIRCLE = {{{{3294.00f, -3157.00f}, 297.609f},
+                                                 {{3292.39f, -3151.00f}, 297.566f},
+                                                 {{3288.00f, -3146.61f}, 297.563f},
+                                                 {{3282.00f, -3145.00f}, 297.601f},
+                                                 {{3276.00f, -3146.61f}, 297.672f},
+                                                 {{3271.61f, -3151.00f}, 297.760f},
+                                                 {{3270.00f, -3157.00f}, 297.584f},
+                                                 {{3271.61f, -3163.00f}, 297.422f},
+                                                 {{3276.00f, -3167.39f}, 297.422f},
+                                                 {{3282.00f, -3169.00f}, 297.584f},
+                                                 {{3288.00f, -3167.39f}, 297.756f},
+                                                 {{3292.39f, -3163.00f}, 297.678f}}};
+constexpr std::size_t PLACE_TOWARDS_HIM = 2;
+constexpr float ON_CIRCLE_YARDS = 4.0f;
+constexpr float NEXT_PLACE_TOLERANCE = 1.0f;
+constexpr float CHASED_YARDS = 8.0f;
+constexpr float CATCH_YARDS = 30.0f;
+
+std::vector<std::string> const CATCH_SPELLS = {
+    "avenger's shield", "faerie fire (feral)", "heroic throw",   "death grip",        "icy touch",
+    "distracting shot", "concussive shot",     "arcane shot",    "fire blast",        "ice lance",
+    "frost shock",      "earth shock",         "moonfire",       "shadow word: pain", "corruption"};
+
+int SlowRank(Player* member)
+{
+    switch (member->getClass())
+    {
+        case CLASS_HUNTER:
+            return 0;
+        case CLASS_MAGE:
+            return 1;
+        case CLASS_SHAMAN:
+            return 2;
+        case CLASS_WARLOCK:
+            return 3;
+        default:
+            return 4;
+    }
+}
+
+std::vector<Player*> Kiters(Player* bot)
+{
+    std::vector<Player*> kiters;
+    for (ObjectGuid const guid : GluthStateOf(bot).kiters)
+        if (Player* kiter = ObjectAccessor::GetPlayer(*bot, guid); kiter && kiter->IsAlive())
+            kiters.push_back(kiter);
+
+    return kiters;
+}
+
+Player* HumanKiter(Player* bot)
+{
+    std::vector<Creature*> const& healthy = ViewOf(bot).healthy;
+    std::vector<Player*> const raid = LivingRaiders(bot);
+    auto const holds = [&healthy](Player* member)
+    {
+        std::size_t const held = std::count_if(healthy.begin(), healthy.end(),
+                                               [member](Creature* zombie) { return zombie->GetVictim() == member; });
+        return !IsDutyBot(member) && held > 1 && 2 * held >= healthy.size();
+    };
+    auto const kiter = std::find_if(raid.begin(), raid.end(), holds);
+    return kiter == raid.end() ? nullptr : *kiter;
+}
+
+Player* DealerKiter(GluthEncounterState const& state, Player* bot)
+{
+    auto const kites = [](Player* member)
+    { return IsDutyBot(member) && PlayerbotAI::IsRangedDps(member) && !PlayerbotAI::IsTank(member); };
+    std::vector<Player*> const raid = LivingRaiders(bot);
+    Player* current = Lowest(raid, [&](Player* member) { return kites(member) && member->GetGUID() == state.kiter.Get(); },
+                             &SlowRank);
+    return current ? current : Lowest(raid, kites, &SlowRank);
+}
+
+std::vector<Player*> PickKiters(GluthEncounterState const& state, Player* bot)
+{
+    if (TenPlayers(bot))
+        return {};
+    if (Player* human = HumanKiter(bot))
+        return {human};
+
+    std::vector<Player*> tanks = TanksOf(bot, ViewOf(bot).boss);
+    tanks.erase(tanks.begin(), tanks.begin() + std::min(tanks.size(), BOSS_TANKS));
+    std::erase_if(tanks, [](Player* tank) { return !IsDutyBot(tank); });
+    if (tanks.empty())
+        if (Player* dealer = DealerKiter(state, bot))
+            tanks.push_back(dealer);
+
+    return tanks;
+}
+
+std::vector<Creature*> LooseZombies(Player* bot)
+{
+    std::vector<Player*> const kiters = Kiters(bot);
+    std::vector<Creature*> loose = ViewOf(bot).healthy;
+    std::erase_if(loose, [&kiters](Creature* zombie)
+                  { return std::find(kiters.begin(), kiters.end(), zombie->GetVictim()) != kiters.end(); });
+    Point const boss = At(ViewOf(bot).boss);
+    std::sort(loose.begin(), loose.end(), [boss](Creature* lhs, Creature* rhs)
+              { return Distance(At(lhs), boss) < Distance(At(rhs), boss); });
+    return loose;
+}
+
+uint32 CatchSpell(Player* bot, Unit* zombie)
+{
+    if (uint32 const taunt = ReadyTaunt(bot, zombie))
+        return taunt;
+
+    for (std::string const& name : CATCH_SPELLS)
+    {
+        uint32 const spellId = AiOf(bot)->GetAiObjectContext()->GetValue<uint32>("spell id", name)->Get();
+        if (spellId &&
+            bot->IsWithinCombatRange(zombie, sSpellMgr->AssertSpellInfo(spellId)->GetMaxRange(false, bot)) &&
+            AiOf(bot)->CanCastSpell(spellId, zombie))
+            return spellId;
+    }
+    return 0;
+}
+
+std::size_t NearestPlace(Player* bot)
+{
+    Point const own = At(bot);
+    auto const nearest = std::min_element(CIRCLE.begin(), CIRCLE.end(),
+                                          [own](CirclePlace const& lhs, CirclePlace const& rhs)
+                                          { return Distance(own, lhs.at) < Distance(own, rhs.at); });
+    return nearest - CIRCLE.begin();
+}
+
+std::size_t StepTowardsHim(std::size_t place)
+{
+    std::size_t const ahead = (PLACE_TOWARDS_HIM + CIRCLE.size() - place) % CIRCLE.size();
+    std::size_t const step = ahead == 0 ? 0 : ahead <= CIRCLE.size() / 2 ? 1 : CIRCLE.size() - 1;
+    return (place + step) % CIRCLE.size();
+}
+
+bool Chased(Player* bot)
+{
+    std::vector<Creature*> const& healthy = ViewOf(bot).healthy;
+    return std::any_of(healthy.begin(), healthy.end(), [bot](Creature* zombie)
+                       { return zombie->GetVictim() == bot && bot->IsWithinDist(zombie, CHASED_YARDS, false); });
+}
+}
+
+bool HasKiter(Player* bot) { return !GluthStateOf(bot).kiters.empty(); }
+
+bool IsKiter(Player* bot)
+{
+    std::vector<ObjectGuid> const& kiters = GluthStateOf(bot).kiters;
+    return std::find(kiters.begin(), kiters.end(), bot->GetGUID()) != kiters.end();
+}
+
+std::optional<Stand> KitePlace(Player* bot)
+{
+    if (!Fighting(bot) || !IsKiter(bot))
+        return std::nullopt;
+
+    std::size_t const here = NearestPlace(bot);
+    std::size_t place = here;
+    if (Distance(At(bot), CIRCLE[here].at) <= ON_CIRCLE_YARDS)
+        place = !LooseZombies(bot).empty() ? StepTowardsHim(here) : Chased(bot) ? (here + 1) % CIRCLE.size() : here;
+
+    return Stand{CIRCLE[place].at, NEXT_PLACE_TOLERANCE, false, CIRCLE[place].z};
+}
+
+Unit* ZombieToCatch(Player* bot)
+{
+    if (!Fighting(bot) || !IsKiter(bot))
+        return nullptr;
+
+    std::vector<Creature*> loose = LooseZombies(bot);
+    std::erase_if(loose, [bot](Creature* zombie)
+                  { return !bot->IsWithinCombatRange(zombie, CATCH_YARDS) || !bot->IsWithinLOSInMap(zombie); });
+    if (loose.empty())
+        return nullptr;
+
+    std::vector<ObjectGuid> const& kiters = GluthStateOf(bot).kiters;
+    std::size_t const own = std::find(kiters.begin(), kiters.end(), bot->GetGUID()) - kiters.begin();
+    Unit* zombie = loose[own % loose.size()];
+    return CatchSpell(bot, zombie) ? zombie : nullptr;
+}
+
+bool CatchZombie(Player* bot)
+{
+    Unit* zombie = ZombieToCatch(bot);
+    return zombie && AiOf(bot)->CastSpell(CatchSpell(bot, zombie), zombie);
+}
+
+Unit* KiterTarget(Player* bot)
+{
+    auto const inReach = [bot](Creature* zombie) { return bot->IsWithinCombatRange(zombie, CATCH_YARDS); };
+    std::vector<Creature*> const loose = LooseZombies(bot);
+    auto const nearestToHim = std::find_if(loose.begin(), loose.end(), inReach);
+    if (nearestToHim != loose.end())
+        return *nearestToHim;
+
+    Unit* healthy = NearestOrCurrent(bot, ViewOf(bot).healthy, inReach);
+    return healthy ? healthy : NearestOrCurrent(bot, ViewOf(bot).low, inReach);
+}
+
+void UpdateKiters(GluthEncounterState& state, Player* bot)
+{
+    std::vector<Player*> const kiters = PickKiters(state, bot);
+    state.kiters.clear();
+    for (Player* kiter : kiters)
+        state.kiters.push_back(kiter->GetGUID());
+
+    state.kiter = kiters.empty() ? ObjectGuid::Empty : kiters.front()->GetGUID();
+}
+}
