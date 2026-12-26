@@ -972,6 +972,9 @@ low-health rule is in time.
   still waits for them.
 - **The tick elects one caster per tank**, the tank under 25% first, then the heavier pile. A paladin only at 60%+, not
   staged, dragging or returning: Sacrifice moves up to its full health. Elected 2 s without casting, it is passed over.
+- **A shaman calls the elements only with the mana for the whole totem bar.** The call is free and the core skips each
+  totem that can't be paid, so a dry shaman got the two cheapest, still missed two and called again every GCD: 0 mana,
+  and Heroism failed on the Brain. The single totem actions still set them one by one.
 - **Under 10% mana a priest or paladin casts nothing that leaves less than its save's cost.**
 
 ### A protected raider takes the piles

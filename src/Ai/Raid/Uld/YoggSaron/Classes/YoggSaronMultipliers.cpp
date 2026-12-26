@@ -22,6 +22,7 @@
 #include "RaidSplash.h"
 #include "ReachTargetActions.h"
 #include "RogueActions.h"
+#include "ShamanActions.h"
 #include "SharedDefines.h"
 #include "Spell.h"
 #include "SpellMgr.h"
@@ -55,6 +56,22 @@ using namespace UldYoggSaron;
 namespace
 {
 constexpr float SET_BEHIND_SPOT_ANGLE = 3.0f * static_cast<float>(M_PI) / 5.0f;
+
+bool CanPayTotemBar(Player* bot)
+{
+    int32 cost = 0;
+    for (uint8 slot = TOTEM_BAR_SLOT_FIRE; slot <= TOTEM_BAR_SLOT_AIR; ++slot)
+    {
+        ActionButton const* button = bot->GetActionButton(slot);
+        if (!button || button->GetType() != ACTION_BUTTON_SPELL || !bot->HasSpell(button->GetAction()))
+            continue;
+
+        if (SpellInfo const* info = sSpellMgr->GetSpellInfo(button->GetAction()))
+            cost += info->CalcPowerCost(bot, info->GetSchoolMask());
+    }
+
+    return static_cast<int32>(bot->GetPower(POWER_MANA)) >= cost;
+}
 
 bool PeriodicTriggerHitsEnemies(SpellInfo const* spellInfo)
 {
@@ -560,6 +577,11 @@ float YoggSaronRaidSaveHoldMultiplier::GetValue(Action* action)
     Player* member = target ? target->ToPlayer() : nullptr;
 
     return member && YoggSaronDraggerSaveOpen(member) ? 1.0f : 0.0f;
+}
+
+float YoggSaronTotemBarManaMultiplier::GetValue(Action* action)
+{
+    return !action || !dynamic_cast<CastCallOfTheElementsAction*>(action) || CanPayTotemBar(bot) ? 1.0f : 0.0f;
 }
 
 float YoggSaronPhase1WalkGuardMultiplier::GetValue(Action* action)

@@ -11,8 +11,6 @@
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
-#include "SpellInfo.h"
-#include "SpellMgr.h"
 #include "TotemsShamanStrategy.h"
 #include "Unit.h"
 #include <ctime>
@@ -21,22 +19,6 @@ namespace
 {
 constexpr uint32 SPELL_EXHAUSTION = 57723;
 constexpr uint32 SPELL_SATED = 57724;
-
-bool CanPayTotemBar(Player* bot)
-{
-    int32 cost = 0;
-    for (uint8 slot = TOTEM_BAR_SLOT_FIRE; slot <= TOTEM_BAR_SLOT_AIR; ++slot)
-    {
-        ActionButton const* button = bot->GetActionButton(slot);
-        if (!button || button->GetType() != ACTION_BUTTON_SPELL || !bot->HasSpell(button->GetAction()))
-            continue;
-
-        if (SpellInfo const* info = sSpellMgr->GetSpellInfo(button->GetAction()))
-            cost += info->CalcPowerCost(bot, info->GetSchoolMask());
-    }
-
-    return static_cast<int32>(bot->GetPower(POWER_MANA)) >= cost;
-}
 }  // namespace
 
 bool MainHandWeaponNoImbueTrigger::IsActive()
@@ -148,7 +130,7 @@ bool SpiritWalkTrigger::IsActive()
 // Fires the trigger if at least 2 of the totem slots are empty or out of range.
 bool CallOfTheElementsTrigger::IsActive()
 {
-    if (!CanPayTotemBar(bot) || !botAI->CanCastSpell(SPELL_CALL_OF_THE_ELEMENTS, bot, true))
+    if (!botAI->CanCastSpell(SPELL_CALL_OF_THE_ELEMENTS, bot, true))
     {
         return false;
     }
