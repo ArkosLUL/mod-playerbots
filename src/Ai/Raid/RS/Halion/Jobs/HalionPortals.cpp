@@ -56,6 +56,7 @@ constexpr float LAST_MOMENT = 1.5f;
 constexpr uint32 ENTRY_LATEST_MS = 35000;
 constexpr uint32 RAID_LATEST_MS = 4500;
 constexpr float DRAGON_AT_HOME = 5.0f;
+constexpr float MOUTH_KEEP = 60.0f * DEG;
 constexpr uint32 EXTERNAL_WAIT_MS = 1500;
 constexpr float MELEE_REACH = 20.0f;
 constexpr float RANGED_REACH = 45.0f;
@@ -178,6 +179,15 @@ bool RaidMayFollow(HalionState const& state, Player* tank, uint32 now)
     return !IsDutyBot(tank) || !turns || inside >= RAID_LATEST_MS;
 }
 
+bool MouthOnArrivals(HalionState const& state, float bearing, uint32 now)
+{
+    if (!state.tankInsideMs || getMSTimeDiff(state.tankInsideMs, now) >= RAID_LATEST_MS)
+        return false;
+
+    HalionDragon const& dragon = state.twilight;
+    return dragon.homing.leads || RsHalionPlan::OffAngle(dragon.facing, bearing) < MOUTH_KEEP;
+}
+
 bool AwaitsExternal(HalionState const& state, Player* bot, uint32 now)
 {
     if (state.stage != HalionStage::Twilight || DutyOf(state, bot) != Duty::TwilightTank || HasExternal(bot) ||
@@ -220,7 +230,8 @@ bool PlanEnter(HalionState const& state, Player* bot, Volley const& volley, uint
 
     float const walk = run.aimed && ArrivesAside(run, bot) ? 0.0f : WalkSeconds(bot, run.at);
     bool const mayEnter = MayEnter(state, bot, now) && Calm(volley, walk + ENTER_CALM);
-    run.open = mayEnter && (!heroic || tank || !state.twilight.breathing);
+    run.open = mayEnter && (!heroic || tank || !state.twilight.breathing) &&
+               (!run.aimed || !MouthOnArrivals(state, run.bearing, now));
     return mayEnter || WaitsAtPortal(state, bot, run, now);
 }
 
