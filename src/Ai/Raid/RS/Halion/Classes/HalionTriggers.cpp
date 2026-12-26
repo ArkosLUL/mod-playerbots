@@ -154,4 +154,12 @@ bool RsHalionHealAheadTrigger::IsActive()
     return GetHalionHealAhead(botAI, plan, hold) != nullptr;
 }
 
+bool RsHalionGroupHealTrigger::IsActive()
+{
+    std::string spell;
+    return GetHalionGroupHeal(botAI, spell) != nullptr;
+}
+
+bool RsHalionChainHealTrigger::IsActive() { return GetHalionChainHeal(botAI) != nullptr; }
+
 bool RsHalionRealmHealTrigger::IsActive() { return GetHalionRealmHealTarget(botAI) != nullptr; }

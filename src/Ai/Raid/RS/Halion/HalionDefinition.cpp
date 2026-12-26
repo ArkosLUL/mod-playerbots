@@ -58,10 +58,12 @@ void DefineHalion(EncounterBuilder& e)
     e.Node<RsHalionPreHealTrigger, RsHalionPreHealAction>(ACTION_RAID + 6);
     e.Node<RsHalionAuraTrigger, RsHalionAuraAction>(ACTION_RAID + 5);
     e.Node<RsHalionTankBuffTrigger, RsHalionTankBuffAction>(ACTION_RAID + 4.75f);
+    e.Node<RsHalionGroupHealTrigger, RsHalionGroupHealAction>(ACTION_RAID + 4.6f);
     e.Node<RsHalionHealAheadTrigger, RsHalionHealAheadAction>(ACTION_RAID + 4.5f);
     e.Node<RsHalionHoldTrigger, RsHalionHoldAction>(ACTION_RAID + 4);
     e.Node<RsHalionTargetTrigger, RsHalionTargetAction>(ACTION_RAID + 3);
     e.Node<RsHalionStandTrigger, RsHalionStandAction>(ACTION_RAID + 2, EncounterRow::Mover);
+    e.Node<RsHalionChainHealTrigger, RsHalionChainHealAction>(ACTION_RAID + 1.5f);
     e.Node<RsHalionRealmHealTrigger, RsHalionRealmHealAction>(ACTION_MEDIUM_HEAL + 7.5f);
     e.Node<RsHalionDemoralizeTrigger>("demoralizing shout", ACTION_HIGH + 3);
 

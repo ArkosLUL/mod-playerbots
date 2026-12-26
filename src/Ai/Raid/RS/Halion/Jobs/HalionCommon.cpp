@@ -58,6 +58,8 @@ bool IsHeroicRaid(Player* bot)
     return difficulty == RAID_DIFFICULTY_10MAN_HEROIC || difficulty == RAID_DIFFICULTY_25MAN_HEROIC;
 }
 
+bool IsBigHeroic(Player* bot) { return IsRaid25Man(bot) && IsHeroicRaid(bot); }
+
 RsHalionPlan::RaidSize SizeOf(Player* bot) { return {IsRaid25Man(bot), IsHeroicRaid(bot)}; }
 
 Point At(WorldObject const* object) { return {object->GetPositionX(), object->GetPositionY()}; }
