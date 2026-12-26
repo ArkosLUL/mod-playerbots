@@ -166,7 +166,7 @@ bool CrossWaits(LateState const& st, Player* bot, uint32 now)
         return false;
 
     LkState const* lk = LkStateOf(bot);
-    if (lk && IsLkHarvestDue(*lk, now, CROSS_BEFORE_HARVEST_MS))
+    if (lk && !lk->heroic && IsLkHarvestDue(*lk, now, CROSS_BEFORE_HARVEST_MS))
         return false;
 
     bool const flying =

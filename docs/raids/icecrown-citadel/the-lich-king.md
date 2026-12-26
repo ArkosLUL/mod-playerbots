@@ -441,8 +441,9 @@ User call (405): no snap puts a bot back on the platform.
 - **Sides** swap at each Vile Spirits cast, 32 yd out so a slide off a puddle stays on the broken floor. While a woken
   spirit of the last wave lives, raid and soaker stay up to 4 s after the cast, less when a puddle reaches a place: a burst after
   the next cast hit 1.95 of the crossing raid, 0.58 before it (25N). The first spirit is born up to 2.9 s after the cast, so a wave
-  without one ends no sooner than 5 s; at 2 s, 1 in 9 lost its soaker, 12.6 deaths each against 1.5. With a Harvest Soul
-  due within 12 s they cross at the cast: every second one comes 7-9 s after a cast, in the middle of the late crossing.
+  without one ends no sooner than 5 s; at 2 s, 1 in 9 lost its soaker, 12.6 deaths each against 1.5. On normal, with a
+  Harvest Soul due within 12 s, they cross at the cast: every second one comes 7-9 s after a cast, in the middle of the
+  late crossing. Heroic has no healed drain, and its Harvest Souls puts the flying spirits to sleep, so it keeps the wait.
 - **The free tank takes the spirits** (user call, 433, after raids on video): 20-25 yd ahead of the stack, into each that wakes
   within 25 yd of it and is down to 8 yd, 10 yd or more off the stack, a button of 12 s or longer once one is within
   10 yd. The immune damage dealer 10 yd ahead before it left 95 of 445 bursts on three or more and 219 dead in 80

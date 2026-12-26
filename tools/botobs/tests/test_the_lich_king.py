@@ -1296,7 +1296,6 @@ class Defile(unittest.TestCase):
                       printed(lk.show_defile, load(records)))
         self.assertIn("2 others hit as 1 Defile(s) land  [1 a Defile or fewer]  FAIL", guide_line(records, "defile others"))
 
-
     def test_when_the_target_starts_its_run(self):
         records = two_pull({**cast(49000, ARCANE, 42833), "ct": 2500}, cast(50000, LICH_KING, 72762, ARCANE),
                            walk(51600, ARCANE, "icc lich king defile"), cast(80000, LICH_KING, 72762, SHIV),
@@ -2355,7 +2354,8 @@ class HarvestSoul(unittest.TestCase):
                 {**row, "up": False}, {**row, "end": None}]
         self.assertEqual(lk.harvest_text(rows),
                          "Harvest Souls with 18 in 25 of the raid alive: 1 of 4 dead in the drain, 1 of the 2 whose"
-                         " healers walked 10 yd or more in its first 5 s; back out of his sword 2 of 3 (heal 1 of 2, melee 1 of 1); a tank dead within 20 s of 1 of 2 lost ones")
+                         " healers walked 10 yd or more in its first 5 s; back out of his sword 2 of 3"
+                         " (heal 1 of 2, melee 1 of 1); a tank dead within 20 s of 1 of 2 lost ones")
 
     def test_the_aims_carry_it_on_normal(self):
         told = sword_pull(*taken(SHIV, (77000, CENTRE, 40.0)), blow(80000, SHIV, LICH_KING, 68980))

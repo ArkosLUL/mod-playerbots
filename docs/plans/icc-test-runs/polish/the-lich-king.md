@@ -211,9 +211,10 @@ the centre line, which the reader splits by sign. The cost of crossing later was
   6 Defiles that hit five or more others were theirs, both of C's phase two wipes among them.
 - *C* lacks no class or duty the others have; 0 of 10 is within chance at 5 of 30.
 
-**Built** (one code path, all sizes and difficulties; the Harvest drain exists only on normal):
+**Built** (all sizes; 1 and 2 act only on normal, as only its Harvest Soul has a drain to heal, 3 and 4 on both):
 
-1. *The raid crosses at the cast when a Harvest Soul is due within 12 s* (`Jobs/LichKingVile.cpp`), round 50's wait kept elsewhere.
+1. *The raid crosses at the cast when a Harvest Soul is due within 12 s* (`Jobs/LichKingVile.cpp`), round 50's wait kept elsewhere
+   and on heroic, where Harvest Souls puts the flying spirits to sleep.
 2. *The drain's two healers stand while the victim lives* (`Jobs/LichKingWalks.cpp`), as phase two's already do for a tank. Less
    walking; they follow once it is over, and a puddle still moves them.
 3. *A Val'kyr wave carrying at 41% is finished before the push* (`Jobs/LichKingValkyrs.cpp`); a later one is ignored as before.
