@@ -81,8 +81,8 @@ tank, then nearest melee, into melee range whenever the body is uncovered. The s
 swap action's `Attack`; the case that wipes is the MT dying while the off-tank sits 18 yd out.
 
 **Stone Grip** victims are stunned passengers, so an `Exclusive` rule zeroes their movement — orders
-only fight the ride. It asks for the cast's own ids, which leave no aura, so it never holds. Freeing them
-needs no code: DPS already focus the arm.
+only fight the ride. It asks for the ride's aura (62056 / 63985, whose stun lands on the victim): the
+cast's own 62166 / 63981 leave none. Freeing them needs no code: DPS already focus the arm.
 
 Healers need nothing boss-specific: `PartyMemberToHeal` does not filter vehicle passengers, so
 gripped victims are already picked up. Do **not** reach for `"focus heal targets"` — it is an
