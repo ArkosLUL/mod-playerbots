@@ -29,12 +29,13 @@ namespace
 constexpr float YARD_LIST_RADIUS = 180.0f;
 
 RaidTickViews<XT002View> tickViews;
-RaidCreatureList yardCreatures(ULDUAR_XT002_SPAWN, YARD_LIST_RADIUS, {PB_NPC_XT002_BOOMBOT, PB_NPC_XT002_VOID_ZONE});
+RaidCreatureList yardCreatures(ULDUAR_XT002_SPAWN, YARD_LIST_RADIUS,
+                               {NPC_XT002, NPC_HEART_OF_DECONSTRUCTOR, PB_NPC_XT002_BOOMBOT, PB_NPC_XT002_VOID_ZONE});
 
-Unit* FirstOf(std::vector<Unit*> const& npcs, uint32 entry)
+Unit* InYard(Player* bot, uint32 entry)
 {
-    auto const found = std::ranges::find(npcs, entry, [](Unit* unit) { return unit->GetEntry(); });
-    return found != npcs.end() ? *found : nullptr;
+    std::vector<Creature*> const found = yardCreatures.Near(bot, {entry}, sPlayerbotAIConfig.SightDistance);
+    return found.empty() ? nullptr : found.front();
 }
 
 XT002View Look(Player* bot)
@@ -54,11 +55,11 @@ XT002View Look(Player* bot)
         if (Unit* unit = botAI->GetUnit(guid); unit && unit->IsAlive())
             view.npcs.push_back(unit);
 
-    view.xt002 = FirstOf(view.npcs, NPC_XT002);
+    view.xt002 = InYard(bot, NPC_XT002);
     view.engaged = view.xt002 && view.xt002->IsInCombat();
     view.heartbreak = IsXT002HeartbreakActive(bot, view.xt002);
 
-    Unit* heart = FirstOf(view.npcs, NPC_HEART_OF_DECONSTRUCTOR);
+    Unit* heart = InYard(bot, NPC_HEART_OF_DECONSTRUCTOR);
     if (heart && Selectable(heart) && heart->HasAura(SPELL_XT002_EXPOSED_HEART))
         view.heart = heart;
 
