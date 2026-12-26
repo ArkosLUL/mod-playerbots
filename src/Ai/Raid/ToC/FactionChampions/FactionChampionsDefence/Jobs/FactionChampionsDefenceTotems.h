@@ -11,15 +11,11 @@
 
 #include "FactionChampionsDefenceCommon.h"
 
-class Player;
-class PlayerbotAI;
-class Unit;
-
 namespace ToCFactionChampionsFight
 {
 void UpdateTotemKillers(FactionChampionsDefenceState& state, Player* bot, std::vector<Member> const& members);
 
-Unit* FactionChampionsTotemTarget(PlayerbotAI* botAI);
+Unit* TotemTarget(Player* bot);
 }
 
 #endif

@@ -7,26 +7,26 @@
 #ifndef PLAYERBOTS_TOCFACTIONCHAMPIONSBALLESCAPE_H
 #define PLAYERBOTS_TOCFACTIONCHAMPIONSBALLESCAPE_H
 
-#include "Define.h"
+#include <optional>
 
-class PlayerbotAI;
-class Unit;
+#include "FactionChampionsCommon.h"
 
 namespace ToCFactionChampionsFight
 {
-inline constexpr uint32 SPELL_DEMONIC_CIRCLE_SUMMON = 48018;
-
-struct FactionChampionsEscapeCast
+struct EscapeCast
 {
-    uint32 spellId = 0;
+    uint32 spell = 0;
     Unit* target = nullptr;
-    bool face = false;
-    float facing = 0.0f;
+    std::optional<float> facing;
+
+    explicit operator bool() const { return spell != 0; }
 };
 
-bool FactionChampionsEscape(PlayerbotAI* botAI, FactionChampionsEscapeCast& cast);
+EscapeCast EscapeOrder(Player* bot);
+bool CastEscape(Player* bot);
 
-bool FactionChampionsCircleDue(PlayerbotAI* botAI);
+bool CircleDue(Player* bot);
+bool SummonCircle(Player* bot);
 }
 
 #endif

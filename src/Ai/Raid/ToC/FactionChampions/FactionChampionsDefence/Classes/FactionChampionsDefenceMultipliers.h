@@ -1,77 +1,22 @@
 #ifndef PLAYERBOTS_RAID_TOCMULTIPLIERS_FACTIONCHAMPIONSDEFENCE_H
 #define PLAYERBOTS_RAID_TOCMULTIPLIERS_FACTIONCHAMPIONSDEFENCE_H
 
-#include "Multiplier.h"
-#include "RaidCombatHelpers.h"
+#include "FactionChampionsMultipliers.h"
 
-class FactionChampionsAoeGuardMultiplier : public Multiplier
+namespace ToCFactionChampionsFight
 {
-public:
-    FactionChampionsAoeGuardMultiplier(
-        PlayerbotAI* botAI) : Multiplier(botAI, "faction champions aoe guard multiplier") {}
-    float GetValue(Action* action) override;
-
-private:
-    RaidActionCache<bool> _meleeMove;
-};
-
-class FactionChampionsPhysicalSwitchGuardMultiplier : public Multiplier
-{
-public:
-    FactionChampionsPhysicalSwitchGuardMultiplier(
-        PlayerbotAI* botAI) : Multiplier(botAI, "faction champions physical switch guard multiplier") {}
-    float GetValue(Action* action) override;
-};
-
-class FactionChampionsDispelGuardMultiplier : public Multiplier
-{
-public:
-    FactionChampionsDispelGuardMultiplier(
-        PlayerbotAI* botAI) : Multiplier(botAI, "faction champions dispel guard multiplier") {}
-    float GetValue(Action* action) override;
-
-private:
-    RaidActionCache<bool> _magicDispel;
-};
-
-class FactionChampionsPurgeGuardMultiplier : public Multiplier
-{
-public:
-    FactionChampionsPurgeGuardMultiplier(
-        PlayerbotAI* botAI) : Multiplier(botAI, "faction champions purge guard multiplier") {}
-    float GetValue(Action* action) override;
-
-private:
-    RaidActionCache<bool> _purge;
-};
-
-class FactionChampionsGripGuardMultiplier : public Multiplier
-{
-public:
-    FactionChampionsGripGuardMultiplier(
-        PlayerbotAI* botAI) : Multiplier(botAI, "faction champions grip guard multiplier") {}
-    float GetValue(Action* action) override;
-
-private:
-    struct Facts
-    {
-        bool petToggle = false;
-        CastSpellAction* cast = nullptr;
-        RaidSpellIdRef spellId;
-    };
-
-    RaidActionCache<Facts> _facts;
-};
-
-class FactionChampionsIceGuardMultiplier : public Multiplier
-{
-public:
-    FactionChampionsIceGuardMultiplier(
-        PlayerbotAI* botAI) : Multiplier(botAI, "faction champions ice guard multiplier") {}
-    float GetValue(Action* action) override;
-
-private:
-    RaidActionCache<bool> _classHammer;
-};
+uint8 HoldingSpellKind(Action* action);
+bool BreaksTheGrip(Player* bot, Action* action, uint8 kind, RaidSplashCache& splash);
+uint8 MeleeStepKind(Action* action);
+bool StepsIntoAoe(Player* bot, Action* action, uint8 kind, RaidSplashCache& splash);
+uint8 FocusSwitchKind(Action* action);
+bool LeavesPhysicalPick(Player* bot, Action* action, uint8 kind, RaidSplashCache& splash);
+uint8 MagicDispelKind(Action* action);
+bool DispelBackfires(Player* bot, Action* action, uint8 kind, RaidSplashCache& splash);
+uint8 ClassPurgeKind(Action* action);
+bool PurgesChampion(Player* bot, Action* action, uint8 kind, RaidSplashCache& splash);
+uint8 ClassHammerKind(Action* action);
+bool HammersIced(Player* bot, Action* action, uint8 kind, RaidSplashCache& splash);
+}
 
 #endif

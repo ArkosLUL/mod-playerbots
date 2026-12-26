@@ -10,9 +10,9 @@
 #include <vector>
 
 #include "FactionChampionsState.h"
+#include "FactionChampionsWalk.h"
 
 class Player;
-class PlayerbotAI;
 class SpellInfo;
 class Unit;
 
@@ -22,25 +22,18 @@ uint32 PlayerCcAura(Unit* unit, int32* leftMs = nullptr);
 void UpdateCcAuras(FactionChampionsState& state);
 void UpdateCcDuties(FactionChampionsState& state, Player* bot, std::vector<Player*> const& members, uint32 now);
 
-Unit* FactionChampionsCcTarget(PlayerbotAI* botAI, uint32& spellId);
+SpellAt<uint32> CcOrder(Player* bot);
+bool WalkToCrowdControl(ChampionsWalk& walk, Player* bot);
+bool HasCcDuty(Player* member);
+bool IsCcProtected(Player* bot, Unit* unit);
 
-bool FactionChampionsHasCcDuty(PlayerbotAI* botAI, ObjectGuid member);
-
-bool FactionChampionsCcProtected(PlayerbotAI* botAI, Unit* unit);
-
-SpellInfo const* FactionChampionsCastAt(Player* member, ObjectGuid target);
-
-bool FactionChampionsHeldByBreakableCc(Unit* unit);
-
-bool FactionChampionsBreaksOnDamage(uint32 spellId);
-
-bool FactionChampionsCarriesGroupDot(Unit* unit);
-
-bool FactionChampionsCycloneBot(Player* player);
-
-bool FactionChampionsRangedDruid(Player* player);
-
-bool FactionChampionsCatCaster(Player* player, bool rangedDruid, uint32 spellId);
+SpellInfo const* CastAt(Player* member, ObjectGuid target);
+bool HeldByBreakableCc(Unit* unit);
+bool BreaksOnDamage(uint32 spellId);
+bool CarriesGroupDot(Unit* unit);
+bool CycloneBot(Player* player);
+bool RangedDruid(Player* player);
+bool CatCaster(Player* player, bool rangedDruid, uint32 spellId);
 }
 
 #endif

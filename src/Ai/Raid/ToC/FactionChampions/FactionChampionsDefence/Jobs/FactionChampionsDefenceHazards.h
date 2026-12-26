@@ -9,23 +9,17 @@
 
 #include <vector>
 
-#include "EncounterHelpers.h"
 #include "FactionChampionsDefenceCommon.h"
-#include "Position.h"
-
-class Player;
-class PlayerbotAI;
 
 namespace ToCFactionChampionsFight
 {
 void UpdateHazards(FactionChampionsDefenceState& state, Player* bot, std::vector<Member> const& members, uint32 now);
 void BreakCastsInAoe(FactionChampionsDefenceState& state, std::vector<Member> const& members, uint32 now);
 
-bool FactionChampionsInAoe(PlayerbotAI* botAI);
-std::vector<EncounterHelpers::HazardCircle> FactionChampionsAoeClearances(PlayerbotAI* botAI);
-bool FactionChampionsReachIntoAoe(PlayerbotAI* botAI);
-
-Position FactionChampionsAoeDodgeSpot(PlayerbotAI* botAI);
+bool InAoe(Player* bot);
+std::vector<HazardCircle> AoeClearances(Player* bot);
+bool ReachesIntoAoe(Player* bot);
+Position AoeDodgeSpot(Player* bot);
 }
 
 #endif

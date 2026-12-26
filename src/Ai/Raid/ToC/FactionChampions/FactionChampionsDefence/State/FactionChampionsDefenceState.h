@@ -11,9 +11,7 @@
 #include <utility>
 #include <vector>
 
-#include "ObjectGuid.h"
-#include "Position.h"
-#include "RaidObs.h"
+#include "FactionChampionsCommon.h"
 
 class Player;
 class PlayerbotAI;
@@ -40,12 +38,6 @@ struct KickDuty
     bool melee = false;
 };
 
-struct CcDispel
-{
-    ObjectGuid member;
-    char const* spell = nullptr;
-};
-
 struct GripDuty
 {
     ObjectGuid dk;
@@ -64,11 +56,15 @@ struct WallDuty
     bool gripped = false;
 };
 
-struct SpellDuty
+template <class Spell>
+struct Duty
 {
     ObjectGuid target;
-    uint32 spellId = 0;
+    Spell spell{};
 };
+
+template <class Spell>
+using Duties = std::unordered_map<ObjectGuid, Duty<Spell>>;
 
 struct LayOnHandsDuty
 {
@@ -92,11 +88,6 @@ struct RepickClock
     ThreatSnapshot threat;
 };
 
-struct FactionChampionsDefenceMine
-{
-    std::vector<uint32> petHolds;
-};
-
 struct FactionChampionsDefenceState
 {
     RaidObs::ObsValue<ObjectGuid> physical{"fc.physical"};
@@ -116,11 +107,14 @@ struct FactionChampionsDefenceState
     GripDuty grip;
     std::unordered_map<ObjectGuid, WallDuty> walls;
     std::unordered_map<ObjectGuid, uint32> airborneMs;
-    std::unordered_map<ObjectGuid, SpellDuty> freedoms;
-    std::unordered_map<ObjectGuid, SpellDuty> snares;
-    std::unordered_map<ObjectGuid, SpellDuty> peels;
-    std::unordered_map<ObjectGuid, SpellDuty> protects;
-    std::unordered_map<ObjectGuid, SpellDuty> battleRes;
+    Duties<uint32> freedoms;
+    Duties<uint32> snares;
+    Duties<uint32> peels;
+    Duties<uint32> protects;
+    Duties<uint32> battleRes;
+    Duties<char const*> ccDispels;
+    Duties<char const*> massDispels;
+    Duties<char const*> purges;
     std::unordered_map<ObjectGuid, uint32> layOnHands;
     std::unordered_map<ObjectGuid, LayOnHandsDuty> layOnHandsDuties;
     std::unordered_map<ObjectGuid, std::vector<HealthSample>> healthLog;
@@ -132,22 +126,13 @@ struct FactionChampionsDefenceState
     std::vector<ObjectGuid> totems;
     std::unordered_map<ObjectGuid, uint32> hazardNotedMs;
     std::unordered_map<ObjectGuid, uint32> aoeBreaks;
-    std::unordered_map<ObjectGuid, CcDispel> ccDispels;
-    ObjectGuid massDispeller;
-    ObjectGuid massDispelTarget;
-    ObjectGuid purger;
-    ObjectGuid purgeTarget;
-    char const* purgeSpell = nullptr;
-    ObjectGuid packPurger;
-    ObjectGuid packPurgeTarget;
-    char const* packPurgeSpell = nullptr;
     std::vector<ObjectGuid> guarded;
-    std::unordered_map<ObjectGuid, FactionChampionsDefenceMine> mine;
+    std::unordered_map<ObjectGuid, std::vector<uint32>> petHolds;
 };
 
-FactionChampionsDefenceState const* DefenceOf(PlayerbotAI* botAI);
-FactionChampionsDefenceMine* DefenceMineFor(Player* self);
-void FactionChampionsTrackWallGrip(PlayerbotAI* botAI, Unit* champion);
+FactionChampionsDefenceState const* DefenceOf(Player* bot);
+std::vector<uint32>* PetHoldsOf(Player* bot);
+void TrackWallGrip(Player* bot, Unit* champion);
 void TickFactionChampionsDefence(PlayerbotAI* botAI);
 }
 

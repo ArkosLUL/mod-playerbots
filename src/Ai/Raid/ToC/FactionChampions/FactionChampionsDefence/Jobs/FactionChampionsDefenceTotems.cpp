@@ -6,17 +6,8 @@
 
 #include "FactionChampionsDefenceTotems.h"
 
-#include <algorithm>
-#include <vector>
-
 #include "Creature.h"
-#include "FactionChampionsCommon.h"
-#include "FactionChampionsIce.h"
 #include "Map.h"
-#include "Player.h"
-#include "Playerbots.h"
-
-using namespace TrialOfTheCrusaderHelpers;
 
 namespace ToCFactionChampionsFight
 {
@@ -26,74 +17,47 @@ constexpr float TOTEM_DUTY_RANGE = 30.0f;
 
 bool CanKillTotem(Member const& member, Creature* totem)
 {
-    Player* player = member.player;
-    return !member.healer && !player->HasUnitState(UNIT_STATE_LOST_CONTROL) &&
-           player->GetExactDist2d(totem) <= TOTEM_DUTY_RANGE && GET_PLAYERBOT_AI(player) &&
-           FactionChampionsIceDutyOf(player).IsEmpty();
+    return !member.healer && !member->HasUnitState(UNIT_STATE_LOST_CONTROL) &&
+           member->GetExactDist2d(totem) <= TOTEM_DUTY_RANGE && AiOf(member.player) && !HasIceDuty(member.player);
 }
 }
 
 void UpdateTotemKillers(FactionChampionsDefenceState& state, Player* bot, std::vector<Member> const& members)
 {
     Map* map = bot->FindMap();
-    auto const countedTotem = [&state, map](ObjectGuid guid) -> Creature*
-    {
-        bool const counts = std::find(state.totems.begin(), state.totems.end(), guid) != state.totems.end();
-        return counts && map ? map->GetCreature(guid) : nullptr;
-    };
-
-    std::vector<ObjectGuid> released;
-    for (auto const& hold : state.totemKillers.Raw())
-    {
-        Creature* totem = countedTotem(hold.second);
-        ObjectGuid const killerGuid = hold.first;
-        auto const killer = std::find_if(members.begin(), members.end(), [killerGuid](Member const& member)
-                                         { return member.player->GetGUID() == killerGuid; });
-        if (!totem || killer == members.end() || !CanKillTotem(*killer, totem))
-            released.push_back(hold.first);
-    }
-
-    for (ObjectGuid const& killer : released)
-        state.totemKillers.erase(killer);
+    auto const& killers = state.totemKillers.Raw();
+    Release(state.totemKillers,
+            [&](ObjectGuid killer, ObjectGuid guid)
+            {
+                bool const counts = std::ranges::find(state.totems, guid) != state.totems.end();
+                Creature* totem = counts && map ? map->GetCreature(guid) : nullptr;
+                Member const* member = FindMember(members, killer);
+                return !totem || !member || !CanKillTotem(*member, totem);
+            });
 
     for (ObjectGuid const& guid : state.totems)
     {
-        auto const& holds = state.totemKillers.Raw();
-        bool const held =
-            std::any_of(holds.begin(), holds.end(), [guid](auto const& hold) { return hold.second == guid; });
-        Creature* totem = countedTotem(guid);
-        if (held || !totem)
+        Creature* totem = map ? map->GetCreature(guid) : nullptr;
+        if (!totem || std::ranges::any_of(killers, [guid](auto const& hold) { return hold.second == guid; }))
             continue;
 
-        Player* nearest = nullptr;
-        float nearestDist = 0.0f;
-        for (Member const& member : members)
-        {
-            if (!CanKillTotem(member, totem) || holds.count(member.player->GetGUID()))
-                continue;
-
-            float const dist = member.player->GetExactDist2d(totem);
-            bool const closer = !nearest || dist < nearestDist ||
-                                (dist == nearestDist && member.player->GetGUID() < nearest->GetGUID());
-            if (closer)
-            {
-                nearest = member.player;
-                nearestDist = dist;
-            }
-        }
-
-        if (nearest)
-            state.totemKillers.Set(nearest->GetGUID(), guid);
+        Member const killer = Lowest(
+            members,
+            [&](Member const& member) { return CanKillTotem(member, totem) && !killers.contains(member->GetGUID()); },
+            [totem](Member const& member)
+            { return std::pair(member->GetExactDist2d(totem), member->GetGUID().GetRawValue()); });
+        if (killer)
+            state.totemKillers.Set(killer->GetGUID(), guid);
     }
 }
 
-Unit* FactionChampionsTotemTarget(PlayerbotAI* botAI)
+Unit* TotemTarget(Player* bot)
 {
-    FactionChampionsDefenceState const* state = DefenceOf(botAI);
+    FactionChampionsDefenceState const* state = DefenceOf(bot);
     if (!state)
         return nullptr;
 
-    auto const hold = state->totemKillers.find(botAI->GetBot()->GetGUID());
-    return hold != state->totemKillers.end() ? AliveCreature(botAI->GetBot(), hold->second) : nullptr;
+    auto const hold = state->totemKillers.find(bot->GetGUID());
+    return hold != state->totemKillers.end() ? AliveCreature(bot, hold->second) : nullptr;
 }
 }

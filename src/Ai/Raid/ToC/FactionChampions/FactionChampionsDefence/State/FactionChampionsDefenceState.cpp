@@ -7,10 +7,8 @@
 #include "FactionChampionsDefenceState.h"
 
 #include "FactionChampionsDefenceStateWrite.h"
-#include "Player.h"
-#include "PlayerbotAI.h"
+#include "FactionChampionsState.h"
 #include "Timer.h"
-#include "ToCEncounterGate.h"
 
 namespace ToCFactionChampionsFight
 {
@@ -20,39 +18,33 @@ constexpr uint32 DEFENCE_STALE_MS = 1000;
 
 FactionChampionsDefenceState* FindDefence(Player* bot)
 {
-    return bot && bot->GetInstanceId() ? defenceStates.Find(bot->GetInstanceId()) : nullptr;
+    return bot->GetInstanceId() ? defenceStates.Find(bot->GetInstanceId()) : nullptr;
 }
 }
 
 RaidInstanceState<FactionChampionsDefenceState> defenceStates;
 
-FactionChampionsDefenceState const* DefenceOf(PlayerbotAI* botAI)
+FactionChampionsDefenceState const* DefenceOf(Player* bot)
 {
-    if (!ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
-        return nullptr;
-
-    FactionChampionsDefenceState const* state = FindDefence(botAI->GetBot());
-    if (!state || !state->memoValid || getMSTimeDiff(state->memoMs, getMSTime()) > DEFENCE_STALE_MS)
-        return nullptr;
-
-    return state;
+    FactionChampionsDefenceState const* state = IsLive(bot) ? FindDefence(bot) : nullptr;
+    return state && state->memoValid && getMSTimeDiff(state->memoMs, getMSTime()) <= DEFENCE_STALE_MS ? state
+                                                                                                      : nullptr;
 }
 
-FactionChampionsDefenceMine* DefenceMineFor(Player* self)
+std::vector<uint32>* PetHoldsOf(Player* bot)
 {
-    FactionChampionsDefenceState* state = FindDefence(self);
-    return state ? &state->mine[self->GetGUID()] : nullptr;
+    FactionChampionsDefenceState* state = FindDefence(bot);
+    return state ? &state->petHolds[bot->GetGUID()] : nullptr;
 }
 
-void FactionChampionsTrackWallGrip(PlayerbotAI* botAI, Unit* champion)
+void TrackWallGrip(Player* bot, Unit* champion)
 {
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!champion || !bot || !bot->GetInstanceId() || !ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
+    FactionChampionsDefenceState* state = IsLive(bot) ? FindDefence(bot) : nullptr;
+    if (!state)
         return;
 
-    FactionChampionsDefenceState& state = defenceStates.For(bot->GetInstanceId());
-    auto const duty = state.walls.find(bot->GetGUID());
-    if (duty == state.walls.end() || duty->second.champion != champion->GetGUID() || duty->second.gripped)
+    auto const duty = state->walls.find(bot->GetGUID());
+    if (duty == state->walls.end() || duty->second.champion != champion->GetGUID() || duty->second.gripped)
         return;
 
     duty->second.gripped = true;

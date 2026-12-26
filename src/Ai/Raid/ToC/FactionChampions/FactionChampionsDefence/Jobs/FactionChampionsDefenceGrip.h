@@ -7,33 +7,30 @@
 #ifndef PLAYERBOTS_TOCFACTIONCHAMPIONSDEFENCEGRIP_H
 #define PLAYERBOTS_TOCFACTIONCHAMPIONSDEFENCEGRIP_H
 
+#include <optional>
+#include <utility>
 #include <vector>
 
+#include "FactionChampionsChain.h"
 #include "FactionChampionsDefenceCommon.h"
-#include "Position.h"
-
-class Player;
-class PlayerbotAI;
-class Unit;
+#include "FactionChampionsWalk.h"
 
 namespace ToCFactionChampionsFight
 {
-bool DeriveGripStand(Unit* target, Position const& packCentre, Position& stand);
-void UpdateGrip(FactionChampionsDefenceState& state, PlayerbotAI* botAI, std::vector<Member> const& members,
+void UpdateGrip(FactionChampionsDefenceState& state, Player* bot, std::vector<Member> const& members,
                 std::vector<Unit*> const& champions, Unit* killTarget, uint32 now);
-void UpdateGuard(FactionChampionsDefenceState& state, Player* bot, std::vector<Unit*> const& champions, uint32 now);
+void UpdateGuard(FactionChampionsDefenceState& state, Player* bot, std::vector<Unit*> const& champions);
 
-Unit* FactionChampionsGripTarget(PlayerbotAI* botAI, Position& stand);
+std::optional<Position> GripStand(Unit* target, Position const& packCentre);
+GripOrder DeathGripOrder(Player* bot);
+bool GripPending(Player* bot);
+bool GripHeld(Player* bot);
+bool WalkToDeathGrip(ChampionsWalk& walk, Player* bot);
+bool WalkToChainGrip(ChampionsWalk& walk, Player* bot);
 
-bool FactionChampionsGripPending(PlayerbotAI* botAI);
-
-bool FactionChampionsSpellHoldsTarget(uint32 spellId);
-
-bool FactionChampionsGripGuarded(PlayerbotAI* botAI, Unit* champion);
-
-bool FactionChampionsGripGuardActive(PlayerbotAI* botAI);
-
-uint32 FactionChampionsPetAutocastToggle(PlayerbotAI* botAI, bool& enable);
+bool SpellHolds(uint32 spellId);
+std::optional<std::pair<uint32, bool>> PetAutocastSwitch(Player* bot);
+bool TogglePetAutocast(Player* bot);
 }
 
 #endif

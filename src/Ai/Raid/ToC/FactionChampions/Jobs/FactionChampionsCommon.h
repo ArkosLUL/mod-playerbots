@@ -8,12 +8,18 @@
 #define PLAYERBOTS_TOCFACTIONCHAMPIONSCOMMON_H
 
 #include <array>
-#include <iterator>
-#include <utility>
+#include <span>
+#include <string>
+#include <vector>
 
 #include "Define.h"
+#include "EncounterHelpers.h"
 #include "ObjectGuid.h"
 #include "Player.h"
+#include "PlayerbotAI.h"
+#include "RaidFight.h"
+#include "RaidObs.h"
+#include "RaidRows.h"
 #include "ToCSharedHelpers.h"
 
 class Creature;
@@ -21,6 +27,10 @@ class Unit;
 
 namespace ToCFactionChampionsFight
 {
+using namespace TrialOfTheCrusaderHelpers;
+using namespace RaidRows;
+using EncounterHelpers::HazardCircle;
+
 enum class ToCFactionChampions : uint32
 {
     NPC_ALLIANCE_DRUID_RESTORATION   = 34469,
@@ -96,30 +106,25 @@ inline constexpr uint32 NPC_GROUNDING_TOTEM = 5925;
 inline constexpr uint32 NPC_WINDFURY_TOTEM = 6112;
 inline constexpr uint32 NPC_TREMOR_TOTEM = 5913;
 
-struct KillOrderRow
+// keep in kill order, the champions are sorted by it
+enum class ChampionKind : uint8
 {
-    ToCFactionChampions alliance;
-    ToCFactionChampions horde;
+    HolyPaladin,
+    DisciplinePriest,
+    RestorationShaman,
+    RestorationDruid,
+    Hunter,
+    Mage,
+    Warlock,
+    ShadowPriest,
+    BalanceDruid,
+    Rogue,
+    DeathKnight,
+    Warrior,
+    RetributionPaladin,
+    EnhancementShaman,
+    None
 };
-
-constexpr KillOrderRow KILL_ORDER[] = {
-    {ToCFactionChampions::NPC_ALLIANCE_PALADIN_HOLY, ToCFactionChampions::NPC_HORDE_PALADIN_HOLY},
-    {ToCFactionChampions::NPC_ALLIANCE_PRIEST_DISCIPLINE, ToCFactionChampions::NPC_HORDE_PRIEST_DISCIPLINE},
-    {ToCFactionChampions::NPC_ALLIANCE_SHAMAN_RESTORATION, ToCFactionChampions::NPC_HORDE_SHAMAN_RESTORATION},
-    {ToCFactionChampions::NPC_ALLIANCE_DRUID_RESTORATION, ToCFactionChampions::NPC_HORDE_DRUID_RESTORATION},
-    {ToCFactionChampions::NPC_ALLIANCE_HUNTER, ToCFactionChampions::NPC_HORDE_HUNTER},
-    {ToCFactionChampions::NPC_ALLIANCE_MAGE, ToCFactionChampions::NPC_HORDE_MAGE},
-    {ToCFactionChampions::NPC_ALLIANCE_WARLOCK, ToCFactionChampions::NPC_HORDE_WARLOCK},
-    {ToCFactionChampions::NPC_ALLIANCE_PRIEST_SHADOW, ToCFactionChampions::NPC_HORDE_PRIEST_SHADOW},
-    {ToCFactionChampions::NPC_ALLIANCE_DRUID_BALANCE, ToCFactionChampions::NPC_HORDE_DRUID_BALANCE},
-    {ToCFactionChampions::NPC_ALLIANCE_ROGUE, ToCFactionChampions::NPC_HORDE_ROGUE},
-    {ToCFactionChampions::NPC_ALLIANCE_DEATH_KNIGHT, ToCFactionChampions::NPC_HORDE_DEATH_KNIGHT},
-    {ToCFactionChampions::NPC_ALLIANCE_WARRIOR, ToCFactionChampions::NPC_HORDE_WARRIOR},
-    {ToCFactionChampions::NPC_ALLIANCE_PALADIN_RETRIBUTION, ToCFactionChampions::NPC_HORDE_PALADIN_RETRIBUTION},
-    {ToCFactionChampions::NPC_ALLIANCE_SHAMAN_ENHANCEMENT, ToCFactionChampions::NPC_HORDE_SHAMAN_ENHANCEMENT},
-};
-
-constexpr uint8 NOT_A_CHAMPION = static_cast<uint8>(std::size(KILL_ORDER));
 
 constexpr float CHAMPION_SEARCH_RADIUS = 200.0f;
 
@@ -136,35 +141,60 @@ constexpr float GRIP_MIN_GAIN = 12.0f;
 
 constexpr uint32 GRIP_GUARD_TAIL_MS = 6000;
 
-template <std::size_t N>
-uint32 FirstKnownRank(Player* player, std::array<uint32, N> const& ranks)
+template <class Spell>
+struct SpellAt
 {
-    for (uint32 rank : ranks)
-        if (player->HasSpell(rank))
-            return rank;
+    Unit* target = nullptr;
+    Spell spell{};
 
-    return 0;
+    explicit operator bool() const { return target != nullptr; }
+};
+
+template <auto Find>
+bool CastFound(Player* bot)
+{
+    auto const cast = Find(bot);
+    return cast && AiOf(bot)->CastSpell(cast.spell, cast.target);
 }
 
-uint8 KillRank(uint32 entry);
+template <class Held, class Gone>
+void Release(RaidObs::ObsGuidMap<Held>& held, Gone const& gone)
+{
+    std::vector<ObjectGuid> released;
+    for (auto const& [guid, value] : held.Raw())
+        if (gone(guid, value))
+            released.push_back(guid);
+
+    for (ObjectGuid const& guid : released)
+        held.erase(guid);
+}
+
+std::vector<uint32> const& ChampionEntries();
+ChampionKind KindOf(uint32 entry);
+ChampionKind KindOf(Unit const* champion);
+bool IsHealer(ChampionKind kind);
+bool IsMelee(ChampionKind kind);
+bool IsMelee(Unit const* champion);
+bool IsFactionChampion(uint32 entry);
+bool IsChampion(Unit const* unit);
+
+std::vector<Player*> Fighters(Player* bot);
 Creature* AliveCreature(Player* bot, ObjectGuid guid);
 bool InControl(Player* player);
-float Dist2d(float ax, float ay, float bx, float by);
 bool MidJump(Unit* unit);
+bool MayMove(Unit* unit);
+float SwingReach(Unit* champion, Unit* victim);
+float StrikeReach(Unit* champion, Unit* victim);
+bool IsPackTank(Player* player);
+bool CanGrip(Player* player);
+bool StandForCast(Player* bot, uint32 spellId);
+bool ShiftForCast(Player* bot, uint32 spellId);
+bool Lands(uint32 spellId, Unit* target);
 
-bool IsFactionChampion(uint32 entry);
-
-bool IsFactionChampionHealer(uint32 entry);
-
-bool IsFactionChampionMelee(uint32 entry);
-
-float FactionChampionsSwingReach(Unit* champion, Unit* victim);
-
-float FactionChampionsStrikeReach(Unit* champion, Unit* victim);
-
-bool FactionChampionsIsPackTank(Player* player);
-
-bool FactionChampionsTrinketReady(Unit* champion);
+uint32 FirstKnownRank(Player* player, std::span<uint32 const> ranks);
+bool CanPayFor(Player* player, uint32 spellId);
+bool SpellReady(Player* player, uint32 spellId);
+Point MeanOf(std::vector<Point> const& points);
 }
 
 #endif
