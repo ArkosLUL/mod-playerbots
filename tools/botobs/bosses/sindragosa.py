@@ -151,6 +151,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from bosses import icecrown_citadel as icc  # noqa: E402
 from raidobs.cli import run_sections  # noqa: E402
+from raidobs.corpus import low_priority, readers  # noqa: E402
 from raidobs.damage import RATE_MIN_MS, steps_of  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
 from raidobs.geometry import frames  # noqa: E402
@@ -4645,13 +4646,13 @@ def show_window(arguments: list[str]) -> int:
         description="--aims, --cleave, --light, --ahead and the --guide fails over a window report's pulls")
     parser.add_argument("--window", action="store_true", required=True)
     parser.add_argument("--traces", type=pathlib.Path, default=LOG_ROOT)
-    parser.add_argument("--jobs", type=int, help="traces read at once, every core by default")
+    parser.add_argument("--jobs", type=int, help="traces read at once, 2 by default while raids run, else 8")
     parser.add_argument("reports", type=pathlib.Path, nargs="+")
     args = parser.parse_args(arguments)
     for report in args.reports:
         comps = {found[2]: found[1] for found in REPORT_PULL.finditer(report.read_text(encoding="utf-8"))}
         names = sorted(name for name in comps if (args.traces / name).is_file())
-        with ProcessPoolExecutor(args.jobs) as pool:
+        with ProcessPoolExecutor(args.jobs or readers(), initializer=low_priority) as pool:
             pulls = dict(zip(names, pool.map(window_row, [args.traces / name for name in names])))
         print(f"{report.stem}: {len(pulls)} of {len(comps)} pulls read")
         for comp in ("all", *sorted(set(comps.values()))):

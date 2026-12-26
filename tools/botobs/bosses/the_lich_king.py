@@ -300,6 +300,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from bosses import icecrown_citadel as icc  # noqa: E402
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.cooldowns import BURST_SPELLS  # noqa: E402
+from raidobs.corpus import low_priority, readers  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
 from raidobs.geometry import NEAREST, anchor, at, dist2, track  # noqa: E402
 from raidobs.healing import (  # noqa: E402
@@ -5566,7 +5567,7 @@ def show_window(arguments: list[str]) -> int:
     for report in args.reports:
         comps = {found[2]: found[1] for found in REPORT_PULL.finditer(report.read_text(encoding="utf-8"))}
         names = sorted(name for name in comps if (args.traces / name).is_file())
-        with ProcessPoolExecutor() as pool:
+        with ProcessPoolExecutor(readers(), initializer=low_priority) as pool:
             pulls = dict(zip(names, pool.map(window_row, [args.traces / name for name in names])))
         print(f"{report.stem}: {len(pulls)} of {len(comps)} pulls read")
         for label, half in by_switch(list(pulls.items()), lambda pull: pull[1]["switch"]):

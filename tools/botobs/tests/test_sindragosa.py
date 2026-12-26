@@ -1353,7 +1353,7 @@ class Light(unittest.TestCase):
             report.write_text(f"| 1 | icch1 (A) | tr-1 | wipe | {name} |\n", encoding="utf-8")
             with mock.patch.object(sg, "ProcessPoolExecutor", side_effect=ThreadPoolExecutor) as pool:
                 out = printed(sg.show_window, ["--window", "--jobs", "2", "--traces", folder, str(report)])
-        pool.assert_called_once_with(2)
+        pool.assert_called_once_with(2, initializer=sg.low_priority)
         self.assertIn("  the paladin's beacon: 1 pull(s)\n    ground  on her tank 80%", out)
 
 
