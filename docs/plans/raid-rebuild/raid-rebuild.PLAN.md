@@ -17,6 +17,8 @@ The user gave the go for "What the go covers" on 2026-12-25. Workflow scripts an
 | 1 Obsidian Sanctum | done: every limit met in window 225, its plan is closed |
 | 2 to 4 shared parts, contract check, brief | merged (`c74c460fd`) |
 | 6 timing before | done in `rebuild-before-2/`: 160 pulls on mod-playerbots `b41aa01fd`, core `cf27b0149`, mod-dungeon-clear `d660699`. The run in `rebuild-before/` is void, its pmon made every map thread wait for one lock |
+| 10 timing after | done in `rebuild-timing-after/`, 160 pulls on mod-playerbots `aeb1f818d`, 2026-12-26. **Limit met:** the raid's share of bot time went from 25.2% to 23.6%, and its time per bot pass fell by 4.7% after correcting for the rows nobody rewrote. Per boss (`bucket_compare.py` in `build-toc-wt/perf/_pmon/`, corrected by untouched rows of the same cost a call): Hodir -54%, XT-002 -47%, Mimiron -32%, Kologarn -18%, Razorscale and Assembly of Iron -15%, Flame Leviathan -7%; Ignis, Vezax, Freya and Auriaya within 4%, like the three bosses nobody rewrote. The ToC fights come out dearer, Twin Val'kyr +11%, Jaraxxus +13%, Anub'arak +14%, Faction Champions +22%, each under 2 us of a bot pass. ToC has no untouched boss to check the correction against, and uncorrected each of them is cheaper than before. One row is dearer for sure: `xt002 avoid hazard` went from 0.5 to 3.6 us a pass with its action. 159 kills of 160 (158 before). Median kill at most 1.5% over the run before on 14 bosses; Faction Champions 5:44 against 5:34 and Twin Val'kyr 3:53 against 3:42 are open until their healthstones are checked |
+| 11 old mistakes | merged (`28a7d8489`), 2026-12-26. 30 pulls each: window 240 Hodir, XT-002, Kologarn, Razorscale, Faction Champions and Anub'arak, window 241 Mimiron, Freya, Assembly of Iron and Flame Leviathan. Compare with windows 233 and 236 and the table under "Limits a boss must meet" |
 | Lane 1, Hodir and XT-002 | merged (`65135a6dc`): 2,785 lines of code became 1,905 and 2,332 became 1,522. **Limits met** in window 227, 30 pulls each: Hodir 30 kills, 2:42; XT-002 29 kills, 7:07. All their rows still run as often as before. Open: server time (step 10) |
 | Lanes 2, 4 and 5 | reviewed, "plays the same", and merged (`040d98edf`, `18b9dd23e`, `3f9715bde`): Auriaya 1,325 lines of code to 769, Razorscale 1,589 to 780, Ignis 1,004 to 575, Kologarn 739 to 388, Assembly of Iron 4,817 to 3,112, Mimiron 6,598 to 4,402. **Limits met** in window 228, 30 kills of 30 each: Razorscale 6:23, Assembly of Iron 4:18 (limit 4:20; 90 old pulls on the same item level had 4:13), Auriaya 3:07, Kologarn 2:20. Rows that ran less often were checked in the traces: Kologarn's "body uncovered" because the first tank reaches him sooner, Razorscale's "avoid whirlwind" because fewer Whirlwinds land near bots; three rows that ran in under 1 of 10 old pulls did not come up. **Limits met** in window 229: Ignis 30 kills of 30, 2:43; Mimiron 29 of 30, 8:54. Open: server time (step 10) |
 | Lanes 3, 7 and 9 | reviewed, "plays the same", and merged (`defce4696`, `794a3dec5`, `ce2cc5527`): General Vezax 2,589 to 1,718, Flame Leviathan 4,019 to 2,982, Northrend Beasts 7,005 to 4,549, Freya 4,715 to 2,685. **Limits met** in window 229: Freya 30 kills of 30, 5:41 (limit 5:42; 30 old pulls of window 225 had 5:35), General Vezax 29 of 30, 5:10. All their rows still run as often as before. **Limits met** in window 230: Northrend Beasts 30 kills of 30, 7:31 (limit 7:37; their pulls in window 229 were void, the server froze 2.7 s); Flame Leviathan 60 of 60 over both windows, 4:33 (4:47 with 4.4% of the updates over 400 ms late, then 4:22 with 0.9%, so probably server lag; the Beasts' 7:31 came with 9.8% late). References: `build-toc-wt/perf/_pmon/rebuild-refs/`. Open: server time (step 10) |
@@ -158,11 +160,19 @@ message per test window.
 ## Old mistakes found
 
 Copied into the new code. Nobody checked a recording for what they cost. On 2026-12-26 the user ordered all of them fixed,
-one commit each: branch `rr/old-mistakes`, worktree `build-toc-wt/rr-mistakes`, 28 commits, checks green, reviewed by a
-fresh agent before the merge. Two rows have no commit:
+one commit each: branch `rr/old-mistakes`, worktree `build-toc-wt/rr-mistakes`, 31 commits, three of them on findings of
+the fresh reviewer, merged as `28a7d8489`. Two rows have no commit:
 
 - `HeldRuneSpot`: the user wants the Assembly of Iron unchanged (decision 434), so ask before fixing it.
 - `WormSpewHalfArc`: no mistake. Both worms spew the same cone in every difficulty (`spell_cone` and the DBC target type).
+
+The reviewer found two more. The user was asked on 2026-12-26 whether to fix them and has not answered, so they are not
+fixed:
+
+- Faction Champions, `UpdatePurge` in `FactionChampionsDefenceDispels.cpp`: the next purger is chosen without asking
+  whether he sees the champion. Fix: `IsWithinLOSInMap(champion)` in the filter.
+- Flame Leviathan, `IsVentInterrupter` in `FlameLeviathanVents.cpp`: a real player who drives a siege engine is ranked too,
+  so the bot drivers wait for him. Fix: rank only members with a bot AI.
 
 | Boss | Where | What | Fix |
 |---|---|---|---|
