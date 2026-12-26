@@ -922,14 +922,32 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     - Malygos r7, every aim met: burns before Vortex 3 in 26 (19), missed grips 0 (8), 63% or less at Vortex 2 in 30 (23), third spark in
       time 28.
     - Filmed at 25H: `the-lich-king-25h-20261226-1606-overhead` (wipe at 69%).
-  - Merged for 235: Sindragosa r42, Algalon r53, Naxxramas `4a72ee0d8` and `62fd0e34d`, cheaper value lookups in the shared bot code
+  - Merged for 235: Sindragosa r42 `a3fe36adb`, Algalon r53 `94dc0dac7`, Naxxramas `4a72ee0d8` and `62fd0e34d`, cheaper value lookups in the shared bot code
     `045405bef` (watch for ignored ready checks, invites, trades and loot).
-  - **235**, speed kill setting off, 300 pulls: Sindragosa 25H, Algalon, Blood-Queen 25N, Lady Deathwhisper 25N, 30 each, Naxxramas 180
-    (Sapphiron, Kel'Thuzad, Thaddius, Patchwerk, Gluth, Grobbulus).
-  - 236 is the ToC rewrite's timing run (160 raids, 90 at once, pmon on) only if the user has said yes to its two settings in "Raid
-    strategy simulation bottlenecks"; else a normal window.
-  - Next lanes: Council r23, Blood-Queen normal, Valithria `positions`, Razorscale, Auriaya, Marrowgar and Hodir faster. The rewritten
-    ToC bosses wait for the timing run. Running: Lich King r51 25N `fix`, Halion r7 25H `tactics`.
+  - **235**, 16:51 to 17:27 on `94dc0dac7`, speed kill setting off, 300 pulls, no freeze, no pull lost, 0.9% of the snapshots over 400 ms
+    late:
+
+    | Boss | Kills | Median | Before | Next step |
+    |---|---|---|---|---|
+    | Sindragosa r42, 25H | 26 (A 10, B 7, C 9), 25 clean | 6:15 | 18, 6:22 | `pull`, B one clean kill short |
+    | Algalon r53 | 22 (A 9, B 7, C 6) | 6:18 | 19, 6:20 | `fix`, r54 runs |
+    | Blood-Queen 25N | 30 | 5:14, Berserk at 5:30 | 30, 5:12 | kill time |
+    | Lady Deathwhisper 25N | 30 | 4:10 | 30, 4:13 | - |
+    | Naxxramas, 15 pulls each | 174 of 180: Gluth 25N 10, Grobbulus 25N 14, the rest 15 | - | - | with the Naxx session |
+
+    - Sindragosa r42 stays: Judgement of Light on her 93% of the last phase (43, aim 70), free healers' casts walking 0.53 a second
+      (0.31, aim 0.45), healers among the phase's first six dead 15 (35), a tank dead before the sixth 4 (9), healer mana at the end 67%
+      (61). `cold hits` 3 (2) and `366 cold runs` 2 (1), out over 4. Filmed: `sindragosa-25h-20261226-1656-overhead` (kill).
+    - Algalon r53 stays: no melee dead after four turns (11), Cosmic Smash 12 dead before Berserk (28), a star off late in 2 pulls (8);
+      stars with three finishes or more 5 (9), aim 3 missed.
+  - Merged for 237: Lich King r51 `144871173`.
+  - **236**, from 17:27 on 235's build without a restart, 270 pulls, 30 each: Lich King 25H (r50), Sindragosa 25H, Lady Deathwhisper 25H,
+    Freya, XT-002, Vezax, Ignis, Festergut 25N, Sartharion.
+  - The ToC rewrite's timing run (160 raids, 90 at once, pmon on) takes the next window once the user has said yes to its two settings in
+    "Raid strategy simulation bottlenecks".
+  - Next lanes: Lich King r52 (443 b and d), Council r23, Blood-Queen normal faster, Valithria `positions`, Razorscale, Auriaya, Marrowgar
+    and Hodir faster; 443 c with Sindragosa's next change. The rewritten ToC bosses wait for the timing run. Running: Halion r7 25H
+    `tactics`, Algalon r54 `fix`.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
   constellation kite at (1602, -279), Halion's note `hal.burstlet` flipping every tick.
