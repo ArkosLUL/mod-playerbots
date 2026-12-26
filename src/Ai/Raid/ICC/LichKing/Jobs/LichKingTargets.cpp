@@ -21,6 +21,7 @@
 #include "LichKingState.h"
 #include "LichKingTanks.h"
 #include "LichKingValkyrs.h"
+#include "LichKingVile.h"
 #include "Map.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -396,7 +397,8 @@ Unit* LatePhasePick(Player* bot, LkState const& st, Creature* boss, char const*&
     }
 
     LkBotState const* bs = BotOf(st, bot);
-    bool const aside = !ranged && IsAside(st, getMSTime());
+    bool const aside = !ranged && (IsAside(st, getMSTime()) || (st.phase == IccLichKingPhaseId::Three &&
+                                                                IsLkSoaking(bot, st.freeTank)));
     if (AddInfo const* add = Lowest<AddInfo>(
             st.adds, [&](AddInfo const& a)
             {

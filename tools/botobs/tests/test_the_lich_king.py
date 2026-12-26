@@ -1189,6 +1189,55 @@ class WinterTolls(unittest.TestCase):
                       " spirits 2, Ice Burst 0; 0 of 0 sphere(s) burst", lines)
 
 
+def late_pull(*records: dict) -> list[dict]:
+    """Phase one to 60 s, a second winter to 70 s, then phase three to the pull's end at 90 s."""
+    return short_pull(note(60000, BULWARK, "lk.phase", "winter2"), note(70000, BULWARK, "lk.phase", "three"), *records)
+
+
+class SecondWinter(unittest.TestCase):
+    def test_the_deaths_by_cause_and_the_side(self):
+        toll, = lk.winter_tolls(load(late_pull(
+            note(60000, BULWARK, "lk.winterdeg", "90"), blow(62000, MEND, RAGING, 73800), blow(63000, SHIV, RAGING),
+            blow(64000, ARCANE, PUDDLE, 72754), blow(75000, ARKOS, PUDDLE))))
+        self.assertEqual([toll[key] for key in ("all", "puddle", "spirit", "shriek", "up", "side")], [3, 1, 2, 1, 2, "90"])
+        self.assertEqual(lk.second_winter_text([toll]),
+                         "second winter deaths 3.0 each, a puddle's 1; Raging Spirits killed 2, 2 with two thirds of the"
+                         " raid up, 1 by Soul Shriek; groups at 90 deg 1")
+
+    def test_shrieks_from_the_second_quake_on(self):
+        self.assertIsNone(lk.late_shrieks(load(late_pull())))
+        told = lk.late_shrieks(load(late_pull(
+            cast(62000, RAGING, 73800), dmg(62500, SHIV, 73800, RAGING), cast(65000, LICH_KING, 72262),
+            cast(72000, RAGING, 73800), dmg(72500, SHIV, 73800, RAGING), blow(72600, SHIV, RAGING, 73800))))
+        self.assertEqual(told, {"casts": 1, "hit": 1, "died": 1})
+
+    def test_the_sixth_death(self):
+        self.assertIsNone(lk.sixth_after_winter(load(short_pull())))
+        self.assertTrue(lk.sixth_after_winter(load(late_pull(blow(62000, MEND, RAGING)))))
+        dead = [blow(62000, guid, RAGING) for guid in (BULWARK, BASTION, MEND, SHIV, ARCANE, ARKOS)]
+        self.assertFalse(lk.sixth_after_winter(load(late_pull(*dead))))
+
+
+class VileWaves(unittest.TestCase):
+    def test_a_burst_on_three_and_the_soul_reaper_the_soaker_covers(self):
+        records = late_pull(
+            cast(71000, LICH_KING, 70498), note(71500, BASTION, "lk.vile", "soak"), aura(78000, BULWARK, 73799),
+            *(dmg(80000, guid, 73808, VILE) for guid in (MEND, SHIV, ARCANE)), dmg(81000, BASTION, 73808, VILE),
+            blow(80100, MEND, VILE, 73808), blow(82000, BULWARK, LICH_KING), blow(83000, BASTION, VILE, 73808))
+        wave, = lk.vile_waves(load(records))
+        self.assertEqual(wave, {"soaker": "tank", "bursts": [3, 1], "died": 2, "free": True, "covered": [True]})
+        self.assertEqual(lk.vile_text([[wave], []]),
+                         "Vile Spirits, 1 wave(s) in 1 pull(s): soaked by tank 1; 2 burst(s), 1 on 3 or more at once, 2"
+                         " killed (1.0 a pull); the free tank dead in 1, his tank in 1 of 1 Soul Reaper(s) it kept him for")
+        self.assertEqual(lk.guide_reaper_swap(load(records))[1], None)
+
+    def test_the_aims_carry_them(self):
+        told = lk.aims_text([lk.aims_row(load(late_pull(cast(65000, LICH_KING, 72262), cast(71000, LICH_KING, 70498))))])
+        for head in ("second winter deaths 0.0 each", "sixth death after the second winter in 1 of 1",
+                     "Soul Shrieks within 40 s of the second Quake, 1 pull(s): 0 cast(s)", "Vile Spirits, 1 wave(s)"):
+            self.assertTrue(any(line.startswith(head) for line in told), head)
+
+
 class Valkyrs(unittest.TestCase):
     def test_section(self):
         self.assertEqual(printed(lk.show_valkyrs, load(pull())), (
@@ -1234,7 +1283,9 @@ class Vile(unittest.TestCase):
             "  lk.vile per bot: duties by rule\n"
             "    Arcane  trap 1\n"
             "    Bulwark  soak 2\n"
-            "  Vile Spirit bursts taken: Shiv 1\n"))
+            "  Vile Spirit bursts taken: Shiv 1\n"
+            "  Vile Spirits, 1 wave(s) in 1 pull(s): soaked by tank 1; 1 burst(s), 0 on 3 or more at once, 0 killed"
+            " (0.0 a pull); the free tank dead in 0, his tank in 0 of 0 Soul Reaper(s) it kept him for\n"))
 
 
 class Frostmourne(unittest.TestCase):
@@ -2773,7 +2824,16 @@ class Carries(unittest.TestCase):
             "Val'kyrs, every wave: 1.0 a pull over the edge (melee 1), 1 of 2 passengers lived; a median 19.0 s carried,"
             " she at a median 80% as she lets go",
             "damage dealers while one is carried: 83% on a Val'kyr, 80% of them on the same one, 17% on him; walking"
-            " melee 0%, ranged 33%; damage cooldowns 1.0 a pull then, 1.0 else in phase two"])
+            " melee 0%, ranged 33%; damage cooldowns 1.0 a pull then, 1.0 else in phase two",
+            "Val'kyrs freed a wave by living damage dealers: 14 or more -, 10 to 13 -, under 10 -; the unfreed carried a"
+            " median 19.0 s"])
+
+    def test_full_waves_split_by_the_dealers_alive(self):
+        carries = [{"wave": 1, "dealers": 15, "freed": freed, "t": 0, "stop": 20000} for freed in (True, True, False)]
+        late = [{**carry, "wave": 2, "dealers": 8, "freed": False} for carry in carries]
+        self.assertEqual(lk.dealers_text([{"carries": carries + late}, {"carries": carries[:2]}]),
+                         "Val'kyrs freed a wave by living damage dealers: 14 or more 2.00 in 1, 10 to 13 -, under 10 0.00"
+                         " in 1; the unfreed carried a median 20.0 s")
 
     def test_the_guide_lines(self):
         self.assertTrue(guide_line(wave_pull(), "416 freed").endswith("PASS"))

@@ -194,6 +194,7 @@ Position PointAt(Position const& centre, float deg, float r);
 float SideDeg(uint8 side);
 char const* SideName(uint8 side);
 bool InReach(Player* bot, Unit* unit);
+bool FloorSeen(Player* bot, Position const& p);
 bool PlatformAccepts(Player* bot, Position const& p);
 bool Sweep(Position const& from, std::vector<EncounterHelpers::HazardCircle> const& circles, float maxRadius,
            float step, Accept const& accept, Position const* preferNear, float z, Position& out);

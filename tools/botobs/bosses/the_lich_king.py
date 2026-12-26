@@ -72,13 +72,19 @@ What the generic views miss here:
   spirit tank reads `gap` facing its pile out, `gap lead` bringing one to its gap, `gap fetch` walking to a
   Shambling it doesn't hold, `gap reach` walking into taunt reach. From the Quake's cast it reads `quake`
   standing still, `quake aside` the free tank taking the spirits off to their waiting place, `quake in` the walk to the
-  phase two stack and `quake sphere` a stop on it to shoot an Ice Sphere; the second winter's hold is `quake` throughout.
-  In phase two `lk.stack` goes on with `p2 aside` and a ` sphere` at the end of the stack's value.
+  phase two stack and `quake sphere` a stop on it to shoot an Ice Sphere; at the second Quake it is `quake`, and
+  `quake aside` for the free tank. `lk.stack` goes on with `p2 aside` or `p3 aside` and a ` sphere` at the end of the
+  stack's value. `lk.winterdeg` is the bearing the second winter's groups stand on.
 - **A winter's tolls are what decision 410 is judged by**, per winter in `--winters` and summed in `--aims` and
   `--window`: the members each Pain and Suffering hit (his strip; hits of one spell within 0.12 s are one cast,
   its ticks left out by their size) and its deaths; the deaths to Shamblings, each by the unit `lk.target` had the
   free tank on then, or `dead`; the deaths to Raging Spirits and to Ice Burst; and the spheres that burst against
-  those killed, with how far those were off their target in their last snapshot.
+  those killed, with how far those were off their target in their last snapshot. The second winter has a line of its own:
+  all its deaths, a puddle's, the Raging Spirits' with two thirds of the raid up and by Soul Shriek, and the groups'
+  bearings; then the pulls whose sixth death came after it, and Soul Shrieks up to 40 s from the second Quake.
+- **A Vile Spirits wave** (`--vile`, `--aims`) runs from its cast to the next, 45 s at most: who noted `soak`, the members
+  each burst hit (one spirit's hits within 0.3 s), the deaths by one, the free tank dead in it, and of the Soul Reapers
+  on his tank while the free tank soaks, which `reaper swap` leaves out, those it died within 10 s of.
 - **`--aims` is what decisions 402, 403 and 410 are judged by**, and `--window` sums it over the pulls: per trap step,
   each living member 6 yd or more from its next place whose first trap walk set off over 60° off the way
   there; damage dealers with a unit to hit standing within 5 yd of an ice shard for 8 s without a cast; phase one Infest
@@ -131,7 +137,8 @@ What the generic views miss here:
   passenger): per Val'kyr its first passenger, her health and place as the aura goes. `freed` is a let-go at half her
   health wherever she is, so on normal it holds some carried to the drop; `lived` tells those apart. Waves split at first
   sightings 20 s apart. `--aims` and `--window` add the damage dealers' targets and walking while one is carried and the
-  damage cooldowns cast then and in the rest of phase two.
+  damage cooldowns cast then and in the rest of phase two, and split the full waves' freed by the damage dealers alive
+  at the grabs.
 - **Decision 423's two lines are in `--aims`, `--window` and `--guide`.** Shockwaves on a move are those whose cast
   starts up to 1.25 s before or during one: 12 s from 70% (`out`), 14 s from a Quake cast (`in`), 8 s from a step of
   the walk round the ring (`step`). One is into the raid when it hits past its victim, or, stopped as an Enrage is
@@ -323,6 +330,7 @@ KEY_PHASES = {
     "lk.boundary": frozenset({"one"}),
     "lk.infest": frozenset({"one", "two", "three"}),
     "lk.stand": frozenset({"one", *WINTERS}),
+    "lk.winterdeg": frozenset({"winter2"}),
     "lk.plague": frozenset({"one"}),
     "lk.cure": frozenset({"one"}),
     "lk.enrage": frozenset({"one"}),
@@ -433,6 +441,7 @@ SPIRIT_TANK_SAMPLE_MS = 2000
 SOUL_SHRIEK = (69242, 73800, 73801, 73802)
 SHRIEK_CAST_MS = 500
 SHRIEK_HIT_MS = 1000
+SHRIEK_AFTER_QUAKE_MS = 40000
 VILE_SPIRIT = 37799
 WICKED_SPIRIT = 39190
 NECROTIC_PLAGUE = (70337, 73912, 73913, 73914)
@@ -443,6 +452,9 @@ TRANQUILIZING_SHOT = (19801,)
 SHADOW_TRAP = (73529,)
 DEFILE = (72754, 73708, 73709, 73710)
 VILE_SPIRITS = (70498,)
+VILE_WAVE_MS = 45000
+BURST_TOGETHER_MS = 300
+BURST_MANY = 3
 # Vile and Wicked Spirits both burst with it, so hits are told apart by their source
 SPIRIT_BURST = (70503, 73806, 73807, 73808)
 SPIRIT_BOMB = (73576, 73803, 73804, 73805)
@@ -511,6 +523,8 @@ LINE_LOOK_MS = 600
 LINE_FLOWN_YD = 8.0
 SIPHON_Z = 850.0
 SIPHONERS_BEFORE_HIM = 6
+WAVE_DEALERS = (14, 10, 0)
+SIXTH = 6
 DEFILE_BEFORE_MS = 4300
 DEFILE_AFTER_MS = 7000
 DEFILE_FIRST_MS = 1500
@@ -1866,7 +1880,7 @@ def show_infest(trace: Trace) -> None:
 def show_shield_windows(trace: Trace) -> None:
     spans = latch_spans(trace, "lk.infest", icc.pull_end(trace))
     roster = roster_guids(trace)
-    for wanted, what in (("1", "Infest"), ("2", "heroic Harvest Souls")):
+    for wanted, what in (("1", "Infest"), ("2", "heroic Harvest Souls"), ("3", "landing of the Vile Spirits")):
         windows = [(start, stop) for value, start, stop in spans if value == wanted]
         if not windows:
             if wanted == "1":
@@ -1996,17 +2010,21 @@ def sphere_ends(trace: Trace) -> list[tuple[int, bool, float | None]]:
 
 def winter_tolls(trace: Trace) -> list[dict]:
     """What decision 410 is judged by, per winter: `strips` (members hit per Pain and Suffering), `strip` (its deaths),
-    `shambling` (deaths to one by free_tank_on), `spirit`, `burst` (deaths), `burst_spheres` and `killed` (how far
-    off its target each other sphere was in its last snapshot)."""
+    `shambling` (deaths to one by free_tank_on), `spirit`, `burst`, `puddle` and `all` (deaths), `shriek` and `up` (the
+    spirit deaths by Soul Shriek and those by raid_up), `side` (its `lk.winterdeg`), `burst_spheres` and `killed` (how
+    far off its target each other sphere was in its last snapshot)."""
     rows = []
     strips = None
+    up = raid_up(trace)
+    sides = sorted((at, value) for spans in spans_of(trace, "lk.winterdeg").values() for value, at, _ in spans)
     for phase, start, stop in icc.phase_steps(trace):
         if phase not in WINTERS:
             continue
         if strips is None:
             strips, spheres = strip_casts(trace), sphere_ends(trace)
         row = {"phase": phase, "strips": [hit for when, hit in strips if start <= when < stop], "strip": 0,
-               "shambling": collections.Counter(), "spirit": 0, "burst": 0,
+               "shambling": collections.Counter(), "spirit": 0, "shriek": 0, "up": 0, "burst": 0, "puddle": 0, "all": 0,
+               "side": next((value for at, value in reversed(sides) if at < stop), None) if phase == "winter2" else None,
                "burst_spheres": sum(burst for born, burst, _ in spheres if start <= born < stop),
                "killed": [gap for born, burst, gap in spheres if start <= born < stop and not burst]}
         for death in combat_deaths(trace):
@@ -2014,13 +2032,19 @@ def winter_tolls(trace: Trace) -> list[dict]:
                 continue
             killer = trace.entries.get(death.get("killer"))
             rewind = sorted(death.get("rewind") or [], key=lambda blow: blow[0])
+            last = rewind[-1][2] if rewind and len(rewind[-1]) > 2 else None
+            row["all"] += 1
             if killer == SHAMBLING_HORROR:
                 row["shambling"][free_tank_on(trace, death["t"])] += 1
             elif killer == RAGING_SPIRIT:
                 row["spirit"] += 1
+                row["shriek"] += last in SOUL_SHRIEK
+                row["up"] += up(death["t"])
+            elif killer == DEFILE_UNIT or last in DEFILE:
+                row["puddle"] += 1
             elif killer == ICE_SPHERE:
                 row["burst"] += 1
-            elif rewind and len(rewind[-1]) > 2 and rewind[-1][2] in PAIN_AND_SUFFERING:
+            elif last in PAIN_AND_SUFFERING:
                 row["strip"] += 1
         rows.append(row)
     return rows
@@ -2039,6 +2063,28 @@ def toll_text(rows: list[dict]) -> str:
             + f", spirits {sum(row['spirit'] for row in rows)}, Ice Burst {sum(row['burst'] for row in rows)};"
             f" {burst} of {burst + len(killed)} sphere(s) burst"
             + (f", the others died a median {statistics.median(gaps):.0f} yd off their target" if gaps else ""))
+
+
+def second_winter_text(rows: list[dict]) -> str:
+    """Round 48's figures over the second winters' tolls."""
+    sides = collections.Counter(row["side"] for row in rows if row["side"] is not None)
+    told = ", ".join(f"{side} deg {count}" for side, count in sorted(sides.items(), key=lambda item: int(item[0])))
+    return (f"second winter deaths {sum(row['all'] for row in rows) / len(rows):.1f} each, a puddle's"
+            f" {sum(row['puddle'] for row in rows)}; Raging Spirits killed {sum(row['spirit'] for row in rows)},"
+            f" {sum(row['up'] for row in rows)} with two thirds of the raid up, {sum(row['shriek'] for row in rows)} by"
+            f" Soul Shriek; groups at {told or 'no lk.winterdeg'}")
+
+
+def late_shrieks(trace: Trace) -> dict | None:
+    """Soul Shrieks from the second Quake's cast to SHRIEK_AFTER_QUAKE_MS later: `casts`, `hit` and `died` past the
+    victim; None without that Quake."""
+    winters = [(start, stop) for value, start, stop in icc.phase_steps(trace) if value == "winter2"]
+    quake = next((rec["t"] for rec in trace.of("cast") if rec.get("sp") == QUAKE
+                  and any(start <= rec["t"] <= stop for start, stop in winters)), None)
+    if quake is None:
+        return None
+    rows = [row for row in shriek_rows(trace) if quake <= row["cast"] <= quake + SHRIEK_AFTER_QUAKE_MS]
+    return {"casts": len(rows), "hit": sum(row["hit"] for row in rows), "died": sum(row["died"] for row in rows)}
 
 
 def show_winters(trace: Trace) -> None:
@@ -2392,6 +2438,66 @@ def side_flips(trace: Trace) -> int:
     return sum(1 for before, after in zip(sides, sides[1:]) if before != after)
 
 
+def vile_waves(trace: Trace) -> list[dict]:
+    """Per Vile Spirits cast in phase three, to the next one or VILE_WAVE_MS: `soaker`, the role of who noted `soak`,
+    `bursts`, the members each burst hit, `died`, the deaths by one, `free`, the free tank dead in it, and `covered`,
+    per Soul Reaper on his tank while the free tank soaks whether it died within REAPER_DEATH_MS."""
+    steps = icc.phase_steps(trace)
+    casts = [rec["t"] for rec in trace.of("cast") if rec.get("sp") in VILE_SPIRITS and phase_at(steps, rec["t"]) == "three"]
+    if not casts:
+        return []
+    roster = roster_guids(trace)
+    roles = spans_of(trace, "lk.tank")
+    duties_of = spans_of(trace, "lk.vile")
+    deaths = combat_deaths(trace)
+    reapers = reaper_rows(trace)
+    bursts: list[tuple[int, int, set[int]]] = []
+    for rec in trace.of("dmg"):
+        if (rec.get("sp") not in SPIRIT_BURST or rec.get("d") not in roster
+                or trace.entries.get(rec.get("s")) != VILE_SPIRIT):
+            continue
+        burst = next((row for row in reversed(bursts) if row[0] == rec["s"] and rec["t"] - row[1] <= BURST_TOGETHER_MS),
+                     None)
+        if burst is None:
+            burst = (rec["s"], rec["t"], set())
+            bursts.append(burst)
+        burst[2].add(rec["d"])
+    out = []
+    for start, after in zip(casts, [*casts[1:], math.inf]):
+        stop = min(after, start + VILE_WAVE_MS)
+        soaker = next((guid for guid, spans in duties_of.items()
+                       if any(rule_of(value) == "soak" and at < stop and until > start for value, at, until in spans)), None)
+        dead = [rec for rec in deaths if start <= rec["t"] < stop]
+        out.append({
+            "soaker": None if soaker is None else trace.role(soaker),
+            "bursts": [len(hit) for _, when, hit in bursts if start <= when < stop],
+            "died": sum(last_blow(rec) in SPIRIT_BURST for rec in dead),
+            "free": any(role_at(roles, rec["g"], rec["t"] - 1) == "free" for rec in dead),
+            "covered": [any(rec["g"] == row["victim"] and 0 <= rec["t"] - row["t"] <= REAPER_DEATH_MS for rec in deaths)
+                        for row in reapers if row["covered"] and start <= row["t"] < stop]})
+    return out
+
+
+def last_blow(death: dict) -> int | None:
+    """The spell of a death's last blow."""
+    rewind = max(death.get("rewind") or [], key=lambda blow: blow[0], default=[])
+    return rewind[2] if len(rewind) > 2 else None
+
+
+def vile_text(rows: list[list[dict]]) -> str:
+    """Round 48's figures over the Vile Spirits waves of `rows`' pulls."""
+    waves = [wave for row in rows for wave in row]
+    bursts = [hit for wave in waves for hit in wave["bursts"]]
+    covered = [lost for wave in waves for lost in wave["covered"]]
+    soakers = collections.Counter(wave["soaker"] or "nobody" for wave in waves)
+    return (f"Vile Spirits, {len(waves)} wave(s) in {sum(map(bool, rows))} pull(s): soaked by {counted(soakers)};"
+            f" {len(bursts)} burst(s), {sum(hit >= BURST_MANY for hit in bursts)} on {BURST_MANY} or more at once,"
+            f" {sum(wave['died'] for wave in waves)} killed"
+            f" ({sum(wave['died'] for wave in waves) / max(len(rows), 1):.1f} a pull); the free tank dead in"
+            f" {sum(wave['free'] for wave in waves)}, his tank in {sum(covered)} of {len(covered)} Soul Reaper(s) it kept"
+            f" him for")
+
+
 def show_vile(trace: Trace) -> None:
     if refuse(trace, "VILE"):
         return
@@ -2399,6 +2505,9 @@ def show_vile(trace: Trace) -> None:
     print(f"  Vile Spirits cast {casts} time(s), lk.side flipped {side_flips(trace)} time(s)")
     show_duty(trace, "lk.vile", "duties by rule")
     print(f"  Vile Spirit bursts taken: {icc.ranked(trace, hits(trace, SPIRIT_BURST, VILE_SPIRIT)) or 'none'}")
+    waves = vile_waves(trace)
+    if waves:
+        print(f"  {vile_text([waves])}")
 
 
 def show_frostmourne(trace: Trace) -> None:
@@ -2575,10 +2684,11 @@ def tank_guids(trace: Trace) -> set[int]:
 def reaper_rows(trace: Trace) -> list[dict]:
     """Per Soul Reaper on a roster member: `t`, `victim`, `swap` (his target a tank other than the victim
     within REAPER_SWAP_MS), `spare` (another tank alive and holding `lk.tank` 1 or 2), `moot` (a phase step
-    inside that window), `external` (its name, or None)."""
+    inside that window), `covered` (another tank on the Vile Spirits, so he stays), `external` (its name, or None)."""
     roster = roster_guids(trace)
     tanks = tank_guids(trace)
     roles = spans_of(trace, "lk.tank")
+    viles = spans_of(trace, "lk.vile")
     steps = icc.phase_steps(trace)
     targets = [(when, row[SNAP_VICTIM]) for when, row in samples_of(trace, THE_LICH_KING) if len(row) > SNAP_VICTIM]
     health: dict[int, list[tuple[int, float]]] = {}
@@ -2611,6 +2721,8 @@ def reaper_rows(trace: Trace) -> list[dict]:
             "spare": any(tank != victim and alive(tank, when) and role_at(roles, tank, when) in ("holder", "free")
                          for tank in tanks),
             "moot": phase_at(steps, when) != phase_at(steps, when + REAPER_SWAP_MS),
+            "covered": any(tank != victim and (held := span_at(viles.get(tank, []), when)) and rule_of(held[0]) == "soak"
+                           for tank in tanks),
             "external": next((name for stamp, member, name in externals
                               if member == victim and when - EXTERNAL_LEAD_MS <= stamp <= when + REAPER_HIT_MS),
                              None),
@@ -2619,7 +2731,7 @@ def reaper_rows(trace: Trace) -> list[dict]:
 
 
 def guide_reaper_swap(trace: Trace) -> tuple[str, bool | None]:
-    rows = [row for row in reaper_rows(trace) if row["spare"] and not row["moot"]]
+    rows = [row for row in reaper_rows(trace) if row["spare"] and not row["moot"] and not row["covered"]]
     if not rows:
         return "no Soul Reaper with a second tank alive", None
     swapped = sum(row["swap"] for row in rows)
@@ -2746,7 +2858,8 @@ def valkyr_waves(trace: Trace) -> list[list[tuple[int, int, str, int, object]]]:
 def carry_rows(trace: Trace) -> list[dict]:
     """Per Val'kyr with a passenger, first seen first: `wave`, from first sightings VALKYR_WAVE_MS apart, its first
     passenger `g`, the carry's `t` and `stop`, her health `hp` and yards `r` from C at the let-go, `freed`, let go at
-    half her health, `over`, past OVER_EDGE_YD with more, and `lived`, no death of the passenger's round the let-go."""
+    half her health, `over`, past OVER_EDGE_YD with more, `lived`, no death of the passenger's round the let-go, and
+    `dealers`, the damage dealers alive as it began."""
     seen: dict[int, list[tuple[int, list]]] = {}
     for when, row in samples_of(trace, VALKYR_SHADOWGUARD):
         if len(row) > SNAP_HEALTH:
@@ -2760,6 +2873,8 @@ def carry_rows(trace: Trace) -> list[dict]:
         if rec.get("sp") == CARRY and rec.get("r"):
             ended.setdefault(rec.get("d"), []).append(rec["t"])
     deaths = [(rec["t"], rec.get("g")) for rec in trace.of("death")]
+    dealers = {guid for guid in roster_guids(trace) if trace.role(guid) in ("melee", "ranged")}
+    alive = alive_check(trace, dealers)
     out = []
     wave, born = 0, -math.inf
     for valkyr, rows in sorted(seen.items(), key=lambda item: item[1][0][0]):
@@ -2774,6 +2889,7 @@ def carry_rows(trace: Trace) -> list[dict]:
         out.append({"valkyr": valkyr, "wave": wave, "g": guid, "role": trace.role(guid), "t": start, "stop": stop,
                     "hp": health, "r": far, "freed": health < FREED_PCT,
                     "over": far > OVER_EDGE_YD and health >= OVER_EDGE_PCT,
+                    "dealers": sum(alive(dealer, start) for dealer in dealers),
                     "lived": not any(who == guid and stop - RIDER_LEAD_MS <= when <= stop + RIDER_DEATH_MS
                                      for when, who in deaths)})
     return out
@@ -2815,6 +2931,24 @@ def carry_row(trace: Trace) -> dict | None:
     return {"carries": carries, "aims": carry_aims(trace, carries), "bursts": (held, len(bursts) - held)}
 
 
+def dealers_text(rows: list[dict]) -> str:
+    """Freed a wave by the damage dealers alive as it was grabbed, waves with FULL_WAVE carried, and the unfreed's time."""
+    waves: dict[tuple[int, int], list[dict]] = {}
+    for index, row in enumerate(rows):
+        for carry in row["carries"]:
+            waves.setdefault((index, carry["wave"]), []).append(carry)
+    full = [carries for carries in waves.values() if len(carries) >= FULL_WAVE]
+    told = []
+    for least, most in zip(WAVE_DEALERS, (math.inf, *WAVE_DEALERS)):
+        band = [carries for carries in full if least <= max(carry["dealers"] for carry in carries) < most]
+        label = f"under {most}" if not least else f"{least} or more" if most == math.inf else f"{least} to {most - 1}"
+        freed = sum(carry["freed"] for carries in band for carry in carries)
+        told.append(f"{label} {f'{freed / len(band):.2f} in {len(band)}' if band else '-'}")
+    kept = [(carry["stop"] - carry["t"]) / 1000 for row in rows for carry in row["carries"] if not carry["freed"]]
+    return (f"Val'kyrs freed a wave by living damage dealers: {', '.join(told)}; the unfreed carried a median"
+            f" {f'{median(kept):.1f} s' if kept else '-'}")
+
+
 def carry_text(rows: list[dict]) -> list[str]:
     """Decision 416's figures over `rows`' pulls."""
     carries = [carry for row in rows for carry in row["carries"]]
@@ -2838,6 +2972,7 @@ def carry_text(rows: list[dict]) -> list[str]:
         f" {share(aims['one'], aims['valkyr'])} of them on the same one, {share(aims['him'], aims['all'])} on him;"
         f" walking {walking}; damage cooldowns {inside / len(rows):.1f} a pull then, {outside / len(rows):.1f} else in"
         f" phase two",
+        dealers_text(rows),
     ]
 
 
@@ -5293,8 +5428,17 @@ def guide_leftover_two(trace: Trace) -> tuple[str, bool | None]:
             f" time, {left['killed']} killed by one"), not left["killed"]
 
 
+def sixth_after_winter(trace: Trace) -> bool | None:
+    """Whether the second winter ended with fewer than SIXTH members dead; None where the pull never reached it."""
+    stop = next((stop for value, _, stop in icc.phase_steps(trace) if value == "winter2"), None)
+    if stop is None:
+        return None
+    dead = {rec["g"] for rec in combat_deaths(trace) if rec["t"] < stop}
+    return stop < icc.pull_end(trace) and len(dead) < SIXTH
+
+
 def aims_row(trace: Trace) -> dict:
-    """What decisions 402, 403, 410, 413, 414, 416, 423 and 433 are judged by, one pull."""
+    """What decisions 402, 403, 410, 413, 414, 416, 423 and 433 and round 48 are judged by, one pull."""
     first = first_winter(trace)
     end = icc.pull_end(trace)
     born = [row for row in life_rows(trace) if first is None or row["born"] <= first]
@@ -5306,7 +5450,8 @@ def aims_row(trace: Trace) -> dict:
             "pets": winter_pets(trace), "tolls": winter_tolls(trace), "ahead": ahead_row(trace),
             "two": two_row(trace), "carry": carry_row(trace), "still": still_row(trace), "moves": move_shockwaves(trace),
             "cooldowns": cooldown_row(trace), "spent": spent_row(trace), "entrance": entrance_row(trace),
-            "swings": first_swings(trace), "unhealed": unhealed_row(trace)}
+            "swings": first_swings(trace), "unhealed": unhealed_row(trace), "vile": vile_waves(trace),
+            "shrieks": late_shrieks(trace), "sixth": sixth_after_winter(trace)}
 
 
 def share(part: int, whole: int) -> str:
@@ -5352,6 +5497,16 @@ def aims_text(rows: list[dict]) -> list[str]:
         tolls = [toll for row in rows for toll in row["tolls"] if toll["phase"] == phase]
         if tolls:
             lines.append(f"{phase}, {len(tolls)} pull(s): {toll_text(tolls)}")
+        if tolls and phase == "winter2":
+            lines.append(second_winter_text(tolls))
+    lines.append(f"sixth death after the second winter in {sum(row['sixth'] is True for row in rows)} of {len(rows)} pull(s)")
+    shrieks = [row["shrieks"] for row in rows if row["shrieks"]]
+    if shrieks:
+        lines.append(f"Soul Shrieks within {SHRIEK_AFTER_QUAKE_MS // 1000} s of the second Quake, {len(shrieks)} pull(s):"
+                     f" {sum(row['casts'] for row in shrieks)} cast(s), {sum(row['hit'] for row in shrieks)} hit past the"
+                     f" victim, {sum(row['died'] for row in shrieks)} died")
+    if any(row["vile"] for row in rows):
+        lines.append(vile_text([row["vile"] for row in rows]))
     lines.append(f"Ice Burst deaths {sum(row['burst'] for row in rows)}")
     lines.append(move_text([move for row in rows for move in row["moves"]]))
     if winters:

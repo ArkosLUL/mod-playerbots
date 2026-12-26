@@ -19,6 +19,7 @@
 #include "Item.h"
 #include "LichKingInfest.h"
 #include "LichKingTanks.h"
+#include "LichKingVile.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "PlayerbotAIConfig.h"
@@ -73,9 +74,14 @@ Player* InfestedFirst(PlayerbotAI* botAI, LkState const& st)
     return count >= INFEST_GROUP && IsGroupHealDue(botAI) ? nullptr : lowest;
 }
 
+bool SplitForVile(LkState const& st, Player* bot)
+{
+    return st.phase == IccLichKingPhaseId::Three && IsLkSoaking(bot, st.freeTank);
+}
+
 Player* ReaperTaker(LkState const& st, Player* bot)
 {
-    if (!IsReaperDue(st, getMSTime()))
+    if (!IsReaperDue(st, getMSTime()) || SplitForVile(st, bot))
         return nullptr;
 
     Player* taker = LkReaperTaker(st, bot);
@@ -226,7 +232,8 @@ void AssignHealers(LkState& st, std::vector<Player*> const& members)
 
     AssignAhead(st, healers, tanks);
     st.tankHealerOf.clear();
-    if (st.phase == IccLichKingPhaseId::One && tanks == TANK_HEALERS && st.freeTank && st.holder)
+    if (tanks == TANK_HEALERS && st.freeTank && st.holder &&
+        (st.phase == IccLichKingPhaseId::One || SplitForVile(st, members.front())))
     {
         auto const returned = std::find_if(members.begin(), members.end(),
                                            [&st](Player* member)

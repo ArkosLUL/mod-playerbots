@@ -10,10 +10,12 @@
 #include <cmath>
 #include <initializer_list>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "Creature.h"
 #include "ICCSharedHelpers.h"
+#include "LichKingDefile.h"
 #include "LichKingRound.h"
 #include "LichKingSight.h"
 #include "LichKingSpirits.h"
@@ -78,6 +80,13 @@ constexpr size_t WINTER_GROUPS = 3;
 constexpr float GROUP_DEG[][WINTER_GROUPS] = {{240.5f, 215.0f, 266.0f}, {0.0f, 25.5f, -25.5f}};
 constexpr uint8 MIDDLE_GROUP = 0;
 constexpr float GROUP_RADIUS = 54.0f;
+constexpr float WINTER_SIDES[] = {0.0f,   15.0f,  345.0f, 30.0f, 330.0f, 45.0f, 315.0f,
+                                  60.0f, 300.0f, 75.0f,  285.0f, 90.0f, 270.0f};
+constexpr float WINTER_HALF_DEG = 30.0f;
+constexpr float WINTER_ARC_STEP = 5.0f;
+constexpr float WINTER_QUAKE_R = 38.0f;
+constexpr float WINTER_PUDDLE_CLEAR = 5.0f;
+constexpr float HELD_BEARING_MIN = 5.0f;
 constexpr float GROUP_SPACING = 0.8f;
 constexpr size_t SPHERE_GUARDS = 4;
 constexpr float SPHERE_NEAR = 10.0f;
@@ -99,9 +108,37 @@ Position Spread(Position const& centre, size_t index, size_t count)
 
 Position WinterSlotSpot(LkState const& st, WinterSlot const& slot)
 {
-    float const deg = GROUP_DEG[st.phase == IccLichKingPhaseId::Winter1 ? 0 : 1][slot.group];
+    float const deg = st.phase == IccLichKingPhaseId::Winter1 ? GROUP_DEG[0][slot.group]
+                                                              : st.winterDeg.Get() + GROUP_DEG[1][slot.group];
     Position const spot = SpiralSpot(PolarSpot({deg, GROUP_RADIUS}), slot.seat, GROUP_SPACING);
     return st.ringStandable ? spot : AtRadius(spot, SPUR_HOLD);
+}
+
+bool SideStands(Player* bot, float side)
+{
+    for (float off = -WINTER_HALF_DEG; off <= WINTER_HALF_DEG; off += WINTER_ARC_STEP)
+        if (!FloorSeen(bot, PolarSpot({side + off, SPUR_HOLD})))
+            return false;
+
+    return true;
+}
+
+uint32 SideFouls(std::vector<PuddleInfo> const& puddles, Position const& from, float side)
+{
+    uint32 fouls = 0;
+    for (float off = -WINTER_HALF_DEG; off <= WINTER_HALF_DEG; off += WINTER_ARC_STEP)
+    {
+        for (float const r : {WINTER_QUAKE_R, SPUR_HOLD, GROUP_RADIUS})
+        {
+            Position const spot = PolarSpot({side + off, r});
+            fouls += std::count_if(puddles.begin(), puddles.end(), [&](PuddleInfo const& puddle)
+                                   { return puddle.pos.GetExactDist2d(spot) < puddle.radius + WINTER_PUDDLE_CLEAR; });
+        }
+
+        fouls += SegmentClear(puddles, from, PolarSpot({side + off, SPUR_HOLD}), &from) ? 0 : 1;
+    }
+
+    return fouls;
 }
 
 bool InCone(Position const& at, Position const& tank, Position const& member)
@@ -700,6 +737,34 @@ bool TauntTurnsOnCamp(LkState const& st, Player* bot, AddInfo const& add, Positi
     Player* victim = add.entry == NPC_LK_SHAMBLING_HORROR ? PlayerOf(bot, add.victim) : nullptr;
     return st.phase == IccLichKingPhaseId::One && victim && victim != bot && IsLkTankPlayer(victim) &&
            TurnHits(bot, add, from) >= CAMP_IN_CONE;
+}
+
+void PickWinterSide(LkState& st, Player* bot, Creature* boss)
+{
+    Position const from = boss->GetPosition();
+    float const held = from.GetExactDist2d(LK_CENTER) >= HELD_BEARING_MIN
+                           ? LK_CENTER.GetAbsoluteAngle(from) * 180.0f / static_cast<float>(M_PI)
+                           : 0.0f;
+    std::vector<PuddleInfo> const puddles = PuddlesSeen(bot);
+    float best = WINTER_SIDES[0];
+    std::pair<uint32, float> bestRank;
+    bool found = false;
+    for (float const side : WINTER_SIDES)
+    {
+        if (side != WINTER_SIDES[0] && !SideStands(bot, side))
+            continue;
+
+        float const apart = std::fabs(side - held);
+        std::pair<uint32, float> const rank(SideFouls(puddles, from, side), std::min(apart, 360.0f - apart));
+        if (found && !(rank < bestRank))
+            continue;
+
+        found = true;
+        best = side;
+        bestRank = rank;
+    }
+
+    st.winterDeg = static_cast<uint16>(best);
 }
 
 void AssignWinterSlots(LkState& st, std::vector<Player*> const& members)

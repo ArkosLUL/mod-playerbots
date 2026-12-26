@@ -288,6 +288,7 @@ struct LkState
     bool quake = false;
     uint32 quakeMs = 0;
     bool quakeSecond = false;
+    RaidObs::ObsValue<uint16> winterDeg{"lk.winterdeg"};
     uint32 reaperMs = 0;
     bool reaperOn = false;
 
@@ -498,6 +499,7 @@ struct LateState
     Position freeSpot;
     Position leftoverSpot;
     bool leftover = false;
+    bool loose = false;
     Position stackCentre;
     bool stackValid = false;
     std::vector<Position> nodes;
@@ -557,6 +559,7 @@ LkState const* LkStateOf(Player* bot);
 LkState const* StateOf(PlayerbotAI* botAI, Creature** boss = nullptr);
 LkState const* LiveStateOf(PlayerbotAI* botAI, Creature** boss = nullptr);
 LkBotState const* BotOf(LkState const& st, Player* bot);
+LateState const* LateStateIn(uint32 instanceId);
 LateState const* LateStateOf(PlayerbotAI* botAI);
 LateState const* LiveLateStateOf(PlayerbotAI* botAI, Creature** boss = nullptr);
 LateBot const* BotOf(LateState const& st, Player* bot);

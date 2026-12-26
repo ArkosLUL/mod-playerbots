@@ -18,6 +18,10 @@ void UpdateVileWave(LateState& st, Player* bot, std::vector<Player*> const& memb
                     uint32 now);
 bool VileWalk(LateState const& st, LateBot& bs, PlayerbotAI* botAI, LateWalkKind& kind, Position& spot);
 
+bool StandsLoose(LateState const& st, Player* bot);
+bool IsVileShieldDue(uint32 instanceId, uint32 now, uint32 windowMs);
+bool IsLkSoaking(Player* bot, ObjectGuid const& tank);
+
 uint32 GetLkSoakGuard(PlayerbotAI* botAI);
 bool IsLkTrapDue(PlayerbotAI* botAI);
 uint32 GetLkVileSacrifice(PlayerbotAI* botAI);
