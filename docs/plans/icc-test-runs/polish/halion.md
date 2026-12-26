@@ -123,12 +123,13 @@ mouth from 8 to 42.
 Heroism at the pull is met:** 3 pulls had 20 up at 7:30 (none in window 231), with 8, 7 and 3% left: a wipe at 3.3%, kills at 8:14 and
 8:00.
 
-**Changed, 25H only, each its own commit**
+**Changed, each its own commit, 25H only but for 5, which 10H shares**
 
 1. *Group heals inside in phase three* (`62d2a23a7`). Priest, shaman and druid heal less there than in phase two. The class trigger
    does open, but the class heals go to `party member to heal`, which knows no realm: while the lowest stands outside, no group heal
    can be cast and `rs halion realm heal` gives single heals. Now two nodes of Halion's own, with their own count and target. The
-   shaman's sits above the class node for Mana Tide, so it yields to that.
+   shaman's sits above the class node for Mana Tide, so under 40% mana it casts the totem itself. Waiting for the class node would have
+   held Chain Heal back while the other heals beat the totem: 449 s in 26 pulls with three hurt inside, up to 64 s in one.
 2. *A loose Inferno burns* (`354b06c21`). 3.7 of 9.4 ranged shot at it, 8.8 of 9.6 on the tank: the brake compared them with its victim,
    and each time it left the tank the 14 s wait came back.
 3. *The Ember tank spares it* (`994cda830`). Bears took it with Maul, Mangle and Swipe in 3 waves, 36 dead. `IsRaidAreaDamage` doesn't

@@ -342,8 +342,9 @@ bool RsHalionGroupHealAction::Execute(Event /*event*/)
 
 bool RsHalionChainHealAction::Execute(Event /*event*/)
 {
-    Player* centre = GetHalionChainHeal(botAI);
-    return centre && botAI->CastSpell("chain heal", centre);
+    std::string spell;
+    Player* target = GetHalionChainHeal(botAI, spell);
+    return target && botAI->CastSpell(spell, target);
 }
 
 bool RsHalionInnervateAction::Execute(Event /*event*/)

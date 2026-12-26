@@ -143,14 +143,24 @@ Player* GetHalionGroupHeal(PlayerbotAI* botAI, std::string& spell)
     return nullptr;
 }
 
-Player* GetHalionChainHeal(PlayerbotAI* botAI)
+Player* GetHalionChainHeal(PlayerbotAI* botAI, std::string& spell)
 {
     Player* bot = botAI->GetBot();
     if (bot->getClass() != CLASS_SHAMAN || bot->isMoving())
         return nullptr;
 
     Player* centre = GroupHealCentre(botAI, CHAIN_HEAL_REACH);
-    return centre && !ManaTideDue(botAI) && botAI->CanCastSpell("chain heal", centre) ? centre : nullptr;
+    if (!centre)
+        return nullptr;
+
+    if (ManaTideDue(botAI))
+    {
+        spell = "mana tide totem";
+        return bot;
+    }
+
+    spell = "chain heal";
+    return botAI->CanCastSpell(spell, centre) ? centre : nullptr;
 }
 
 bool IsHalionHealEarly(PlayerbotAI* botAI)

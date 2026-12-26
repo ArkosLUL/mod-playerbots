@@ -212,7 +212,7 @@ and at the tank's place the blast reaches nobody else.
   casts Circle of Healing and Prayer of Mending before his heals ahead, the druid Wild Growth before single heals, the
   shaman Chain Heal after his heals ahead. A spike on the tank and a hurt Consumption carrier come first. The class
   nodes fail here: `PartyMemberToHeal` often names somebody outside, and then `rs halion realm heal` casts single heals.
-  The shaman lets Mana Tide go first, the class node sits below his Chain Heal.
+  Under 40% mana the shaman's node casts Mana Tide first: the class node sits below the heals and came up to 72 s late.
 - **Innervate from 50% on, 25H** (`rs halion innervate`): to the healer of the druid's own realm with the least mana, under
   50%. The class node, blocked meanwhile, gives it to the druid himself.
 - **Corporeality**: while a realm's own dragon stands at step 3 or lower, every second damage dealer
