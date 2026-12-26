@@ -181,8 +181,8 @@ zeroed meanwhile.
 - **A grip spent on a spark already on the pool spot is missing for the fourth.** It takes one under
   16 yd from him or the centre, under 14 from the second landing on.
 - **A pet's stun or root stops a spark in mid grip**: Felguard Intercept, ghoul Gnaw, hunter pet
-  Charge. Bots' pets have them off autocast until the burn, with `toggle pet spell` blocked, which
-  would switch them on again every 5 s.
+  Charge (Swoop on a flying one). Bots' pets have them off autocast until the burn, with
+  `toggle pet spell` blocked, which would switch them on again every 5 s.
 - **A refresh lands 200 ms after the old Banish ends**, Chains of Ice (else Frost Nova or Hammer of
   Justice) holding the gap. **Landing before the end removes the hold instead.** That is also how a
   spark is **freed on demand**: for a fetch, at the release, and before a Vortex that would outlast

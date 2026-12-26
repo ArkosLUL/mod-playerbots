@@ -462,7 +462,8 @@ uint8 MissingOnRoster(Player* bot)
 bool StunsSparks(uint32 spellId)
 {
     uint32 const first = sSpellMgr->GetFirstSpellInChain(spellId);
-    return first == SPELL_FELGUARD_INTERCEPT_RANK_1 || first == SPELL_GHOUL_GNAW || first == SPELL_HUNTER_PET_CHARGE;
+    return first == SPELL_FELGUARD_INTERCEPT_RANK_1 || first == SPELL_GHOUL_GNAW || first == SPELL_HUNTER_PET_CHARGE ||
+           first == SPELL_HUNTER_PET_SWOOP;
 }
 
 void AllowPetStuns(Player* bot, bool allow)

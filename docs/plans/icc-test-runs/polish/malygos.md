@@ -191,8 +191,9 @@ in the Banish's last 10 s, unless he happened to stand in reach:
    more out. A warlock steps to a side place out of his reach while the spark
    is on its way there (eoe26: 31 yd, spark lost, 6:13).
 2. **No pet stun**: Intercept, Gnaw and Charge off autocast until the burn.
-   `toggle pet spell` is blocked meanwhile, which the plan did not have: it
-   switches an unholy Death Knight's Gnaw on again every 5 s.
+   Two things the plan did not have: Swoop too, the Charge of flying hunter
+   pets (none in these pulls), and `toggle pet spell` blocked meanwhile, since
+   it switches an unholy Death Knight's Gnaw on again every 5 s.
 3. **Melee slide 14 yd, not 7**, until 55%. The walk has a reason: standing at
    25 yd they hit nothing for 45 s.
 
