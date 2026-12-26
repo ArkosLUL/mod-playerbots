@@ -107,7 +107,7 @@ changes nothing: several Ulduar bosses already have one-line triggers, so they m
     the user's yes to those two settings (asked in "Raid strategy simulation bottlenecks"), then takes the next window,
     90 raids at once. Job rows: `build-toc-wt/perf/_pmon/rebuild-timing-after.json`, the same as in the run
     before; the progression loop has them. Three changes since the run before make rows cheaper, and that gain is not the
-    rewrite's: `045405bef` (value lookups by name, estimated 3 to 4%; rows that read many values gain most, rows on the
+    rewrite's: `045405bef` (value lookups by name, measured about 4%; rows that mostly read values gain up to 15%, rows on the
     shared view of the fight least, so it favours the old form slightly), `984f04e1c` (aura and dispel checks, about 3.5% of the map threads'
     CPU) and core `fb271727f` (finding a player by GUID without the global lock, 3.5 to 5.4%, more with more raids at
     once). So compare the rewritten rows' change with that of rows nobody rewrote (class and general rows, same bosses).
