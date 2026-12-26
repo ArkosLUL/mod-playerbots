@@ -10,6 +10,7 @@
 #include "GluthTanks.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "RaidObs.h"
 
 namespace NaxxGluth
 {
@@ -43,6 +44,9 @@ bool HoldsPlace(Player* bot) { return Place(bot).has_value(); }
 
 void NoteJob(Player* bot)
 {
+    if (!RaidObs::Active())
+        return;
+
     char const* job = IsKiter(bot)                ? "kiter"
                       : HolderTank(bot) == bot    ? "holder"
                       : IsBossTank(bot)           ? "waits"

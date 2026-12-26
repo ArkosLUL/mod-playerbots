@@ -15,7 +15,6 @@ struct PatchwerkEncounterState;
 
 inline constexpr uint32 SPELL_BEACON_OF_LIGHT = 53563;
 
-Player* TankOnDuty(Player* healer);
 Player* LowTankOnDuty(Player* bot);
 bool HealTankOnDuty(Player* bot);
 Player* BeaconDue(Player* bot);

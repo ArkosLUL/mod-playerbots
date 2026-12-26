@@ -9,7 +9,6 @@
 
 #include "NaxxFight.h"
 #include <optional>
-#include <vector>
 
 namespace NaxxPatchwerk
 {

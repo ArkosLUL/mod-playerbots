@@ -97,8 +97,6 @@ std::optional<Stand> TankPlace(Player* bot)
     return Stand{DOOR[place], STAND_TOLERANCE, false, DOOR_Z};
 }
 
-bool HoldsTankPlace(Player* bot) { return TankPlace(bot).has_value(); }
-
 bool SwapDue(Player* bot)
 {
     Player* holder = IsBossTank(bot) ? HolderTank(bot) : nullptr;

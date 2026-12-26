@@ -18,7 +18,6 @@
 #include "SpellMgr.h"
 #include "Timer.h"
 #include <algorithm>
-#include <array>
 #include <tuple>
 
 namespace NaxxPatchwerk
@@ -105,7 +104,6 @@ void AddStrikes(PredictiveHealing::Fight& fight, Player* bot)
                                                  STRIKE_FIRST_MS + static_cast<uint32>(blow) * STRIKE_EVERY_MS);
     }
 }
-}
 
 Player* TankOnDuty(Player* healer)
 {
@@ -113,6 +111,7 @@ Player* TankOnDuty(Player* healer)
     std::vector<Player*> const posts = Posts(healer, healers.size());
     std::size_t const index = std::find(healers.begin(), healers.end(), healer) - healers.begin();
     return index < healers.size() && !posts.empty() ? posts[index % posts.size()] : nullptr;
+}
 }
 
 Player* LowTankOnDuty(Player* bot)

@@ -13,7 +13,6 @@
 #include "ThaddiusStands.h"
 #include "ThaddiusState.h"
 #include "Timer.h"
-#include <algorithm>
 
 namespace NaxxThaddius
 {
