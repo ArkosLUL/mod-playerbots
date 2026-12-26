@@ -23,7 +23,8 @@ The user gave the go for "What the go covers" on 2026-12-25. Workflow scripts an
 | Lane 10, Anub'arak | reviewed, "plays the same", and merged (`4bea94eca`) with the user's yes of 2026-12-26: 15,338 lines of code became 13,148, 14% less, just under the 15% limit of "A lane may stop". Pulls: 30 at 25 heroic in window 232, `rebuild-pulls-5.json`. Reference: `build-toc-wt/perf/_pmon/rebuild-refs/` |
 | Compile check of `Custom` with all merged bosses | done at `79cf53b7c`: the ten bosses merged after `f1275fc03` and every file that joins several bosses; Hodir and XT-002 are in the server build of `f1275fc03` |
 | Lane 8, Faction Champions | reviewed, "plays the same", and merged (`e548a2feb`): 8,177 lines of code became 6,074. Pulls: 30 at 25 heroic in window 232, `rebuild-pulls-6.json`. Watch the walks (kite, chased, ice reach, step off, cyclone stand) and the duty notes (`fc.grip`, `fc.chain`, `fc.wall`, `fc.peel`, `fc.kick`, `fc.totem`) |
-| Lane 6, Lord Jaraxxus, Twin Val'kyr, ToC shared code | running since 2026-12-26 12:15 on `rr/jaraxxus-twins`, from `Custom` with `raid-pre-pull` merged (`f3310cbc2`, switched off by default). `RaidWide/ToCPrePullHelpers.cpp` calls into every ToC boss, and no test pull runs it: check it by reading |
+| Lane 6, Lord Jaraxxus, Twin Val'kyr, ToC shared code | on `rr/jaraxxus-twins`, reviewed, "plays the same": Lord Jaraxxus 1,954 lines of code to 1,145, Twin Val'kyr 3,364 to 2,391, `ToC/RaidWide` 1,434 to 1,186, `ToC/Shared` 502 to 562. Pulls: 30 each at 25 heroic, `rebuild-pulls-7.json`. Watch the twins' orb dodge, soak and cover rows, Jaraxxus's flame, interrupt and add-tank rows, and `toc staging stand` before every boss |
+| Raid countdown | `RaidWide/ToCPrePullHelpers.cpp` (merged as `f3310cbc2`, switched off by default) calls into every ToC boss, and no test pull runs it. The reviewers of lanes 6 and 8 read its path line by line: same results |
 
 **The server is shared with the progression loop's session.** Agreed on 2026-12-25: it runs this plan's pulls inside its
 windows (send it job rows and the commit) and says when a build and restart are done; until then nothing merges into
@@ -101,8 +102,12 @@ changes nothing: several Ulduar bosses already have one-line triggers, so they m
    user about a revert, which is one commit.
 10. **Timing after** the last lane, on a server set as in the run before: `configurationOverrides/ServerPerformance.env` with
     `AC_MIN_WORLD_UPDATE_TIME` at 10 (34 since window 229) and without the `MALLOC_CONF` line. Write to the sessions "Raid
-    strategy simulation bottlenecks", which does both edits, and "Raid progression loop" first. `984f04e1c`, merged after the
-    run before, makes aura and dispel checks about 3.5% of raid CPU cheaper: that gain is not the rewrite's. Then the lasting
+    strategy simulation bottlenecks", which does both edits, and "Raid progression loop" first. Planned as
+    window 234 on 2026-12-26, on the build of window 233, 90 raids at once. Two changes since the run before make every
+    row cheaper, and that gain is not the rewrite's: `984f04e1c` (aura and dispel checks, about 3.5% of the map threads'
+    CPU) and core `fb271727f` (finding a player by GUID without the global lock, 3.5 to 5.4%, more with more raids at
+    once). So compare the rewritten rows' change with that of rows nobody rewrote (class and general rows, same bosses).
+    Then the lasting
     facts move to the docs and this plan goes.
 
 ## Limits a boss must meet
