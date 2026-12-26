@@ -1,6 +1,6 @@
 # Gothik the Harvester
 
-Slug `gothik-the-harvester`, prefix `gothik.` ([Naxxramas](../naxxramas.md)). Code: `src/Ai/Raid/Naxx/Gothik/`; nodes `gothik`
+Slug `gothik-the-harvester`, prefix `gothik.` ([Naxxramas](README.md)). Code: `src/Ai/Raid/Naxx/Gothik/`; nodes `gothik`
 tank cooldown, interrupt, cure plague, taunt, leave knight, stay on living side, position, choose target. Script
 `boss_gothik.cpp`; the 40-player raid has `boss_gothik_40.cpp` in `mod-individual-progression` and plays the same.
 

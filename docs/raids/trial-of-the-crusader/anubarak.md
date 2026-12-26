@@ -194,8 +194,8 @@ Pure functions with native tests, so change them there first: the kite planner a
 - **Every node waits for the pull** (`AnubarakEngaged`), but the chamber trigger and the warlock's circle: the
   stage gate opens at the floor break and he can turn attackable before anyone engages, so a stage-gated node has
   the main tank pull on sight.
-- **Resolve him through guid slot 11 and the spike by a grid search**, never `GetFirstAliveUnitByEntry`: it reads
-  `possible targets`, which drop `UNIT_FLAG_NOT_SELECTABLE`, and both carry it in phase 2. Through it the submerged
+- **Resolve him through guid slot 11 and the spike by a grid search**, never through
+  `possible targets`: they drop `UNIT_FLAG_NOT_SELECTABLE`, and both carry it in phase 2. Through them the submerged
   phase never read true.
 - Spheres, spike, burrowers and scarabs come from one sweep the tick takes per instance per ms, from him, so a bot
   that never landed can't blank it; a sweep over 1 s old reads as none. `StateOf` can go null that way between two

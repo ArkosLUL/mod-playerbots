@@ -1,6 +1,6 @@
 # Grobbulus
 
-Slug and prefix `grobbulus` ([Naxxramas](../naxxramas.md)). Code: `src/Ai/Raid/Naxx/Grobbulus/`. Script `boss_grobbulus.cpp`.
+Slug and prefix `grobbulus` ([Naxxramas](README.md)). Code: `src/Ai/Raid/Naxx/Grobbulus/`. Script `boss_grobbulus.cpp`.
 
 ## Mechanics
 

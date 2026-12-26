@@ -243,10 +243,10 @@ acore/ac-wotlk-build:master --map 649 --data /d ring X Y Z RADIUS 16`
   a bot that has attacked nothing, a CC'd one, or one parked on another boss. Use it only where the script runs
   `DoZoneInCombat` ([VX-001](../raids/ulduar/mimiron.md#raid-nodes-resolve-bosses-by-entry-not-by-threat)). A boss the
   instance script tracks resolves at any range through `InstanceScript::GetCreature`; otherwise read by entry with a
-  raid-owned helper such as `GetUldUnitByEntry` (`Raid/Uld/Shared/UldTargets.h`). `GetFirstAliveUnitByEntry` does the
-  same, but upstream removes it. Both stop at `SightDistance` (100 yd): never reset shared state on "no boss" from them.
-- **They read `"possible targets"`, which drops `UNIT_FLAG_NOT_SELECTABLE` units** (`AttackersValue::IsPossibleTarget`):
-  a submerged or phased-out boss is gone from them and from `"attackers"`. Resolve it by guid slot or grid search, and
+  raid-owned helper such as `GetUldUnitByEntry` (`Raid/Uld/Shared/UldTargets.h`). It stops at `SightDistance` (100 yd):
+  never reset shared state on "no boss" from it.
+- **It reads `"possible targets"`, which drops `UNIT_FLAG_NOT_SELECTABLE` units** (`AttackersValue::IsPossibleTarget`):
+  a submerged or phased-out boss is gone from it and from `"attackers"`. Resolve it by guid slot or grid search, and
   non-selectable stalkers through `"nearest npcs"`. The inverse: Freya's root creatures are selectable, so a bot kills
   its own root.
 - **A phased bot still resolves a creature by guid**: `Map::GetCreature` skips the phase test. A grid search in another

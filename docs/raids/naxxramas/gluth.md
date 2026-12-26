@@ -1,6 +1,6 @@
 # Gluth
 
-Slug and prefix `gluth` ([Naxxramas](../naxxramas.md)). Code: `src/Ai/Raid/Naxx/Gluth/`. Script `boss_gluth.cpp`.
+Slug and prefix `gluth` ([Naxxramas](README.md)). Code: `src/Ai/Raid/Naxx/Gluth/`. Script `boss_gluth.cpp`.
 
 ## Mechanics
 

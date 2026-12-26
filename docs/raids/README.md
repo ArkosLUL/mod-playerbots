@@ -12,7 +12,7 @@ vehicles, movement stability, reach and per-raid cost are in
 A raid is a folder under `src/Ai/Raid/<Raid>/` mirroring `src/Ai/Raid/Gruul/`, the reference
 implementation: `<X>Strategy`, `<X>Triggers` + `<X>TriggerContext.h`, `<X>Actions` +
 `<X>ActionContext.h`, `<X>Multipliers`, `<X>Helpers`, and `<X>ValueContext.h` for cached lookups.
-Ulduar, ToC, ICC, OS and RS give each boss a folder ([shape](#boss-folder-shape)), put what no encounter
+Ulduar, ToC, ICC, OS, RS and Naxx give each boss a folder ([shape](#boss-folder-shape)), put what no encounter
 owns in `Shared/` and the raid-wide stems in `RaidWide/`. There is no `CMakeLists.txt`: the core globs `src/**` and puts every source subdirectory on the include path,
 so a new directory needs no build file and includes stay flat (`#include "EoEData.h"`).
 
@@ -68,8 +68,8 @@ mechanics sit in his definition, while a drake pulled alone starts one and close
 that also serves another encounter is built once per encounter under that encounter's prefix (OS's
 realm kill order and portal exit), or stays in the strategy, outside every gate, after the
 definition's nodes; check equal-priority order.
-Multipliers not tied to one encounter (`UldThreatRedirectMultiplier`, `UlduarBurstWindowMultiplier`,
-Naxx's redirect and burst multipliers) stay raid-wide and ungated.
+Multipliers not tied to one encounter (`UldThreatRedirectMultiplier`, `UlduarBurstWindowMultiplier`)
+stay raid-wide and ungated.
 
 `Engine::addStrategy` / `removeStrategy` rebuild every node and multiplier, so swapping per-boss
 strategies at runtime is not an option; that is why one raid strategy registers every boss behind
@@ -104,8 +104,6 @@ creators and the hand gating the definition replaces.
   name (`HasAuraTrigger`'s aura, `MoveInsideAction`): then `Name` only registers.
 - To hoist a helper while another session edits one of its call sites, alias the old name in the
   header (`inline constexpr auto& OldName = NewName;`) so the dirty file needs no change.
-
-Not migrated, by choice: Naxx's per-node helper copies and the threat redirect trio.
 
 ## Boss folder shape
 
@@ -231,7 +229,7 @@ the living hunters/rogues and map each to a tank).
 hunters *and* rogues** — every BT/SSC/TK/SWP/Hyjal/ZA action is hunter-only. A rogue casts Tricks of
 the Trade and stops there (it redirects everything for 6s); a hunter casts Misdirection then dumps
 `steady shot` to spend the three charges. Subclasses implement only `GetRedirectTank()` and
-`GetThreatDumpTarget()`; Naxx, OS, VoA and Hodir do.
+`GetThreatDumpTarget()`; on `RaidRows`, `Redirect(&Tank, &Dump)` takes both as functions.
 
 Vetoes must `dynamic_cast` to the **concrete** actions (`CastMisdirectionOnMainTankAction`,
 `CastTricksOfTheTradeOnMainTankAction`), never the shared `BuffOnMainTankAction` base, which also
@@ -276,7 +274,7 @@ healer must walk to its target (Vezax), and the spell movers (`Charge`, `Blink`,
 not `MovementAction`s, so they need a `Block`. A hand-written multiplier declares the families it
 looks at and sees only those, while the gate is open; `AnyAction` covers one that can zero an item, a
 plain `Action` or a threat type (XT-002's, burst lists, AoE holds). A predicate keeps no state, so a
-guard caching its boss across ticks (Naxx's helpers) stays hand-written.
+guard caching its boss across ticks stays hand-written.
 
 ### Movement: the only mover left
 
@@ -321,17 +319,16 @@ and dungeons are not covered.
 
 A boss's timers can be read off its AI only when the AI class is visible and exposes `events`: not for
 Anub'rekhan, Gothik and Heigan (file-local to its `.cpp`), nor for any `TaskScheduler`-driven script.
-Model them there, as `HeiganBossHelper` does.
+Model them there, as `Naxx/Heigan/Jobs/HeiganClock.cpp` does.
 
 For a clock every bot in the instance must agree on, keep it in a
 [`RaidInstanceState`](#per-instance-state), re-anchored on phase edges with a staleness guard as
-`HeiganBossHelper::PhaseStateFor` does. Trigger, action and multiplier each hold **separate** helper
+Heigan's `UpdateClock` and `HeiganStateOf` do. Trigger, action and multiplier each hold **separate** helper
 instances. More traps with shared state:
 [../engine/pitfalls.md](../engine/pitfalls.md#state-does-not-cross-objects).
 
 Resolve bosses with `AI_VALUE2(Unit*, "find target", "<lowercase name>")` **only** when the bot is
-reliably on that creature's threat list; otherwise use `GetFirstAliveUnitByEntry`
-(`src/Util/EncounterHelpers.h`), deprecated upstream
+reliably on that creature's threat list; otherwise by entry
 ([../engine/pitfalls.md](../engine/pitfalls.md#things-the-bot-cannot-see)). `SetInCombatWithZone()`
 in a script's `JustEngagedWith` is what makes `"find target"` work from the pull on some bosses.
 
@@ -575,7 +572,7 @@ entry a reset just erased.
 - **Testing:** `tools/nativetest/run.sh` builds `tools/nativetest/*_test.cpp` in the build image under
   ThreadSanitizer, without the core, so the header must stay std-only.
 
-Not migrated, on purpose: Naxx (upstream still edits `NaxxBossHelper.h`). **Known gap:** BT, SSC,
+**Known gap:** BT, SSC,
 SWP, Hyjal, Mag, Kara, TK and ZA share unlocked `extern` maps across instances, a data race once two
 raids run at once. Move them here when touched.
 

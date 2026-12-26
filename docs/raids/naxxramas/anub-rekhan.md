@@ -1,6 +1,6 @@
 # Anub'Rekhan
 
-Slug `anub-rekhan`, prefix `rekhan.` ([Naxxramas](../naxxramas.md)). Code: `src/Ai/Raid/Naxx/Anubrekhan/`; nodes
+Slug `anub-rekhan`, prefix `rekhan.` ([Naxxramas](README.md)). Code: `src/Ai/Raid/Naxx/Anubrekhan/`; nodes
 `anub'rekhan` aspect of the pack, tank cooldown, swarm position, redirect threat, frost nova, guard place,
 position, choose target. Script `boss_anubrekhan.cpp`. C is the room centre (3272.49, -3476.27, 287.08); he spawns
 36 yd east of it.

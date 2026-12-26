@@ -1,6 +1,6 @@
 # Four Horsemen
 
-Slug `four-horsemen`, prefix `horsemen.` ([Naxxramas](../naxxramas.md)). Code: `src/Ai/Raid/Naxx/FourHorsemen/`; nodes `four
+Slug `four-horsemen`, prefix `horsemen.` ([Naxxramas](README.md)). Code: `src/Ai/Raid/Naxx/FourHorsemen/`; nodes `four
 horsemen` prepull position, leave void zone, tank cooldown, taunt baron, redirect threat, position; `horseman` attract
 alternatively, attack in order. Script `boss_four_horsemen.cpp`; the 40-player raid has `boss_four_horsemen_40.cpp` in
 `mod-individual-progression`: marks every 12 s, each halves the threat; no shots at the nearest player and no punishing spells.

@@ -137,17 +137,22 @@ bool ChainedNear(Player* bot)
                        });
 }
 
-bool Jumps(SpellInfo const* spell)
+bool Jumps(Player* bot, SpellInfo const* spell)
 {
     return spell && std::any_of(std::begin(spell->Effects), std::end(spell->Effects),
-                                [](SpellEffectInfo const& effect) { return effect.ChainTarget > 1; });
+                                [&](SpellEffectInfo const& effect)
+                                {
+                                    uint32 targets = effect.ChainTarget;
+                                    bot->ApplySpellMod(spell->Id, SPELLMOD_JUMP_TARGETS, targets);
+                                    return effect.IsEffect() && targets > 1;
+                                });
 }
 
 std::optional<int32> SplashForMs(Player* bot, Action* action, RaidSplashCache& splash)
 {
     RaidSplashCache::Facts& facts = splash.Of(action);
     SpellInfo const* spell = facts.cast ? sSpellMgr->GetSpellInfo(facts.spellId.Get(AiOf(bot), facts.cast)) : nullptr;
-    if ((!Jumps(spell) && !IsRaidAreaDamage(AiOf(bot), action, splash)) || facts.heal ||
+    if ((!Jumps(bot, spell) && !IsRaidAreaDamage(AiOf(bot), action, splash)) || facts.heal ||
         (spell && spell->IsPositive() && !facts.summon))
         return std::nullopt;
 

@@ -6,7 +6,6 @@
 
 #include "NaxxStrategy.h"
 #include "NaxxDefinitions.h"
-#include "NaxxMultipliers.h"
 
 void RaidNaxxStrategy::OnTick()
 {
@@ -49,7 +48,5 @@ void RaidNaxxStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)
     NaxxGluthDefinition().AddMultipliers(botAI, multipliers);
     NaxxGothikDefinition().AddMultipliers(botAI, multipliers);
     NaxxPatchwerkDefinition().AddMultipliers(botAI, multipliers);
-    multipliers.push_back(new NaxxThreatRedirectMultiplier(botAI));
-    multipliers.push_back(new NaxxBurstWindowMultiplier(botAI));
     NaxxNothDefinition().AddMultipliers(botAI, multipliers);
 }
