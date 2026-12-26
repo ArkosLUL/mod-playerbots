@@ -25,10 +25,12 @@ uint8 CrunchArmorStacks(Unit const* unit)
     return aura ? aura->GetStackAmount() : 0;
 }
 
+bool IsFirstAssist(Player* player) { return PlayerbotAI::IsAssistTankOfIndex(player, 0, true); }
+
 bool IsOffTank(Player* bot)
 {
     return Engaged(bot) && bot->IsAlive() && HeldBy(ViewOf(bot).kologarn) != bot &&
-           (PlayerbotAI::IsMainTank(bot) || PlayerbotAI::IsAssistTankOfIndex(bot, 0));
+           (PlayerbotAI::IsMainTank(bot) || IsFirstAssist(bot));
 }
 
 Stand RubbleHoldSpot(Player* bot, Unit* rubble)
@@ -120,9 +122,8 @@ bool SmashSwapDue(Player* bot)
     if (!holder || holder == bot)
         return false;
 
-    bool const swapPair = PlayerbotAI::IsMainTank(bot)
-                              ? PlayerbotAI::IsAssistTankOfIndex(holder, 0)
-                              : PlayerbotAI::IsAssistTankOfIndex(bot, 0) && PlayerbotAI::IsMainTank(holder);
+    bool const swapPair = PlayerbotAI::IsMainTank(bot) ? IsFirstAssist(holder)
+                                                       : IsFirstAssist(bot) && PlayerbotAI::IsMainTank(holder);
     if (!swapPair)
         return false;
 
