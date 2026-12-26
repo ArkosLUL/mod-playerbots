@@ -144,6 +144,8 @@ The user's answers:
 10. **Sapphiron on the ground:** ranged and healers 10 yd apart the whole time, on his right side.
 11. **Anub'Rekhan's Locust Swarm:** the full guide play. The main tank leaves on the cast, a hunter's Aspect of the Pack, the guard and
     everyone else at the opposite wall.
+12. **The core's chase code stays as it is** (2026-12-26): no fix for a boss that counts his tank as out of reach and heals (Noth,
+    window 240). A kill time that stands far out with health jumps of 33.3% is this fault, not the bots'.
 
 Decided by the first pulls, told to the user, open to a veto:
 
@@ -458,8 +460,8 @@ only the tank.
   came in 14 pulls, its adds were on tanks within seconds, no Arcane Explosion landed.
 - **Noth, one pull 6:14:** at 1:27 the core marked his tank as out of reach, though he stood 2 yd from him. Every hit then missed as
   "evade" and he regained a third of his health every 2 s. The core tries a new path only when the target moves
-  (`TargetedMovementGenerator.cpp`, `_lastTargetPosition`). In 700 Naxxramas traces: Noth once, Maexxna twice. A fix belongs in the
-  core and waits for the user.
+  (`TargetedMovementGenerator.cpp`, `_lastTargetPosition`). In 700 Naxxramas traces: Noth once, Maexxna twice. The user wants
+  no fix (decision 12).
 - **Loatheb** 2:54 at 25, 3:29 at 10, 3 deaths in all, tanks to his melee. At 10 the buff reached 152 of 180 due players in 6 sampled
   pulls, at 25 91 of 150: splash killed the spore on its way. Hammer of the Righteous, Avenger's Shield, Living Bomb and Starfall are
   held since `ba1b32118`; warlock pets, Wandering Plague and fire elementals still hit it. Read `--spores` again.
