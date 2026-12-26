@@ -17,6 +17,7 @@
 #include "ICCSeams.h"
 #include "FestergutTriggers.h"
 #include "RaidDefensive.h"
+#include "RaidPrePullSteps.h"
 #include "RaidTankDefensive.h"
 #include "Strategy.h"
 
@@ -65,7 +66,7 @@ void DefineFestergut(EncounterBuilder& e)
                                Family::Charge | Family::Blink | Family::Disengage);
                        s.Block("icc festergut stack spree", Role::Any, &IsFgInSporeStack, 0, {"killing spree"});
                        s.OwnMovement("icc festergut opening still", Role::Any, &IsFgOpeningStill, Family::Follow,
-                                     {IccFestergutStandAction::Name});
+                                     {IccFestergutStandAction::Name, RaidPrePullRunAction::Name});
                        s.Block("icc festergut ritual hold", Role::Any, &IsFgOpeningReady, 0, {"ritual of souls"});
                    });
     e.Block("icc festergut sacrifice hold", Role::Any, &IsFgFight, 0, {"hand of sacrifice on party"});

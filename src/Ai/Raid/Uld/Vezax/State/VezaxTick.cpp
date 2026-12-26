@@ -32,6 +32,24 @@ char const* HardModeStage(Player* bot)
 }
 }
 
+std::optional<Position> VezaxWaitingSpot(PlayerbotAI* botAI, Creature* vezax)
+{
+    Player* bot = botAI->GetBot();
+    if (!TakesSlot(bot))
+        return std::nullopt;
+
+    // SlotOf only answers during the fight, read the slots themselves here
+    VezaxState& state = vezaxStates.For(bot->GetInstanceId());
+    auto slot = state.slotAssignments.find(bot->GetGUID());
+    if (slot == state.slotAssignments.end())
+    {
+        AssignSlots(state, bot);
+        slot = state.slotAssignments.find(bot->GetGUID());
+    }
+
+    return slot != state.slotAssignments.end() ? std::optional(SlotSpot(vezax, slot->second)) : std::nullopt;
+}
+
 void TickVezax(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();

@@ -12,8 +12,13 @@ unmodified 3.3.5a client. The user plans to propose it upstream, so it must not 
 
 ## Status
 
-2026-12-26: steps 0 to 5 are in `Custom` (`f3310cbc2`, mod-dungeon-clear `58b4115`), switched off. The waiting
-places (step 8) are designed, not built.
+2026-12-26: steps 0 to 5 are in `Custom` (`f3310cbc2`, mod-dungeon-clear `58b4115`), switched off.
+
+Step 8, on branch `raid-waiting-places` (worktree `build-toc-wt/raid-waiting-places`), not merged and not run in
+game: the shared part (`RaidWaitingPlaces.*`, `RaidWaitingGeometry.h` with its native test), Festergut, General Vezax and
+Patchwerk (`NaxxWaitingBosses.cpp`, places approved by the user on 2026-12-26). A fresh reviewer read all but Patchwerk, findings
+fixed. Before test pulls, mod-dungeon-clear has to call `RaidPrePullGather` before its count, count at Festergut, Vezax and
+Patchwerk, and start `naxx-patchwerk` at the west end: its row lands the raid in the pocket east of him, and he blocks the way.
 
 Round 1 (step 6) ran in window 238 on build `aeb1f818d`, 25 heroic, countdown on in every second raid. Each cell is with /
 without the countdown:
@@ -137,11 +142,13 @@ still explains the fight or clears trash, and XT-002's walk before the pull was 
 
 - `MSG_RAID_READY_CHECK` from the leader or an assistant reaches every bot (`ReadyCheckAction.cpp`). In a raid instance with a
   boss waiting it also opens the gathering. Which boss: the leader's selected enemy, else the one in whose area the leader
-  stands. None: the ready check does what it does today.
+  stands. None, or a living enemy within 50 yd of him: the ready check does what it does today. A bot that eats or drinks
+  reads the check up to 20 s late, so each bot remembers which check it has answered.
 - A bot rebuffs first if `Playerbots.ForceRebuffOnReadyCheck` (off by default) is on, walks to its place, and answers ready
   once it stands there. `SendReadyConfirm` always answers yes today: a bot that can't get there has to answer no before the
   client closes the check (its duration is unchecked).
-- The place is held until the boss is in combat, `/rw pull 0`, or the leader leaves the boss's area. Then bots follow again.
+- The place is held until the boss is in combat, `/rw pull 0` without a running count (during one it only stops the count),
+  or the leader leaves the boss's area. Then bots follow again.
 - While held, the rules of ToC's staging apply (`ToCStagingDefinition.cpp`): no follow, no assist targeting, no caster form
   for tanks, no rituals; a parked bot may eat and drink.
 - `RaidPrePullGather(leader)` is public like `RaidPrePullStart`: test raids have no client, so mod-dungeon-clear calls it
@@ -189,6 +196,14 @@ outside the clearance moves to "no safe floor".
 - The leader counts during a stop. The count works out where the boss will be at zero, from the time left at the stop or his
   speed along the route, and is refused with a whisper if the tank can't reach him there.
 - The tank's leaving time follows the boss's current place on each tick, as it does today.
+
+Patchwerk's places, all west of his 38 s stop at (3103, -3146) and facing it: tanks 27 yd from the stop, 4 yd
+apart, the main tank at (3075.75, -3145.54); melee 4 yd behind them; ranged and healers on an arc 36.5 yd off, in two rows
+of nine. `navprobe` finds floor, sight to the stop and a normal path for all 25; the nearest is 27 yd from his route (he
+notices at 23). It knows no slime, so the shared code refuses a place in liquid at runtime. East of his other stop there is
+only a 45 yd pocket, and the raid comes in from the west: the trash is there, his exit door at the east end. The count has to
+end 2 s before he leaves the stop, `force` included. The stop's start is only known if he was seen walking up while the places
+were open, so a raid that gathers while he stands there waits for his next round (about 3.5 min).
 
 **Gluth.** With no victim he attacks a living player below z 300 within 50 yd of him, the first in the map's player list, not
 the nearest (`SelectPlayerInRoom`, `boss_gluth.cpp`). So 23 yd is no guide: nobody but the tank may land before the tank has

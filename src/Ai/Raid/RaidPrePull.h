@@ -31,6 +31,7 @@ struct RaidPrePullJob
 {
     bool ready = false;
     bool takesBoss = false;
+    bool runsAlong = false;
     bool leavesAtZero = false;
     uint8 stepsOff = 0;
     ObjectGuid boss;
@@ -43,6 +44,8 @@ struct RaidPrePullConfig
     RaidPrePullArrival (*arrival)(PlayerbotAI* botAI);
     RaidPrePullJob (*job)(PlayerbotAI* botAI, uint32 arrival, ObjectGuid selected);
     std::string (*missing)(PlayerbotAI* botAI, uint32 arrival, Unit* selected) = nullptr;
+    std::string (*placeNote)(Player* member) = nullptr;
+    std::optional<uint32> (*walksOff)(Player* leader, uint32 seconds) = nullptr;
 };
 
 enum class RaidPrePullPhase : uint8
@@ -61,6 +64,7 @@ struct RaidPrePullBot
     bool taunted = false;
     bool running = false;
     std::string trace;
+    std::string place;
 };
 
 struct RaidPrePullState

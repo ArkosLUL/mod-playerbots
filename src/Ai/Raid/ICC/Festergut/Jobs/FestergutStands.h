@@ -23,6 +23,7 @@ bool IsFgInSporeStack(PlayerbotAI* botAI);
 bool IsFgVictimHalt(PlayerbotAI* botAI);
 bool GetFgStandWalk(PlayerbotAI* botAI, Position& spot);
 bool IsFgOpeningReady(PlayerbotAI* botAI);
+bool IsFgOpeningPlaced(PlayerbotAI* botAI);
 bool IsFgOpeningStill(PlayerbotAI* botAI);
 bool IsFgNitroWalk(PlayerbotAI* botAI, Position const& spot);
 }
