@@ -165,7 +165,10 @@ struct RingPlace
 {
     uint8 stop = 0;
     Position at;
+    Position from;
     bool slid = false;
+    uint32 stepMs = 0;
+    ObjectGuid stepFor;
 };
 
 struct WinterSlot
@@ -173,6 +176,23 @@ struct WinterSlot
     uint8 group = 0;
     uint8 seat = 0;
     bool guard = false;
+};
+
+constexpr size_t WINTER_GROUPS = 3;
+
+struct WayOut
+{
+    bool sided = false;
+    uint32 sideFor = 0;
+    uint32 leftMs = 0;
+    bool groups[WINTER_GROUPS] = {};
+    ObjectGuid tank;
+    ObjectGuid healer;
+    uint8 gap = 0;
+    uint32 routeMs = 0;
+    bool through = false;
+    Position via;
+    float yards = 0.0f;
 };
 
 struct LkBotState
@@ -228,7 +248,6 @@ struct LkBotState
     uint32 waitLeftMs = 0;
     uint32 healWaitFor = 0;
     Position healWaitSpot;
-    uint8 circleStop = 0;
 
     PlagueMode plague = PlagueMode::None;
     ObjectGuid plagueAdd;
@@ -324,8 +343,9 @@ struct LkState
     RaidObs::ObsGuidMap<ObjectGuid> external{"lk.external"};
 
     RaidObs::ObsValue<ObjectGuid> stepFor{"lk.stepfor"};
-    RaidObs::ObsValue<uint8> step{"lk.step"};
-    uint32 stepMs = 0;
+    RaidObs::ObsValue<uint8> steps[RING_LINES]{RaidObs::ObsValue<uint8>("lk.outerstep"),
+                                            RaidObs::ObsValue<uint8>("lk.middlestep"),
+                                            RaidObs::ObsValue<uint8>("lk.innerstep")};
     RingPlace ring[RING_LINES];
     RaidObs::ObsValue<Position> outerAt{"lk.outer"};
     RaidObs::ObsValue<Position> middleAt{"lk.middle"};
@@ -333,12 +353,11 @@ struct LkState
     float away = 0.0f;
     bool himSettled = false;
     bool holderWalks = false;
-    Position outerFrom;
-    Position middleFrom;
     std::unordered_set<ObjectGuid> trapSeen;
     std::unordered_map<ObjectGuid, uint8> campSeat;
     IccLichKingPhaseId winterOf = IccLichKingPhaseId::One;
     std::unordered_map<ObjectGuid, WinterSlot> winterSlots;
+    WayOut out;
 
     PredictiveHealing::Prediction prediction{"lk.ahead", "lk.spike"};
     std::unordered_map<ObjectGuid, TankSave> saves;

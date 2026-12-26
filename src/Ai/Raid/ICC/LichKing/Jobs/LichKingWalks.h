@@ -12,6 +12,9 @@
 namespace IccLichKing
 {
 bool ShamblingFouls(LkState const& st, Player* bot, Position const& spot);
+uint32 RunMs(Player* bot, float distance);
+uint32 ExitRunMs(Player* bot, Position const& to);
+uint32 WinterLandsInMs(Creature* boss);
 void UpdateQuake(LkState& st, Creature* boss, uint32 now);
 void UpdateWalks(LkState& st, LkBotState& bs, Player* bot, Creature* boss, Unit* pick, uint32 now);
 void Leave(LateState& st, Player* bot);

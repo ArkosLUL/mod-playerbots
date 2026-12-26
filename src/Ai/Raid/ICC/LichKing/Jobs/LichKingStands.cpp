@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <initializer_list>
+#include <iterator>
 #include <string>
 #include <utility>
 #include <vector>
@@ -21,6 +22,7 @@
 #include "LichKingSpirits.h"
 #include "LichKingTanks.h"
 #include "LichKingTraps.h"
+#include "LichKingWayOut.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -76,12 +78,12 @@ constexpr float COVER_CONE_REACH = 22.0f;
 constexpr float COVER_CONE_DEG = 70.0f;
 constexpr float COVER_BOUNDARY = 3.5f;
 
-constexpr size_t WINTER_GROUPS = 3;
-constexpr float GROUP_DEG[][WINTER_GROUPS] = {{240.5f, 215.0f, 266.0f}, {0.0f, 25.5f, -25.5f}};
+constexpr float GROUP_DEG[WINTER_GROUPS] = {0.0f, 25.5f, -25.5f};
 constexpr uint8 MIDDLE_GROUP = 0;
 constexpr float GROUP_RADIUS = 54.0f;
 constexpr float WINTER_SIDES[] = {0.0f,   15.0f,  345.0f, 30.0f, 330.0f, 45.0f, 315.0f,
                                   60.0f, 300.0f, 75.0f,  285.0f, 90.0f, 270.0f};
+constexpr float FIRST_SIDES_ONLY[] = {105.0f, 120.0f, 240.0f, 255.0f};
 constexpr float WINTER_HALF_DEG = 30.0f;
 constexpr float WINTER_ARC_STEP = 5.0f;
 constexpr float WINTER_QUAKE_R = 38.0f;
@@ -106,18 +108,10 @@ Position Spread(Position const& centre, size_t index, size_t count)
                     centre.GetPositionY() + SPREAD_RADIUS * std::sin(angle), FLOOR_Z);
 }
 
-Position WinterSlotSpot(LkState const& st, WinterSlot const& slot)
-{
-    float const deg = st.phase == IccLichKingPhaseId::Winter1 ? GROUP_DEG[0][slot.group]
-                                                              : st.winterDeg.Get() + GROUP_DEG[1][slot.group];
-    Position const spot = SpiralSpot(PolarSpot({deg, GROUP_RADIUS}), slot.seat, GROUP_SPACING);
-    return st.ringStandable ? spot : AtRadius(spot, SPUR_HOLD);
-}
-
-bool SideStands(Player* bot, float side)
+bool SideStands(Player* bot, float side, float r = SPUR_HOLD)
 {
     for (float off = -WINTER_HALF_DEG; off <= WINTER_HALF_DEG; off += WINTER_ARC_STEP)
-        if (!FloorSeen(bot, PolarSpot({side + off, SPUR_HOLD})))
+        if (!FloorSeen(bot, PolarSpot({side + off, r})))
             return false;
 
     return true;
@@ -548,6 +542,12 @@ void StandFor(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, St
     IccLichKingPhaseId const phase = live ? st.phase : IccLichKingPhaseId::One;
     if (phase == IccLichKingPhaseId::One)
     {
+        if (live && IsOnWayOut(st, bot))
+        {
+            WayOutStand(st, bs, bot, kind, wanted, note);
+            return;
+        }
+
         if (live && bot->GetGUID() == st.lostTank)
         {
             kind = StandKind::Holder;
@@ -597,12 +597,6 @@ void StandFor(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, St
                 }
             }
         }
-        else if (!live && CircleSpot(st, bot, wanted))
-        {
-            kind = StandKind::Opening;
-            note = "circle";
-            return;
-        }
         else if (CampSpot(st, bs, bot, boss, wanted, note))
             kind = StandKind::Ranged;
         else if (MeleeOpening(st, bot, boss, wanted))
@@ -650,7 +644,7 @@ void StandFor(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, St
 
     kind = StandKind::Winter;
     wanted = WinterSlotSpot(st, itr->second);
-    note = std::string(itr->second.guard ? "winter guard " : "winter group ") + std::to_string(itr->second.group + 1);
+    note = WinterSlotNote(itr->second);
 }
 
 bool InShamblingCone(Player* bot, AddInfo const& add, Position const& spot)
@@ -755,11 +749,47 @@ bool InShockwave(Position const& add, Position const& victim, Position const& sp
     return apart < COVER_BOUNDARY || (apart < COVER_CONE_REACH && OffDeg(add, spot, victim) < COVER_CONE_DEG);
 }
 
+Position WinterSlotSpot(LkState const& st, WinterSlot const& slot)
+{
+    float const deg = st.winterDeg.Get() + GROUP_DEG[slot.group];
+    Position const spot = SpiralSpot(PolarSpot({deg, GROUP_RADIUS}), slot.seat, GROUP_SPACING);
+    return st.ringStandable ? spot : AtRadius(spot, SPUR_HOLD);
+}
+
+std::string WinterSlotNote(WinterSlot const& slot)
+{
+    return (slot.guard ? "winter guard " : "winter group ") + std::to_string(slot.group + 1);
+}
+
 bool TauntTurnsOnCamp(LkState const& st, Player* bot, AddInfo const& add, Position const& from)
 {
     Player* victim = add.entry == NPC_LK_SHAMBLING_HORROR ? PlayerOf(bot, add.victim) : nullptr;
     return st.phase == IccLichKingPhaseId::One && victim && victim != bot && IsLkTankPlayer(victim) &&
            TurnHits(bot, add, from) >= CAMP_IN_CONE;
+}
+
+void PickFirstSide(LkState& st, Player* bot, Creature* boss, std::vector<Player*> const& members)
+{
+    RingPlace const& outer = PlaceOf(st, RingLine::Outer);
+    Position const from = outer.stop ? outer.at : RaidMiddle(members, boss->GetPosition());
+    float const held = LK_CENTER.GetAbsoluteAngle(from) * 180.0f / static_cast<float>(M_PI);
+    float best = WINTER_SIDES[0];
+    float nearest = 360.0f;
+    auto const consider = [&](float side)
+    {
+        float const off = std::fabs(side - held);
+        float const apart = std::min(off, 360.0f - off);
+        if (apart >= nearest || !SideStands(bot, side) || !SideStands(bot, side, GROUP_RADIUS) ||
+            !FloorSeen(bot, GapSpot(side, FREE_GAP, RING_OUTER)) ||
+            !FloorSeen(bot, GapSpot(side, HOLDER_GAP, RING_OUTER)))
+            return;
+
+        best = side;
+        nearest = apart;
+    };
+    std::for_each(std::begin(WINTER_SIDES), std::end(WINTER_SIDES), consider);
+    std::for_each(std::begin(FIRST_SIDES_ONLY), std::end(FIRST_SIDES_ONLY), consider);
+    st.winterDeg = static_cast<uint16>(best);
 }
 
 void PickWinterSide(LkState& st, Player* bot, Creature* boss, std::vector<Player*> const& members, bool first)
@@ -799,16 +829,18 @@ void PickWinterSide(LkState& st, Player* bot, Creature* boss, std::vector<Player
 
 void AssignWinterSlots(LkState& st, std::vector<Player*> const& members)
 {
-    if (!IsWinter(st.phase))
+    bool const early = st.phase == IccLichKingPhaseId::One && st.out.sided;
+    IccLichKingPhaseId const winter = early ? IccLichKingPhaseId::Winter1 : st.phase;
+    if (!IsWinter(winter))
     {
         st.winterOf = IccLichKingPhaseId::One;
         st.winterSlots.clear();
         return;
     }
 
-    if (st.winterOf != st.phase)
+    if (st.winterOf != winter)
     {
-        st.winterOf = st.phase;
+        st.winterOf = winter;
         st.winterSlots.clear();
     }
 

@@ -187,11 +187,6 @@ ShriekPath ShriekDetour(LateState const& st, Player* bot, Position const& want, 
     return found ? ShriekPath::Detour : ShriekPath::Blocked;
 }
 
-uint32 RunMs(Player* bot, float distance)
-{
-    return static_cast<uint32>(distance / std::max(bot->GetSpeed(MOVE_RUN), 1.0f) * 1000.0f);
-}
-
 float ExitDistance(Position const& from, Position const& to, float radius)
 {
     float const dx = to.GetPositionX() - from.GetPositionX();
@@ -216,24 +211,6 @@ float InsideDistance(Position const& from, Position const& to, float radius)
         walked += 1.0f;
 
     return std::min(walked, length);
-}
-
-uint32 WinterLandsInMs(Creature* boss)
-{
-    for (uint32 const spellId : ICC_LK_FIRST_WINTER)
-        if (boss->HasAura(spellId))
-            return 0;
-
-    for (uint32 const spellId : ICC_LK_SECOND_WINTER)
-        if (boss->HasAura(spellId))
-            return 0;
-
-    Spell* cast = boss->GetCurrentSpell(CURRENT_GENERIC_SPELL);
-    if (cast && IccBossCastingRemorselessWinter(boss))
-        return static_cast<uint32>(std::max(0, cast->GetCastTimeRemaining()));
-
-    float const walk = boss->GetExactDist2d(LK_CENTER) / std::max(boss->GetSpeed(MOVE_RUN), 1.0f);
-    return static_cast<uint32>(walk * 1000.0f) + WINTER_CAST_MS;
 }
 
 bool SphereStops(LkState const& st, Player* bot, uint32 now)
@@ -614,6 +591,36 @@ bool WalkOf(PlayerbotAI* botAI, std::initializer_list<LateWalkKind> kinds, Posit
     spot = bs->walkSpot;
     return true;
 }
+}
+
+uint32 RunMs(Player* bot, float distance)
+{
+    return static_cast<uint32>(distance / std::max(bot->GetSpeed(MOVE_RUN), 1.0f) * 1000.0f);
+}
+
+uint32 ExitRunMs(Player* bot, Position const& to)
+{
+    Position const from = bot->GetPosition();
+    float const exit = ExitDistance(from, to, WINTER_RADIUS);
+    return RunMs(bot, exit < 0.0f ? from.GetExactDist2d(to) : exit);
+}
+
+uint32 WinterLandsInMs(Creature* boss)
+{
+    for (uint32 const spellId : ICC_LK_FIRST_WINTER)
+        if (boss->HasAura(spellId))
+            return 0;
+
+    for (uint32 const spellId : ICC_LK_SECOND_WINTER)
+        if (boss->HasAura(spellId))
+            return 0;
+
+    Spell* cast = boss->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+    if (cast && IccBossCastingRemorselessWinter(boss))
+        return static_cast<uint32>(std::max(0, cast->GetCastTimeRemaining()));
+
+    float const walk = boss->GetExactDist2d(LK_CENTER) / std::max(boss->GetSpeed(MOVE_RUN), 1.0f);
+    return static_cast<uint32>(walk * 1000.0f) + WINTER_CAST_MS;
 }
 
 bool ShamblingFouls(LkState const& st, Player* bot, Position const& spot)

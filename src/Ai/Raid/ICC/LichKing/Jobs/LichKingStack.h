@@ -20,6 +20,7 @@ bool StackSpotOf(LateState const& st, Player* bot, IccLichKingPhaseId phase, Pos
                  std::string& note);
 bool StackOnEdge(LateState const& st);
 bool CampOnEdge(LateState const& st);
+Position FirstCamp();
 Position WalkInSpot(LkState const& st, Player* bot, Creature* boss);
 }
 

@@ -38,6 +38,7 @@
 #include "LichKingValkyrs.h"
 #include "LichKingVile.h"
 #include "LichKingWalks.h"
+#include "LichKingWayOut.h"
 #include "Map.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -291,6 +292,7 @@ void RefreshDuties(LkState& st, Player* bot, Creature* boss, uint32 now)
     UpdateHelp(st, boss, now);
     AssignHealers(st, members);
     NoteShrieks(st, boss, members, now);
+    UpdateWayOut(st, bot, boss, members, now);
     AssignSpirits(st, bot);
     AssignTaunts(st, bot, boss, now);
     AssignPickup(st, bot, boss, now);
