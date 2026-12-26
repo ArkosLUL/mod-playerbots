@@ -452,8 +452,8 @@ User call (405): no snap puts a bot back on the platform.
   ready for his tank (`lk.drainsave`). 5 of 42 victims die in it at 25N, 12 of 44 before.
 - **Normal Frostmourne** (`lk.harvest`): a lost fight costs the raid more than anything else in phase three. DPS stop Soul Rip
   with a kick, else Strangulate or Silence, a stun, Bash from bear form, a shadow priest's Dispel Magic; an arms warrior
-  changes to Berserker Stance, which Pummel needs. Healers dispel (a shaman kicks, a druid bashes from beside the warden), bring Terenas to 98%, whose damage grows with his health, then
-  hit the warden until he is under 80%. A bot in the middle of a cast skips its own tick, so the raid outside breaks that
+  changes to Berserker Stance, which Pummel needs. Healers dispel (a shaman kicks, a druid bashes from beside the warden),
+  bring Terenas to 98%, whose damage grows with his health, then hit the warden until he is under 80%. A bot in the middle of a cast skips its own tick, so the raid outside breaks that
   cast as the Rip starts. Damage dealers come back 25 of 27 at 25N; healers 1 of 10, at the 60 s limit: the warden takes about 115k,
   priests do 93k to 111k, shamans 85k, paladins 41k.
 - **Heroic Frostmourne**: one group behind a leader who steps off the bombs, reach held.

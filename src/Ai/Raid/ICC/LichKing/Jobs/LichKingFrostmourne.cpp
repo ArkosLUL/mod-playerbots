@@ -335,7 +335,7 @@ void HarvestDuty(LateState const& st, LateBot& bs, PlayerbotAI* botAI, std::stri
     if (NeedsBerserker(botAI))
         Give(bs, note, LkHarvestDuty::Form, "stance", bot, "berserker stance");
     else if (!StopRip(st, bs, botAI, warden, note) &&
-             (bot->getClass() != CLASS_PRIEST || !DispelRip(st, bs, botAI, note)))
+             (bot->getClass() != CLASS_PRIEST || st.ripScans < WARDEN_KICK_SCANS || !DispelRip(st, bs, botAI, note)))
     {
         bs.harvest = LkHarvestDuty::Warden;
         note = "warden";

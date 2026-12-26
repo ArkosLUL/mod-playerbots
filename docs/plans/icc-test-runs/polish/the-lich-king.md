@@ -196,8 +196,8 @@ plan's scripts were run again and agree with it, but for the two points under Re
 **Root causes:**
 
 - *A wave closed before it was born.* `UpdateVileWave` ended a wave 2.0 s after its cast when it saw no spirit, and the first one
-  comes 1.3 to 2.9 s after it. Then nobody soaks and the raid stands tight: 9 of 80 waves with both tanks alive (A 5, C 4),
-  12.6 deaths each, against 1.5 in a kept one.
+  comes 1.3 to 2.9 s after it. Then nobody soaks and the raid stands tight: 9 of 80 waves with both tanks alive (A 5, C 4; the
+  reader counts who lives 5 s in, 8 of 79), 12.6 deaths each, against 1.5 in a kept one.
 - *Crossing into the last wave.* Raid and soaker changed sides at the cast, while old spirits still flew in 56 of 75 waves. In kept
   waves a burst before the next cast hits 0.58 of the raid and lands on a tank in 76%, after it 1.95 and 40%.
 - *One stop in the sword.* Two death knights cast Mind Freeze, the Rip ran on, and nothing else was tried; one of three shadow
