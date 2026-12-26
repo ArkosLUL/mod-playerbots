@@ -880,14 +880,33 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     - Filmed at 25H: `sindragosa-25h-20261226-1429-overhead` (kill), `the-lich-king-25h-20261226-1443-overhead` (wipe at 64%).
   - Merged for 233: Mimiron r46 (438's 1, 3, 4) `de3bef1c7`, Thorim r75 `60f627b19`; mod-dungeon-clear `f94f008` adds the row
     `uld-algalon-two-tanks`, proposal 22's try (two tanks, 19 damage dealers).
-  - **233**, from 15:11 on `60f627b19`, 270 pulls: Mimiron, Putricide 25N, Jaraxxus 25H and Twin Val'kyr 25H (rewritten), Algalon with
-    two tanks, Thorim, 30 each, and 90 Naxxramas pulls (`docs/plans/naxx-rebuild/b-spider.jobs.json`).
-  - Merged for 234: Malygos r7 `030071f87`, speed kill only; its 30 pulls need the setting on.
-  - 234 is the ToC rewrite's timing run (160 raids, 90 at once, pmon on) only if the user has said yes to its two settings in "Raid
+    - Healthstones, the cause ("Ritual of Souls PR", not fixed yet): the portal's helpers are kept in one list for the whole server, by
+      the portal's guid, and copies of one raid give their portals the same guid. Both helpers join in 98% of raids that cast alone, in
+      28% with 10 or more of the same boss at once. Bosses with places before the pull mostly get none even alone.
+  - **233**, 15:11 to 15:48 on `60f627b19`, 270 pulls, 30 each and 90 for Naxxramas, no freeze, no pull lost, 1.6% of the snapshots over
+    400 ms late:
+
+    | Boss | Kills | Median | Before | Next step |
+    |---|---|---|---|---|
+    | Thorim r75 | 28, 27 hard (A 10, B 9, C 8) | 6:14 | 22, 21 hard (8, 3, 10), 6:19 | - |
+    | Mimiron r46, hard | 29 | 8:25 | 24 of 24, 8:52 | - |
+    | Algalon, two tanks | 14 (A 7, B 2, C 5) | 6:00 | 19 with three, 6:18 | `tactics` on three |
+    | Putricide 25N | 30 | 7:06 | 28, 7:12 | - |
+    | Jaraxxus rewritten, 25H | 30 | 3:27 (board) | 10 of 10, 3:25 | passed; rounds after the timing run |
+    | Twin Val'kyr rewritten, 25H | 30 | 3:21 (board) | 30, 3:23 | with "Raid strategy simplification" |
+    | Anub'Rekhan, Faerlina, Maexxna rewritten, 25 and 10 | 15 of 15 each | - | - | with the Naxx session |
+
+    - Thorim r75, every aim met: off the spot 0.2 s a pull (3.9), swings on a non-tank 11 (55), Lightning Charge 8 dead in the camp (22).
+    - Mimiron r46, every aim met: phase three 86 s (114), unit at 74% at its first landing (87%), melee out of reach 5.1 s a blast (6.5),
+      sidesteps 784 yd (1,224).
+    - Proposal 22's try fails: Algalon's swings kill 9.9 a pull and the pulls break from 3:30 on, so three tanks stay.
+  - Merged for 234: Malygos r7 `030071f87`, speed kill only; Halion r6 `d8cbcb170`.
+  - **234**, from 16:01 on `3d35d9583`, speed kill setting on, 285 pulls: Halion 25H and 25N, Malygos, Sindragosa 25N, Blood-Queen 25N,
+    Sartharion, Shadron, Vesperon, 30 each, Anub'Rekhan 45.
+  - 235 is the ToC rewrite's timing run (160 raids, 90 at once, pmon on) only if the user has said yes to its two settings in "Raid
     strategy simulation bottlenecks"; else a normal window.
-  - Next lanes: Sindragosa r42 `fix`, Algalon after his two-tank pulls, Council r23, Blood-Queen normal, Valithria `positions`,
-    Razorscale, Auriaya, Marrowgar and Hodir faster. No round on Jaraxxus, the Twin Val'kyr or Faction Champions until judged. Running:
-    Halion r6 25H, Lich King r50 `tactics`.
+  - Next lanes: Algalon `tactics` (three tanks), Council r23, Blood-Queen normal, Valithria `positions`, Razorscale, Auriaya, Marrowgar
+    and Hodir faster. The rewritten ToC bosses wait for the timing run. Running: Lich King r50 `tactics`, Sindragosa r42 `fix`.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
   constellation kite at (1602, -279), Halion's note `hal.burstlet` flipping every tick.
