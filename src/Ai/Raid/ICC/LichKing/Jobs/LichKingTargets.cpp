@@ -397,13 +397,15 @@ Unit* LatePhasePick(Player* bot, LkState const& st, Creature* boss, char const*&
     }
 
     LkBotState const* bs = BotOf(st, bot);
-    bool const aside = !ranged && (IsAside(st, getMSTime()) || (st.phase == IccLichKingPhaseId::Three &&
-                                                                IsLkSoaking(bot, st.freeTank)));
+    Player* away = ranged                      ? nullptr
+                   : IsAside(st, getMSTime()) ? PlayerOf(bot, st.freeTank)
+                   : IsLkSoaking(st, bot)     ? LkReaperTaker(st, bot)
+                                              : nullptr;
     if (AddInfo const* add = Lowest<AddInfo>(
             st.adds, [&](AddInfo const& a)
             {
                 return a.entry == NPC_LK_SHAMBLING_HORROR && a.inCombat && !(bs && bs->brakedAdds.count(a.guid)) &&
-                       !(aside && a.victim == st.freeTank) &&
+                       !(away && a.victim == away->GetGUID()) &&
                        (!ranged || bot->GetExactDist2d(a.pos) <= RANGED_REACH);
             }))
         if (Unit* unit = FoeOf(bot, add->guid))
@@ -416,7 +418,7 @@ Unit* LatePhasePick(Player* bot, LkState const& st, Creature* boss, char const*&
             st.spirits, [&](SpiritInfo const& s)
             {
                 return s.inCombat && !(bs && bs->brakedAdds.count(s.guid)) &&
-                       !(aside && s.victim == st.freeTank) &&
+                       !(away && s.victim == away->GetGUID()) &&
                        (!ranged || bot->GetExactDist2d(s.pos) <= RANGED_REACH);
             }))
         if (Unit* unit = FoeOf(bot, spirit->guid))

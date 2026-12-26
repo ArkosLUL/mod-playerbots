@@ -106,8 +106,8 @@ is judged in 2D: its creatures hang up to 20 yd above the floor.
 | edge casters | called carrier's bearing, 36, 10° apart | warlock and hunter DPS once she is over 38 yd from them, until another is called; other ranged step to 10 yd inside their reach of her |
 | ledge | carrier's bearing, up to 43 | a chaser out of reach of a carrier past the broken ring |
 | Defile spread | 37 spots 8 yd apart within 24 yd of the stack centre, 5 yd or more off the holder and free tank spots; ranged and healers in a carry: the same round the camp | only for a target that does not run: one each, dealt once per cast, melee nearest him then the rest, by guid; 14 yd or more off the landing; a DPS bot in reach of the called carrier takes its spot pulled into that reach (ranged 27 yd, melee its reach less 1) |
-| phase three | east (270, 32), west (90, 32) | the phase two set, its nodes 2 yd apart within 4 yd, rotated so 0° points out along the side: spots 23-36 yd from C, up to 44 after a puddle slide. The first side is the one on the second winter's half, east for 0. A leftover spirit on phase two's spot beside him. In a Vile Spirits wave without a free tank the nodes stand 6 yd apart, three rings (`loose`) |
-| soak spot | 22, 25 or 20 yd from the stack toward the old side, up to 30° off round a puddle | the free tank; Frost Trap at the midpoint |
+| phase three | east (270, 32), west (90, 32) | the phase two set, its nodes 2 yd apart within 4 yd, rotated so 0° points out along the side: spots 23-36 yd from C, up to 44 after a puddle slide. The first side is the one on the second winter's half, east for 0. A leftover spirit on phase two's spot beside him. In a Vile Spirits wave without a living second tank the nodes stand 6 yd apart, three rings (`loose`) |
+| soak spot | 22, 25 or 20 yd from the stack toward the old side, up to 30° off round a puddle | the free tank, a player as the other tank too; Frost Trap at the midpoint |
 
 Ground stands latch (park 1 yd, walk back past 2.5), latching again once what they hang off moves 2 yd; one
 unparked for 15 s lets go for 3 s. A stand walk re-aims mid-walk once its spot moves over 0.5 yd. A puddle
@@ -435,7 +435,8 @@ User call (405): no snap puts a bot back on the platform.
   within 25 yd of it and is down to 8 yd, 10 yd or more off the stack, a button of 12 s or longer once one is within
   10 yd. The immune damage dealer 10 yd ahead before it left 95 of 445 bursts on three or more and 219 dead in 80
   waves at 25N. Meanwhile the other tank keeps him through a Soul Reaper, its button kept for that, and one tank healer
-  goes with each. Without a living free tank the raid stands 6 yd apart. Divine Sacrifice once a spirit reaches
+  goes with each. A player as the other tank does the same job, told to press a button once one is within 10 yd.
+  Without a living second tank the raid stands 6 yd apart. Divine Sacrifice once a spirit reaches
   the stack (VG), Divine Guardian first since it covers the whole raid.
 - **Lust** on the pull, while Plague Siphon ramps, and again in phase three once every spirit is dead.
 - **Normal Frostmourne**: DPS on the warden with a kick, healers on Terenas with a dispel. **Heroic**: one group
@@ -506,7 +507,8 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
   before.
 - 10-man has no hunter or rogue in any design, so no winter redirect there.
 - One tank player: Shamblings run loose on whomever they pick, every Raging Spirit lands on the lone
-  bot tank, and nobody swaps on Soul Reaper (see Tanks).
+  bot tank, and nobody swaps on Soul Reaper (see Tanks). The Vile Spirits are his too: a player who stays in the
+  stack brings them there.
 - Gnaw through the ghoul and Intimidation's pet stun are untested (`--adds`).
 - The farthest stack nodes can sit just past the 2.5 yd unpark from his melee reach, so a melee bot
   there may bounce (`--stands` moves). A chaser walks round only the first puddle in its line, and a

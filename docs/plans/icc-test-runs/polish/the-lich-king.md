@@ -218,7 +218,8 @@ lines over 30 pulls a size of `b41aa01fd`, whose figures these are, 25H; 25N.
    toward C. Reason to walk: the winter's own walk out, no longer than before when north is clear.
 2. *Free tank on the Vile Spirits* (`LichKingVile.cpp`). 20-25 yd ahead of the stack, into each woken spirit within 25 yd and
    under 8 yd up, a 12 s button from 10 yd on; the holder keeps him and its own button for that Soul Reaper; a
-   tank healer each; priests shield everybody for 20 s from the cast. No living free tank: 6 yd nodes. Reason to walk: his
+   tank healer each; priests shield everybody for 20 s from the cast. A player as the other tank has the same job. No
+   living second tank: 6 yd nodes. Reason to walk: his
    bursts happen off the raid.
 3. *Raging Spirits.* The free tank takes them aside at the second Quake too, 80° off the raid's way, at most 30 yd from
    phase three's stack, and holds a leftover beside him there. Spirits go to the nearest tank, each held one counting
@@ -249,7 +250,9 @@ narrow the check to the five places. The free tank out of its healer's reach: 20
 **Places** for the floor check, map 631, z 840.86: camp (499.63, -2131.59), him (504.63, -2131.59). The second winter's, on the
 **broken** platform (display 9257) at 46 yd, on the whole one at 54 and 57, every 5° over 0-120° and 240-360°: (549.63, -2124.66)
 at 0°, (526.63, -2084.82) 60°, (503.63, -2078.66) 90°, (480.63, -2084.82) 120°, (526.63, -2164.50) 300°, (503.63, -2170.66) 270°,
-(480.63, -2164.50) 240°. Aside at the second Quake (510.23, -2087.24), (510.23, -2162.08) north, else 80° off the side at 38 yd.
+(480.63, -2164.50) 240°. Aside at the second Quake (510.23, -2087.24), (510.23, -2162.08) north, else 80° off the side at 38 yd; in phase three 30 yd
+from the stack, (506.69, -2121.82) and (506.69, -2127.50). The soak spot (503.63, -2119.66) with the stack in the west,
+(503.63, -2129.66) in the east, up to 13 yd round it off a puddle.
 
 **Questions:**
 

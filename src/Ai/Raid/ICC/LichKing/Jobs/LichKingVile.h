@@ -20,7 +20,8 @@ bool VileWalk(LateState const& st, LateBot& bs, PlayerbotAI* botAI, LateWalkKind
 
 bool StandsLoose(LateState const& st, Player* bot);
 bool IsVileShieldDue(uint32 instanceId, uint32 now, uint32 windowMs);
-bool IsLkSoaking(Player* bot, ObjectGuid const& tank);
+bool IsLkSoaking(LkState const& lk, Player* bot);
+bool IsLkVileOn(LkState const& lk, Player* soaker);
 
 uint32 GetLkSoakGuard(PlayerbotAI* botAI);
 bool IsLkTrapDue(PlayerbotAI* botAI);
