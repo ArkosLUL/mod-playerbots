@@ -12,6 +12,7 @@
 
 #include "Creature.h"
 #include "LichKingDefile.h"
+#include "LichKingInfest.h"
 #include "LichKingTanks.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -38,6 +39,7 @@ constexpr uint32 SOAK_BUTTON_MS = 12000;
 constexpr float TRAP_DROP = 2.0f;
 constexpr uint32 VILE_WAVE_MIN_MS = 5000;
 constexpr uint32 CROSS_WAIT_MS = 4000;
+constexpr uint32 CROSS_BEFORE_HARVEST_MS = 12000;
 constexpr uint32 LATE_SPELL_VILE_SPIRITS = 70498;
 constexpr float SACRIFICE_REACH = 12.0f;
 constexpr float SACRIFICE_MIN_PCT = 50.0f;
@@ -158,9 +160,13 @@ ObjectGuid ElectTrapper(LateState const& st, std::vector<Player*> const& members
     return best ? best->GetGUID() : ObjectGuid::Empty;
 }
 
-bool CrossWaits(LateState const& st, uint32 now)
+bool CrossWaits(LateState const& st, Player* bot, uint32 now)
 {
     if (getMSTimeDiff(st.waveMs, now) >= CROSS_WAIT_MS || PuddleFouls(st, st.holderSpot))
+        return false;
+
+    LkState const* lk = LkStateOf(bot);
+    if (lk && IsLkHarvestDue(*lk, now, CROSS_BEFORE_HARVEST_MS))
         return false;
 
     bool const flying =
@@ -235,7 +241,7 @@ uint32 GetLkVileSacrifice(PlayerbotAI* botAI)
     return SacrificeReady(bot);
 }
 
-void DetectVileCast(LateState& st, Creature* boss, IccLichKingPhaseId phase, uint32 now)
+void DetectVileCast(LateState& st, Player* bot, Creature* boss, IccLichKingPhaseId phase, uint32 now)
 {
     bool const casting = boss->FindCurrentSpellBySpellId(LATE_SPELL_VILE_SPIRITS) != nullptr;
     if (casting && !st.vileCasting && phase == IccLichKingPhaseId::Three && st.side.Get())
@@ -246,7 +252,7 @@ void DetectVileCast(LateState& st, Creature* boss, IccLichKingPhaseId phase, uin
     }
 
     st.vileCasting = casting;
-    if (st.crossDue && !CrossWaits(st, now))
+    if (st.crossDue && !CrossWaits(st, bot, now))
         Cross(st);
 }
 
