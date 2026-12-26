@@ -172,6 +172,10 @@ std::unordered_set<ObjectGuid> ElectHammers(LateState& st, Player* bot, std::vec
     std::vector<ObjectGuid> owed;
     for (ValkyrInfo const& info : st.valkyrs)
     {
+        Creature* valkyr = CreatureOf(bot, info.guid);
+        if (valkyr && valkyr->HasAura(SPELL_HAMMER_OF_JUSTICE))
+            st.hammered.insert(info.guid);
+
         auto const since = st.carriedMs.find(info.guid);
         bool const carried = since != st.carriedMs.end();
         if (!st.hammered.count(info.guid) &&

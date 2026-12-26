@@ -3285,7 +3285,8 @@ def carry_text(rows: list[dict]) -> list[str]:
         + ", ".join(f"{freed} in {pulls}" for freed, pulls in sorted(by_pull.items()))
         + f"; {sum(carry['lived'] for carry in opening)} passengers lived",
         f"Val'kyrs let go at half her health: {sum(carry['freed'] for carry in carries)} of {len(carries)},"
-        f" {sum(carry['near'] for carry in carries)} within {FREED_NEAR_YD:.0f} yd of the middle; no Hammer of Justice"
+        f" {sum(carry['near'] for carry in carries)} within {FREED_NEAR_YD:.0f} yd of the middle,"
+        f" {sum(carry['near'] for carry in opening)} of {len(opening)} in the first wave; no Hammer of Justice"
         f" within {HAMMER_IN_MS // 1000} s on {sum(not carry['hammer'] for carry in opening)} of {len(opening)} in the"
         f" first wave, {sum(not carry['hammer'] for carry in three)} of {len(three)} in the first three; stood still a"
         f" median {stood} in the first wave",

@@ -655,10 +655,10 @@ void AssignPickup(LkState& st, Player* bot, Creature* boss, uint32 now)
     float walkReach = 0.0f;
     uint32 walkSpell = 0;
     char const* walkRule = nullptr;
-    bool const throwKept = ThrowKept(st, tank, boss, now);
+    bool const throwKept = tank->getClass() != CLASS_DEATH_KNIGHT && ThrowKept(st, tank, boss, now);
     for (PickupRule const& rule : PICKUP_RULES)
     {
-        if (throwKept && rule.aim == PickupAim::Unit && rule.cls != CLASS_DEATH_KNIGHT)
+        if (throwKept && rule.aim == PickupAim::Unit)
             continue;
 
         uint32 const spellId = rule.cls == tank->getClass() ? SpellIdOf(ai, rule.spell) : 0;
@@ -705,7 +705,7 @@ void AssignPickup(LkState& st, Player* bot, Creature* boss, uint32 now)
 
     bool const holding = std::any_of(st.adds.begin(), st.adds.end(), [&](AddInfo const& add)
                                      { return add.entry == NPC_LK_SHAMBLING_HORROR && add.victim == st.freeTank; });
-    if (!walkRule || holding || st.ghoulTank || ShamblingDue(st, now) || RisingShambling(st, tank, now))
+    if (!walkRule || holding || throwKept || st.ghoulTank || ShamblingDue(st, now) || RisingShambling(st, tank, now))
         return;
 
     Position const spot = Toward(centre, tank->GetPosition(), walkReach - PICKUP_WALK_SHORT);

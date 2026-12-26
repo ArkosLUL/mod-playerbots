@@ -198,9 +198,10 @@ healer inside the sword (round 50).
 2. *The free tank keeps a fresh Shambling until he has held it in melee for 3 s* (`IsFreshShambling`), above the lowest one unless that one is not
    firmly his. He throws at it, and his throws are held off anything else (`icc lich king throw hold`) from 6 s before a Shambling
    stands up or a spirit's taunt is due, and while one is unsettled. Icy Touch, Judgement and Avenger's Shield count as throws; Death
-   Coil and the ghoul pickup's Death Grip do not.
+   Coil and the ghoul pickup's Death Grip do not. While a throw is kept he does not walk to a ghoul wave (Death Knights do).
 3. *One Hammer of Justice a carrier before any other stun* (`ElectHammers`): one paladin each, 0.8 to 4 s after the grab, once her hover is over. Until then
    its paladin is kept and no other stun goes on her; past 4 s today's order returns. With too few hammers the ones not called come first.
+   A player's hammer on her counts as hers.
 
 Out alone: 1 with the `early` rule; 2 with `IsFreshShambling` in the pick and the throw hold; 3 with `ElectHammers`.
 

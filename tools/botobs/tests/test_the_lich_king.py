@@ -2970,8 +2970,8 @@ class Carries(unittest.TestCase):
     def test_the_figures(self):
         self.assertEqual(lk.carry_text([lk.carry_row(load(wave_pull()))]), [
             "Val'kyrs, first wave: 1 of 2 let go at half her health; by pull 1 in 1; 1 passengers lived",
-            "Val'kyrs let go at half her health: 1 of 2, 1 within 50 yd of the middle; no Hammer of Justice within 9 s on 2"
-            " of 2 in the first wave, 2 of 2 in the first three; stood still a median 0.0 s in the first wave",
+            "Val'kyrs let go at half her health: 1 of 2, 1 within 50 yd of the middle, 1 of 2 in the first wave; no"
+            " Hammer of Justice within 9 s on 2 of 2 in the first wave, 2 of 2 in the first three; stood still a median 0.0 s in the first wave",
             "Val'kyrs, every wave: 1.0 a pull dropped past the edge (melee 1), 1 of 2 passengers lived; a median 19.0 s carried,"
             " she at a median 80% as she lets go",
             "damage dealers while one is carried: 83% on a Val'kyr, 80% of them on the same one, 17% on him; walking"
