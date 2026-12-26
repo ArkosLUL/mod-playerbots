@@ -36,8 +36,15 @@ public:
 
 private:
     uint32 _checkedMs = 0;
-    Unit* _low = nullptr;
+    Unit* _first = nullptr;
     Unit* _covered = nullptr;
+};
+
+class IccSindragosaCarrierCastMultiplier : public Multiplier
+{
+public:
+    IccSindragosaCarrierCastMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "icc sindragosa carrier cast") {}
+    float GetValue(Action* action) override;
 };
 
 class IccSindragosaTickMultiplier : public Multiplier
