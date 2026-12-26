@@ -72,6 +72,16 @@ BOSS_ALIASES = {
     # MarkPull names a session after the creature, and only a map-named one can be renamed later.
     "stinky": "stinky-and-precious",
     "precious": "stinky-and-precious",
+    # Naxxramas names its pulls by boss state; without one they file under the creature that engaged.
+    # Stratholme has its own Baron Rivendare, but no 5-man is traced by default.
+    "stalagg": "thaddius",
+    "feugen": "thaddius",
+    "the-four-horsemen": "four-horsemen",
+    "thane-korth-azz": "four-horsemen",
+    "lady-blaumeux": "four-horsemen",
+    "baron-rivendare": "four-horsemen",
+    "sir-zeliek": "four-horsemen",
+    "highlord-mograine": "four-horsemen",
     # The Lich King is boss-flagged in ToC too, but `the-lich-king` is ICC's encounter. Never alias it.
 }
 
@@ -282,9 +292,19 @@ RS_PREFIXES = {
     "rs zarithrian": "general-zarithrian", "rs halion": "halion", "rs trash": "rs-trash",
 }
 
+# a new Naxxramas trigger prefix needs a row here, or its nodes read NEVER on every other Naxxramas pull
+NAXX_PREFIXES = {
+    "patchwerk": "patchwerk", "grobbulus": "grobbulus", "mutating injection": "grobbulus", "gluth": "gluth",
+    "noth": "noth-the-plaguebringer", "heigan": "heigan-the-unclean", "loatheb": "loatheb",
+    "anub'rekhan": "anub-rekhan", "faerlina": "grand-widow-faerlina", "maexxna": "maexxna",
+    "thaddius": "thaddius", "razuvious": "instructor-razuvious", "gothik": "gothik-the-harvester",
+    "four horsemen": "four-horsemen", "horseman": "four-horsemen", "sapphiron": "sapphiron",
+    "kel'thuzad": "kel-thuzad",
+}
+
 
 def node_encounter(node: str) -> str | None:
-    for table in (ULD_PREFIXES, TOC_PREFIXES, ICC_PREFIXES, OS_PREFIXES, RS_PREFIXES):
+    for table in (ULD_PREFIXES, TOC_PREFIXES, ICC_PREFIXES, OS_PREFIXES, RS_PREFIXES, NAXX_PREFIXES):
         for prefix, boss in table.items():
             if node.startswith(prefix):
                 return boss
@@ -310,6 +330,21 @@ NOTE_PREFIXES = {
     "zar": frozenset({"general-zarithrian"}),
     "hal": frozenset({"halion"}),
     "rs": frozenset({"rs-trash"}),
+    "patchwerk": frozenset({"patchwerk"}),
+    "grobbulus": frozenset({"grobbulus"}),
+    "gluth": frozenset({"gluth"}),
+    "noth": frozenset({"noth-the-plaguebringer"}),
+    "heigan": frozenset({"heigan-the-unclean"}),
+    "loatheb": frozenset({"loatheb"}),
+    "rekhan": frozenset({"anub-rekhan"}),
+    "faerlina": frozenset({"grand-widow-faerlina"}),
+    "maexxna": frozenset({"maexxna"}),
+    "thaddius": frozenset({"thaddius"}),
+    "razuvious": frozenset({"instructor-razuvious"}),
+    "gothik": frozenset({"gothik-the-harvester"}),
+    "horsemen": frozenset({"four-horsemen"}),
+    "sapphiron": frozenset({"sapphiron"}),
+    "kel": frozenset({"kel-thuzad"}),
 }
 
 

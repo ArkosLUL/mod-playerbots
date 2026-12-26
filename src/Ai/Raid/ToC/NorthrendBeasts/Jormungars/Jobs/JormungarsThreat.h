@@ -7,16 +7,14 @@
 #ifndef PLAYERBOTS_TOCJORMUNGARSTHREAT_H
 #define PLAYERBOTS_TOCJORMUNGARSTHREAT_H
 
-#include "JormungarsCommon.h"
+#include "JormungarsState.h"
 
 namespace ToCNorthrendBeasts
 {
-Unit* GetWormRedirectTarget(PlayerbotAI* botAI, Player*& holder);
-
-bool IsWormThreatBraked(PlayerbotAI* botAI, Unit* unit);
-bool IsWormThreatBraking(PlayerbotAI* botAI);
-bool IsWormThreatBrakedNear(PlayerbotAI* botAI, Position const& at, float range);
-void UpdateWormBrake(PlayerbotAI* botAI, JormungarsState& state);
+Player* RedirectTank(Player* bot);
+Unit* RedirectDump(Player* bot);
+void UpdateWormBrake(Player* bot, JormungarsState& state);
+bool BrakesWormThreat(Player* bot, Action* action, RaidSplashCache& splash);
 }
 
 #endif

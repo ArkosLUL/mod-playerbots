@@ -23,6 +23,7 @@
 #include "HalionGrips.h"
 #include "HalionLust.h"
 #include "HalionPortals.h"
+#include "HalionPredict.h"
 #include "HalionRoles.h"
 #include "HalionStateWrite.h"
 #include "HalionTanks.h"
@@ -34,8 +35,6 @@
 #include "RSData.h"
 #include "RSEncounterGate.h"
 #include "RaidDirectTargeting.h"
-#include "Spell.h"
-#include "SpellMgr.h"
 #include "Timer.h"
 #include "Vehicle.h"
 
@@ -60,19 +59,6 @@ uint32 StepOf(Creature* dragon)
             return step;
 
     return STEP_NEUTRAL;
-}
-
-bool Breathing(Creature* dragon)
-{
-    Spell* cast = dragon->GetCurrentSpell(CURRENT_GENERIC_SPELL);
-    if (!cast)
-        return false;
-
-    for (uint32 const breath : {SPELL_FLAME_BREATH, SPELL_DARK_BREATH})
-        if (cast->GetSpellInfo()->Id == sSpellMgr->GetSpellIdForDifficulty(breath, dragon))
-            return true;
-
-    return false;
 }
 
 void ReadCast(HalionDragon& dragon, Creature* unit, uint32 now)
@@ -112,7 +98,7 @@ void ReadDragon(HalionDragon& dragon, Creature* unit, bool active, uint32 now)
     dragon.at = at;
     dragon.speed = unit->GetSpeed(MOVE_RUN);
     dragon.healthPct = unit->GetHealthPct();
-    dragon.breathing = Breathing(unit);
+    dragon.breathing = BreathCast(unit) != nullptr;
     ReadCast(dragon, unit, now);
     Unit* victim = unit->GetVictim();
     dragon.facing = victim ? unit->GetAbsoluteAngle(victim) : unit->GetOrientation();
@@ -257,6 +243,7 @@ void TickHalion(PlayerbotAI* botAI)
         Refresh(state, instance, bot, halion, now);
     }
 
+    PredictHits(state, bot, now);
     PlanWalk(state, bot, now);
     UpdateHold(state, bot);
     UpdateBurst(state, bot, now);

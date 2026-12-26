@@ -31,6 +31,7 @@
 #include "PlayerbotGuildMgr.h"
 #include "PlayerbotSpellRepository.h"
 #include "PlayerbotWorldThreadProcessor.h"
+#include "RaidPrePull.h"
 #include "RandomPlayerbotMgr.h"
 #include "ScriptMgr.h"
 #include "ServerScript.h"
@@ -356,6 +357,10 @@ public:
     {
         // Addon traffic (DBM, Carbonite, ...) is no bot command; its text used to trigger item commands like trade.
         if (lang == LANG_ADDON)
+            return true;
+
+        // must come before the bots hear it, they read 'pull 10' as 'pull' and attack at once
+        if (HandleRaidPrePullChat(player, group, msg))
             return true;
 
         for (GroupReference* itr = group->GetFirstMember(); itr != nullptr; itr = itr->next())
@@ -706,6 +711,7 @@ void AddSC_HyjalBotScripts();
 void AddSC_UlduarBotScripts();
 void AddSC_IcecrownBotScripts();
 void AddSC_MagtheridonBotScripts();
+void AddSC_NaxxramasBotScripts();
 void AddSC_RaidInstanceStateScripts();
 void AddSC_RubySanctumBotScripts();
 void AddSC_SerpentshrineCavernBotScripts();
@@ -737,6 +743,7 @@ void AddPlayerbotsScripts()
     AddSC_UlduarBotScripts();
     AddSC_IcecrownBotScripts();
     AddSC_MagtheridonBotScripts();
+    AddSC_NaxxramasBotScripts();
     AddSC_RaidInstanceStateScripts();
     AddSC_RubySanctumBotScripts();
     AddSC_SerpentshrineCavernBotScripts();

@@ -25,6 +25,7 @@ DONE_SHARE = 0.8
 KILLS_ARE_ENOUGH = frozenset({"algalon", "anub-arak", "mimiron", "thorim", "yogg-saron"})
 FIRST_PULLS = 10
 STABLE_PULLS = 20
+HOPELESS = 0.01
 RACE_MIN_MS = 60_000
 LAST_PACE_MS = 60_000
 PACE_LIMIT_MS = 3_600_000
@@ -161,23 +162,50 @@ def weakest(designs: list[Design]) -> Design:
     return min(designs, key=lambda design: (design.share, -(design.kill_ms or math.inf)))
 
 
+def chance(passed: int, pulls: int) -> float:
+    """How often a design that truly clears 8 of 10 would clear this few or fewer."""
+    return sum(math.comb(pulls, good) * DONE_SHARE ** good * (1 - DONE_SHARE) ** (pulls - good)
+               for good in range(passed + 1))
+
+
+def too_few(designs: list[Design]) -> bool:
+    return {design.name for design in designs} != set(COMPOSITIONS) or \
+        any(len(design.pulls) < FIRST_PULLS for design in designs)
+
+
+def hopeless(designs: list[Design]) -> list[Design]:
+    """The designs that are short whatever their next pulls bring; the weakest when only all pulls together say so."""
+    lost = [design for design in designs if chance(design.passed, len(design.pulls)) < HOPELESS]
+    every = chance(sum(design.passed for design in designs), sum(len(design.pulls) for design in designs))
+    return lost or ([weakest(designs)] if every < HOPELESS else [])
+
+
+def undecided(designs: list[Design]) -> bool:
+    return too_few(designs) and not hopeless(designs)
+
+
 def stage(designs: list[Design]) -> str:
     """What the threshold asks for next: 8 of 10 in every design, then 16 of 20 on the same build."""
-    absent = [name for name in COMPOSITIONS if name not in {design.name for design in designs}]
-    few = [design for design in designs if len(design.pulls) < FIRST_PULLS]
-    if absent or few:
+    if undecided(designs):
+        absent = [name for name in COMPOSITIONS if name not in {design.name for design in designs}]
         counts = [f"{design.name} {len(design.pulls)}" for design in designs] + [f"{name} 0" for name in absent]
         return (f"Too few pulls to judge: the first bar needs {FIRST_PULLS} valid pulls of each design on one build, "
                 f"this has {', '.join(sorted(counts))}.")
+    if too_few(designs):
+        counts = ", ".join(f"{design.name} {design.passed} of {len(design.pulls)}" for design in designs)
+        return (f"Below 8 of 10 before {FIRST_PULLS} pulls a design: {counts} would come up in under 1 of 100 tests "
+                f"of a strategy that holds it. Next: fix {names(hopeless(designs))}.")
     short = [design for design in designs if design.passed < clean_needed(len(design.pulls))]
-    if all(len(design.pulls) >= STABLE_PULLS for design in designs):
+    if stable_count(designs):
         if not short:
             return "Stable: every design holds 16 of 20 on this build. Next: kill time."
         return f"Not stable on {STABLE_PULLS} pulls a design. Next: fix {names(short)}."
-    if not short or (len(short) == 1 and short[0].passed == clean_needed(len(short[0].pulls)) - 1):
-        why = "Every design is at 8 of 10" if not short else f"Only {short[0].name} is short, by one"
-        return (f"{why}. Next: {FIRST_PULLS} more pulls a design on this same build, then all {STABLE_PULLS} count "
-                "and each design needs 16.")
+    if not short:
+        return (f"Every design is at 8 of 10. Next: kill time, and once that is done {FIRST_PULLS} more pulls a "
+                f"design on the same build: then all {STABLE_PULLS} count and each design needs 16.")
+    if len(short) == 1 and short[0].passed == clean_needed(len(short[0].pulls)) - 1:
+        return (f"Only {short[0].name} is short, by one. Next: {FIRST_PULLS} more pulls a design on this same "
+                f"build, then all {STABLE_PULLS} count and each design needs 16.")
     return f"Below 8 of 10. Next: fix {names(short)}; more pulls of this build settle nothing."
 
 
@@ -379,14 +407,16 @@ def walk_step(pulls: Pulls) -> Step | None:
 
 def next_steps(designs: list[Design], boss: str, diff: str, pulls: Pulls, earlier: Pulls = ()) -> list[Step]:
     """What to do next and, after it, what else is worth doing."""
-    if {design.name for design in designs} != set(COMPOSITIONS) or \
-            any(len(design.pulls) < FIRST_PULLS for design in designs):
+    if undecided(designs):
         return [Step("pull", f"fewer than {FIRST_PULLS} valid pulls in a design")]
-    short = [design for design in designs if design.passed < clean_needed(len(design.pulls))]
-    settled = all(len(design.pulls) >= STABLE_PULLS for design in designs)
-    one_off = len(short) == 1 and short[0].passed == clean_needed(len(short[0].pulls)) - 1
-    if not settled and (not short or one_off):
-        return [Step("pull", f"{FIRST_PULLS} more a design on this build")]
+    more = Step("pull", f"{FIRST_PULLS} more a design on this build")
+    if too_few(designs):
+        short = hopeless(designs)
+    else:
+        short = [design for design in designs if design.passed < clean_needed(len(design.pulls))]
+        if not stable_count(designs) and len(short) == 1 and \
+                short[0].passed == clean_needed(len(short[0].pulls)) - 1:
+            return [more]
     walks = walk_step(pulls)
     history = [*pulls, *earlier]
     if short:
@@ -401,6 +431,16 @@ def next_steps(designs: list[Design], boss: str, diff: str, pulls: Pulls, earlie
         else:
             steps = [fix, walks]
         return [step for step in steps if step]
+    faster = faster_steps(designs, boss, diff, history, walks)
+    return faster if stable_count(designs) or faster[0].name != "done" else [more]
+
+
+def stable_count(designs: list[Design]) -> bool:
+    return all(len(design.pulls) >= STABLE_PULLS for design in designs)
+
+
+def faster_steps(designs: list[Design], boss: str, diff: str, history: Pulls, walks: Step | None) -> list[Step]:
+    """What would make a boss die sooner whose designs all hold 8 of 10."""
     aim = target_ms("kill_s", boss, diff)
     slowest = max(designs, key=lambda design: design.kill_ms or 0)
     if aim and (slowest.kill_ms or 0) <= aim:
@@ -413,6 +453,17 @@ def next_steps(designs: list[Design], boss: str, diff: str, pulls: Pulls, earlie
                              + (f", target {minutes(aim)}" if aim else "")
                              + (f"; its largest loss of damage is {loss_text(slowest, loss)}" if loss else ""))
     return [walks, faster] if walks and loss == "walking" else [step for step in (faster, walks) if step]
+
+
+def seconds_to_win(designs: list[Design], boss: str, diff: str) -> float:
+    """How much sooner the slowest design could kill: its gap to the target, or without one its largest loss."""
+    slowest = max(designs, key=lambda design: design.kill_ms or 0)
+    aim = target_ms("kill_s", boss, diff)
+    if slowest.kill_ms is None:
+        return 0.0
+    if aim:
+        return max(0.0, slowest.kill_ms - aim) / 1000
+    return slowest.seconds(slowest.largest_loss) / 1000 if slowest.largest_loss else 0.0
 
 
 def step_text(steps: list[Step]) -> str:

@@ -6,17 +6,16 @@
 
 #include "NorthrendBeastsState.h"
 
-#include <list>
-
-#include "Creature.h"
+#include "GormokBombs.h"
+#include "GormokTanks.h"
+#include "IcehowlBreath.h"
+#include "IcehowlCharge.h"
 #include "InstanceScript.h"
-#include "JormungarsCommon.h"
-#include "Map.h"
+#include "JormungarsMoves.h"
+#include "JormungarsThreat.h"
+#include "JormungarsToxin.h"
 #include "NorthrendBeastsStateWrite.h"
 #include "NorthrendBeastsTanks.h"
-#include "Player.h"
-#include "PlayerbotAI.h"
-#include "Timer.h"
 #include "ToCEncounterGate.h"
 
 namespace ToCNorthrendBeasts
@@ -28,111 +27,84 @@ constexpr uint32 ICEHOWL_SEARCH_INTERVAL_MS = 1000;
 
 constexpr float MELEE_ACIDMAW_MARGIN = 5.0f;
 
-ObjectGuid GuidOf(Creature const* creature) { return creature ? creature->GetGUID() : ObjectGuid::Empty; }
-
-void RefreshIcehowl(Player* bot, Map* map, BeastsState& state, uint32 now)
+void FindIcehowl(Player* bot, BeastsState& state)
 {
-    ObjectGuid& guid = state.beasts[Index(NorthrendBeast::Icehowl)];
-    if (Resolve(map, guid))
+    ObjectGuid& guid = state.beasts[ICEHOWL];
+    if (bot->GetMap()->GetCreature(guid) ||
+        (state.icehowlSearchMs && getMSTimeDiff(*state.icehowlSearchMs, state.readMs) < ICEHOWL_SEARCH_INTERVAL_MS))
         return;
 
-    if (state.icehowlSearched && getMSTimeDiff(state.icehowlSearchMs, now) < ICEHOWL_SEARCH_INTERVAL_MS)
-        return;
-
-    state.icehowlSearched = true;
-    state.icehowlSearchMs = now;
-    guid = ObjectGuid::Empty;
-
-    std::list<Creature*> found;
-    bot->GetCreatureListWithEntryInGrid(found, static_cast<uint32>(ToCNpcs::NPC_ICEHOWL), ICEHOWL_SEARCH_RADIUS);
-    for (Creature* creature : found)
-    {
-        if (creature->IsAlive())
-        {
-            guid = creature->GetGUID();
-            return;
-        }
-    }
+    state.icehowlSearchMs = state.readMs;
+    GuidVector const found = EncounterHelpers::FindCreatureGuidsAround(bot, *bot, ICEHOWL_SEARCH_RADIUS,
+                                                                       {static_cast<uint32>(ToCNpcs::NPC_ICEHOWL)});
+    guid = found.empty() ? ObjectGuid::Empty : found.front();
 }
 
-void SplitWorms(Creature* acidmaw, Creature* dreadscale, Creature*& mobile, Creature*& stationary)
+void RefreshBeasts(Player* bot, InstanceScript* instance, BeastsState& state)
 {
-    if (acidmaw && dreadscale)
-    {
-        bool const dreadscaleMobile = IsWormMobile(dreadscale) && !IsWormMobile(acidmaw);
-        mobile = dreadscaleMobile ? dreadscale : acidmaw;
-        stationary = dreadscaleMobile ? acidmaw : dreadscale;
-        return;
-    }
+    state.beasts[GORMOK] = instance->GetGuidData(TOC_DATA_GORMOK);
+    state.beasts[ACIDMAW] = instance->GetGuidData(TOC_DATA_ACIDMAW);
+    state.beasts[DREADSCALE] = instance->GetGuidData(TOC_DATA_DREADSCALE);
+    FindIcehowl(bot, state);
 
-    mobile = acidmaw ? acidmaw : dreadscale;
-    stationary = nullptr;
+    Creature* gormok = EngagedCreature(bot, state.beasts[GORMOK]);
+    Creature* acidmaw = EngagedCreature(bot, state.beasts[ACIDMAW]);
+    Creature* dreadscale = EngagedCreature(bot, state.beasts[DREADSCALE]);
+    Creature* icehowl = EngagedCreature(bot, state.beasts[ICEHOWL]);
+    bool const bothWorms = acidmaw && dreadscale;
+
+    state.stage = (gormok ? BEASTS_STAGE_GORMOK : 0) | (acidmaw || dreadscale ? BEASTS_STAGE_WORMS : 0) |
+                  (icehowl ? BEASTS_STAGE_ICEHOWL : 0);
+
+    float const gap = bothWorms ? dreadscale->GetHealthPct() - acidmaw->GetHealthPct() : 0.0f;
+    if (!bothWorms || gap >= MELEE_ACIDMAW_MARGIN)
+        state.meleeOnAcidmaw = false;
+    else if (gap <= -MELEE_ACIDMAW_MARGIN)
+        state.meleeOnAcidmaw = true;
+
+    bool const dreadscaleMobile = !acidmaw || (dreadscale && IsWormMobile(dreadscale) && !IsWormMobile(acidmaw));
+    std::array<Creature*, DUTY_COUNT> beasts{};
+    beasts[HOLD_GORMOK] = beasts[SWAP_GORMOK] = gormok;
+    beasts[HOLD_ICEHOWL] = icehowl;
+    beasts[HOLD_MOBILE_WORM] = dreadscaleMobile ? dreadscale : acidmaw;
+    beasts[HOLD_STATIONARY_WORM] = !bothWorms ? nullptr : dreadscaleMobile ? acidmaw : dreadscale;
+    for (std::size_t duty = 0; duty < DUTY_COUNT; ++duty)
+        state.dutyBeast[duty] = beasts[duty] ? beasts[duty]->GetGUID() : ObjectGuid::Empty;
+
+    DealDuties(bot, state, beasts);
 }
 }
 
 void TickNorthrendBeasts(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    Map* map = bot->FindMap();
-    if (!map || map->GetId() != TRIAL_OF_THE_CRUSADER_MAP_ID || !bot->GetInstanceId())
+    if (!bot->FindMap() || bot->GetMapId() != TRIAL_OF_THE_CRUSADER_MAP_ID || !bot->GetInstanceId())
         return;
 
-    InstanceScript* instance = bot->GetInstanceScript();
-    if (!instance)
-        return;
+    ForgetView(bot);
+    BeastsFight& fight = beastsFights.For(bot->GetInstanceId());
+    if (InstanceScript* instance = bot->GetInstanceScript(); instance && fight.beasts.Claim())
+        RefreshBeasts(bot, instance, fight.beasts);
 
-    BeastsState& state = beastsStates.For(bot->GetInstanceId());
-    uint32 const now = getMSTime();
-    if (state.memoValid && state.memoMs == now)
-        return;
+    if (fight.charge.Claim())
+        RefreshCharge(bot, fight.charge);
 
-    state.memoMs = now;
-    state.memoValid = true;
+    if (fight.worms.Claim())
+        RefreshWorms(bot, fight.worms);
 
-    state.beasts[Index(NorthrendBeast::Gormok)] = instance->GetGuidData(TOC_DATA_GORMOK);
-    state.beasts[Index(NorthrendBeast::Acidmaw)] = instance->GetGuidData(TOC_DATA_ACIDMAW);
-    state.beasts[Index(NorthrendBeast::Dreadscale)] = instance->GetGuidData(TOC_DATA_DREADSCALE);
-    RefreshIcehowl(bot, map, state, now);
+    UpdateWormBrake(bot, fight.worms);
+    PlanWormMove(bot, fight.worms);
 
-    Creature* gormok = ResolveEngaged(map, state.beasts[Index(NorthrendBeast::Gormok)]);
-    Creature* acidmaw = ResolveEngaged(map, state.beasts[Index(NorthrendBeast::Acidmaw)]);
-    Creature* dreadscale = ResolveEngaged(map, state.beasts[Index(NorthrendBeast::Dreadscale)]);
-    Creature* icehowl = ResolveEngaged(map, state.beasts[Index(NorthrendBeast::Icehowl)]);
+    if (bot->IsAlive() && fight.breath.Claim())
+        RefreshBreath(bot, fight.breath);
 
-    uint32 mask = 0;
-    if (gormok)
-        mask |= BEASTS_STAGE_GORMOK;
-    if (acidmaw || dreadscale)
-        mask |= BEASTS_STAGE_WORMS;
-    if (icehowl)
-        mask |= BEASTS_STAGE_ICEHOWL;
-    state.stage = mask;
+    if (bot->IsAlive() && fight.bombs.Claim())
+        ScanFireBombs(bot, fight.bombs);
 
-    if (!acidmaw || !dreadscale)
-        state.meleeOnAcidmaw = false;
-    else
-    {
-        float const gap = dreadscale->GetHealthPct() - acidmaw->GetHealthPct();
-        if (gap <= -MELEE_ACIDMAW_MARGIN)
-            state.meleeOnAcidmaw = true;
-        else if (gap >= MELEE_ACIDMAW_MARGIN)
-            state.meleeOnAcidmaw = false;
-    }
+    if (fight.impaleReset.Claim())
+        RefreshImpaleReset(bot, fight.impaleReset);
 
-    Creature* mobile = nullptr;
-    Creature* stationary = nullptr;
-    SplitWorms(acidmaw, dreadscale, mobile, stationary);
-
-    std::array<Creature*, DUTY_COUNT> dutyCreature{};
-    dutyCreature[Index(BeastsTankDuty::Gormok)] = gormok;
-    dutyCreature[Index(BeastsTankDuty::GormokSwap)] = gormok;
-    dutyCreature[Index(BeastsTankDuty::Icehowl)] = icehowl;
-    dutyCreature[Index(BeastsTankDuty::WormMobile)] = mobile;
-    dutyCreature[Index(BeastsTankDuty::WormStationary)] = stationary;
-
-    for (size_t duty = 0; duty < DUTY_COUNT; ++duty)
-        state.dutyBeast[duty] = GuidOf(dutyCreature[duty]);
-
-    Deal(bot, state, dutyCreature);
+    if (bot->IsAlive() && (ViewOf(bot).heal || !ViewOf(bot).tank) && fight.toxinHeals.Claim())
+        RefreshToxinHeals(bot, fight.toxinHeals);
 }
 }

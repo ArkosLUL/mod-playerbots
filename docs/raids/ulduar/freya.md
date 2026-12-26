@@ -19,10 +19,9 @@ the spore node and a dodge.
 
 **Targeting is direct, no raid icons**: the trio target changes several times a wave, which one group icon cannot carry.
 A human's marks are not honoured here. Order: Eonar's Gift > Conservator (not in [the
-burn](#the-burn-under-a-conservator-sixth)) > trio slot > lasher > Freya, the trio first once a member is under 30%. A
-bot keeps its target unless something strictly higher is up, or add churn resets swing timers; **the trio slot is
-exempt**, since stickiness freezes each bot's first pick. The pet is sent at the pick every tick, or one left on a dead
-add never catches up.
+burn](#the-burn-under-a-conservator-sixth)) > trio slot > lasher > Freya, the trio first once a member is under 30%.
+Every tick picks anew: **a sticky trio slot froze each bot's first pick**. The pet is sent at the pick every tick, or
+one left on a dead add never catches up.
 
 **Eonar's Gift is a ranged job** (12 s to a 30-60% Freya heal), so melee never eat the travel both ways:
 
@@ -51,11 +50,11 @@ that keeps missing the window makes no progress. Template health:
 | Storm Lasher | 234 594 | 781 980 |
 | Ancient Water Spirit | 188 748 | 524 300 |
 
-**The split** (`GetFreyaTrioAssignment`) balances over *remaining* health every tick, each bot walking the same group
-order, so it needs no shared state and corrects itself.
+**The split** (`TrioAssignment`) balances over *remaining* health every tick, each bot walking the same group order, so
+it needs no shared state and corrects itself.
 
-- `FreyaTrioSyncSuppress` is a backstop, not the mechanism: no damage under 10% while a sibling is above 15%, and that
-  member's bots move to a sibling instead of idling.
+- `TrioSuppressed` is a backstop, not the mechanism: no damage under 10% while a sibling is above 15%, and that member's
+  bots move to a sibling instead of idling.
 - **Nothing is held once a member is down**: its timer is running, and holding back only lets the dead ones revive.
 - With two of one add up the more damaged counts: the older wave ends first, and the split doesn't flip with the
   unstable scan order.
@@ -76,8 +75,8 @@ the bear.
 - A lasher a Gift healed back beside the Snaplasher kills him with buttons up.
 
 **A damage dealer at 80% of the add tank's threat on the Snaplasher moves to a sibling until under 60%**
-(`ShedSnaplasherThreat`, not yet verified in a pull): the generic `threat` strategy is never added, so nothing else
-stops an overtake. The tank gets 5 s alone on a fresh one. **Damage moves, none is withheld**: with no sibling to hit,
+(`ShedsThreat`, not yet verified in a pull): the generic `threat` strategy is never added, so nothing else stops an
+overtake. The tank gets 5 s alone on a fresh one. **Damage moves, none is withheld**: with no sibling to hit,
 or no living add tank with threat on it, the pick stands. The main tank's stray threat is ignored, or it would keep the
 raid off a loose one.
 
@@ -109,7 +108,7 @@ facing: one that stands still piles up to a dozen on one spot.
   under or past a live Nature Bomb is out for everybody: six pacified seconds cost less.
 - The Conservator is found by entry, not `find target`: a pacified bot that has not hit it yet is the one that needs a
   spore.
-- **Trigger and action must both use `GetFreyaTargetSpore`**: derived twice, they picked different spores.
+- **Trigger and action must share one spore picker** (`StandToWalkTo`): derived twice, they picked different spores.
 - **Never aim a bot at a creature's centre**: inside the model's collision it never arrives, the repeat move is refused,
   and the DPS chase walks it out of the aura (840 of 1865 spore moves in one pull).
 
@@ -169,9 +168,9 @@ costs more than a few pacified seconds, so it outranks the spores.
   floor. **Known-open:** the main tank's has no such fallback.
 - **Its fallbacks are needed**: returning false left bots in a blast for the whole fuse.
 
-**Every escape routes around all three hazards** (`GetFreyaEscapeHazards`: bombs, beams, low lashers): reading only its
-own kind, 61% of beam destinations landed inside a bomb and 67-81% of melee beam dodges in a low lasher's blast. Each
-falls back to its own hazard alone before giving up: somebody else's hazard beats your own. **Only lashers under 15%
+**Every escape routes around all three hazards** (`EscapeHazards`: bombs, beams, low lashers): reading only its own
+kind, 61% of beam destinations landed inside a bomb and 67-81% of melee beam dodges in a low lasher's blast. Each falls
+back to its own hazard alone before giving up: somebody else's hazard beats your own. **Only lashers under 15%
 count, tanks never pay it**, and a melee bot's spares the one chasing it. When nothing clears both, the bombs are
 dropped before the lasher: a bomb is a fuse on a spot the bot can still walk off.
 
@@ -213,7 +212,7 @@ death came with them spent earlier or on someone else.
 
 From 25 stacks (about 4 s in) **his buttons and the externals hand over to each other** (`freya add tank defensive`,
 `freya add tank external`): his button waits out a running external, and a healer casts one at any health (**User
-call**) unless he is covered (`IsFreyaAddTankCovered`):
+call**) unless he is covered (`Covered`):
 
 - by an external with 1.5 s or more left. The overlap is on purpose: a healer mid-cast cannot start the next, and a bear
   died bare 1.1 s after Pain Suppression ran out;
@@ -234,7 +233,7 @@ tank. Mocking Blow is a taunt too.
 **A bot main tank holds the Storm Lasher** (not yet verified in a pull): unheld, its swings did 73-75k a wave to melee
 DPS. He taunts it whenever it is off him but attacks it only in melee range, as walking to it would drag Freya. **Not
 the Water Spirit**: Tidal Wave charges its holder and fires through the melee stack. No DPS threat shed yet: add one
-(`FreyaShedsSnaplasherThreat`'s shape) only if `--threat 32919` shows DPS keep pulling it.
+(`ShedsThreat`'s shape) only if `--threat 32919` shows DPS keep pulling it.
 
 **A Snaplasher on a non-tank is kited while it is slower, else the raid kills it. User call** (verified at 10-man only).
 `freya kite snaplasher` runs on the bot it chases, only while its live run speed is below the bot's own, **never a
@@ -270,7 +269,7 @@ survival check, not a DPS race.
 **No tank holds them past 10 s, and no threat redirect holds them at all** ([crowd
 control](../../engine/raid-mechanics-lessons.md#crowd-control-and-threat-on-adds)).
 
-- **The off-tank takes back loose lashers** (`TryFreyaLasherPickup`), once its ladder is past the big adds, never with a
+- **The off-tank takes back loose lashers** (`PickUpLashers`), once its ladder is past the big adds, never with a
   Righteous Defense or shout that would also take Freya.
 - **No tank takes a lasher off a ghoul** (`freya lasher taunt reserve`): the class chain dragged ghoul-held ones into
   the melee stack and left both taunts on cooldown when two lashers killed a paladin.
@@ -397,30 +396,30 @@ while it stands in a hazard (one finished a Fireball on Freya first); not healer
 Army channel.
 
 **Unstable Sun Beam.** Three stationary stalkers (33170) a cast in 25-man, one in 10, at players' feet for ~10 s;
-Brightleaf's own is 33050. They are not selectable, so they come from `"nearest npcs"`
-([pitfalls](../../engine/pitfalls.md#things-the-bot-cannot-see)). Unstable Energy **62865** is **5 yd** (62451 and
-62217: 4) and lands out to 7.3.
+Brightleaf's own is 33050. They are not selectable, so no target list holds them
+([pitfalls](../../engine/pitfalls.md#things-the-bot-cannot-see)); `SunBeams` reads them by entry. Unstable Energy
+**62865** is **5 yd** (62451 and 62217: 4) and lands out to 7.3.
 
 - The dodge fires inside **8 yd** and aims **11** clear, latched ([dodge
   clearance](../../engine/pitfalls.md#movement-that-silently-no-ops)): radius plus a yard gave a median 1.9 yd step,
   back inside the trigger.
 - **A beam escape must not cost the tanks their healers.** At 12 / 15 yd many dodges fired where no pool reaches, two of
   three healers sat 52-56 yd off a bear add tank for his last 10 s, and 27 died. **Both beam escapes take the side
-  toward Freya** (`GetFreyaBeamEscapeBias`), which only breaks ties inside one ring. The cost: a hit bot takes 1.8
-  ticks, not 1.4.
+  toward Freya**, which only breaks ties inside one ring. The cost: a hit bot takes 1.8 ticks, not 1.4.
 
-## Per-tick scan
+## Per-tick reads
 
-The lookups go through `FreyaScan`, a per-bot value, tick-scoped on purpose: a queued action can be
-`Playerbots.ExpireActionTime` old when popped.
+`ViewOf(bot)` keeps a bot's reads for one tick only: a queued action can be `Playerbots.ExpireActionTime` old when
+popped, so each decides again. What outlives a tick (walks in progress, the Gift and Snaplasher first seen) is in
+`MemoryOf(bot)`, the `freya scan` value.
 
-- `PossibleTargets()` sweeps **without LOS**: with it, adds behind Freya's tree trunks drop out and the trio split
-  disagrees between bots on opposite sides.
-- `Boss()` is the bot's threat list. **A bot risen from a soulstone is off hers until he threatens her**, so the add
-  tank holds fall back on `GetFreyaBossByEntry` (a risen bear spent Survival Instincts at 43% without it), while
-  `FreyaAlive`'s rules stay off for him meanwhile.
-- `FreyaWaveState` is one grid pass the priority action, the tank action and the multipliers share, so they never
-  disagree about what is up.
+- `Hostiles` sweeps **without LOS**: with it, adds behind Freya's tree trunks drop out and the trio split disagrees
+  between bots on opposite sides.
+- `freya` is the bot's threat list. **A bot risen from a soulstone is off hers until he threatens her**, so the add
+  tank holds fall back on `Hostile(bot, NPC_FREYA)` (a risen bear spent Survival Instincts at 43% without it), while
+  `FreyaUp`'s rules stay off for him meanwhile.
+- The priority action, the tank action and the multipliers share one `WaveOf`, so they never disagree about what is up.
+- Spores, beams and bombs come from one search per instance and tick, which the whole raid shares.
 
 ## Test runs
 
@@ -460,10 +459,3 @@ many pulls by the sixth wave's kind.
 - **The chest also overrules the end record**: Freya never dies, her DONE is read one map update late, and a teardown in
   between files a kill as `reset` (3 of 30).
 - Ghoul Taunt (43263) is on the untargeted-proc skip list, so no trace carries it: ghoul holds come off targets.
-
-## What it costs
-
-- **Ground Tremor** reads the instance's tracked Freya and sweeps the grid only while she casts. A second Freya, such as
-  a GM spawn, breaks this.
-- **DPS priority** reads `"find target" freya` last, only when no entry before it is alive; missing, she ranks where she
-  would anyway, so no target swap changes.

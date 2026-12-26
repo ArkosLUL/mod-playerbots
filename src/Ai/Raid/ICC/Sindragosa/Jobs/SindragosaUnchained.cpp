@@ -25,6 +25,8 @@
 #include "Spell.h"
 #include "SpellAuras.h"
 #include "SpellHistory.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
 #include "Timer.h"
 
 namespace IccSindragosa
@@ -784,6 +786,20 @@ HealDuty HealPlaceDuty(SgState const& st, Player* bot)
     return st.unchained.at(bot->GetGUID()) == LAST_HEAL_SLOT ? HealDuty::Tanks : HealDuty::Raid;
 }
 
+float HealthPctAfterBacklash(Player* member, uint32 moreStacks)
+{
+    float const health = member->GetHealthPct();
+    uint32 const stacks = member->GetAuraCount(SPELL_SG_INSTABILITY) + moreStacks;
+    SpellInfo const* info = stacks ? sSpellMgr->GetSpellInfo(SPELL_SG_INSTABILITY) : nullptr;
+    if (!info)
+        return health;
+
+    float const hit =
+        static_cast<float>(info->Effects[EFFECT_0].CalcValue()) * static_cast<float>(stacks) *
+        member->GetTotalAuraMultiplierByMiscMask(SPELL_AURA_MOD_DAMAGE_PERCENT_TAKEN, SPELL_SCHOOL_MASK_ARCANE);
+    return health - 100.0f * hit / static_cast<float>(std::max<uint32>(member->GetMaxHealth(), 1));
+}
+
 std::string CarrierSlotName(uint16 slot) { return slot == CARRIER_PARK ? "park" : std::to_string(slot); }
 
 void NoteUnchained(SgState const& st, SgBotState const& bs, Player* bot)
@@ -827,6 +843,19 @@ bool IsSgUnchainedHeld(PlayerbotAI* botAI)
     SgState const* st = LiveStateOf(botAI);
     SgBotState const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
     return bs && bs->unchainedHeld;
+}
+
+bool IsSgWrathHeld(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (bot->getClass() != CLASS_PALADIN || !IsHealer(bot))
+        return false;
+
+    Creature* boss = nullptr;
+    SgState const* st = LiveStateOf(botAI, &boss);
+    SgBotState const* bs = st ? BotOf(*st, bot) : nullptr;
+    return bs && !bs->purgedLast && boss->GetHealthPct() <= LAST_PHASE_SAVE_PCT && !FreeCasting(boss) &&
+           SpellReady(bot, SPELL_SG_DIVINE_SHIELD);
 }
 
 uint32 GetSgPurge(PlayerbotAI* botAI, bool& drop)

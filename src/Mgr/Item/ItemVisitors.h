@@ -352,11 +352,14 @@ private:
 class FindOffensivePotionVisitor : public FindUsableItemVisitor
 {
 public:
-    FindOffensivePotionVisitor(Player* bot) : FindUsableItemVisitor(bot) {}
+    FindOffensivePotionVisitor(Player* bot);
 
     // Matches the OffensivePotionId set (haste/strength/destruction/speed/wild magic). These are
     // stat/haste potions, not HEAL/ENERGIZE effect potions, so FindPotionVisitor can't match them.
     bool Accept(ItemTemplate const* proto) override;
+
+private:
+    bool tank;
 };
 
 class FindFoodVisitor : public FindUsableItemVisitor

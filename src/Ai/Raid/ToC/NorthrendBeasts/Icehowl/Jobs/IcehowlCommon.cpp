@@ -7,14 +7,37 @@
 #include "IcehowlCommon.h"
 
 #include "SpellMgr.h"
-#include "Unit.h"
 
 namespace ToCNorthrendBeasts
 {
+namespace
+{
+constexpr uint32 SPELL_FROTHING_RAGE = 66759;
+}
+
 bool IsIcehowlStaggered(Unit* icehowl) { return icehowl && icehowl->HasAura(SPELL_STAGGERED_DAZE); }
 
 bool HasIcehowlFrothingRage(Unit* icehowl)
 {
     return icehowl && icehowl->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_FROTHING_RAGE, icehowl));
+}
+
+bool HoldsRagingIcehowl(Player* bot)
+{
+    Creature* icehowl = EngagedBeast(bot, ICEHOWL);
+    return icehowl && icehowl->GetVictim() == bot && HasIcehowlFrothingRage(icehowl);
+}
+
+bool HoldIcehowl(BeastsTankAction& tank, Player* bot)
+{
+    Creature* icehowl = EngagedBeast(bot, ICEHOWL);
+    if (!icehowl)
+        return false;
+
+    if (icehowl->GetReactState() != REACT_PASSIVE && !IsBeastsTank(HeldBy(icehowl)) &&
+        EncounterHelpers::CastClassTaunt(AiOf(bot), icehowl))
+        return true;
+
+    return CurrentTargetOf(bot) != icehowl && tank.Attack(icehowl);
 }
 }

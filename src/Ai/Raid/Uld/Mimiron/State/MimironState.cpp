@@ -9,12 +9,7 @@
 #include <string>
 
 #include "MimironStateWrite.h"
-#include "Player.h"
-#include "PlayerbotAI.h"
-#include "Playerbots.h"
 #include "RaidEncounter.h"
-#include "RaidObs.h"
-#include "Timer.h"
 #include "UldEncounterGate.h"
 
 namespace UldMimiron
@@ -32,8 +27,7 @@ RaidInstanceState<MimironState> mimironStates;
 
 MimironState const* MimironStateOf(Player* bot)
 {
-    PlayerbotAI* botAI = bot ? GET_PLAYERBOT_AI(bot) : nullptr;
-    if (!botAI || !bot->GetInstanceId() || !BossStateGateLive(botAI, ULD_BOSS_MIMIRON))
+    if (!bot->GetInstanceId() || !BossStateGateLive(AiOf(bot), ULD_BOSS_MIMIRON))
         return nullptr;
 
     MimironState const* state = mimironStates.Find(bot->GetInstanceId());
@@ -55,12 +49,8 @@ MimironMine const* MineOf(Player* self)
 
 bool ClaimMimironPlasmaWindow(Player* bot)
 {
-    if (!bot)
-        return false;
-
     MimironFightState& state = StateFor(bot).fight;
-    if (state.plasmaWindowMs &&
-        GetMSTimeDiffToNow(state.plasmaWindowMs) < ULDUAR_MIMIRON_PLASMA_WINDOW_MS)
+    if (!ScanDue(state.plasmaWindowMs, ULDUAR_MIMIRON_PLASMA_WINDOW_MS))
         return state.plasmaClaimedBy == bot->GetGUID();
 
     state.plasmaWindowMs = getMSTime();
@@ -72,15 +62,14 @@ void NoteMimironCoreCorpse(Player* bot, ObjectGuid corpse) { StateFor(bot).fight
 
 void NoteMimironCoreSpent(Player* bot)
 {
-    if (bot)
-        StateFor(bot).fight.coreSpentMs = getMSTime();
+    StateFor(bot).fight.coreSpentMs = getMSTime();
+    Mine(bot).coreChain = true;
 }
+
+void EndMimironCoreChain(Player* bot) { Mine(bot).coreChain = false; }
 
 void NoteMimironSacrifice(Player* bot, uint8 slot)
 {
-    if (!bot)
-        return;
-
     MimironFightState& state = StateFor(bot).fight;
     state.sacrificesSpent |= 1 << slot;
 
@@ -90,19 +79,7 @@ void NoteMimironSacrifice(Player* bot, uint8 slot)
                           std::to_string(static_cast<int32>(getMSTime() - state.barrageEndsMs)));
 }
 
-void NoteMimironFireDodge(Player* bot)
-{
-    if (!bot)
-        return;
+void NoteMimironFireDodge(Player* bot) { Mine(bot).fireDodgeMs = getMSTime(); }
 
-    Mine(bot).fireDodgeMs = getMSTime();
-}
-
-void NoteMimironFlamesBooking(Player* bot, uint32 bookedMs)
-{
-    if (!bot)
-        return;
-
-    Mine(bot).flamesBookingMs = bookedMs;
-}
+void NoteMimironFlamesBooking(Player* bot, uint32 bookedMs) { Mine(bot).flamesBookingMs = bookedMs; }
 }

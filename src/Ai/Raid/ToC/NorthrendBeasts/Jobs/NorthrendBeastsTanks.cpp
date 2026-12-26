@@ -7,230 +7,113 @@
 #include "NorthrendBeastsTanks.h"
 
 #include <algorithm>
-#include <string>
+#include <utility>
 
-#include "Creature.h"
 #include "Group.h"
-#include "Map.h"
+#include "NorthrendBeastsState.h"
 #include "ObjectAccessor.h"
-#include "Player.h"
-#include "PlayerbotAI.h"
-#include "Playerbots.h"
-#include "RaidObs.h"
 
 namespace ToCNorthrendBeasts
 {
 namespace
 {
-// keep Gormok before GormokSwap: pass 1 gives his victim the hold, never the swap
-constexpr std::array<BeastsTankDuty, 5> DEAL_ORDER = {
-    BeastsTankDuty::Gormok,     BeastsTankDuty::Icehowl,        BeastsTankDuty::WormMobile,
-    BeastsTankDuty::GormokSwap, BeastsTankDuty::WormStationary,
-};
+constexpr std::array<char const*, DUTY_COUNT> DUTY_NAMES = {"none",       "gormok", "icehowl",
+                                                            "wormmobile", "swap",   "wormstationary"};
 
-char const* DutyName(BeastsTankDuty duty)
+BeastsTankDuty DutyWith(std::array<ObjectGuid, DUTY_COUNT> const& guids, ObjectGuid const& guid)
 {
-    switch (duty)
-    {
-        case BeastsTankDuty::Gormok:
-            return "gormok";
-        case BeastsTankDuty::GormokSwap:
-            return "swap";
-        case BeastsTankDuty::WormMobile:
-            return "wormmobile";
-        case BeastsTankDuty::WormStationary:
-            return "wormstationary";
-        case BeastsTankDuty::Icehowl:
-            return "icehowl";
-        default:
-            return "none";
-    }
+    auto const at = std::ranges::find(guids, guid);
+    return at != guids.end() ? static_cast<BeastsTankDuty>(at - guids.begin()) : NO_DUTY;
 }
 
-bool CountsForRoster(Player* member, uint32 instanceId)
+BeastsTankDuty ReadDuty(Player* bot)
 {
-    return member && member->IsInWorld() && member->IsAlive() &&
-           member->GetMapId() == TRIAL_OF_THE_CRUSADER_MAP_ID && member->GetInstanceId() == instanceId &&
-           GET_PLAYERBOT_AI(member) && IsBeastsTank(member);
+    BeastsState const* state = FreshPart(bot, &BeastsFight::beasts);
+    if (!state)
+        return NO_DUTY;
+
+    BeastsTankDuty const duty = DutyWith(state->holder, bot->GetGUID());
+    if (RaidObs::Active() && ViewOf(bot).tank)
+    {
+        std::string note = DUTY_NAMES[duty];
+        if (duty != NO_DUTY)
+            note += " " + RaidObs::DescribeAssignment(state->dutyBeast[duty]);
+        NoteDerived(bot, "nb.tank", note);
+    }
+    return duty;
+}
 }
 
-std::vector<Player*> GatherRoster(Player* bot)
+std::vector<Player*> GetBeastsTankRoster(Player* bot)
 {
-    std::vector<Player*> roster;
-    uint32 const instanceId = bot->GetInstanceId();
-
-    Group* group = bot->GetGroup();
-    if (!group)
-    {
-        if (CountsForRoster(bot, instanceId))
-            roster.push_back(bot);
-
-        return roster;
-    }
+    if (!bot)
+        return {};
 
     ObjectGuid flagged;
-    for (Group::MemberSlot const& slot : group->GetMemberSlots())
+    if (Group* group = bot->GetGroup())
     {
-        if (slot.flags & MEMBER_FLAG_MAINTANK)
-        {
-            flagged = slot.guid;
-            break;
-        }
+        auto const& slots = group->GetMemberSlots();
+        auto const slot = std::ranges::find_if(slots, [](auto const& member)
+                                               { return member.flags & MEMBER_FLAG_MAINTANK; });
+        if (slot != slots.end())
+            flagged = slot->guid;
     }
 
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        if (CountsForRoster(member, instanceId))
-            roster.push_back(member);
-    }
-
-    std::sort(roster.begin(), roster.end(),
-              [&flagged](Player* lhs, Player* rhs)
-              {
-                  bool const lhsFlagged = lhs->GetGUID() == flagged;
-                  bool const rhsFlagged = rhs->GetGUID() == flagged;
-                  if (lhsFlagged != rhsFlagged)
-                      return lhsFlagged;
-
-                  return lhs->GetGUID() < rhs->GetGUID();
-              });
-
+    std::vector<Player*> roster = Fighters(bot);
+    std::erase_if(roster, [](Player* member) { return !AiOf(member) || !IsBeastsTank(member); });
+    std::ranges::sort(roster, {}, [&flagged](Player* tank)
+                      { return std::pair(tank->GetGUID() != flagged, tank->GetGUID().GetRawValue()); });
     return roster;
 }
 
-bool HoldsDuty(BeastsState const& state, ObjectGuid const& guid)
+void DealDuties(Player* bot, BeastsState& state, std::array<Creature*, DUTY_COUNT> const& beasts)
 {
-    return std::find(state.holder.begin(), state.holder.end(), guid) != state.holder.end();
-}
-}
-
-void Deal(Player* bot, BeastsState& state, std::array<Creature*, DUTY_COUNT> const& dutyCreature)
-{
+    auto const holds = [&state](Player* tank) { return DutyWith(state.holder, tank->GetGUID()) != NO_DUTY; };
+    auto const gather = [bot] { return GetBeastsTankRoster(bot); };
     state.holder.fill(ObjectGuid::Empty);
-    if (std::none_of(dutyCreature.begin(), dutyCreature.end(), [](Creature* beast) { return beast != nullptr; }))
-        return;
+    for (std::size_t duty = HOLD_GORMOK; duty < DUTY_COUNT; ++duty)
+        if (Player* tank = beasts[duty] ? HeldBy(beasts[duty]) : nullptr; IsBeastsTank(tank) && !holds(tank))
+            state.holder[duty] = tank->GetGUID();
 
-    for (BeastsTankDuty duty : DEAL_ORDER)
+    std::optional<std::vector<Player*>> roster;
+    for (std::size_t duty = HOLD_GORMOK; duty < DUTY_COUNT; ++duty)
     {
-        Creature* beast = dutyCreature[Index(duty)];
-        Unit* victim = beast ? beast->GetVictim() : nullptr;
-        Player* tank = victim ? victim->ToPlayer() : nullptr;
-        if (tank && IsBeastsTank(tank) && !HoldsDuty(state, tank->GetGUID()))
-            state.holder[Index(duty)] = tank->GetGUID();
-    }
-
-    std::vector<Player*> roster;
-    bool rosterBuilt = false;
-    auto const inRoster = [&roster](ObjectGuid const& guid)
-    { return std::any_of(roster.begin(), roster.end(), [&guid](Player* tank) { return tank->GetGUID() == guid; }); };
-
-    for (size_t i = 0; i < DEAL_ORDER.size(); ++i)
-    {
-        size_t const duty = Index(DEAL_ORDER[i]);
-        if (!dutyCreature[duty] || !state.holder[duty].IsEmpty())
+        if (!beasts[duty] || state.holder[duty])
             continue;
 
-        if (!rosterBuilt)
-        {
-            roster = GatherRoster(bot);
-            rosterBuilt = true;
-        }
-
-        auto const free = std::find_if(roster.begin(), roster.end(),
-                                       [&state](Player* tank) { return !HoldsDuty(state, tank->GetGUID()); });
-        if (free != roster.end())
+        std::vector<Player*> const& tanks = Once(roster, gather);
+        if (auto const free = std::ranges::find_if_not(tanks, holds); free != tanks.end())
         {
             state.holder[duty] = (*free)->GetGUID();
             continue;
         }
 
-        for (size_t j = DEAL_ORDER.size() - 1; j > i; --j)
-        {
-            size_t const lower = Index(DEAL_ORDER[j]);
-            if (!state.holder[lower].IsEmpty() && inRoster(state.holder[lower]))
-            {
-                state.holder[duty] = state.holder[lower];
-                state.holder[lower] = ObjectGuid::Empty;
-                break;
-            }
-        }
+        for (std::size_t lower = DUTY_COUNT - 1; lower > duty && !state.holder[duty]; --lower)
+            if (Among(tanks, state.holder[lower]))
+                state.holder[duty] = std::exchange(state.holder[lower], ObjectGuid::Empty);
     }
 }
 
-std::vector<Player*> GetBeastsTankRoster(Player* bot) { return bot ? GatherRoster(bot) : std::vector<Player*>(); }
-
-BeastsTankDuty GetBeastsTankDuty(PlayerbotAI* botAI)
+BeastsTankDuty DutyOf(Player* bot)
 {
-    Map* map = nullptr;
-    BeastsState const* state = BeastsStateOf(botAI, map);
-    if (!state)
-        return BeastsTankDuty::None;
-
-    Player* bot = botAI->GetBot();
-    BeastsTankDuty duty = BeastsTankDuty::None;
-    for (BeastsTankDuty candidate : DEAL_ORDER)
-    {
-        if (state->holder[Index(candidate)] == bot->GetGUID())
-        {
-            duty = candidate;
-            break;
-        }
-    }
-
-    if (RaidObs::Active() && IsBeastsTank(bot))
-    {
-        std::string note = DutyName(duty);
-        if (duty != BeastsTankDuty::None)
-            note += " " + RaidObs::DescribeAssignment(state->dutyBeast[Index(duty)]);
-
-        RaidObs::NoteDerived(bot, "nb.tank", note);
-    }
-
-    return duty;
+    return Once(ViewOf(bot).duty, [bot] { return ReadDuty(bot); });
 }
 
-Player* GetBeastsDutyHolder(PlayerbotAI* botAI, BeastsTankDuty duty)
+Player* HolderOf(Player* bot, BeastsTankDuty duty)
 {
-    if (duty == BeastsTankDuty::None)
-        return nullptr;
-
-    Map* map = nullptr;
-    BeastsState const* state = BeastsStateOf(botAI, map);
-    if (!state)
-        return nullptr;
-
-    ObjectGuid const& guid = state->holder[Index(duty)];
-    return guid.IsEmpty() ? nullptr : ObjectAccessor::GetPlayer(map, guid);
+    BeastsState const* state = FreshPart(bot, &BeastsFight::beasts);
+    return state ? ObjectAccessor::GetPlayer(bot->GetMap(), state->holder[duty]) : nullptr;
 }
 
-Unit* GetBeastOfDuty(PlayerbotAI* botAI, BeastsTankDuty duty)
+Creature* BeastOf(Player* bot, BeastsTankDuty duty)
 {
-    if (duty == BeastsTankDuty::None)
-        return nullptr;
-
-    Map* map = nullptr;
-    BeastsState const* state = BeastsStateOf(botAI, map);
-    return state ? ResolveEngaged(map, state->dutyBeast[Index(duty)]) : nullptr;
+    BeastsState const* state = FreshPart(bot, &BeastsFight::beasts);
+    return state ? EngagedCreature(bot, state->dutyBeast[duty]) : nullptr;
 }
 
-BeastsTankDuty GetDutyOfBeast(PlayerbotAI* botAI, Unit* beast)
+BeastsTankDuty DutyOfBeast(Player* bot, Unit* beast)
 {
-    if (!beast)
-        return BeastsTankDuty::None;
-
-    Map* map = nullptr;
-    BeastsState const* state = BeastsStateOf(botAI, map);
-    if (!state)
-        return BeastsTankDuty::None;
-
-    ObjectGuid const guid = beast->GetGUID();
-    for (BeastsTankDuty duty : DEAL_ORDER)
-    {
-        if (duty != BeastsTankDuty::GormokSwap && state->dutyBeast[Index(duty)] == guid)
-            return duty;
-    }
-
-    return BeastsTankDuty::None;
+    BeastsState const* state = beast ? FreshPart(bot, &BeastsFight::beasts) : nullptr;
+    return state ? DutyWith(state->dutyBeast, beast->GetGUID()) : NO_DUTY;
 }
 }

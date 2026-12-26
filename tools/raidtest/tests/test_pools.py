@@ -16,8 +16,10 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import dc  # noqa: E402
+import pools  # noqa: E402
 import pulls  # noqa: E402
-from pools import Ledger, composition, design_quota, pick, pool_names, rows_for_run, short_designs  # noqa: E402
+from pools import (Ledger, composition, design_quota, diff_refusal, pick, pool_name, pool_names,  # noqa: E402
+                   rows_for_run, short_designs)
 from pulls import Corpus, TraceFacts  # noqa: E402
 from test_pulls import HEAD, isolate_cache, ms, write_trace  # noqa: E402
 
@@ -52,6 +54,19 @@ class PoolNamesTest(unittest.TestCase):
         self.assertTrue(all(dc.valid_pool(pool) for raid in ("iccn", "icch", "rsn", "rsh")
                             for pool in pool_names(raid)))
         self.assertEqual(pool_names("uld", 2), ["uld1", "uld2"])
+
+    def test_naxxramas_borrows_the_obsidian_sanctum_pools(self):
+        self.assertEqual(pool_names("naxx"), pool_names("os"))
+        self.assertEqual(pool_name("naxx", 31), "os31")
+        self.assertEqual([composition(pool) for pool in pool_names("naxx")], list("ABC" * 10))
+
+    def test_naxxramas_runs_at_10n_and_25n_only(self):
+        self.assertEqual([diff for diff in dc.DIFFS if not diff_refusal("naxx", diff)], ["10n", "25n"])
+        self.assertIn("10n, 25n for naxx", diff_refusal("naxx", "10h"))
+        for raid in dc.RAIDS:
+            self.assertEqual(diff_refusal(raid, pools.DEFAULT_DIFF[raid]), "", raid)
+            if raid != "naxx":
+                self.assertFalse(any(diff_refusal(raid, diff) for diff in dc.DIFFS), raid)
 
     def test_pool_n_copies_design_n_minus_one_mod_three(self):
         self.assertEqual([composition(pool) for pool in pool_names("uld")], list("ABC" * 10))

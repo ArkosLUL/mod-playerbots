@@ -1,387 +1,95 @@
-#ifndef PLAYERBOTS_ULDACTIONS_MIMIRON_H
-#define PLAYERBOTS_ULDACTIONS_MIMIRON_H
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
 
-#include "Action.h"
+#ifndef PLAYERBOTS_ULDMIMIRONACTIONS_H
+#define PLAYERBOTS_ULDMIMIRONACTIONS_H
+
+#include <array>
+#include <functional>
+#include <string>
+
 #include "AttackAction.h"
-#include "GenericSpellActions.h"
-#include "MovementActions.h"
-#include "PlayerbotAI.h"
-#include "RaidDirectTargeting.h"
-#include "RaidRedirectThreat.h"
-#include "Playerbots.h"
 #include "MimironCommon.h"
-#include "MimironTriggers.h"
-#include "Vehicle.h"
 
-#include <optional>
-
-class MimironResetEncounterStateAction : public Action
+namespace UldMimiron
 {
-public:
-    static constexpr char const* Name = "mimiron reset encounter state action";
-
-    MimironResetEncounterStateAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
-
-    bool Execute(Event event) override;
+enum class MimironFallback : uint8
+{
+    None,
+    OnFloor,
+    Straight,
+    LeastBurn,
 };
 
-class MimironFleeAction : public MovementAction
+struct MimironFlee
+{
+    std::string what;
+    Point from = {};
+    float distance = 0.0f;
+    float clearRadius = 0.0f;
+    MovementPriority priority = MovementPriority::MOVEMENT_FORCED;
+    bool interrupt = false;
+    MimironFallback fallback = MimironFallback::None;
+    bool allowFire = false;
+    bool sirenScreen = true;
+    bool sectorScreen = false;
+    bool frostBomb = false;
+    std::optional<float> toward = std::nullopt;
+    bool clumpScreen = true;
+    bool relaxed = false;
+    std::optional<float> farFrom = std::nullopt;
+};
+
+class MimironMover : public MovementAction
 {
 public:
-    MimironFleeAction(PlayerbotAI* botAI, std::string const name) : MovementAction(botAI, name) {}
+    using Move = bool (*)(MimironMover&, Player*);
 
-protected:
-    bool MoveAwayClearOfMines(Unit* from, float distance,
-                              MovementPriority priority = MovementPriority::MOVEMENT_COMBAT,
-                              bool fallbackUnfiltered = true, bool interrupt = false,
-                              char const* what = "flee", float clearRadius = 0.0f,
-                              bool sectorScreen = false, bool allowFire = false,
-                              std::optional<float> toward = std::nullopt);
+    MimironMover(PlayerbotAI* botAI, std::string const& name, Move move) : MovementAction(botAI, name), _move(move) {}
+    bool Execute(Event /*event*/) override { return _move(*this, bot); }
 
-    bool MoveAwayClearOfMines(Position const& from, float distance,
-                              MovementPriority priority = MovementPriority::MOVEMENT_COMBAT,
-                              bool fallbackUnfiltered = true, bool interrupt = false,
-                              char const* what = "flee", float clearRadius = 0.0f,
-                              std::optional<float> toward = std::nullopt, bool sectorScreen = false);
+    using MovementAction::IsDuplicateMove;
+    using MovementAction::IsWaitingForLastMove;
+    using MovementAction::UpdateMovementState;
 
-    bool MoveTowardClearOfMines(Position const& dest,
-                                MovementPriority priority = MovementPriority::MOVEMENT_COMBAT,
-                                bool fallbackUnfiltered = true, bool interrupt = false,
-                                char const* what = "step", bool allowFire = false,
-                                bool sirenScreen = true);
+    bool Leg(Position const& to, MovementPriority priority = MovementPriority::MOVEMENT_COMBAT);
+    MoveOutcome TryLeg(Position const& to);
+    bool Flee(MimironFlee const& flee);
+    bool Toward(Point to, MimironFlee flee);
 
 private:
-    bool FleeFan(Position const& from, Unit* fallbackFrom, float distance, MovementPriority priority,
-                 bool fallbackUnfiltered, bool interrupt, char const* what, float clearRadius = 0.0f,
-                 bool allowFire = false, bool sectorScreen = false,
-                 std::optional<float> toward = std::nullopt, bool sirenScreen = true, bool clumpScreen = true,
-                 bool relaxed = false, std::optional<float> farFrom = std::nullopt);
+    bool FallBack(MimironFlee const& flee, float holderRadius, std::array<uint32, 12> const& refused);
+    bool FanOnFloor(Point from, float distance);
+    bool FleeThroughLeastFire(MimironFlee const& flee, std::function<bool(Point)> const& safe,
+                              std::array<uint32, 12> const& refused);
 
-    bool MoveAwayOnFloor(Unit* from, float distance);
-
-    void NoteFleeOutcome(char const* what, char const* outcome, float const* taken, uint32 refusedBack,
-                         uint32 refusedMine, uint32 refusedCone, uint32 refusedFire, uint32 refusedBomb,
-                         uint32 refusedRocket, uint32 refusedBurst, uint32 refusedShock, uint32 refusedSpray,
-                         uint32 refusedMove, uint32 refusedHold, uint32 refusedBombBot);
+    Move _move;
 };
 
-class MimironUnreachableStepAction : public MimironFleeAction
+class MimironFighter : public AttackAction
 {
 public:
-    static constexpr char const* Name = "mimiron unreachable step action";
+    using Fight = bool (*)(MimironFighter&, Player*);
 
-    MimironUnreachableStepAction(PlayerbotAI* botAI) : MimironFleeAction(botAI, Name) {}
+    MimironFighter(PlayerbotAI* botAI, std::string const& name, Fight fight)
+        : AttackAction(botAI, name), _fight(fight) {}
+    bool Execute(Event /*event*/) override { return _fight(*this, bot); }
 
-    bool Execute(Event event) override;
-    bool isUseful() override;
-};
-
-class MimironShockBlastAction : public MimironFleeAction
-{
-public:
-    static constexpr char const* Name = "mimiron shock blast action";
-
-    MimironShockBlastAction(PlayerbotAI* botAI) : MimironFleeAction(botAI, Name) {}
-
-    bool Execute(Event event) override;
-    bool isUseful() override;
+    using AttackAction::Attack;
+    MoveOutcome TryLeg(Position const& to);
 
 private:
-    bool FleeShockToAnchor();
+    Fight _fight;
 };
 
-class MimironPhase1PositioningAction : public MovementAction
-{
-public:
-    static constexpr char const* Name = "mimiron phase 1 positioning action";
-
-    MimironPhase1PositioningAction(PlayerbotAI* botAI) : MovementAction(botAI, Name) {}
-
-    bool Execute(Event event) override;
-    bool isUseful() override;
-};
-
-class MimironP3Wx2LaserBarrageAction : public MovementAction
-{
-public:
-    static constexpr char const* Name = "mimiron p3wx2 laser barrage action";
-
-    MimironP3Wx2LaserBarrageAction(PlayerbotAI* botAI)
-        : MovementAction(botAI, Name) {}
-    bool Execute(Event event) override;
-    bool isUseful() override;
-
-private:
-    void NoteBarrageDecision(char const* branch, char const* direction, float cw);
-};
-
-class MimironArcSpreadAction : public MovementAction
-{
-public:
-    static constexpr char const* Name = "mimiron arc spread action";
-
-    MimironArcSpreadAction(PlayerbotAI* botAI) : MovementAction(botAI, Name) {}
-
-    bool Execute(Event event) override;
-    bool isUseful() override;
-};
-
-class MimironOpeningPocketAction : public MovementAction
-{
-public:
-    static constexpr char const* Name = "mimiron opening pocket action";
-
-    MimironOpeningPocketAction(PlayerbotAI* botAI) : MovementAction(botAI, Name) {}
-
-    bool Execute(Event event) override;
-    bool isUseful() override;
-};
-
-class MimironAerialCommandUnitAction : public Action
-{
-public:
-    static constexpr char const* Name = "mimiron aerial command unit action";
-
-    MimironAerialCommandUnitAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
-
-    bool Execute(Event event) override;
-};
-
-class MimironRocketStrikeAction : public MimironFleeAction
-{
-public:
-    static constexpr char const* Name = "mimiron rocket strike action";
-
-    MimironRocketStrikeAction(PlayerbotAI* botAI) : MimironFleeAction(botAI, Name) {}
-
-    bool Execute(Event event) override;
-    bool isUseful() override;
-};
-
-class MimironPhase4FocusAction : public AttackAction
-{
-public:
-    static constexpr char const* Name = "mimiron phase 4 focus action";
-
-    MimironPhase4FocusAction(PlayerbotAI* botAI) : AttackAction(botAI, Name) {}
-
-    bool Execute(Event event) override;
-};
-
-class MimironMagneticCoreAction : public MovementAction
-{
-public:
-    static constexpr char const* Name = "mimiron magnetic core action";
-
-    MimironMagneticCoreAction(PlayerbotAI* botAI) : MovementAction(botAI, Name) {}
-
-    bool Execute(Event event) override;
-    bool isUseful() override;
-
-private:
-    void NoteCoreStep(char const* step);
-
-    bool chaining = false;
-};
-
-class MimironFrostResistanceAction : public Action
-{
-public:
-    static constexpr char const* Name = "mimiron frost resistance action";
-
-    MimironFrostResistanceAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
-    bool Execute(Event event) override;
-};
-
-class MimironPlasmaBlastDefensiveAction : public Action
-{
-public:
-    static constexpr char const* Name = "mimiron plasma blast defensive action";
-
-    MimironPlasmaBlastDefensiveAction(PlayerbotAI* botAI)
-        : Action(botAI, Name) {}
-
-    bool Execute(Event event) override;
-    bool isUseful() override;
-
-private:
-    static constexpr char const* HEALER_EXTERNALS[] = {"pain suppression", "guardian spirit",
-                                                       "hand of sacrifice"};
-};
-
-class MimironRaidCoverAction : public Action
-{
-public:
-    static constexpr char const* Name = "mimiron raid cover action";
-
-    MimironRaidCoverAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
-    bool Execute(Event event) override;
-};
-
-class MimironRedirectThreatAction : public RaidRedirectThreatAction
-{
-public:
-    static constexpr char const* Name = "mimiron redirect threat action";
-
-    MimironRedirectThreatAction(PlayerbotAI* botAI)
-        : RaidRedirectThreatAction(botAI, Name) {}
-
-protected:
-    Player* GetRedirectTank() override;
-    Unit* GetThreatDumpTarget() override;
-};
-
-class MimironSetDpsPriorityAction : public AttackAction
-{
-public:
-    static constexpr char const* Name = "mimiron set dps priority action";
-
-    MimironSetDpsPriorityAction(PlayerbotAI* botAI)
-        : AttackAction(botAI, Name) {}
-
-    bool Execute(Event event) override;
-
-private:
-    bool ApproachOutOfSight(Unit* target);
-};
-
-class MimironProximityMineAction : public MimironFleeAction
-{
-public:
-    static constexpr char const* Name = "mimiron proximity mine action";
-
-    MimironProximityMineAction(PlayerbotAI* botAI)
-        : MimironFleeAction(botAI, Name) {}
-
-    bool Execute(Event event) override;
-    bool isUseful() override;
-};
-
-class MimironBombBotAction : public MimironFleeAction
-{
-public:
-    static constexpr char const* Name = "mimiron bomb bot action";
-
-    MimironBombBotAction(PlayerbotAI* botAI)
-        : MimironFleeAction(botAI, Name) {}
-
-    bool Execute(Event event) override;
-    bool isUseful() override;
-};
-
-class MimironBombBotTauntAction : public RaidDirectAttackAction
-{
-public:
-    static constexpr char const* Name = "mimiron bomb bot taunt action";
-
-    MimironBombBotTauntAction(PlayerbotAI* botAI) : RaidDirectAttackAction(botAI, Name) {}
-
-    bool Execute(Event event) override;
-};
-
-class MimironJunkBotTauntAction : public Action
-{
-public:
-    static constexpr char const* Name = "mimiron junk bot taunt action";
-
-    MimironJunkBotTauntAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
-
-    bool Execute(Event event) override;
-};
-
-class MimironJunkBotHoldAction : public RaidDirectAttackAction
-{
-public:
-    static constexpr char const* Name = "mimiron junk bot hold action";
-
-    MimironJunkBotHoldAction(PlayerbotAI* botAI) : RaidDirectAttackAction(botAI, Name) {}
-
-    bool Execute(Event event) override;
-};
-
-class MimironBombTankHoldAction : public Action
-{
-public:
-    static constexpr char const* Name = "mimiron bomb tank hold action";
-
-    MimironBombTankHoldAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
-
-    bool Execute(Event event) override;
-};
-
-class MimironBombTankFormAction : public Action
-{
-public:
-    static constexpr char const* Name = "mimiron bomb tank form action";
-
-    MimironBombTankFormAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
-
-    bool Execute(Event event) override;
-};
-
-class MimironPetControlAction : public Action
-{
-public:
-    static constexpr char const* Name = "mimiron pet control action";
-
-    MimironPetControlAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
-
-    bool Execute(Event event) override;
-    bool isUseful() override;
-};
-
-class MimironApproachTargetAction : public MovementAction
-{
-public:
-    static constexpr char const* Name = "mimiron approach target action";
-
-    MimironApproachTargetAction(PlayerbotAI* botAI) : MovementAction(botAI, Name) {}
-
-    bool Execute(Event event) override;
-};
-
-class MimironDodgeFlamesAction : public MimironFleeAction
-{
-public:
-    static constexpr char const* Name = "mimiron dodge flames action";
-
-    MimironDodgeFlamesAction(PlayerbotAI* botAI) : MimironFleeAction(botAI, Name) {}
-
-    bool Execute(Event event) override;
-    bool isUseful() override;
-};
-
-class MimironFrostBombAction : public MimironFleeAction
-{
-public:
-    static constexpr char const* Name = "mimiron frost bomb action";
-
-    MimironFrostBombAction(PlayerbotAI* botAI) : MimironFleeAction(botAI, Name) {}
-
-    bool Execute(Event event) override;
-    bool isUseful() override;
-};
-
-class MimironFireBotAction : public MimironFleeAction
-{
-public:
-    static constexpr char const* Name = "mimiron fire bot action";
-
-    MimironFireBotAction(PlayerbotAI* botAI) : MimironFleeAction(botAI, Name) {}
-
-    bool Execute(Event event) override;
-    bool isUseful() override;
-};
-
-class MimironSlowBombBotAction : public Action
-{
-public:
-    static constexpr char const* Name = "mimiron slow bomb bot action";
-
-    MimironSlowBombBotAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
-
-    bool Execute(Event event) override;
-    bool isUseful() override;
-};
+bool MidCast(Player* bot);
+bool MarkAcu(Player* bot);
+
+inline RowAction Run(MimironMover::Move move) { return MakeRow<MimironMover>(move); }
+inline RowAction Fight(MimironFighter::Fight fight) { return MakeRow<MimironFighter>(fight); }
+}
 
 #endif

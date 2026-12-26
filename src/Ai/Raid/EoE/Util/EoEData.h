@@ -151,6 +151,9 @@ inline constexpr float SPEED_KILL_GRIP_STAND = 2.5f;
 inline constexpr float SPEED_KILL_FLIGHT_CLEARANCE = 14.0f;
 inline constexpr float SPEED_KILL_FLIGHT_SLACK = 1.0f;
 inline constexpr float SPEED_KILL_CHAINS_REACH = 18.0f;
+inline constexpr float SPEED_KILL_CHAINS_STAND_REACH = 17.0f;
+inline constexpr float SPEED_KILL_CHAINS_FAR = 25.0f;
+inline constexpr int32 SPEED_KILL_CHAINS_SLOW_PCT = 80;
 inline constexpr float SPEED_KILL_NOVA_REACH = 9.0f;
 inline constexpr float SPEED_KILL_STUN_REACH = 11.0f;
 inline constexpr float SPEED_KILL_BANISH_STAND_REACH = 28.5f;
@@ -177,6 +180,8 @@ inline constexpr uint32 SPEED_KILL_VORTEX_COVER_MS = 17500;
 inline constexpr uint32 SPEED_KILL_VORTEX_RENEW_FROM_MS = 12300;
 inline constexpr uint32 SPEED_KILL_VORTEX_RENEW_UNTIL_MS = 3500;
 inline constexpr uint32 SPEED_KILL_VORTEX_GUARD_MS = 500;
+inline constexpr uint32 SPEED_KILL_VORTEX_UNCHAINED_MS = 5000;
+inline constexpr uint32 SPEED_KILL_VORTEX_DOWN_MS = 16000;
 inline constexpr uint32 SPEED_KILL_VORTEX_AHEAD_MS = 10000;
 inline constexpr uint32 SPEED_KILL_VORTEX_LATE_MS = 500;
 inline constexpr uint32 SPEED_KILL_VORTEX_GRIP_MS = 800;
@@ -187,20 +192,43 @@ inline constexpr uint32 SPEED_KILL_RUNE_LEAD_MS = 10000;
 inline constexpr uint32 SPEED_KILL_CAST_MARGIN_MS = 200;
 inline constexpr uint32 SPEED_KILL_DOOM_WAIT_MS = 1500;
 
+inline constexpr uint32 POWER_SPARK_POOL_MS = 60000;
+inline constexpr uint32 SPEED_KILL_SWAP_KILL_MS = 2500;
+inline constexpr uint32 SPEED_KILL_SWAP_LAND_MS = 4500;
+inline constexpr uint32 SPEED_KILL_SWAP_LATEST_MS = 3500;
+inline constexpr uint32 SPEED_KILL_SWAP_LEAD_MS = 5000;
+inline constexpr uint32 SPEED_KILL_SWAP_SIDE_MS = 4000;
+inline constexpr float SPEED_KILL_RUN_SPEED = 7.0f;
+
 inline constexpr float SPEED_KILL_STOP_HEALTH_PCT = 55.0f;
 inline constexpr float SPEED_KILL_TANK_STOP_HEALTH_PCT = 52.0f;
 inline constexpr uint32 SPEED_KILL_RELEASE_VORTEX_MS = 12000;
-inline constexpr uint32 SPEED_KILL_WAITED_VORTEX_MS = 40000;
-inline constexpr uint32 SPEED_KILL_ARRIVAL_WAIT_MS = 12000;
-inline constexpr uint32 SPEED_KILL_POOL_LEFT_MS = 30000;
+inline constexpr uint32 SPEED_KILL_WAITED_VORTEX_MS = 30000;
+inline constexpr uint32 SPEED_KILL_LAST_CALL_MS = 3000;
+inline constexpr uint32 SPEED_KILL_POOL_LEFT_MS = 25000;
 inline constexpr uint32 SPEED_KILL_BURN_MIN_MS = 1000;
 inline constexpr uint32 SPEED_KILL_RELEASE_GAP_MS = 1500;
 inline constexpr uint32 SPEED_KILL_BURN_MAX_MS = 10000;
 inline constexpr uint32 SPEED_KILL_BURN_LONG_MS = 10000;
 
+inline constexpr uint32 SPEED_KILL_OPENING_MS = 20000;
+inline constexpr float SPEED_KILL_OPENING_THREAT_CAP = 0.5f;
+inline constexpr float SPEED_KILL_OPENING_THREAT_RELEASE = 0.4f;
+
 inline constexpr uint32 SPEED_KILL_SHORT_COOLDOWN_MS = 90000;
 inline constexpr uint32 SPEED_KILL_SHORT_COOLDOWN_UNTIL_MS = 60000;
 inline constexpr uint32 SPEED_KILL_BURST_RETRY_MS = 1000;
+
+inline constexpr uint32 SPEED_KILL_ADDS_OPEN_MS = 50000;
+inline constexpr uint32 SPEED_KILL_ADDS_POOL_LEFT_MS = 1000;
+inline constexpr float SPEED_KILL_ADDS_TOLERANCE = 3.0f;
+inline constexpr float SPEED_KILL_ADDS_RING = 20.0f;
+inline constexpr float SPEED_KILL_ADDS_REACH_MARGIN = 4.0f;
+inline constexpr float SPEED_KILL_ADDS_REAIM = 4.0f;
+inline constexpr float SPEED_KILL_SHELTER_HEALTH_PCT = 50.0f;
+inline constexpr float SPEED_KILL_UNSHELTER_HEALTH_PCT = 80.0f;
+inline constexpr float SPEED_KILL_HEALER_BUBBLE_REACH = 36.0f;
+inline constexpr float SPEED_KILL_FINISH_HEALTH_PCT = 1.0f;
 
 inline constexpr float SPEED_KILL_NOTICE_RADIUS = 60.0f;
 inline constexpr uint32 SPEED_KILL_NOTICE_STABLE_MS = 8000;

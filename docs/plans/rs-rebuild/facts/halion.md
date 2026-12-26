@@ -170,8 +170,8 @@ First cast 10-15 s (breath), 8-10 s (cleave), 10 s (tail); repeat 10-12 s, 8-10 
 
 ### Twilight Cutter (phases two and three)
 
-- Warning emote 16 s after the first victim, then every 29 s; beams 5 s after each warning (21 s, 50 s, 79 s
-  ...), lasting 9 s (L472-478, L562-572).
+- Warning emote 16 s after 75%, then every 29 s; beams 5 s after each warning (21 s, 50 s, 79 s ...), lasting
+  9 s (L472-478, L562-572). Measured from 75% in 19 of 19 pulls, the first player inside 0-30 s after it.
 - **Normal one beam, heroic two at right angles** (L779-799, `vehicle_template_accessory`). Orbs ride 46 yd
   from the carrier (vehicle seats 7673/7674, 7723-7726), so a beam is 92 yd long through the middle.
 - Hit: within 2.5 yd of the line, every 0.3 s and once at the start: 13.9-16.1k normal, **41.6-48.4k heroic**.
@@ -236,7 +236,8 @@ First cast 10-15 s (breath), 8-10 s (cleave), 10 s (tail); repeat 10-12 s, 8-10 
 - **Room and boundary** has only the 52 yd check, not the 48.5 yd boundary (`inst L31`).
 - **Missing**: Halion 39863-39945 in the creature and immunity tables, the values of corporeality 74826-74836,
   Leave Twilight Realm 74812, the orbs, carrier and focus.
-- **Twilight timers** read as counted from engage; they stand still until he has a victim in the realm (L521-524).
+- **Twilight timers** read as counted from engage, and in practice they are: the script waits for a victim
+  (L521-524), but a pet is one.
 - Arms and flames reach Halion's `JustSummoned` through the instance's summon table (`inst L66-78`,
   `InstanceScript.cpp:391`), which the sheet does not show.
 
@@ -260,7 +261,7 @@ An `AllCreatureScript` on map 724. **Nothing in it reads the `raid` cheat settin
 | `HandleHalionRoot` L465 | Roots Halion while the main tank lives, past his root immunity | Cheat |
 | `HandleTwilightHalionRoot` L380 | Roots Twilight Halion while a tank is inside and teleports him home beyond 3 yd | Cheat |
 | `HandleCutterTiming` L81 | Reads the orbs, spin and firing | Fact is right; belongs in the Tick |
-| First-beam forecast, L399 with `ACT` L1114 | Counts 21 s from the twilight dragon entering combat, which is at his spawn | Wrong: the server counts from the first victim |
+| First-beam forecast, L399 with `ACT` L1114 | Counts 21 s from the twilight dragon entering combat, which is at his spawn | Right: measured in 19 pulls |
 | `HandleMeteorMark` L442 | Counts meteors to pick spot A or B | Ignores where the meteor is |
 
 ### Triggers and actions

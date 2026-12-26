@@ -7,18 +7,24 @@
 #ifndef PLAYERBOTS_TOCJORMUNGARSSPOTS_H
 #define PLAYERBOTS_TOCJORMUNGARSSPOTS_H
 
-#include <vector>
-
-#include "EncounterHelpers.h"
-#include "JormungarsMoves.h"
+#include "JormungarsState.h"
 
 namespace ToCNorthrendBeasts
 {
-constexpr float SWEEP_DISTANCE_STEP = 2.0f;
-constexpr float SWEEP_ANGLE_STEP = static_cast<float>(M_PI) / 8.0f;
+enum WormCircleUse : uint8
+{
+    USE_HARD = 1,
+    USE_SPREAD = 2,
+    USE_URGENT = 4,
+    USE_ESCAPE = 8,
+    USE_CLEAN = 16,
+    USE_PAIR = 32
+};
 
-bool ClearOfCircles(std::vector<EncounterHelpers::HazardCircle> const& circles, Position const& spot);
-bool FindWormSpot(Player* bot, WormMovePlan const& plan, Position& spot, WormSpotTier& tier);
+char const* Name(WormReason reason);
+char const* Name(WormTier tier);
+char const* UnsafeCause(WormPlan const& plan, Position const& spot, bool fleeing, bool crossing = false);
+std::optional<WormSpot> FindWormSpot(Player* bot, WormPlan const& plan);
 }
 
 #endif

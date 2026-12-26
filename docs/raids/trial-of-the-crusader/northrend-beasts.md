@@ -21,22 +21,24 @@ Mechanics from `boss_northrend_beasts.cpp`, `instance_trial_of_the_crusader.cpp`
 
 ## Stage model and tank duties
 
-The encounter tick reads the world once per instance per ms into a `RaidInstanceState`, so every bot
-gets one answer. Queries write only their bot's latches; state no tick refreshed for 2 s reads as
-missing.
+The encounter tick reads the world once per instance per ms into one `BeastsFight`, so every bot gets
+one answer; a part no tick refreshed for 2 s reads as missing (`FreshPart`). Jobs write only their
+bot's memory (`MineOf`, `WormMineOf`), and share what they read of it in one bot update through
+`ViewOf`.
 
 - **Worm form** by native display id (`IsWormMobile`): Submerge's transform shows an invisible
   model. Under ground a worm reads **the form it comes up in**, or each holder walks to the wrong
   worm for 8.5 s, and while the other is still up, the opposite of that one's, so the duties swap
   once both are under. A lone survivor counts as the mobile one whatever its form, so one holder
   keeps it.
-- **Duties**, in priority order `Gormok`, `Icehowl`, `WormMobile`, `GormokSwap`, `WormStationary`,
-  each only while its beast is engaged. **Pass 1** leaves a duty on its beast's current victim when
-  that is a tank holding none yet, so a swap or a form change moves only the tanks that must move; a
-  human gets a duty only this way. **Pass 2** gives each unfilled duty the first free roster tank,
-  else the bot on the lowest-priority filled duty below it. One deal covers every tank count and the
-  heroic overlap, where `IsMainTank` and the assist index gave the main tank Gormok and the mobile
-  worm at once.
+- **Duties** (`DealDuties`), in the priority order of `BeastsTankDuty`: `HOLD_GORMOK`,
+  `HOLD_ICEHOWL`, `HOLD_MOBILE_WORM`, `SWAP_GORMOK`, `HOLD_STATIONARY_WORM`, each only while its
+  beast is engaged. **Pass 1** leaves a duty on its beast's current victim when that is a tank
+  holding none yet, so a swap or a form change moves only the tanks that must move; a human gets a
+  duty only this way. **Pass 2** gives each unfilled duty the first free roster tank, else the bot
+  on the lowest-priority filled duty below it. One deal covers every tank count and the heroic
+  overlap, where `IsMainTank` and the assist index gave the main tank Gormok and the mobile worm at
+  once.
 - **`northrend beasts taunt guard`** zeroes a class taunt on a beast whose duty holder is someone
   else: it fights the deal and burns diminishing returns ([thorim.md](../ulduar/thorim.md)). The
   holder's own too on a worm spewing at another tank.
@@ -44,10 +46,10 @@ missing.
 ## Targeting
 
 Direct, no raid icons ([README.md](README.md#targeting-is-direct-no-raid-icons)).
-`GetBeastsDpsTarget`, first match: a player's skull on a beast or snobold; the bot's snobold pick;
-Gormok; Acidmaw (every ranged DPS in either form, a melee only while Acidmaw is mobile or the melee
-switch is on); the mobile worm **by form, never by its holder**, since a human holder doesn't move
-the DPS; Icehowl.
+`DpsPick`, first match: a player's skull on a beast or snobold; the bot's snobold pick; Gormok;
+Acidmaw (every ranged DPS in either form, a melee only while Acidmaw is mobile or the melee switch
+is on); the mobile worm **by form, never by its holder**, since a human holder doesn't move the DPS;
+Icehowl.
 
 - Every branch needs a unit in combat, the pre-pull guard: a direct `Attack()` reaches 100 yd.
 - `icehowl dps target` sits ahead of the breath stand at the same relevance, as a stand walk in
@@ -88,7 +90,7 @@ Combat reach 10.5, so melee stand within 13.3 yd of his centre.
 - **Hold**: class taunt only while his victim isn't a tank, or it would undo every swap; he is
   dragged toward `ARENA_CENTER`, except while an Icehowl charge is latched, as every charge line
   crosses the centre.
-- **Swap**: the `GormokSwap` tank taunts at ≥ 3 stacks on the holder and **0 on itself**. Between
+- **Swap**: the `SWAP_GORMOK` tank taunts at ≥ 3 stacks on the holder and **0 on itself**. Between
   swaps it attacks him without a taunt or a drag. Defensive at ≥ 5 stacks, or ≥ 3 without a swap
   tank.
 - **Impale reset** (`gormok hand of protection`): Hand of Protection's physical immunity strips
@@ -96,7 +98,7 @@ Combat reach 10.5, so melee stand within 13.3 yd of his centre.
   only on a tank, bot or human (user's call), with ≥ 2 stacks that no beast is hitting. A bot tank
   then cancels it, since it pacifies. The class node is blocked while he is engaged, keeping the
   hand for this. The user declined one-tanking with it and a fixate taunt.
-- **Snobolds** (`GetGormokSnoboldPick`): by rider, healer > ranged > melee > tank. Healer and ranged
+- **Snobolds** (`SnoboldPick`): by rider, healer > ranged > melee > tank. Healer and ranged
   riders' are for every DPS, melee and tank riders' for melee only. A ranged DPS takes only one in
   spell range: off it, ranged walked at the snobold and the stomp walk sent them back.
 - **The last two wait for his death. User call** (`LeavesLastSnobolds`), since the worms' walk-in is
@@ -178,7 +180,7 @@ has no Bile left to cure it: its Spray 4 s after Dreadscale died killed both vic
   form; melee stay on the mobile worm, out of the stationary one's Sweep. One per-instance switch
   moves all melee to Acidmaw once Dreadscale's health % is 5 points under it and back once 5 over: a
   bare `≤` flipped every melee bot 20-34 times in 41 s.
-- **Holds** take the worm from `GetBeastOfDuty`.
+- **Holds** take the worm from `BeastOf`.
   - Under ground, the holder closes to 20 yd of a worm coming up mobile and into melee of one coming
     up stationary: the worm walks to its taunter ([xt002.md](../ulduar/xt002.md)).
   - Up, a holder the worm isn't hitting taunts, but not the mobile holder while it spews at another
@@ -189,9 +191,9 @@ has no Bile left to cure it: its Spray 4 s after Dreadscale died killed both vic
     and one in flight stops. It waits up to 6 s for a Toxin carrier walking to that holder's Bile.
     On heroic the drag looks along the wall first (36-42 yd out), as the pools outlive the 13 s
     between them; off the stationary worm beats the edge.
-- **Redirect** (`northrend worms redirect threat`): from the submerge on, rogues serve the
-  `WormMobile` holder, hunters alternate between both. The generic main-tank redirects are zeroed
-  while a worm is engaged ([README.md](../README.md#threat-redirect--the-rubric)).
+- **Redirect** (`northrend worms redirect threat`): from the submerge on, rogues serve the mobile
+  worm's holder, hunters alternate between both. The generic main-tank redirects are zeroed while a
+  worm is engaged ([README.md](../README.md#threat-redirect--the-rubric)).
 - **Threat brake** (`northrend worms threat brake`): a DPS bot stops damaging a worm at 90% of its
   holder's threat, resuming under 80%. Every worm swing at a non-tank killed it. Tried first,
   dropped: no drag on a thin threat lead.
@@ -339,8 +341,8 @@ Frothing Rage on every difficulty (core `69ac8258c`).
   of reach.
 - The path test covers pools, Sweep and Spew, not Bile carriers on the way; `reach party member to
   heal` walks through pools.
-- A Toxin'd `WormStationary` holder gets no runner until its worm submerges; nor does a carrier
-  whose only Bile sits on the mobile holder.
+- A Toxin'd holder of the stationary worm gets no runner until its worm submerges; nor does a
+  carrier whose only Bile sits on the mobile holder.
 - Burning Bile keeps pulsing after the worms, with no Bile rule left (25H: 337k on clean bots in 40
   s).
 - Nitro Boosts spent on a cure walk are usually still cooling at Icehowl's first daze.

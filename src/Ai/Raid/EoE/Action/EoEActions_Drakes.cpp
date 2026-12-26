@@ -8,6 +8,7 @@
 #include "EoEData.h"
 #include "EoEEncounter_Drakes.h"
 #include "EoEEncounter_Malygos.h"
+#include "EoEEncounter_SpeedKill.h"
 #include "MotionMaster.h"
 #include "Playerbots.h"
 #include "RaidDifficulty.h"
@@ -120,13 +121,16 @@ bool EoEDrakeAttackAction::Execute(Event /*event*/)
     if (!drake)
         return false;
 
+    Unit* boss = GetMalygos(bot);
+    if (boss && MalygosSpeedKillFinishes(bot))
+        return FinishRotation(drake, boss);
+
     std::vector<ObjectGuid> healers;
     GetDrakeHealerGuids(botAI, healers);
 
     if (IsDrakeHealer(botAI, healers))
         return HealRotation(drake, healers);
 
-    Unit* boss = GetMalygos(bot);
     if (!boss)
         return false;
 
@@ -136,6 +140,19 @@ bool EoEDrakeAttackAction::Execute(Event /*event*/)
 bool EoEDrakeAttackAction::CastDrakeSpell(Unit* target, uint32 spellId)
 {
     return botAI->CanCastVehicleSpell(spellId, target) && botAI->CastVehicleSpell(spellId, target);
+}
+
+bool EoEDrakeAttackAction::FinishRotation(Unit* drake, Unit* target)
+{
+    if (drake->GetExactDist(target) > DRAKE_ATTACK_RANGE)
+        return false;
+
+    uint32 surgeElapsed = 0;
+    bool const fixated = GetDrakeSurgeElapsedMs(botAI, surgeElapsed) && surgeElapsed < SURGE_BEAM_END_MS;
+    if (fixated && drake->GetComboPoints() && !DrakeCanAffordWithShield(drake, SPELL_FLAME_SPIKE))
+        return false;
+
+    return CastDrakeSpell(target, SPELL_FLAME_SPIKE);
 }
 
 bool EoEDrakeAttackAction::DpsRotation(Unit* drake, Unit* target)

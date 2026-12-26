@@ -7,23 +7,18 @@
 #ifndef PLAYERBOTS_TOCGORMOKBOMBS_H
 #define PLAYERBOTS_TOCGORMOKBOMBS_H
 
-#include <vector>
-
 #include "GormokCommon.h"
-#include "Position.h"
+#include "NorthrendBeastsWalk.h"
 
 namespace ToCNorthrendBeasts
 {
-struct FireBombCache;
+struct FireBombState;
 
-bool GetFireBombDodgeAnchor(PlayerbotAI* botAI, Position& anchor);
-
-void GetFireBombs(PlayerbotAI* botAI, std::vector<Position>& young, std::vector<Position>& old);
-
-bool IsInFireBombImpact(PlayerbotAI* botAI);
-
-bool ClearsBombs(Position const& spot, std::vector<Position> const& bombs, float clearance);
-void ScanFireBombs(PlayerbotAI* botAI, Map* map, FireBombCache& cache);
+void ScanFireBombs(Player* bot, FireBombState& state);
+bool BombDodgeDue(Player* bot);
+bool DodgeFireBomb(BeastsWalkAction& walk, Player* bot);
+Creature* StompThreat(Player* bot);
+bool LeaveStompRange(BeastsWalkAction& walk, Player* bot);
 }
 
 #endif

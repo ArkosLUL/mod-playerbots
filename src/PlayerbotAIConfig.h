@@ -310,6 +310,7 @@ public:
     bool UlduarXT002HardMode;
     bool MalygosSpeedKill;
     bool RaidPredictiveHealing;
+    bool RaidPrePull;
     std::string RandomBotCombatStrategies, RandomBotNonCombatStrategies;
     std::string ReactStrategies, RandomBotReactStrategies;
     bool ApplyInstanceStrategies;

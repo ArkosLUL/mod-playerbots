@@ -1,12 +1,15 @@
 # Malygos speed kill: an optional Phase 1
 
 The user (2026-12-22) is happy with the current Malygos strategy and wants a setting that swaps in
-another Phase 1 for a fast kill. **Goal** (the user, 2026-12-24): burn him to 1 health before Phase 2.
+another Phase 1 for a fast kill. **Goal** (the user, 2026-12-26, decision 441): the shortest time from the
+pull to the kill. Burning him to 1 health before Phase 2, the goal until then, is only a means.
 **Status:** built in polish round 2 (merged `d0bdaba21`), first pulled in window 216 (Test pulls, below).
-Decisions 6 to 9, on the sparks that reached him, were built in polish round 3 and wait for a window with the
-setting on, 25 only. How it runs, its trace keys and its `--guide` checks are in the boss doc's "P1 — the speed
-kill" and "What a trace answers". Only Malygos reads the setting, so its pulls can share a window with other
-bosses, but pulls with the setting on and off cannot share one.
+Decisions 6 to 9, on the sparks that reached him, were built in polish round 3 and pulled in window 221. Polish
+round 5 built what keeps a fourth spark (Vortex rule, below) and was pulled in window 228. Polish round 6 has
+the ranged fight the Phase 2 adds from the pools and waits for a window with the setting on, 25 only. How it
+runs, its trace keys and its `--guide` checks are in the boss doc's "P1 — the speed kill" and "What a trace
+answers". Only Malygos reads the setting, so its pulls can share a window with other bosses, but pulls
+with the setting on and off cannot share one.
 
 **Built differently from Design:** the pool spot is 20 yd behind him (Death Knights 21), not 16, since each
 Banish renewal costs a spark up to 1 yd and a Vortex sets him down on the centre; sparks from the tank's side
@@ -90,7 +93,8 @@ all, against 6:30. Better gear shortens the burn, not the rest.
 
 **Setting**: `Playerbots.MalygosSpeedKill`, default 0, beside the Ulduar hard-mode options in
 `conf/playerbots.conf.dist` and `PlayerbotAIConfig`, and in the trace header's `hardmode` block. Off, not
-one bot behaves differently. It runs at 25 only (decision 9). Phase 2 and 3 stay as they are.
+one bot behaves differently. It runs at 25 only (decision 9). After a burn it changes Phase 2 and 3 too
+(polish round 6): [the boss doc](../../raids/eye-of-eternity.md#after-the-burn-the-adds-from-the-pools).
 
 **Places**, as offsets from the centre, the main tank's bearing being 0°. Every one lies on the flat inner
 floor (r 29 or less). `MALYGOS_LANDING_ANGLES` gives the four corners, which lie at ±45° and ±135°.
@@ -130,6 +134,12 @@ floor (r 29 or less). `MALYGOS_LANDING_ANGLES` gives the four corners, which lie
 Vortex comes at about 3:03. So the usual burn starts at about 2:30. When the fourth spark would come too late
 for that Vortex, the raid holds through it and burns after the landing with every spark held by then. Damage is
 paced so he never passes 50% early.
+
+**Keeping the fourth** (round 5): three warlocks hold three sparks, and in 17 of 31 late burns the fourth came
+with too few Death Grips ready. So one held spark is spent: its warlock banishes the fourth, which frees his
+own on the pool spot, and its pool burns 60 s, long enough for the grips to come back. After the third Vortex the
+raid no longer burns with what it holds, as the Vortex rule has it, but waits for a fourth until 15 s before the
+next one, since four pools end the fight 2:16 sooner than three.
 
 **When it cannot work:** the normal Phase 1 runs even with the setting on when the raid has no living Death
 Knight or fewer than two warlocks, and always at 10. At 25 every test group has two or three Death Knights
@@ -208,5 +218,19 @@ Window 216 (`d0bdaba21`, 2026-12-24), setting on, 30 pulls each:
   75 of 93 from the tank's side reached him, 17 of 82 from the pool's.
 - **10: 26 kills of 30**, all in the normal Phase 1 with the brake ending at 50% (A 10, B 8, C 8), median 8:04.
 
-**Done when** 8 of 10 pulls per test group are clean kills with four or more pools at the burn (three with two
-warlocks), no spark reached him before 50%, and at 25 he enters Phase 2 at 1 health in most pulls.
+Window 221 (`7a4835dc6`, 2026-12-25), setting on, 25, 47 pulls read: 45 kills, both wipes to one breath in the
+first 20 s. Pools at the burn 4 / 3 / 2 in 21 / 22 / 2 pulls; 1 health in 13 of the 21, 1 of the 22, none of the
+two. By group, 1 health: A 8 of 18, B 6 of 13, C 0 of 14, which brings nine ranged damage dealers, not ten. What the
+three ideas above would be worth on these pulls:
+
+- **A fifth spark** would cover all six four-pool burns that missed (they lacked 0.3 to 5.5 s of damage, stalled
+  pulls left out), but no pull had a fifth in hand before the third Vortex, so it costs a later burn.
+- **Holding him off the centre** (+2.5 s): five of those six, none of the 15 three-pool misses.
+- **A burn from a Vortex landing:** 25 of 45 releases were one already, with no gain: four pools gave 1 health in
+  2 of 6 there and in 11 of 13 elsewhere.
+
+Window 228 (`dda78e56e`, 2026-12-26), setting on, 25: 30 kills of 30, all clean, median 5:07, four pools in 26,
+1 health in 14 (A 7, B 7, C 0).
+
+**Done when** 8 of 10 pulls per test group are clean kills and a round finds nothing more that shortens the kill
+(decision 441).

@@ -60,16 +60,15 @@ the MT walks to 1, she follows, station 0 reads clean, the MT walks back. A pool
 the lowest index reversed too: one pool on spot 1 fouled all three equally and sent the tank back east.
 
 **Pool distances are centre distances.** `IsWithinDist` adds both units' sizes (the stalker's
-combat reach is 1 or 3, a player's 1.5), so a 7 yd grid search reaches 9.5-11.5 yd; `IsInAuriayaPool`
-re-tests with `GetExactDist2d`. In a pool is under 7 yd, a clear spot 8, so a bot parked on one can't
-drift back into a dodge.
+combat reach is 1 or 3, a player's 1.5), so its 7 yd reaches 9.5-11.5 yd; `PoolRoom` measures centres. In
+a pool is under 7 yd, a clear spot 8, so a bot parked on one can't drift back into a dodge.
 
 **The escape** goes to the bot's own spot when that is 8 yd clear: the tank's station, a ranged bot's
 soak spot. Otherwise, and for melee leashed to her, it takes the nearest ground on the floor within
 12 yd: fewest pools, then shortest walk. Furthest-from-pools (`MoveAwayFromCreatureAction`) dragged the
 tank up to 12 yd and swung her cone over the raid, and walks bots out of the room once the pools pile up.
 It interrupts a cast first and moves at `MOVEMENT_FORCED`, the encounter's only forced mover: a cast pins the feet ([pitfalls](../../engine/pitfalls.md#a-bot-mid-cast-cannot-be-moved-at-all)),
-and a 25N warlock once stood 37 s in a pool chain-casting. `AuriayaRaidPositionTrigger` stands down while
+and a 25N warlock once stood 37 s in a pool chain-casting. `AnchorWalk` stands down while
 the bot is in a pool, and while its own spot is fouled (every station, or the whole band), or the
 escape and the hold take turns walking it back in.
 
@@ -82,13 +81,13 @@ Kill order is **Sentries → Feral Defender → boss**: sentries stay dead and d
 each Defender kill costs a pool and buys 35s. Targets are picked in code — bots set no icons, but a
 mark a player sets still wins. Melee take the Defender only within 15 yd of the boss, or they chase it
 across the room as it re-rolls aggro. It feigns at 1 HP wearing `UNIT_FLAG_NOT_SELECTABLE`, so every
-candidate is checked with `IsDownOrFeigning` after `GetUldUnitByEntry`. Savage Pounce (64666)
+candidate passes `IsDownOrFeigning`. Savage Pounce (64666)
 fires only at 8–25 yd from the sentry's own victim, so a tank holding it in melee is the whole
 counter.
 
 **Sentries (2 at 10, 4 at 25)** each cast Strength of the Pack (64381: +30% damage to allies within
 10 yd), so a stacked pack one-shots a non-tank (38–44k, 25N). Assist tank 0 takes the nearest loose
-one: on a non-tank first, then one out of combat, then one on another tank (`GetAuriayaLooseSentry`,
+one: on a non-tank first, then one out of combat, then one on another tank (`LooseSentry`,
 probe `auriaya.sentry`: `dps`, `free`, `tank`, `none`). Out of taunt reach (25 yd, in sight) it walks
 to 20 yd: class taunts reach 30, so a Sentry still closing in can't leave it a yard short; in reach it
 fires only with the class taunt ready, and then targets the Sentry, since a taunt doesn't move the tank's
@@ -96,7 +95,7 @@ own target — except off another tank, where it is safe and a retarget
 drags every DPS along. Picking in grid order, it re-taunted one off the main tank while another
 killed a warrior.
 
-**That walk follows the navmesh** (`GetAuriayaSentryTauntSpot`), never
+**That walk follows the navmesh** (`TauntSpot`), never
 `MoveTo(WorldObject*, distance)`: that one takes a point on the straight line
 and looks for its floor from 2 yd over the height between tank and Sentry. The
 line crosses a spot in the room's middle no bot can stand on ((1951-1956,
@@ -114,7 +113,7 @@ running up that slope keeps a server height over 2 yd under it for a tick
 (415.6 at (1968.9, 47.4)), the lookup there returns z −27.7, and two dealers
 still out of combat were teleported down for the whole fight. `auriaya floor
 reach hold` drops `Family::Reach | ReachHeal` while the lookup at the action's
-target lands under z 410 (`AuriayaFloorMissedAt`); a running Sentry is past it a
+target lands under z 410 (`VetoReachBelowFloor`); a running Sentry is past it a
 tick later, and nobody walks after one that sank.
 
 **The DPS kill the off-tank's target** (its `GetVictim()`, so a human counts), where its threat is
@@ -134,7 +133,7 @@ until he is in form: cast first, its global cooldown put the shift behind the
 first hits, 19-26K each against 12-17K in form, and two off-tanks died. With a
 Sentry within 35 yd (at most 2.6 s out), none on him in melee and no defensive
 with 3 s left, he casts the strongest he can pay for, runes included
-(`PickAuriayaOffTankBrace`, probe `auriaya.brace`: the button or `none`). A Death Knight has no runic power yet for Icebound Fortitude,
+(`PickBrace`, probe `auriaya.brace`: the button or `none`). A Death Knight has no runic power yet for Icebound Fortitude,
 so there it is mostly Vampiric Blood.
 
 **No off-tank alive** (no third tank, by choice): the main tank keeps her and taunts at most two
@@ -143,48 +142,45 @@ Sentries, only ones on a non-tank within 30 yd, never walking or retargeting (pr
 takes the nearest Sentry it lacks aggro on, and reach drags her cone along (22 s off her after a
 25N off-tank death).
 
-**Every Auriaya trigger resolves her through `GetAuriaya`, by entry**: through
+**Every Auriaya row finds her by entry, through `ViewOf`**: through
 [`"find target"`](../../engine/pitfalls.md#things-the-bot-cannot-see) any bot fighting a sentry or the
-Defender silently lost its dodges and its anti-fear. `GetAuriaya` and `GetAuriayaRoomPools`
-share one scan per bot per tick (`RefreshedAuriayaRoomScan`, `thread_local`, keyed on `botAI` and
-`getMSTime()`), since each node otherwise ran both grid sweeps twice on the tick it fired, trigger then
-action; the soak spot, which both ask for and which costs raycasts, is cached there too. It is a cache, not
-a latch, so `thread_local` is safe: a bot never ticks twice in one ms and runs a whole tick on one thread.
-It holds guids, pools included, so a despawn between reads drops out instead of dangling.
+Defender silently lost its dodges and its anti-fear. The view holds her, her pools and the soak spot, which
+costs raycasts, once per bot per world tick. Her, the Sentries, the Defender and the pools come from one
+creature list per instance (`patrolCreatures`, 400 yd round her first tank spot, past her whole patrol), so
+no bot runs a grid search of its own.
 
-Pools and Sentries are searched off her, not the bot: a bot off its anchor can be out of reach of the pool
-fouling it, and the pack walks in behind her out of the bot's sight. The targeting action collects its three
-entries with the check behind `"nearest npcs"`, the boss and Sentry lookups theirs with the one behind
-`"possible targets no los"`, entry tested first: the same units in the same order, without a sight raycast
-for every pet and totem or a rebuilt copy of the whole list per call.
+Pools and the unengaged pack are measured off her, not the bot: a bot off its anchor can be out of reach of
+the pool fouling it, and the pack walks in behind her out of the bot's sight. She and the Sentries the tanks
+pick pass the test behind `"possible targets no los"` (`PossibleTargets`); the damage dealers' three entries
+need only sight range and line of sight.
 
-**Nothing pulls before a player does.** Every node that pulls waits for `IsAuriayaEngaged` (her
+**Nothing pulls before a player does.** Every node that pulls waits for `Engaged` (her
 `IsInCombat()`): targeting, the sentry taunt, the anchor and both rules. Ungated, the targeting
 action's own `Attack()` pulled the room for the first bot to see her, and the anchor walked the raid
 to its spots early. A Sentry's `JustEngagedWith` puts her in combat, but not the reverse: her formation
 row (groupAI 2) never makes the Sentries assist her, while theirs (519) pulls the whole pack onto
 whoever engages one. So when she alone is pulled (a ranged pull, the test harness's aggro start) the
 pack trails her in out of combat, and while an off-tank lives, targeting also waits while one within
-30 yd of her is (her formation keeps them 7-12 yd behind her; `AuriayaSentriesUnengaged`), leaving the
+30 yd of her is (her formation keeps them 7-12 yd behind her; `SentriesUnengaged`), leaving the
 off-tank's taunt to open on it. Ungated, a cat's Faerie Fire or a shaman's wolves put all four on one DPS.
 The pool dodge, anti-fear and fall from floor run on presence in her fight; fall from floor also runs
-between pulls within 263 yd of her first main-tank spot (`NearAuriaya`). Relevance ranks urgency: bear
+between pulls within 263 yd of her first main-tank spot (`NearHerRoom`). Relevance ranks urgency: bear
 form `ACTION_RAID + 5`, fall from floor and the off-tank's defensive +4, sentry
 taunt +3 (a loose Sentry buffs her and pounces anything 8-25 yd off), pool dodge
 and anti-fear +2, targeting +1, then position, the Sentry cooldowns under every mover. The
 fall-from-floor teleport goes to the tank's station or a soak spot raycast from her (the bot is under the
 floor), and to the raid leader only without one, since the leader may be out in the corridor.
 
-**A bot under z 410 finds her without the height** (`FindAuriayaAbove`), since she is ~440 yd above it and
+**A bot under z 410 finds her without the height** (`FindAbove`), since she is ~440 yd above it and
 every other search is 3D. Only while she is in combat: Vezax's room lies right below hers (z 342), inside
-`NearAuriaya`'s reach, and its raid would be teleported up.
+`NearHerRoom`'s reach, and its raid would be teleported up.
 
 **Six offensive cooldowns are used on the Sentries by a row of their own** (the user's call): Bladestorm,
 Starfall, Cold Blood, Kill Command, Feral Spirit and Empower Rune Weapon. Sentries rank as bosses, so the
 shared `raid tank hold` keeps these off them until a tank has held one, which cost two thirds of the casts,
 and vetoes multiply, so no rule here can lift it. `auriaya sentry cooldown action` casts them through
 `DoSpecificAction`, past every multiplier (probe `auriaya.burst`): on a Sentry that is the bot's target,
-in reach and in combat, under the raid's own go (`IsAuriayaSetDpsPriorityDue`), with no wait for a tank and
+in reach and in combat, under the raid's own go (`MayOpenFire`), with no wait for a tank and
 with the class rotation's own condition (moonkin form, Envenom, no rune left). Every other cooldown keeps waiting.
 
 **No burst cooldown fired here, for a reason nothing in this room explains.** Sara (33134), the idle

@@ -7,55 +7,50 @@
 #include "GormokTanks.h"
 
 #include <algorithm>
-#include <initializer_list>
-#include <string>
-#include <vector>
+#include <utility>
 
-#include "GormokState.h"
-#include "Group.h"
-#include "Map.h"
+#include "IcehowlCharge.h"
 #include "NorthrendBeastsState.h"
 #include "NorthrendBeastsTanks.h"
 #include "ObjectAccessor.h"
 #include "PaladinHelper.h"
-#include "Player.h"
-#include "Playerbots.h"
-#include "RaidObs.h"
 #include "SpellMgr.h"
-#include "Timer.h"
-#include "ToCEncounterGate.h"
-#include "Unit.h"
 
 namespace ToCNorthrendBeasts
 {
 namespace
 {
+constexpr uint32 GORMOK_IMPALE_SWAP_STACKS = 3;
+constexpr uint32 GORMOK_IMPALE_DEFENSIVE_STACKS = 5;
+constexpr uint32 GORMOK_HOP_RESET_STACKS = 2;
+constexpr float GORMOK_HOP_RANGE = 30.0f;
 constexpr uint32 HOP_FORBEARANCE = 25771;
 constexpr uint32 HOP_DEAL_MS = 3000;
+constexpr std::array<uint32, 3> HAND_OF_PROTECTION = {ai::paladin::SPELL_HAND_OF_PROTECTION,
+                                                      ai::paladin::SPELL_HAND_OF_PROTECTION_RANK_2,
+                                                      ai::paladin::SPELL_HAND_OF_PROTECTION_RANK_3};
 
-bool OnMap(Player* member, Map* map)
+uint32 ImpaleStacks(Unit* unit)
 {
-    return member && member->IsInWorld() && member->IsAlive() && member->GetMap() == map;
+    return unit->GetAuraCount(sSpellMgr->GetSpellIdForDifficulty(SPELL_IMPALE, unit));
 }
 
-bool NeedsImpaleReset(Player* member, std::vector<Unit*> const& victims)
+uint32 ProtectionSpell(Player* paladin)
 {
-    return IsBeastsTank(member) && std::find(victims.begin(), victims.end(), member) == victims.end() &&
-           GetGormokImpaleStacks(member) >= GORMOK_HOP_RESET_STACKS && !member->HasAura(HOP_FORBEARANCE) &&
-           !member->IsImmunedToDamage(SPELL_SCHOOL_MASK_NORMAL);
+    AiObjectContext* context = AiOf(paladin)->GetAiObjectContext();
+    return AI_VALUE2(uint32, "spell id", "hand of protection");
 }
 
 bool CanProtect(Player* paladin, Player* target)
 {
-    PlayerbotAI* paladinAI = GET_PLAYERBOT_AI(paladin);
-    if (!paladinAI || paladin->getClass() != CLASS_PALADIN || paladin->HasUnitState(UNIT_STATE_LOST_CONTROL) ||
+    if (!AiOf(paladin) || paladin->getClass() != CLASS_PALADIN || paladin->HasUnitState(UNIT_STATE_LOST_CONTROL) ||
         paladin->IsNonMeleeSpellCast(false))
         return false;
 
-    uint32 const spellId = paladinAI->GetAiObjectContext()->GetValue<uint32>("spell id", "hand of protection")->Get();
+    uint32 const spellId = ProtectionSpell(paladin);
     return spellId && !paladin->GetSpellHistory()->HasCooldown(spellId) &&
            paladin->GetExactDist2d(target) <= GORMOK_HOP_RANGE && paladin->IsWithinLOSInMap(target) &&
-           paladinAI->CanCastSpell(spellId, target);
+           AiOf(paladin)->CanCastSpell(spellId, target);
 }
 
 uint32 CasterRank(Player* paladin, Player* target)
@@ -63,160 +58,123 @@ uint32 CasterRank(Player* paladin, Player* target)
     if (paladin == target)
         return 0;
 
-    if (PlayerbotAI::IsHeal(paladin))
-        return 3;
-
-    return IsBeastsTank(paladin) ? 2 : 1;
+    return PlayerbotAI::IsHeal(paladin) ? 3 : IsBeastsTank(paladin) ? 2 : 1;
 }
 }
 
-void RefreshImpaleReset(PlayerbotAI* botAI, Map* map, ImpaleResetState& state)
+bool HoldGormok(BeastsTankAction& tank, Player* bot)
 {
-    Player* bot = botAI->GetBot();
-    uint32 const now = getMSTime();
-    if (state.memoValid && state.memoMs == now)
-        return;
-
-    state.memoMs = now;
-    state.memoValid = true;
-    Group* group = bot->GetGroup();
-    if (!group || !ToCEncounterGateOpen(botAI, ToCEncounter::NorthrendBeasts))
-    {
-        state.target.Clear();
-        state.caster.Clear();
-        return;
-    }
-
-    std::vector<Unit*> victims;
-    for (NorthrendBeast beast :
-         {NorthrendBeast::Gormok, NorthrendBeast::Acidmaw, NorthrendBeast::Dreadscale, NorthrendBeast::Icehowl})
-        if (Unit* engaged = GetEngagedBeast(botAI, beast))
-            if (Unit* victim = engaged->GetVictim())
-                victims.push_back(victim);
-
-    if (!state.target.IsEmpty())
-    {
-        Player* target = ObjectAccessor::GetPlayer(map, state.target);
-        Player* caster = ObjectAccessor::GetPlayer(map, state.caster);
-        if (OnMap(target, map) && OnMap(caster, map) && getMSTimeDiff(state.dealtMs, now) < HOP_DEAL_MS &&
-            NeedsImpaleReset(target, victims))
-            return;
-
-        state.target.Clear();
-        state.caster.Clear();
-    }
-
-    std::vector<Player*> members;
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-        if (OnMap(ref->GetSource(), map))
-            members.push_back(ref->GetSource());
-
-    Player* target = nullptr;
-    for (Player* member : members)
-        if (NeedsImpaleReset(member, victims) &&
-            (!target || GetGormokImpaleStacks(member) > GetGormokImpaleStacks(target)))
-            target = member;
-
-    if (!target)
-        return;
-
-    Player* caster = nullptr;
-    for (Player* paladin : members)
-    {
-        if (std::find(victims.begin(), victims.end(), paladin) != victims.end() || !CanProtect(paladin, target))
-            continue;
-
-        uint32 const rank = CasterRank(paladin, target);
-        if (!caster || rank < CasterRank(caster, target) ||
-            (rank == CasterRank(caster, target) && paladin->GetGUID() < caster->GetGUID()))
-            caster = paladin;
-    }
-
-    if (caster)
-    {
-        state.target = target->GetGUID();
-        state.caster = caster->GetGUID();
-        state.dealtMs = now;
-    }
-}
-
-uint32 GetGormokImpaleStacks(Unit* unit)
-{
-    return unit ? unit->GetAuraCount(sSpellMgr->GetSpellIdForDifficulty(SPELL_IMPALE, unit)) : 0;
-}
-
-Player* GetGormokImpaleResetTarget(PlayerbotAI* botAI)
-{
-    Map* map = nullptr;
-    ImpaleResetState const* state = ImpaleResetOf(botAI, map);
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!state || bot->getClass() != CLASS_PALADIN)
-        return nullptr;
-
-    Player* target = state->caster == bot->GetGUID() ? ObjectAccessor::GetPlayer(map, state->target) : nullptr;
-    if (RaidObs::Active())
-        RaidObs::NoteDerived(bot, "nb.hop",
-                             target ? "cast " + RaidObs::DescribeAssignment(target->GetGUID()) : std::string("none"));
-
-    return target;
-}
-
-bool GormokHandOfProtectionToCancel(PlayerbotAI* botAI)
-{
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!bot || !bot->IsAlive() || bot->GetMapId() != TRIAL_OF_THE_CRUSADER_MAP_ID || !IsBeastsTank(bot) ||
-        GetGormokImpaleStacks(bot) || !ToCEncounterGateOpen(botAI, ToCEncounter::NorthrendBeasts))
+    Creature* gormok = EngagedBeast(bot, GORMOK);
+    if (!gormok)
         return false;
 
-    return bot->HasAura(ai::paladin::SPELL_HAND_OF_PROTECTION) ||
-           bot->HasAura(ai::paladin::SPELL_HAND_OF_PROTECTION_RANK_2) ||
-           bot->HasAura(ai::paladin::SPELL_HAND_OF_PROTECTION_RANK_3);
+    if (CurrentTargetOf(bot) != gormok)
+        return tank.Attack(gormok);
+
+    if (gormok->GetVictim() && !IsBeastsTank(HeldBy(gormok)) && EncounterHelpers::CastClassTaunt(AiOf(bot), gormok))
+        return true;
+
+    return !LatchedLane(bot) && tank.DragBossToAnchor(gormok, ARENA_CENTER);
 }
 
-Unit* GetGormokSwapTauntTarget(PlayerbotAI* botAI)
+Unit* GormokToSwapOnto(Player* bot) { return DutyOf(bot) == SWAP_GORMOK ? EngagedBeast(bot, GORMOK) : nullptr; }
+
+Creature* GormokToTaunt(Player* bot)
 {
-    if (GetBeastsTankDuty(botAI) != BeastsTankDuty::GormokSwap)
+    Creature* gormok = DutyOf(bot) == SWAP_GORMOK ? EngagedBeast(bot, GORMOK) : nullptr;
+    Player* holder = gormok ? HolderOf(bot, HOLD_GORMOK) : nullptr;
+    if (!holder || gormok->GetVictim() != holder)
         return nullptr;
 
-    Unit* gormok = GetEngagedBeast(botAI, NorthrendBeast::Gormok);
-    Player* holder = GetBeastsDutyHolder(botAI, BeastsTankDuty::Gormok);
-    if (!gormok || !holder || gormok->GetVictim() != holder)
-        return nullptr;
-
-    Player* bot = botAI->GetBot();
-    uint32 const holderStacks = GetGormokImpaleStacks(holder);
-    uint32 const ownStacks = GetGormokImpaleStacks(bot);
-    bool const go = holderStacks >= GORMOK_IMPALE_SWAP_STACKS && ownStacks == 0;
-
-    if (RaidObs::Active())
-    {
-        std::string note;
-        if (go)
-            note = "go v=" + std::to_string(holderStacks);
-        else if (holderStacks >= GORMOK_IMPALE_SWAP_STACKS)
-            note = "wait mine=" + std::to_string(ownStacks);
-        else
-            note = "wait v=" + std::to_string(holderStacks);
-        RaidObs::NoteDerived(bot, "nb.swap", note);
-    }
-
-    return go ? gormok : nullptr;
+    uint32 const theirs = ImpaleStacks(holder);
+    uint32 const mine = ImpaleStacks(bot);
+    bool const full = theirs >= GORMOK_IMPALE_SWAP_STACKS;
+    NoteDerived(bot, "nb.swap", full && mine ? "wait mine=" + std::to_string(mine)
+                                             : (full ? "go v=" : "wait v=") + std::to_string(theirs));
+    return full && !mine ? gormok : nullptr;
 }
 
-bool GormokTankNeedsDefensive(PlayerbotAI* botAI)
+bool TauntForSwap(BeastsTankAction& tank, Player* bot)
 {
-    if (GetBeastsTankDuty(botAI) != BeastsTankDuty::Gormok)
-        return false;
+    Creature* gormok = GormokToTaunt(bot);
+    return gormok && (EncounterHelpers::CastClassTaunt(AiOf(bot), gormok) ||
+                      (CurrentTargetOf(bot) != gormok && tank.Attack(gormok)));
+}
 
-    Player* bot = botAI->GetBot();
-    Unit* gormok = GetEngagedBeast(botAI, NorthrendBeast::Gormok);
+bool NeedsImpaleDefensive(Player* bot)
+{
+    Creature* gormok = DutyOf(bot) == HOLD_GORMOK ? EngagedBeast(bot, GORMOK) : nullptr;
     if (!gormok || gormok->GetVictim() != bot)
         return false;
 
-    uint32 const stacks = GetGormokImpaleStacks(bot);
-    if (stacks >= GORMOK_IMPALE_DEFENSIVE_STACKS)
-        return true;
+    uint32 const stacks = ImpaleStacks(bot);
+    return stacks >= GORMOK_IMPALE_DEFENSIVE_STACKS ||
+           (stacks >= GORMOK_IMPALE_SWAP_STACKS && !HolderOf(bot, SWAP_GORMOK));
+}
 
-    return stacks >= GORMOK_IMPALE_SWAP_STACKS && !GetBeastsDutyHolder(botAI, BeastsTankDuty::GormokSwap);
+void RefreshImpaleReset(Player* bot, ImpaleResetState& state)
+{
+    std::vector<Player*> const raiders = LivingRaiders(bot);
+    auto const needsReset = [bot](Player* member)
+    {
+        return IsBeastsTank(member) && !HoldsAnyBeast(bot, member) && ImpaleStacks(member) >= GORMOK_HOP_RESET_STACKS &&
+               !member->HasAura(HOP_FORBEARANCE) && !member->IsImmunedToDamage(SPELL_SCHOOL_MASK_NORMAL);
+    };
+    Player* target = Among(raiders, state.target);
+    if (target && Among(raiders, state.caster) && getMSTimeDiff(state.dealtMs, state.readMs) < HOP_DEAL_MS &&
+        needsReset(target))
+        return;
+
+    state.target.Clear();
+    state.caster.Clear();
+    target = Lowest(raiders, needsReset, [](Player* member) { return -static_cast<int32>(ImpaleStacks(member)); });
+    if (!target)
+        return;
+
+    auto const canProtect = [bot, target](Player* member)
+    { return !HoldsAnyBeast(bot, member) && CanProtect(member, target); };
+    if (Player* caster = Lowest(raiders, canProtect, [target](Player* paladin)
+                                { return std::pair(CasterRank(paladin, target), paladin->GetGUID().GetRawValue()); }))
+    {
+        state.target = target->GetGUID();
+        state.caster = caster->GetGUID();
+        state.dealtMs = state.readMs;
+    }
+}
+
+Player* ImpaleResetTarget(Player* bot)
+{
+    ImpaleResetState const* state = FreshPart(bot, &BeastsFight::impaleReset);
+    if (!state || bot->getClass() != CLASS_PALADIN)
+        return nullptr;
+
+    Player* target =
+        state->caster == bot->GetGUID() ? ObjectAccessor::GetPlayer(bot->GetMap(), state->target) : nullptr;
+    NoteDerivedUnit(bot, "nb.hop", target ? "cast " : "", target);
+    return target;
+}
+
+bool ResetImpale(Player* bot)
+{
+    Player* target = ImpaleResetTarget(bot);
+    uint32 const spellId = target ? ProtectionSpell(bot) : 0;
+    return spellId && AiOf(bot)->CastSpell(spellId, target);
+}
+
+bool ProtectionToCancel(Player* bot)
+{
+    return bot->IsAlive() && ViewOf(bot).tank && !ImpaleStacks(bot) &&
+           std::ranges::any_of(HAND_OF_PROTECTION, [bot](uint32 rank) { return bot->HasAura(rank); });
+}
+
+bool CancelProtection(Player* bot)
+{
+    if (!ProtectionToCancel(bot))
+        return false;
+
+    for (uint32 rank : HAND_OF_PROTECTION)
+        bot->RemoveAurasDueToSpell(rank, ObjectGuid::Empty, 0, AURA_REMOVE_BY_CANCEL);
+
+    return true;
 }
 }

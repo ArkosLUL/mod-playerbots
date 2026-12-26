@@ -1,17 +1,13 @@
 #include "ToCDefinitions.h"
 
-#include "PlayerbotAI.h"
-#include "GormokState.h"
-#include "IcehowlState.h"
-#include "JormungarsState.h"
-#include "ToCEncounterGate.h"
 #include "JormungarsMoves.h"
+#include "JormungarsTanks.h"
+#include "NorthrendBeastsMultipliers.h"
 #include "NorthrendBeastsState.h"
 #include "NorthrendBeastsTanks.h"
 #include "NorthrendBeastsTargets.h"
-#include "NorthrendBeastsMultipliers.h"
+#include "ToCEncounterGate.h"
 
-using namespace TrialOfTheCrusaderHelpers;
 using namespace ToCNorthrendBeasts;
 
 namespace Family = RaidEncounterRules::Family;
@@ -19,48 +15,50 @@ namespace Role = RaidEncounterRules::Role;
 
 namespace
 {
-bool BeastsDpsTargetOwned(PlayerbotAI* botAI) { return GetBeastsDpsTarget(botAI).unit != nullptr; }
-
-bool BeastsTankTargetOwned(PlayerbotAI* botAI)
+template <uint32 Stage>
+bool Fights(Player* bot)
 {
-    BeastsTankDuty const duty = GetBeastsTankDuty(botAI);
-    return duty != BeastsTankDuty::None && GetBeastOfDuty(botAI, duty) != nullptr;
+    return GetBeastsStageMask(AiOf(bot)) & Stage;
 }
 
-bool GormokEngaged(PlayerbotAI* botAI) { return (GetBeastsStageMask(botAI) & BEASTS_STAGE_GORMOK) != 0; }
+bool HasDpsPick(Player* bot) { return DpsPick(bot); }
 
-bool WormEngaged(PlayerbotAI* botAI) { return (GetBeastsStageMask(botAI) & BEASTS_STAGE_WORMS) != 0; }
+bool HasBeastToHold(Player* bot) { return DutyOf(bot) != NO_DUTY && BeastOf(bot, DutyOf(bot)); }
 
-void TickBeasts(PlayerbotAI* botAI)
+bool HoldsDutyBeast(Player* bot) { return ViewOf(bot).tank && DutyOfBeast(bot, bot->GetVictim()) != NO_DUTY; }
+
+bool TauntsOutOfTurn(Player* bot, Action* action, RaidSplashCache&)
 {
-    TickNorthrendBeasts(botAI);
-    TickIcehowlCharge(botAI);
-    TickJormungars(botAI);
-    TickIcehowlBreath(botAI);
-    TickGormok(botAI);
-    TickJormungarsToxinHeals(botAI);
+    if (!action || !EncounterHelpers::IsTauntAction(bot, action))
+        return false;
+
+    Unit* target = CurrentTargetOf(bot);
+    BeastsTankDuty const duty = DutyOfBeast(bot, target);
+    return duty != NO_DUTY && (HolderOf(bot, duty) != bot || IsWormSpewingAtOtherTank(bot, target));
 }
 
 void DefineNorthrendBeasts(EncounterBuilder& e)
 {
-    e.LiveMultiplier<NorthrendBeastsControlTankMovementMultiplier>(Family::AnyMovement);
-    e.LiveMultiplier<NorthrendBeastsTauntGuardMultiplier>(Family::Spell);
+    e.LiveMultiplier<NorthrendBeastsVeto>(Family::AnyMovement, "northrend beasts control tank movement multiplier",
+                                          &MovesInFormation, &HoldsDutyBeast);
+    e.LiveMultiplier<RaidVeto>(Family::Spell, "northrend beasts taunt guard", &TauntsOutOfTurn);
 
-    e.OwnTargeting("northrend beasts dps target guard", Role::Any, BeastsDpsTargetOwned, Family::DpsAssist);
-    e.OwnTargeting("northrend beasts tank target guard", Role::Any, BeastsTankTargetOwned, Family::TankAssist);
+    e.OwnTargeting("northrend beasts dps target guard", Role::Any, &Rule<&HasDpsPick>, Family::DpsAssist);
+    e.OwnTargeting("northrend beasts tank target guard", Role::Any, &Rule<&HasBeastToHold>, Family::TankAssist);
 
-    e.Block("northrend worms spot hold", Role::Any, IsWormSpotHeld,
+    e.Block("northrend worms spot hold", Role::Any, &Rule<&IsWormSpotHeld>,
             Family::SetBehind | Family::RearFlank | Family::CombatFormationMove | Family::Follow | Family::Flee |
                 Family::RunAway | Family::MoveRandom | Family::Charge | Family::Blink | Family::Disengage,
             {"reach melee", "reach spell"});
-    e.Block("northrend worms pool reach guard", Role::Any, WormReachCrossesPool, 0, {"reach melee", "reach spell"});
-    e.Block("northrend worms spew reach guard", Role::Any, WormReachIntoSpew, Family::Charge,
+    e.Block("northrend worms pool reach guard", Role::Any, &Rule<&WormReachCrossesPool>, 0,
             {"reach melee", "reach spell"});
-    e.Block("northrend worms follow guard", Role::Any, WormEngaged, Family::Follow);
-    e.Block("northrend gormok hand of protection reserve", Role::Any, GormokEngaged, 0,
+    e.Block("northrend worms spew reach guard", Role::Any, &Rule<&WormReachIntoSpew>, Family::Charge,
+            {"reach melee", "reach spell"});
+    e.Block("northrend worms follow guard", Role::Any, &Rule<&Fights<BEASTS_STAGE_WORMS>>, Family::Follow);
+    e.Block("northrend gormok hand of protection reserve", Role::Any, &Rule<&Fights<BEASTS_STAGE_GORMOK>>, 0,
             {"hand of protection on party"});
 
-    e.Tick(&TickBeasts);
+    e.Tick(&TickNorthrendBeasts);
 }
 }
 

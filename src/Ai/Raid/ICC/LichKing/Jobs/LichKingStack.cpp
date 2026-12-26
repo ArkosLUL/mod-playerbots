@@ -16,6 +16,7 @@
 #include "ICCSharedHelpers.h"
 #include "LichKingDefile.h"
 #include "LichKingValkyrs.h"
+#include "LichKingVile.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 
@@ -35,9 +36,11 @@ constexpr FrameOffset HOLDER_OFFSET{0.0f, 3.0f};
 constexpr FrameOffset FREE_OFFSET{20.0f, 4.0f};
 constexpr FrameOffset STACK_OFFSET{180.0f, 5.0f};
 constexpr float LATTICE_STEP = 2.0f;
+constexpr float LOOSE_STEP = 6.0f;
+constexpr int LOOSE_RINGS = 3;
 constexpr float CAMP_STEP = 1.0f;
 constexpr int LATTICE_RINGS = 2;
-constexpr Polar CAMPS[] = {{250.0f, 10.0f}, {300.0f, 12.0f}, {150.0f, 12.0f}};
+constexpr Polar CAMPS[] = {{240.0f, 8.0f}, {300.0f, 12.0f}, {150.0f, 12.0f}};
 constexpr float ANCHOR_SLIDE_MAX = 20.0f;
 constexpr float ANCHOR_SLIDE_STEP = 1.0f;
 constexpr float LEFTOVER_BESIDE = 5.0f;
@@ -48,6 +51,7 @@ constexpr float LEFTOVER_SIDES[] = {90.0f, -90.0f};
 constexpr float DRAG_MIN = 0.5f;
 constexpr float DRAG_MAX_R = 32.0f;
 constexpr float DRAG_FROM_CAMP = 34.0f;
+constexpr float EDGE_DEG = 345.0f;
 constexpr float EDGE_R = 34.0f;
 constexpr int32 EDGE_FROM_PCT = 43;
 constexpr int32 EDGE_TO_PCT = 40;
@@ -206,16 +210,16 @@ Position ClearAnchor(LateState const& st, Player* bot, float frame, std::vector<
 }
 
 std::vector<Position> Lattice(LateState const& st, Player* bot, Position const& around, Position const& anchor,
-                              float step)
+                              float step, int rings)
 {
     std::vector<std::pair<float, Position>> spots;
     float const rowHeight = step * std::sqrt(3.0f) / 2.0f;
-    for (int j = -LATTICE_RINGS; j <= LATTICE_RINGS; ++j)
-        for (int i = -LATTICE_RINGS; i <= LATTICE_RINGS; ++i)
+    for (int j = -rings; j <= rings; ++j)
+        for (int i = -rings; i <= rings; ++i)
         {
             float const ox = step * (static_cast<float>(i) + 0.5f * static_cast<float>(j));
             float const oy = rowHeight * static_cast<float>(j);
-            if (std::sqrt(ox * ox + oy * oy) > step * LATTICE_RINGS + 0.01f)
+            if (std::sqrt(ox * ox + oy * oy) > step * static_cast<float>(rings) + 0.01f)
                 continue;
 
             Position const p(around.GetPositionX() + ox, around.GetPositionY() + oy, FloorZ());
@@ -242,6 +246,7 @@ void UpdateStack(LateState& st, Player* bot, Creature* boss, std::vector<Player*
     {
         st.stackValid = false;
         st.leftover = false;
+        st.loose = false;
         st.frameFor = 0;
         st.homeFor = 0;
         st.nodes.clear();
@@ -254,7 +259,7 @@ void UpdateStack(LateState& st, Player* bot, Creature* boss, std::vector<Player*
     ValkyrInfo const* drag = two ? DragValkyr(st) : nullptr;
     bool const edge = two && EdgeDue(st, boss);
     uint8 const homeFor = edge ? FRAME_EDGE : two ? 1 : (st.side.Get() == SIDE_WEST ? 3 : 2);
-    float const homeFrame = two ? 0.0f : SideDeg(st.side.Get());
+    float const homeFrame = edge ? EDGE_DEG : two ? 0.0f : SideDeg(st.side.Get());
     Position const centre(LK_CENTER.GetPositionX(), LK_CENTER.GetPositionY(), FloorZ());
     std::vector<Position> homes;
     if (edge || !two)
@@ -296,12 +301,14 @@ void UpdateStack(LateState& st, Player* bot, Creature* boss, std::vector<Player*
     st.holderSpot = PointAt(st.anchor, frame + HOLDER_OFFSET.deg, HOLDER_OFFSET.r);
     st.freeSpot = PointAt(st.anchor, frame + FREE_OFFSET.deg, FREE_OFFSET.r);
     st.stackCentre = PointAt(st.anchor, frame + STACK_OFFSET.deg, STACK_OFFSET.r);
-    st.leftover = two && !LeftoversOf(bot).empty() && LeftoverSpot(st, bot, frame, st.leftoverSpot);
+    st.leftover = !LeftoversOf(bot).empty() && LeftoverSpot(st, bot, frame, st.leftoverSpot);
     st.stackValid = true;
 
-    float const step = two ? CAMP_STEP : LATTICE_STEP;
-    st.nodes = Lattice(st, bot, st.stackCentre, st.anchor, step);
-    st.campNodes = drag ? Lattice(st, bot, st.camp, st.home, step) : st.nodes;
+    st.loose = !two && StandsLoose(st, bot);
+    float const step = two ? CAMP_STEP : st.loose ? LOOSE_STEP : LATTICE_STEP;
+    int const rings = st.loose ? LOOSE_RINGS : LATTICE_RINGS;
+    st.nodes = Lattice(st, bot, st.stackCentre, st.anchor, step, rings);
+    st.campNodes = drag ? Lattice(st, bot, st.camp, st.home, step, rings) : st.nodes;
 
     std::vector<Player*> melee;
     std::vector<Player*> others;
@@ -332,7 +339,7 @@ bool StackSpotOf(LateState const& st, Player* bot, IccLichKingPhaseId phase, Pos
     bool inCamp = false;
     if (bot->GetGUID() == st.holder)
     {
-        bool const keep = phase == IccLichKingPhaseId::Two && st.leftover && LeftoverOn(bot) && SpareTankAble(st, bot);
+        bool const keep = st.leftover && LeftoverOn(bot) && SpareTankAble(st, bot);
         want = keep ? st.leftoverSpot : st.holderSpot;
         tag = keep ? "holder leftover" : "holder";
     }
@@ -351,7 +358,7 @@ bool StackSpotOf(LateState const& st, Player* bot, IccLichKingPhaseId phase, Pos
 
         size_t const node = itr->second % nodes.size();
         want = nodes[node];
-        tag = std::to_string(node + 1);
+        tag = (st.loose ? "loose " : "") + std::to_string(node + 1);
     }
 
     char const* mode = st.frameFor == FRAME_DRAG ? (inCamp ? "" : "drag ") : st.frameFor == FRAME_EDGE ? "edge " : "";
@@ -361,6 +368,8 @@ bool StackSpotOf(LateState const& st, Player* bot, IccLichKingPhaseId phase, Pos
 }
 
 bool StackOnEdge(LateState const& st) { return st.frameFor == FRAME_EDGE; }
+
+bool CampOnEdge(LateState const& st) { return st.homeFor == FRAME_EDGE; }
 
 Position WalkInSpot(LkState const& st, Player* bot, Creature* boss)
 {

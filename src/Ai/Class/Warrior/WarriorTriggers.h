@@ -117,6 +117,19 @@ public:
     bool IsActive() override;
 };
 
+class DemoralizingShoutTrigger : public DebuffOnBossTrigger
+{
+public:
+    DemoralizingShoutTrigger(PlayerbotAI* botAI) : DebuffOnBossTrigger(botAI, "demoralizing shout") {}
+
+    bool IsActive() override
+    {
+        return DebuffOnBossTrigger::IsActive() && !botAI->HasAura("demoralizing roar", GetTarget(), false, false) &&
+               !botAI->HasAura("curse of weakness", GetTarget(), false, false) &&
+               !botAI->HasAura("vindication", GetTarget(), false, false);
+    }
+};
+
 class VigilanceTrigger : public BuffTrigger
 {
 public:

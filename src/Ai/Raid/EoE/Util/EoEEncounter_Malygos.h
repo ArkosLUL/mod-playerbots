@@ -88,6 +88,7 @@ void ReleaseMalygosThreatBrake(Player* bot);
 
 bool MalygosHoldsSummons(Player* bot);
 char const* GetMalygosSummon(PlayerbotAI* botAI);
+bool MalygosOwesSummon(PlayerbotAI* botAI);
 
 bool IsLivePowerSpark(Unit* spark);
 void GetLivePowerSparks(Player* bot, std::vector<Unit*>& out);
@@ -104,6 +105,8 @@ bool IsOnPowerSparkGripDuty(PlayerbotAI* botAI);
 float GetBubbleShrinkFactor(Unit* bubble);
 
 bool IsSafelySheltered(Player* bot);
+
+bool AnyOpenBubble(Player* bot);
 
 Unit* FindFreeHoverDisk(Player* bot);
 

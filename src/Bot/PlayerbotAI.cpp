@@ -312,14 +312,10 @@ void PlayerbotAI::UpdateAI(uint32 elapsed, bool minimal)
             // "attackers" is cached for 1 s; refresh it so the assist actions see the new attacker
             // this tick.
             aiObjectContext->GetValue<GuidVector>("attackers")->Reset();
-            if (Spell* channel = bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL))
+            if (IsChannelingRitualOfSouls(bot))
             {
-                uint32 const channelId = channel->GetSpellInfo()->Id;
-                if (channelId == SPELL_RITUAL_OF_SOULS_R1 || channelId == SPELL_RITUAL_OF_SOULS_R2)
-                {
-                    bot->InterruptSpell(CURRENT_CHANNELED_SPELL);
-                    isCasting = bot->IsNonMeleeSpellCast(true);
-                }
+                bot->InterruptSpell(CURRENT_CHANNELED_SPELL);
+                isCasting = bot->IsNonMeleeSpellCast(true);
             }
 
             if (!isCasting)
@@ -1901,7 +1897,7 @@ std::vector<std::string> const& PlayerbotAI::GetInstanceStrategies()
 {
     static std::vector<std::string> const allInstanceStrategies = []()
     {
-        std::vector<std::string> names = {"raid healer engine"};
+        std::vector<std::string> names = {"raid healer engine", "raid prepull"};
         for (auto const& entry : InstanceStrategyByMap())
             names.push_back(entry.second);
         return names;
@@ -1930,6 +1926,8 @@ void PlayerbotAI::ApplyInstanceStrategies(uint32 mapId, bool tellMaster)
     {
         engines[BOT_STATE_COMBAT]->addStrategy("raid healer engine");
         engines[BOT_STATE_NON_COMBAT]->addStrategy("raid healer engine");
+        engines[BOT_STATE_COMBAT]->addStrategy("raid prepull");
+        engines[BOT_STATE_NON_COMBAT]->addStrategy("raid prepull");
     }
 
     auto const it = InstanceStrategyByMap().find(mapId);
@@ -3303,12 +3301,6 @@ bool PlayerbotAI::HasAura(std::string const name, Unit* unit, bool maxStack, boo
     if (!IsValidUnit(unit))
         return false;
 
-    std::wstring wnamepart;
-    if (!Utf8toWStr(name, wnamepart))
-        return false;
-
-    wstrToLower(wnamepart);
-
     int auraAmount = 0;
 
     // Iterate through all aura types
@@ -3330,7 +3322,7 @@ bool PlayerbotAI::HasAura(std::string const name, Unit* unit, bool maxStack, boo
 
             // Check if the aura name matches
             std::string_view const auraName = spellInfo->SpellName[0];
-            if (auraName.empty() || auraName.length() != wnamepart.length() || !Utf8FitTo(auraName, wnamepart))
+            if (auraName.empty() || auraName.length() != name.length() || !StringEqualI(auraName, name))
                 continue;
 
             // Check if this is a valid aura for the bot
@@ -3389,12 +3381,6 @@ Aura* PlayerbotAI::GetAura(std::string const name, Unit* unit, bool checkIsOwner
     if (!IsValidUnit(unit))
         return nullptr;
 
-    std::wstring wnamepart;
-    if (!Utf8toWStr(name, wnamepart))
-        return nullptr;
-
-    wstrToLower(wnamepart);
-
     for (uint32 auraType = SPELL_AURA_BIND_SIGHT; auraType < TOTAL_AURAS; ++auraType)
     {
         Unit::AuraEffectList const& auras = unit->GetAuraEffectsByType((AuraType)auraType);
@@ -3407,10 +3393,10 @@ Aura* PlayerbotAI::GetAura(std::string const name, Unit* unit, bool checkIsOwner
             if (!spellInfo)
                 continue;
 
-            std::string const& auraName = spellInfo->SpellName[0];
+            std::string_view const auraName = spellInfo->SpellName[0];
 
             // Directly skip if name mismatch (both length and content)
-            if (auraName.empty() || auraName.length() != wnamepart.length() || !Utf8FitTo(auraName, wnamepart))
+            if (auraName.empty() || auraName.length() != name.length() || !StringEqualI(auraName, name))
                 continue;
 
             if (!IsRealAura(bot, aurEff, unit))
@@ -4599,15 +4585,18 @@ bool PlayerbotAI::HasAuraToDispel(Unit* target, uint32 dispelType)
             continue;
 
         Aura* aura = itr->second->GetBase();
-        if (!aura || aura->IsPassive() || aura->IsRemoved())
+        if (!aura)
+            continue;
+
+        SpellInfo const* spellInfo = aura->GetSpellInfo();
+        if (!spellInfo || spellInfo->Dispel != dispelType)
+            continue;
+
+        if (aura->IsPassive() || aura->IsRemoved())
             continue;
 
         if (sPlayerbotAIConfig.DispelAuraDuration && aura->GetDuration() &&
             aura->GetDuration() < (int32)sPlayerbotAIConfig.DispelAuraDuration)
-            continue;
-
-        SpellInfo const* spellInfo = aura->GetSpellInfo();
-        if (!spellInfo)
             continue;
 
         bool isPositiveSpell = spellInfo->IsPositive();
@@ -5765,6 +5754,10 @@ std::vector<uint32> const& GetOffensivePotionLadder(Player* bot)
     static std::vector<uint32> const strengthLadder = {ITEM_POTION_OF_SPEED, ITEM_INSANE_STRENGTH_POTION,
                                                        ITEM_HASTE_POTION};
     static std::vector<uint32> const agilityLadder = {ITEM_POTION_OF_SPEED, ITEM_HASTE_POTION};
+    static std::vector<uint32> const tankLadder = {ITEM_INDESTRUCTIBLE_POTION};
+
+    if (sPlayerbotAIConfig.RaidPrePull && PlayerbotAI::IsTank(bot, true))
+        return tankLadder;
 
     if (PlayerbotAI::IsCaster(bot, true))
     {

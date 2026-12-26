@@ -11,6 +11,8 @@
 #include "ObjectGuid.h"
 
 #include <map>
+#include <optional>
+#include <set>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -51,6 +53,7 @@ struct SparkTrack
     ObjectGuid gripper;
     ObjectGuid next;
     ObjectGuid fetcher;
+    ObjectGuid spentFor;
     uint32 seenAt = 0;
     uint32 grippedAt = 0;
     uint32 endsAt = 0;
@@ -100,6 +103,11 @@ struct State
     uint32 halfAt = 0;
     Spot burnSpot;
     bool banishRefused = false;
+
+    uint32 addsAt = 0;
+    std::vector<ObjectGuid> scionFirst;
+    std::set<ObjectGuid> sheltered;
+    std::optional<bool> finishes;
 
     uint32 rosterAt = 0;
     std::vector<ObjectGuid> knights;

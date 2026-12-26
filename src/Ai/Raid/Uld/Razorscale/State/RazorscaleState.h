@@ -17,15 +17,13 @@ class PlayerbotAI;
 
 namespace UldRazorscale
 {
-struct RazorscaleInstanceState
+struct RazorscaleState
 {
-    std::unordered_map<ObjectGuid, std::time_t> lastRoleSwapTime;
+    std::unordered_map<ObjectGuid, std::time_t> lastPick;
 };
 
-RazorscaleInstanceState const* RazorscaleStateOf(PlayerbotAI* botAI);
-
-void NoteRazorscaleRoleSwap(Player* bot);
-
+bool MayPickMainTank(Player* bot);
+void NoteMainTankPick(Player* bot);
 void TickRazorscale(PlayerbotAI* botAI);
 }
 

@@ -472,7 +472,7 @@ none. Nothing else may lock it:
   deaths in the 15 s after.
 
 **A warrior main tank keeps Demoralizing Shout on him** (`sartharion demoralize`), cast when nothing
-lowers his attack power. The class shout is the last default action and never won a global cooldown
+lowers his attack power. The class shout, then only the last default action, never won a global cooldown
 (none in 131 minutes), so he hit a warrior, with no Vindication on him, about 17% harder than a
 paladin. -410 takes 10.5% off a hit (70 x (177 x 1.25 + 805 / 14) before mitigation); neither his
 immunities (-361) nor his distance (10 yd plus his 18 yd reach) stops it.

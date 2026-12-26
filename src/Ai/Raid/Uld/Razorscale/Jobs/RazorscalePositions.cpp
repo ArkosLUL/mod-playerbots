@@ -6,21 +6,14 @@
 
 #include "RazorscalePositions.h"
 
-#include "AiObjectContext.h"
+#include <algorithm>
+
 #include "Creature.h"
 #include "EncounterHelpers.h"
 #include "Group.h"
-#include "Player.h"
-#include "PlayerbotAI.h"
 #include "Playerbots.h"
-#include "RazorscaleCommon.h"
+#include "RazorscaleHazards.h"
 #include "RtiTargetValue.h"
-
-#include <algorithm>
-#include <cmath>
-#include <limits>
-#include <list>
-#include <vector>
 
 using namespace EncounterHelpers;
 
@@ -28,291 +21,193 @@ namespace UldRazorscale
 {
 namespace
 {
+constexpr float MAIN_TANK_FOLLOW_DISTANCE = 2.0f;
 
-bool GetRazorscaleLandingStance(Unit* boss, Position& stance)
+Player* MainTankOf(Player* bot)
 {
-    using Helper = RazorscaleBossHelper;
-
-    if (!Helper::IsGroundPhaseFor(boss))
-    {
-        stance.Relocate(Helper::RAZORSCALE_LANDING_X, Helper::RAZORSCALE_LANDING_Y, Helper::RAZORSCALE_LANDING_Z,
-                        Helper::RAZORSCALE_LANDING_FACING);
-        return true;
-    }
-
-    if (boss->GetExactDist2d(Helper::RAZORSCALE_LANDING_X, Helper::RAZORSCALE_LANDING_Y) >
-        Helper::RAZORSCALE_LANDING_TOLERANCE)
-        return false;
-
-    stance = boss->GetPosition();
-    return true;
+    AiObjectContext* context = AiOf(bot)->GetAiObjectContext();
+    Unit* mainTank = AI_VALUE(Unit*, "main tank");
+    return mainTank ? mainTank->ToPlayer() : nullptr;
 }
 
-bool IsOnRazorscaleStand(Player* bot, Position const& stance)
+bool HasMoonDuty(Player* bot, bool leads)
 {
-    float const distance = bot->GetExactDist2d(&stance);
-    return distance >= RazorscaleBossHelper::RAZORSCALE_STAND_MIN &&
-           distance <= RazorscaleBossHelper::RAZORSCALE_STAND_MAX &&
-           !stance.HasInArc(RazorscaleBossHelper::FLAME_BREATH_CONE, bot);
+    Player* mainTank = MainTankOf(bot);
+    if (!mainTank || AiOf(mainTank))
+        return leads;
+
+    for (int i = 0; i < RAZORSCALE_ASSIST_TANK_SLOTS; ++i)
+        if (PlayerbotAI::IsAssistTankOfIndex(bot, i))
+            return true;
+
+    return false;
 }
 
-float RazorscaleStackSlotAngle(Player* bot)
+bool MoonOnHer(Player* bot)
 {
-    Group* group = bot->GetGroup();
-    uint32 const members = group ? group->GetMembersCount() : 0;
-    if (!members)
-        return 0.0f;
-
-    uint32 index = 0;
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next(), ++index)
-        if (ref->GetSource() == bot)
-            return 2.0f * static_cast<float>(M_PI) * static_cast<float>(index) / static_cast<float>(members);
-
-    return 0.0f;
+    return bot->GetGroup()->GetTargetIcon(RtiTargetValue::moonIndex) == ViewOf(bot).boss->GetGUID();
 }
 
-std::vector<HazardCircle> CollectFlamesOnTheWay(Player* bot, float x, float y, float radius)
+bool FliesAlone(Player* bot)
 {
-    using Helper = RazorscaleBossHelper;
+    PlayerbotAI* botAI = AiOf(bot);
+    AiObjectContext* context = botAI->GetAiObjectContext();
+    return std::ranges::none_of(AI_VALUE(GuidVector, "attackers"),
+                                [botAI](ObjectGuid const& guid)
+                                {
+                                    Unit* unit = botAI->GetUnit(guid);
+                                    return unit && (unit->GetEntry() == UNIT_DARK_RUNE_WATCHER ||
+                                                    unit->GetEntry() == UNIT_DARK_RUNE_GUARDIAN ||
+                                                    unit->GetEntry() == UNIT_DARK_RUNE_SENTINEL);
+                                });
+}
 
-    std::list<Creature*> found;
-    bot->GetCreatureListWithEntryInGrid(found, Helper::UNIT_DEVOURING_FLAME,
-                                        bot->GetExactDist2d(x, y) + radius + Helper::DEVOURING_FLAME_CLEAR_RADIUS +
-                                            Helper::DEVOURING_FLAME_STAND_MARGIN);
+bool StrayedFromArena(Player* bot)
+{
+    return bot->GetDistance2d(RAZORSCALE_ARENA_CENTER.x, RAZORSCALE_ARENA_CENTER.y) >
+           RAZORSCALE_ARENA_RADIUS + RAZORSCALE_ARENA_LEASH_MARGIN;
+}
 
+std::optional<Stance> LandingStance(Unit* boss)
+{
+    if (!RazorscaleBossHelper::IsGroundPhaseFor(boss))
+        return RAZORSCALE_LANDING;
+
+    return Distance(At(boss), RAZORSCALE_LANDING.at) <= RAZORSCALE_LANDING_TOLERANCE
+               ? std::optional<Stance>(StanceOf(boss))
+               : std::nullopt;
+}
+
+bool OffStand(Player* bot, Unit* boss)
+{
+    std::optional<Stance> const stance = LandingStance(boss);
+    if (!stance)
+        return bot->GetDistance2d(RAZORSCALE_ARENA_CENTER.x, RAZORSCALE_ARENA_CENTER.y) >
+               RAZORSCALE_RANGED_STACK_RADIUS;
+
+    float const distance = Distance(stance->at, At(bot));
+    return distance < RAZORSCALE_STAND_MIN || distance > RAZORSCALE_STAND_MAX ||
+           InArc(*stance, At(bot), FLAME_BREATH_CONE_DEG);
+}
+
+std::optional<Point> CleanSpot(Player* bot, Point center, std::vector<Point> const& spots, float radius, bool nearest)
+{
     std::vector<HazardCircle> flames;
-    for (Creature* flame : found)
+    for (Creature* flame : FlamesAround(bot, Distance(At(bot), center) + radius + DEVOURING_FLAME_CLEAR_RADIUS +
+                                                 DEVOURING_FLAME_STAND_MARGIN))
+        flames.emplace_back(flame->GetPosition(),
+                            DEVOURING_FLAME_CLEAR_RADIUS + bot->GetObjectSize() + flame->GetObjectSize());
+
+    auto const clean = [&](Point spot)
     {
-        if (!flame || !flame->IsAlive())
-            continue;
-
-        flames.emplace_back(flame->GetPosition(), Helper::DEVOURING_FLAME_CLEAR_RADIUS + bot->GetObjectSize() +
-                                                      flame->GetObjectSize());
-    }
-
-    return flames;
+        return std::ranges::none_of(flames,
+                                    [&](HazardCircle const& flame)
+                                    {
+                                        return flame.first.GetExactDist2d(spot.x, spot.y) <
+                                                   flame.second + DEVOURING_FLAME_STAND_MARGIN ||
+                                               SegmentCrossesCircle(bot->GetPosition(), Position(spot.x, spot.y),
+                                                                    flame);
+                                    });
+    };
+    return CheapestStand(
+        spots, [&](Point spot) { return nearest ? Distance(At(bot), spot) : 0.0f; }, clean);
 }
 
-bool IsFouledByFlames(Player* bot, Position const& candidate, std::vector<HazardCircle> const& flames)
+std::optional<Point> StandOffHer(Player* bot, Stance const& stance)
 {
-    Position const from = bot->GetPosition();
-    return std::any_of(flames.begin(), flames.end(),
-        [&](HazardCircle const& flame)
-        {
-            return candidate.GetExactDist2d(flame.first.GetPositionX(), flame.first.GetPositionY()) <
-                       flame.second + RazorscaleBossHelper::DEVOURING_FLAME_STAND_MARGIN ||
-                   SegmentCrossesCircle(from, candidate, flame);
-        });
+    std::vector<Point> stands;
+    for (int i = 0; i < RAZORSCALE_STANDS; ++i)
+        stands.push_back(Ahead(stance.at, stance.facing + RAZORSCALE_STAND_FIRST_BEARING + i * RAZORSCALE_STAND_STEP,
+                               RAZORSCALE_STAND_RADIUS));
+
+    return CleanSpot(bot, stance.at, stands, RAZORSCALE_STAND_RADIUS, true);
 }
 
-bool FindRazorscaleStand(Player* bot, Position const& stance, Position& spot)
+std::optional<Point> StackSlot(Player* bot)
 {
-    using Helper = RazorscaleBossHelper;
+    constexpr float TURN = RAID_PI / 12.0f;
+    constexpr int TURNS_PER_SIDE = 6;
+    std::vector<Player*> const raiders = Raiders(bot);
+    float const share = static_cast<float>(std::ranges::find(raiders, bot) - raiders.begin()) /
+                        static_cast<float>(bot->GetGroup()->GetMembersCount());
+    std::vector<Point> slots;
+    for (float bearing : Fan(2.0f * RAID_PI * share, TURN, TURNS_PER_SIDE))
+        slots.push_back(Ahead(RAZORSCALE_ARENA_CENTER, bearing, RAZORSCALE_RANGED_STACK_RADIUS));
 
-    float const x = stance.GetPositionX();
-    float const y = stance.GetPositionY();
-    std::vector<HazardCircle> const flames = CollectFlamesOnTheWay(bot, x, y, Helper::RAZORSCALE_STAND_RADIUS);
-
-    float best = std::numeric_limits<float>::max();
-    for (int i = 0; i < Helper::RAZORSCALE_STANDS; ++i)
-    {
-        float const angle = stance.GetOrientation() + Helper::RAZORSCALE_STAND_FIRST_BEARING +
-                            static_cast<float>(i) * Helper::RAZORSCALE_STAND_STEP;
-        Position const candidate(x + std::cos(angle) * Helper::RAZORSCALE_STAND_RADIUS,
-                                 y + std::sin(angle) * Helper::RAZORSCALE_STAND_RADIUS, stance.GetPositionZ());
-
-        float const distance = bot->GetExactDist2d(&candidate);
-        if (distance >= best || IsFouledByFlames(bot, candidate, flames))
-            continue;
-
-        best = distance;
-        spot = candidate;
-    }
-
-    return best < std::numeric_limits<float>::max();
+    return CleanSpot(bot, RAZORSCALE_ARENA_CENTER, slots, RAZORSCALE_RANGED_STACK_RADIUS, false);
+}
 }
 
-bool FindRazorscaleStackSpot(Player* bot, Position& spot)
+bool ArenaHoldDue(Player* bot)
 {
-    constexpr float x = RazorscaleBossHelper::RAZORSCALE_ARENA_CENTER_X;
-    constexpr float y = RazorscaleBossHelper::RAZORSCALE_ARENA_CENTER_Y;
-    constexpr float radius = RazorscaleBossHelper::RAZORSCALE_RANGED_STACK_RADIUS;
-
-    std::vector<HazardCircle> const flames = CollectFlamesOnTheWay(bot, x, y, radius);
-    float const slot = RazorscaleStackSlotAngle(bot);
-
-    constexpr int TURN_STEPS = 6;
-    constexpr float TURN_STEP = static_cast<float>(M_PI) / 12.0f;
-    for (int i = 0; i <= TURN_STEPS; ++i)
-    {
-        for (float sign : {1.0f, -1.0f})
-        {
-            if (i == 0 && sign < 0.0f)
-                continue;
-
-            float const angle = slot + sign * static_cast<float>(i) * TURN_STEP;
-            Position const candidate(x + std::cos(angle) * radius, y + std::sin(angle) * radius, bot->GetPositionZ());
-
-            if (!IsFouledByFlames(bot, candidate, flames))
-            {
-                spot = candidate;
-                return true;
-            }
-        }
-    }
-
-    return false;
-}
-
-}
-
-bool IsRazorscaleRangedMoveDue(Player* bot, Unit* boss)
-{
-    Position stance;
-    if (GetRazorscaleLandingStance(boss, stance))
-        return !IsOnRazorscaleStand(bot, stance);
-
-    return bot->GetDistance2d(RazorscaleBossHelper::RAZORSCALE_ARENA_CENTER_X,
-                              RazorscaleBossHelper::RAZORSCALE_ARENA_CENTER_Y) >
-           RazorscaleBossHelper::RAZORSCALE_RANGED_STACK_RADIUS;
-}
-
-bool FindRazorscaleRangedSpot(Player* bot, Unit* boss, Position& spot)
-{
-    Position stance;
-    return GetRazorscaleLandingStance(boss, stance) ? FindRazorscaleStand(bot, stance, spot)
-                                                    : FindRazorscaleStackSpot(bot, spot);
-}
-
-bool IsRazorscaleFlyingAlone(PlayerbotAI* botAI)
-{
-    AiObjectContext* context = botAI->GetAiObjectContext();
-    Unit* boss = GetRazorscaleScan(botAI).Boss();
-    if (!boss)
+    Unit* boss = ViewOf(bot).boss;
+    if (!boss || !IsAirborne(boss) || !bot->GetGroup() || !FliesAlone(bot))
         return false;
 
-    if (boss->GetPositionZ() < RazorscaleBossHelper::RAZORSCALE_FLYING_Z_THRESHOLD)
+    return StrayedFromArena(bot) || (PlayerbotAI::IsTank(bot) && !MoonOnHer(bot) &&
+                                     HasMoonDuty(bot, MainTankOf(bot) == bot));
+}
+
+bool HoldArena(RazorscaleHold& act, Player* bot)
+{
+    if (!ArenaHoldDue(bot))
         return false;
 
-    GuidVector attackers = context->GetValue<GuidVector>("attackers")->Get();
-    if (attackers.empty())
-        return true;
-
-    std::vector<Unit*> dark_rune_adds;
-
-    for (ObjectGuid const& guid : attackers)
+    if (!StrayedFromArena(bot))
     {
-        Unit* unit = botAI->GetUnit(guid);
-        if (!unit)
-            continue;
-
-        uint32 entry = unit->GetEntry();
-
-        if (entry == RazorscaleBossHelper::UNIT_DARK_RUNE_WATCHER ||
-            entry == RazorscaleBossHelper::UNIT_DARK_RUNE_GUARDIAN ||
-            entry == RazorscaleBossHelper::UNIT_DARK_RUNE_SENTINEL)
-            dark_rune_adds.push_back(unit);
+        SetMoon(bot, ViewOf(bot).boss);
+        act.SetNextMovementDelay(1000);
     }
 
-    return dark_rune_adds.empty();
+    return act.MoveInside(ULDUAR_MAP_ID, RAZORSCALE_ARENA_CENTER.x, RAZORSCALE_ARENA_CENTER.y, bot->GetPositionZ(),
+                          RAZORSCALE_ARENA_RADIUS - RAZORSCALE_ARENA_RETURN_INSET, MovementPriority::MOVEMENT_NORMAL);
 }
 
-bool IsRazorscaleLanded(PlayerbotAI* botAI)
+bool GroundedMoveDue(Player* bot)
 {
-    Unit* boss = GetRazorscaleScan(botAI).Boss();
-    if (!boss)
-        return false;
-
-    return boss->GetPositionZ() < RazorscaleBossHelper::RAZORSCALE_FLYING_Z_THRESHOLD;
-}
-
-bool IsRazorscaleArenaHoldDue(PlayerbotAI* botAI, Player* bot)
-{
-    AiObjectContext* context = botAI->GetAiObjectContext();
-    Unit* boss = GetRazorscaleScan(botAI).Boss();
-    if (!boss)
-        return false;
-
-    if (boss->GetPositionZ() >= RazorscaleBossHelper::RAZORSCALE_FLYING_Z_THRESHOLD)
-    {
-        if (bot->GetDistance2d(RazorscaleBossHelper::RAZORSCALE_ARENA_CENTER_X,
-                               RazorscaleBossHelper::RAZORSCALE_ARENA_CENTER_Y) >
-            RazorscaleBossHelper::RAZORSCALE_ARENA_RADIUS + RazorscaleBossHelper::RAZORSCALE_ARENA_LEASH_MARGIN)
-            return true;
-
-        if (!PlayerbotAI::IsTank(bot))
-            return false;
-
-        Group* group = bot->GetGroup();
-        if (!group)
-            return false;
-
-        ObjectGuid currentMoonTarget = group->GetTargetIcon(RtiTargetValue::moonIndex);
-        if (currentMoonTarget == boss->GetGUID())
-            return false;
-
-        Unit* mainTankUnit = AI_VALUE(Unit*, "main tank");
-        Player* mainTank = mainTankUnit ? mainTankUnit->ToPlayer() : nullptr;
-
-        if (mainTankUnit == bot)
-            return true;
-
-        if (mainTank && !GET_PLAYERBOT_AI(mainTank))
-        {
-            for (int i = 0; i < RazorscaleBossHelper::RAZORSCALE_ASSIST_TANK_SLOTS; ++i)
-                if (PlayerbotAI::IsAssistTankOfIndex(bot, i) && GET_PLAYERBOT_AI(bot))
-                    return true;
-        }
-    }
-
-    return false;
-}
-
-bool IsRazorscaleGroundedMoveDue(PlayerbotAI* botAI, Player* bot)
-{
-    Unit* boss = GetRazorscaleScan(botAI).Boss();
-    if (!boss || !boss->IsAlive() || boss->GetPositionZ() > RazorscaleBossHelper::RAZORSCALE_FLYING_Z_THRESHOLD)
+    Unit* boss = ViewOf(bot).boss;
+    if (!boss || IsAirborne(boss) || !bot->GetGroup())
         return false;
 
     if (PlayerbotAI::IsMainTank(bot))
+        return MoonOnHer(bot);
+
+    if (PlayerbotAI::IsTank(bot))
     {
-        Group* group = bot->GetGroup();
-        if (!group)
-            return false;
-
-        ObjectGuid currentMoonTarget = group->GetTargetIcon(RtiTargetValue::moonIndex);
-
-        return currentMoonTarget == boss->GetGUID();
+        std::vector<Player*> const raiders = Raiders(bot);
+        auto const mainTank =
+            std::ranges::find_if(raiders, [](Player* member) { return PlayerbotAI::IsMainTank(member); });
+        return mainTank != raiders.end() && bot->GetDistance2d(*mainTank) > MAIN_TANK_FOLLOW_DISTANCE;
     }
 
-    if (PlayerbotAI::IsTank(bot) && !PlayerbotAI::IsMainTank(bot))
-    {
-        Group* group = bot->GetGroup();
-        if (!group)
-            return false;
+    return PlayerbotAI::IsRanged(bot) && OffStand(bot, boss);
+}
 
-        Player* mainTank = nullptr;
-        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-        {
-            Player* member = ref->GetSource();
-            if (member && PlayerbotAI::IsMainTank(member))
-            {
-                mainTank = member;
-                break;
-            }
-        }
-
-        if (mainTank)
-        {
-            constexpr float maxDistance = 2.0f;
-            float distanceToMainTank = bot->GetDistance2d(mainTank);
-            return (distanceToMainTank > maxDistance);
-        }
-    }
-
-    if (PlayerbotAI::IsMelee(bot))
+bool TakeGround(RazorscaleHold& act, Player* bot)
+{
+    if (!GroundedMoveDue(bot))
         return false;
 
-    return PlayerbotAI::IsRanged(bot) && IsRazorscaleRangedMoveDue(bot, boss);
+    if (MoonOnHer(bot) && HasMoonDuty(bot, PlayerbotAI::IsMainTank(bot)))
+    {
+        bot->GetGroup()->SetTargetIcon(RtiTargetValue::moonIndex, bot->GetGUID(), ObjectGuid::Empty);
+        act.SetNextMovementDelay(1000);
+        return true;
+    }
+
+    if (PlayerbotAI::IsRanged(bot))
+    {
+        Unit* boss = ViewOf(bot).boss;
+        std::optional<Stance> const stance = LandingStance(boss);
+        std::optional<Point> const spot = stance ? StandOffHer(bot, *stance) : StackSlot(bot);
+        float const herZ =
+            RazorscaleBossHelper::IsGroundPhaseFor(boss) ? boss->GetPositionZ() : RAZORSCALE_LANDING_Z;
+        float const z = stance ? herZ : bot->GetPositionZ();
+        return spot && act.MoveTo(ULDUAR_MAP_ID, spot->x, spot->y, z, false, false, false, false,
+                                  MovementPriority::MOVEMENT_COMBAT);
+    }
+
+    Player* mainTank = PlayerbotAI::IsMainTank(bot) ? nullptr : MainTankOf(bot);
+    return mainTank && act.MoveNear(mainTank, MAIN_TANK_FOLLOW_DISTANCE, MovementPriority::MOVEMENT_COMBAT);
 }
 }

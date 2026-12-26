@@ -145,6 +145,22 @@ bool HasRaid(Player* bot, State& state, uint32 now)
     return !missing;
 }
 
+void PickScionShooters(Player* bot, State& state)
+{
+    bool second = false;
+    Group* group = bot->GetGroup();
+    for (GroupReference* ref = group ? group->GetFirstMember() : nullptr; ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!member || !member->IsAlive() || !member->IsInMap(bot) || !PlayerbotAI::IsRangedDps(member))
+            continue;
+
+        if (second)
+            state.scionFirst.push_back(member->GetGUID());
+        second = !second;
+    }
+}
+
 void UpdateClock(Player* bot, State& state, Unit* boss, uint32 now)
 {
     bool const pacified = boss->HasUnitFlag(UNIT_FLAG_PACIFIED);
@@ -164,6 +180,11 @@ void UpdateClock(Player* bot, State& state, Unit* boss, uint32 now)
     if (untouchable)
     {
         state.over = true;
+        if (state.burnAt)
+        {
+            state.addsAt = now;
+            PickScionShooters(bot, state);
+        }
         Note(bot, "malygos.sk.adds",
              Acore::StringFormat("hp={:.2f} health={} pools={} released={}", health, boss->GetHealth(),
                                  CountPools(bot, state.burnAt ? state.burnSpot : GetPlaces(bot).pool, 0),
@@ -180,8 +201,7 @@ void UpdateClock(Player* bot, State& state, Unit* boss, uint32 now)
     {
         state.vortex = true;
         state.nextVortexAt = now;
-        if (state.holdAt && getMSTimeDiff(state.holdAt, now) >= SPEED_KILL_WAITED_VORTEX_MS)
-            state.waitedVortex = true;
+        state.waitedVortex = state.holdAt && getMSTimeDiff(state.holdAt, now) >= SPEED_KILL_WAITED_VORTEX_MS;
     }
 
     if (!state.holdAt && health <= SPEED_KILL_STOP_HEALTH_PCT)
@@ -259,6 +279,55 @@ bool SpeedKillChosen(Player* bot)
 }
 
 State* RunningState(Player* bot) { return MalygosSpeedKillRuns(bot) ? &StateOf(bot) : nullptr; }
+
+State* BurnedState(Player* bot)
+{
+    if (!SpeedKillChosen(bot) || MalygosSpeedKillRuns(bot))
+        return nullptr;
+
+    State* state = FindState(bot);
+    return state && state->addsAt ? state : nullptr;
+}
+
+State* AddsState(Player* bot)
+{
+    State* state = BurnedState(bot);
+    return state && getMSTimeDiff(state->addsAt, getMSTime()) < SPEED_KILL_ADDS_OPEN_MS ? state : nullptr;
+}
+
+bool IsAddInReach(Player* bot, std::vector<Unit*> const& adds, float reach)
+{
+    return std::any_of(adds.begin(), adds.end(),
+                       [bot, reach](Unit* add) { return bot->IsWithinCombatRange(add, reach); });
+}
+
+Unit* NearestOf(Player* bot, std::vector<Unit*> const& adds)
+{
+    auto const nearest = std::min_element(adds.begin(), adds.end(), [bot](Unit* a, Unit* b)
+    {
+        return bot->GetExactDist(a) < bot->GetExactDist(b);
+    });
+    return nearest == adds.end() ? nullptr : *nearest;
+}
+
+MalygosAddsHold FollowAdds(Player* bot, bool following)
+{
+    std::vector<Unit*> lords;
+    std::vector<Unit*> scions;
+    GetEoECreatures(bot, NPC_NEXUS_LORD, lords);
+    GetEoECreatures(bot, NPC_SCION_OF_ETERNITY, scions);
+
+    float const reach = sPlayerbotAIConfig.SpellDistance - (following ? SPEED_KILL_ADDS_REACH_MARGIN : 0.0f);
+    Unit* add = scions.empty() ? NearestOf(bot, lords) : NearestOf(bot, scions);
+    if (!add || IsAddInReach(bot, scions, reach) || IsAddInReach(bot, lords, reach))
+        return {MalygosAddsStep::Stand};
+
+    float const dx = add->GetPositionX() - MALYGOS_CENTER_POSITION.first;
+    float const dy = add->GetPositionY() - MALYGOS_CENTER_POSITION.second;
+    float const share = SPEED_KILL_ADDS_RING / std::max(SPEED_KILL_ADDS_RING, std::hypot(dx, dy));
+    return {MalygosAddsStep::Follow, MALYGOS_CENTER_POSITION.first + dx * share,
+            MALYGOS_CENTER_POSITION.second + dy * share};
+}
 
 bool IsSpared(State const& state, SparkTrack const& track)
 {
@@ -542,6 +611,12 @@ bool MalygosSpeedKillReleased(Player* bot)
     return state && state->releasedAt;
 }
 
+bool MalygosSpeedKillOpens(Player* bot)
+{
+    State const* state = RunningState(bot);
+    return state && state->landedAt && getMSTimeDiff(state->landedAt, getMSTime()) < SPEED_KILL_OPENING_MS;
+}
+
 bool IsLeftBanishedByMalygosSpeedKill(Unit* spark)
 {
     return sPlayerbotAIConfig.MalygosSpeedKill && IsHeldByBanish(spark);
@@ -646,6 +721,94 @@ MalygosP1Hold ResolveMalygosSpeedKillHold(PlayerbotAI* botAI, bool intro)
         place(pool, MalygosP1Job::Pool, SPEED_KILL_POOL_TOLERANCE);
     }
     return hold;
+}
+
+bool MalygosSpeedKillBurned(Player* bot) { return BurnedState(bot) != nullptr; }
+
+MalygosAddsHold ResolveMalygosSpeedKillAddsHold(Player* bot, bool following)
+{
+    State const* state = AddsState(bot);
+    if (!state)
+        return {};
+
+    if (PlayerbotAI::IsHeal(bot))
+    {
+        if (IsSafelySheltered(bot) || AnyOpenBubble(bot))
+            return {};
+
+        Spot const healer = GetPlaces(bot).healer;
+        RaidObs::NoteDerived(bot, "malygos.sk.out", "healer");
+        return {MalygosAddsStep::Hold, healer.first, healer.second};
+    }
+
+    if (!PlayerbotAI::IsRangedDps(bot))
+        return {};
+
+    if (!MalygosSpeedKillStaysUnsheltered(bot) && AnyOpenBubble(bot))
+    {
+        RaidObs::NoteDerived(bot, "malygos.sk.out", "low");
+        return {};
+    }
+
+    float const away = bot->GetExactDist2d(state->burnSpot.first, state->burnSpot.second);
+    uint32 const walkMs = away > SPEED_KILL_ADDS_TOLERANCE
+                              ? static_cast<uint32>(away / SPEED_KILL_RUN_SPEED * IN_MILLISECONDS)
+                              : 0;
+    MalygosAddsHold hold{MalygosAddsStep::Hold, state->burnSpot.first, state->burnSpot.second};
+    bool const pools = CountPools(bot, state->burnSpot, walkMs + SPEED_KILL_ADDS_POOL_LEFT_MS) != 0;
+    if (!pools)
+        hold = FollowAdds(bot, following);
+
+    RaidObs::NoteDerived(bot, "malygos.sk.out",
+                         pools ? "pools" : hold.step == MalygosAddsStep::Follow ? "follow" : "stand");
+    return hold;
+}
+
+bool MalygosSpeedKillStaysUnsheltered(Player* bot)
+{
+    State* state = AddsState(bot);
+    if (!state || bot->GetVehicle() || !PlayerbotAI::IsRangedDps(bot))
+        return false;
+
+    float const limit = state->sheltered.count(bot->GetGUID()) ? SPEED_KILL_UNSHELTER_HEALTH_PCT
+                                                               : SPEED_KILL_SHELTER_HEALTH_PCT;
+    if (bot->GetHealthPct() < limit)
+    {
+        state->sheltered.insert(bot->GetGUID());
+        return false;
+    }
+
+    state->sheltered.erase(bot->GetGUID());
+    return true;
+}
+
+bool MalygosSpeedKillAllowsBubble(Player* bot, Unit* bubble)
+{
+    State const* state = PlayerbotAI::IsHeal(bot) ? AddsState(bot) : nullptr;
+    return !state ||
+           bubble->GetExactDist2d(state->burnSpot.first, state->burnSpot.second) <= SPEED_KILL_HEALER_BUBBLE_REACH;
+}
+
+bool MalygosSpeedKillTakesScionFirst(Player* bot)
+{
+    State const* state = AddsState(bot);
+    return state && IsListed(state->scionFirst, bot);
+}
+
+bool MalygosSpeedKillFinishes(Player* bot)
+{
+    State* state = BurnedState(bot);
+    Unit* boss = state ? GetMalygos(bot) : nullptr;
+    if (!boss)
+        return false;
+
+    if (!state->finishes)
+    {
+        if (boss->HasUnitFlag(UNIT_FLAG_NON_ATTACKABLE))
+            return false;
+        state->finishes = boss->GetHealthPct() <= SPEED_KILL_FINISH_HEALTH_PCT;
+    }
+    return *state->finishes;
 }
 
 bool MalygosSpeedKillStandsStill(Player* bot)

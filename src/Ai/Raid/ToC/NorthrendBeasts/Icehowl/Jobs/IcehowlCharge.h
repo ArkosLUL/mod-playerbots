@@ -7,34 +7,21 @@
 #ifndef PLAYERBOTS_TOCICEHOWLCHARGE_H
 #define PLAYERBOTS_TOCICEHOWLCHARGE_H
 
-#include <vector>
-
-#include "EncounterHelpers.h"
-#include "IcehowlCommon.h"
-#include "Position.h"
+#include "NorthrendBeastsWalk.h"
 
 namespace ToCNorthrendBeasts
 {
+struct ChargeLane;
 struct IcehowlChargeState;
 
-bool IcehowlChargeLatched(PlayerbotAI* botAI, Position& start, Position& end);
+inline constexpr float ICEHOWL_CHARGE_CLEARANCE = 16.0f;
 
-bool IcehowlChargeCycleActive(PlayerbotAI* botAI);
-
-float DistanceToIcehowlCharge(PlayerbotAI* botAI, float x, float y);
-
-float DistanceToIcehowlLane(Position const& start, Position const& end, float x, float y);
-
-inline constexpr float ICEHOWL_DAZE_NITRO_FROM = 10.0f;
-inline constexpr int32 ICEHOWL_DAZE_NITRO_MIN_LEFT_MS = 3000;
-
-bool IcehowlDazeNitroDue(PlayerbotAI* botAI);
-
-Position FindLaneClearSpot(Player* bot, Position const& start, Position const& end, float clearance,
-                           std::vector<EncounterHelpers::HazardCircle> const& pools,
-                           EncounterHelpers::HazardSweepCache* sweep);
-bool InAnyCircle(std::vector<EncounterHelpers::HazardCircle> const& circles, Position const& at);
-void RefreshCharge(PlayerbotAI* botAI, Map* map, IcehowlChargeState& state);
+void RefreshCharge(Player* bot, IcehowlChargeState& state);
+ChargeLane const* LatchedLane(Player* bot);
+bool ChargeCycleActive(Player* bot);
+float DistanceToCharge(Player* bot, Position const& at);
+bool ChargeDodgeDue(Player* bot);
+bool ClearChargePath(RaidWalkAction& walk, Player* bot);
 }
 
 #endif

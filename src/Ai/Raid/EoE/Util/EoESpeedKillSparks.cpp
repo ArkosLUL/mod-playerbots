@@ -49,6 +49,8 @@ struct Plan
     std::vector<LiveSpark> live;
     std::set<ObjectGuid> busy;
     bool walking = false;
+    bool swapping = false;
+    uint8 pools = 0;
 };
 
 struct GripRoute
@@ -309,7 +311,8 @@ void UpdateHeld(Plan& plan, ObjectGuid const& guid, SparkTrack& track, Unit* spa
     }
     Note(plan.bot, "malygos.sk.free",
          Acore::StringFormat("spark={} left={} why={} dist={:.1f}", SparkId(guid), std::max(0, leftMs),
-                             !early ? "end" : track.why ? track.why : "early", track.bossDist));
+                             !early ? "end" : !track.spentFor.IsEmpty() ? "swap" : track.why ? track.why : "early",
+                             track.bossDist));
 }
 
 void UpdateTracks(Plan& plan)
@@ -506,6 +509,11 @@ Player* SpareWarlock(Plan const& plan, LiveSpark const& spark, uint32 at)
     return nullptr;
 }
 
+bool IsSlowed(Unit* spark)
+{
+    return spark->GetMaxNegativeAuraModifier(SPELL_AURA_MOD_DECREASE_SPEED) <= -SPEED_KILL_CHAINS_SLOW_PCT;
+}
+
 bool CanChainBy(Player* knight, LiveSpark const& spark, uint32 at, uint32 now)
 {
     SpellInfo const* chains = sSpellMgr->GetSpellInfo(SPELL_CHAINS_OF_ICE);
@@ -526,8 +534,8 @@ bool AnyChainBy(Plan const& plan, LiveSpark const& spark, uint32 at)
 
 void Restrain(Plan& plan, LiveSpark const& spark, uint32 at, bool withHelpers)
 {
-    if (!spark.track->held && (spark.unit->HasAura(SPELL_CHAINS_OF_ICE) || spark.unit->HasRootAura() ||
-                               spark.unit->HasStunAura()))
+    if (!spark.track->held &&
+        (IsSlowed(spark.unit) || spark.unit->HasRootAura() || spark.unit->HasStunAura()))
         return;
 
     std::vector<ObjectGuid> knights = plan.state.knights;
@@ -539,7 +547,9 @@ void Restrain(Plan& plan, LiveSpark const& spark, uint32 at, bool withHelpers)
         if (!knight || !CanChainBy(knight, spark, at, plan.now))
             continue;
 
-        Give(plan, knight, Job::Chains, spark, at);
+        Order& order = Give(plan, knight, Job::Chains, spark, at);
+        if (!spark.track->grippedAt)
+            StepToward(order, plan.places.knight, PositionOf(spark.unit), SPEED_KILL_CHAINS_STAND_REACH);
         return;
     }
 
@@ -560,6 +570,23 @@ void Restrain(Plan& plan, LiveSpark const& spark, uint32 at, bool withHelpers)
             continue;
 
         Give(plan, helper, paladin ? Job::Stun : Job::Nova, spark, plan.now);
+        return;
+    }
+}
+
+void SendChainer(Plan& plan, LiveSpark const& spark, uint32 at)
+{
+    if (Apart(plan.places.knight, PositionOf(spark.unit)) > SPEED_KILL_CHAINS_FAR)
+        return;
+
+    for (ObjectGuid const& guid : plan.state.knights)
+    {
+        Player* knight = plan.busy.count(guid) ? nullptr : ActingMember(plan.bot, guid);
+        if (!knight || !knight->HasSpell(SPELL_CHAINS_OF_ICE) || !FrostRuneBy(knight, at, plan.now))
+            continue;
+
+        StepToward(Give(plan, knight, Job::Chains, spark, at), plan.places.knight, PositionOf(spark.unit),
+                   SPEED_KILL_CHAINS_STAND_REACH);
         return;
     }
 }
@@ -593,6 +620,22 @@ bool LeavesHeld(Plan const& plan, LiveSpark const& spark)
 
     std::optional<GripRoute> const route = FetchRoute(plan, spark, false);
     return !route || route->aside;
+}
+
+uint32 WantedPools(State const& state)
+{
+    return SPEED_KILL_FLOOR_POOLS + (state.warlocks.size() >= SPEED_KILL_FULL_WARLOCKS ? 1 : 0);
+}
+
+bool StopsWaiting(Plan const& plan, uint32 pools, int32 vortexIn)
+{
+    if (!plan.state.waitedVortex)
+        return false;
+    if (vortexIn <= static_cast<int32>(SPEED_KILL_RELEASE_VORTEX_MS + SPEED_KILL_LAST_CALL_MS))
+        return true;
+
+    return pools && std::all_of(plan.live.begin(), plan.live.end(), [&plan](LiveSpark const& spark)
+    { return AtSpot(*spark.track, plan.now); });
 }
 
 bool TryRelease(Plan& plan)
@@ -630,15 +673,7 @@ bool TryRelease(Plan& plan)
             return false;
 
         uint32 const have = held + loose + pools + std::min(away, grips);
-        uint32 need = SPEED_KILL_FLOOR_POOLS;
-        if (state.warlocks.size() >= SPEED_KILL_FULL_WARLOCKS)
-        {
-            bool const canWait = plan.walking && vortexIn > static_cast<int32>(SPEED_KILL_ARRIVAL_WAIT_MS +
-                                                                              SPEED_KILL_RELEASE_VORTEX_MS);
-            if (!state.waitedVortex || canWait)
-                ++need;
-        }
-
+        uint32 const need = StopsWaiting(plan, pools, vortexIn) ? SPEED_KILL_FLOOR_POOLS : WantedPools(state);
         bool const anyPools = getMSTimeDiff(state.landedAt, plan.now) >= SPEED_KILL_ANY_POOLS_MS;
         if ((have < need && !anyPools) || !RaidOnSpot(plan))
             return false;
@@ -797,8 +832,8 @@ char const* EndEarly(Plan& plan, LiveSpark const& spark, uint32 castMs, std::opt
     uint32 const endsAt = plan.now + castMs;
     char const* why = nullptr;
     Player* knight = nullptr;
-    if (fetch && (renew || (!plan.walking && Until(plan.state.nextVortexAt, plan.now) >
-                                                 static_cast<int32>(SPEED_KILL_FETCH_VORTEX_MS))))
+    if (fetch && (renew || ((!plan.walking || plan.pools) && Until(plan.state.nextVortexAt, plan.now) >
+                                                                 static_cast<int32>(SPEED_KILL_FETCH_VORTEX_MS))))
     {
         knight = PickKnight(plan, endsAt, track.gripper);
         if (knight)
@@ -815,10 +850,17 @@ char const* EndEarly(Plan& plan, LiveSpark const& spark, uint32 castMs, std::opt
     }
 
     Player* next = why || renew ? SpareWarlock(plan, spark, endsAt) : nullptr;
-    if (!why && renew &&
-        (next || AnyChainBy(plan, spark, endsAt) ||
-         VortexRoom(plan.boss, spark.unit) - WalkedIn(castMs) >= SPEED_KILL_WALK_BANISH_LATEST))
-        why = "vortex";
+    if (!why && renew)
+    {
+        float const room = VortexRoom(plan.boss, spark.unit) - WalkedIn(castMs);
+        bool const lastCall =
+            Until(plan.state.nextVortexAt, endsAt) <= static_cast<int32>(SPEED_KILL_VORTEX_UNCHAINED_MS);
+        if (next || AnyChainBy(plan, spark, endsAt) || room >= SPEED_KILL_REGRIP_DISTANCE ||
+            (lastCall && room >= SPEED_KILL_WALK_BANISH_LATEST))
+            why = "vortex";
+        else
+            SendChainer(plan, spark, endsAt);
+    }
     if (!why)
         return nullptr;
 
@@ -831,6 +873,15 @@ void PlanHeld(Plan& plan, LiveSpark const& spark)
 {
     State& state = plan.state;
     SparkTrack& track = *spark.track;
+    if (!track.spentFor.IsEmpty())
+    {
+        Player* spender = ActingMember(plan.bot, track.warlock);
+        uint32 leftMs = 0;
+        if (spender && CastingBanishOn(spender, track.spentFor, leftMs))
+            Restrain(plan, spark, plan.now + leftMs, false);
+        return;
+    }
+
     ObjectGuid const caster = track.warlock;
     Player* warlock = AssignWarlock(plan, spark);
     if (!warlock)
@@ -874,6 +925,8 @@ void PlanHeld(Plan& plan, LiveSpark const& spark)
             Order& order = Give(plan, warlock, Job::Banish, spark, plan.now);
             order.endsHold = true;
             StepToward(order, plan.places.pool, at, SPEED_KILL_BANISH_STAND_REACH);
+            if (track.fetcher.IsEmpty())
+                Restrain(plan, spark, plan.now + castMs, false);
             return;
         }
     }
@@ -902,6 +955,170 @@ void PlanHeld(Plan& plan, LiveSpark const& spark)
     }
     else if (nearEnd)
         Restrain(plan, spark, track.endsAt, false);
+}
+
+void PlanSpent(Plan& plan, LiveSpark const& spark)
+{
+    spark.track->warlock.Clear();
+    spark.track->doomed = true;
+    Restrain(plan, spark, plan.now, true);
+}
+
+std::size_t GripsToSpot(Plan const& plan, LiveSpark const& spark)
+{
+    if (AtSpot(*spark.track, plan.now))
+        return 0;
+    if (!spark.track->held)
+        return !spark.track->grippedAt && RouteFor(plan, spark).aside ? 2 : 1;
+
+    std::optional<GripRoute> const route = FetchRoute(plan, spark, false);
+    return !route || route->aside ? 2 : 1;
+}
+
+std::optional<uint32> GripsReadyIn(Plan const& plan, std::size_t grips)
+{
+    std::vector<uint32> readyIn;
+    for (ObjectGuid const& guid : plan.state.knights)
+    {
+        if (Player* knight = ActingMember(plan.bot, guid))
+            readyIn.push_back(knight->GetSpellHistory()->GetRemainingCooldown(SPELL_DEATH_GRIP));
+    }
+    if (!grips || readyIn.size() < grips)
+        return std::nullopt;
+
+    std::sort(readyIn.begin(), readyIn.end());
+    return readyIn[grips - 1];
+}
+
+std::optional<uint32> SwapLandsIn(Plan const& plan, LiveSpark const& loose, uint32 castMs)
+{
+    int32 const vortexIn = Until(plan.state.nextVortexAt, plan.now);
+    if (loose.track->grippedAt)
+        return SPEED_KILL_GRIP_LAND_MS + castMs;
+
+    std::size_t const grips = GripsToSpot(plan, loose);
+    GripRoute const route = RouteFor(plan, loose);
+    uint32 const arriveMs = WalkMs(loose.bossFlat, route.entry);
+    std::optional<uint32> const brought = GripsReadyIn(plan, grips);
+    if (brought && *brought <= arriveMs + SPEED_KILL_GRIP_WAIT_MS &&
+        static_cast<int32>(arriveMs + SPEED_KILL_SWAP_KILL_MS) < vortexIn)
+        return std::nullopt;
+
+    std::optional<uint32> const first = GripsReadyIn(plan, 1);
+    int32 landsIn = 0;
+    if (route.aside && first && *first <= arriveMs + SPEED_KILL_GRIP_WAIT_MS)
+        landsIn = static_cast<int32>(arriveMs + SPEED_KILL_GRIP_LAND_MS + castMs);
+    else
+        landsIn = static_cast<int32>(WalkMs(loose.bossFlat, WalkBanishAt(route) + WalkedIn(castMs)) + castMs);
+
+    landsIn = std::max(std::min(landsIn, vortexIn - static_cast<int32>(SPEED_KILL_SWAP_LAND_MS)),
+                       static_cast<int32>(castMs));
+    if (landsIn > vortexIn - static_cast<int32>(SPEED_KILL_SWAP_LATEST_MS))
+        return std::nullopt;
+    return static_cast<uint32>(landsIn);
+}
+
+bool GetsThere(Plan const& plan, Player* warlock, LiveSpark const& loose, uint32 startIn)
+{
+    if (loose.track->grippedAt)
+        return true;
+
+    float const seconds = static_cast<float>(startIn) / IN_MILLISECONDS;
+    Spot const at = OnLine(plan.boss, loose, std::max(0.0f, loose.bossFlat - SPEED_KILL_SPARK_SPEED * seconds));
+    return warlock->GetExactDist2d(at.first, at.second) <=
+           SPEED_KILL_BANISH_STAND_REACH + SPEED_KILL_RUN_SPEED * seconds + 1.0f;
+}
+
+bool SwapPays(Plan const& plan, LiveSpark const& loose, std::size_t grips, uint32 landsIn)
+{
+    std::optional<uint32> const readyIn = GripsReadyIn(plan, grips);
+    if (!readyIn)
+        return false;
+
+    int32 const vortexIn = Until(plan.state.nextVortexAt, plan.now);
+    int32 releaseIn = static_cast<int32>(std::max(landsIn, *readyIn));
+    if (GripsToSpot(plan, loose) > 1)
+        releaseIn += static_cast<int32>(SPEED_KILL_SWAP_SIDE_MS);
+    if (releaseIn > vortexIn - static_cast<int32>(SPEED_KILL_RELEASE_VORTEX_MS))
+        releaseIn = std::max(releaseIn, vortexIn + static_cast<int32>(SPEED_KILL_VORTEX_DOWN_MS));
+
+    uint32 const neededMs = static_cast<uint32>(std::max(0, releaseIn)) + SPEED_KILL_POOL_LEFT_MS;
+    return landsIn + SPEED_KILL_SWAP_KILL_MS + POWER_SPARK_POOL_MS >= neededMs &&
+           CountPools(plan.bot, plan.places.pool, neededMs) + plan.state.warlocks.size() < WantedPools(plan.state);
+}
+
+bool CastsBanishElsewhere(Plan const& plan, Player* warlock, LiveSpark const& loose)
+{
+    uint32 leftMs = 0;
+    return std::any_of(plan.live.begin(), plan.live.end(), [&](LiveSpark const& other)
+    { return !other.track->held && other.guid != loose.guid && CastingBanishOn(warlock, other.guid, leftMs); });
+}
+
+Player* SwapWarlock(Plan& plan, LiveSpark const& loose)
+{
+    if (plan.swapping)
+        return nullptr;
+
+    State& state = plan.state;
+    std::size_t held = 0;
+    std::size_t grips = GripsToSpot(plan, loose);
+    std::vector<LiveSpark> spendable;
+    for (LiveSpark const& spark : plan.live)
+    {
+        if (spark.guid == loose.guid)
+            continue;
+        if (!spark.track->held)
+        {
+            if (!spark.track->spentFor.IsEmpty())
+                return nullptr;
+            continue;
+        }
+
+        ++held;
+        grips += GripsToSpot(plan, spark);
+        Player* warlock = plan.busy.count(spark.track->warlock) ? nullptr
+                                                                : ActingMember(plan.bot, spark.track->warlock);
+        if (!warlock || !IsListed(state.warlocks, warlock) || !AtSpot(*spark.track, plan.now))
+            continue;
+
+        uint32 leftMs = 0;
+        if (CastingBanishOn(warlock, loose.guid, leftMs))
+        {
+            spark.track->spentFor = loose.guid;
+            plan.swapping = true;
+            return warlock;
+        }
+        if (CastsBanishElsewhere(plan, warlock, loose))
+            return nullptr;
+        if (state.ending != spark.guid)
+            spendable.push_back(spark);
+    }
+
+    if (!state.holdAt || state.vortex || held != state.warlocks.size())
+        return nullptr;
+
+    Player* best = nullptr;
+    float bestRoom = 0.0f;
+    for (LiveSpark const& spark : spendable)
+    {
+        Player* warlock = ActingMember(plan.bot, spark.track->warlock);
+        uint32 const castMs = BanishCastMs(warlock);
+        std::optional<uint32> const landsIn = SwapLandsIn(plan, loose, castMs);
+        if (!landsIn || *landsIn > castMs + SPEED_KILL_SWAP_LEAD_MS ||
+            !GetsThere(plan, warlock, loose, *landsIn - castMs) ||
+            Until(spark.track->endsAt, plan.now) < static_cast<int32>(*landsIn + SPEED_KILL_EARLY_END_MS) ||
+            !SwapPays(plan, loose, grips, *landsIn))
+            continue;
+
+        float const room = VortexRoom(plan.boss, spark.unit);
+        if (!best || room < bestRoom)
+        {
+            best = warlock;
+            bestRoom = room;
+        }
+    }
+    plan.swapping = best != nullptr;
+    return best;
 }
 
 void PlanAtSpot(Plan& plan, LiveSpark const& spark)
@@ -944,6 +1161,10 @@ void PlanWalking(Plan& plan, LiveSpark const& spark)
     State const& state = plan.state;
     SparkTrack& track = *spark.track;
     Player* warlock = AssignWarlock(plan, spark);
+    bool const free = warlock != nullptr;
+    if (!free && !state.releasedAt)
+        warlock = SwapWarlock(plan, spark);
+    bool const swaps = warlock && !free;
     float const flat = spark.bossFlat;
     if (track.grippedAt)
     {
@@ -974,11 +1195,14 @@ void PlanWalking(Plan& plan, LiveSpark const& spark)
 
     castMs = warlock ? BanishCastMs(warlock) : 0;
     int32 const vortexIn = Until(state.nextVortexAt, plan.now);
+    uint32 const landLeadMs = swaps ? SPEED_KILL_SWAP_LAND_MS : SPEED_KILL_VORTEX_LAND_MS;
+    uint32 const gripLeadMs =
+        swaps ? SPEED_KILL_SWAP_LAND_MS + SPEED_KILL_GRIP_LAND_MS + castMs : SPEED_KILL_VORTEX_GRIP_MS;
     if (warlock && vortexIn > -static_cast<int32>(SPEED_KILL_VORTEX_LATE_MS) &&
         vortexIn < static_cast<int32>(SPEED_KILL_VORTEX_AHEAD_MS) &&
-        static_cast<int32>(arriveMs) > vortexIn - static_cast<int32>(SPEED_KILL_VORTEX_GRIP_MS))
+        static_cast<int32>(arriveMs) > vortexIn - static_cast<int32>(gripLeadMs))
     {
-        int32 const startIn = std::max(0, vortexIn - static_cast<int32>(castMs + SPEED_KILL_VORTEX_LAND_MS));
+        int32 const startIn = std::max(0, vortexIn - static_cast<int32>(castMs + landLeadMs));
         float const there = flat - SPEED_KILL_SPARK_SPEED * static_cast<float>(startIn) / IN_MILLISECONDS;
         if (there - WalkedIn(castMs) >= SPEED_KILL_WALK_BANISH_LATEST)
         {
@@ -1110,7 +1334,7 @@ void CarryOut(PlayerbotAI* botAI, State& state, Order const& order, uint32 now)
             break;
         }
         case Job::Chains:
-            if (!banished && !spark->HasAura(SPELL_CHAINS_OF_ICE))
+            if (!banished && !IsSlowed(spark))
                 CastDuty(botAI, SPELL_CHAINS_OF_ICE, spark);
             break;
         case Job::Stun:
@@ -1206,9 +1430,15 @@ uint8 CountPools(Player* bot, Spot const& spot, uint32 minLeftMs, Spot* centre)
 
 void PlanSparks(Player* bot, State& state, Unit* boss, uint32 now)
 {
-    Plan plan{bot, state, boss, GetPlaces(bot), now, {}, {}, false};
+    Plan plan{bot, state, boss, GetPlaces(bot), now, {}, {}, false, false, 0};
+    plan.pools = CountPools(bot, plan.places.pool, 0);
     state.orders.clear();
     UpdateTracks(plan);
+    for (LiveSpark const& spark : plan.live)
+    {
+        if (spark.track->held)
+            spark.track->spentFor.Clear();
+    }
 
     SpellInfo const* banish = sSpellMgr->GetSpellInfo(SPELL_BANISH_RANK_2);
     for (LiveSpark const& spark : plan.live)
@@ -1238,7 +1468,9 @@ void PlanSparks(Player* bot, State& state, Unit* boss, uint32 now)
         if (spark.track->held)
             continue;
 
-        if (AtSpot(*spark.track, now))
+        if (!spark.track->spentFor.IsEmpty())
+            PlanSpent(plan, spark);
+        else if (AtSpot(*spark.track, now))
             PlanAtSpot(plan, spark);
         else
             PlanWalking(plan, spark);

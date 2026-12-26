@@ -6,17 +6,12 @@
 
 #include "IgnisState.h"
 
-#include "IgnisCommon.h"
+#include "Creature.h"
 #include "IgnisKite.h"
 #include "IgnisStateWrite.h"
 #include "IgnisTanks.h"
-#include "Player.h"
-#include "PlayerbotAI.h"
-#include "RaidEncounter.h"
 #include "Timer.h"
-#include "UldData.h"
 #include "UldEncounterGate.h"
-#include "Unit.h"
 
 namespace UldIgnis
 {
@@ -30,14 +25,14 @@ void TickIgnis(PlayerbotAI* botAI)
     IgnisState& state = ignisStates.For(bot->GetInstanceId());
     state.refreshMs = getMSTime();
 
-    Unit* boss = GetEngagedIgnis(botAI);
-    if (!boss)
+    if (!Engaged(bot))
         return;
 
+    Creature* boss = ViewOf(bot).boss;
     if (boss->GetVictim() == bot && PlayerbotAI::IsMainTank(bot))
-        UpdateIgnisTankArc(state.arc, boss);
+        StepArc(state.arc, boss);
 
-    if (PlayerbotAI::IsTank(bot) && GetIgnisConstructTankIndex(bot) >= 0)
-        ElectIgnisDrivenConstruct(state, botAI, bot);
+    if (ConstructTankIndex(bot) >= 0)
+        ElectConstruct(state, bot);
 }
 }

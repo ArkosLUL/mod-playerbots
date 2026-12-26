@@ -14,6 +14,8 @@
 
 #include "Creature.h"
 #include "LichKingClock.h"
+#include "LichKingHealers.h"
+#include "LichKingVile.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -37,6 +39,8 @@ constexpr uint32 QUAKE_HARVEST_MS = 14000;
 constexpr uint32 HARVEST_EVERY_MS = 100000;
 constexpr uint32 HARVEST_LATE_MS = 10000;
 constexpr uint32 INFEST_CAST_MS = 2000;
+constexpr uint32 VILE_SHIELD_MS = 20000;
+constexpr uint32 VILE_SHIELD_TANKS_MS = 12000;
 constexpr uint32 SHIELD_LEAD_MS = 8000;
 constexpr uint32 INFEST_LATE_MS = 5000;
 constexpr uint32 INFEST_LANDS_MS = INFEST_CAST_MS + 500;
@@ -258,7 +262,9 @@ void UpdateInfest(LkState& st, Creature* boss, std::vector<Player*> const& membe
         st.harvestMs = now;
     st.harvestCasting = harvest;
 
-    st.infest = static_cast<uint8>(ShieldWindow(st, now) ? 1 : HarvestWindow(st, now) ? 2 : 0);
+    bool const vile =
+        st.phase == IccLichKingPhaseId::Three && IsVileShieldDue(boss->GetInstanceId(), now, VILE_SHIELD_MS);
+    st.infest = static_cast<uint8>(ShieldWindow(st, now) ? 1 : HarvestWindow(st, now) ? 2 : vile ? 3 : 0);
     st.infested = std::any_of(members.begin(), members.end(),
                               [](Player* member) { return member->IsAlive() && IsLkInfested(member); });
     UpdateInfestStop(st, boss, now);
@@ -392,6 +398,12 @@ Unit* GetLkInfestShieldTarget(PlayerbotAI* botAI, uint32& spellId)
     LkState const* st = LiveStateOf(botAI);
     Player* bot = botAI->GetBot();
     if (!st || !st->infest.Get() || bot->getClass() != CLASS_PRIEST || !IsLkDutyBot(bot) || UnableToAct(bot))
+        return nullptr;
+
+    auto const role = st->healer.find(bot->GetGUID());
+    if (st->infest.Get() == 3 && role != st->healer.end() &&
+        static_cast<LkHealerRole>(role->second) == LkHealerRole::Tanks &&
+        !IsVileShieldDue(bot->GetInstanceId(), getMSTime(), VILE_SHIELD_TANKS_MS))
         return nullptr;
 
     uint32 const shield = SpellIdOf(botAI, "power word: shield");

@@ -6,296 +6,209 @@
 
 #include "FreyaCommon.h"
 
-#include "AiObjectContext.h"
-#include "AttackersValue.h"
-#include "CellImpl.h"
-#include "Creature.h"
-#include "GridNotifiers.h"
-#include "GridNotifiersImpl.h"
-#include "Group.h"
-#include "Map.h"
-#include "Player.h"
-#include "PlayerbotAI.h"
-#include "PlayerbotAIConfig.h"
+#include <algorithm>
+
+#include "GameObject.h"
 #include "Playerbots.h"
 #include "Spell.h"
-#include "SpellInfo.h"
-#include "Timer.h"
 #include "UldScripts.h"
-#include "Unit.h"
-
-#include <vector>
-
-using namespace EncounterHelpers;
 
 namespace UldFreya
 {
-namespace
-{
-bool FreshThisTick(uint32& atMs)
-{
-    uint32 const now = getMSTime();
-    if (atMs && atMs == now)
-        return true;
-
-    atMs = now;
-    return false;
-}
-
-struct FreyaStalkerInRangeCheck
-{
-    Acore::AnyUnitInObjectRangeCheck inRange;
-
-    bool operator()(Unit* unit)
-    {
-        uint32 const entry = unit->GetEntry();
-
-        return (entry == NPC_HEALTHY_SPORE || entry == NPC_FREYA_SUN_BEAM ||
-                entry == NPC_FREYA_UNSTABLE_SUN_BEAM) &&
-               inRange(unit);
-    }
-};
-
-struct FreyaUnfriendlyOfEntryCheck
-{
-    Acore::AnyUnfriendlyUnitInObjectRangeCheck inRange;
-    uint32 entry;
-
-    bool operator()(Unit* unit) { return unit->GetEntry() == entry && inRange(unit); }
-};
-}
-
 const Position ULDUAR_FREYA_TANK_ANCHOR = Position(2360.0847f, -43.1235f, 425.333f);
 
-std::vector<Unit*> FreyaWaveState::LivingTrio() const
+namespace
 {
-    std::vector<Unit*> living;
-    for (Unit* member : {snaplasher, stormLasher, waterSpirit})
-    {
-        if (member && member->IsAlive())
-            living.push_back(member);
-    }
+constexpr float CONSERVATORY_LIST_RADIUS = 300.0f;
 
+struct BombLists
+{
+    uint32 tick = 0;
+    std::unordered_map<uint32, GuidVector> byPhase;
+};
+
+RaidTickViews<FreyaView> tickViews;
+RaidInstanceState<BombLists> bombLists;
+RaidCreatureList conservatory(ULDUAR_FREYA_TANK_ANCHOR, CONSERVATORY_LIST_RADIUS,
+                              {NPC_ANCIENT_CONSERVATOR, NPC_DETONATING_LASHER, NPC_SNAPLASHER, NPC_STORM_LASHER,
+                               NPC_ANCIENT_WATER_SPIRIT, NPC_HEALTHY_SPORE, NPC_FREYA_SUN_BEAM,
+                               NPC_FREYA_UNSTABLE_SUN_BEAM});
+
+FreyaView Look(Player* bot)
+{
+    FreyaView view;
+    view.tank = PlayerbotAI::IsTank(bot);
+    view.heal = PlayerbotAI::IsHeal(bot);
+    view.melee = PlayerbotAI::IsMelee(bot);
+    view.rangedDps = PlayerbotAI::IsRangedDps(bot);
+    view.dps = PlayerbotAI::IsDps(bot);
+
+    AiObjectContext* context = AiOf(bot)->GetAiObjectContext();
+    Unit* freya = AI_VALUE2(Unit*, "find target", "freya");
+    view.freya = freya && freya->IsAlive() ? freya : nullptr;
+    return view;
+}
+
+std::vector<Creature*> InSight(Player* bot, std::vector<uint32> const& entries)
+{
+    if (!bot->GetInstanceId())
+        return {};
+
+    std::vector<Creature*> seen = conservatory.All(bot, entries);
+    std::erase_if(seen,
+                  [bot](Creature* creature)
+                  {
+                      return !bot->IsWithinDistInMap(creature, sPlayerbotAIConfig.SightDistance) ||
+                             !bot->IsWithinLOSInMap(creature);
+                  });
+    return seen;
+}
+}
+
+std::vector<Unit*> FreyaWave::Trio() const
+{
+    std::vector<Unit*> living = {snaplasher, stormLasher, waterSpirit};
+    std::erase_if(living, [](Unit* member) { return !member || !member->IsAlive(); });
     return living;
 }
 
-bool FreyaWaveState::TrioLocked() const
+bool FreyaWave::TrioLocked() const
 {
-    for (Unit* member : LivingTrio())
-    {
-        if (member->GetHealthPct() < ULDUAR_FREYA_TRIO_SYNC_WINDOW_PCT)
-            return true;
-    }
-
-    return false;
+    return std::ranges::any_of(
+        Trio(), [](Unit* member) { return member->GetHealthPct() < ULDUAR_FREYA_TRIO_SYNC_WINDOW_PCT; });
 }
 
-bool FreyaWaveState::TrioReleased() const
+bool FreyaWave::TrioReleased() const
 {
-    std::vector<Unit*> const living = LivingTrio();
-    if (living.empty())
-        return false;
-
-    for (Unit* member : living)
-    {
-        if (member->GetHealthPct() > ULDUAR_FREYA_TRIO_FLOOR_RELEASE_PCT)
-            return false;
-    }
-
-    return true;
+    std::vector<Unit*> const living = Trio();
+    return !living.empty() &&
+           std::ranges::none_of(living, [](Unit* member)
+                                { return member->GetHealthPct() > ULDUAR_FREYA_TRIO_FLOOR_RELEASE_PCT; });
 }
 
-void GatherFreyaWaveState(PlayerbotAI* botAI, FreyaWaveState& state)
+FreyaView& ViewOf(Player* bot) { return tickViews.Of(bot, &Look); }
+
+void ForgetView(Player* bot) { tickViews.Forget(bot); }
+
+std::vector<Unit*> const& Hostiles(Player* bot)
 {
-    auto const keepMoreDamaged = [](Unit*& slot, Unit* candidate)
-    {
-        if (!slot || candidate->GetHealth() < slot->GetHealth())
-            slot = candidate;
-    };
+    return Once(ViewOf(bot).hostiles,
+                [bot]
+                {
+                    PlayerbotAI* botAI = AiOf(bot);
+                    AiObjectContext* context = botAI->GetAiObjectContext();
+                    std::vector<Unit*> hostiles;
+                    for (ObjectGuid const& guid : AI_VALUE(GuidVector, "possible targets no los"))
+                        if (Unit* unit = botAI->GetUnit(guid); unit && unit->IsAlive())
+                            hostiles.push_back(unit);
 
-    for (ObjectGuid const& guid : GetFreyaScan(botAI).PossibleTargets())
-    {
-        Unit* unit = botAI->GetUnit(guid);
-        if (!unit || !unit->IsAlive())
-            continue;
-
-        switch (unit->GetEntry())
-        {
-            case NPC_EONARS_GIFT:
-                keepMoreDamaged(state.eonarsGift, unit);
-                break;
-            case NPC_ANCIENT_CONSERVATOR:
-                keepMoreDamaged(state.conservator, unit);
-                break;
-            case NPC_SNAPLASHER:
-                keepMoreDamaged(state.snaplasher, unit);
-                break;
-            case NPC_STORM_LASHER:
-                keepMoreDamaged(state.stormLasher, unit);
-                break;
-            case NPC_ANCIENT_WATER_SPIRIT:
-                keepMoreDamaged(state.waterSpirit, unit);
-                break;
-            case NPC_DETONATING_LASHER:
-                state.detonatingLashers.push_back(unit);
-                break;
-            default:
-                break;
-        }
-    }
+                    return hostiles;
+                });
 }
 
-uint32 CountFreyaRaidNear(PlayerbotAI* botAI, Position const& centre, float radius, Player* except)
+Unit* Hostile(Player* bot, uint32 entry)
 {
-    Player* bot = botAI->GetBot();
-    Group* group = bot->GetGroup();
-    if (!group)
-        return 0;
-
-    uint32 count = 0;
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        if (!member || member == except || !member->IsAlive() || member->GetMapId() != bot->GetMapId())
-            continue;
-
-        if (member->GetExactDist2d(centre.GetPositionX(), centre.GetPositionY()) <= radius)
-            ++count;
-    }
-
-    return count;
+    std::vector<Unit*> const& hostiles = Hostiles(bot);
+    auto const found = std::ranges::find(hostiles, entry, [](Unit* unit) { return unit->GetEntry(); });
+    return found != hostiles.end() ? *found : nullptr;
 }
 
-Player* GetFreyaRangedCampAnchor(PlayerbotAI* botAI)
+FreyaWave const& WaveOf(Player* bot)
 {
-    Player* bot = botAI->GetBot();
-    Group* group = bot->GetGroup();
-    if (!group)
-        return PlayerbotAI::IsRangedDps(bot) ? bot : nullptr;
-
-    Player* anchor = nullptr;
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        if (!member || !member->IsAlive() || member->GetMapId() != bot->GetMapId())
-            continue;
-
-        if (!GET_PLAYERBOT_AI(member) || !PlayerbotAI::IsRangedDps(member))
-            continue;
-
-        if (!anchor || member->GetGUID() < anchor->GetGUID())
-            anchor = member;
-    }
-
-    return anchor;
+    return Once(ViewOf(bot).wave,
+                [bot]
+                {
+                    FreyaWave wave;
+                    auto const mostDamaged = [bot](uint32 entry)
+                    {
+                        return Lowest(
+                            Hostiles(bot), [entry](Unit* unit) { return unit->GetEntry() == entry; },
+                            [](Unit* unit) { return unit->GetHealth(); });
+                    };
+                    wave.gift = mostDamaged(NPC_EONARS_GIFT);
+                    wave.conservator = mostDamaged(NPC_ANCIENT_CONSERVATOR);
+                    wave.snaplasher = mostDamaged(NPC_SNAPLASHER);
+                    wave.stormLasher = mostDamaged(NPC_STORM_LASHER);
+                    wave.waterSpirit = mostDamaged(NPC_ANCIENT_WATER_SPIRIT);
+                    std::ranges::copy_if(Hostiles(bot), std::back_inserter(wave.lashers),
+                                         [](Unit* unit) { return unit->GetEntry() == NPC_DETONATING_LASHER; });
+                    return wave;
+                });
 }
 
-bool IsFreyaArmyChanneling(Player* player)
+std::vector<Unit*> const& Lashers(Player* bot) { return WaveOf(bot).lashers; }
+
+std::vector<Creature*> const& SunBeams(Player* bot)
+{
+    return Once(ViewOf(bot).beams,
+                [bot] { return InSight(bot, {NPC_FREYA_SUN_BEAM, NPC_FREYA_UNSTABLE_SUN_BEAM}); });
+}
+
+std::vector<Creature*> const& Spores(Player* bot)
+{
+    return Once(ViewOf(bot).spores, [bot] { return InSight(bot, {NPC_HEALTHY_SPORE}); });
+}
+
+std::vector<Creature*> CreaturesAround(Player* bot, WorldObject const* from, float range,
+                                       std::vector<uint32> const& entries)
+{
+    std::vector<Creature*> around = conservatory.All(bot, entries);
+    std::erase_if(around, [&](Creature* creature) { return !from->IsWithinDist(creature, range, false); });
+    return around;
+}
+
+std::vector<GameObject*> NatureBombs(Player* bot)
+{
+    if (!bot->GetInstanceId())
+        return {};
+
+    BombLists& lists = bombLists.For(bot->GetInstanceId());
+    if (lists.tick != WorldTick())
+        lists = {WorldTick(), {}};
+
+    auto const [list, missing] = lists.byPhase.try_emplace(bot->GetPhaseMask());
+    if (missing)
+        list->second = EncounterHelpers::FindGameObjectGuidsAround(bot, ULDUAR_FREYA_TANK_ANCHOR,
+                                                                   CONSERVATORY_LIST_RADIUS, {GOBJECT_NATURE_BOMB});
+
+    std::vector<GameObject*> bombs;
+    for (ObjectGuid const& guid : list->second)
+        if (GameObject* bomb = bot->GetMap()->GetGameObject(guid))
+            bombs.push_back(bomb);
+
+    return bombs;
+}
+
+std::vector<Player*> OthersNear(Player* bot, Position const& centre, float radius)
+{
+    std::vector<Player*> others = LivingRaiders(bot);
+    std::erase_if(others, [&](Player* member) { return member == bot || member->GetExactDist2d(centre) > radius; });
+    return others;
+}
+
+Player* CampAnchor(Player* bot)
+{
+    return Once(ViewOf(bot).campAnchor,
+                [bot]
+                {
+                    return Lowest(
+                        LivingRaiders(bot),
+                        [](Player* member) { return AiOf(member) && PlayerbotAI::IsRangedDps(member); },
+                        [](Player* member) { return member->GetGUID().GetRawValue(); });
+                });
+}
+
+Unit* TargetedGift(Player* bot)
+{
+    Unit* target = CurrentTargetOf(bot);
+    return target && target->IsAlive() && target->GetEntry() == NPC_EONARS_GIFT ? target : nullptr;
+}
+
+bool ChannelsArmy(Player* player)
 {
     Spell const* channel = player->GetCurrentSpell(CURRENT_CHANNELED_SPELL);
     return channel && channel->GetSpellInfo()->Id == SPELL_ARMY_OF_THE_DEAD;
 }
 
-void FreyaClearCastBlockingMove(Player* bot)
-{
-    if (bot->IsMovementPreventedByCasting())
-        bot->InterruptNonMeleeSpells(true);
-}
-
-bool FreyaBotCannotWalk(Player* bot)
-{
-    return bot->HasUnitState(UNIT_STATE_NOT_MOVE) || IsFreyaArmyChanneling(bot);
-}
-
-Unit* FreyaScan::Boss()
-{
-    if (!FreshThisTick(bossAtMs))
-    {
-        Unit* found = botAI->GetAiObjectContext()->GetValue<Unit*>("find target", "freya")->Get();
-        boss = found ? found->GetGUID() : ObjectGuid::Empty;
-    }
-
-    return boss.IsEmpty() ? nullptr : botAI->GetUnit(boss);
-}
-
-GuidVector const& FreyaScan::PossibleTargets()
-{
-    if (!FreshThisTick(targetsAtMs))
-        targets = botAI->GetAiObjectContext()->GetValue<GuidVector>("possible targets no los")->Get();
-
-    return targets;
-}
-
-GuidVector const& FreyaScan::Stalkers()
-{
-    if (FreshThisTick(stalkersAtMs))
-        return stalkers;
-
-    stalkers.clear();
-
-    Player* bot = botAI->GetBot();
-    if (!bot)
-        return stalkers;
-
-    float const range = sPlayerbotAIConfig.SightDistance;
-
-    std::vector<Unit*> matches;
-    FreyaStalkerInRangeCheck check{Acore::AnyUnitInObjectRangeCheck(bot, range)};
-    Acore::UnitListSearcher<FreyaStalkerInRangeCheck> searcher(bot, matches, check);
-    Cell::VisitObjects(bot, searcher, range);
-
-    for (Unit* unit : matches)
-        if (!unit->IsPlayer() && bot->IsWithinLOSInMap(unit))
-            stalkers.push_back(unit->GetGUID());
-
-    return stalkers;
-}
-
-Position const& FreyaScan::LasherCamp()
-{
-    if (!FreshThisTick(campAtMs))
-    {
-        Player* anchor = GetFreyaRangedCampAnchor(botAI);
-        camp = anchor ? anchor->GetPosition() : Position();
-    }
-
-    return camp;
-}
-
-FreyaScan& GetFreyaScan(PlayerbotAI* botAI)
-{
-    return *botAI->GetAiObjectContext()->GetValue<FreyaScan*>("freya scan")->Get();
-}
-
-Unit* GetFreyaScanUnitByEntry(PlayerbotAI* botAI, uint32 entry)
-{
-    for (ObjectGuid const& guid : GetFreyaScan(botAI).PossibleTargets())
-    {
-        Unit* unit = botAI->GetUnit(guid);
-        if (unit && unit->IsAlive() && unit->GetEntry() == entry)
-            return unit;
-    }
-
-    return nullptr;
-}
-
-Unit* GetFreyaBossByEntry(PlayerbotAI* botAI)
-{
-    Player* bot = botAI->GetBot();
-    if (!bot)
-        return nullptr;
-
-    float const range = sPlayerbotAIConfig.SightDistance;
-
-    std::vector<Unit*> matches;
-    FreyaUnfriendlyOfEntryCheck check{Acore::AnyUnfriendlyUnitInObjectRangeCheck(bot, bot, range), NPC_FREYA};
-    Acore::UnitListSearcher<FreyaUnfriendlyOfEntryCheck> searcher(bot, matches, check);
-    Cell::VisitObjects(bot, searcher, range);
-
-    for (Unit* unit : matches)
-        if (unit->IsAlive() && AttackersValue::IsPossibleTarget(unit, bot, range))
-            return unit;
-
-    return nullptr;
-}
+bool CannotWalk(Player* bot) { return bot->HasUnitState(UNIT_STATE_NOT_MOVE) || ChannelsArmy(bot); }
 }

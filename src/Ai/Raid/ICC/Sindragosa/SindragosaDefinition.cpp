@@ -128,6 +128,7 @@ void DefineSindragosa(EncounterBuilder& e)
             {IccSindragosaFreedomAction::Name, IccSindragosaBeaconHealAction::Name, IccSindragosaRaidCoverAction::Name});
     e.Block("icc sindragosa raid cover hold", Role::Any, &IsSgLive, 0, {"aura mastery", "divine sacrifice"});
     e.Block("icc sindragosa hymn hold", Role::Any, &IsSgHymnSaved, 0, {"divine hymn"});
+    e.Block("icc sindragosa wrath hold", Role::Any, &IsSgWrathHeld, 0, {"avenging wrath"});
     e.Block("icc sindragosa light beacon hold", Role::Any, &IsSgLightBeaconHeld, 0,
             {"beacon of light on tank", "beacon of light on main tank"});
     e.Block("icc sindragosa held tomb summons", Role::Any, &IsSgOnHeldTomb, 0,
@@ -143,6 +144,7 @@ void DefineSindragosa(EncounterBuilder& e)
     e.Block("icc sindragosa tricks hold", Role::Any, &IsSgTricksHeld, 0, {"tricks of the trade"});
     e.Block("icc sindragosa avoid aoe", Role::Any, &IsSgLive, Family::AvoidAoe);
     e.Block("icc sindragosa taunts", Role::Tank, &IsSgLive, Family::Taunt);
+    e.Block("icc sindragosa tank intervene", Role::Tank, &IsSgLive, 0, {"intervene"});
     e.BetweenPulls(&OnSgPlatform, [](EncounterBuilder& s)
                    { s.Block("icc sindragosa tank form", Role::Tank, &IsSgPresent, 0, {"caster form"}); });
     e.Block("icc sindragosa tank defensive hold", Role::Tank, &IsSgTankDefensiveHeld, 0, HeldTankDefensiveNames());

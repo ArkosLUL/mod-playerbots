@@ -13,9 +13,10 @@ every pool has --pulls valid pulls built after HEAD or ran --cap pulls. Each rou
 pool still short, all at once, and waits for all of them. A pool's pulls are only counted for, and
 compared with, that pool, and only from runs of the scenario (a report's from every scenario's runs
 unless it names one). --pools defaults to every pool of the raid (pools.POOLS_PER_RAID) and --diff to
-25h for toc, icch and rsh, 25n for iccn and rsn, for os and eoe, which have no heroic, and for uld, whose
-hard modes come from the server's toggles. ICC and the Ruby Sanctum have a raid per difficulty because
-their normal and heroic pools wear different gear. A report without --pools counts, like a window job
+25h for toc, icch and rsh, 25n for iccn and rsn, for os, eoe and naxx, which have no heroic, and for uld,
+whose hard modes come from the server's toggles. ICC and the Ruby Sanctum have a raid per difficulty
+because their normal and heroic pools wear different gear. Naxxramas (naxx) has no pools of its own and
+takes the os ones. A report without --pools counts, like a window job
 without pools, only POOLS_PER_DESIGN pools of each roster design once the raid has more, those with the
 most (up to --pulls), then the newest, valid pulls; --per-design sets that number. The markdown report
 goes to stdout, progress to stderr.
@@ -49,12 +50,13 @@ import traceback
 from dataclasses import dataclass, replace
 from typing import Callable, TextIO
 
+import board
 import dc
 import server
 import soap
 import window
-from pools import (DEFAULT_DIFF, POOLS_PER_DESIGN, Ledger, PullRow, design_quota, pick, pool_names, rows_for_run,
-                   short_designs)
+from pools import (DEFAULT_DIFF, POOLS_PER_DESIGN, Ledger, PullRow, design_quota, diff_refusal, pick, pool_names,
+                   rows_for_run, short_designs)
 from pulls import DIFF_IDS, Corpus
 from raidobs.paths import REPO
 from raidobs.validity import resolve_since
@@ -85,6 +87,7 @@ class Deps:
     out: TextIO = sys.stdout
     log: TextIO = sys.stderr
     spawn: Callable[..., subprocess.Popen] = subprocess.Popen
+    board: pathlib.Path | None = None
 
 
 def say(deps: Deps, text: str) -> None:
@@ -388,7 +391,21 @@ def build_report(args, deps: Deps, out: TextIO) -> int:
                 state.rows.append(row)
     finish(state, corpus, ledger, records)
     render(state, deps.run, out, full=args.full)
+    if args.out and deps.board:
+        on_board(deps, board.record, state, args.scenario, args.out, deps.board, right_now(deps))
     return 0
+
+
+def right_now(deps: Deps) -> datetime.datetime:
+    return datetime.datetime.fromtimestamp(deps.now(), datetime.timezone.utc)
+
+
+def on_board(deps: Deps, act: Callable, *args) -> None:
+    try:
+        act(*args)
+    except Exception:
+        traceback.print_exc(file=deps.log)
+        say(deps, "the board was not updated or shown")
 
 
 class JobReports:
@@ -617,6 +634,9 @@ def run_window(args, deps: Deps) -> int:
     if reports:
         print("\n# Job reports\n", file=deps.out)
         print("\n".join(reports.wait()), file=deps.out)
+        if deps.board:
+            print(file=deps.out)
+            on_board(deps, board.show, deps.board, right_now(deps), deps.out, deps.run)
     else:
         for job in jobs:
             finish(job.state, job.corpus, Ledger(job.corpus, job.pools, job.diff, job.scenario,
@@ -662,7 +682,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         sub.add_argument("--raid", required=True, choices=dc.RAIDS, help="the raid whose roster pools to use")
         sub.add_argument("--pools", type=pool_list, help="roster pools (default every pool of the raid)")
         sub.add_argument("--diff", choices=sorted(DIFF_IDS),
-                         help="default 25h for toc, icch and rsh, 25n for uld, os, eoe, iccn and rsn")
+                         help="default 25h for toc, icch and rsh, 25n for the others")
         sub.add_argument("--pulls", type=int, default=1, help="valid pulls wanted per pool (default 1)")
         sources(sub, "commit-ish the build must be newer than")
 
@@ -715,6 +735,8 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         named = args.pools is not None
         args.pools = args.pools or pool_names(args.raid)
         args.diff = args.diff or DEFAULT_DIFF[args.raid]
+        if refusal := diff_refusal(args.raid, args.diff):
+            parser.error(refusal)
         if args.command == "report":
             if args.per_design is not None and args.per_design < 1:
                 parser.error("--per-design must be at least 1")
@@ -727,14 +749,14 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 def main(argv: list[str]) -> int:
     args = parse_args(argv)
     if args.command == "report":
-        return report_only(args, Deps(call=lambda command: ""))
+        return report_only(args, Deps(call=lambda command: "", board=board.BOARD))
     try:
         client = soap.Client()
     except soap.SoapError as exc:
         print(f"refused: {exc}", file=sys.stderr)
         return 2
     if args.command == "window":
-        return run_window(args, Deps(call=client))
+        return run_window(args, Deps(call=client, board=board.BOARD))
     return cycle(args, Deps(call=client))
 
 

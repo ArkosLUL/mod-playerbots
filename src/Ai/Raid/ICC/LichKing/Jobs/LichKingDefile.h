@@ -14,6 +14,7 @@
 
 namespace IccLichKing
 {
+std::vector<PuddleInfo> PuddlesSeen(Player* bot);
 bool PuddleFouls(LateState const& st, Position const& p);
 bool PuddleTrips(LateState const& st, Position const& p);
 bool SegmentClear(std::vector<PuddleInfo> const& puddles, Position const& from, Position const& to,

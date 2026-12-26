@@ -6,41 +6,30 @@
 
 #include "KologarnTargets.h"
 
-#include "AiObjectContext.h"
-#include "Player.h"
-#include "PlayerbotAI.h"
-#include "Playerbots.h"
-#include "Unit.h"
+#include "SpellHistory.h"
 
 namespace UldKologarn
 {
-Unit* GetKologarnDpsTarget(PlayerbotAI* botAI, Player* bot)
+Unit* DpsPick(Player* bot)
 {
-    if (!bot)
+    KologarnView const& view = ViewOf(bot);
+    if (!view.engaged || PlayerbotAI::IsTank(bot) || PlayerbotAI::IsHeal(bot))
         return nullptr;
 
-    if (PlayerbotAI::IsRangedDps(bot))
-    {
-        if (Unit* rubble = GetKologarnNearestRubble(botAI, bot))
-            return rubble;
-    }
-
-    if (Unit* rightArm = GetKologarnRightArm(botAI))
-        return rightArm;
-
-    return GetKologarn(botAI);
+    Unit* rubble = PlayerbotAI::IsRangedDps(bot) ? NearestRubble(bot) : nullptr;
+    Unit* target = rubble ? rubble : view.rightArm ? view.rightArm : view.kologarn;
+    return CurrentTargetOf(bot) != target ? target : nullptr;
 }
 
-bool IsKologarnDpsTargetDue(PlayerbotAI* botAI, Player* bot)
+Unit* NearestRubble(Player* bot)
 {
-    AiObjectContext* context = botAI->GetAiObjectContext();
-    if (!KologarnEncounterActive(botAI))
-        return false;
+    return NearestTo(bot, ViewOf(bot).rubble, [bot](Unit* rubble)
+                     { return bot->GetExactDist2d(rubble) <= ULDUAR_KOLOGARN_ROOM_SEARCH_RADIUS; });
+}
 
-    if (PlayerbotAI::IsTank(bot) || PlayerbotAI::IsHeal(bot))
-        return false;
-
-    Unit* target = GetKologarnDpsTarget(botAI, bot);
-    return target && AI_VALUE(Unit*, "current target") != target;
+bool FrostTrapDue(Player* bot)
+{
+    return Engaged(bot) && bot->getClass() == CLASS_HUNTER && !bot->GetSpellHistory()->HasCooldown(SPELL_FROST_TRAP) &&
+           NearestRubble(bot);
 }
 }

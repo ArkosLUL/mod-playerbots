@@ -138,9 +138,9 @@ class NodeOwners(unittest.TestCase):
         led = {prefix for prefix in TOC_PREFIXES if any(n.startswith(prefix) for n in NODE_PER_PREFIX)}
         self.assertEqual(led, set(TOC_PREFIXES))
 
-    def test_namesakes_in_other_instances_stay_unowned(self):
+    def test_namesakes_in_other_instances_are_not_ours(self):
         self.assertIsNone(node_encounter("anub'arak impale"))
-        self.assertIsNone(node_encounter("anub'rekhan locust swarm"))
+        self.assertEqual(node_encounter("anub'rekhan locust swarm"), "anub-rekhan")
 
     def test_every_prefix_leads_a_registered_trigger(self):
         keys = registered_triggers()

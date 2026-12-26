@@ -37,6 +37,7 @@ constexpr float RANGED_EMBER_REACH = 34.0f;
 constexpr float COLLECT_REACH = 30.0f;
 constexpr float AREA_TAUNT_REACH = 9.0f;
 constexpr uint32 AREA_TAUNT_FROM = 3;
+constexpr float AREA_TAUNT_TURNS_DRAGON = 30.0f;
 constexpr float LEAD_TO_LEAVE = 0.7f;
 
 bool IsAwake(HalionSighting const& add, uint32 wakesMs, uint32 now)
@@ -273,6 +274,9 @@ bool HalionAreaTauntDue(PlayerbotAI* botAI)
     HalionState const* state = LiveState(botAI);
     Player* bot = botAI->GetBot();
     if (!state || !IsDutyBot(bot) || !CollectsEmbers(*state, bot) || !EncounterHelpers::ReadyAreaShout(bot))
+        return false;
+
+    if (state->physical.active && Distance(At(bot), state->physical.at) <= AREA_TAUNT_TURNS_DRAGON)
         return false;
 
     uint32 strays = 0;

@@ -4555,7 +4555,8 @@ void PlayerbotFactory::InitPotions()
 
     // Role/armor detection is spec-based (bySpec), like the oil/sharpening ladders above, so it
     // doesn't depend on combat strategies being initialised when the factory runs.
-    if (sPlayerbotAIConfig.OffensivePotions && PlayerbotAI::IsDps(bot, true))
+    if (sPlayerbotAIConfig.OffensivePotions &&
+        (PlayerbotAI::IsDps(bot, true) || (sPlayerbotAIConfig.RaidPrePull && PlayerbotAI::IsTank(bot, true))))
     {
         // Descending ladder: first entry whose RequiredLevel the bot meets wins, so the band picks
         // itself the same way the oil/sharpening-stone ladders do.

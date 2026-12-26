@@ -7,10 +7,7 @@
 #ifndef PLAYERBOTS_TOCGORMOKSTATE_H
 #define PLAYERBOTS_TOCGORMOKSTATE_H
 
-#include <vector>
-
-#include "GormokCommon.h"
-#include "ObjectGuid.h"
+#include "NorthrendBeastsCommon.h"
 
 namespace ToCNorthrendBeasts
 {
@@ -22,27 +19,18 @@ struct FireBomb
     bool noted = false;
 };
 
-struct FireBombCache
+struct FireBombState : RefreshStamp
 {
-    uint32 scanMs = 0;
-    bool scanned = false;
-    uint32 readMs = 0;
-    bool read = false;
+    std::optional<uint32> scanMs;
     std::vector<FireBomb> bombs;
 };
 
-struct ImpaleResetState
+struct ImpaleResetState : RefreshStamp
 {
-    uint32 memoMs = 0;
-    bool memoValid = false;
     ObjectGuid target;
     ObjectGuid caster;
     uint32 dealtMs = 0;
 };
-
-FireBombCache const* FireBombsOf(PlayerbotAI* botAI, Map*& map);
-ImpaleResetState const* ImpaleResetOf(PlayerbotAI* botAI, Map*& map);
-void TickGormok(PlayerbotAI* botAI);
 }
 
 #endif

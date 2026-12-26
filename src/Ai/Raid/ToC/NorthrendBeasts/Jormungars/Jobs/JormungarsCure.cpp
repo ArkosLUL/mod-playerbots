@@ -6,155 +6,85 @@
 
 #include "JormungarsCure.h"
 
-#include <algorithm>
-#include <cfloat>
-#include <unordered_map>
 #include <utility>
-#include <vector>
 
-#include "Player.h"
+#include "NorthrendBeastsTanks.h"
 
 namespace ToCNorthrendBeasts
 {
 namespace
 {
-constexpr float SWEEP_CURE_GAP = WORM_SWEEP_PATH_RADIUS - WORM_CURE_REACH + 1.0f;
-
-float RunTrigger(WormMember const& carrier) { return RunsFar(carrier) ? WORM_RUN_TRIGGER : WORM_CURE_TRIGGER; }
+constexpr float SWEEP_CURE_GAP = WORM_SWEEP_TRIGGER - WORM_CURE_REACH + 1.0f;
 }
 
 bool RunsFar(WormMember const& carrier) { return carrier.toxin && carrier.snare <= WORM_TOXIN_STUCK_SLOW; }
 
 bool CureReachable(JormungarsState const& state, WormMember const& walker, WormMember const& partner)
 {
-    if (walker.stationaryHolder)
-        return true;
-
-    for (WormRead const& worm : state.worms)
-        if (IsUp(worm) && !worm.mobile && worm.pos.GetExactDist2d(partner.pos) < SWEEP_CURE_GAP)
-            return false;
-
-    return true;
+    return walker.stationaryHolder ||
+           std::ranges::none_of(
+               state.worms, [&partner](WormRead const& worm)
+               { return worm.UpStationary() && worm.pos.GetExactDist2d(partner.pos) < SWEEP_CURE_GAP; });
 }
 
 void PairRunners(JormungarsState& state)
 {
-    std::unordered_map<ObjectGuid, ObjectGuid> const previous = std::move(state.runnerOf);
-    state.runnerOf.clear();
+    std::unordered_map<ObjectGuid, ObjectGuid> const previous = std::exchange(state.runnerOf, {});
     state.carrierOf.clear();
 
-    std::vector<WormMember const*> stuck;
-    std::vector<WormMember const*> runners;
-    for (WormMember const& member : state.roster)
+    auto const stuck = state.Members([](WormMember const& member) { return member.stuck; });
+    auto const runners = state.Members([](WormMember const& member) { return member.runner; });
+    auto const deal = [&](auto const& suits)
     {
-        if (member.stuck)
-            stuck.push_back(&member);
-        if (member.runner)
-            runners.push_back(&member);
-    }
-
-    if (stuck.empty() || runners.empty())
-        return;
-
-    std::sort(stuck.begin(), stuck.end(),
-              [](WormMember const* lhs, WormMember const* rhs) { return lhs->guid < rhs->guid; });
-
-    auto const assign = [&state](WormMember const* carrier, ObjectGuid const& runner)
-    {
-        state.runnerOf[carrier->guid] = runner;
-        state.carrierOf[runner] = carrier->guid;
-    };
-
-    auto const nearestFree = [&state, &runners](WormMember const* carrier, float maxDist) -> WormMember const*
-    {
-        WormMember const* best = nullptr;
-        float bestDist = 0.0f;
-        for (WormMember const* runner : runners)
+        for (WormMember const* carrier : stuck)
         {
-            if (state.carrierOf.count(runner->guid) || !CureReachable(state, *runner, *carrier))
+            if (state.runnerOf.contains(carrier->guid))
                 continue;
 
-            float const dist = carrier->pos.GetExactDist(runner->pos);
-            if (dist > maxDist)
-                continue;
-
-            if (!best || dist < bestDist || (!(bestDist < dist) && runner->guid < best->guid))
+            auto const reach = [carrier](WormMember const* runner) { return carrier->pos.GetExactDist(runner->pos); };
+            auto const free = [&](WormMember const* runner)
             {
-                best = runner;
-                bestDist = dist;
+                return !state.carrierOf.contains(runner->guid) && CureReachable(state, *runner, *carrier) &&
+                       suits(*carrier, *runner, reach(runner));
+            };
+            if (WormMember const* runner = Lowest(runners, free, reach))
+            {
+                state.runnerOf[carrier->guid] = runner->guid;
+                state.carrierOf[runner->guid] = carrier->guid;
             }
         }
-
-        return best;
     };
 
-    for (WormMember const* carrier : stuck)
-        if (WormMember const* runner = nearestFree(carrier, RunTrigger(*carrier)))
-            assign(carrier, runner->guid);
-
-    for (WormMember const* carrier : stuck)
-    {
-        if (state.runnerOf.count(carrier->guid))
-            continue;
-
-        auto const kept = previous.find(carrier->guid);
-        if (kept == previous.end() || state.carrierOf.count(kept->second))
-            continue;
-
-        bool const stillRunner = std::any_of(runners.begin(), runners.end(), [&](WormMember const* runner)
-                                             { return runner->guid == kept->second &&
-                                                      CureReachable(state, *runner, *carrier); });
-        if (stillRunner)
-            assign(carrier, kept->second);
-    }
-
-    for (WormMember const* carrier : stuck)
-    {
-        if (state.runnerOf.count(carrier->guid))
-            continue;
-
-        if (WormMember const* runner = nearestFree(carrier, FLT_MAX))
-            assign(carrier, runner->guid);
-    }
+    deal([](WormMember const& carrier, WormMember const&, float dist)
+         { return dist <= (RunsFar(carrier) ? WORM_RUN_TRIGGER : WORM_CURE_TRIGGER); });
+    deal(
+        [&previous](WormMember const& carrier, WormMember const& runner, float)
+        {
+            auto const kept = previous.find(carrier.guid);
+            return kept != previous.end() && kept->second == runner.guid;
+        });
+    deal([](WormMember const&, WormMember const&, float) { return true; });
 }
 
-CurePairing PairingOf(JormungarsState const& state, Player* bot, WormMember const* me, BeastsTankDuty duty)
+WormPairing PairingOf(JormungarsState const& state, Player* bot, WormMember const& me)
 {
-    CurePairing pairing;
-    if (!me)
-        return pairing;
+    if (auto const assigned = state.carrierOf.find(me.guid); assigned != state.carrierOf.end())
+        return {state.Member(assigned->second), true};
 
-    auto const assigned = state.carrierOf.find(me->guid);
-    if (assigned != state.carrierOf.end())
-        pairing.carrier = FindMember(state, assigned->second);
+    bool const walks = !me.stuck || (DutyOf(bot) == NO_DUTY && !state.runnerOf.contains(me.guid));
+    if (!me.toxin || me.bile || !walks)
+        return {};
 
-    bool const walks = !me->stuck || (duty == BeastsTankDuty::None && !state.runnerOf.count(me->guid));
-    if (!me->toxin || me->bile || !walks)
-        return pairing;
-
-    float nearestDist = 0.0f;
-    for (WormMember const& member : state.roster)
-    {
-        if (!member.bile || member.guid == me->guid || !CureReachable(state, *me, member))
-            continue;
-
-        float const dist = bot->GetExactDist(member.pos);
-        if (!pairing.nearestBile || dist < nearestDist)
-        {
-            pairing.nearestBile = &member;
-            nearestDist = dist;
-        }
-    }
-
-    auto const hold = state.holds.find(me->guid);
-    if (!pairing.nearestBile || hold == state.holds.end() || hold->second.view.reason != WormMoveReason::Cure)
-        return pairing;
-
-    WormMember const* kept = FindMember(state, hold->second.partner);
-    if (kept && kept->bile && CureReachable(state, *me, *kept) &&
-        (nearestDist > WORM_CURE_TRIGGER || bot->GetExactDist(kept->pos) <= WORM_CURE_TRIGGER))
-        pairing.nearestBile = kept;
-
-    return pairing;
+    auto const reach = [bot](WormMember const* member) { return bot->GetExactDist(member->pos); };
+    auto const cures = [&](WormMember const* member) { return CureReachable(state, me, *member); };
+    WormMember const* nearest =
+        Lowest(state.Members([](WormMember const& member) { return member.bile; }), cures, reach);
+    JormungarsMine const* mine = state.MineOf(me.guid);
+    WormMember const* kept = nearest && mine && mine->hold && mine->hold->reason == WormReason::Cure
+                                 ? state.Member(mine->hold->partner)
+                                 : nullptr;
+    bool const keeps = kept && kept->bile && cures(kept) &&
+                       (reach(nearest) > WORM_CURE_TRIGGER || reach(kept) <= WORM_CURE_TRIGGER);
+    return {keeps ? kept : nearest, false};
 }
 }

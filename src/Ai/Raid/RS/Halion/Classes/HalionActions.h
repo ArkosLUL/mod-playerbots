@@ -235,6 +235,33 @@ public:
     bool Execute(Event event) override;
 };
 
+class RsHalionSpikeHealAction : public Action
+{
+public:
+    static constexpr char const* Name = "rs halion spike heal";
+
+    RsHalionSpikeHealAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class RsHalionTankBuffAction : public Action
+{
+public:
+    static constexpr char const* Name = "rs halion tank buff";
+
+    RsHalionTankBuffAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class RsHalionHealAheadAction : public Action
+{
+public:
+    static constexpr char const* Name = "rs halion heal ahead";
+
+    RsHalionHealAheadAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class RsHalionRealmHealAction : public Action
 {
 public:

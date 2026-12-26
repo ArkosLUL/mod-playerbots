@@ -7,584 +7,405 @@
 #include "IcehowlBreath.h"
 
 #include <algorithm>
-#include <cmath>
 #include <limits>
-#include <string>
+#include <ranges>
 #include <tuple>
-#include <unordered_map>
-#include <vector>
+#include <utility>
 
-#include "Creature.h"
-#include "EncounterHelpers.h"
-#include "Group.h"
 #include "IcehowlCharge.h"
-#include "IcehowlState.h"
 #include "JormungarsPools.h"
-#include "Map.h"
 #include "NorthrendBeastsState.h"
-#include "Player.h"
-#include "PlayerbotAI.h"
-#include "Playerbots.h"
-#include "RaidObs.h"
 #include "SpellAuras.h"
 #include "SpellMgr.h"
-#include "Timer.h"
 
 namespace ToCNorthrendBeasts
 {
 namespace
 {
+constexpr uint32 SPELL_ARCTIC_BREATH = 66689;
+constexpr float ICEHOWL_BREATH_DEFAULT_CONE_DEG = 24.0f;
+constexpr float ICEHOWL_SPREAD_PROBE = ICEHOWL_SPREAD_RANGED_MAX + ICEHOWL_SPREAD_RELATCH_MOVE + 1.0f;
+constexpr uint32 ICEHOWL_SPREAD_VICTIM_GRACE_MS = 1000;
+constexpr uint32 ICEHOWL_SPREAD_SETTLE_MS = 500;
+constexpr int32 ICEHOWL_SPREAD_DAZE_LEAD_MS = 5000;
 constexpr uint32 BREATH_ROSTER_INTERVAL_MS = 1000;
 constexpr float BREATH_POOL_STEP = 1.0f;
 constexpr float BEARING_EPSILON_DEG = 0.001f;
 
-float DegToRad(float degrees) { return degrees * static_cast<float>(M_PI) / 180.0f; }
-
-float AngleBetween(float lhs, float rhs)
+struct BreathBand
 {
-    return std::fabs(std::remainder(lhs - rhs, 2.0f * static_cast<float>(M_PI)));
+    float min;
+    float max;
+    float trigger;
+    float arrive;
+};
+
+BreathBand BandOf(BreathRole role)
+{
+    if (role == BREATH_MELEE)
+        return {ICEHOWL_SPREAD_MELEE_MIN, ICEHOWL_SPREAD_MELEE_MAX, ICEHOWL_SPREAD_MELEE_TRIGGER,
+                ICEHOWL_SPREAD_MELEE_ARRIVE};
+
+    bool const healer = role == BREATH_HEALER;
+    return {healer ? ICEHOWL_SPREAD_HEALER_MIN : ICEHOWL_SPREAD_RANGED_MIN,
+            healer ? ICEHOWL_SPREAD_HEALER_MAX : ICEHOWL_SPREAD_RANGED_MAX, ICEHOWL_SPREAD_TRIGGER,
+            ICEHOWL_SPREAD_ARRIVE};
 }
 
-float BreathStepDeg(Unit* icehowl)
+struct BreathStand
 {
-    float cone = ICEHOWL_BREATH_DEFAULT_CONE_DEG;
-    uint32 const breath = sSpellMgr->GetSpellIdForDifficulty(SPELL_ARCTIC_BREATH, icehowl);
-    if (SpellCone const* row = sSpellMgr->GetSpellCone(breath))
-        if (row->cone_degrees > 0)
-            cone = static_cast<float>(row->cone_degrees);
+    Position spot;
+    Position icehowl;
+    float bearing;
+    BreathBand band;
+};
 
-    return cone / 2.0f + ICEHOWL_SPREAD_MARGIN_DEG;
+template <class State>
+auto SeatOf(State& state, ObjectGuid const& guid)
+{
+    decltype(state.latch->bearings.data()) seat = nullptr;
+    auto const slot = state.slots.find(guid);
+    if (state.latch && slot != state.slots.end())
+        for (auto& bearing : state.latch->bearings)
+            if (bearing.step == slot->second)
+                seat = &bearing;
+
+    return seat;
 }
 
-BreathBearing const* FindBearing(IcehowlBreathState const& state, int32 step)
+float BearingAngle(BreathLatch const& latch, int32 step)
 {
-    for (BreathBearing const& bearing : state.bearings)
-        if (bearing.step == step)
-            return &bearing;
-
-    return nullptr;
+    return latch.anchor + Radians(static_cast<float>(step) * latch.stepDeg);
 }
 
-BreathMember const* FindMember(IcehowlBreathState const& state, ObjectGuid const& guid)
+float PoolCut(Circles const& pools, Position const& from, float angle)
 {
-    for (BreathMember const& member : state.roster)
-        if (member.guid == guid)
-            return &member;
-
-    return nullptr;
-}
-
-float BearingAngle(IcehowlBreathState const& state, int32 step)
-{
-    return state.anchor + DegToRad(static_cast<float>(step) * state.stepDeg);
-}
-
-float PoolCut(std::vector<EncounterHelpers::HazardCircle> const& pools, float x, float y, float angle)
-{
-    float const dx = std::cos(angle);
-    float const dy = std::sin(angle);
     float cut = std::numeric_limits<float>::max();
-    for (EncounterHelpers::HazardCircle const& pool : pools)
+    for (auto const& [pool, radius] : pools)
     {
-        float const ox = pool.first.GetPositionX() - x;
-        float const oy = pool.first.GetPositionY() - y;
-        float const along = ox * dx + oy * dy;
+        float const ox = pool.GetPositionX() - from.GetPositionX();
+        float const oy = pool.GetPositionY() - from.GetPositionY();
+        float const along = ox * std::cos(angle) + oy * std::sin(angle);
         float const across2 = ox * ox + oy * oy - along * along;
-        float const radius2 = pool.second * pool.second;
-        if (ox * ox + oy * oy <= radius2 || along <= 0.0f || across2 >= radius2)
-            continue;
-
-        cut = std::min(cut, along - std::sqrt(radius2 - across2));
+        if (ox * ox + oy * oy > radius * radius && along > 0.0f && across2 < radius * radius)
+            cut = std::min(cut, along - std::sqrt(radius * radius - across2));
     }
-
     return cut;
-}
-
-bool InPool(std::vector<EncounterHelpers::HazardCircle> const& pools, float x, float y)
-{
-    return std::any_of(pools.begin(), pools.end(), [x, y](EncounterHelpers::HazardCircle const& pool)
-                       { return pool.first.GetExactDist2d(x, y) < pool.second; });
 }
 
 float RoomLeft(IcehowlBreathState const& state, BreathBearing const& bearing, Unit* icehowl)
 {
-    float const angle = BearingAngle(state, bearing.step);
-    float const drift = (icehowl->GetPositionX() - state.spot.GetPositionX()) * std::cos(angle) +
-                        (icehowl->GetPositionY() - state.spot.GetPositionY()) * std::sin(angle);
-    return std::min(bearing.room - drift,
-                    PoolCut(state.pools, icehowl->GetPositionX(), icehowl->GetPositionY(), angle));
+    Position const& spot = state.latch->spot;
+    float const angle = BearingAngle(*state.latch, bearing.step);
+    float const drift = (icehowl->GetPositionX() - spot.GetPositionX()) * std::cos(angle) +
+                        (icehowl->GetPositionY() - spot.GetPositionY()) * std::sin(angle);
+    return std::min(bearing.room - drift, PoolCut(state.pools, *icehowl, angle));
 }
 
 bool RoomRanShort(IcehowlBreathState const& state, Unit* icehowl)
 {
-    return std::any_of(state.bearings.begin(), state.bearings.end(),
-                       [&state, icehowl](BreathBearing const& bearing)
-                       {
-                           float const minRoom =
-                               bearing.meleeOnly ? ICEHOWL_SPREAD_MELEE_ROOM : ICEHOWL_SPREAD_MIN_ROOM;
-                           return RoomLeft(state, bearing, icehowl) < minRoom;
-                       });
+    return std::ranges::any_of(state.latch->bearings,
+                               [&](BreathBearing const& bearing)
+                               {
+                                   return RoomLeft(state, bearing, icehowl) <
+                                          (bearing.meleeOnly ? ICEHOWL_SPREAD_MELEE_ROOM : ICEHOWL_SPREAD_MIN_ROOM);
+                               });
 }
 
-bool InMeleeArc(IcehowlBreathState const& state, int32 step)
+bool InMeleeArc(BreathLatch const& latch, int32 step)
 {
-    return static_cast<float>(std::abs(step)) * state.stepDeg <= ICEHOWL_SPREAD_MELEE_ARC_DEG + BEARING_EPSILON_DEG;
+    return static_cast<float>(std::abs(step)) * latch.stepDeg <= ICEHOWL_SPREAD_MELEE_ARC_DEG + BEARING_EPSILON_DEG;
 }
 
-bool CanSeat(IcehowlBreathState const& state, BreathRole role, BreathBearing const& bearing)
+bool CanSeat(BreathLatch const& latch, BreathMember const& member, BreathBearing const& bearing)
 {
-    return role == BreathRole::Melee ? InMeleeArc(state, bearing.step) : !bearing.meleeOnly;
+    return member.role == BREATH_MELEE ? InMeleeArc(latch, bearing.step) : !bearing.meleeOnly;
 }
 
-void ProbeBearings(Player* bot, Map* map, IcehowlBreathState& state)
+void LatchBreath(Player* bot, Unit* icehowl, float anchor, IcehowlBreathState& state)
 {
-    state.bearings.clear();
+    float const step = IcehowlBreathStepDeg(icehowl);
+    BreathLatch& latch = state.latch.emplace(BreathLatch{icehowl->GetPosition(), anchor, step, {}});
+    state.dealDirty = true;
 
-    float const step = state.stepDeg;
-    uint32 const wanted =
-        2 * static_cast<uint32>(std::floor(ICEHOWL_SPREAD_HALF_ARC_DEG / step + BEARING_EPSILON_DEG)) + 1;
+    int32 const wanted =
+        2 * static_cast<int32>(std::floor(ICEHOWL_SPREAD_HALF_ARC_DEG / step + BEARING_EPSILON_DEG)) + 1;
     int32 const reach = static_cast<int32>(
         std::floor((180.0f - step - ICEHOWL_SPREAD_RELATCH_TURN_DEG) / step + BEARING_EPSILON_DEG));
-
-    float const sx = state.spot.GetPositionX();
-    float const sy = state.spot.GetPositionY();
-    float const sz = state.spot.GetPositionZ();
-    uint32 full = 0;
+    int32 full = 0;
     for (int32 i = 0; i <= 2 * reach && full < wanted; ++i)
     {
         int32 const k = (i % 2) ? (i + 1) / 2 : -(i / 2);
-        float const angle = BearingAngle(state, k);
-        float x = sx + ICEHOWL_SPREAD_PROBE * std::cos(angle);
-        float y = sy + ICEHOWL_SPREAD_PROBE * std::sin(angle);
-        float z = sz;
+        float const angle = BearingAngle(latch, k);
+        Position probe = Offset(latch.spot, angle, ICEHOWL_SPREAD_PROBE);
+        bool const reached = bot->GetMap()->CheckCollisionAndGetValidCoords(
+            bot, latch.spot.GetPositionX(), latch.spot.GetPositionY(), latch.spot.GetPositionZ(), probe.m_positionX,
+            probe.m_positionY, probe.m_positionZ);
+        float const wall = reached ? latch.spot.GetExactDist2d(probe) : 0.0f;
+        float const room = std::min(wall, PoolCut(state.pools, latch.spot, angle));
+        bool const meleeOnly = room < ICEHOWL_SPREAD_MIN_ROOM;
+        if (meleeOnly && (room < ICEHOWL_SPREAD_MELEE_ROOM || !InMeleeArc(latch, k)))
+            continue;
 
-        float const wall =
-            map->CheckCollisionAndGetValidCoords(bot, sx, sy, sz, x, y, z) ? std::hypot(x - sx, y - sy) : 0.0f;
-        float const room = std::min(wall, PoolCut(state.pools, sx, sy, angle));
-        if (room >= ICEHOWL_SPREAD_MIN_ROOM)
-        {
-            state.bearings.push_back({k, room, false});
-            ++full;
-        }
-        else if (room >= ICEHOWL_SPREAD_MELEE_ROOM && InMeleeArc(state, k))
-            state.bearings.push_back({k, room, true});
+        latch.bearings.push_back({k, room, meleeOnly});
+        full += meleeOnly ? 0 : 1;
     }
 }
 
-void LatchBreath(Player* bot, Map* map, Unit* icehowl, float front, IcehowlBreathState& state)
-{
-    state.latched = true;
-    state.spot = icehowl->GetPosition();
-    state.front = front;
-    state.anchor = Position::NormalizeOrientation(front + static_cast<float>(M_PI));
-    state.stepDeg = BreathStepDeg(icehowl);
-    ProbeBearings(bot, map, state);
-    state.dealDirty = true;
-}
-
-BreathRole RoleOf(Player* member)
-{
-    if (PlayerbotAI::IsHeal(member))
-        return BreathRole::Healer;
-
-    return PlayerbotAI::IsRanged(member) ? BreathRole::Ranged : BreathRole::Melee;
-}
-
-bool CanHoldBearing(Player* member, uint32 instanceId)
-{
-    return member && member->IsInWorld() && member->IsAlive() &&
-           member->GetMapId() == TRIAL_OF_THE_CRUSADER_MAP_ID && member->GetInstanceId() == instanceId &&
-           GET_PLAYERBOT_AI(member) && !IsBeastsTank(member);
-}
-
-void RebuildRoster(Player* bot, IcehowlBreathState& state, uint32 now)
+void RebuildRoster(Player* bot, IcehowlBreathState& state)
 {
     state.roster.clear();
-    uint32 const instanceId = bot->GetInstanceId();
-    auto const add = [&state, instanceId](Player* member)
-    {
-        if (CanHoldBearing(member, instanceId))
-            state.roster.push_back({member->GetGUID(), RoleOf(member)});
-    };
+    for (Player* member : Fighters(bot))
+        if (AiOf(member) && !IsBeastsTank(member))
+            state.roster.push_back({member->GetGUID(), PlayerbotAI::IsHeal(member)     ? BREATH_HEALER
+                                                       : PlayerbotAI::IsRanged(member) ? BREATH_RANGED
+                                                                                       : BREATH_MELEE});
 
-    if (Group* group = bot->GetGroup())
-    {
-        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-            add(ref->GetSource());
-    }
-    else
-        add(bot);
-
-    std::sort(state.roster.begin(), state.roster.end(),
-              [](BreathMember const& lhs, BreathMember const& rhs)
-              {
-                  if (lhs.role != rhs.role)
-                      return lhs.role < rhs.role;
-
-                  return lhs.guid < rhs.guid;
-              });
-
-    for (auto it = state.slots.begin(); it != state.slots.end();)
-    {
-        if (FindMember(state, it->first))
-            ++it;
-        else
-            it = state.slots.erase(it);
-    }
-
-    state.rosterMs = now;
-    state.rosterValid = true;
+    std::ranges::sort(state.roster, {}, [](BreathMember const& member)
+                      { return std::pair(member.role, member.guid.GetRawValue()); });
+    std::erase_if(state.slots,
+                  [&state](auto const& slot)
+                  { return std::ranges::find(state.roster, slot.first, &BreathMember::guid) == state.roster.end(); });
+    state.rosterMs = state.readMs;
     state.dealDirty = true;
 }
 
 void DealBreath(IcehowlBreathState& state)
 {
-    size_t const count = state.bearings.size();
-    if (!count)
-        return;
+    BreathLatch& latch = *state.latch;
+    for (BreathBearing& bearing : latch.bearings)
+        bearing.occupants = bearing.healers = 0;
 
-    std::vector<uint32> occupants(count, 0);
-    std::vector<uint32> healers(count, 0);
-    auto const seat = [&occupants, &healers](size_t index, BreathRole role)
+    auto const seat = [](BreathMember const& member, BreathBearing& bearing, int32 change)
     {
-        ++occupants[index];
-        if (role == BreathRole::Healer)
-            ++healers[index];
+        bearing.occupants += change;
+        if (member.role == BREATH_HEALER)
+            bearing.healers += change;
     };
-
-    size_t const members = state.roster.size();
-    std::vector<size_t> seats(members, count);
-    for (size_t i = 0; i < members; ++i)
+    for (BreathMember const& member : state.roster)
     {
-        BreathMember const& member = state.roster[i];
-        auto const slot = state.slots.find(member.guid);
-        if (slot == state.slots.end())
-            continue;
-
-        auto const kept = std::find_if(state.bearings.begin(), state.bearings.end(),
-                                       [&slot](BreathBearing const& bearing) { return bearing.step == slot->second; });
-        if (kept != state.bearings.end() && CanSeat(state, member.role, *kept))
-        {
-            seats[i] = static_cast<size_t>(kept - state.bearings.begin());
-            seat(seats[i], member.role);
-        }
+        BreathBearing* kept = SeatOf(state, member.guid);
+        if (kept && CanSeat(latch, member, *kept))
+            seat(member, *kept, 1);
         else
-            state.slots.erase(slot);
+            state.slots.erase(member.guid);
     }
 
-    for (size_t i = members; i-- > 0;)
+    for (BreathMember const& member : std::views::reverse(state.roster))
     {
-        if (seats[i] == count)
+        BreathBearing* taken = SeatOf(state, member.guid);
+        if (!taken)
             continue;
 
-        BreathRole const role = state.roster[i].role;
-        uint32 emptiest = std::numeric_limits<uint32>::max();
-        for (size_t index = 0; index < count; ++index)
-            if (CanSeat(state, role, state.bearings[index]))
-                emptiest = std::min(emptiest, occupants[index]);
+        uint32 emptiest = taken->occupants;
+        for (BreathBearing const& bearing : latch.bearings)
+            if (CanSeat(latch, member, bearing))
+                emptiest = std::min(emptiest, bearing.occupants);
 
-        if (occupants[seats[i]] < emptiest + 2)
+        if (taken->occupants < emptiest + 2)
             continue;
 
-        --occupants[seats[i]];
-        if (role == BreathRole::Healer)
-            --healers[seats[i]];
-
-        state.slots.erase(state.roster[i].guid);
-        seats[i] = count;
+        seat(member, *taken, -1);
+        state.slots.erase(member.guid);
     }
 
-    std::vector<BreathMember const*> unseated;
-    for (size_t i = 0; i < members; ++i)
-        if (seats[i] == count)
-            unseated.push_back(&state.roster[i]);
+    for (BreathMember const& member : state.roster)
+    {
+        if (state.slots.contains(member.guid))
+            continue;
 
-    float const stepDeg = state.stepDeg;
-    auto const healerKey = [&](size_t index)
-    {
-        int32 const k = state.bearings[index].step;
-        float const offBearing =
-            std::fabs(static_cast<float>(std::abs(k)) * stepDeg - ICEHOWL_SPREAD_HEALER_BEARING_DEG);
-        return std::make_tuple(healers[index], offBearing, occupants[index], k);
-    };
-    auto const otherKey = [&](size_t index)
-    {
-        int32 const k = state.bearings[index].step;
-        return std::make_tuple(occupants[index], std::abs(k), k);
-    };
-
-    for (BreathMember const* member : unseated)
-    {
-        bool const healer = member->role == BreathRole::Healer;
-        size_t best = count;
-        for (size_t index = 0; index < count; ++index)
+        auto const cost = [&](BreathBearing const& bearing)
         {
-            if (!CanSeat(state, member->role, state.bearings[index]))
-                continue;
+            float const off = static_cast<float>(std::abs(bearing.step));
+            return member.role == BREATH_HEALER
+                       ? std::tuple(bearing.healers, std::fabs(off * latch.stepDeg - ICEHOWL_SPREAD_HEALER_BEARING_DEG),
+                                    bearing.occupants, bearing.step)
+                       : std::tuple(bearing.occupants, off, 0u, bearing.step);
+        };
+        BreathBearing* best = nullptr;
+        for (BreathBearing& bearing : latch.bearings)
+            if (CanSeat(latch, member, bearing) && (!best || cost(bearing) < cost(*best)))
+                best = &bearing;
 
-            if (best == count || (healer ? healerKey(index) < healerKey(best) : otherKey(index) < otherKey(best)))
-                best = index;
-        }
-
-        if (best == count)
+        if (!best)
             continue;
 
-        state.slots[member->guid] = state.bearings[best].step;
-        seat(best, member->role);
+        state.slots[member.guid] = best->step;
+        seat(member, *best, 1);
     }
 }
 
-BreathSpread ReadBreathSpread(PlayerbotAI* botAI, Unit* icehowl, IcehowlBreathState& state, uint32 now,
-                              Unit*& victim)
+BreathSpread ReadSpread(Player* bot, Creature* icehowl, IcehowlBreathState& state)
 {
+    uint32 const now = state.readMs;
     if (icehowl->isMoving())
+        state.movingMs = now;
+
+    if (icehowl->GetReactState() == REACT_PASSIVE || GetBeastsStageMask(AiOf(bot)) != BEASTS_STAGE_ICEHOWL ||
+        LatchedLane(bot))
+        return BREATH_OFF;
+
+    Aura const* daze = icehowl->GetAura(SPELL_STAGGERED_DAZE);
+    if (daze && daze->GetDuration() > ICEHOWL_SPREAD_DAZE_LEAD_MS)
+        return BREATH_DAZE;
+
+    Player* victim = HeldBy(icehowl);
+    if (!victim)
+        return BREATH_OFF;
+
+    bool const moving = state.movingMs && getMSTimeDiff(*state.movingMs, now) < ICEHOWL_SPREAD_SETTLE_MS;
+    if (moving || icehowl->IsWithinMeleeRange(victim))
     {
-        state.lastMovingMs = now;
-        state.movedSeen = true;
+        state.victimOutMs.reset();
+        return !moving ? BREATH_UP : state.latch ? BREATH_MOVING : BREATH_OFF;
     }
 
-    Creature* creature = icehowl->ToCreature();
-    if (!creature || creature->GetReactState() == REACT_PASSIVE)
-        return BreathSpread::Off;
+    if (!state.latch)
+        return BREATH_OFF;
 
-    if (GetBeastsStageMask(botAI) != BEASTS_STAGE_ICEHOWL)
-        return BreathSpread::Off;
-
-    Position start;
-    Position end;
-    if (IcehowlChargeLatched(botAI, start, end))
-        return BreathSpread::Off;
-
-    if (Aura const* daze = icehowl->GetAura(SPELL_STAGGERED_DAZE))
-        if (daze->GetDuration() > ICEHOWL_SPREAD_DAZE_LEAD_MS)
-            return BreathSpread::Daze;
-
-    victim = icehowl->GetVictim();
-    if (!victim || !victim->ToPlayer())
-        return BreathSpread::Off;
-
-    if (state.movedSeen && getMSTimeDiff(state.lastMovingMs, now) < ICEHOWL_SPREAD_SETTLE_MS)
-    {
-        state.victimOut = false;
-        return state.latched ? BreathSpread::Moving : BreathSpread::Off;
-    }
-
-    if (icehowl->IsWithinMeleeRange(victim))
-    {
-        state.victimOut = false;
-        return BreathSpread::Up;
-    }
-
-    if (!state.latched)
-        return BreathSpread::Off;
-
-    if (!state.victimOut)
-    {
-        state.victimOut = true;
-        state.victimOutMs = now;
-    }
-
-    return getMSTimeDiff(state.victimOutMs, now) < ICEHOWL_SPREAD_VICTIM_GRACE_MS ? BreathSpread::Grace
-                                                                                  : BreathSpread::Off;
+    state.victimOutMs = state.victimOutMs.value_or(now);
+    return getMSTimeDiff(*state.victimOutMs, now) < ICEHOWL_SPREAD_VICTIM_GRACE_MS ? BREATH_GRACE : BREATH_OFF;
 }
 
-void TurnBreathOff(IcehowlBreathState& state)
+IcehowlBreathState const* BreathFor(Player* bot)
 {
-    state.active = false;
-    state.latched = false;
-    state.victimOut = false;
-    state.arc = 0;
+    return bot->IsAlive() ? FreshPart(bot, &BeastsFight::breath) : nullptr;
 }
 
-void SetSpread(IcehowlBreathState& state, BreathSpread spread)
+std::optional<BreathStand> StandAt(Player* bot, IcehowlBreathState const& state, BreathBearing const& seat)
 {
-    state.spread = spread;
-    state.breath = static_cast<uint8>(spread);
-}
+    auto const member = std::ranges::find(state.roster, bot->GetGUID(), &BreathMember::guid);
+    Creature* icehowl = EngagedBeast(bot, ICEHOWL);
+    if (member == state.roster.end() || !icehowl)
+        return std::nullopt;
+
+    BreathBand band = BandOf(member->role);
+    band.max = std::min(band.max, RoomLeft(state, seat, icehowl) - 1.0f);
+    if (band.max < band.min)
+        return std::nullopt;
+
+    float const angle = BearingAngle(*state.latch, seat.step);
+    float const wanted = std::clamp(bot->GetExactDist2d(icehowl), band.min, band.max);
+    auto const clear = [&](float yards) { return ClearOf(state.pools, Offset(*icehowl, angle, yards)); };
+    std::optional<float> yards;
+    if (clear(wanted))
+        yards = wanted;
+    else
+        for (float candidate = band.min; candidate <= band.max; candidate += BREATH_POOL_STEP)
+            if (clear(candidate) && (!yards || std::fabs(candidate - wanted) < std::fabs(*yards - wanted)))
+                yards = candidate;
+
+    if (!yards)
+        return std::nullopt;
+
+    return BreathStand{Offset(*icehowl, angle, *yards), icehowl->GetPosition(), angle, band};
 }
 
-void RefreshBreath(PlayerbotAI* botAI, Player* bot, Map* map, IcehowlBreathState& state)
+std::optional<BreathStand> BreathStandOf(Player* bot)
 {
-    uint32 const now = getMSTime();
-    if (state.memoValid && state.memoMs == now)
-        return;
+    IcehowlBreathState const* state = BreathFor(bot);
+    BreathBearing const* seat = state ? SeatOf(*state, bot->GetGUID()) : nullptr;
+    bool const moving = seat && state->breath.Get() == BREATH_MOVING;
+    std::optional<BreathStand> const stand = seat && !moving ? StandAt(bot, *state, *seat) : std::nullopt;
+    if (!ViewOf(bot).tank)
+        NoteDerived(bot, "nb.spread", stand || moving ? std::to_string(seat->step) : "none");
 
-    state.memoMs = now;
-    state.memoValid = true;
+    return stand;
+}
 
-    Unit* icehowl = GetEngagedBeast(botAI, NorthrendBeast::Icehowl);
-    if (!icehowl)
+bool IsOnStand(BreathStand const& stand, Position const& at, float degrees, float yards)
+{
+    float const distance = stand.icehowl.GetExactDist2d(at);
+    return distance >= stand.band.min - yards && distance <= stand.band.max + yards &&
+           TurnBetween(stand.icehowl.GetAngle(&at), stand.bearing) <= Radians(degrees);
+}
+}
+
+float IcehowlBreathStepDeg(Unit* anyUnitOnMap)
+{
+    SpellCone const* row =
+        sSpellMgr->GetSpellCone(sSpellMgr->GetSpellIdForDifficulty(SPELL_ARCTIC_BREATH, anyUnitOnMap));
+    float const cone = row && row->cone_degrees > 0 ? static_cast<float>(row->cone_degrees)
+                                                    : ICEHOWL_BREATH_DEFAULT_CONE_DEG;
+    return cone / 2.0f + ICEHOWL_SPREAD_MARGIN_DEG;
+}
+
+void RefreshBreath(Player* bot, IcehowlBreathState& state)
+{
+    Creature* icehowl = EngagedBeast(bot, ICEHOWL);
+    if (icehowl)
+        state.pools = SlimePoolCircles(bot, WORM_POOL_SOON_TICKS, WORM_POOL_CLEARANCE_PAD);
+    else
     {
         state.slots.clear();
-        state.rosterValid = false;
-        state.movedSeen = false;
-        TurnBreathOff(state);
-        SetSpread(state, BreathSpread::Off);
-        return;
+        state.rosterMs.reset();
+        state.movingMs.reset();
     }
 
-    state.pools = GetSlimePoolCircles(botAI, WORM_POOL_SOON_TICKS, WORM_POOL_CLEARANCE_PAD);
-    Unit* victim = nullptr;
-    BreathSpread const spread = ReadBreathSpread(botAI, icehowl, state, now, victim);
-    SetSpread(state, spread);
-    if (spread == BreathSpread::Off || spread == BreathSpread::Daze)
+    BreathSpread const spread = icehowl ? ReadSpread(bot, icehowl, state) : BREATH_OFF;
+    state.breath = spread;
+    if (spread == BREATH_OFF || spread == BREATH_DAZE)
     {
-        TurnBreathOff(state);
-        return;
-    }
-
-    if (spread == BreathSpread::Up)
-    {
-        float const front = icehowl->GetAngle(victim);
-        if (!state.latched || icehowl->GetExactDist2d(state.spot) > ICEHOWL_SPREAD_RELATCH_MOVE ||
-            AngleBetween(front, state.front) > DegToRad(ICEHOWL_SPREAD_RELATCH_TURN_DEG) ||
-            RoomRanShort(state, icehowl))
-            LatchBreath(bot, map, icehowl, front, state);
-    }
-
-    if (state.bearings.empty())
-    {
-        state.active = false;
+        state.latch.reset();
+        state.victimOutMs.reset();
         state.arc = 0;
         return;
     }
 
-    if (!state.rosterValid || getMSTimeDiff(state.rosterMs, now) >= BREATH_ROSTER_INTERVAL_MS)
-        RebuildRoster(bot, state, now);
-
-    if (state.dealDirty)
+    if (spread == BREATH_UP)
     {
+        float const anchor = icehowl->GetAngle(icehowl->GetVictim()) + RAID_PI;
+        if (!state.latch || icehowl->GetExactDist2d(state.latch->spot) > ICEHOWL_SPREAD_RELATCH_MOVE ||
+            TurnBetween(anchor, state.latch->anchor) > Radians(ICEHOWL_SPREAD_RELATCH_TURN_DEG) ||
+            RoomRanShort(state, icehowl))
+            LatchBreath(bot, icehowl, Position::NormalizeOrientation(anchor), state);
+    }
+
+    state.arc = static_cast<uint32>(state.latch->bearings.size());
+    if (state.latch->bearings.empty())
+        return;
+
+    if (!state.rosterMs || getMSTimeDiff(*state.rosterMs, state.readMs) >= BREATH_ROSTER_INTERVAL_MS)
+        RebuildRoster(bot, state);
+
+    if (std::exchange(state.dealDirty, false))
         DealBreath(state);
-        state.dealDirty = false;
-    }
-
-    state.active = true;
-    state.arc = static_cast<uint32>(state.bearings.size());
 }
 
-namespace
+bool HasBreathSlot(Player* bot)
 {
-BreathBearing const* SlotOf(IcehowlBreathState const& state, ObjectGuid const& guid)
-{
-    if (!state.active)
-        return nullptr;
-
-    auto const slot = state.slots.find(guid);
-    return slot != state.slots.end() ? FindBearing(state, slot->second) : nullptr;
+    IcehowlBreathState const* state = BreathFor(bot);
+    return state && SeatOf(*state, bot->GetGUID());
 }
 
-bool ResolveBreathStand(PlayerbotAI* botAI, Player* bot, IcehowlBreathState const& state,
-                        IcehowlBreathStand& stand, int32& step)
+bool BreathWalkDue(Player* bot)
 {
-    BreathBearing const* bearing = SlotOf(state, bot->GetGUID());
-    BreathMember const* member = FindMember(state, bot->GetGUID());
-    Unit* icehowl = GetEngagedBeast(botAI, NorthrendBeast::Icehowl);
-    if (!bearing || !member || !icehowl)
+    std::optional<BreathStand> const stand = BreathStandOf(bot);
+    if (!stand || !AiOf(bot)->CanMove() ||
+        IsOnStand(*stand, *bot, ICEHOWL_SPREAD_TRIGGER_DEG, stand->band.trigger))
         return false;
 
-    float bandMin = ICEHOWL_SPREAD_MELEE_MIN;
-    float bandMax = ICEHOWL_SPREAD_MELEE_MAX;
-    stand.trigger = ICEHOWL_SPREAD_MELEE_TRIGGER;
-    stand.arrive = ICEHOWL_SPREAD_MELEE_ARRIVE;
-    if (member->role == BreathRole::Healer)
-    {
-        bandMin = ICEHOWL_SPREAD_HEALER_MIN;
-        bandMax = ICEHOWL_SPREAD_HEALER_MAX;
-        stand.trigger = ICEHOWL_SPREAD_TRIGGER;
-        stand.arrive = ICEHOWL_SPREAD_ARRIVE;
-    }
-    else if (member->role == BreathRole::Ranged)
-    {
-        bandMin = ICEHOWL_SPREAD_RANGED_MIN;
-        bandMax = ICEHOWL_SPREAD_RANGED_MAX;
-        stand.trigger = ICEHOWL_SPREAD_TRIGGER;
-        stand.arrive = ICEHOWL_SPREAD_ARRIVE;
-    }
+    BeastsView const& view = ViewOf(bot);
+    if (!view.heal)
+        return !view.ranged || !IsIcehowlStaggered(view.engaged[ICEHOWL]);
 
-    float const top = std::min(bandMax, RoomLeft(state, *bearing, icehowl) - 1.0f);
-    if (top < bandMin)
-        return false;
-
-    float distance = std::clamp(bot->GetExactDist2d(icehowl), bandMin, top);
-    float const angle = BearingAngle(state, bearing->step);
-    float const hx = icehowl->GetPositionX();
-    float const hy = icehowl->GetPositionY();
-
-    if (InPool(state.pools, hx + distance * std::cos(angle), hy + distance * std::sin(angle)))
-    {
-        bool found = false;
-        float best = distance;
-        for (float candidate = bandMin; candidate <= top; candidate += BREATH_POOL_STEP)
-        {
-            if (InPool(state.pools, hx + candidate * std::cos(angle), hy + candidate * std::sin(angle)))
-                continue;
-
-            if (!found || std::fabs(candidate - distance) < std::fabs(best - distance))
-                best = candidate;
-
-            found = true;
-        }
-
-        if (!found)
-            return false;
-
-        distance = best;
-    }
-
-    stand.spot = Position(hx + distance * std::cos(angle), hy + distance * std::sin(angle), icehowl->GetPositionZ());
-    stand.icehowl = icehowl->GetPosition();
-    stand.bearing = angle;
-    stand.bandMin = bandMin;
-    stand.bandMax = top;
-    step = bearing->step;
-    return true;
-}
+    AiObjectContext* context = AiOf(bot)->GetAiObjectContext();
+    Unit* target = AI_VALUE(Unit*, "party member to heal");
+    Position const& spot = stand->spot;
+    float const reach = AiOf(bot)->GetRange("heal") + 1.0f + sPlayerbotAIConfig.ContactDistance;
+    return !target ||
+           (target->GetDistance2d(spot.GetPositionX(), spot.GetPositionY()) - bot->GetCombatReach() <= reach &&
+            target->IsWithinLOS(spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ()));
 }
 
-float IcehowlBreathStepDeg(Unit* anyUnitOnMap) { return BreathStepDeg(anyUnitOnMap); }
-
-bool GetIcehowlBreathStand(PlayerbotAI* botAI, IcehowlBreathStand& stand)
+bool MoveToBreathStand(BeastsWalkAction& walk, Player* bot)
 {
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!bot)
-        return false;
+    std::optional<BreathStand> const stand = BreathStandOf(bot);
+    if (!stand || IsOnStand(*stand, *bot, ICEHOWL_SPREAD_ARRIVE_DEG, stand->band.arrive))
+        return walk.Stop();
 
-    IcehowlBreathState const* state = BreathStateOf(botAI);
-    int32 step = 0;
-    bool found = false;
-    bool held = false;
-    if (state && state->spread == BreathSpread::Moving)
-    {
-        if (BreathBearing const* bearing = SlotOf(*state, bot->GetGUID()))
-        {
-            step = bearing->step;
-            held = true;
-        }
-    }
-    else
-        found = state && ResolveBreathStand(botAI, bot, *state, stand, step);
-
-    if (RaidObs::Active() && !IsBeastsTank(bot))
-        RaidObs::NoteDerived(bot, "nb.spread", found || held ? std::to_string(step) : std::string("none"));
-
-    return found;
-}
-
-bool IsOnIcehowlBreathStand(IcehowlBreathStand const& stand, float x, float y, float degrees, float yards)
-{
-    float const dx = x - stand.icehowl.GetPositionX();
-    float const dy = y - stand.icehowl.GetPositionY();
-    float const distance = std::hypot(dx, dy);
-    if (distance < stand.bandMin - yards || distance > stand.bandMax + yards)
-        return false;
-
-    return AngleBetween(std::atan2(dy, dx), stand.bearing) <= DegToRad(degrees);
-}
-
-bool HasIcehowlBreathSlot(PlayerbotAI* botAI)
-{
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    IcehowlBreathState const* state = bot ? BreathStateOf(botAI) : nullptr;
-    return state && SlotOf(*state, bot->GetGUID());
+    Position const* spot = walk.WalkInFlight();
+    return (spot && IsOnStand(*stand, *spot, ICEHOWL_SPREAD_TRIGGER_DEG, stand->band.trigger)) ||
+           walk.WalkTo(stand->spot);
 }
 }

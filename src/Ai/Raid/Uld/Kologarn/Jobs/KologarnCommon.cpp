@@ -6,80 +6,45 @@
 
 #include "KologarnCommon.h"
 
-#include "Player.h"
-#include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "UldScripts.h"
-#include "UldTargets.h"
-#include "Unit.h"
 
 namespace UldKologarn
 {
-Unit* GetKologarn(PlayerbotAI* botAI) { return GetUldUnitByEntry(botAI, NPC_KOLOGARN); }
-
-Unit* GetKologarnRightArm(PlayerbotAI* botAI) { return GetUldUnitByEntry(botAI, NPC_RIGHT_ARM); }
-
-bool KologarnEncounterActive(PlayerbotAI* botAI)
+namespace
 {
-    Unit* kologarn = GetKologarn(botAI);
-    return kologarn && kologarn->IsInCombat();
-}
+RaidTickViews<KologarnView> tickViews;
 
-Unit* GetKologarnNearestRubble(PlayerbotAI* botAI, WorldObject const* from)
+KologarnView Look(Player* bot)
 {
-    if (!from)
-        return nullptr;
-
-    Unit* best = nullptr;
-    float bestDistance = ULDUAR_KOLOGARN_ROOM_SEARCH_RADIUS;
-
-    for (ObjectGuid const& guid : botAI->GetAiObjectContext()->GetValue<GuidVector>("possible targets no los")->Get())
+    KologarnView view;
+    PlayerbotAI* botAI = AiOf(bot);
+    AiObjectContext* context = botAI->GetAiObjectContext();
+    for (ObjectGuid const& guid : AI_VALUE(GuidVector, "possible targets no los"))
     {
         Unit* unit = botAI->GetUnit(guid);
-        if (!unit || !unit->IsAlive() || unit->GetEntry() != NPC_RUBBLE)
+        if (!unit || !unit->IsAlive())
             continue;
 
-        float const distance = from->GetExactDist2d(unit);
-        if (distance > bestDistance)
-            continue;
-
-        best = unit;
-        bestDistance = distance;
+        if (unit->GetEntry() == NPC_RUBBLE)
+            view.rubble.push_back(unit);
+        else if (unit->GetEntry() == NPC_KOLOGARN && !view.kologarn)
+            view.kologarn = unit;
+        else if (unit->GetEntry() == NPC_RIGHT_ARM && !view.rightArm)
+            view.rightArm = unit;
     }
 
-    return best;
+    view.engaged = view.kologarn && view.kologarn->IsInCombat();
+    return view;
+}
 }
 
-bool KologarnHasRubble(PlayerbotAI* botAI)
+KologarnView const& ViewOf(Player* bot) { return tickViews.Of(bot, &Look); }
+
+bool Engaged(Player* bot) { return ViewOf(bot).engaged; }
+
+bool RidesStoneGrip(Player* bot)
 {
-    return GetUldUnitByEntry(botAI, NPC_RUBBLE) != nullptr;
-}
-
-bool IsKologarnStoneGripped(Unit const* unit)
-{
-    return unit && (unit->HasAura(SPELL_STONE_GRIP_10) || unit->HasAura(SPELL_STONE_GRIP_25));
-}
-
-Player* GetKologarnBodyTank(PlayerbotAI* botAI)
-{
-    Unit* kologarn = GetKologarn(botAI);
-    if (!kologarn)
-        return nullptr;
-
-    Unit* victim = kologarn->GetVictim();
-    return victim ? victim->ToPlayer() : nullptr;
-}
-
-bool IsKologarnBodyTank(PlayerbotAI* botAI, Player* bot) { return bot && GetKologarnBodyTank(botAI) == bot; }
-
-bool IsKologarnOffTank(PlayerbotAI* botAI, Player* bot)
-{
-    if (!bot || !bot->IsAlive())
-        return false;
-
-    if (!PlayerbotAI::IsMainTank(bot) && !PlayerbotAI::IsAssistTankOfIndex(bot, 0))
-        return false;
-
-    return !IsKologarnBodyTank(botAI, bot);
+    return (bot->HasAura(SPELL_STONE_GRIP_10) || bot->HasAura(SPELL_STONE_GRIP_25)) && ViewOf(bot).kologarn;
 }
 }

@@ -12,12 +12,27 @@
 #include <vector>
 
 #include "MimironCommon.h"
-#include "ObjectGuid.h"
-#include "Position.h"
 #include "RaidObs.h"
 
 namespace UldMimiron
 {
+enum class MimironHandoverStep : uint8
+{
+    None = 0,
+    Hold = 1,
+    Late = 2,
+    WalkIn = 3,
+    Pocket = 4,
+    Opening = 5,
+};
+
+enum class MimironPocketHandover : uint8
+{
+    None = 0,
+    ToAerialUnit = 2,
+    ToPhase4 = 3,
+};
+
 struct MimironObsState
 {
     RaidObs::ObsValue<uint32> phase{"mimiron.phase"};
@@ -36,7 +51,7 @@ struct MimironFightState
     bool tankDragReady = false;
     uint32 tankHoldStartedMs = 0;
 
-    uint8 stackAnchor = 0;
+    uint32 stackAnchor = 0;
     uint32 stackPickedMs = 0;
     uint32 stackScanMs = 0;
 
@@ -61,8 +76,7 @@ struct MimironFightState
     uint32 wedgeSettledAimMs = 0;
 
     uint32 shiftFocusEntry = 0;
-    float shiftX = 0.0f;
-    float shiftY = 0.0f;
+    Point shift;
 
     Position tankSpot;
     uint32 tankSpotPickedMs = 0;
@@ -94,6 +108,7 @@ struct MimironMine
 {
     uint32 fireDodgeMs = 0;
     uint32 flamesBookingMs = 0;
+    bool coreChain = false;
 };
 
 struct MimironState
@@ -110,11 +125,12 @@ MimironMine const* MineOf(Player* self);
 bool ClaimMimironPlasmaWindow(Player* bot);
 void NoteMimironCoreCorpse(Player* bot, ObjectGuid corpse);
 void NoteMimironCoreSpent(Player* bot);
+void EndMimironCoreChain(Player* bot);
 void NoteMimironSacrifice(Player* bot, uint8 slot);
 void NoteMimironFireDodge(Player* bot);
 void NoteMimironFlamesBooking(Player* bot, uint32 bookedMs);
 
-bool MimironTick(PlayerbotAI* botAI);
+void TickMimironEncounter(PlayerbotAI* botAI);
 }
 
 #endif

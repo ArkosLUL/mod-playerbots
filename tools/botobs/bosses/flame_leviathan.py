@@ -129,7 +129,7 @@ MELEE_YD = 8.0                  # close enough for Lash (0-5 yd) plus a snapshot
 ATTRITION_WINDOW_MS = 5000
 CREW_YD = 8.0
 
-# keep in step with FlameLeviathanSeat in FlameLeviathanCommon.h, fl.seat writes its raw values
+# keep in step with Seat in FlameLeviathanCommon.h, fl.seat writes its raw values
 SEAT_NAMES = {"0": "gone", "1": "siege driver", "2": "siege gunner", "3": "demolisher driver",
               "4": "demolisher gunner", "5": "catapult", "6": "his seat", "7": "chopper driver",
               "8": "chopper passenger", "9": "on foot"}
@@ -182,13 +182,13 @@ def pick(seq, quantile):
 
 
 def arena_centre() -> tuple[float, float]:
-    """FlameLeviathanArenaCentre: the mean of the four corners."""
+    """ArenaCentre: the mean of the four corners."""
     return (sum(x for x, _ in ARENA_CORNERS) / len(ARENA_CORNERS),
             sum(y for _, y in ARENA_CORNERS) / len(ARENA_CORNERS))
 
 
 def post_point(index: int) -> tuple[float, float]:
-    """FlameLeviathanCornerPostPoint: ULDUAR_FL_CORNER_STANDOFF in from the corner, toward the centre."""
+    """CornerPostPoint: ULDUAR_FL_CORNER_STANDOFF in from the corner, toward the centre."""
     cx, cy = arena_centre()
     x, y = ARENA_CORNERS[index]
     length = math.hypot(cx - x, cy - y) or 1.0
@@ -1403,7 +1403,7 @@ def show_ram(trace: Trace) -> int:
             if hp <= 0 or (x, y) == (victim[0], victim[1]):
                 continue
             role = value_at(stations.get(drivers.get(guid)), frame.t) or VEHICLE_NAME[entry]
-            # FlameLeviathanInBatteringRamBlast: the vehicle's own size counts.
+            # MustClearRam: the vehicle's own size counts.
             danger = math.hypot(x - victim[0], y - victim[1]) <= RAM_RADIUS + VEHICLE_SIZE[entry]
             real[danger] += 1
             per_role[role][danger] += 1

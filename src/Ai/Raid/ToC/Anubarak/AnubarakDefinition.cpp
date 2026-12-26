@@ -275,6 +275,7 @@ void DefineAnubarak(EncounterBuilder& e)
     e.Block("anubarak side tank shockwave reserve", Role::Any, AnubarakSideTankKeepsShockwave, 0,
             {"shockwave", "shockwave on snare target"});
     e.Block("anubarak no ghouls", Role::Any, AnubarakEngaged, 0, {"army of the dead"});
+    e.Block("anubarak class shout hold", Role::Any, AnubarakEngaged, 0, {"demoralizing shout"});
     e.Block("anubarak tank sacrifice hold", Role::Tank, AnubarakEngaged, 0, {"hand of sacrifice on party"});
     e.Block("anubarak swarm sacrifice hold", Role::Any, AnubarakLeechingSwarmActive, 0,
             {"hand of sacrifice on party"});

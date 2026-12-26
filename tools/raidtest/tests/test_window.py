@@ -256,7 +256,7 @@ class WindowTest(unittest.TestCase):
 
         deps = raidtest.Deps(call=call, clock=self.clock, now=lambda: self.wall + self.clock.now,
                              sleep=lambda seconds: self.sleep(seconds), out=self.out, log=self.log,
-                             spawn=self.spawn)
+                             spawn=self.spawn, board=getattr(self, "board", None))
         with mock.patch.object(raidtest, "Corpus", side_effect=lambda boss: self.corpora[boss]), \
                 mock.patch.object(dcmod, "read_log", side_effect=lambda path: self.server.read()):
             return raidtest.run_window(args, deps)
@@ -303,6 +303,12 @@ class WindowTest(unittest.TestCase):
         status_calls = [i for i, c in enumerate(self.server.commands) if c == dcmod.STATUS_COMMAND]
         ignis_uld1 = self.server.commands.index(".dc test start uld-ignis roster=uld1 diff=25n pulls=1")
         self.assertEqual(ignis_uld1, status_calls[0] + 1)
+
+    def test_a_pool_two_raids_share_runs_one_of_them_at_a_time(self):
+        jobs = [job(XT, raid="os", pools=["os1", "os2"]), job(IGNIS, raid="naxx", pools=["os1", "os3"])]
+        self.assertEqual(self.window(jobs), 0)
+        self.assertEqual(self.started(), [(XT, "os1"), (XT, "os2"), (IGNIS, "os3"), (IGNIS, "os1")])
+        self.assertEqual(self.server.overlap, [])
 
     def test_a_job_waits_for_its_own_run_to_be_read(self):
         self.server.bad = {(XT, "uld1"): 1}
@@ -816,6 +822,13 @@ class WindowTest(unittest.TestCase):
         self.assertIn(f"- job 2 (ignis 25n): `{folder / 'window28-ignis.md'}`", text)
         self.assertLess(text.index("# Job reports"), text.index("# Window load"))
 
+    def test_a_window_with_reports_ends_with_the_board(self):
+        self.board = self.dir / "board"
+        self.assertEqual(self.window([job(XT)], "--report-dir", str(self.dir / "w")), 0)
+        text = self.out.getvalue()
+        self.assertLess(text.index("# Job reports"), text.index("# Board: every boss's next step"))
+        self.assertLess(text.index("# Board"), text.index("# Window load"))
+
     def test_a_failed_job_still_gets_its_report(self):
         self.server.refuse = {(XT, pool): "Test run not started: unknown dungeon 'uld-xt002'"
                               for pool in ("uld1", "uld2", "uld3")}
@@ -957,6 +970,8 @@ class JobsTest(unittest.TestCase):
                                     {"boss": "halion", "scenario": "rs-halion", "raid": "rsh"})
         self.assertEqual((normal.pools, normal.diff), ([f"rsn{n}" for n in range(1, 31)], "25n"))
         self.assertEqual((heroic.pools, heroic.diff), ([f"rsh{n}" for n in range(1, 31)], "25h"))
+        (naxx,) = self.parse({"boss": "patchwerk", "scenario": "naxx-patchwerk", "raid": "naxx"})
+        self.assertEqual((naxx.pools, naxx.diff), ([f"os{n}" for n in range(1, 31)], "25n"))
 
     def test_overrides(self):
         (parsed,) = self.parse(job(BEASTS, pools=["toc2"], diff="10h", pulls=2, cap=4, head="abc", label="check-10"))
@@ -971,11 +986,13 @@ class JobsTest(unittest.TestCase):
         self.refused([job(XT), job(XT, pull=2)], "job 2: unknown field pull")
         self.refused([{"scenario": XT, "raid": "uld"}], "boss must be")
         self.refused([{**job(XT), "scenario": "uld xt"}], "one DC token")
-        self.refused([job(XT, raid="naxx")], "raid must be one of uld, toc, os, eoe, iccn, icch, rsn, rsh")
+        self.refused([job(XT, raid="kara")], "raid must be one of uld, toc, os, eoe, iccn, icch, rsn, rsh, naxx")
         self.refused([job(XT, pools="uld1")], "pools must be")
         self.refused([job(XT, pools=["Uld1"])], "pools must be")
         self.refused([job(XT, pools=["uld1", "uld1"])], "a pool is named twice")
         self.refused([job(XT, diff="25")], "diff must be")
+        self.refused([{"boss": "patchwerk", "scenario": "naxx-patchwerk", "raid": "naxx", "diff": "10h"}],
+                     "diff must be one of 10n, 25n for naxx")
         self.refused([job(XT, pulls=0)], "pulls must be")
         self.refused([job(XT, pulls=True)], "pulls must be")
         self.refused([job(XT, pulls=3)], "cap 2 can't be below pulls 3")

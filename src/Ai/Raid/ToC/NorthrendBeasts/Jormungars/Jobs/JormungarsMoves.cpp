@@ -6,26 +6,15 @@
 
 #include "JormungarsMoves.h"
 
-#include <algorithm>
-#include <memory>
-#include <string>
-
-#include "Creature.h"
-#include "GormokCommon.h"
 #include "GormokSnobolds.h"
 #include "IcehowlCharge.h"
 #include "JormungarsBile.h"
 #include "JormungarsCure.h"
-#include "LastMovementValue.h"
-#include "Map.h"
+#include "JormungarsPools.h"
+#include "JormungarsSpots.h"
 #include "NorthrendBeastsState.h"
 #include "NorthrendBeastsTanks.h"
-#include "Player.h"
-#include "Playerbots.h"
-#include "RaidObs.h"
-#include "Timer.h"
-
-using namespace EncounterHelpers;
+#include "NorthrendBeastsTargets.h"
 
 namespace ToCNorthrendBeasts
 {
@@ -34,1040 +23,710 @@ namespace
 constexpr float MELEE_BEHIND = 6.0f;
 static_assert(MELEE_BEHIND <= WORM_STATIONARY_MELEE_RANGE - 1.0f, "the aim is inside either form's role reach");
 constexpr float HUNTER_MIN_RANGE_PAD = 6.0f;
-constexpr float REACH_SEARCH_SLACK = 0.05f;
 constexpr float REACH_HOLD_SLACK = 1.0f;
+constexpr float HOLD_MELEE_DRIFT = 2.5f;
+constexpr float HOLD_MELEE_TURN_DEG = 20.0f;
+constexpr float HOLD_DRIFT = 6.0f;
+constexpr uint32 SEARCH_BACKOFF_MS = 1000;
+constexpr uint32 REACH_HOLD_MS = 4000;
+constexpr float CURE_NITRO_FROM = 15.0f;
 
-void NoteCure(Player* bot, char const* branch, ObjectGuid const& other = ObjectGuid::Empty)
+enum SpreadTest : uint8
 {
-    if (!RaidObs::Active())
-        return;
+    SPREAD_STRICT,
+    SPREAD_WITH_PAIR,
+    SPREAD_SKIPPED
+};
 
-    std::string note = branch;
-    if (!other.IsEmpty())
-        note += " " + RaidObs::DescribeAssignment(other);
+enum ReachHazard : uint8
+{
+    REACH_CLEAR,
+    REACH_CROSSES,
+    REACH_ENDS_IN
+};
 
-    RaidObs::NoteDerived(bot, "nb.cure", note);
+void NoteHold(Player* bot, std::string const& value) { NoteDerived(bot, "nb.wormhold", value); }
+
+void NoteCure(Player* bot, std::string const& branch, ObjectGuid const& other)
+{
+    if (RaidObs::Active())
+        NoteDerived(bot, "nb.cure", other ? branch + " " + RaidObs::DescribeAssignment(other) : branch);
 }
 
-bool HeldOut(JormungarsState const& state, WormMember const* me, BeastsTankDuty duty)
+void ReleaseHold(Player* bot, JormungarsMine& mine, std::string const& cause)
 {
-    return me && me->bile && duty == BeastsTankDuty::None && !state.carrierOf.count(me->guid);
+    mine.hold.reset();
+    NoteHold(bot, "release " + cause);
 }
 
-bool SearchBackedOff(JormungarsState const& state, ObjectGuid const& guid, uint32 now)
+WormMember SelfIn(JormungarsState const& state, Player* bot)
 {
-    auto const mine = state.mine.find(guid);
-    return mine != state.mine.end() && mine->second.backoffMs &&
-           getMSTimeDiff(*mine->second.backoffMs, now) < WORM_SEARCH_BACKOFF_MS;
+    if (WormMember const* member = state.Member(bot->GetGUID()))
+        return *member;
+
+    WormMember self;
+    self.guid = bot->GetGUID();
+    self.pos = bot->GetPosition();
+    self.role = RoleOf(bot);
+    return self;
 }
 
-bool SprayLandsNear(JormungarsState const& state, ObjectGuid const& self, float x, float y)
+bool HeldOut(JormungarsState const& state, Player* bot, WormMember const& me)
 {
-    if (state.spray.target.IsEmpty())
+    return me.bile && DutyOf(bot) == NO_DUTY && !state.carrierOf.contains(me.guid);
+}
+
+bool BackedOff(JormungarsMine const& mine) { return mine.backoffMs && MsSince(*mine.backoffMs) < SEARCH_BACKOFF_MS; }
+
+float WormMeleeRange(bool mobile) { return mobile ? WORM_MOBILE_MELEE_RANGE : WORM_STATIONARY_MELEE_RANGE; }
+
+bool SprayLandsNear(JormungarsState const& state, ObjectGuid const& self, Position const& at)
+{
+    if (!state.spray)
         return false;
 
-    if (state.spray.target != self)
-        return state.spray.targetPos.GetExactDist2d(x, y) < WORM_SPRAY_TRIGGER;
+    if (state.spray->target != self)
+        return state.spray->targetPos.GetExactDist2d(at) < WORM_SPRAY_TRIGGER;
 
-    return std::any_of(state.roster.begin(), state.roster.end(), [&self, x, y](WormMember const& member)
-                       { return member.guid != self && member.pos.GetExactDist2d(x, y) < WORM_SPRAY_TRIGGER; });
+    return std::ranges::any_of(state.roster, [&](WormMember const& member)
+                               { return member.guid != self && member.pos.GetExactDist2d(at) < WORM_SPRAY_TRIGGER; });
 }
 
-Position MeleeStand(JormungarsState const& state, ObjectGuid const& self, Position const& worm)
+Position MeleeStand(JormungarsState const& state, WormMember const& me, Position const& worm)
 {
-    uint32 rank = 0;
-    for (WormMember const& member : state.roster)
-        if (member.bot && member.role == WormRole::Melee && member.guid < self)
-            ++rank;
-
+    auto const rank = std::ranges::count_if(
+        state.roster, [&me](WormMember const& member)
+        { return member.bot && member.role == WormRole::Melee && member.guid < me.guid; });
     float const side = rank % 2 == 0 ? 1.0f : -1.0f;
-    float const angle = worm.GetOrientation() + static_cast<float>(M_PI) + side * WORM_MELEE_GROUP_DEG * DEG_TO_RAD;
-    return Position(worm.GetPositionX() + WORM_MELEE_STAND * std::cos(angle),
-                    worm.GetPositionY() + WORM_MELEE_STAND * std::sin(angle), worm.GetPositionZ());
+    return Offset(worm, worm.GetOrientation() + RAID_PI + side * Radians(WORM_MELEE_GROUP_DEG), WORM_MELEE_STAND);
 }
 
-enum WormRuleFlag : uint8
+bool IsLonePeer(std::vector<WormPeer> const& peers, WormPeer const& peer)
 {
-    RULE_HARD = 1,
-    RULE_SPREAD = 2,
-    RULE_URGENT = 4,
-    RULE_ESCAPE = 8,
-    RULE_CLEAN = 16,
-    RULE_PAIR = 32,
-};
-
-enum class SpreadTest : uint8
-{
-    Strict,
-    PairTolerant,
-    Skip
-};
-
-struct WormSpreadPeer
-{
-    ObjectGuid guid;
-    Position spot;
-    bool bot = false;
-};
-
-struct WormCircleRule
-{
-    WormMoveReason reason = WormMoveReason::None;
-    Position centre;
-    float trigger = 0.0f;
-    float clearance = 0.0f;
-    uint8 flags = 0;
-};
-
-struct WormRules
-{
-    std::vector<WormCircleRule> circles;
-    std::vector<Position> cones;
-    float halfArc = 0.0f;
-    bool spewFires = false;
-    bool hasPartner = false;
-    Position partnerPos;
-    float partnerTrigger = WORM_CURE_TRIGGER;
-    bool hasStand = false;
-    Position stand;
-    WormMoveReason standReason = WormMoveReason::Melee;
-    bool reachCrossesPool = false;
-    ObjectGuid self;
-    std::vector<WormSpreadPeer> spreadPeers;
-};
-
-bool LoneSpreadPeer(WormRules const& rules, WormSpreadPeer const& peer)
-{
-    for (WormSpreadPeer const& other : rules.spreadPeers)
-        if (other.guid != peer.guid && other.spot.GetExactDist2d(peer.spot) < WORM_SPREAD_TRIGGER)
-            return false;
-
-    return true;
+    return std::ranges::none_of(
+        peers, [&peer](WormPeer const& other)
+        { return &other != &peer && other.spot.GetExactDist2d(peer.spot) < WORM_SPREAD_TRIGGER; });
 }
 
-WormSpreadPeer const* PairPartnerOf(WormRules const& rules, Position const& from)
+bool SpreadFailsAt(std::vector<WormPeer> const& peers, Position const& at, bool withPair)
 {
-    WormSpreadPeer const* partner = nullptr;
-    float nearest = 0.0f;
-    for (WormSpreadPeer const& peer : rules.spreadPeers)
-    {
-        float const dist = peer.spot.GetExactDist2d(from);
-        if ((partner && dist >= nearest) || !LoneSpreadPeer(rules, peer))
-            continue;
+    std::vector<WormPeer const*> close;
+    for (WormPeer const& peer : peers)
+        if (peer.spot.GetExactDist2d(at) < WORM_SPREAD_TRIGGER)
+            close.push_back(&peer);
 
-        partner = &peer;
-        nearest = dist;
-    }
-
-    return partner;
+    return !close.empty() && !(withPair && close.size() == 1 && IsLonePeer(peers, *close.front())) &&
+           std::ranges::none_of(close, &WormPeer::walks);
 }
 
-bool SpreadFailsAt(WormRules const& rules, Position const& spot, bool pairTolerant)
+WormReason FirstFailedRule(WormPlan const& plan, Position const& at, bool heldSpot, SpreadTest spread)
 {
-    std::vector<WormSpreadPeer const*> nearPeers;
-    for (WormSpreadPeer const& peer : rules.spreadPeers)
-        if (peer.spot.GetExactDist2d(spot) < WORM_SPREAD_TRIGGER)
-            nearPeers.push_back(&peer);
+    WormReason first = WormReason::None;
+    for (WormCircle const& circle : plan.circles)
+        if (circle.trigger > 0.0f && !(spread == SPREAD_SKIPPED && circle.reason == WormReason::Spread) &&
+            (first == WormReason::None || circle.reason < first) &&
+            circle.centre.GetExactDist2d(at) < circle.trigger)
+            first = circle.reason;
 
-    if (nearPeers.empty())
-        return false;
-
-    if (pairTolerant && nearPeers.size() == 1 && LoneSpreadPeer(rules, *nearPeers.front()))
-        return false;
-
-    return std::none_of(nearPeers.begin(), nearPeers.end(),
-                        [&rules](WormSpreadPeer const* peer) { return peer->bot && rules.self < peer->guid; });
-}
-
-WormMoveReason FirstFailedRule(WormRules const& rules, float x, float y, bool heldSpot, SpreadTest spread)
-{
-    bool const skipSpread = spread == SpreadTest::Skip;
-    WormMoveReason first = WormMoveReason::None;
-    for (WormCircleRule const& rule : rules.circles)
-    {
-        if (rule.trigger <= 0.0f || (skipSpread && rule.reason == WormMoveReason::Spread))
-            continue;
-
-        if (first != WormMoveReason::None && first <= rule.reason)
-            continue;
-
-        if (rule.centre.GetExactDist2d(x, y) < rule.trigger)
-            first = rule.reason;
-    }
-
-    if (first != WormMoveReason::None && first < WormMoveReason::Spew)
+    if (first != WormReason::None && first < WormReason::Spew)
         return first;
 
-    if (rules.spewFires)
-    {
-        bool const atPartner = rules.hasPartner && rules.partnerPos.GetExactDist2d(x, y) <= rules.partnerTrigger;
-        float const arc = rules.halfArc + (atPartner ? 0.0f : WORM_SPEW_TRIGGER_PAD);
-        for (Position const& cone : rules.cones)
-            if (InCone(cone, x, y, arc))
-                return WormMoveReason::Spew;
-    }
+    bool const atPartner = plan.partner && plan.partner->first.GetExactDist2d(at) <= plan.partner->second;
+    float const arc = plan.halfArc + (atPartner ? 0.0f : WORM_SPEW_TRIGGER_PAD);
+    if (!plan.cureWalk && std::ranges::any_of(plan.ground.cones, [&](Position const& cone)
+                                              { return InCone(cone, at, arc); }))
+        return WormReason::Spew;
 
-    if (first == WormMoveReason::None && !skipSpread &&
-        SpreadFailsAt(rules, Position(x, y, 0.0f), spread == SpreadTest::PairTolerant))
-        first = WormMoveReason::Spread;
+    if (first == WormReason::None && spread != SPREAD_SKIPPED &&
+        SpreadFailsAt(plan.peers, at, spread == SPREAD_WITH_PAIR))
+        first = WormReason::Spread;
 
-    if (first != WormMoveReason::None || heldSpot)
+    if (first != WormReason::None || heldSpot)
         return first;
 
-    if (rules.hasStand && rules.stand.GetExactDist2d(x, y) > WORM_HOLD_TRIGGER)
-        return rules.standReason;
+    if (plan.stand && plan.stand->GetExactDist2d(at) > WORM_HOLD_TRIGGER)
+        return plan.standReason;
 
-    return rules.reachCrossesPool ? WormMoveReason::Reach : WormMoveReason::None;
+    return plan.reachCrossesPool ? WormReason::Reach : WormReason::None;
 }
 
-void FillCircles(WormRules const& rules, WormMovePlan& plan)
-{
-    bool paired = false;
-    for (WormCircleRule const& rule : rules.circles)
-    {
-        HazardCircle const circle(rule.centre, rule.clearance);
-        if (rule.flags & RULE_HARD)
-            plan.circles.push_back(circle);
-        if (rule.flags & RULE_SPREAD)
-        {
-            plan.spreadCircles.push_back(circle);
-            if (rule.flags & RULE_PAIR)
-                paired = true;
-            else
-                plan.pairCircles.push_back(circle);
-        }
-        if (rule.flags & RULE_URGENT)
-            plan.urgentCircles.push_back(circle);
-        if (rule.flags & (RULE_URGENT | RULE_ESCAPE))
-        {
-            plan.escapeCircles.push_back(circle);
-            if (!(rule.flags & RULE_CLEAN))
-                plan.looseCircles.push_back(circle);
-        }
-    }
-
-    plan.pairable = paired;
-    if (!paired)
-        plan.pairCircles.clear();
-}
-
-char const* SpotUnsafeCause(WormRules const& rules, WormAccept const& accept, bool escape, bool skipPath,
-                            Position const& spot)
-{
-    float const x = spot.GetPositionX();
-    float const y = spot.GetPositionY();
-    for (WormCircleRule const& rule : rules.circles)
-        if ((rule.flags & RULE_URGENT) && rule.centre.GetExactDist2d(x, y) < rule.clearance)
-            return WormMoveReasonName(rule.reason);
-
-    return AcceptFailure(accept, x, y, escape, skipPath);
-}
-
-enum class ReachHazard : uint8
-{
-    None,
-    Crosses,
-    EndsIn
-};
-
-bool GenericReachStop(PlayerbotAI* botAI, Player* bot, WormRole role, Unit* target, Position& stop, float& walk)
+std::optional<Position> ReachStop(Player* bot, WormMember const& me, Unit* target)
 {
     float reach = 0.0f;
-    if (role == WormRole::Melee || role == WormRole::Tank)
+    if (me.Casts())
     {
-        if (bot->IsWithinMeleeRange(target))
-            return false;
-
-        reach = bot->GetMeleeRange(target) - 1.0f;
-    }
-    else
-    {
-        float const range = botAI->GetRange("spell") + CONTACT_DISTANCE;
+        float const range = AiOf(bot)->GetRange("spell") + CONTACT_DISTANCE;
         if (bot->IsWithinCombatRange(target, range))
-            return false;
+            return {};
 
         reach = range + bot->GetCombatReach() + target->GetCombatReach() - 1.0f;
     }
-
-    float const dist = target->GetExactDist2d(bot);
-    if (dist <= reach)
-        return false;
-
-    float const share = reach / dist;
-    stop = Position(target->GetPositionX() + (bot->GetPositionX() - target->GetPositionX()) * share,
-                    target->GetPositionY() + (bot->GetPositionY() - target->GetPositionY()) * share,
-                    bot->GetPositionZ());
-    walk = dist - reach;
-    return true;
-}
-
-ReachHazard ReachThroughHazard(PlayerbotAI* botAI, Player* bot, JormungarsState const& state, WormRole role,
-                               Unit* target, BeastsTankDuty duty, bool heldOut, uint32 now)
-{
-    if (duty != BeastsTankDuty::None || !target || !target->IsAlive())
-        return ReachHazard::None;
-
-    if ((role == WormRole::Melee || role == WormRole::Tank) && heldOut)
-        return ReachHazard::None;
-
-    Position stop;
-    float walk = 0.0f;
-    if (!GenericReachStop(botAI, bot, role, target, stop, walk) || walk > WORM_SEARCH_RADIUS)
-        return ReachHazard::None;
-
-    float const x = stop.GetPositionX();
-    float const y = stop.GetPositionY();
-    for (WormPool const& pool : state.pools)
-        if (pool.pos.GetExactDist2d(x, y) < pool.radiusSoon + WORM_POOL_TRIGGER_PAD)
-            return ReachHazard::EndsIn;
-
-    WormMember const* me = FindMember(state, bot->GetGUID());
-    if (me && !me->toxin && !me->bile)
-        for (WormMember const& member : state.roster)
-            if (member.bile && member.guid != me->guid &&
-                HeldSpotOf(state, member, now).GetExactDist2d(x, y) < WORM_BILE_TRIGGER)
-                return ReachHazard::EndsIn;
-
-    return PathBlocked(PathFrom(bot, state), x, y, true) ? ReachHazard::Crosses : ReachHazard::None;
-}
-
-std::function<bool(float, float)> RoleReach(PlayerbotAI* botAI, Player* bot, JormungarsState const& state,
-                                            WormRole role, Unit* target, HazardCircle const* healReach, bool heldOut,
-                                            float slack)
-{
-    switch (role)
+    else
     {
-        case WormRole::Heal:
-        {
-            std::vector<HazardCircle> reach;
-            float const heal = botAI->GetRange("heal") + bot->GetCombatReach() - 1.0f + slack;
-            for (BeastsTankDuty duty : {BeastsTankDuty::WormMobile, BeastsTankDuty::WormStationary})
-            {
-                Player* holder = GetBeastsDutyHolder(botAI, duty);
-                if (holder && holder->IsAlive() && holder != bot)
-                    reach.emplace_back(holder->GetPosition(), heal + holder->GetCombatReach());
-            }
+        if (bot->IsWithinMeleeRange(target))
+            return {};
 
-            if (healReach)
-                reach.emplace_back(healReach->first, healReach->second + slack);
+        reach = bot->GetMeleeRange(target) - 1.0f;
+    }
+    if (target->GetExactDist2d(bot) <= reach)
+        return {};
 
-            return [reach](float x, float y)
-            {
-                return std::all_of(reach.begin(), reach.end(), [x, y](HazardCircle const& circle)
-                                   { return circle.first.GetExactDist2d(x, y) <= circle.second; });
-            };
-        }
-        case WormRole::Ranged:
-            if (target && target->IsAlive())
-            {
-                Position const at = target->GetPosition();
-                float const range =
-                    botAI->GetRange("spell") + bot->GetCombatReach() + target->GetCombatReach() - 1.0f + slack;
-                std::vector<HazardCircle> floors;
-                if (bot->getClass() == CLASS_HUNTER)
-                    for (WormRead const& worm : state.worms)
-                        if (IsUp(worm))
-                            floors.emplace_back(worm.pos, (worm.mobile ? WORM_MOBILE_MELEE_RANGE
-                                                                       : WORM_STATIONARY_MELEE_RANGE) +
-                                                              HUNTER_MIN_RANGE_PAD);
+    return Offset(*target, target->GetAngle(bot), reach);
+}
 
-                std::vector<HazardCircle> const healers =
-                    heldOut ? HealerReach(botAI, bot, state, getMSTime(), slack) : std::vector<HazardCircle>();
-                return [at, range, floors, healers](float x, float y)
-                {
-                    if (at.GetExactDist2d(x, y) > range || !InHealerReach(healers, x, y))
-                        return false;
+ReachHazard ReachThroughHazard(Player* bot, JormungarsState const& state, WormMember const& me, Unit* target)
+{
+    if (DutyOf(bot) != NO_DUTY || !target || !target->IsAlive() || (!me.Casts() && HeldOut(state, bot, me)))
+        return REACH_CLEAR;
 
-                    return std::none_of(floors.begin(), floors.end(), [x, y](HazardCircle const& floor)
-                                        { return floor.first.GetExactDist2d(x, y) < floor.second; });
-                };
-            }
-            break;
-        case WormRole::Melee:
-        case WormRole::Tank:
-            if (heldOut)
-            {
-                std::vector<HazardCircle> const healers = HealerReach(botAI, bot, state, getMSTime(), slack);
-                return [healers](float x, float y) { return InHealerReach(healers, x, y); };
-            }
+    std::optional<Position> const stop = ReachStop(bot, me, target);
+    if (!stop || bot->GetExactDist2d(*stop) > WORM_SEARCH_RADIUS)
+        return REACH_CLEAR;
 
-            if (target && target->IsAlive() && !(IsWormEntry(target) && IsWormSubmerged(target)))
-            {
-                Position const at = target->GetPosition();
-                float const reach =
-                    (IsWormEntry(target) ? WormMeleeRange(target) : bot->GetMeleeRange(target)) - 1.0f + slack;
-                return [at, reach](float x, float y) { return at.GetExactDist2d(x, y) <= reach; };
-            }
-            break;
+    auto const bileAt = [&](WormMember const& member)
+    {
+        return member.bile && member.guid != me.guid &&
+               state.SpotOf(member).GetExactDist2d(*stop) < WORM_BILE_TRIGGER;
+    };
+    if (!ClearOf(PoolCircles(state.pools, WORM_POOL_SOON_TICKS, WORM_POOL_TRIGGER_PAD), *stop) ||
+        (me.Clean() && std::ranges::any_of(state.roster, bileAt)))
+        return REACH_ENDS_IN;
+
+    WormGround const ground = GroundFrom(bot, state.pools);
+    return PathBlocked(ground, ground.from, *stop, true) ? REACH_CROSSES : REACH_CLEAR;
+}
+
+WormReach ReachOf(Player* bot, JormungarsState const& state, WormMember const& me, Unit* target, bool heldOut,
+                  std::optional<HazardCircle> const& healed)
+{
+    WormReach reach;
+    if (me.role == WormRole::Heal)
+    {
+        float const heal = AiOf(bot)->GetRange("heal") + bot->GetCombatReach() - 1.0f;
+        for (BeastsTankDuty const duty : {HOLD_MOBILE_WORM, HOLD_STATIONARY_WORM})
+            if (Player* holder = HolderOf(bot, duty); holder && holder->IsAlive() && holder != bot)
+                reach.all.emplace_back(holder->GetPosition(), heal + holder->GetCombatReach());
+
+        if (healed)
+            reach.all.push_back(*healed);
+        return reach;
     }
 
-    return [](float, float) { return true; };
+    bool const aims = target && target->IsAlive();
+    bool const ranged = me.role == WormRole::Ranged;
+    if (heldOut && (aims || !ranged))
+        reach.any = HealerCircles(state, bot);
+
+    if (ranged && aims)
+    {
+        reach.all.emplace_back(target->GetPosition(), AiOf(bot)->GetRange("spell") + bot->GetCombatReach() +
+                                                          target->GetCombatReach() - 1.0f);
+        if (bot->getClass() == CLASS_HUNTER)
+            for (WormRead const& worm : state.worms)
+                if (worm.Up())
+                    reach.floors.emplace_back(worm.pos, WormMeleeRange(worm.mobile) + HUNTER_MIN_RANGE_PAD);
+    }
+    else if (aims && !heldOut)
+    {
+        bool const worm = StageOf(target) == BEASTS_STAGE_WORMS;
+        if (!worm || !IsWormSubmerged(target))
+            reach.all.emplace_back(target->GetPosition(),
+                                   (worm ? WormMeleeRange(IsWormMobile(target)) : bot->GetMeleeRange(target)) - 1.0f);
+    }
+    return reach;
+}
+
+void AddSpread(Player* bot, JormungarsState const& state, WormMember const& me, WormRead const* mobile, WormPlan& plan)
+{
+    for (WormMember const& member : state.roster)
+        if (member.guid != me.guid && member.Casts() && member.Clean())
+            plan.peers.push_back({state.SpotOf(member), member.bot && me.guid < member.guid});
+
+    WormPeer const* pair = nullptr;
+    for (WormPeer const& peer : plan.peers)
+        if ((!pair || peer.spot.GetExactDist2d(bot) < pair->spot.GetExactDist2d(bot)) && IsLonePeer(plan.peers, peer))
+            pair = &peer;
+
+    for (WormPeer const& peer : plan.peers)
+        plan.circles.push_back({WormReason::Spread, peer.spot, 0.0f, WORM_SPREAD_CLEARANCE,
+                                static_cast<uint8>(USE_SPREAD | (&peer == pair ? USE_PAIR : 0))});
+
+    if (mobile)
+        plan.circles.push_back(
+            {WormReason::Spread, mobile->pos, WORM_MELEE_STACK_TRIGGER, WORM_MELEE_STACK_CLEARANCE, USE_SPREAD});
+}
+
+void AddRules(Player* bot, JormungarsState const& state, WormMember const& me, Unit* target, bool heldOut,
+              WormPlan& plan)
+{
+    bool const cureWalk = plan.cureWalk;
+    std::vector<WormCircle>& circles = plan.circles;
+    for (WormPool const& pool : state.pools)
+    {
+        circles.push_back({WormReason::Pool, pool.pos, PoolRadiusIn(pool) + WORM_POOL_TRIGGER_PAD,
+                           PoolRadiusIn(pool, WORM_POOL_SOON_TICKS) + WORM_POOL_CLEARANCE_PAD, USE_HARD | USE_URGENT});
+        plan.escapeFirst = plan.escapeFirst || pool.pos.GetExactDist2d(bot) < PoolRadiusIn(pool);
+    }
+
+    auto const addSpray = [&circles](Position const& at)
+    { circles.push_back({WormReason::Spray, at, WORM_SPRAY_TRIGGER, WORM_SPRAY_CLEARANCE, USE_HARD | USE_URGENT}); };
+    if (!cureWalk && state.spray && state.spray->target != me.guid)
+        addSpray(state.spray->targetPos);
+    else if (!cureWalk && state.spray)
+        for (WormMember const& member : state.roster)
+            if (member.guid != me.guid &&
+                member.pos.GetExactDist2d(state.spray->targetPos) < 2.0f * WORM_SPRAY_TRIGGER)
+                addSpray(member.pos);
+
+    for (WormMember const& member : state.roster)
+    {
+        if (member.guid == me.guid)
+            continue;
+
+        if (member.bile && !me.toxin && cureWalk)
+            circles.push_back({WormReason::None, state.SpotOf(member), 0.0f, WORM_BILE_CLEARANCE, USE_ESCAPE});
+        else if (member.bile && !me.toxin)
+            circles.push_back({WormReason::Bile, state.SpotOf(member), WORM_BILE_TRIGGER, WORM_BILE_CLEARANCE,
+                               USE_HARD | USE_URGENT});
+        else if (heldOut && member.Clean())
+            circles.push_back({WormReason::Bile, state.SpotOf(member), WORM_BILE_TRIGGER, WORM_BILE_CLEARANCE,
+                               USE_HARD | USE_ESCAPE | USE_CLEAN});
+    }
+
+    bool const sweepOnlyWhileCast = me.role == WormRole::Melee && target && target->IsAlive() &&
+                                    !(StageOf(target) == BEASTS_STAGE_WORMS && IsWormMobile(target));
+    for (WormRead const& worm : state.worms)
+        if (worm.UpStationary() && DutyOf(bot) != HOLD_STATIONARY_WORM)
+        {
+            plan.ground.sweeps.push_back(worm.pos);
+            bool const fires = !cureWalk && (worm.sweeping || !sweepOnlyWhileCast);
+            circles.push_back({WormReason::Sweep, worm.pos, fires ? WORM_SWEEP_TRIGGER : 0.0f, WORM_SWEEP_CLEARANCE,
+                               static_cast<uint8>(USE_HARD | (worm.sweeping ? USE_URGENT : 0))});
+        }
+
+    WormRead const* mobile = state.UpWorm(true);
+    bool const spreads = !cureWalk && me.Casts() && me.Clean();
+    if (spreads && state.UpWorm(false))
+        AddSpread(bot, state, me, mobile, plan);
+    if (spreads && mobile)
+        circles.push_back(
+            {WormReason::Clump, mobile->pos, WORM_MELEE_RING, WORM_CASTER_CLUMP_CLEARANCE, USE_HARD});
+    if (Creature* gormok = !cureWalk && me.Casts() ? EngagedBeast(bot, GORMOK) : nullptr;
+        gormok && !GormokForCarrier(bot))
+        circles.push_back({WormReason::None, gormok->GetPosition(), 0.0f, GORMOK_STOMP_CLEARANCE, USE_HARD});
+
+    circles.push_back({WormReason::None, bot->GetPosition(), 0.0f, FEET_CLEARANCE, USE_HARD});
 }
 
 bool AnchorDrifted(JormungarsState const& state, WormHold const& hold)
 {
-    if (hold.anchor.IsEmpty())
+    if (!hold.anchor)
         return false;
 
-    WormRead const* worm = FindWorm(state, hold.anchor);
-    if (!worm || !IsUp(*worm))
+    WormRead const* worm = state.Worm(hold.anchor);
+    if (!worm || !worm->Up())
         return true;
 
     if (!worm->settled)
         return false;
 
-    if (worm->pos.GetExactDist2d(hold.anchorPos) > (hold.melee ? WORM_HOLD_MELEE_DRIFT : WORM_HOLD_DRIFT))
-        return true;
-
     float const turn = TurnBetween(hold.anchorPos.GetOrientation(), worm->pos.GetOrientation());
-    return hold.melee && turn > WORM_HOLD_MELEE_TURN_DEG * DEG_TO_RAD;
+    return worm->pos.GetExactDist2d(hold.anchorPos) > (hold.melee ? HOLD_MELEE_DRIFT : HOLD_DRIFT) ||
+           (hold.melee && turn > Radians(HOLD_MELEE_TURN_DEG));
 }
 
-void ReleaseHold(Player* bot, JormungarsState& state, char const* cause)
+char const* ParkedFailure(WormPlan const& plan, WormSpot const& spot)
 {
-    state.holds.erase(bot->GetGUID());
-    NoteHold(bot, std::string("release ") + cause);
-}
+    bool const atPartner = spot.tier == WormTier::Partner || spot.tier == WormTier::Direct;
+    SpreadTest const spread = atPartner || spot.tier == WormTier::NoSpread ? SPREAD_SKIPPED
+                              : spot.tier == WormTier::Pair                ? SPREAD_WITH_PAIR
+                                                                           : SPREAD_STRICT;
+    WormReason const failed = FirstFailedRule(plan, spot.at, true, spread);
+    if (failed != WormReason::None)
+        return Name(failed);
+
+    if (spot.Cures() && !(plan.partner && plan.partner->first.GetExactDist2d(spot.at) <= plan.partner->second))
+        return "target";
+
+    return atPartner || Reaches(plan.reach, spot.at, REACH_HOLD_SLACK) ? nullptr : "reach";
 }
 
-bool UrgentAt(JormungarsState const& state, ObjectGuid const& self, float x, float y, bool toxin, bool sweepHolder,
-              bool sprayDodge, float halfArc, uint32 castRemainingMs)
+char const* HoldFailure(Player* bot, JormungarsState const& state, WormMember const& me, WormPlan const& plan,
+                        WormHold& hold, ObjectGuid const& partner, std::optional<HazardCircle> const& healed)
 {
-    uint32 const castTicks = PoolTicksIn(castRemainingMs);
-    for (WormPool const& pool : state.pools)
-        if (pool.pos.GetExactDist2d(x, y) < PoolRadiusIn(pool, castTicks))
-            return true;
+    bool const walkOnly = !hold.Parks();
+    bool const cures = hold.Cures();
+    bool const partnerLeft = !partner || partner != hold.partner;
+    if (partnerLeft && (hold.tier == WormTier::Detour || hold.tier == WormTier::Partial))
+        return "target";
 
-    if (sprayDodge && SprayLandsNear(state, self, x, y))
-        return true;
+    if (plan.cureWalk && !cures && !(walkOnly && plan.urgent))
+        return "cure";
 
-    if (!toxin)
-        for (WormMember const& member : state.roster)
-            if (member.bile && member.guid != self && member.pos.GetExactDist2d(x, y) < WORM_SPLASH_RADIUS)
-                return true;
+    if (!walkOnly)
+    {
+        Unit* target = CurrentTargetOf(bot);
+        ObjectGuid const aimed = target ? target->GetGUID() : ObjectGuid::Empty;
+        if (cures ? partnerLeft : me.role != WormRole::Heal && hold.target != aimed)
+            return "target";
 
+        if (hold.form != state.form.Get())
+            return "phase";
+
+        if (!cures && AnchorDrifted(state, hold))
+            return "drift";
+
+        if (!cures && healed && healed->first.GetExactDist2d(hold.at) > healed->second + REACH_HOLD_SLACK)
+            return "heal";
+    }
+
+    float const dist = bot->GetExactDist2d(hold.at);
+    bool const pushed =
+        dist > WORM_HOLD_TRIGGER || (dist > WORM_HOLD_ARRIVE && (plan.urgent || (cures && plan.cureWalk)));
+    if (hold.parked ? pushed : dist > WORM_HOLD_ARRIVE)
+    {
+        char const* cause = UnsafeCause(plan, hold.at, plan.urgent || walkOnly, hold.tier == WormTier::Cross);
+        if (hold.parked && !cause)
+        {
+            hold.parked = false;
+            NoteHold(bot, "unpark");
+        }
+        return cause;
+    }
+
+    if (!hold.parked && walkOnly)
+        return "arrived";
+
+    char const* cause = ParkedFailure(plan, hold);
+    if (!hold.parked && !cause)
+    {
+        hold.parked = true;
+        NoteHold(bot, "park");
+    }
+    return cause;
+}
+
+std::optional<WormPlan> MakePlan(Player* bot, JormungarsState const& state, JormungarsMine& mine)
+{
+    WormMember const me = SelfIn(state, bot);
+    auto const [partner, runs] = PairingOf(state, bot, me);
+    ObjectGuid const partnerGuid = partner ? partner->guid : ObjectGuid::Empty;
+    auto const runner = state.runnerOf.find(me.guid);
+    bool const waits = !partner && me.stuck;
+    NoteCure(bot, runs ? "run" : partner ? "seek" : waits ? "wait" : "none",
+             waits && runner != state.runnerOf.end() ? runner->second : partnerGuid);
+
+    if (!runs && (DutyOf(bot) == HOLD_MOBILE_WORM || DutyOf(bot) == HOLD_STATIONARY_WORM))
+    {
+        if (mine.hold)
+            ReleaseHold(bot, mine, "target");
+
+        return {};
+    }
+
+    if (LatchedLane(bot))
+        return {};
+
+    WormPlan plan;
+    plan.halfArc = WormSpewHalfArc(AiOf(bot));
+    plan.ground = GroundFrom(bot, state.pools);
+    if (partner)
+    {
+        bool const runsFar = runs && RunsFar(*partner);
+        plan.partner = HazardCircle(partner->pos, runsFar ? WORM_RUN_TRIGGER : WORM_CURE_TRIGGER);
+        plan.cureWalk = bot->GetExactDist(partner->pos) > plan.partner->second;
+        if (plan.cureWalk)
+            plan.ground.partner = HazardCircle(partner->pos, runsFar ? WORM_RUN_REACH : WORM_CURE_REACH);
+    }
+    plan.urgent = UrgentAt(state, me, *bot, !plan.cureWalk, plan.halfArc, PinnedCastRemainingMs(bot));
+
+    Unit* target = CurrentTargetOf(bot);
+    bool const heldOut = HeldOut(state, bot, me);
+    AddRules(bot, state, me, target, heldOut, plan);
+    plan.ground.coneArc = plan.halfArc + (plan.cureWalk ? 0.0f : WORM_SPEW_CLEAR_PAD);
     for (WormRead const& worm : state.worms)
     {
-        if (!IsUp(worm))
-            continue;
-
-        if (worm.mobile && worm.spewing && InSpewDanger(worm.pos, x, y, halfArc))
-            return true;
-
-        if (!worm.mobile && !sweepHolder && worm.sweeping && worm.pos.GetExactDist2d(x, y) < WORM_SWEEP_RADIUS)
-            return true;
+        if (worm.UpMobile() && worm.spewArmed)
+            plan.ground.cones.push_back(worm.pos);
+        if (worm.UpMobile() && (plan.cureWalk ? worm.spewing : worm.spewArmed))
+            plan.ground.pathCones.push_back(worm.pos);
     }
 
-    return false;
-}
-
-bool IsWormBileCarrierHeldOut(PlayerbotAI* botAI)
-{
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!bot || !bot->IsAlive())
-        return false;
-
-    JormungarsState const* state = JormungarsStateOf(bot);
-    if (!state || !state->engaged)
-        return false;
-
-    WormMember const* me = FindMember(*state, bot->GetGUID());
-    return me && me->bile && GetBeastsTankDuty(botAI) == BeastsTankDuty::None;
-}
-
-char const* WormMoveReasonName(WormMoveReason reason)
-{
-    switch (reason)
+    WormRead const* mobile = state.UpWorm(true);
+    WormRead const* stationary = state.UpWorm(false);
+    if (me.role == WormRole::Melee && me.Clean() && mobile && mobile->settled && target &&
+        target->GetGUID() == mobile->guid)
     {
-        case WormMoveReason::Cure:
-            return "cure";
-        case WormMoveReason::Run:
-            return "run";
-        case WormMoveReason::Pool:
-            return "pool";
-        case WormMoveReason::Spray:
-            return "spray";
-        case WormMoveReason::Bile:
-            return "bile";
-        case WormMoveReason::Sweep:
-            return "sweep";
-        case WormMoveReason::Clump:
-            return "clump";
-        case WormMoveReason::Spew:
-            return "spew";
-        case WormMoveReason::Spread:
-            return "spread";
-        case WormMoveReason::Melee:
-            return "melee";
-        case WormMoveReason::Reach:
-            return "reach";
-        default:
-            return "none";
+        plan.stand = MeleeStand(state, me, mobile->pos);
+        plan.ground.rearOf = mobile->pos;
     }
-}
-
-char const* WormSpotTierName(WormSpotTier tier)
-{
-    switch (tier)
+    else if (heldOut && mine.scatter)
     {
-        case WormSpotTier::Stand:
-            return "stand";
-        case WormSpotTier::Full:
-            return "full";
-        case WormSpotTier::Pair:
-            return "pair";
-        case WormSpotTier::NoSpread:
-            return "nospread";
-        case WormSpotTier::Partner:
-            return "partner";
-        case WormSpotTier::Direct:
-            return "direct";
-        case WormSpotTier::Detour:
-            return "detour";
-        case WormSpotTier::Partial:
-            return "partial";
-        case WormSpotTier::Escape:
-            return "escape";
-        case WormSpotTier::Loose:
-            return "loose";
-        case WormSpotTier::Cross:
-            return "cross";
+        plan.stand = mine.scatter->spot;
+        plan.standReason = WormReason::Bile;
     }
+    plan.reachCrossesPool = !plan.cureWalk && ReachThroughHazard(bot, state, me, target) != REACH_CLEAR;
+    plan.spreadStrict = bot->GetMap()->IsHeroic() && stationary == &state.worms[SLOT_DREADSCALE];
 
-    return "full";
-}
-
-bool WormTierParks(WormSpotTier tier)
-{
-    return tier != WormSpotTier::Detour && tier != WormSpotTier::Partial && tier != WormSpotTier::Escape &&
-           tier != WormSpotTier::Loose && tier != WormSpotTier::Cross;
-}
-
-bool WormHoldParks(WormMoveReason reason, WormSpotTier tier)
-{
-    return WormTierParks(tier) && reason != WormMoveReason::Spray;
-}
-
-bool IsWormCureReason(WormMoveReason reason)
-{
-    return reason == WormMoveReason::Cure || reason == WormMoveReason::Run;
-}
-
-bool PlanWormMove(PlayerbotAI* botAI, JormungarsState* state, WormMovePlan& plan)
-{
-    plan = WormMovePlan();
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!bot || !bot->IsAlive())
-        return false;
-
-    if (!state || !state->live)
-        return false;
-
-    if (!state->engaged)
+    std::optional<HazardCircle> healed;
+    if (me.role == WormRole::Heal)
     {
-        NoteCure(bot, "none");
-        return false;
+        AiObjectContext* context = AiOf(bot)->GetAiObjectContext();
+        Unit* hurt = AI_VALUE(Unit*, "party member to heal");
+        if (hurt && hurt != bot && hurt->IsAlive())
+            healed.emplace(hurt->GetPosition(), AiOf(bot)->GetRange("heal") + bot->GetCombatReach() +
+                                                    hurt->GetCombatReach() - 1.0f);
     }
+    plan.reach = ReachOf(bot, state, me, target, heldOut, healed);
 
-    uint32 const now = getMSTime();
-    ObjectGuid const self = bot->GetGUID();
-    WormMember const* me = FindMember(*state, self);
-    bool const toxin = me && me->toxin;
-    bool const bile = me && me->bile;
-    bool const stuck = me && me->stuck;
-    BeastsTankDuty const duty = GetBeastsTankDuty(botAI);
-
-    CurePairing const pairing = PairingOf(*state, bot, me, duty);
-    WormMember const* carrier = pairing.carrier;
-    if (carrier)
-        NoteCure(bot, "run", carrier->guid);
-    else if (pairing.nearestBile)
-        NoteCure(bot, "seek", pairing.nearestBile->guid);
-    else if (stuck)
-    {
-        auto const runner = state->runnerOf.find(self);
-        NoteCure(bot, "wait", runner != state->runnerOf.end() ? runner->second : ObjectGuid::Empty);
-    }
-    else
-        NoteCure(bot, "none");
-
-    bool const holder = duty == BeastsTankDuty::WormMobile || duty == BeastsTankDuty::WormStationary;
-    if (holder && !carrier)
-    {
-        if (state->holds.count(self))
-            ReleaseHold(bot, *state, "target");
-
-        return false;
-    }
-
-    Position chargeStart;
-    Position chargeEnd;
-    if (IcehowlChargeLatched(botAI, chargeStart, chargeEnd))
-        return false;
-
-    WormMember const* partner = carrier ? carrier : pairing.nearestBile;
-    bool const runsFar = carrier && RunsFar(*carrier);
-    float const partnerTrigger = runsFar ? WORM_RUN_TRIGGER : WORM_CURE_TRIGGER;
-    bool const cureWalk = partner && bot->GetExactDist(partner->pos) > partnerTrigger;
-    if (partner)
-    {
-        plan.partner = partner->guid;
-        plan.partnerPos = partner->pos;
-        plan.partnerReach = runsFar ? WORM_RUN_REACH : WORM_CURE_REACH;
-    }
-
-    float const bx = bot->GetPositionX();
-    float const by = bot->GetPositionY();
-    float const halfArc = WormSpewHalfArc(botAI);
-    plan.urgent = UrgentAt(*state, self, bx, by, toxin, duty == BeastsTankDuty::WormStationary, !cureWalk, halfArc,
-                           PinnedCastRemainingMs(bot));
-
-    WormRole const role = me ? me->role : RoleOf(bot);
-    Unit* target = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
-    ObjectGuid const targetGuid = target ? target->GetGUID() : ObjectGuid::Empty;
-    bool const heldOut = HeldOut(*state, me, duty);
-    bool const caster = IsCaster(role);
-    WormRead const* mobileUp = UpWorm(*state, true);
-    WormRead const* stationaryUp = UpWorm(*state, false);
-
-    WormRules rules;
-    rules.halfArc = halfArc;
-    rules.spewFires = !cureWalk;
-    rules.hasPartner = partner != nullptr;
-    rules.partnerTrigger = partnerTrigger;
-    if (partner)
-        rules.partnerPos = partner->pos;
-
-    for (WormPool const& pool : state->pools)
-    {
-        rules.circles.push_back({WormMoveReason::Pool, pool.pos, pool.radius + WORM_POOL_TRIGGER_PAD,
-                                 pool.radiusSoon + WORM_POOL_CLEARANCE_PAD, RULE_HARD | RULE_URGENT});
-        if (pool.pos.GetExactDist2d(bx, by) < pool.radius)
-            plan.escapeFirst = true;
-    }
-
-    WormSpray const& spray = state->spray;
-    if (!cureWalk && !spray.target.IsEmpty())
-    {
-        if (spray.target != self)
-            rules.circles.push_back({WormMoveReason::Spray, spray.targetPos, WORM_SPRAY_TRIGGER, WORM_SPRAY_CLEARANCE,
-                                     RULE_HARD | RULE_URGENT});
-        else
-            for (WormMember const& member : state->roster)
-                if (member.guid != self && member.pos.GetExactDist2d(spray.targetPos) < 2.0f * WORM_SPRAY_TRIGGER)
-                    rules.circles.push_back({WormMoveReason::Spray, member.pos, WORM_SPRAY_TRIGGER,
-                                             WORM_SPRAY_CLEARANCE, RULE_HARD | RULE_URGENT});
-    }
-
-    if (!toxin)
-    {
-        for (WormMember const& member : state->roster)
-        {
-            if (!member.bile || member.guid == self)
-                continue;
-
-            Position const at = HeldSpotOf(*state, member, now);
-            if (cureWalk)
-                rules.circles.push_back({WormMoveReason::None, at, 0.0f, WORM_BILE_CLEARANCE, RULE_ESCAPE});
-            else
-                rules.circles.push_back(
-                    {WormMoveReason::Bile, at, WORM_BILE_TRIGGER, WORM_BILE_CLEARANCE, RULE_HARD | RULE_URGENT});
-        }
-    }
-
-    if (heldOut)
-    {
-        for (WormMember const& member : state->roster)
-        {
-            if (member.guid == self || member.toxin || member.bile)
-                continue;
-
-            rules.circles.push_back({WormMoveReason::Bile, HeldSpotOf(*state, member, now), WORM_BILE_TRIGGER,
-                                     WORM_BILE_CLEARANCE, RULE_HARD | RULE_ESCAPE | RULE_CLEAN});
-        }
-    }
-
-    bool const sweepOnlyWhileCast = role == WormRole::Melee && target && target->IsAlive() &&
-                                    (!IsWormEntry(target) || !IsWormMobile(target));
-    std::vector<Position> sweeps;
-    if (duty != BeastsTankDuty::WormStationary)
-    {
-        for (WormRead const& worm : state->worms)
-        {
-            if (!IsUp(worm) || worm.mobile)
-                continue;
-
-            sweeps.push_back(worm.pos);
-            bool const fires = !cureWalk && (worm.sweeping || !sweepOnlyWhileCast);
-            rules.circles.push_back({WormMoveReason::Sweep, worm.pos, fires ? WORM_SWEEP_TRIGGER : 0.0f,
-                                     WORM_SWEEP_CLEARANCE,
-                                     static_cast<uint8>(RULE_HARD | (worm.sweeping ? RULE_URGENT : 0))});
-        }
-    }
-
-    for (WormRead const& worm : state->worms)
-        if (IsUp(worm) && worm.mobile && worm.spewArmed)
-            rules.cones.push_back(worm.pos);
-
-    if (!cureWalk && caster && !toxin && !bile && stationaryUp)
-    {
-        rules.self = self;
-        for (WormMember const& member : state->roster)
-            if (member.guid != self && IsCaster(member.role) && !member.toxin && !member.bile)
-                rules.spreadPeers.push_back({member.guid, HeldSpotOf(*state, member, now), member.bot});
-
-        WormSpreadPeer const* pairPartner = PairPartnerOf(rules, bot->GetPosition());
-        for (WormSpreadPeer const& peer : rules.spreadPeers)
-            rules.circles.push_back({WormMoveReason::Spread, peer.spot, 0.0f, WORM_SPREAD_CLEARANCE,
-                                     static_cast<uint8>(RULE_SPREAD | (&peer == pairPartner ? RULE_PAIR : 0))});
-
-        if (mobileUp)
-            rules.circles.push_back({WormMoveReason::Spread, mobileUp->pos, WORM_MELEE_STACK_TRIGGER,
-                                     WORM_MELEE_STACK_CLEARANCE, RULE_SPREAD});
-    }
-
-    if (!cureWalk && caster && !toxin && !bile && mobileUp)
-        rules.circles.push_back({WormMoveReason::Clump, mobileUp->pos, WORM_MELEE_RING, WORM_CASTER_CLUMP_CLEARANCE,
-                                 RULE_HARD});
-
-    if (!cureWalk && caster)
-        if (Unit* gormok = GetEngagedBeast(botAI, NorthrendBeast::Gormok))
-            if (!GetGormokForSnoboldCarrier(botAI))
-                rules.circles.push_back(
-                    {WormMoveReason::None, gormok->GetPosition(), 0.0f, GORMOK_STOMP_CLEARANCE, RULE_HARD});
-
-    rules.circles.push_back({WormMoveReason::None, bot->GetPosition(), 0.0f, FEET_CLEARANCE, RULE_HARD});
-
-    bool const meleeStand =
-        role == WormRole::Melee && !toxin && !bile && mobileUp && mobileUp->settled && targetGuid == mobileUp->guid;
-    if (meleeStand)
-    {
-        rules.hasStand = true;
-        rules.stand = MeleeStand(*state, self, mobileUp->pos);
-        plan.hasStand = true;
-        plan.stand = rules.stand;
-    }
-    else if (heldOut)
-    {
-        auto const scatter = state->bileScatter.find(self);
-        if (scatter != state->bileScatter.end())
-        {
-            rules.hasStand = true;
-            rules.stand = scatter->second.spot;
-            rules.standReason = WormMoveReason::Bile;
-            plan.hasStand = true;
-            plan.stand = rules.stand;
-        }
-    }
-
-    rules.reachCrossesPool =
-        !cureWalk && ReachThroughHazard(botAI, bot, *state, role, target, duty, heldOut, now) != ReachHazard::None;
-
-    FillCircles(rules, plan);
-    Map* map = bot->FindMap();
-    plan.spreadStrict =
-        map && map->IsHeroic() && stationaryUp && stationaryUp->guid == state->worms[SLOT_DREADSCALE].guid;
-
-    auto const accept = std::make_shared<WormAccept>();
-    accept->path = PathFrom(bot, *state);
-    accept->path.sweeps = sweeps;
-    accept->cones = rules.cones;
-    accept->coneArc = cureWalk ? halfArc : halfArc + WORM_SPEW_CLEAR_PAD;
-    for (WormRead const& worm : state->worms)
-        if (IsUp(worm) && worm.mobile && (cureWalk ? worm.spewing : worm.spewArmed))
-            accept->path.cones.push_back(worm.pos);
-    accept->path.coneArc = accept->coneArc;
-    accept->partnerReach = cureWalk;
-    accept->partnerReachYd = plan.partnerReach;
-    accept->partnerPos = plan.partnerPos;
-    accept->rearArc = meleeStand;
-    if (meleeStand)
-        accept->rearOf = mobileUp->pos;
-
-    std::shared_ptr<WormAccept const> const model = accept;
-    plan.accept = [model](float x, float y) { return AcceptFailure(*model, x, y, false, false) == nullptr; };
-    plan.acceptVia = [model](Position const& via, float x, float y)
-    { return AcceptFailure(*model, via, x, y, false, false) == nullptr; };
-    plan.escapeAccept = [model](float x, float y) { return AcceptFailure(*model, x, y, true, false) == nullptr; };
-    plan.crossAccept = [model](float x, float y) { return AcceptFailure(*model, x, y, true, true) == nullptr; };
-
-    HazardCircle healReach;
-    bool hasHealReach = false;
-    if (role == WormRole::Heal)
-    {
-        Unit* healTarget = botAI->GetAiObjectContext()->GetValue<Unit*>("party member to heal")->Get();
-        if (healTarget && healTarget != bot && healTarget->IsAlive())
-        {
-            healReach = HazardCircle(healTarget->GetPosition(), botAI->GetRange("heal") + bot->GetCombatReach() +
-                                                                    healTarget->GetCombatReach() - 1.0f);
-            hasHealReach = true;
-        }
-    }
-
-    HazardCircle const* healCircle = hasHealReach ? &healReach : nullptr;
-    plan.roleAccept = RoleReach(botAI, bot, *state, role, target, healCircle, heldOut, REACH_SEARCH_SLACK);
-    std::function<bool(float, float)> const roleHold =
-        RoleReach(botAI, bot, *state, role, target, healCircle, heldOut, REACH_HOLD_SLACK);
-
-    if (cureWalk)
+    if (plan.cureWalk)
         plan.preferNear = partner->pos;
-    else if (heldOut)
-        plan.preferNear = Jittered(bot->GetPosition(), self);
-    else if (rules.hasStand)
-        plan.preferNear = rules.stand;
-    else if (role == WormRole::Melee && IsWormEntry(target) && target->IsAlive() && !IsWormSubmerged(target))
-    {
-        float const facing = target->GetOrientation();
-        plan.preferNear = Position(target->GetPositionX() - MELEE_BEHIND * std::cos(facing),
-                                   target->GetPositionY() - MELEE_BEHIND * std::sin(facing), target->GetPositionZ());
-    }
+    else if (plan.stand && !heldOut)
+        plan.preferNear = *plan.stand;
+    else if (!heldOut && me.role == WormRole::Melee && target && target->IsAlive() &&
+             StageOf(target) == BEASTS_STAGE_WORMS && !IsWormSubmerged(target))
+        plan.preferNear = Offset(*target, target->GetOrientation(), -MELEE_BEHIND);
     else
-        plan.preferNear = Jittered(bot->GetPosition(), self);
+        plan.preferNear = Jittered(bot);
 
-    auto const held = state->holds.find(self);
-    if (held != state->holds.end())
+    if (mine.hold)
     {
-        WormHold& hold = held->second;
-        WormHoldView& view = hold.view;
-        bool const walkOnly = !WormHoldParks(view.reason, view.tier);
-        bool const cureHold = IsWormCureReason(view.reason);
-        bool const partnerTier = view.tier == WormSpotTier::Partner || view.tier == WormSpotTier::Direct;
-        float const dist = bot->GetExactDist2d(view.spot);
-
-        auto const walkingFailure = [&]()
-        {
-            return SpotUnsafeCause(rules, *accept, plan.urgent || walkOnly, view.tier == WormSpotTier::Cross,
-                                   view.spot);
-        };
-
-        auto const parkedFailure = [&]() -> char const*
-        {
-            float const x = view.spot.GetPositionX();
-            float const y = view.spot.GetPositionY();
-            SpreadTest spread = SpreadTest::Strict;
-            if (partnerTier || view.tier == WormSpotTier::NoSpread)
-                spread = SpreadTest::Skip;
-            else if (view.tier == WormSpotTier::Pair)
-                spread = SpreadTest::PairTolerant;
-
-            WormMoveReason const failed = FirstFailedRule(rules, x, y, true, spread);
-            if (failed != WormMoveReason::None)
-                return WormMoveReasonName(failed);
-
-            if (cureHold && (!partner || partner->pos.GetExactDist2d(x, y) > partnerTrigger))
-                return "target";
-
-            return partnerTier || roleHold(x, y) ? nullptr : "reach";
-        };
-
-        char const* cause = nullptr;
-        if ((view.tier == WormSpotTier::Detour || view.tier == WormSpotTier::Partial) &&
-            (!partner || partner->guid != hold.partner))
-            cause = "target";
-        else if (!walkOnly)
-        {
-            if (cureHold)
-            {
-                if (!partner || partner->guid != hold.partner)
-                    cause = "target";
-            }
-            else if (cureWalk)
-                cause = "cure";
-            else if (role != WormRole::Heal && hold.target != targetGuid)
-                cause = "target";
-
-            if (!cause && hold.worm != state->worm.Get())
-                cause = "phase";
-            else if (!cause && !cureHold && AnchorDrifted(*state, hold))
-                cause = "drift";
-            else if (!cause && !cureHold && hasHealReach &&
-                     healReach.first.GetExactDist2d(view.spot) > healReach.second + REACH_HOLD_SLACK)
-                cause = "heal";
-        }
-        else if (cureWalk && !cureHold && !plan.urgent)
-            cause = "cure";
-
+        char const* cause = HoldFailure(bot, state, me, plan, *mine.hold, partnerGuid, healed);
         if (!cause)
         {
-            if (view.parked)
-            {
-                bool const pushed = dist > WORM_HOLD_TRIGGER ||
-                                    (dist > WORM_HOLD_ARRIVE && (plan.urgent || (cureHold && cureWalk)));
-                if (pushed)
-                {
-                    cause = walkingFailure();
-                    if (!cause)
-                    {
-                        view.parked = false;
-                        NoteHold(bot, "unpark");
-                    }
-                }
-                else
-                    cause = parkedFailure();
-            }
-            else if (dist <= WORM_HOLD_ARRIVE)
-            {
-                if (walkOnly)
-                    cause = "arrived";
-                else
-                {
-                    cause = parkedFailure();
-                    if (!cause)
-                    {
-                        view.parked = true;
-                        NoteHold(bot, "park");
-                    }
-                }
-            }
-            else
-                cause = walkingFailure();
+            mine.hold->checkedMs = state.readMs;
+            plan.reason = mine.hold->parked ? WormReason::None : mine.hold->reason;
+            return plan;
         }
-
-        if (cause)
-            ReleaseHold(bot, *state, cause);
-        else
-        {
-            hold.checkedMs = now;
-            plan.held = true;
-            plan.hold = view;
-            plan.reason = view.parked ? WormMoveReason::None : view.reason;
-            return true;
-        }
+        ReleaseHold(bot, mine, cause);
     }
 
-    if (cureWalk)
-        plan.reason = carrier ? WormMoveReason::Run : WormMoveReason::Cure;
-    else
-        plan.reason = FirstFailedRule(rules, bx, by, false, SpreadTest::Strict);
+    plan.reason = !plan.cureWalk ? FirstFailedRule(plan, *bot, false, SPREAD_STRICT)
+                  : runs         ? WormReason::Run
+                                 : WormReason::Cure;
+    if (!plan.urgent && BackedOff(mine))
+        plan.reason = WormReason::None;
 
-    if (plan.reason != WormMoveReason::None && !plan.urgent && SearchBackedOff(*state, self, now))
-        plan.reason = WormMoveReason::None;
-
-    return true;
+    return plan;
 }
 
-bool GetWormMovePlan(PlayerbotAI* botAI, WormMovePlan& plan)
+void SetHold(Player* bot, WormSpot const& spot, bool parked)
 {
-    plan = WormMovePlan();
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    JormungarsMine const* mine = bot && bot->IsAlive() ? MineOf(bot) : nullptr;
-    if (!mine || !mine->plan)
-        return false;
-
-    plan = *mine->plan;
-    return true;
-}
-
-bool WormSpotStillSafe(WormMovePlan const& plan, Position const& spot)
-{
-    float const x = spot.GetPositionX();
-    float const y = spot.GetPositionY();
-    for (HazardCircle const& circle : plan.urgentCircles)
-        if (circle.first.GetExactDist2d(x, y) < circle.second)
-            return false;
-
-    std::function<bool(float, float)> const& accept = plan.urgent ? plan.escapeAccept : plan.accept;
-    return !accept || accept(x, y);
-}
-
-bool IsWormSpotHeld(PlayerbotAI* botAI)
-{
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    JormungarsState const* state = bot && bot->IsAlive() ? JormungarsStateOf(bot) : nullptr;
-    if (!state)
-        return false;
-
-    auto const hold = state->holds.find(bot->GetGUID());
-    return hold != state->holds.end() && IsFresh(hold->second, getMSTime());
-}
-
-bool IsWormWalkInFlight(PlayerbotAI* botAI)
-{
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    JormungarsState const* state = bot ? JormungarsStateOf(bot) : nullptr;
-    if (!state)
-        return false;
-
-    auto const hold = state->holds.find(bot->GetGUID());
-    if (hold == state->holds.end())
-        return false;
-
-    WormHoldView const& view = hold->second.view;
-    if (view.parked || getMSTimeDiff(view.issuedMs, getMSTime()) >= WORM_WALK_LATCH_MS || !bot->isMoving())
-        return false;
-
-    LastMovement& last = botAI->GetAiObjectContext()->GetValue<LastMovement&>("last movement")->Get();
-    return view.spot.GetExactDist2d(last.lastMoveShort.GetPositionX(), last.lastMoveShort.GetPositionY()) <= WALK_SPOT_TOLERANCE;
-}
-
-bool WormReachCrossesPool(PlayerbotAI* botAI)
-{
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!bot || !bot->IsAlive())
-        return false;
-
-    JormungarsState const* state = JormungarsStateOf(bot);
+    JormungarsState const* state = bot->IsAlive() ? WormsOf(bot) : nullptr;
     if (!state || !state->engaged)
-        return false;
+        return;
 
-    uint32 const now = getMSTime();
-    ObjectGuid const self = bot->GetGUID();
-    BeastsTankDuty const duty = GetBeastsTankDuty(botAI);
-    WormMember const* me = FindMember(*state, self);
-    WormRole const role = me ? me->role : RoleOf(bot);
-    Unit* target = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
-    ReachHazard const hazard =
-        ReachThroughHazard(botAI, bot, *state, role, target, duty, HeldOut(*state, me, duty), now);
-    if (hazard == ReachHazard::None)
+    std::optional<WormHold>& hold = WormMineOf(bot)->hold;
+    bool const same = hold && hold->reason == spot.reason && hold->tier == spot.tier &&
+                      hold->at.GetExactDist2d(spot.at) <= WALK_SPOT_TOLERANCE;
+    if (!same)
     {
-        if (JormungarsMine* mine = Mine(bot))
-            mine->reachHoldMs.reset();
+        WormMember const me = SelfIn(*state, bot);
+        WormHold fresh;
+        fresh.form = state->form.Get();
+        fresh.melee = !me.Casts();
+        if (Unit* target = CurrentTargetOf(bot))
+            fresh.target = target->GetGUID();
+        if (WormRead const* anchor = state->UpWorm(state->UpWorm(true) != nullptr))
+        {
+            fresh.anchor = anchor->guid;
+            fresh.anchorPos = anchor->pos;
+        }
+        if (WormMember const* partner = spot.Cures() ? PairingOf(*state, bot, me).partner : nullptr)
+            fresh.partner = partner->guid;
 
-        return false;
+        hold = fresh;
+        NoteHold(bot, std::string("set ") + Name(spot.reason) + " " + Name(spot.tier));
     }
+    static_cast<WormSpot&>(*hold) = spot;
+    hold->issuedMs = getMSTime();
+    hold->checkedMs = state->readMs;
+    hold->parked = parked;
+    if (parked)
+        NoteHold(bot, "park");
+}
 
-    if (!SearchBackedOff(*state, self, now))
+WormPlan const* PlanOf(Player* bot)
+{
+    JormungarsState const* state = bot->IsAlive() ? WormsOf(bot) : nullptr;
+    JormungarsMine const* mine = state ? state->MineOf(bot->GetGUID()) : nullptr;
+    return mine && mine->plan ? &*mine->plan : nullptr;
+}
+
+JormungarsState const* EngagedWorms(Player* bot)
+{
+    JormungarsState const* state = bot->IsAlive() ? WormsOf(bot) : nullptr;
+    return state && state->engaged ? state : nullptr;
+}
+}
+
+WormRole RoleOf(Player* player)
+{
+    if (IsBeastsTank(player))
+        return WormRole::Tank;
+
+    return PlayerbotAI::IsHeal(player)        ? WormRole::Heal
+           : PlayerbotAI::IsRangedDps(player) ? WormRole::Ranged
+                                              : WormRole::Melee;
+}
+
+bool UrgentAt(JormungarsState const& state, WormMember const& who, Position const& at, bool dodgesSpray, float halfArc,
+              uint32 castRemainingMs)
+{
+    if (!ClearOf(PoolCircles(state.pools, PoolTicksIn(castRemainingMs), 0.0f), at) ||
+        (dodgesSpray && SprayLandsNear(state, who.guid, at)))
         return true;
 
-    if (hazard != ReachHazard::EndsIn)
-        return false;
+    auto const splashes = [&](WormMember const& member)
+    { return member.bile && member.guid != who.guid && member.pos.GetExactDist2d(at) < WORM_SPLASH_RADIUS; };
+    if (!who.toxin && std::ranges::any_of(state.roster, splashes))
+        return true;
 
-    JormungarsMine* mine = Mine(bot);
-    if (!mine)
-        return false;
-
-    if (!mine->reachHoldMs)
-        mine->reachHoldMs = now;
-
-    return getMSTimeDiff(*mine->reachHoldMs, now) < WORM_REACH_HOLD_MS;
+    return std::ranges::any_of(
+        state.worms, [&](WormRead const& worm)
+        {
+            return (worm.UpMobile() && worm.spewing && InSpewDanger(worm.pos, at, halfArc)) ||
+                   (worm.UpStationary() && worm.sweeping && !who.stationaryHolder &&
+                    worm.pos.GetExactDist2d(at) < WORM_SWEEP_RADIUS);
+        });
 }
 
-bool WormReachIntoSpew(PlayerbotAI* botAI)
+void PlanWormMove(Player* bot, JormungarsState& state)
 {
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!bot || !bot->IsAlive())
+    if (!state.engaged)
+    {
+        if (state.live && bot->IsAlive())
+            NoteCure(bot, "none", ObjectGuid::Empty);
+        return;
+    }
+
+    JormungarsMine& mine = state.mine[bot->GetGUID()];
+    mine.plan = bot->IsAlive() ? MakePlan(bot, state, mine) : std::nullopt;
+}
+
+bool IsWormMisplaced(Player* bot)
+{
+    WormPlan const* plan = PlanOf(bot);
+    return plan && plan->reason != WormReason::None;
+}
+
+bool RepositionForWorms(RaidWalkAction& walk, Player* bot)
+{
+    if (!IsWormMisplaced(bot))
         return false;
 
-    JormungarsState const* state = JormungarsStateOf(bot);
-    if (!state || !state->engaged || GetBeastsTankDuty(botAI) != BeastsTankDuty::None)
-        return false;
+    auto const end = [bot](std::string const& branch, bool acted)
+    {
+        NoteDerived(bot, "nb.wormmove", branch);
+        return acted;
+    };
+    if (!AiOf(bot)->CanMove())
+        return end("stunned", false);
 
-    Unit* target = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
-    if (!target || !target->IsAlive())
-        return false;
+    WormPlan const& plan = *PlanOf(bot);
+    JormungarsMine& mine = *WormMineOf(bot);
+    bool const onHold = mine.hold && BookedOn(bot, mine.hold->at);
+    if (onHold && MsSince(mine.hold->issuedMs) < WORM_WALK_LATCH_MS && Travelling(bot, mine.hold->issuedMs))
+        return end(std::string("hold ") + Name(mine.hold->reason), true);
 
-    WormMember const* me = FindMember(*state, bot->GetGUID());
-    Position stop;
-    float walk = 0.0f;
-    if (!GenericReachStop(botAI, bot, me ? me->role : RoleOf(bot), target, stop, walk))
-        return false;
+    if (bot->IsMovementPreventedByCasting() && !plan.urgent)
+        return end("locked", false);
 
-    float const coneArc = WormSpewHalfArc(botAI) + WORM_SPEW_CLEAR_PAD;
-    for (WormRead const& worm : state->worms)
-        if (IsUp(worm) && worm.mobile && worm.spewArmed &&
-            SpewBlocksWalk(bot->GetPosition(), stop, worm.pos, coneArc))
+    std::optional<WormSpot> const spot = mine.hold ? std::optional<WormSpot>(*mine.hold) : FindWormSpot(bot, plan);
+    if (!spot)
+    {
+        if (!plan.urgent)
+            mine.backoffMs = getMSTime();
+
+        return end(std::string("none ") + Name(plan.reason), plan.urgent);
+    }
+
+    InterruptCast(bot);
+    std::optional<Position>& issued = MineOf(bot).wormWalk;
+    if (onHold || (issued && BookedOn(bot, *issued)))
+        Booked(bot).clear();
+
+    DropForeignBooking(bot, spot->at);
+    float const travel = bot->GetExactDist2d(spot->at);
+    switch (RunTo(walk, bot, spot->at,
+                  plan.urgent || spot->Cures() ? MovementPriority::MOVEMENT_FORCED : MovementPriority::MOVEMENT_COMBAT))
+    {
+        case MoveOutcome::Issued:
+            SetHold(bot, *spot, false);
+            issued = spot->at;
+            end("move " + Yards(travel) + " " + Name(spot->reason) + " " + Name(spot->tier), true);
+            if (spot->Cures() && travel > CURE_NITRO_FROM && EncounterHelpers::UseNitroBoosts(bot) && RaidObs::Active())
+                RaidObs::Note(bot, "nb.nitro", "cure " + Yards(travel));
+
             return true;
+        case MoveOutcome::AlreadyThere:
+            if (spot->Parks())
+                SetHold(bot, *spot, true);
 
-    return false;
+            return end("clear", false);
+        default:
+            return end("locked", plan.urgent);
+    }
+}
+
+bool IsWormSpotHeld(Player* bot)
+{
+    JormungarsState const* state = bot->IsAlive() ? WormsOf(bot) : nullptr;
+    JormungarsMine const* mine = state ? state->MineOf(bot->GetGUID()) : nullptr;
+    return mine && mine->hold && state->IsFresh(*mine->hold);
+}
+
+bool IsWormWalkInFlight(Player* bot)
+{
+    JormungarsState const* state = WormsOf(bot);
+    JormungarsMine const* mine = state ? state->MineOf(bot->GetGUID()) : nullptr;
+    return mine && mine->hold && !mine->hold->parked && MsSince(mine->hold->issuedMs) < WORM_WALK_LATCH_MS &&
+           bot->isMoving() && mine->hold->at.GetExactDist2d(Booked(bot).lastMoveShort) <= WALK_SPOT_TOLERANCE;
+}
+
+bool WormReachCrossesPool(Player* bot)
+{
+    JormungarsState const* state = EngagedWorms(bot);
+    if (!state)
+        return false;
+
+    JormungarsMine& mine = *WormMineOf(bot);
+    ReachHazard const hazard = ReachThroughHazard(bot, *state, SelfIn(*state, bot), CurrentTargetOf(bot));
+    if (hazard == REACH_CLEAR)
+    {
+        mine.reachHoldMs.reset();
+        return false;
+    }
+
+    if (!BackedOff(mine))
+        return true;
+
+    if (hazard != REACH_ENDS_IN)
+        return false;
+
+    mine.reachHoldMs = mine.reachHoldMs.value_or(getMSTime());
+    return MsSince(*mine.reachHoldMs) < REACH_HOLD_MS;
+}
+
+bool WormReachIntoSpew(Player* bot)
+{
+    JormungarsState const* state = EngagedWorms(bot);
+    Unit* target = state && DutyOf(bot) == NO_DUTY ? CurrentTargetOf(bot) : nullptr;
+    std::optional<Position> const stop =
+        target && target->IsAlive() ? ReachStop(bot, SelfIn(*state, bot), target) : std::nullopt;
+    if (!stop)
+        return false;
+
+    float const coneArc = WormSpewHalfArc(AiOf(bot)) + WORM_SPEW_CLEAR_PAD;
+    return std::ranges::any_of(
+        state->worms, [&](WormRead const& worm)
+        { return worm.UpMobile() && worm.spewArmed && SpewBlocksWalk(*bot, *stop, worm.pos, coneArc); });
+}
+
+bool IsBileCarrierHeldOut(Player* bot)
+{
+    JormungarsState const* state = EngagedWorms(bot);
+    WormMember const* me = state ? state->Member(bot->GetGUID()) : nullptr;
+    return me && me->bile && DutyOf(bot) == NO_DUTY;
 }
 }

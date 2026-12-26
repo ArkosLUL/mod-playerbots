@@ -64,7 +64,7 @@ constexpr int32 EMPOWERED_BLOOD_TO = 40;
 constexpr float PLATFORM_SCAN = 150.0f;
 constexpr float FM_SCAN = 90.0f;
 constexpr float FM_ROOM = 40.0f;
-constexpr float DEFILE_RADIUS_PER_SCALE = 10.0f;
+constexpr uint32 WINTER_SIDE_MS = 1000;
 constexpr float SIPHON_Z = 850.0f;
 constexpr float SIPHON_RANGE = 20.0f;
 constexpr float HELD_SLACK = 8.0f;
@@ -264,6 +264,8 @@ void RefreshDuties(LkState& st, Player* bot, Creature* boss, uint32 now)
         st.winters |= WINTER_FIRST | WINTER_SECOND;
     if (st.phase != was && IsWinter(st.phase))
         st.winterMs = now;
+    if (st.phase == IccLichKingPhaseId::Winter2 && getMSTimeDiff(st.winterMs, now) < WINTER_SIDE_MS)
+        PickWinterSide(st, bot, boss);
     st.ringStandable = RingStandable(bot);
 
     UpdateQuake(st, boss, now);
@@ -389,7 +391,6 @@ void ScanPlatform(LateState& st, Player* bot, uint32 now)
     st.platformScanned = true;
     st.platformScanMs = now;
     st.valkyrs.clear();
-    st.puddles.clear();
     st.viles.clear();
 
     bool const heroic = IsHeroic(bot);
@@ -411,12 +412,7 @@ void ScanPlatform(LateState& st, Player* bot, uint32 now)
         st.valkyrs.push_back(info);
     }
 
-    found.clear();
-    bot->GetCreatureListWithEntryInGrid(found, DEFILE_NPC_ID, PLATFORM_SCAN);
-    for (Creature* unit : found)
-        if (unit->IsAlive() && unit->GetExactDist2d(LK_CENTER) <= PLATFORM_REACH)
-            st.puddles.push_back(
-                {unit->GetGUID(), unit->GetPosition(), DEFILE_RADIUS_PER_SCALE * unit->GetObjectScale()});
+    st.puddles = PuddlesSeen(bot);
 
     found.clear();
     bot->GetCreatureListWithEntryInGrid(found, NPC_LK_VILE_SPIRIT, PLATFORM_SCAN);
@@ -500,7 +496,10 @@ void RefreshPlatformDuties(LateState& st, PlayerbotAI* botAI, Creature* boss, Ic
     }
 
     if (phase == IccLichKingPhaseId::Three && !st.side.Get())
-        st.side = SIDE_EAST;
+    {
+        LkState const* lk = LkStateOf(bot);
+        st.side = lk ? SideAfterWinter(*lk) : SIDE_EAST;
+    }
 
     UpdateStack(st, bot, boss, members, phase);
     UpdateValkyrs(st, bot, boss, members, phase, now);

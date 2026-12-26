@@ -17,13 +17,13 @@ last is what stops DoTs landing on whatever the bot drifted onto.
 
 Rubble duty is **derived, never stored** — the off-tank is whoever is not holding the body — so it
 follows the taunt swap on its own. Its pickup takes the nearest rubble not already on it, sweeping the
-loose ones before re-taunting what it holds, else the nearest of any. Triggers and actions both pick
-through `GetKologarnDpsTarget`, or they disagree and the bot retargets every tick.
+loose ones before re-taunting what it holds, else the nearest of any. Trigger and action share one pick
+(`DpsPick`), or they disagree and the bot retargets every tick.
 
 **Nothing engages before the boss does.** Every Kologarn trigger resolves him through
-`GetUldUnitByEntry`, a pure `Playerbots.SightDistance` proximity scan — 100 yd, no line of
+`ViewOf`, a pure `Playerbots.SightDistance` proximity scan — 100 yd, no line of
 sight — that answers "is he nearby", never "is he engaged", and `AttackAction::Attack()` has no
-out-of-combat guard, so ungated the raid pulled itself from up to 100 yd out. `KologarnEncounterActive`
+out-of-combat guard, so ungated the raid pulled itself from up to 100 yd out. `Engaged`
 is `kologarn && kologarn->IsInCombat()`, the VoA `EmalonEncounterActive` shape, and gates the triggers
 and the targeting multiplier alike. Only the body counts: arms and rubble are its summons, and
 `boss_kologarn` never calls `SetInCombatWithZone`, so it flips exactly when someone engages him. The
@@ -81,7 +81,8 @@ tank, then nearest melee, into melee range whenever the body is uncovered. The s
 swap action's `Attack`; the case that wipes is the MT dying while the off-tank sits 18 yd out.
 
 **Stone Grip** victims are stunned passengers, so an `Exclusive` rule zeroes their movement — orders
-only fight the ride. Freeing them needs no code: DPS already focus the arm.
+only fight the ride. It asks for the cast's own ids, which leave no aura, so it never holds. Freeing them
+needs no code: DPS already focus the arm.
 
 Healers need nothing boss-specific: `PartyMemberToHeal` does not filter vehicle passengers, so
 gripped victims are already picked up. Do **not** reach for `"focus heal targets"` — it is an
@@ -127,12 +128,8 @@ deaths by mechanic, split at the trash joining.
 
 ## What it costs
 
-**Target-list sweeps are the fight's cost**: about 13
-`"possible targets no los"` reads a bot pass unshared, under one in a fight
-that sweeps little, nearly 5% of bot update time (the value recomputes on every
-read). All but the rubble actions' sit in trigger checks: nearly every check
-opens with `KologarnEncounterActive` and most ask for Kologarn again
-(`IsKologarnBodyTankDue` three times), each a `GetUldUnitByEntry`, which share
-one read a pass ([shared](README.md#what-it-costs)), while
-`GetKologarnNearestRubble` and `GetKologarnLooseRubble` walk the list
-themselves.
+**Target-list sweeps are the fight's cost**: `"possible targets no los"`
+recomputes on every read, and about 13 reads a bot pass took nearly 5% of bot
+update time. So `ViewOf` reads it once per bot per world tick for him, the right
+arm and the rubble, and a new lookup goes through that view. The eyes come from
+one creature list per instance.

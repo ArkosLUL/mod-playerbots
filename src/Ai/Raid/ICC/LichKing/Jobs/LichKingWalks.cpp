@@ -48,6 +48,7 @@ namespace
 {
 constexpr float QUAKE_FROM = 40.0f;
 constexpr float QUAKE_TO = 38.0f;
+constexpr float ASIDE_FROM_STACK = 30.0f;
 constexpr float QUAKE_FLOOR = 44.0f;
 constexpr uint32 QUAKE_STAY_MS = 3000;
 constexpr float SPHERE_STOP = 25.0f;
@@ -254,6 +255,14 @@ void UpdateQuakeWalk(LkState const& st, LkBotState& bs, Player* bot, Creature* b
         return;
     }
 
+    if (bot->GetGUID() == st.freeTank && IsAside(st, now))
+    {
+        bs.quake = true;
+        bs.quakeSpot = AsideSpot(st, bot);
+        bs.quakeNote = "quake aside";
+        return;
+    }
+
     bs.quakeNote = "quake";
     if (st.quakeSecond)
     {
@@ -262,14 +271,6 @@ void UpdateQuakeWalk(LkState const& st, LkBotState& bs, Player* bot, Creature* b
 
         bs.quake = true;
         bs.quakeSpot = AtRadius(bot->GetPosition(), QUAKE_TO);
-        return;
-    }
-
-    if (bot->GetGUID() == st.freeTank && IsAside(st, now))
-    {
-        bs.quake = true;
-        bs.quakeSpot = AsideSpot(st, bot);
-        bs.quakeNote = "quake aside";
         return;
     }
 
@@ -750,7 +751,12 @@ void UpdateBot(LateState& st, LateBot& bs, PlayerbotAI* botAI, Creature* boss, I
         if (assigned && bot->GetGUID() == st.freeTank && lk && IsAside(*lk, now))
         {
             want = AsideSpot(*lk, bot);
-            stackNote = "p2 aside";
+            stackNote = phase == IccLichKingPhaseId::Two ? "p2 aside" : "p3 aside";
+            if (phase == IccLichKingPhaseId::Three && want.GetExactDist2d(st.stackCentre) > ASIDE_FROM_STACK)
+            {
+                want = Toward(st.stackCentre, want, ASIDE_FROM_STACK);
+                want.m_positionZ = FloorZ();
+            }
         }
         else if (assigned && bot->GetGUID() == st.freeTank && IsLkReaperTauntKept(botAI))
             KeepReaperReach(st, bot, boss, want, stackNote);

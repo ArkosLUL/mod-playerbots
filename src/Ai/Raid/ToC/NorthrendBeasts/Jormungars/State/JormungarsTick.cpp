@@ -6,167 +6,124 @@
 
 #include "JormungarsState.h"
 
-#include <algorithm>
 #include <cstdio>
-#include <iterator>
-#include <list>
-#include <string>
-#include <utility>
-#include <vector>
 
-#include "Creature.h"
-#include "Group.h"
 #include "IcehowlCharge.h"
 #include "JormungarsBile.h"
 #include "JormungarsCure.h"
 #include "JormungarsMoves.h"
-#include "JormungarsStateWrite.h"
-#include "JormungarsThreat.h"
-#include "JormungarsToxin.h"
-#include "Map.h"
-#include "NorthrendBeastsState.h"
+#include "JormungarsPools.h"
 #include "NorthrendBeastsTanks.h"
 #include "ObjectAccessor.h"
-#include "Player.h"
-#include "Playerbots.h"
-#include "RaidObs.h"
 #include "Spell.h"
 #include "SpellAuraEffects.h"
-#include "SpellAuras.h"
 #include "SpellMgr.h"
 #include "TemporarySummon.h"
-#include "Timer.h"
 #include "ToCEncounterGate.h"
 
 namespace ToCNorthrendBeasts
 {
 namespace
 {
+constexpr uint32 SPELL_SLIME_POOL_AURA = 66882;
 constexpr float POOL_SEARCH_RADIUS = 200.0f;
 constexpr uint32 POOL_SEARCH_INTERVAL_MS = 500;
-constexpr uint32 SPEW_NOTE_TTL_MS = 3500;
 constexpr uint32 ROLE_REFRESH_MS = 1000;
+constexpr uint32 SETTLE_MS = 500;
+constexpr float SETTLE_MOVE = 0.5f;
+constexpr float SETTLE_TURN_DEG = 5.0f;
+constexpr uint32 SPEW_FIRST_MS = 11000;
+constexpr uint32 SPEW_REPEAT_MS = 22000;
+constexpr uint32 SPEW_LEAD_MS = 4000;
+constexpr uint32 SPEW_NOTE_TTL_MS = 3500;
+static_assert(SPEW_LEAD_MS < SPEW_FIRST_MS, "spew lead");
 
-void ReadWorm(Map* map, Unit* worm, uint32 spewCast, uint32 spewTick, WormRead& read, bool& spewNoted)
+struct WormSpells
 {
-    read = WormRead();
-    if (!worm)
-    {
-        spewNoted = false;
-        return;
-    }
+    uint32 spew;
+    uint32 spewTick;
+    uint32 spray;
+};
+constexpr std::array<WormSpells, SLOT_COUNT> WORM_SPELLS = {{{66818, 66819, 66901}, {66821, 66820, 66902}}};
 
+void NoteSpew(Creature* worm, uint32 spewTick)
+{
+    if (!RaidObs::Active())
+        return;
+
+    char params[80];
+    snprintf(params, sizeof(params), "\"facing\":%.2f,\"arc\":%.1f,\"range\":%.1f", worm->GetOrientation(),
+             HalfArcOf(spewTick) * 180.0f / RAID_PI, WORM_SPEW_HIT_RANGE);
+    RaidObs::NoteHazard(worm->GetMap(), spewTick, worm->GetPosition(), "wedge", params, SPEW_NOTE_TTL_MS);
+}
+
+void ReadWorm(Creature* worm, WormSpells const& spells, WormRead& read, WormClock& clock, uint32 now)
+{
     read.guid = worm->GetGUID();
     read.pos = worm->GetPosition();
     read.submerged = IsWormSubmerged(worm);
     read.mobile = IsWormMobile(worm);
     if (!read.submerged)
     {
-        read.spewing = worm->FindCurrentSpellBySpellId(spewCast) != nullptr || worm->HasAura(spewCast);
-        read.sweeping =
-            worm->FindCurrentSpellBySpellId(sSpellMgr->GetSpellIdForDifficulty(SPELL_SWEEP, worm)) != nullptr;
+        read.spewing = worm->FindCurrentSpellBySpellId(spells.spew) || worm->HasAura(spells.spew);
+        read.sweeping = worm->FindCurrentSpellBySpellId(sSpellMgr->GetSpellIdForDifficulty(SPELL_SWEEP, worm));
     }
-
-    if (!read.spewing)
-    {
-        spewNoted = false;
-        return;
-    }
-
-    if (spewNoted)
-        return;
-
-    spewNoted = true;
-    if (!RaidObs::Active())
-        return;
-
-    char params[80];
-    snprintf(params, sizeof(params), "\"facing\":%.2f,\"arc\":%.1f,\"range\":%.1f", worm->GetOrientation(),
-             HalfArcOf(spewTick) * 180.0f / static_cast<float>(M_PI), WORM_SPEW_HIT_RANGE);
-    RaidObs::NoteHazard(map, spewTick, read.pos, "wedge", params, SPEW_NOTE_TTL_MS);
-}
-
-void ClockWorm(Unit* worm, WormRead& read, WormSlotClock& clock, uint32 now)
-{
-    if (!worm)
-        return;
 
     bool const fresh = clock.guid != read.guid;
     if (fresh)
     {
-        clock = WormSlotClock();
+        clock = WormClock();
         clock.guid = read.guid;
     }
-
-    auto const markSpew = [&clock, now](uint32 delayMs)
+    if (fresh || (clock.submerged && !read.submerged))
     {
         clock.spewMarkMs = now;
-        clock.spewDelayMs = delayMs;
-    };
-
-    if (fresh || (clock.submerged && !read.submerged))
-        markSpew(WORM_SPEW_FIRST_MS);
+        clock.spewDelayMs = SPEW_FIRST_MS;
+    }
     if (read.spewing && !clock.spewing)
-        markSpew(WORM_SPEW_REPEAT_MS);
-
+    {
+        clock.spewMarkMs = now;
+        clock.spewDelayMs = SPEW_REPEAT_MS;
+        NoteSpew(worm, sSpellMgr->GetSpellIdForDifficulty(spells.spewTick, worm));
+    }
     clock.submerged = read.submerged;
     clock.spewing = read.spewing;
 
-    if (fresh || worm->isMoving() || read.pos.GetExactDist2d(clock.motionPos) > WORM_SETTLE_MOVE ||
-        TurnBetween(clock.motionPos.GetOrientation(), read.pos.GetOrientation()) > WORM_SETTLE_TURN_DEG * DEG_TO_RAD)
+    if (fresh || worm->isMoving() || read.pos.GetExactDist2d(clock.motionPos) > SETTLE_MOVE ||
+        TurnBetween(clock.motionPos.GetOrientation(), read.pos.GetOrientation()) > Radians(SETTLE_TURN_DEG))
     {
         clock.motionMs = now;
         clock.motionPos = read.pos;
     }
-
-    read.settled = getMSTimeDiff(clock.motionMs, now) >= WORM_SETTLE_MS;
-    read.spewArmed =
-        read.spewing || getMSTimeDiff(clock.spewMarkMs, now) + WORM_SPEW_LEAD_MS >= clock.spewDelayMs;
+    read.settled = getMSTimeDiff(clock.motionMs, now) >= SETTLE_MS;
+    read.spewArmed = read.spewing || getMSTimeDiff(clock.spewMarkMs, now) + SPEW_LEAD_MS >= clock.spewDelayMs;
 }
 
-void ReadSpray(Unit* worm, WormRead const& read, uint32 sprayId, bool burning, WormSpray& spray)
+void ReadSpray(Creature* worm, uint32 sprayId, std::optional<WormSpray>& spray)
 {
-    if (!worm || !IsUp(read) || read.mobile)
-        return;
-
     Spell* cast = worm->GetCurrentSpell(CURRENT_GENERIC_SPELL);
-    if (!cast || cast->getState() != SPELL_STATE_PREPARING || cast->m_spellInfo->Id != sprayId)
+    if (!cast || cast->getState() != SPELL_STATE_PREPARING ||
+        cast->m_spellInfo->Id != sSpellMgr->GetSpellIdForDifficulty(sprayId, worm))
         return;
 
-    ObjectGuid const targetGuid = cast->m_targets.GetUnitTargetGUID();
-    Unit* target = targetGuid.IsEmpty() ? nullptr : ObjectAccessor::GetUnit(*worm, targetGuid);
-    if (!target)
-        return;
-
-    spray.target = targetGuid;
-    spray.targetPos = target->GetPosition();
-    spray.worm = read.guid;
-    spray.burning = burning;
+    if (Unit* target = ObjectAccessor::GetUnit(*worm, cast->m_targets.GetUnitTargetGUID()))
+        spray = WormSpray{target->GetGUID(), target->GetPosition()};
 }
 
-void RefreshPools(Player* bot, Map* map, JormungarsState& state, uint32 now)
+void RefreshPools(Player* bot, JormungarsState& state)
 {
-    if (!state.poolSearched || getMSTimeDiff(state.poolSearchMs, now) >= POOL_SEARCH_INTERVAL_MS)
+    if (!state.poolSearchMs || getMSTimeDiff(*state.poolSearchMs, state.readMs) >= POOL_SEARCH_INTERVAL_MS)
     {
-        state.poolSearched = true;
-        state.poolSearchMs = now;
-        state.poolGuids.clear();
-
-        std::list<Creature*> found;
-        bot->GetCreatureListWithEntryInGrid(found, static_cast<uint32>(ToCNpcs::NPC_SLIME_POOL), POOL_SEARCH_RADIUS);
-        for (Creature const* pool : found)
-            if (pool->IsAlive())
-                state.poolGuids.push_back(pool->GetGUID());
+        state.poolSearchMs = state.readMs;
+        state.poolGuids = EncounterHelpers::FindCreatureGuidsAround(bot, *bot, POOL_SEARCH_RADIUS,
+                                                                    {static_cast<uint32>(ToCNpcs::NPC_SLIME_POOL)});
     }
 
     state.pools.clear();
     for (ObjectGuid const& guid : state.poolGuids)
     {
-        Creature* pool = map->GetCreature(guid);
-        if (!pool || !pool->IsAlive())
-            continue;
-
-        Aura* aura = pool->GetAura(SPELL_SLIME_POOL_AURA);
+        Creature* pool = bot->GetMap()->GetCreature(guid);
+        Aura* aura = pool && pool->IsAlive() ? pool->GetAura(SPELL_SLIME_POOL_AURA) : nullptr;
         AuraEffect* grow = aura ? aura->GetEffect(EFFECT_0) : nullptr;
         if (!grow)
             continue;
@@ -175,285 +132,157 @@ void RefreshPools(Player* bot, Map* map, JormungarsState& state, uint32 now)
         if (TempSummon* summon = pool->ToTempSummon())
             left = std::min(left, static_cast<int32>(summon->GetTimer()));
 
-        WormPool read;
-        read.pos = pool->GetPosition();
-        read.tick = grow->GetTickNumber();
-        read.lastTick = read.tick + PoolTicksIn(static_cast<uint32>(std::max(left, 0)));
-        read.radius = PoolRadius(read.tick);
-        read.radiusSoon = PoolRadiusIn(read, WORM_POOL_SOON_TICKS);
-        state.pools.push_back(read);
+        uint32 const tick = grow->GetTickNumber();
+        state.pools.push_back(
+            {pool->GetPosition(), tick, tick + PoolTicksIn(static_cast<uint32>(std::max(left, 0)))});
     }
-
-    state.poolsReadMs = now;
 }
 
-void ClearPools(JormungarsState& state)
+void DropMine(Player* bot, JormungarsState& state, char const* cause)
 {
-    state.poolSearched = false;
-    state.poolGuids.clear();
-    state.pools.clear();
+    std::erase_if(state.mine,
+                  [&](auto const& entry)
+                  {
+                      auto const& [guid, mine] = entry;
+                      if (state.Member(guid))
+                          return false;
+
+                      if (Player* player = mine.hold ? ObjectAccessor::GetPlayer(bot->GetMap(), guid) : nullptr)
+                          NoteDerived(player, "nb.wormhold", cause);
+                      return true;
+                  });
 }
 
-template <typename ByGuid>
-void EraseDeparted(JormungarsState const& state, ByGuid& byGuid)
+void RefreshRoster(Player* bot, JormungarsState& state)
 {
-    for (auto entry = byGuid.begin(); entry != byGuid.end();)
-        entry = FindMember(state, entry->first) ? std::next(entry) : byGuid.erase(entry);
-}
-
-void RefreshRoster(PlayerbotAI* botAI, Player* bot, Map* map, JormungarsState& state, uint32 now)
-{
-    state.roster.clear();
-    if (!state.rolesRead || getMSTimeDiff(state.rolesMs, now) >= ROLE_REFRESH_MS)
+    if (!state.rolesMs || getMSTimeDiff(*state.rolesMs, state.readMs) >= ROLE_REFRESH_MS)
     {
         state.roles.clear();
-        state.rolesMs = now;
-        state.rolesRead = true;
+        state.rolesMs = state.readMs;
     }
 
     uint32 const toxinId = sSpellMgr->GetSpellIdForDifficulty(SPELL_PARALYTIC_TOXIN, bot);
-    Player* mobileHolder = GetBeastsDutyHolder(botAI, BeastsTankDuty::WormMobile);
-    Player* stationaryHolder = GetBeastsDutyHolder(botAI, BeastsTankDuty::WormStationary);
-    Unit* mobileWorm = GetBeastOfDuty(botAI, BeastsTankDuty::WormMobile);
-    Unit* stationaryWorm = GetBeastOfDuty(botAI, BeastsTankDuty::WormStationary);
-    uint32 const instanceId = bot->GetInstanceId();
-
-    auto const add = [&](Player* member)
-    {
-        if (!member || !member->IsInWorld() || !member->IsAlive() ||
-            member->GetMapId() != TRIAL_OF_THE_CRUSADER_MAP_ID || member->GetInstanceId() != instanceId)
-            return;
-
-        WormMember entry;
-        entry.guid = member->GetGUID();
-        entry.pos = member->GetPosition();
-        entry.bot = GET_PLAYERBOT_AI(member) != nullptr;
-
-        auto role = state.roles.find(entry.guid);
-        if (role == state.roles.end())
-            role = state.roles.emplace(entry.guid, RoleOf(member)).first;
-        entry.role = role->second;
-
-        if (Aura* toxin = member->GetAura(toxinId))
-        {
-            entry.toxin = true;
-            if (AuraEffect* slow = toxin->GetEffect(EFFECT_0))
-                entry.snare = slow->GetAmount();
-        }
-
-        if (Aura* bile = member->GetAura(SPELL_BURNING_BILE))
-        {
-            entry.bile = true;
-            entry.bileAgeMs = static_cast<uint32>(std::max(bile->GetMaxDuration() - bile->GetDuration(), 0));
-        }
-
-        Unit* dutyWorm = nullptr;
-        if (member == mobileHolder)
-            dutyWorm = mobileWorm;
-        else if (member == stationaryHolder)
-            dutyWorm = stationaryWorm;
-
-        entry.holder = member == mobileHolder || member == stationaryHolder;
-        entry.stationaryHolder = member == stationaryHolder;
-        entry.stuck = entry.toxin && !entry.bile && (entry.holder || entry.snare <= WORM_TOXIN_STUCK_SLOW);
-        entry.runner = entry.bile && entry.bot && (!entry.holder || (dutyWorm && IsWormSubmerged(dutyWorm)));
-        state.roster.push_back(entry);
-    };
-
-    if (Group* group = bot->GetGroup())
-    {
-        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-            add(ref->GetSource());
-    }
-    else
-        add(bot);
-
-    for (auto const& entry : state.holds)
-        if (!FindMember(state, entry.first))
-            if (Player* player = ObjectAccessor::GetPlayer(map, entry.first))
-                NoteHold(player, "release gone");
-
-    EraseDeparted(state, state.holds);
-    EraseDeparted(state, state.bileScatter);
-    EraseDeparted(state, state.bileScatterTried);
-    EraseDeparted(state, state.mine);
-}
-
-void Disengage(Map* map, JormungarsState& state)
-{
-    for (auto const& entry : state.holds)
-        if (Player* player = ObjectAccessor::GetPlayer(map, entry.first))
-            NoteHold(player, "release phase");
-
-    state.worms.fill(WormRead());
-    state.spewNoted.fill(false);
-    state.clocks.fill(WormSlotClock());
-    state.spray = WormSpray();
+    Player* mobileHolder = HolderOf(bot, HOLD_MOBILE_WORM);
+    Player* stationaryHolder = HolderOf(bot, HOLD_STATIONARY_WORM);
+    std::vector<Player*> raiders = Fighters(bot);
+    std::ranges::sort(raiders, {}, [](Player* raider) { return raider->GetGUID().GetRawValue(); });
     state.roster.clear();
-    state.runnerOf.clear();
-    state.carrierOf.clear();
-    state.roles.clear();
-    state.rolesRead = false;
-    state.holds.clear();
-    state.bileScatter.clear();
-    state.bileScatterTried.clear();
-    state.mine.clear();
+    for (Player* raider : raiders)
+    {
+        WormMember& member = state.roster.emplace_back();
+        member.guid = raider->GetGUID();
+        member.pos = raider->GetPosition();
+        member.bot = AiOf(raider) != nullptr;
+        auto const [role, missing] = state.roles.try_emplace(member.guid);
+        if (missing)
+            role->second = RoleOf(raider);
+        member.role = role->second;
 
-    std::vector<ObjectGuid> braked;
-    for (auto const& entry : state.brake)
-        if (entry.second)
-            braked.push_back(entry.first);
-    for (ObjectGuid const& guid : braked)
-        state.brake.Set(guid, 0);
-    state.brakeReadMs.clear();
+        if (Aura* toxin = raider->GetAura(toxinId))
+        {
+            member.toxin = true;
+            if (AuraEffect* slow = toxin->GetEffect(EFFECT_0))
+                member.snare = slow->GetAmount();
+        }
+        if (Aura* bile = raider->GetAura(SPELL_BURNING_BILE))
+        {
+            member.bile = true;
+            member.bileAgeMs = static_cast<uint32>(std::max(bile->GetMaxDuration() - bile->GetDuration(), 0));
+        }
+
+        member.stationaryHolder = raider == stationaryHolder;
+        member.holder = member.stationaryHolder || raider == mobileHolder;
+        Creature* worm = member.holder
+                             ? BeastOf(bot, raider == mobileHolder ? HOLD_MOBILE_WORM : HOLD_STATIONARY_WORM)
+                             : nullptr;
+        member.stuck = member.toxin && !member.bile && (member.holder || member.snare <= WORM_TOXIN_STUCK_SLOW);
+        member.runner = member.bile && member.bot && (!member.holder || (worm && IsWormSubmerged(worm)));
+    }
+    DropMine(bot, state, "release gone");
 }
 
-WormForm FormOf(PlayerbotAI* botAI, JormungarsState const& state, Unit* acidmaw, Unit* dreadscale)
+void Disengage(Player* bot, JormungarsState& state)
 {
-    if ((acidmaw && state.worms[SLOT_ACIDMAW].submerged) || (dreadscale && state.worms[SLOT_DREADSCALE].submerged))
-        return WormForm::Submerged;
+    state.roster.clear();
+    DropMine(bot, state, "release phase");
+    static_cast<WormFight&>(state) = WormFight();
+    for (auto const& [guid, bits] : state.brake)
+        if (bits)
+            state.brake.Set(guid, 0);
+
+    if (state.live || state.form.Get() != WORMS_NONE)
+        state.form = WORMS_NONE;
+}
+
+WormForm FormOf(Player* bot, JormungarsState const& state, Creature* acidmaw, Creature* dreadscale)
+{
+    if (std::ranges::any_of(state.worms, &WormRead::submerged))
+        return WORMS_SUBMERGED;
 
     if (acidmaw && dreadscale)
-        return GetBeastOfDuty(botAI, BeastsTankDuty::WormMobile) == dreadscale ? WormForm::DreadscaleMobile
-                                                                                 : WormForm::AcidmawMobile;
+        return BeastOf(bot, HOLD_MOBILE_WORM) == dreadscale ? WORMS_DREADSCALE_MOBILE : WORMS_ACIDMAW_MOBILE;
 
-    return dreadscale ? WormForm::LoneDreadscale : WormForm::LoneAcidmaw;
+    return dreadscale ? WORMS_LONE_DREADSCALE : WORMS_LONE_ACIDMAW;
 }
 
-void BreakPinnedCasts(PlayerbotAI* botAI, Map* map, JormungarsState const& state)
+template <class Due>
+void BreakPinnedCasts(Player* bot, Due const& due)
 {
-    Position chargeStart;
-    Position chargeEnd;
-    if (IcehowlChargeLatched(botAI, chargeStart, chargeEnd))
+    if (LatchedLane(bot))
         return;
 
-    float const halfArc = WormSpewHalfArc(botAI);
-    for (WormMember const& member : state.roster)
+    for (Player* raider : Fighters(bot))
     {
-        if (member.holder && !state.carrierOf.count(member.guid))
-            continue;
-
-        Player* player = ObjectAccessor::GetPlayer(map, member.guid);
-        PlayerbotAI* memberAI = player ? GET_PLAYERBOT_AI(player) : nullptr;
-        Spell* cast = player ? player->GetCurrentSpell(CURRENT_GENERIC_SPELL) : nullptr;
-        if (!memberAI || !cast || cast->getState() != SPELL_STATE_PREPARING || !player->IsMovementPreventedByCasting())
-            continue;
-
-        uint32 const remaining = static_cast<uint32>(std::max(cast->GetCastTimeRemaining(), 0));
-        if (UrgentAt(state, member.guid, member.pos.GetPositionX(), member.pos.GetPositionY(), member.toxin,
-                     member.stationaryHolder, true, halfArc, remaining))
-            memberAI->RequestSpellInterrupt();
+        Spell* cast = raider->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+        if (AiOf(raider) && cast && cast->getState() == SPELL_STATE_PREPARING &&
+            raider->IsMovementPreventedByCasting() &&
+            due(raider, static_cast<uint32>(std::max(cast->GetCastTimeRemaining(), 0))))
+            AiOf(raider)->RequestSpellInterrupt();
     }
 }
-
-void BreakPoolCasts(PlayerbotAI* botAI, Map* map, JormungarsState const& state)
-{
-    Group* group = botAI->GetBot()->GetGroup();
-    Position chargeStart;
-    Position chargeEnd;
-    if (state.pools.empty() || !group || IcehowlChargeLatched(botAI, chargeStart, chargeEnd))
-        return;
-
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        if (!member || !member->IsInWorld() || !member->IsAlive() || member->GetMap() != map)
-            continue;
-
-        PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
-        Spell* cast = member->GetCurrentSpell(CURRENT_GENERIC_SPELL);
-        if (!memberAI || !cast || cast->getState() != SPELL_STATE_PREPARING || !member->IsMovementPreventedByCasting())
-            continue;
-
-        uint32 const ticks = PoolTicksIn(static_cast<uint32>(std::max(cast->GetCastTimeRemaining(), 0)));
-        for (WormPool const& pool : state.pools)
-        {
-            if (pool.pos.GetExactDist2d(member) < PoolRadiusIn(pool, ticks))
-            {
-                memberAI->RequestSpellInterrupt();
-                break;
-            }
-        }
-    }
 }
 
-void Refresh(PlayerbotAI* botAI, Player* bot, Map* map, JormungarsState& state)
+void RefreshWorms(Player* bot, JormungarsState& state)
 {
-    uint32 const now = getMSTime();
-    if (state.memoValid && state.memoMs == now)
-        return;
-
-    state.memoMs = now;
-    state.memoValid = true;
-    state.live = ToCEncounterIsLive(botAI, ToCEncounter::NorthrendBeasts);
-
-    Unit* acidmaw = state.live ? GetEngagedBeast(botAI, NorthrendBeast::Acidmaw) : nullptr;
-    Unit* dreadscale = state.live ? GetEngagedBeast(botAI, NorthrendBeast::Dreadscale) : nullptr;
+    state.live = ToCEncounterIsLive(AiOf(bot), ToCEncounter::NorthrendBeasts);
+    Creature* acidmaw = state.live ? EngagedBeast(bot, ACIDMAW) : nullptr;
+    Creature* dreadscale = state.live ? EngagedBeast(bot, DREADSCALE) : nullptr;
     state.engaged = acidmaw || dreadscale;
     if (!state.engaged)
     {
-        Disengage(map, state);
-        if (state.live || state.worm.Get() != static_cast<uint8>(WormForm::None))
-            state.worm = static_cast<uint8>(WormForm::None);
-
-        if (ToCEncounterGateOpen(botAI, ToCEncounter::NorthrendBeasts))
-        {
-            RefreshPools(bot, map, state, now);
-            BreakPoolCasts(botAI, map, state);
-        }
-        else
-            ClearPools(state);
-
+        Disengage(bot, state);
+        RefreshPools(bot, state);
+        if (bot->GetGroup() && !state.pools.empty())
+            BreakPinnedCasts(bot, [&state](Player* raider, uint32 castMs)
+                             { return !ClearOf(PoolCircles(state.pools, PoolTicksIn(castMs), 0.0f), *raider); });
         return;
     }
 
-    ReadWorm(map, acidmaw, SPELL_ACIDIC_SPEW, sSpellMgr->GetSpellIdForDifficulty(SPELL_ACIDIC_SPEW_TICK, bot),
-             state.worms[SLOT_ACIDMAW], state.spewNoted[SLOT_ACIDMAW]);
-    ReadWorm(map, dreadscale, SPELL_MOLTEN_SPEW, sSpellMgr->GetSpellIdForDifficulty(SPELL_MOLTEN_SPEW_TICK, bot),
-             state.worms[SLOT_DREADSCALE], state.spewNoted[SLOT_DREADSCALE]);
-    ClockWorm(acidmaw, state.worms[SLOT_ACIDMAW], state.clocks[SLOT_ACIDMAW], now);
-    ClockWorm(dreadscale, state.worms[SLOT_DREADSCALE], state.clocks[SLOT_DREADSCALE], now);
-    state.spray = WormSpray();
-    ReadSpray(acidmaw, state.worms[SLOT_ACIDMAW], sSpellMgr->GetSpellIdForDifficulty(SPELL_PARALYTIC_SPRAY, bot),
-              false, state.spray);
-    ReadSpray(dreadscale, state.worms[SLOT_DREADSCALE], sSpellMgr->GetSpellIdForDifficulty(SPELL_BURNING_SPRAY, bot),
-              true, state.spray);
-    RefreshPools(bot, map, state, now);
-    RefreshRoster(botAI, bot, map, state, now);
+    state.spray.reset();
+    for (std::size_t slot = 0; slot < SLOT_COUNT; ++slot)
+    {
+        Creature* worm = slot == SLOT_ACIDMAW ? acidmaw : dreadscale;
+        WormRead& read = state.worms[slot] = WormRead();
+        if (!worm)
+            continue;
+
+        ReadWorm(worm, WORM_SPELLS[slot], read, state.clocks[slot], state.readMs);
+        if (read.UpStationary())
+            ReadSpray(worm, WORM_SPELLS[slot].spray, state.spray);
+    }
+    RefreshPools(bot, state);
+    RefreshRoster(bot, state);
     PairRunners(state);
-    DealBileScatter(botAI, map, state, now);
-    BreakPinnedCasts(botAI, map, state);
-    state.worm = static_cast<uint8>(FormOf(botAI, state, acidmaw, dreadscale));
-}
-}
+    DealBileScatter(bot, state);
 
-void TickJormungars(PlayerbotAI* botAI)
-{
-    Player* bot = botAI->GetBot();
-    Map* map = bot->FindMap();
-    if (!map || map->GetId() != TRIAL_OF_THE_CRUSADER_MAP_ID || !bot->GetInstanceId())
-        return;
-
-    JormungarsState& state = jormungarsStates.For(bot->GetInstanceId());
-    Refresh(botAI, bot, map, state);
-    UpdateWormBrake(botAI, state);
-
-    ObjectGuid const self = bot->GetGUID();
-    WormMovePlan plan;
-    if (PlanWormMove(botAI, &state, plan))
-        state.mine[self].plan = std::move(plan);
-    else if (auto const mine = state.mine.find(self); mine != state.mine.end())
-        mine->second.plan.reset();
-}
-
-void TickJormungarsToxinHeals(PlayerbotAI* botAI)
-{
-    Player* bot = botAI->GetBot();
-    Map* map = bot->FindMap();
-    if (!map || map->GetId() != TRIAL_OF_THE_CRUSADER_MAP_ID || !bot->GetInstanceId() || !bot->IsAlive() ||
-        (!PlayerbotAI::IsHeal(bot) && IsBeastsTank(bot)))
-        return;
-
-    RefreshToxinHeals(botAI, toxinHealStates.For(bot->GetInstanceId()));
+    float const halfArc = WormSpewHalfArc(AiOf(bot));
+    BreakPinnedCasts(bot,
+                     [&](Player* raider, uint32 castMs)
+                     {
+                         WormMember const& member = *state.Member(raider->GetGUID());
+                         return (!member.holder || state.carrierOf.contains(member.guid)) &&
+                                UrgentAt(state, member, member.pos, true, halfArc, castMs);
+                     });
+    state.form = FormOf(bot, state, acidmaw, dreadscale);
 }
 }

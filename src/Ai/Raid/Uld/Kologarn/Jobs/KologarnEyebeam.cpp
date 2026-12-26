@@ -7,107 +7,73 @@
 #include "KologarnEyebeam.h"
 
 #include <algorithm>
-#include <list>
-#include <utility>
 
 #include "Creature.h"
 #include "Map.h"
-#include "Player.h"
-#include "PlayerbotAI.h"
-#include "Unit.h"
 
 namespace UldKologarn
 {
-Unit* GetKologarnNearestEyebeam(Player* bot, float radius)
+namespace
 {
-    if (!bot)
-        return nullptr;
+constexpr float EYE_LIST_RADIUS = 200.0f;
 
-    Unit* best = nullptr;
-    float bestDistance = radius;
+RaidCreatureList eyes(Position(ULDUAR_KOLOGARN_WALKWAY_X_MAX, ULDUAR_KOLOGARN_WALKWAY_Y_MIDDLE), EYE_LIST_RADIUS,
+                      {NPC_KOLOGARN_EYEBEAM_LEFT, NPC_KOLOGARN_EYEBEAM_RIGHT});
 
-    for (uint32 entry :
-         {static_cast<uint32>(NPC_KOLOGARN_EYEBEAM_LEFT), static_cast<uint32>(NPC_KOLOGARN_EYEBEAM_RIGHT)})
+Creature* NearestEye(Player* bot)
+{
+    return NearestTo(bot, eyes.All(bot, {NPC_KOLOGARN_EYEBEAM_LEFT, NPC_KOLOGARN_EYEBEAM_RIGHT}), [bot](Creature* eye)
+                     { return bot->GetExactDist2d(eye) <= ULDUAR_KOLOGARN_ROOM_SEARCH_RADIUS; });
+}
+
+Position EscapeStep(Player* bot, Creature* eye)
+{
+    constexpr float STEP = ULDUAR_KOLOGARN_EYEBEAM_RUN_STEP;
+    float const outward = bot->GetPositionY() >= ULDUAR_KOLOGARN_WALKWAY_Y_MIDDLE ? STEP : -STEP;
+
+    Position best(bot->GetPositionX(), bot->GetPositionY(), ULDUAR_KOLOGARN_WALKWAY_Z);
+    float bestGain = 0.0f;
+    for (Point const& by : {Point{-STEP, 0.0f}, Point{0.0f, outward}, Point{0.0f, -outward}, Point{STEP, 0.0f}})
     {
-        std::list<Creature*> eyes;
-        bot->GetCreatureListWithEntryInGrid(eyes, entry, radius);
+        float x = std::clamp(bot->GetPositionX() + by.x, ULDUAR_KOLOGARN_WALKWAY_X_MIN, ULDUAR_KOLOGARN_WALKWAY_X_MAX);
+        float y = std::clamp(bot->GetPositionY() + by.y, ULDUAR_KOLOGARN_WALKWAY_Y_MIN, ULDUAR_KOLOGARN_WALKWAY_Y_MAX);
+        float z = ULDUAR_KOLOGARN_WALKWAY_Z;
+        if (!bot->GetMap()->CheckCollisionAndGetValidCoords(bot, bot->GetPositionX(), bot->GetPositionY(),
+                                                            bot->GetPositionZ(), x, y, z, false) ||
+            bot->GetExactDist2d(x, y) < ULDUAR_KOLOGARN_EYEBEAM_RADIUS)
+            continue;
 
-        for (Creature* eye : eyes)
+        float const gain = eye->GetExactDist2d(x, y) - bot->GetExactDist2d(eye);
+        if (gain > bestGain)
         {
-            if (!eye->IsAlive())
-                continue;
-
-            float const distance = bot->GetExactDist2d(eye);
-            if (distance > bestDistance)
-                continue;
-
-            best = eye;
-            bestDistance = distance;
+            best.Relocate(x, y, z);
+            bestGain = gain;
         }
     }
-
     return best;
 }
-
-Unit* GetKologarnEyebeamChasing(Player* bot)
-{
-    if (!bot)
-        return nullptr;
-
-    Unit* eye = GetKologarnNearestEyebeam(bot, ULDUAR_KOLOGARN_ROOM_SEARCH_RADIUS);
-    return eye && eye->GetVictim() == bot ? eye : nullptr;
 }
 
-Position GetKologarnEyebeamEscapeStep(Player* bot, Unit* eye)
+bool EyebeamDue(Player* bot)
 {
-    float const step = ULDUAR_KOLOGARN_EYEBEAM_RUN_STEP;
-    float const botX = bot->GetPositionX();
-    float const botY = bot->GetPositionY();
-    float const botZ = bot->GetPositionZ();
-
-    float const lateralSign = botY >= (ULDUAR_KOLOGARN_WALKWAY_Y_MIN + ULDUAR_KOLOGARN_WALKWAY_Y_MAX) / 2.0f
-                                  ? 1.0f
-                                  : -1.0f;
-    std::pair<float, float> const candidates[] = {
-        {-step, 0.0f}, {0.0f, lateralSign * step}, {0.0f, -lateralSign * step}, {step, 0.0f}};
-
-    Position best(botX, botY, ULDUAR_KOLOGARN_WALKWAY_Z, bot->GetOrientation());
-    float bestGain = 0.0f;
-
-    for (auto const& [dx, dy] : candidates)
-    {
-        float x = std::clamp(botX + dx, ULDUAR_KOLOGARN_WALKWAY_X_MIN, ULDUAR_KOLOGARN_WALKWAY_X_MAX);
-        float y = std::clamp(botY + dy, ULDUAR_KOLOGARN_WALKWAY_Y_MIN, ULDUAR_KOLOGARN_WALKWAY_Y_MAX);
-        float z = ULDUAR_KOLOGARN_WALKWAY_Z;
-
-        if (!bot->GetMap()->CheckCollisionAndGetValidCoords(bot, botX, botY, botZ, x, y, z, false))
-            continue;
-
-        Position candidate(x, y, z, bot->GetOrientation());
-
-        float const moved = candidate.GetExactDist2d(botX, botY);
-        if (moved < ULDUAR_KOLOGARN_EYEBEAM_RADIUS)
-            continue;
-
-        float const gain = eye ? candidate.GetExactDist2d(eye) - bot->GetExactDist2d(eye) : moved;
-        if (gain <= bestGain)
-            continue;
-
-        best = candidate;
-        bestGain = gain;
-    }
-
-    return best;
-}
-
-bool IsKologarnEyebeamDue(PlayerbotAI* botAI, Player* bot)
-{
-    if (!KologarnEncounterActive(botAI) || !bot->IsAlive())
+    if (!Engaged(bot) || !bot->IsAlive())
         return false;
 
-    if (GetKologarnEyebeamChasing(bot))
-        return true;
+    Creature* eye = NearestEye(bot);
+    return eye && (eye->GetVictim() == bot || bot->GetExactDist2d(eye) <= ULDUAR_KOLOGARN_EYEBEAM_REACT_RADIUS);
+}
 
-    return GetKologarnNearestEyebeam(bot, ULDUAR_KOLOGARN_EYEBEAM_REACT_RADIUS) != nullptr;
+bool KologarnEyebeamAction::Execute(Event /*event*/)
+{
+    if (!EyebeamDue(bot))
+        return false;
+
+    Creature* eye = NearestEye(bot);
+    if (eye->GetVictim() != bot)
+        return FleePosition(eye->GetPosition(), ULDUAR_KOLOGARN_EYEBEAM_SAFE_DISTANCE);
+
+    Position const step = EscapeStep(bot, eye);
+    return MoveTo(bot->GetMapId(), step.GetPositionX(), step.GetPositionY(), step.GetPositionZ(), false, false, false,
+                  false, MovementPriority::MOVEMENT_FORCED);
 }
 }

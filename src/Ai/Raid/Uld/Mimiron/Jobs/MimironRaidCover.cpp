@@ -6,19 +6,15 @@
 
 #include "MimironRaidCover.h"
 
+#include <algorithm>
+#include <array>
 #include <utility>
 
-#include "Group.h"
-#include "MimironCommon.h"
-#include "MimironState.h"
-#include "Player.h"
-#include "PlayerbotAI.h"
+#include "MimironActions.h"
 #include "Playerbots.h"
 #include "RaidDefensive.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
-#include "Timer.h"
-#include "UldTargets.h"
 
 namespace UldMimiron
 {
@@ -26,14 +22,22 @@ namespace
 {
 constexpr uint32 SPELL_DIVINE_GUARDIAN = 70940;
 
-int32 GetMsSinceBarrage(MimironState const& state)
+struct SacrificeWindow
+{
+    int32 opensMs;
+    int32 closesMs;
+};
+
+constexpr std::array<SacrificeWindow, 2> PHASE2_SACRIFICES = {{{-700, 3400}, {11700, 16200}}};
+
+int32 SinceBarrage(MimironState const& state)
 {
     return static_cast<int32>(getMSTime() - state.fight.barrageEndsMs);
 }
 
-uint32 GetReadySacrifice(Player* member)
+uint32 ReadySacrifice(Player* member)
 {
-    PlayerbotAI* memberAI = member->getClass() == CLASS_PALADIN ? GET_PLAYERBOT_AI(member) : nullptr;
+    PlayerbotAI* memberAI = member->getClass() == CLASS_PALADIN ? AiOf(member) : nullptr;
     if (!memberAI || !member->IsAlive() || !RaidHasDivineGuardian(member))
         return 0;
 
@@ -41,88 +45,79 @@ uint32 GetReadySacrifice(Player* member)
     return spellId && member->HasSpell(spellId) && !member->GetSpellHistory()->HasCooldown(spellId) ? spellId : 0;
 }
 
-bool IsDivineGuardianUp(Player* bot)
+bool DivineGuardianUp(Player* bot)
 {
-    Group* group = bot->GetGroup();
-    if (!group)
-        return bot->HasAura(SPELL_DIVINE_GUARDIAN);
+    return bot->HasAura(SPELL_DIVINE_GUARDIAN) ||
+           std::ranges::any_of(Raiders(bot), [bot](Player* member)
+                               { return member->IsInMap(bot) && member->HasAura(SPELL_DIVINE_GUARDIAN); });
+}
 
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+Player* SacrificeCaster(Player* bot)
+{
+    return Lowest(
+        LivingRaiders(bot),
+        [](Player* member)
+        { return ReadySacrifice(member) && member->GetHealthPct() >= ULDUAR_MIMIRON_SACRIFICE_MIN_PCT; },
+        [](Player* member) { return std::make_pair(PlayerbotAI::IsTank(member), member->GetGUID()); });
+}
+
+bool SacrificeKept(Player* bot)
+{
+    MimironView const& view = ViewOf(bot);
+    MimironState const* state = bot->getClass() == CLASS_PALADIN ? MimironStateOf(bot) : nullptr;
+    return state && !view.phase4 && RaidHasDivineGuardian(bot) &&
+           (!view.Phase2() || !state->fight.barrageEndsMs ||
+            SinceBarrage(*state) < PHASE2_SACRIFICES.back().closesMs || DivineGuardianUp(bot));
+}
+}
+
+uint8 SacrificeDue(Player* bot)
+{
+    MimironState const* state = bot->getClass() == CLASS_PALADIN ? MimironStateOf(bot) : nullptr;
+    if (!state || !state->fight.barrageEndsMs || !ViewOf(bot).Phase2())
+        return 0;
+
+    int32 const since = SinceBarrage(*state);
+    uint8 slot = 0;
+    for (SacrificeWindow const& window : PHASE2_SACRIFICES)
     {
-        Player* member = ref->GetSource();
-        if (member && member->IsInMap(bot) && member->HasAura(SPELL_DIVINE_GUARDIAN))
-            return true;
+        ++slot;
+        if ((state->fight.sacrificesSpent & (1 << slot)) || since < window.opensMs || since >= window.closesMs)
+            continue;
+
+        if (DivineGuardianUp(bot) || SacrificeCaster(bot) != bot)
+            return 0;
+
+        SpellInfo const* info = sSpellMgr->GetSpellInfo(ReadySacrifice(bot));
+        return info && !bot->GetSpellHistory()->HasGlobalCooldown(info) ? slot : 0;
     }
 
-    return false;
+    return 0;
 }
 
-Player* PickSacrificeCaster(Player* bot)
+bool CastSacrifice(Player* bot)
 {
-    Group* group = bot->GetGroup();
-    if (!group)
-        return nullptr;
-
-    auto const rank = [](Player* player) { return std::make_pair(PlayerbotAI::IsTank(player), player->GetGUID()); };
-
-    Player* pick = nullptr;
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        if (member && member->IsInMap(bot) && GetReadySacrifice(member) &&
-            member->GetHealthPct() >= ULDUAR_MIMIRON_SACRIFICE_MIN_PCT && (!pick || rank(member) < rank(pick)))
-            pick = member;
-    }
-
-    return pick;
-}
-}
-
-uint8 GetMimironSacrificeDue(PlayerbotAI* botAI)
-{
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!bot || bot->getClass() != CLASS_PALADIN)
-        return 0;
-
-    MimironState const* state = MimironStateOf(bot);
-    if (!state || !state->fight.barrageEndsMs)
-        return 0;
-
-    UldTargetReadScope const share(botAI);
-    if (!IsMimironPhase2(botAI))
-        return 0;
-
-    int32 const since = GetMsSinceBarrage(*state);
-    uint8 due = 0;
-    for (uint8 slot = 1; slot <= ULDUAR_MIMIRON_PHASE2_SACRIFICES.size() && !due; ++slot)
-    {
-        MimironSacrificeSlot const& window = ULDUAR_MIMIRON_PHASE2_SACRIFICES[slot - 1];
-        if (!(state->fight.sacrificesSpent & (1 << slot)) && since >= window.opensMs && since < window.closesMs)
-            due = slot;
-    }
-
-    if (!due || IsDivineGuardianUp(bot) || PickSacrificeCaster(bot) != bot)
-        return 0;
-
-    SpellInfo const* info = sSpellMgr->GetSpellInfo(GetReadySacrifice(bot));
-    return info && !bot->GetSpellHistory()->HasGlobalCooldown(info) ? due : 0;
-}
-
-bool IsMimironSacrificeKept(PlayerbotAI* botAI)
-{
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!bot || bot->getClass() != CLASS_PALADIN || !RaidHasDivineGuardian(bot))
+    uint8 const slot = SacrificeDue(bot);
+    if (!slot)
         return false;
 
-    MimironState const* state = MimironStateOf(bot);
-    if (!state)
+    if (MidCast(bot))
+        bot->InterruptNonMeleeSpells(false);
+
+    PlayerbotAI* botAI = AiOf(bot);
+    if (!botAI->CastSpell(RaidCoverSpellId(botAI, RaidCover::DivineSacrifice), bot))
         return false;
 
-    UldTargetReadScope const share(botAI);
-    if (IsMimironPhase4(bot))
-        return false;
-
-    return !IsMimironPhase2(botAI) || !state->fight.barrageEndsMs ||
-           GetMsSinceBarrage(*state) < ULDUAR_MIMIRON_PHASE2_SACRIFICES.back().closesMs || IsDivineGuardianUp(bot);
+    FinishRaidCover(botAI, RaidCover::DivineSacrifice);
+    NoteMimironSacrifice(bot, slot);
+    return true;
 }
+
+bool RaidDropping(Player* bot)
+{
+    AiObjectContext* context = AiOf(bot)->GetAiObjectContext();
+    return ViewOf(bot).Phase2() && AI_VALUE2(uint8, "aoe heal", "low") < ULDUAR_MIMIRON_STORM_COOLDOWN_LOW_COUNT;
+}
+
+bool SacrificeHeld(Player* bot) { return SacrificeKept(bot) || RaidDropping(bot); }
 }

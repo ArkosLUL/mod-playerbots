@@ -19,6 +19,7 @@ class Unit;
 
 bool MalygosSpeedKillRuns(Player* bot);
 bool MalygosSpeedKillReleased(Player* bot);
+bool MalygosSpeedKillOpens(Player* bot);
 bool IsLeftBanishedByMalygosSpeedKill(Unit* spark);
 
 bool MalygosSpeedKillNoticeOpen(PlayerbotAI* botAI);
@@ -35,6 +36,28 @@ bool MalygosSpeedKillShieldsSparks(Player* bot);
 bool IsNearMalygosSpeedKillPool(Player* bot, Unit* unit, float reach);
 
 bool MalygosSpeedKillKeepsForDuty(Player* bot, SpellInfo const* info);
+
+enum class MalygosAddsStep : uint8
+{
+    None,
+    Hold,
+    Stand,
+    Follow,
+};
+
+struct MalygosAddsHold
+{
+    MalygosAddsStep step = MalygosAddsStep::None;
+    float x = 0.0f;
+    float y = 0.0f;
+};
+
+bool MalygosSpeedKillBurned(Player* bot);
+MalygosAddsHold ResolveMalygosSpeedKillAddsHold(Player* bot, bool following);
+bool MalygosSpeedKillStaysUnsheltered(Player* bot);
+bool MalygosSpeedKillAllowsBubble(Player* bot, Unit* bubble);
+bool MalygosSpeedKillTakesScionFirst(Player* bot);
+bool MalygosSpeedKillFinishes(Player* bot);
 
 struct MalygosBurstCooldown
 {

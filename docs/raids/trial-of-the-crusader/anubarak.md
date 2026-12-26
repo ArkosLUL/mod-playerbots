@@ -347,8 +347,8 @@ Pure functions with native tests, so change them there first: the kite planner a
 - **Phase 1's late wave stays on its side tanks** (user call) and dies in the submerge.
 - The test pools' side tanks avoid as well as the user's (0.55 of frontal swings land on both): their extra hits come
   from burrowers behind them.
-- **Demoralizing Shout** has its own node, since the class one never got a global cooldown. Not with a burrower no tank
-  holds in its 10 yd: the shout's threat pulls it.
+- **Demoralizing Shout** has its own node and the class one is held all fight: not with a burrower no tank holds in its
+  10 yd, the shout's threat pulls it.
 - DPS targets are direct, no raid icon; a player's skull wins, but never on a sphere.
 - **DPS are split by side** (user call), re-split each wave: one raid-wide focus switched sides 13-25 times a phase 1 and
   melee walked 1,500 yd each.
