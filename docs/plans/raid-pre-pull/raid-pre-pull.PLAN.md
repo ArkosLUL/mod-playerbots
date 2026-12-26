@@ -29,8 +29,11 @@ without the countdown:
 - No fight started before zero. The Champions hit a damage dealer first in 11 of 15 pulls (5 of 15 without), 8 of them the
   death knight who gripped, as designed.
 - All ten early casts at the Twins were cancelled, since the bosses engage up to 1 s after zero. Fixed in `9793e7a6c`.
-- Open: one Anub'arak pull with the countdown (`649_266_anub-arak_1798306546.ndjson`) wiped at 119 s, because nobody attacked
-  side 1's first burrowers for 77 s. Whether the countdown caused it is being checked.
+- One Anub'arak pull with the countdown (`649_266_anub-arak_1798306546.ndjson`) wiped at 119 s, because nobody attacked side
+  1's first burrowers for 77 s. The countdown is not needed for it: the same failure is in two older pulls (`649_109`,
+  `649_104`). A Frost Sphere that a death knight grips and that dies near the ground can fly off its ice patch, and the bots
+  hold the burrowers at the sphere. Likely core bug: `npc_frost_sphere` (`boss_anubarak_trial.cpp:487`) calls `MoveIdle()`,
+  which does not stop a wander path already under way. `me->StopMoving()` there should fix it, not built or tested.
 
 Not yet run in game: the fixed cast timing and hunters' Steady Shot (`9793e7a6c`), and the bots' own buffs (`2b09631d4`).
 
