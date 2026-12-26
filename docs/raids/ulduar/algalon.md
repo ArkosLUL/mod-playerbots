@@ -150,8 +150,9 @@ against 1.5 for one. So on 25-man two more ranged join the star team for it.
     dealer off him.
   - The finisher casts no instant on its finish star: it can't be cut, and Kill Shot took two under their band (18
     dead).
-  - **It stays on its star through a paced kill in Big Bang 2's last 15 s**, alone: earlier the kill takes it along and
-    it resumes after, but there 3 of 15 stars left so reached the cast above their band, 0 of 41 others.
+  - **It stays on its star through a paced kill in Big Bang 2's last 15 s**, alone, **while the others get the paced star
+    down before the cast without it** (else that star goes off in the cast instead). Otherwise the kill takes it along
+    and it resumes after: 3 of 15 stars left so late reached the cast above their band, 0 of 41 others.
   - The line nets out `pendingHp`: shots in flight, Explosive Shot's later ticks and a channel's.
 - **No DoT on any star**: they tick 12-24 s after the team moved on; 6 of 7 under-stars went `early` in a kill. A spell
   is judged on the target it casts at (`GetTarget()`), since an "on attacker" debuff picks its own.

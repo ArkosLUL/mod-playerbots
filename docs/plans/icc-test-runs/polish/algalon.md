@@ -86,7 +86,7 @@ Leads, not picked:
 | 51 | Everyone leaves 3 s early again: held, star deaths in the casts 11 (17), Cosmic Smash 3 (9) |
 | 52 | Heals timed to his swings: held, a tank dead within 4 s in 5 pulls of 30 (7), a cast heal under way at 57% of his hits (47%) |
 | 53 | A meteor dodge keeps its spot; no Drain Soul on an under-star: held, melee dead after four turns 0 (11), pulls with a star off just after Big Bang 2 2 (8) |
-| 54 | Spare explosion covers, raid buffs after a battle rez, the bear's cleaves held near stars, a finish kept through a paced kill: not yet played |
+| 54 | Spare explosion covers, raid buffs after a battle rez, the bear's cleaves held near stars, a finish kept through a paced kill with time to spare: not yet played |
 
 **Tried and rejected**
 
@@ -163,8 +163,11 @@ up to 10.6 yd measured, with him up to 47 yd off, so the usual test round the ta
 it up after. Early that costs nothing. In Big Bang 2's last 15 s it left 3 of 15 above their band (18.4, 10.4 and 10.1%
 left, 9 dead); of 41 not cut none was.
 
-**The change.** In those 15 s the finisher stays on its star through the paced kill; the other four go. Its helpers go
-too: the paced stars there die only 1.6 to 3.3 s before the cast.
+**The change.** In those 15 s the finisher stays on its star through the paced kill and the other four go, its helpers
+too, **only while the four get the paced star down 1 s before the cast** by their measured pace. Once along, it stays
+along until that kill ends. The review added this test: of the three cut stars only `603_49`'s kill had the time. In
+`603_45` and `603_53` the finisher dealt 36k and 22k to paced stars that died 3.4 and 2.0 s before the cast, so without
+it they die 4 to 5 s later, in it. Those two stay as they were.
 
 **Cost.** Nobody walks for any of it. ~8 globals a pull for the buffs, ~0.2 s of the kill for the bear, one of five on a
 late paced star. Gain: dealers alive in phase 1's second half, 8-10 s of phase 1 each.
@@ -178,7 +181,7 @@ late paced star. Gain: dealers alive in phase 1's second half, 8-10 s of phase 1
 | 2: health of a rezzed bot against before | 80% | 88% at least | - |
 | 2: rezzed bots dead again before Berserk | 30 of 76 | 1 in 4 at most | - |
 | 3: tank druids' damage on stars | 102k | 15k at most | 2 pulls lost to him loose off a bear |
-| 4: Big Bang 2's under-stars above their band at the cast | 4, 3 cut | 1 at most | - |
+| 4: Big Bang 2's under-stars above their band at the cast | 4, 3 cut | 3 at most | - |
 | 4: paced stars off in its cast | 0 | 0 | 4 |
 | Kills, B and C | 7, 6 | 8 each | - |
 

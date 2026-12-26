@@ -248,7 +248,7 @@ void AlgalonTickEncounterState(PlayerbotAI* botAI)
         ElectFinishHelp(group, *state, !star, now);
     }
     else if (star && !state->bigBangCasting)
-        finish = FinishThroughPacedKill(group, *state, now);
+        finish = FinishThroughPacedKill(group, *state, *star, now);
 
     ObjectGuid const previous = state->focusStar.Get();
     ObjectGuid const next = star ? star->guid : ObjectGuid::Empty;

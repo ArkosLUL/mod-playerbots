@@ -7944,7 +7944,7 @@ UPKEEP_WAS = {"bare": "was 63 of 122, 53 with a cover ready, aim 20 bare at most
               "pool": "was 80%, aim 88% at least",
               "again": "was 30 of 76, aim 1 in 4 at most",
               "bear": "was 102k in 30 pulls, aim 15k at most",
-              "above": "was 4 in 30 pulls, 3 of them broken off, aim 1 at most",
+              "above": "was 4 in 30 pulls, 3 of them broken off, aim 3 at most",
               "cast": "was 0 in 30 pulls, back out at 4"}
 
 
