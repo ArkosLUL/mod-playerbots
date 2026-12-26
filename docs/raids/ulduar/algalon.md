@@ -265,11 +265,11 @@ swap tanks' taunts are held from 18 s before.
 The impact is the floor below the damage caster, which hangs 35 yd up. The dodge runs its own ring search, since
 `FleePosition` clamps to `Playerbots.FleeDistance` (5 yd): **15 yd** from every marker (10 if nothing clears), 8 from
 every hole, 44 inside the room, near the bot's slot or a hider's hole. Melee on him first try the nearest clear spot in
-his reach (`reach`). **The first spot stays the goal** while the bot is threatened, the spot is clear and the way open;
-only a stalled walk or a Big Bang's cast searches anew: searched every tick it turned back and forth until the impact
-(704 of 14,600 melee dodges, 47 of the 58 dead). An `OwnMovement` rule holds every generic mover within 19 yd of a live
-marker, or `reach melee` walks them back before the impact; charges are blocked by the target's place too, since he can
-stand on the impact.
+his reach (`reach`). **The first spot stays the goal** while the bot is threatened, the spot is clear, at most 24 yd off
+and the way open; else, on a stalled walk or in a Big Bang's cast it searches anew: searched every tick it turned back
+and forth until the impact (704 of 14,600 melee dodges, 47 of the 58 dead). An `OwnMovement` rule holds every generic
+mover within 19 yd of a live marker, or `reach melee` walks them back before the impact; charges are blocked by the
+target's place too, since he can stand on the impact.
 
 ## He is held at the edge
 

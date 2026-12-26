@@ -132,8 +132,9 @@ or more lost 47. Replaying the recorded walk orders gives the 62 bots inside 10 
 first spot kept, none.
 
 **The change.** The first spot stays the goal while the bot is threatened, the spot is clear of markers (15 yd, 10 if it came
-from a lower search), holes and dying stars, and the way is open. A walk that stalled searches again. During a Big Bang's
-cast nothing changed; a spot reached only across a hole is never kept. All roles.
+from a lower search), holes and dying stars, at most 24 yd off (the search's reach, or a rezzed bot would walk to the spot it
+had when it died), and the way is open. A walk that stalled searches again. During a Big Bang's cast nothing changed; a
+spot reached only across a hole is never kept. All roles.
 
 **Fault 2, Drain Soul.** `PendingPeriodicHp` takes every tick left of the channel off the star's health, fourfold under
 25%. `ValidateUnderFinish` then sees nothing left to do and drops the finish, and `StopCastsAtLine` cuts the whole team,

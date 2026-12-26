@@ -70,7 +70,8 @@ Unit* MeleeDodgeTarget(Player* bot)
 bool DodgeGoalHolds(Player* bot, AlgalonDodgeGoal const& goal)
 {
     Position const& spot = goal.spot;
-    if (AlgalonPathCrossesHole(bot, spot.GetPositionX(), spot.GetPositionY(), goal.pathClearance))
+    if (bot->GetExactDist2d(spot) > ULDUAR_ALGALON_DODGE_SEARCH_RADIUS ||
+        AlgalonPathCrossesHole(bot, spot.GetPositionX(), spot.GetPositionY(), goal.pathClearance))
         return false;
 
     std::vector<HazardCircle> const hazards = GetAlgalonDodgeHazards(bot, goal.markerClearance);
