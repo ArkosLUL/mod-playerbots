@@ -170,7 +170,6 @@ bool Elect(LateState& st, bool stun, ObjectGuid const& guid, Creature* valkyr, s
     return false;
 }
 
-// a heroic siphoner that dropped its passenger above half health still counts as coming
 bool InWave(LateState const& st, ValkyrInfo const& info)
 {
     return info.carrier || (info.coming && !st.carriedMs.count(info.guid));
