@@ -981,10 +981,9 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     - Halion r7: Heroism at the pull brings 75% at 1:55 (2:04.5), but the inside tank went in later than 20 s after 75% in 10 pulls (0).
     - The server stood idle for ten minutes until the last report was written. A window frees its lock with its last pull, so the start
       scripts wait for that from 238 on.
-  - The raid rebuild's timing run (160 raids, 90 at once, pmon on, nothing beside it) comes right after 238 on its build, without the
-    countdown settings, else on the server's as they are: the user keeps `AC_MIN_WORLD_UPDATE_TIME=34` and the `MALLOC_CONF` line
+  - The raid rebuild's timing run (160 raids, 90 at once, pmon on, nothing beside it) ran right after 238 on its build, 19:46 to 20:19,
+    without the countdown settings: the raid code takes 23.6% of the bots' time (25.2%). The user keeps `AC_MIN_WORLD_UPDATE_TIME=34` and the `MALLOC_CONF` line
     (2026-12-26, "No, they are ok as is"). It holds the slot of the compile check.
-    Then `rr/old-mistakes` is merged, and 30 pulls of each of its ten bosses follow.
   - **238**, 19:03 to 19:45 on `aeb1f818d`, 270 pulls, no freeze, no pull lost, 0.40% of the snapshots late, with the raid countdown
     (`raid-pre-pull`) on for this window only. It counted down 15 times each on the Champions, the Twins and Anub'arak and every raid
     pulled in time; its session reads the pulls.
@@ -1000,6 +999,9 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     | Razuvious, Gothik, 25N and 10N | 60 of 60 | - | - | with the Naxx session |
     | Four Horsemen, 25N and 10N | 0 of 30 | - | - | with the Naxx session |
 
+    - From 238 on raids get their healthstones again (`aeb1f818d`: ritual helpers of parallel raids no longer mixed up). Of the bots
+      under 35% health these used one, 237 and before against 238: Lich King 7% and 33%, Anub'arak 21% and 61%, Champions 58% and
+      82%, Beasts 3% and 25%. Deaths before and after 238 compare only with that in mind.
     - Lich King r51's crossing before a Harvest Soul stays: a late burst hit 1.13 raiders each (1.79 in 237), 7 of 78 victims died in
       the drain.
     - Lich King r52: a heal is under way at 49% of the big hits on his tank in phase three (27%, aim 50), one healer killed casting it
@@ -1013,7 +1015,9 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
   - **239** runs on 238's build without a restart, right after the timing run, so that the server is busy while 240 builds:
     Valithria 25N and 25H, Vezax, Council 25N and 25H, Lady Deathwhisper 25H, Thorim, Rotface 25N, Auriaya, 30 each.
   - Merged for 240: Algalon r54 `f67d3abe6`, Halion r8 `115ffff12`, Lich King r53 `c144511db` (445), Naxxramas' plague wing
-    `639831fe2` (90 pulls, `b-plague.jobs.json`). Aims, the last count in brackets:
+    `639831fe2` (90 pulls, `b-plague.jobs.json`), Four Horsemen `f9419357b` (30 pulls), the old fixes `28a7d8489`: Hodir, XT-002,
+    Kologarn, Razorscale, the Champions and Anub'arak play here, Mimiron, Freya, the Assembly and Flame Leviathan in 241. Aims, the last
+    count in brackets:
     - Lich King r53, 25H: a ranged raider on a Val'kyr 1.5 s after she appears 70% (0); alive after the first wave 75% (51 of 79,
       change 1 out at 65% or less); fresh Shamblings lost 2 (9 of 91, out at 9 or with over 4 leaving a tank for a ranged raider);
       spirits lost 6 (9 of 83); deaths before the first wave 19 (25); first carriers without a hammer 8 (29 of 79); standing still 6 s
