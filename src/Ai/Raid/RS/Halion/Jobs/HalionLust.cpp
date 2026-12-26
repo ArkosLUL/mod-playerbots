@@ -22,6 +22,7 @@ using RsHalionPlan::Volley;
 constexpr float LONE_SHAMAN_PCT = 52.0f;
 constexpr float VOLLEY_CALM = 5.0f;
 constexpr uint32 GATHERED_LATEST_MS = 15000;
+constexpr uint32 TANK_HOLDS_MS = 5000;
 constexpr uint32 SPELL_BLOODLUST = 2825;
 constexpr uint32 SPELL_HEROISM = 32182;
 constexpr uint32 SPELL_SATED = 57724;
@@ -76,6 +77,9 @@ bool Due(HalionState const& state, Player* bot, std::vector<Player*> const& memb
     HalionDragon const& dragon = DragonIn(state, realm);
     if (!dragon.active || !IsTankPlayer(PlayerOf(bot, dragon.victim)))
         return false;
+
+    if (state.stage == HalionStage::Physical)
+        return IsBigHeroic(bot) && getMSTimeDiff(dragon.victimSinceMs, now) >= TANK_HOLDS_MS;
 
     if (state.stage == HalionStage::Twilight)
         return realm == HalionRealm::Twilight && dragon.healthPct <= LONE_SHAMAN_PCT &&
