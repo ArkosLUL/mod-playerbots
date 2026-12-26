@@ -106,15 +106,13 @@ Player* DealerKiter(GluthEncounterState const& state, Player* bot)
 
 std::vector<Player*> PickKiters(GluthEncounterState const& state, Player* bot)
 {
-    if (TenPlayers(bot))
-        return {};
     if (Player* human = HumanKiter(bot))
         return {human};
 
     std::vector<Player*> tanks = TanksOf(bot, ViewOf(bot).boss);
     tanks.erase(tanks.begin(), tanks.begin() + std::min(tanks.size(), BOSS_TANKS));
     std::erase_if(tanks, [](Player* tank) { return !IsDutyBot(tank); });
-    if (tanks.empty())
+    if (tanks.empty() && !TenPlayers(bot))
         if (Player* dealer = DealerKiter(state, bot))
             tanks.push_back(dealer);
 

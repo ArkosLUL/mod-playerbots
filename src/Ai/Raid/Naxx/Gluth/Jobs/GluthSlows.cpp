@@ -60,6 +60,8 @@ bool TrapDue(Player* bot)
     return Layer(bot, CLASS_HUNTER, SPELL_FROST_TRAP) == bot && (!seen || getMSTimeDiff(seen, getMSTime()) >= SLICK_MS);
 }
 
+bool SlowsHelp(Player* bot) { return Fighting(bot) && HasKiter(bot) && !TenPlayers(bot); }
+
 bool TimeToLay(Player* bot)
 {
     bool const free = MsToEnrage(bot) > ROUND_TRIP_MS && MsToDecimate(bot) > ROUND_TRIP_MS;
@@ -70,7 +72,7 @@ bool TimeToLay(Player* bot)
 uint32 SlowToLay(Player* bot)
 {
     bool const lays = bot->getClass() == CLASS_HUNTER || bot->getClass() == CLASS_SHAMAN;
-    if (!lays || !Fighting(bot) || !HasKiter(bot) || !TimeToLay(bot))
+    if (!lays || !SlowsHelp(bot) || !TimeToLay(bot))
         return 0;
 
     uint32 const spellId = KeepsEarthbind(bot) && !EarthbindStands(bot) ? SPELL_EARTHBIND_TOTEM
@@ -97,7 +99,7 @@ bool LaySlow(Player* bot)
 
 bool KeepsEarthbind(Player* bot)
 {
-    return Fighting(bot) && HasKiter(bot) && Layer(bot, CLASS_SHAMAN, SPELL_EARTHBIND_TOTEM) == bot;
+    return SlowsHelp(bot) && Layer(bot, CLASS_SHAMAN, SPELL_EARTHBIND_TOTEM) == bot;
 }
 
 void UpdateSlows(GluthEncounterState& state, Player* bot)
