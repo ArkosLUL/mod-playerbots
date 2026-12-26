@@ -401,7 +401,7 @@ For the same reason nobody can kick her Frostbolt.
     escape respects the 16 yd too.
   - **A bot clear of her waits for the root if its walk would be within 15.5 yd as it lands** (`ThorimFrostNovaWalkHeld`,
     read off her cast): an orb lit 0.7-1.8 s before it sent bots to their shelter through her, and 63 of 97 rooted had
-    stood clear. In the lit cone no cast starts meanwhile. The Blizzard escape doesn't wait.
+    stood clear. In the lit cone no cast starts meanwhile, a timed heal neither. The Blizzard escape doesn't wait.
   - Casts that would hold it are broken once per landing. **The walk back waits for Chain Lightning** (at most 3 s): 9
     died walking home at ~+42 s.
 

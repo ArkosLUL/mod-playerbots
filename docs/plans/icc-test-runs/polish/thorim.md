@@ -257,6 +257,8 @@ pull. The scoreboard counts failed pulls only, and A has none.
   up to ~2 s more.
 - `thorim rebirth form`: a moonkin or cat, never a tank, drops the form and casts
   Rebirth in one action, with the corpse in reach and sight and the mana for it.
+- Review: the healers' own rows (heals ahead, spike and strike heals) escaped the lit
+  cone's cast hold and now follow it, and failed tries count the new row's too.
 
 **Next window must show** (30 pulls):
 

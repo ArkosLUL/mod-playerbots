@@ -518,6 +518,7 @@ NOVA_BREAK = "thorim.novabreak"
 NOVA_HOLD = "thorim.novahold"
 NOVA_CLEAR = 15.5
 REBIRTH_FORM = "thorim.rebirthform"
+REBIRTH_ACTIONS = ("rebirth", "thorim rebirth form action")
 DEAD_LOOK_MS = 180000
 NOVA_STEP_REACH = radius("ULDUAR_THORIM_FROST_NOVA_STEP_RADIUS")
 NOVA_ROOT_REACH = 15.0
@@ -4719,7 +4720,7 @@ def rebirths_row(trace: Trace) -> dict | None:
     if not mine(trace) or start is None:
         return None
     rebirth = {spell for spell, name in trace.spells.items() if name == "Rebirth"}
-    tries = [rec for rec in trace.of("act") if rec.get("a") == "rebirth" and rec.get("vd") == "FAILED"]
+    tries = [rec for rec in trace.of("act") if rec.get("a") in REBIRTH_ACTIONS and rec.get("vd") == "FAILED"]
     casts = [rec for rec in trace.of("cast") if rec.get("sp") in rebirth]
     first_tank = first_tank_death(trace, start)
     end = min(start + DEAD_LOOK_MS, first_tank or start + DEAD_LOOK_MS)

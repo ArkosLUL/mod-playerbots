@@ -63,7 +63,8 @@ bool ThorimStrikeMissedSince(ThorimEncounterState const& state, uint32 sinceMs)
 
 bool ThorimHealHeldForChain(PlayerbotAI* botAI, Player* bot)
 {
-    return ThorimCampWaitingOnChain(botAI, bot) || ThorimRingWaitingOnChain(botAI, bot);
+    return ThorimCampWaitingOnChain(botAI, bot) || ThorimRingWaitingOnChain(botAI, bot) ||
+           ThorimFrostNovaCastHeld(botAI, bot);
 }
 
 namespace
@@ -322,8 +323,7 @@ Unit* ThorimFormBlockedRebirth(PlayerbotAI* botAI, Player* bot)
     if (!corpse || bot->GetExactDist(corpse) > sPlayerbotAIConfig.SpellDistance)
         return nullptr;
 
-    if (ThorimCampWaitingOnChain(botAI, bot) || ThorimRingWaitingOnChain(botAI, bot) ||
-        ThorimFrostNovaCastHeld(botAI, bot) || IsThorimBalconyAdvanceDue(botAI, bot) ||
+    if (ThorimHealHeldForChain(botAI, bot) || IsThorimBalconyAdvanceDue(botAI, bot) ||
         (ThorimRunicSmashArmed(botAI, bot) && IsThorimRunicSmashDodgeDue(botAI, bot)))
         return nullptr;
 

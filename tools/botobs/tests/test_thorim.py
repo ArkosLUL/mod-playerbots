@@ -1441,7 +1441,7 @@ class NovaRoots(unittest.TestCase):
 
 class Rebirths(unittest.TestCase):
     TRIES = [{"t": 5000, "e": "act", "g": CASTER, "a": "rebirth", "rel": 29.0, "vd": "FAILED"},
-             {"t": 6000, "e": "act", "g": CASTER, "a": "rebirth", "rel": 29.0, "vd": "FAILED"}]
+             {"t": 6000, "e": "act", "g": CASTER, "a": "thorim rebirth form action", "rel": 29.5, "vd": "FAILED"}]
 
     def test_a_druid_that_tried_and_never_cast(self):
         text = printed(thorim.show_rebirths, load(sorted(shelter_pull() + self.TRIES, key=lambda rec: rec.get("t", -1))))
