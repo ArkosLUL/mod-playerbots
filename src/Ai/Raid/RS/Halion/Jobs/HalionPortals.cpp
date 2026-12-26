@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "Creature.h"
 #include "GameObject.h"
 #include "HalionBall.h"
 #include "HalionCommon.h"
@@ -34,6 +35,8 @@ using RsHalionPlan::Volley;
 constexpr uint32 ADDS_FIRST_MS = 20000;
 constexpr uint32 EMBERS_LEFT = 3;
 constexpr uint32 EMBERS_LAST_MOMENT = 5;
+constexpr uint32 EMBERS_ONE_WAVE = 7;
+constexpr float INFERNO_LAST_MOMENT_PCT = 45.0f;
 constexpr uint32 HEALERS_AFTER_TANK_MS = 1000;
 constexpr uint32 RAID_AFTER_TANK_MS = 2000;
 constexpr uint32 TANK_LATE_MS = 15000;
@@ -52,6 +55,7 @@ constexpr float LAST_MOMENT = 1.5f;
 constexpr uint32 ENTRY_LATEST_MS = 35000;
 constexpr uint32 RAID_LATEST_MS = 4500;
 constexpr float DRAGON_AT_HOME = 5.0f;
+constexpr float MOUTH_KEEP = 60.0f * DEG;
 constexpr uint32 EXTERNAL_WAIT_MS = 1500;
 constexpr float MELEE_REACH = 20.0f;
 constexpr float RANGED_REACH = 45.0f;
@@ -82,6 +86,20 @@ bool AddsLeft(HalionState const& state, uint32 embersLeft = EMBERS_LEFT)
     }
 
     return embers > embersLeft;
+}
+
+bool WaveNearlyDead(HalionState const& state, Player* bot)
+{
+    uint32 embers = 0;
+    for (auto const& [guid, sighting] : state.sightings)
+    {
+        embers += sighting.entry == NPC_LIVING_EMBER ? 1 : 0;
+        Creature* inferno = sighting.entry == NPC_LIVING_INFERNO ? UnitOf(bot, guid) : nullptr;
+        if (inferno && inferno->GetHealthPct() > INFERNO_LAST_MOMENT_PCT)
+            return false;
+    }
+
+    return embers <= EMBERS_ONE_WAVE;
 }
 
 float WalkSeconds(Player* player, Point gate)
@@ -126,14 +144,22 @@ bool AllFitBeforeTheVolley(HalionState const& state, Player* bot, uint32 now)
            getMSTimeDiff(state.stageMs, now) >= ENTRY_LATEST_MS;
 }
 
-bool AddsKeepRaidOut(HalionState const& state, Player* bot, uint32 now)
+bool AddsKeepTankOut(HalionState const& state, Player* bot, uint32 now)
 {
+    if (WaveFalls(state, now))
+        return true;
+
     if (getMSTimeDiff(state.stageMs, now) >= ADDS_FIRST_MS || !AddsLeft(state))
         return false;
 
     Player* tank = HolderOf(state, bot, Duty::TwilightTank);
     bool const lastMoment = !Calm(VolleyOf(state, now), EntryNeeds(bot, tank, state.physical.at) + LAST_MOMENT);
-    return !lastMoment || AddsLeft(state, EMBERS_LAST_MOMENT);
+    return !lastMoment || !WaveNearlyDead(state, bot);
+}
+
+bool AddsKeepRaidOut(HalionState const& state, uint32 now)
+{
+    return getMSTimeDiff(state.stageMs, now) < ADDS_FIRST_MS && AddsLeft(state, EMBERS_LAST_MOMENT);
 }
 
 bool RaidMayFollow(HalionState const& state, Player* tank, uint32 now)
@@ -145,6 +171,15 @@ bool RaidMayFollow(HalionState const& state, Player* tank, uint32 now)
 
     bool const turns = dragon.homing.leads || Distance(dragon.at, HALION_HOME) > DRAGON_AT_HOME;
     return !IsDutyBot(tank) || !turns || inside >= RAID_LATEST_MS;
+}
+
+bool MouthOnArrivals(HalionState const& state, float bearing, uint32 now)
+{
+    if (!state.tankInsideMs || getMSTimeDiff(state.tankInsideMs, now) >= RAID_LATEST_MS)
+        return false;
+
+    HalionDragon const& dragon = state.twilight;
+    return dragon.homing.leads || RsHalionPlan::OffAngle(dragon.facing, bearing) < MOUTH_KEEP;
 }
 
 bool AwaitsExternal(HalionState const& state, Player* bot, uint32 now)
@@ -189,7 +224,8 @@ bool PlanEnter(HalionState const& state, Player* bot, Volley const& volley, uint
 
     float const walk = run.aimed && ArrivesAside(run, bot) ? 0.0f : WalkSeconds(bot, run.at);
     bool const mayEnter = MayEnter(state, bot, now) && Calm(volley, walk + ENTER_CALM);
-    run.open = mayEnter && (!heroic || tank || !state.twilight.breathing);
+    run.open = mayEnter && (!heroic || tank || !state.twilight.breathing) &&
+               (!run.aimed || !MouthOnArrivals(state, run.bearing, now));
     return mayEnter || WaitsAtPortal(state, bot, run, now);
 }
 
@@ -223,7 +259,7 @@ void UpdateEntry(HalionState& state, Player* bot, std::vector<Player*> const& me
         return;
     }
 
-    if (state.entry == HalionEntry::Closed && !AddsKeepRaidOut(state, bot, now) &&
+    if (state.entry == HalionEntry::Closed && !AddsKeepTankOut(state, bot, now) &&
         AllFitBeforeTheVolley(state, bot, now))
     {
         state.entry = HalionEntry::Tank;
@@ -239,7 +275,7 @@ void UpdateEntry(HalionState& state, Player* bot, std::vector<Player*> const& me
         if (!state.tankInsideMs)
             state.tankInsideMs = now;
 
-        if (RaidMayFollow(state, tank, now))
+        if (RaidMayFollow(state, tank, now) && !AddsKeepRaidOut(state, now))
             state.entry = HalionEntry::Raid;
         return;
     }
@@ -271,12 +307,13 @@ bool GetPortalWalk(HalionState const& state, Player* bot, uint32 now, Point& spo
     return true;
 }
 
-float SecondsAway(HalionState const& state, Player* bot)
+float SecondsAway(HalionState const& state, Player* bot, uint32 now)
 {
     if (state.stage == HalionStage::Physical)
     {
         Player* tank = HolderOf(state, bot, Duty::TwilightTank);
-        float const adds = AddsLeft(state) ? static_cast<float>(ADDS_FIRST_MS) / 1000.0f : 0.0f;
+        bool const wave = AddsLeft(state) || (IsBigHeroic(bot) && WaveFalls(state, now));
+        float const adds = wave ? static_cast<float>(ADDS_FIRST_MS) / 1000.0f : 0.0f;
         float const lead = tank && tank != bot ? WalkSeconds(tank, state.physical.at) +
                                                      static_cast<float>(RAID_AFTER_TANK_MS) / 1000.0f
                                                : 0.0f;

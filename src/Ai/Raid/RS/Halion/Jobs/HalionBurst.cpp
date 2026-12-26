@@ -78,7 +78,7 @@ HalionBurst BurstFor(HalionState const& state, Player* bot, HalionMine& mine, ui
     if (state.stage == HalionStage::Both || !state.pace.changes || !ChangesRealm(state, bot))
         return HalionBurst::Open;
 
-    RsHalionPlan::Lull const lull{state.pace.changeIn, SecondsAway(state, bot)};
+    RsHalionPlan::Lull const lull{state.pace.changeIn, SecondsAway(state, bot, now)};
     mine.burstDelay = lull.startsIn + lull.lasts + TANK_DWELL;
     return RsHalionPlan::BurstWasted(lull, mine.burst == HalionBurst::Before) ? HalionBurst::Before
                                                                               : HalionBurst::Open;
