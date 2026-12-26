@@ -1,7 +1,5 @@
 #include "FactionChampionsDefenceMultipliers.h"
-#include "FactionChampionsActions.h"
-#include "ToCEncounterGate.h"
-#include "FactionChampionsCommon.h"
+
 #include "FactionChampionsDefenceDispels.h"
 #include "FactionChampionsDefenceGrip.h"
 #include "FactionChampionsDefenceHazards.h"
@@ -12,115 +10,91 @@
 #include "MovementActions.h"
 #include "PaladinActions.h"
 #include "PetsAction.h"
-#include "Playerbots.h"
 #include "ReachTargetActions.h"
 #include "ShamanActions.h"
 #include "SpellInfo.h"
-#include "SpellMgr.h"
 
-using namespace TrialOfTheCrusaderHelpers;
-using namespace ToCFactionChampionsFight;
-
-float FactionChampionsAoeGuardMultiplier::GetValue(Action* action)
+namespace ToCFactionChampionsFight
 {
-    auto const classify = [action]
-    { return dynamic_cast<ReachMeleeAction*>(action) || dynamic_cast<SetBehindTargetAction*>(action); };
-
-    if (!_meleeMove.Get(action, classify))
-        return 1.0f;
-
-    if (!ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
-        return 1.0f;
-
-    return FactionChampionsReachIntoAoe(botAI) ? 0.0f : 1.0f;
+namespace
+{
+enum HoldingSpellKinds : uint8
+{
+    PET_TOGGLE = 1,
+    ANY_CAST
+};
 }
 
-float FactionChampionsPhysicalSwitchGuardMultiplier::GetValue(Action* action)
+uint8 HoldingSpellKind(Action* action)
 {
-    if (!dynamic_cast<FactionChampionsFocusPriorityAction*>(action))
-        return 1.0f;
+    if (dynamic_cast<TogglePetSpellAutoCastAction*>(action))
+        return PET_TOGGLE;
 
-    if (!ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
-        return 1.0f;
-
-    return FactionChampionsPhysicalSwitchTarget(botAI) ? 0.0f : 1.0f;
+    return dynamic_cast<CastSpellAction*>(action) ? ANY_CAST : 0;
 }
 
-float FactionChampionsDispelGuardMultiplier::GetValue(Action* action)
+bool BreaksTheGrip(Player* bot, Action* action, uint8 kind, RaidSplashCache& splash)
 {
-    auto const classify = [action]
-    {
-        CastSpellAction* cure = dynamic_cast<CastCureSpellAction*>(action);
-        if (!cure)
-            cure = dynamic_cast<CurePartyMemberAction*>(action);
+    FactionChampionsDefenceState const* state = DefenceOf(bot);
+    if (!state || state->guarded.empty() || kind == PET_TOGGLE)
+        return state && !state->guarded.empty();
 
-        return cure && (cure->getSpell() == "dispel magic" || cure->getSpell() == "cleanse");
-    };
-
-    if (!_magicDispel.Get(action, classify))
-        return 1.0f;
-
-    if (!ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
-        return 1.0f;
-
-    Unit* target = action->GetTarget();
-    return target && FactionChampionsDispelBackfires(botAI, target) ? 0.0f : 1.0f;
-}
-
-float FactionChampionsPurgeGuardMultiplier::GetValue(Action* action)
-{
-    auto const classify = [action]
-    { return dynamic_cast<CastPurgeAction*>(action) || dynamic_cast<CastSpellstealAction*>(action); };
-
-    if (!_purge.Get(action, classify))
-        return 1.0f;
-
-    if (!ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
-        return 1.0f;
-
-    Unit* target = action->GetTarget();
-    return target && target->IsCreature() && IsFactionChampion(target->GetEntry()) ? 0.0f : 1.0f;
-}
-
-float FactionChampionsGripGuardMultiplier::GetValue(Action* action)
-{
-    auto const classify = [action]
-    {
-        Facts facts;
-        facts.petToggle = dynamic_cast<TogglePetSpellAutoCastAction*>(action);
-        facts.cast = facts.petToggle ? nullptr : dynamic_cast<CastSpellAction*>(action);
-        return facts;
-    };
-
-    Facts& facts = _facts.Get(action, classify);
-    if (!facts.petToggle && !facts.cast)
-        return 1.0f;
-
-    if (!ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions) || !FactionChampionsGripGuardActive(botAI))
-        return 1.0f;
-
-    if (facts.petToggle)
-        return 0.0f;
-
-    uint32 const spellId = facts.spellId.Get(botAI, facts.cast);
-    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-    if (!info || !FactionChampionsSpellHoldsTarget(spellId))
-        return 1.0f;
+    SpellInfo const* info = SpellOf(bot, action, splash);
+    if (!info || !SpellHolds(info->Id))
+        return false;
 
     if (info->IsAffectingArea() || info->IsTargetingArea() || info->IsPositive())
-        return 0.0f;
+        return true;
 
-    return FactionChampionsGripGuarded(botAI, action->GetTarget()) ? 0.0f : 1.0f;
+    Unit* target = action->GetTarget();
+    return target && Guarded(*state, target);
 }
 
-float FactionChampionsIceGuardMultiplier::GetValue(Action* action)
+uint8 MeleeStepKind(Action* action)
 {
-    auto const classify = [action] { return dynamic_cast<CastHammerOfJusticeSnareAction*>(action) != nullptr; };
-    if (!_classHammer.Get(action, classify))
-        return 1.0f;
+    return dynamic_cast<ReachMeleeAction*>(action) || dynamic_cast<SetBehindTargetAction*>(action);
+}
 
-    if (!ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
-        return 1.0f;
+bool StepsIntoAoe(Player* bot, Action* /*action*/, uint8 /*kind*/, RaidSplashCache& /*splash*/)
+{
+    return ReachesIntoAoe(bot);
+}
 
-    return FactionChampionsIced(botAI, action->GetTarget()) ? 0.0f : 1.0f;
+uint8 FocusSwitchKind(Action* action) { return action->getName() == "faction champions focus priority"; }
+
+bool LeavesPhysicalPick(Player* bot, Action* /*action*/, uint8 /*kind*/, RaidSplashCache& /*splash*/)
+{
+    return PhysicalPick(bot);
+}
+
+uint8 MagicDispelKind(Action* action)
+{
+    if (!dynamic_cast<CastCureSpellAction*>(action) && !dynamic_cast<CurePartyMemberAction*>(action))
+        return 0;
+
+    std::string const spell = dynamic_cast<CastSpellAction*>(action)->getSpell();
+    return spell == "dispel magic" || spell == "cleanse";
+}
+
+bool DispelBackfires(Player* /*bot*/, Action* action, uint8 /*kind*/, RaidSplashCache& /*splash*/)
+{
+    return CarriesUnstableAffliction(action->GetTarget());
+}
+
+uint8 ClassPurgeKind(Action* action)
+{
+    return dynamic_cast<CastPurgeAction*>(action) || dynamic_cast<CastSpellstealAction*>(action);
+}
+
+bool PurgesChampion(Player* /*bot*/, Action* action, uint8 /*kind*/, RaidSplashCache& /*splash*/)
+{
+    return IsChampion(action->GetTarget());
+}
+
+uint8 ClassHammerKind(Action* action) { return dynamic_cast<CastHammerOfJusticeSnareAction*>(action) != nullptr; }
+
+bool HammersIced(Player* bot, Action* action, uint8 /*kind*/, RaidSplashCache& /*splash*/)
+{
+    return ChampionIs(bot, action->GetTarget(), &Champion::iced);
+}
 }

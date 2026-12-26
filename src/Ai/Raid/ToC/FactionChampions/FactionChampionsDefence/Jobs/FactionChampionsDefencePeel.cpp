@@ -6,23 +6,16 @@
 
 #include "FactionChampionsDefencePeel.h"
 
-#include <algorithm>
 #include <array>
-#include <utility>
-#include <vector>
+#include <cmath>
+#include <tuple>
 
-#include "Creature.h"
-#include "FactionChampionsCommon.h"
 #include "FactionChampionsCrowdControl.h"
 #include "FactionChampionsDots.h"
 #include "FactionChampionsTargets.h"
 #include "Pet.h"
-#include "Player.h"
-#include "Playerbots.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
-
-using namespace TrialOfTheCrusaderHelpers;
 
 namespace ToCFactionChampionsFight
 {
@@ -33,7 +26,9 @@ constexpr uint32 PEEL_BLADESTORM_UNITS = 2;
 constexpr float FROST_NOVA_REACH = 9.0f;
 constexpr float ROOT_AOE_CLEAR = 12.0f;
 constexpr uint32 SPELL_DISARM = 676;
+constexpr uint32 SPELL_BATTLE_STANCE = 2457;
 constexpr uint32 SPELL_DEFENSIVE_STANCE = 71;
+constexpr uint32 SPELL_BERSERKER_STANCE = 2458;
 constexpr std::array<uint32, 4> STANCE_RAGE_SPELLS = {12678, 12295, 12676, 12677};
 constexpr uint32 SPELL_DISMANTLE = 51722;
 constexpr uint32 SPELL_PSYCHIC_HORROR = 64044;
@@ -46,11 +41,16 @@ constexpr uint32 SPELL_BLIND = 2094;
 constexpr uint32 SPELL_FREEZING_ARROW = 60192;
 constexpr uint32 SPELL_FREEZING_ARROW_EFFECT = 60210;
 
-bool IsEnhancement(uint32 entry)
+struct Needy
 {
-    return entry == static_cast<uint32>(ToCFactionChampions::NPC_ALLIANCE_SHAMAN_ENHANCEMENT) ||
-           entry == static_cast<uint32>(ToCFactionChampions::NPC_HORDE_SHAMAN_ENHANCEMENT);
-}
+    Unit* champion = nullptr;
+    bool hunter = false;
+    bool danger = false;
+    bool iced = false;
+    bool warrior = false;
+    bool healerVictim = false;
+    float victimHealth = 100.0f;
+};
 
 bool IsTauren(uint32 entry)
 {
@@ -58,58 +58,56 @@ bool IsTauren(uint32 entry)
            entry == static_cast<uint32>(ToCFactionChampions::NPC_HORDE_SHAMAN_ENHANCEMENT);
 }
 
-bool StanceAllows(Player* player, uint32 spellId)
+SpellInfo const* PeelLanding(uint32 spellId)
 {
-    SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId);
-    return info && info->CheckShapeshift(player->GetShapeshiftForm()) == SPELL_CAST_OK;
+    return sSpellMgr->GetSpellInfo(spellId == SPELL_FREEZING_ARROW ? SPELL_FREEZING_ARROW_EFFECT : spellId);
 }
 
-bool InSpellRange(Player* caster, Unit* target, uint32 spellId)
+bool PeelBreaks(uint32 spellId)
 {
-    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-    return info && caster->IsWithinCombatRange(target, info->GetMaxRange(false, caster));
+    SpellInfo const* landing = PeelLanding(spellId);
+    return landing && !landing->HasAura(SPELL_AURA_MOD_ROOT) && BreaksOnDamage(landing->Id);
 }
 
 uint32 ReadyInRange(Player* caster, Unit* target, uint32 spellId)
 {
-    return SpellReady(caster, spellId) && InSpellRange(caster, target, spellId) ? spellId : 0;
+    SpellInfo const* info = SpellReady(caster, spellId) ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+    return info && caster->IsWithinCombatRange(target, info->GetMaxRange(false, caster)) ? spellId : 0;
 }
 
-uint32 PeelLanding(uint32 spellId) { return spellId == SPELL_FREEZING_ARROW ? SPELL_FREEZING_ARROW_EFFECT : spellId; }
-
-bool PeelBreaks(uint32 spellId)
+DiminishingLevels DiminishedBy(SpellInfo const* landing, Unit* champion)
 {
-    SpellInfo const* landing = spellId ? sSpellMgr->GetSpellInfo(PeelLanding(spellId)) : nullptr;
-    return landing && !landing->HasAura(SPELL_AURA_MOD_ROOT) && FactionChampionsBreaksOnDamage(landing->Id);
+    DiminishingGroup const group = GetDiminishingReturnsGroupForSpell(landing, false);
+    return group != DIMINISHING_NONE ? champion->GetDiminishing(group) : DIMINISHING_LEVEL_1;
 }
 
 bool ClearOfOurHits(std::vector<Member> const& members, Unit* champion)
 {
     for (Member const& member : members)
     {
-        Player* player = member.player;
-        if (player->GetVictim() == champion || player->GetTarget() == champion->GetGUID() ||
-            FactionChampionsCastAt(player, champion->GetGUID()))
+        if (member->GetVictim() == champion || member->GetTarget() == champion->GetGUID() ||
+            CastAt(member.player, champion->GetGUID()))
             return false;
 
-        for (Unit* controlled : player->m_Controlled)
+        for (Unit* controlled : member->m_Controlled)
             if (controlled->IsAlive() && controlled->GetVictim() == champion)
                 return false;
     }
 
-    return !FactionChampionsCarriesGroupDot(champion);
+    return !CarriesGroupDot(champion);
 }
 
 bool DisarmedFor(Unit* champion)
 {
-    uint32 const entry = champion->GetEntry();
-    if (IsEnhancement(entry))
-        return champion->HasUnitFlag2(UNIT_FLAG2_DISARM_OFFHAND);
-
-    if (IsHunter(entry))
-        return champion->HasUnitFlag2(UNIT_FLAG2_DISARM_RANGED);
-
-    return champion->HasUnitFlag(UNIT_FLAG_DISARMED);
+    switch (KindOf(champion))
+    {
+        case ChampionKind::EnhancementShaman:
+            return champion->HasUnitFlag2(UNIT_FLAG2_DISARM_OFFHAND);
+        case ChampionKind::Hunter:
+            return champion->HasUnitFlag2(UNIT_FLAG2_DISARM_RANGED);
+        default:
+            return champion->HasUnitFlag(UNIT_FLAG_DISARMED);
+    }
 }
 
 int32 RageKeptOnStanceSwap(Player* warrior)
@@ -125,10 +123,13 @@ int32 RageKeptOnStanceSwap(Player* warrior)
     return kept;
 }
 
-bool StanceSwapFor(Player* warrior, uint32 spellId)
+bool DisarmStance(Player* warrior, bool stanceSwap)
 {
-    SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId);
-    if (!info || !warrior->HasSpell(SPELL_DEFENSIVE_STANCE) ||
+    SpellInfo const* info = sSpellMgr->GetSpellInfo(SPELL_DISARM);
+    if (!info || info->CheckShapeshift(warrior->GetShapeshiftForm()) == SPELL_CAST_OK)
+        return info != nullptr;
+
+    if (!stanceSwap || !warrior->HasSpell(SPELL_DEFENSIVE_STANCE) ||
         warrior->GetSpellHistory()->HasCooldown(SPELL_DEFENSIVE_STANCE) ||
         warrior->GetSpellHistory()->HasGlobalCooldown(info) ||
         info->CheckShapeshift(FORM_DEFENSIVESTANCE) != SPELL_CAST_OK)
@@ -140,31 +141,28 @@ bool StanceSwapFor(Player* warrior, uint32 spellId)
 
 uint32 ReadyDisarm(Player* peeler, Unit* champion, bool stanceSwap = false)
 {
-    bool const enhancement = IsEnhancement(champion->GetEntry());
     if (!peeler->IsWithinMeleeRange(champion) || DisarmedFor(champion))
         return 0;
 
     if (peeler->getClass() == CLASS_ROGUE)
         return SpellReady(peeler, SPELL_DISMANTLE) ? SPELL_DISMANTLE : 0;
 
-    if (peeler->getClass() != CLASS_WARRIOR || enhancement || !SpellReady(peeler, SPELL_DISARM))
-        return 0;
-
-    return StanceAllows(peeler, SPELL_DISARM) || (stanceSwap && StanceSwapFor(peeler, SPELL_DISARM)) ? SPELL_DISARM
-                                                                                                         : 0;
+    return peeler->getClass() == CLASS_WARRIOR && KindOf(champion) != ChampionKind::EnhancementShaman &&
+                   SpellReady(peeler, SPELL_DISARM) && DisarmStance(peeler, stanceSwap)
+               ? SPELL_DISARM
+               : 0;
 }
 
 bool DisarmSwapWanted(std::vector<Member> const& members, Unit* killTarget)
 {
-    if (!killTarget || !IsHunter(killTarget->GetEntry()))
-        return false;
-
-    return std::none_of(members.begin(), members.end(),
-                        [](Member const& member)
-                        {
-                            uint8 const cls = member.player->getClass();
-                            return cls == CLASS_ROGUE || (cls == CLASS_WARRIOR && IsTankMember(member.player));
-                        });
+    return killTarget && KindOf(killTarget) == ChampionKind::Hunter &&
+           std::ranges::none_of(members,
+                                [](Member const& member)
+                                {
+                                    uint8 const cls = member->getClass();
+                                    return cls == CLASS_ROGUE ||
+                                           (cls == CLASS_WARRIOR && IsTankMember(member.player));
+                                });
 }
 
 uint32 ReadyPeel(Player* peeler, Unit* champion, bool nearPackTank, bool danger, bool rangedDruid)
@@ -173,45 +171,40 @@ uint32 ReadyPeel(Player* peeler, Unit* champion, bool nearPackTank, bool danger,
     {
         case CLASS_PALADIN:
         {
-            uint32 const rank = danger ? FirstKnownRank(peeler, HAMMER_OF_JUSTICE_RANKS) : 0;
-            SpellInfo const* info = rank ? sSpellMgr->GetSpellInfo(rank) : nullptr;
-            if (info && SpellReady(peeler, rank) && InSpellRange(peeler, champion, rank) &&
-                champion->GetDiminishing(GetDiminishingReturnsGroupForSpell(info, false)) < DIMINISHING_LEVEL_3)
-                return rank;
-
-            return ReadyInRange(peeler, champion, SPELL_RAID_REPENTANCE);
+            uint32 const hammer =
+                danger ? ReadyInRange(peeler, champion, FirstKnownRank(peeler, HAMMER_OF_JUSTICE_RANKS)) : 0;
+            return hammer && champion->GetDiminishing(GetDiminishingReturnsGroupForSpell(
+                                 sSpellMgr->GetSpellInfo(hammer), false)) < DIMINISHING_LEVEL_3
+                       ? hammer
+                       : ReadyInRange(peeler, champion, SPELL_RAID_REPENTANCE);
         }
         case CLASS_WARRIOR:
             return ReadyDisarm(peeler, champion);
         case CLASS_ROGUE:
-            if (uint32 const dismantle = ReadyDisarm(peeler, champion))
-                return dismantle;
-
-            return ReadyInRange(peeler, champion, SPELL_BLIND);
+        {
+            uint32 const dismantle = ReadyDisarm(peeler, champion);
+            return dismantle ? dismantle : ReadyInRange(peeler, champion, SPELL_BLIND);
+        }
         case CLASS_HUNTER:
             return ReadyInRange(peeler, champion, SPELL_FREEZING_ARROW);
         case CLASS_WARLOCK:
             return ReadyInRange(peeler, champion, FirstKnownRank(peeler, DEATH_COIL_RANKS));
         case CLASS_MAGE:
         {
-            uint32 const rank = FirstKnownRank(peeler, FROST_NOVA_RANKS);
-            return !nearPackTank && peeler->GetExactDist2d(champion) <= FROST_NOVA_REACH && SpellReady(peeler, rank)
-                       ? rank
+            uint32 const nova = FirstKnownRank(peeler, FROST_NOVA_RANKS);
+            return !nearPackTank && peeler->GetExactDist2d(champion) <= FROST_NOVA_REACH && SpellReady(peeler, nova)
+                       ? nova
                        : 0;
         }
         case CLASS_DRUID:
         {
-            uint32 const rank = FirstKnownRank(peeler, ENTANGLING_ROOTS_RANKS);
-            if (nearPackTank || PlayerbotAI::IsHeal(peeler) ||
-                (PlayerbotAI::IsMelee(peeler) && !FactionChampionsCatCaster(peeler, rangedDruid, rank)))
-                return 0;
-
-            return SpellReady(peeler, rank) && InSpellRange(peeler, champion, rank) ? rank : 0;
+            uint32 const roots = FirstKnownRank(peeler, ENTANGLING_ROOTS_RANKS);
+            bool const roller = !nearPackTank && !PlayerbotAI::IsHeal(peeler) &&
+                                (!PlayerbotAI::IsMelee(peeler) || CatCaster(peeler, rangedDruid, roots));
+            return roller ? ReadyInRange(peeler, champion, roots) : 0;
         }
         case CLASS_PRIEST:
-            return SpellReady(peeler, SPELL_PSYCHIC_HORROR) && InSpellRange(peeler, champion, SPELL_PSYCHIC_HORROR)
-                       ? SPELL_PSYCHIC_HORROR
-                       : 0;
+            return ReadyInRange(peeler, champion, SPELL_PSYCHIC_HORROR);
         default:
             return 0;
     }
@@ -222,190 +215,155 @@ uint32 GroupUnitsWithin(std::vector<Member> const& members, Unit* centre, float 
     uint32 count = 0;
     for (Member const& member : members)
     {
-        if (member.player->GetExactDist2d(centre) <= radius)
-            ++count;
-
-        Pet* pet = member.player->GetPet();
-        if (pet && pet->IsAlive() && pet->GetExactDist2d(centre) <= radius)
-            ++count;
+        Pet* pet = member->GetPet();
+        count += member->GetExactDist2d(centre) <= radius;
+        count += pet && pet->IsAlive() && pet->GetExactDist2d(centre) <= radius;
     }
 
     return count;
 }
+
+std::vector<Needy> NeedyChampions(FactionChampionsDefenceState const& state, Player* bot,
+                                  std::vector<Member> const& members, std::vector<Unit*> const& champions)
+{
+    Unit* const danger = DangerTarget(bot);
+    std::vector<Needy> needy;
+    for (Unit* champion : champions)
+    {
+        if (champion->HasUnitState(UNIT_STATE_LOST_CONTROL) || Guarded(state, champion))
+            continue;
+
+        ChampionKind const kind = KindOf(champion);
+        if (kind == ChampionKind::Hunter)
+        {
+            if (!DisarmedFor(champion))
+                needy.push_back({champion, true});
+
+            continue;
+        }
+
+        bool const iced = ChampionIs(bot, champion, &Champion::iced);
+        if (!IsMelee(kind) || champion->HasAuraType(SPELL_AURA_MOD_ROOT) ||
+            (iced && !IsTauren(champion->GetEntry())))
+            continue;
+
+        Member const* victim = VictimIn(members, champion);
+        bool const onRaid = victim && !IsTankMember(victim->player) &&
+                            champion->GetExactDist2d(victim->player) <=
+                                SwingReach(champion, victim->player) + PEEL_VICTIM_MARGIN;
+        bool const warrior = kind == ChampionKind::Warrior;
+        bool const crowded =
+            !iced && warrior && GroupUnitsWithin(members, champion, BLADESTORM_RADIUS) >= PEEL_BLADESTORM_UNITS;
+        bool const isDanger = champion == danger && !champion->HasUnitFlag(UNIT_FLAG_DISARMED);
+        if (onRaid || crowded || isDanger)
+            needy.push_back({champion, false, isDanger, iced, warrior, onRaid && victim->healer,
+                             onRaid ? (*victim)->GetHealthPct() : 100.0f});
+    }
+
+    std::ranges::sort(needy, {},
+                      [](Needy const& entry)
+                      {
+                          return std::tuple(entry.hunter, !entry.danger, entry.iced, !entry.warrior,
+                                            !entry.healerVictim, entry.victimHealth,
+                                            entry.champion->GetGUID().GetRawValue());
+                      });
+    return needy;
 }
 
-void UpdatePeel(FactionChampionsDefenceState& state, PlayerbotAI* botAI, std::vector<Member> const& members,
+uint32 StanceForCast(Player* bot, uint32 spellId)
+{
+    static constexpr std::pair<ShapeshiftForm, uint32> STANCES[] = {{FORM_BATTLESTANCE, SPELL_BATTLE_STANCE},
+                                                                    {FORM_DEFENSIVESTANCE, SPELL_DEFENSIVE_STANCE},
+                                                                    {FORM_BERSERKERSTANCE, SPELL_BERSERKER_STANCE}};
+
+    SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId);
+    if (!info || bot->getClass() != CLASS_WARRIOR || info->CheckShapeshift(bot->GetShapeshiftForm()) == SPELL_CAST_OK)
+        return 0;
+
+    for (auto const& [form, stance] : STANCES)
+        if (info->CheckShapeshift(form) == SPELL_CAST_OK && bot->HasSpell(stance))
+            return stance;
+
+    return 0;
+}
+}
+
+void UpdatePeel(FactionChampionsDefenceState& state, Player* bot, std::vector<Member> const& members,
                 std::vector<Unit*> const& champions, Unit* killTarget)
 {
     state.peels.clear();
 
-    struct Needy
-    {
-        Unit* champion;
-        bool danger;
-        bool iced;
-        bool hunter;
-        bool warrior;
-        bool healerVictim;
-        float victimHealth;
-    };
-
-    Unit* const danger = FactionChampionsDangerTarget(botAI);
-    std::vector<Needy> needy;
-    for (Unit* champion : champions)
-    {
-        if (champion->HasUnitState(UNIT_STATE_LOST_CONTROL) ||
-            std::find(state.guarded.begin(), state.guarded.end(), champion->GetGUID()) != state.guarded.end())
-            continue;
-
-        if (IsHunter(champion->GetEntry()))
-        {
-            if (!DisarmedFor(champion))
-                needy.push_back({champion, false, false, true, false, false, 100.0f});
-
-            continue;
-        }
-
-        if (!IsFactionChampionMelee(champion->GetEntry()) || champion->HasAuraType(SPELL_AURA_MOD_ROOT))
-            continue;
-
-        bool const iced = FactionChampionsIced(botAI, champion);
-        if (iced && !IsTauren(champion->GetEntry()))
-            continue;
-
-        Unit* victim = champion->GetVictim();
-        auto const member = victim ? FindMember(members, victim->GetGUID()) : members.end();
-        bool const onRaid =
-            member != members.end() && !IsTankMember(member->player) &&
-            champion->GetExactDist2d(victim) <= FactionChampionsSwingReach(champion, victim) + PEEL_VICTIM_MARGIN;
-        bool const warrior = IsWarrior(champion->GetEntry());
-        bool const crowded =
-            !iced && warrior && GroupUnitsWithin(members, champion, BLADESTORM_RADIUS) >= PEEL_BLADESTORM_UNITS;
-        bool const isDanger = champion == danger && !champion->HasUnitFlag(UNIT_FLAG_DISARMED);
-        if (!onRaid && !crowded && !isDanger)
-            continue;
-
-        needy.push_back({champion, isDanger, iced, false, warrior, onRaid && member->healer,
-                         onRaid ? victim->GetHealthPct() : 100.0f});
-    }
-
-    std::sort(needy.begin(), needy.end(),
-              [](Needy const& a, Needy const& b)
-              {
-                  if (a.hunter != b.hunter)
-                      return b.hunter;
-
-                  if (a.danger != b.danger)
-                      return a.danger;
-
-                  if (a.iced != b.iced)
-                      return b.iced;
-
-                  if (a.warrior != b.warrior)
-                      return a.warrior;
-
-                  if (a.healerVictim != b.healerVictim)
-                      return a.healerVictim;
-
-                  if (a.victimHealth != b.victimHealth)
-                      return a.victimHealth < b.victimHealth;
-
-                  return a.champion->GetGUID() < b.champion->GetGUID();
-              });
-
-    Position anchor;
-    Position centre;
+    std::vector<Needy> const needy = NeedyChampions(state, bot, members, champions);
     std::vector<Player*> peelers;
-    if (!needy.empty() && FactionChampionsPack(botAI, anchor, centre))
+    if (!needy.empty())
         for (Member const& member : members)
-            if (member.player->GetGUID() != state.grip.dk && FreeToAct(member.player) &&
-                GET_PLAYERBOT_AI(member.player) && !FactionChampionsHasCcDuty(botAI, member.player->GetGUID()))
+            if (member->GetGUID() != state.grip.dk && FreeToAct(member.player) && AiOf(member.player) &&
+                !HasCcDuty(member.player))
                 peelers.push_back(member.player);
 
-    std::vector<bool> taken(peelers.size(), false);
-    bool const rangedDruid = std::any_of(members.begin(), members.end(), [](Member const& member)
-                                         { return FactionChampionsRangedDruid(member.player); });
+    bool const rangedDruid =
+        std::ranges::any_of(members, [](Member const& member) { return RangedDruid(member.player); });
     bool const disarmSwap = DisarmSwapWanted(members, killTarget);
     for (Needy const& entry : needy)
     {
         Unit* champion = entry.champion;
-        bool const nearPackTank = std::any_of(members.begin(), members.end(),
-                                              [champion](Member const& member)
-                                              {
-                                                  return FactionChampionsIsPackTank(member.player) &&
-                                                         member.player->GetExactDist2d(champion) < ROOT_AOE_CLEAR;
-                                              });
-
+        bool const nearPackTank =
+            std::ranges::any_of(members,
+                                [champion](Member const& member)
+                                {
+                                    return IsPackTank(member.player) &&
+                                           member->GetExactDist2d(champion) < ROOT_AOE_CLEAR;
+                                });
         bool const deterred = entry.hunter && champion->HasAura(SPELL_CHAMPION_DETERRENCE);
-        std::vector<std::pair<float, size_t>> byDistance;
-        for (size_t i = 0; i < peelers.size(); ++i)
-            if (!taken[i])
-                byDistance.push_back({peelers[i]->GetExactDist2d(champion), i});
+        NearestTakes(
+            peelers, champion,
+            [&](Player* peeler)
+            {
+                if (deterred && champion->HasInArc(static_cast<float>(M_PI), peeler))
+                    return false;
 
-        std::sort(byDistance.begin(), byDistance.end());
-        for (auto const& nearest : byDistance)
-        {
-            size_t const i = nearest.second;
-            Player* peeler = peelers[i];
-            if (deterred && champion->HasInArc(static_cast<float>(M_PI), peeler))
-                continue;
+                uint32 const spellId =
+                    entry.iced || entry.hunter
+                        ? ReadyDisarm(peeler, champion, entry.hunter && disarmSwap && champion == killTarget)
+                        : ReadyPeel(peeler, champion, nearPackTank, entry.danger, rangedDruid);
+                SpellInfo const* landing = spellId ? PeelLanding(spellId) : nullptr;
+                if (!landing || champion->IsImmunedToSpell(landing) || !peeler->IsWithinLOSInMap(champion) ||
+                    (PeelBreaks(spellId) && !ClearOfOurHits(members, champion)) ||
+                    (champion != killTarget && landing->HasAura(SPELL_AURA_MOD_ROOT) && CarriesSpreadDot(champion)) ||
+                    DiminishedBy(landing, champion) >= DIMINISHING_LEVEL_IMMUNE ||
+                    (!state.guarded.empty() && sSpellMgr->GetSpellInfo(spellId)->IsAffectingArea()))
+                    return false;
 
-            uint32 const spellId =
-                entry.iced || entry.hunter
-                    ? ReadyDisarm(peeler, champion, entry.hunter && disarmSwap && champion == killTarget)
-                    : ReadyPeel(peeler, champion, nearPackTank, entry.danger, rangedDruid);
-            SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-            SpellInfo const* landing = spellId ? sSpellMgr->GetSpellInfo(PeelLanding(spellId)) : nullptr;
-            if (!info || !landing || champion->IsImmunedToSpell(landing) || !peeler->IsWithinLOSInMap(champion))
-                continue;
-
-            if (PeelBreaks(spellId) && !ClearOfOurHits(members, champion))
-                continue;
-
-            if (champion != killTarget && landing->HasAura(SPELL_AURA_MOD_ROOT) &&
-                FactionChampionsCarriesSpreadDot(champion))
-                continue;
-
-            DiminishingGroup const drGroup = GetDiminishingReturnsGroupForSpell(landing, false);
-            if (drGroup != DIMINISHING_NONE && champion->GetDiminishing(drGroup) >= DIMINISHING_LEVEL_IMMUNE)
-                continue;
-
-            if (!state.guarded.empty() && info->IsAffectingArea())
-                continue;
-
-            state.peels[peeler->GetGUID()] = {champion->GetGUID(), spellId};
-            taken[i] = true;
-            break;
-        }
+                state.peels[peeler->GetGUID()] = {champion->GetGUID(), spellId};
+                return true;
+            });
     }
 
-    std::vector<ObjectGuid> ended;
-    for (auto const& held : state.peelNotes.Raw())
-        if (!state.peels.count(held.first))
-            ended.push_back(held.first);
-
-    for (ObjectGuid const& peeler : ended)
-        state.peelNotes.erase(peeler);
-
-    for (auto const& held : state.peels)
-        state.peelNotes.Set(held.first, held.second.target);
+    Release(state.peelNotes, [&state](ObjectGuid peeler, ObjectGuid) { return !state.peels.contains(peeler); });
+    for (auto const& [peeler, duty] : state.peels)
+        state.peelNotes.Set(peeler, duty.target);
 }
 
-Unit* FactionChampionsPeelTarget(PlayerbotAI* botAI, uint32& spellId)
-{
-    FactionChampionsDefenceState const* state = DefenceOf(botAI);
-    Unit* champion = state ? DutyTarget(state->peels, botAI->GetBot(), spellId) : nullptr;
-    return champion && champion->IsAlive() ? champion : nullptr;
-}
+SpellAt<uint32> PeelOrder(Player* bot) { return LiveDuty(bot, &FactionChampionsDefenceState::peels); }
 
-bool FactionChampionsBreakablePeelAt(PlayerbotAI* botAI, Unit* champion)
+bool CastPeel(Player* bot)
 {
-    FactionChampionsDefenceState const* state = champion ? DefenceOf(botAI) : nullptr;
-    if (!state)
+    SpellAt<uint32> const peel = PeelOrder(bot);
+    if (!peel || !StandForCast(bot, peel.spell) || !ShiftForCast(bot, peel.spell))
         return false;
 
-    return std::any_of(state->peels.begin(), state->peels.end(),
-                       [champion](auto const& peel)
-                       { return peel.second.target == champion->GetGUID() && PeelBreaks(peel.second.spellId); });
+    uint32 const stance = StanceForCast(bot, peel.spell);
+    return stance ? AiOf(bot)->CastSpell(stance, bot) : AiOf(bot)->CastSpell(peel.spell, peel.target);
+}
+
+bool BreakablePeelAt(Player* bot, Unit* champion)
+{
+    FactionChampionsDefenceState const* state = champion ? DefenceOf(bot) : nullptr;
+    return state && std::ranges::any_of(state->peels,
+                                        [champion](auto const& peel)
+                                        {
+                                            return peel.second.target == champion->GetGUID() &&
+                                                   PeelBreaks(peel.second.spell);
+                                        });
 }
 }

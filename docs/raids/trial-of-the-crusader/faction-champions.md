@@ -130,8 +130,8 @@ Also Magic: Entangling Roots 65857, Frost Nova 65792, Psychic Horror 65545 (3 s)
 - They run 8.0 yd/s against a player's 7, so running only holds a gap an escape, CC or snare opened. A moving victim
   still takes about half their damage, in contact too.
 - **Swing reach while both move is 7.7 yd, the Tauren Warrior's (Narrhok) and Enhancement's (Broln) 11.6**
-  (`FactionChampionsSwingReach`: combat reach 6.075 against 2.25, plus 2.66 yd of leeway). Standing it is 5.1 and 8.9.
-- **Weapon specials reach 3 yd past that: 10.7 and 14.6** (`FactionChampionsStrikeReach`). Mortal Strike goes on the
+  (`SwingReach`: combat reach 6.075 against 2.25, plus 2.66 yd of leeway). Standing it is 5.1 and 8.9.
+- **Weapon specials reach 3 yd past that: 10.7 and 14.6** (`StrikeReach`). Mortal Strike goes on the
   Warrior's victim. The Enhancement's Stormstrike and Lava Lash go to his top threat within 12.6 yd, **whoever he
   chases**: an iced one put 46-57% of his damage on raiders other than his victim.
 - **So every distance gate reads the reach live**: flat 8 and 10 yd gates missed the Tauren two, whose chase parks at
@@ -191,7 +191,7 @@ Fortitude, Cloak of Shadows, Retaliation, Blade Flurry and Bladestorm aren't dis
   Priest, Balance; then the melee Rogue, DK, Warrior, Retribution, Enhancement.** Healers first because champion heals
   go to the kill target; casters before melee because they dealt 41-50% of the damage and 15 of 22 healer deaths, the
   Hunter most. Pets are never picked or CC'd.
-- **One latch per instance** (`FactionChampionsKillTarget`): a per-bot lowest-health pick splits the raid. It keeps its
+- **One latch per instance** (`KillTarget`): a per-bot lowest-health pick splits the raid. It keeps its
   target while attackable, and an attackable healer takes it off a non-healer.
 - **A pulled healer takes the latch** off one above 30% never pulled out, a human DK's grip included, as it is out of
   its friends' 40 yd heal reach. **Pulled means it moved 10+ yd inside 1 s**, which only a grip does, besides standing
@@ -427,7 +427,7 @@ Fortitude, Cloak of Shadows, Retaliation, Blade Flurry and Bladestorm aren't dis
   reach allows**: 6 of 12 uncapped runs ended past 30 yd of every healer. Not under 30% health, where runs came too
   late.
 - **Escapes. User call**: a healer or ranged bot with a melee champion on it inside its swing reach casts its first
-  ready instant (`FactionChampionsEscape`), CC before movement, Frost Trap included: the chaser walks over it on the
+  ready instant (`EscapeOrder`), CC before movement, Frost Trap included: the chaser walks over it on the
   kite.
   - An AoE only with no champion in its reach held by our landed breakable CC or grip-guarded; no fear or Dragon's
     Breath on the kill target, which would run the kill squad round the arena.
@@ -563,5 +563,5 @@ duty's key sits on its bot and reads `0` on release:
 ## What it costs
 
 The Defence and Ball refreshes run once per instance per ms, so nearly every bot pass pays one. Their member filters
-test the member's own state (class, cast, control, distance) before `GET_PLAYERBOT_AI`, a hash lookup, and that before
-`FactionChampionsIceDutyOf`, which locks a mutex shared across instances.
+test the member's own state (class, cast, control, distance) before `AiOf`, a hash lookup, and that before `IceDutyOf`,
+which locks a mutex shared across instances.

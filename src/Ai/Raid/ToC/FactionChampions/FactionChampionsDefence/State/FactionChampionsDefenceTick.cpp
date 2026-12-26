@@ -6,10 +6,7 @@
 
 #include "FactionChampionsDefenceState.h"
 
-#include <vector>
-
 #include "FactionChampionsDefenceBattleRes.h"
-#include "FactionChampionsDefenceCommon.h"
 #include "FactionChampionsDefenceDispels.h"
 #include "FactionChampionsDefenceFocus.h"
 #include "FactionChampionsDefenceGrip.h"
@@ -22,57 +19,43 @@
 #include "FactionChampionsDefenceTotems.h"
 #include "FactionChampionsDefenceWalls.h"
 #include "FactionChampionsTargets.h"
-#include "Player.h"
-#include "PlayerbotAI.h"
 #include "Timer.h"
-#include "ToCEncounterGate.h"
-
-using namespace TrialOfTheCrusaderHelpers;
 
 namespace ToCFactionChampionsFight
 {
-namespace
+void TickFactionChampionsDefence(PlayerbotAI* botAI)
 {
-FactionChampionsDefenceState* RefreshDefence(PlayerbotAI* botAI)
-{
-    if (!ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
-        return nullptr;
-
     Player* bot = botAI->GetBot();
-    if (!bot->GetInstanceId())
-        return nullptr;
+    if (!IsLive(bot) || !bot->GetInstanceId())
+        return;
 
     FactionChampionsDefenceState& state = defenceStates.For(bot->GetInstanceId());
     uint32 const now = getMSTime();
     if (state.memoValid && state.memoMs == now)
-        return &state;
+        return;
 
     state.memoMs = now;
     state.memoValid = true;
 
-    Unit* killTarget = FactionChampionsKillTarget(botAI);
-    std::vector<Member> const members = MembersOnMap(bot);
-    std::vector<Unit*> const champions = FactionChampionsInCombat(botAI);
-    UpdatePhysicalLatch(state, botAI, killTarget);
+    Unit* killTarget = KillTarget(bot);
+    std::vector<Member> const members = Members(bot);
+    std::vector<Unit*> const champions = ChampionsInCombat(bot);
+    UpdatePhysicalLatch(state, bot, champions, killTarget);
     UpdateHazards(state, bot, members, now);
     BreakCastsInAoe(state, members, now);
     UpdateTotemKillers(state, bot, members);
     UpdateCcDispels(state, members);
-    UpdateMassDispel(state, botAI, members, killTarget);
+    UpdateMassDispel(state, bot, members, killTarget);
     UpdatePurge(state, members, champions, killTarget);
-    UpdateGrip(state, botAI, members, champions, killTarget, now);
-    UpdateGuard(state, bot, champions, now);
-    UpdateWalls(state, botAI, members, champions, killTarget, now);
-    UpdateSnares(state, botAI, members, champions);
-    UpdatePeel(state, botAI, members, champions, killTarget);
+    UpdateGrip(state, bot, members, champions, killTarget, now);
+    UpdateGuard(state, bot, champions);
+    UpdateWalls(state, bot, members, champions, killTarget, now);
+    UpdateSnares(state, bot, members, champions);
+    UpdatePeel(state, bot, members, champions, killTarget);
     UpdateFocusClock(state, bot, champions, now);
-    UpdateProtect(state, members, champions);
+    UpdateProtect(state, members, champions, now);
     UpdateFreedom(state, members, champions);
     UpdateBattleRes(state, bot, members, champions);
     UpdateHealthLog(state, members, now);
-    return &state;
 }
-}
-
-void TickFactionChampionsDefence(PlayerbotAI* botAI) { RefreshDefence(botAI); }
 }

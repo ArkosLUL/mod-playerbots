@@ -1,96 +1,53 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
 #ifndef PLAYERBOTS_RAID_TOCMULTIPLIERS_FACTIONCHAMPIONS_H
 #define PLAYERBOTS_RAID_TOCMULTIPLIERS_FACTIONCHAMPIONS_H
 
 #include "Multiplier.h"
-#include "RaidAntiFear.h"
 #include "RaidBurstWindow.h"
 #include "RaidCombatHelpers.h"
 #include "RaidSplash.h"
 
-class FactionChampionsSuppressAoeMultiplier : public Multiplier
+class SpellInfo;
+
+class FactionChampionsVeto : public Multiplier
 {
 public:
-    FactionChampionsSuppressAoeMultiplier(
-        PlayerbotAI* botAI) : Multiplier(botAI, "faction champions suppress aoe multiplier") {}
-    float GetValue(Action* action) override;
+    using Kind = uint8 (*)(Action*);
+    using Vetoes = bool (*)(Player*, Action*, uint8, RaidSplashCache&);
 
-private:
-    bool Splashes(Action* action);
-
-    struct Names
+    FactionChampionsVeto(PlayerbotAI* botAI, char const* name, Kind kind, Vetoes vetoes)
+        : Multiplier(botAI, name), _kind(kind), _vetoes(vetoes) {}
+    float GetValue(Action* action) override
     {
-        bool ownSplash = false;
-        bool callOfTheElements = false;
-    };
-
-    RaidSplashCache _splash;
-    RaidActionCache<Names> _names;
-};
-
-class FactionChampionsThreatRedirectVetoMultiplier : public Multiplier
-{
-public:
-    FactionChampionsThreatRedirectVetoMultiplier(
-        PlayerbotAI* botAI) : Multiplier(botAI, "faction champions threat redirect veto multiplier") {}
-    float GetValue(Action* action) override;
-
-private:
-    struct Facts
-    {
-        bool mainTankRedirect = false;
-        bool tricks = false;
-    };
-
-    RaidActionCache<Facts> _facts;
-};
-
-class FactionChampionsAntiFearTotemGuardMultiplier : public RaidAntiFearTotemGuardMultiplier
-{
-public:
-    FactionChampionsAntiFearTotemGuardMultiplier(PlayerbotAI* botAI)
-        : RaidAntiFearTotemGuardMultiplier(botAI, "faction champions anti fear totem guard multiplier")
-    {
+        uint8 const kind = _kinds.Get(action, [this, action] { return _kind(action); });
+        return kind && _vetoes(bot, action, kind, _splash) ? 0.0f : 1.0f;
     }
 
-protected:
-    bool FearWindowActive() override;
-};
-
-class FactionChampionsCcGuardMultiplier : public Multiplier
-{
-public:
-    FactionChampionsCcGuardMultiplier(
-        PlayerbotAI* botAI) : Multiplier(botAI, "faction champions cc guard multiplier") {}
-    float GetValue(Action* action) override;
-
 private:
-    struct Facts
-    {
-        bool classCc = false;
-        bool spreadDot = false;
-        bool icedDot = false;
-    };
-
-    RaidActionCache<Facts> _facts;
+    Kind _kind;
+    Vetoes _vetoes;
+    RaidActionCache<uint8> _kinds;
+    RaidSplashCache _splash;
 };
 
-class FactionChampionsLateInterruptMultiplier : public Multiplier
+namespace ToCFactionChampionsFight
 {
-public:
-    FactionChampionsLateInterruptMultiplier(
-        PlayerbotAI* botAI) : Multiplier(botAI, "faction champions late interrupt multiplier") {}
-    float GetValue(Action* action) override;
+SpellInfo const* SpellOf(Player* bot, Action* action, RaidSplashCache& splash);
 
-private:
-    struct Facts
-    {
-        CastSpellAction* cast = nullptr;
-        bool healerKick = false;
-        RaidSpellIdRef spellId;
-    };
-
-    RaidActionCache<Facts> _facts;
-};
+uint8 InterruptKind(Action* action);
+bool KicksEarly(Player* bot, Action* action, uint8 kind, RaidSplashCache& splash);
+uint8 AreaKind(Action* action);
+bool HitsAnArea(Player* bot, Action* action, uint8 kind, RaidSplashCache& splash);
+uint8 RedirectKind(Action* action);
+bool RedirectsToMainTank(Player* bot, Action* action, uint8 kind, RaidSplashCache& splash);
+uint8 ClassCcKind(Action* action);
+bool CrossesCcPlan(Player* bot, Action* action, uint8 kind, RaidSplashCache& splash);
+}
 
 RaidBurstWindow ToCFactionChampionsBurstWindow(PlayerbotAI* botAI);
 

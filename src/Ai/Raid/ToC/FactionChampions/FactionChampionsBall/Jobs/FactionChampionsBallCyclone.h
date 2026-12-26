@@ -10,16 +10,14 @@
 #include <vector>
 
 #include "FactionChampionsBallState.h"
-#include "Position.h"
-
-class Player;
-class PlayerbotAI;
+#include "FactionChampionsWalk.h"
 
 namespace ToCFactionChampionsFight
 {
-void UpdateCycloneStands(BallState& state, PlayerbotAI* botAI, std::vector<Player*> const& members);
+void UpdateCycloneStands(BallState& state, Player* bot, std::vector<Player*> const& members);
 
-bool FactionChampionsCycloneStand(PlayerbotAI* botAI, Position& spot);
+bool CycloneStandDue(Player* bot);
+bool WalkToCycloneStand(ChampionsWalk& walk, Player* bot);
 }
 
 #endif

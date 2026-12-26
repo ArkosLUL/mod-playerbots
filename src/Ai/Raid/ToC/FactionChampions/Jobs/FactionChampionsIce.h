@@ -12,18 +12,15 @@
 #include "FactionChampionsState.h"
 
 class Player;
-class PlayerbotAI;
 class Unit;
 
 namespace ToCFactionChampionsFight
 {
 void UpdateIce(FactionChampionsState& state, std::vector<Player*> const& members);
 
-Unit* FactionChampionsIceTarget(PlayerbotAI* botAI);
-
-bool FactionChampionsHasIceDuty(PlayerbotAI* botAI);
-
-ObjectGuid FactionChampionsIceDutyOf(Player* member);
+ObjectGuid IceDutyOf(Player* member);
+Unit* IceTarget(Player* bot);
+bool IceTargetDue(Player* bot);
 }
 
 #endif

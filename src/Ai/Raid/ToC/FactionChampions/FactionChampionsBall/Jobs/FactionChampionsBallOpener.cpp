@@ -6,19 +6,15 @@
 
 #include "FactionChampionsBallOpener.h"
 
-#include <vector>
+#include <span>
 
+#include "Creature.h"
 #include "FactionChampionsBallCommon.h"
-#include "FactionChampionsCommon.h"
 #include "FactionChampionsDefenceGrip.h"
 #include "FactionChampionsTargets.h"
 #include "Map.h"
-#include "Player.h"
-#include "Playerbots.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
-
-using namespace TrialOfTheCrusaderHelpers;
 
 namespace ToCFactionChampionsFight
 {
@@ -27,81 +23,56 @@ namespace
 constexpr uint32 OPENER_MIN_CHAMPIONS = 3;
 constexpr float OPENER_MARGIN = 1.0f;
 
-constexpr std::array<OpenerSpell, 5> OPENER_SPELLS = {INTIMIDATING_SHOUT, PSYCHIC_SCREAM, HUNGERING_COLD,
-                                                      HOWL_OF_TERROR, FROST_NOVA};
+constexpr std::array<std::span<uint32 const>, 5> OPENER_SPELLS = {INTIMIDATING_SHOUT, PSYCHIC_SCREAM,
+                                                                  HUNGERING_COLD, HOWL_OF_TERROR, FROST_NOVA};
 
-bool IsGripDk(Player* player)
+bool IsHeroic(Player* bot)
 {
-    PlayerbotAI* memberAI = GET_PLAYERBOT_AI(player);
-    Position stand;
-    return memberAI && FactionChampionsGripTarget(memberAI, stand) != nullptr;
+    Map* map = bot->FindMap();
+    return map && map->IsHeroic();
 }
 
-size_t CollectTrinketsInReach(PlayerbotAI* botAI, Player* caster, SpellInfo const* info,
-                              std::vector<Unit*> const& champions, std::vector<Unit*>* inReach)
+std::vector<Unit*> TrinketsInReach(Player* bot, Player* caster, SpellInfo const* info,
+                                   std::vector<Unit*> const& champions)
 {
-    size_t count = 0;
+    FactionChampionsDefenceState const* defence = DefenceOf(bot);
     float const radius = SpellRadius(info, caster);
+    std::vector<Unit*> inReach;
     for (Unit* champion : champions)
     {
         float const distance = caster->GetExactDist2d(champion);
-        if (distance <= radius + OPENER_MARGIN && FactionChampionsGripGuarded(botAI, champion))
-        {
-            if (inReach)
-                inReach->clear();
+        if (distance <= radius + OPENER_MARGIN && defence && Guarded(*defence, champion))
+            return {};
 
-            return 0;
-        }
-
-        if (distance <= radius - OPENER_MARGIN && FactionChampionsTrinketReady(champion) &&
-            !champion->IsImmunedToSpell(info))
-        {
-            ++count;
-            if (inReach)
-                inReach->push_back(champion);
-        }
+        if (distance <= radius - OPENER_MARGIN &&
+            !champion->GetSpellHistory()->HasCooldown(SPELL_PVP_TRINKET) && !champion->IsImmunedToSpell(info))
+            inReach.push_back(champion);
     }
 
-    return count;
-}
-
-std::vector<Unit*> TrinketsInReach(PlayerbotAI* botAI, Player* caster, SpellInfo const* info,
-                                   std::vector<Unit*> const& champions)
-{
-    std::vector<Unit*> inReach;
-    CollectTrinketsInReach(botAI, caster, info, champions, &inReach);
     return inReach;
 }
 }
 
-void UpdateOpener(BallState& state, PlayerbotAI* botAI, std::vector<Player*> const& members)
+void UpdateOpener(BallState& state, Player* bot, std::vector<Player*> const& members,
+                  std::vector<Unit*> const& champions)
 {
-    Map* map = botAI->GetBot()->FindMap();
-    std::vector<Unit*> champions;
-    if (map && map->IsHeroic())
-        champions = FactionChampionsInCombat(botAI);
-
-    ObjectGuid const holding = state.opener.empty() ? ObjectGuid::Empty : state.opener.begin()->first;
+    bool const due = IsHeroic(bot) && champions.size() >= OPENER_MIN_CHAMPIONS;
     Player* best = nullptr;
     uint32 bestSpell = 0;
     size_t bestCount = 0;
     for (Player* member : members)
     {
-        if (champions.size() < OPENER_MIN_CHAMPIONS || !GET_PLAYERBOT_AI(member) || PlayerbotAI::IsHeal(member) ||
-            member->HasUnitState(UNIT_STATE_LOST_CONTROL) || member->HasUnitFlag(UNIT_FLAG_SILENCED) ||
-            IsGripDk(member))
+        if (!due || !AiOf(member) || PlayerbotAI::IsHeal(member) || !InControl(member) || DeathGripOrder(member))
             continue;
 
-        for (OpenerSpell const& spell : OPENER_SPELLS)
+        for (std::span<uint32 const> ranks : OPENER_SPELLS)
         {
-            uint32 const rank = KnownOpenerRank(member, spell);
+            uint32 const rank = FirstKnownRank(member, ranks);
             SpellInfo const* info = ReadyInstant(member, rank);
-            if (!info)
-                continue;
-
-            size_t const count = CollectTrinketsInReach(botAI, member, info, champions, nullptr);
-            bool const better = count > bestCount || (count == bestCount && member->GetGUID() == holding);
-            if (count >= OPENER_MIN_CHAMPIONS && better)
+            size_t const count = info ? TrinketsInReach(bot, member, info, champions).size() : 0;
+            if (count >= OPENER_MIN_CHAMPIONS &&
+                (count > bestCount ||
+                 (count == bestCount && state.opener.find(member->GetGUID()) != state.opener.end())))
             {
                 best = member;
                 bestSpell = rank;
@@ -110,34 +81,26 @@ void UpdateOpener(BallState& state, PlayerbotAI* botAI, std::vector<Player*> con
         }
     }
 
-    if (!holding.IsEmpty() && (!best || best->GetGUID() != holding))
-        state.opener.erase(holding);
-
+    Release(state.opener, [best](ObjectGuid guid, uint32) { return !best || best->GetGUID() != guid; });
     if (best)
         state.opener.Set(best->GetGUID(), bestSpell);
 }
 
-Unit* FactionChampionsOpener(PlayerbotAI* botAI, uint32& spellId)
+SpellAt<uint32> OpenerOrder(Player* bot)
 {
-    BallState const* state = BallOf(botAI);
+    BallState const* state = BallOf(bot);
     if (!state)
-        return nullptr;
+        return {};
 
-    Player* bot = botAI->GetBot();
     auto const held = state->opener.find(bot->GetGUID());
     SpellInfo const* info = held != state->opener.end() ? sSpellMgr->GetSpellInfo(held->second) : nullptr;
     if (!info)
-        return nullptr;
+        return {};
 
-    spellId = held->second;
     if (!info->NeedsExplicitUnitTarget())
-        return bot;
+        return {bot, info->Id};
 
-    Unit* nearest = nullptr;
-    for (Unit* champion : TrinketsInReach(botAI, bot, info, FactionChampionsInCombat(botAI)))
-        if (!nearest || bot->GetExactDist2d(champion) < bot->GetExactDist2d(nearest))
-            nearest = champion;
-
-    return nearest;
+    return {NearestTo(bot, TrinketsInReach(bot, bot, info, ChampionsInCombat(bot)), [](Unit*) { return true; }),
+            info->Id};
 }
 }

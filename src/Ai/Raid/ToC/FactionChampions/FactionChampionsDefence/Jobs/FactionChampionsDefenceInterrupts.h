@@ -11,14 +11,12 @@
 
 #include "FactionChampionsDefenceCommon.h"
 
-class PlayerbotAI;
-class Unit;
-
 namespace ToCFactionChampionsFight
 {
-KickDuty KeepOrElectKicker(FactionChampionsDefenceState& state, std::vector<Member> const& members, Unit* warlock);
+KickDuty KeepOrElectKicker(FactionChampionsDefenceState const& state, std::vector<Member> const& members,
+                           Unit* warlock);
 
-Unit* FactionChampionsChannelInterruptTarget(PlayerbotAI* botAI, char const*& spell);
+SpellAt<char const*> ChannelInterruptOrder(Player* bot);
 }
 
 #endif

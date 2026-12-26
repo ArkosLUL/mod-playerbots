@@ -14,16 +14,10 @@
 #include <vector>
 
 #include "Creature.h"
-#include "FactionChampionsCommon.h"
 #include "FactionChampionsTargets.h"
-#include "Player.h"
-#include "Playerbots.h"
-#include "RaidDefensive.h"
-#include "RaidObs.h"
 #include "ThreatManager.h"
 #include "Timer.h"
-
-using namespace TrialOfTheCrusaderHelpers;
+#include "ToCData.h"
 
 namespace ToCFactionChampionsFight
 {
@@ -57,7 +51,7 @@ constexpr float SCORE_HEALTH_BASE = 60000.0f;
 constexpr float SCORE_HEALTH_SCALE = 10000.0f;
 constexpr uint32 SCORE_ARMOR_SAMPLE = 10000;
 
-bool IsPhysicalChampion(uint32 entry) { return IsFactionChampionMelee(entry) || IsHunter(entry); }
+bool IsPhysicalChampion(Unit* champion) { return IsMelee(champion) || KindOf(champion) == ChampionKind::Hunter; }
 
 float ChampionScore(Creature* champion, Player* player, bool melee)
 {
@@ -75,24 +69,26 @@ float ChampionScore(Creature* champion, Player* player, bool melee)
     return factor / (factor + dist) * healthMod * armorMod;
 }
 
+template <class Snapshot>
+auto ThreatSpot(Snapshot& snapshot, ObjectGuid const& guid)
+{
+    return std::lower_bound(snapshot.begin(), snapshot.end(), guid,
+                            [](auto const& entry, ObjectGuid const& key) { return entry.first < key; });
+}
+
 float const* FindThreat(ThreatSnapshot const& snapshot, ObjectGuid const& guid)
 {
-    auto const found = std::lower_bound(snapshot.begin(), snapshot.end(), guid,
-                                        [](auto const& entry, ObjectGuid const& key) { return entry.first < key; });
+    auto const found = ThreatSpot(snapshot, guid);
     return found != snapshot.end() && found->first == guid ? &found->second : nullptr;
 }
 
 void SetThreat(ThreatSnapshot& snapshot, ObjectGuid const& guid, float threat)
 {
-    auto const found = std::lower_bound(snapshot.begin(), snapshot.end(), guid,
-                                        [](auto const& entry, ObjectGuid const& key) { return entry.first < key; });
+    auto const found = ThreatSpot(snapshot, guid);
     if (found != snapshot.end() && found->first == guid)
-    {
         found->second = threat;
-        return;
-    }
-
-    snapshot.insert(found, {guid, threat});
+    else
+        snapshot.insert(found, {guid, threat});
 }
 
 bool InLeadWindow(RepickClock const& clock, uint32 now)
@@ -151,6 +147,62 @@ uint32 CountFor(std::unordered_map<ObjectGuid, uint32> const& counts, ObjectGuid
     auto const found = counts.find(guid);
     return found != counts.end() ? found->second : 0;
 }
+
+bool PredictHit(Player* bot, RaidPredictedHit& hit)
+{
+    FactionChampionsDefenceState const* state = DefenceOf(bot);
+    if (!state)
+        return false;
+
+    uint32 on = 0;
+    bool physical = false;
+    for (Unit* champion : ChampionsInCombat(bot))
+    {
+        if (champion->GetVictim() != bot)
+            continue;
+
+        ++on;
+        physical = physical || IsPhysicalChampion(champion);
+    }
+
+    uint32 const predicted = CountFor(state->predicted, bot->GetGUID());
+    if (predicted > on)
+    {
+        on = predicted;
+        physical = physical || CountFor(state->predictedPhysical, bot->GetGUID()) > 0;
+    }
+
+    hit.focus = on >= FOCUS_PREEMPT_CHAMPIONS;
+    if (on < FOCUS_MIN_CHAMPIONS)
+        return false;
+
+    uint32 const now = getMSTime();
+    uint32 const health = bot->GetHealth();
+    float const floor = bot->GetMaxHealth() * RAID_DEFENSIVE_FLOOR_PCT / 100.0f;
+    float projected = 0.0f;
+    auto const log = state->healthLog.find(bot->GetGUID());
+    if (log != state->healthLog.end())
+    {
+        auto const from = std::ranges::find_if(log->second, [now](HealthSample const& sample)
+                                               { return getMSTimeDiff(sample.ms, now) <= FOCUS_WINDOW_MS; });
+        uint32 const elapsed = from != log->second.end() ? getMSTimeDiff(from->ms, now) : 0;
+        if (elapsed >= HEALTH_SAMPLE_MS && from->health > health)
+            projected = static_cast<float>(from->health - health) * FOCUS_LOOKAHEAD_MS / static_cast<float>(elapsed);
+    }
+
+    if (hit.focus && !IsTankMember(bot))
+        projected = std::max({projected, static_cast<float>(health) - floor + 1.0f, 1.0f});
+
+    if (projected <= 0.0f || static_cast<float>(health) - projected >= floor)
+        return false;
+
+    hit.startMs = now;
+    hit.durationMs = FOCUS_LOOKAHEAD_MS;
+    hit.damage = static_cast<uint32>(projected);
+    hit.school = physical ? SPELL_SCHOOL_MASK_NORMAL : SPELL_SCHOOL_MASK_MAGIC;
+    hit.measured = true;
+    return true;
+}
 }
 
 void UpdateFocusClock(FactionChampionsDefenceState& state, Player* bot, std::vector<Unit*> const& champions,
@@ -193,10 +245,10 @@ void UpdateFocusClock(FactionChampionsDefenceState& state, Player* bot, std::vec
         if (!InLeadWindow(clock, now) || champion->HasUnitState(UNIT_STATE_LOST_CONTROL))
             continue;
 
-        if (Player* pick = PredictPick(champion, IsFactionChampionMelee(champion->GetEntry())))
+        if (Player* pick = PredictPick(champion, IsMelee(champion)))
         {
             ++state.predicted[pick->GetGUID()];
-            if (IsPhysicalChampion(champion->GetEntry()))
+            if (IsPhysicalChampion(champion))
                 ++state.predictedPhysical[pick->GetGUID()];
         }
     }
@@ -249,66 +301,27 @@ void UpdateHealthLog(FactionChampionsDefenceState& state, std::vector<Member> co
     state.healthLog = std::move(kept);
 }
 
-bool FactionChampionsPersonalHit(PlayerbotAI* botAI, RaidPredictedHit& hit)
+RaidPersonalPick PersonalPick(Player* bot)
 {
-    FactionChampionsDefenceState const* state = DefenceOf(botAI);
-    if (!state)
-        return false;
-
-    Player* bot = botAI->GetBot();
-    uint32 on = 0;
-    bool physical = false;
-    for (Unit* champion : FactionChampionsInCombat(botAI))
-    {
-        if (champion->GetVictim() != bot)
-            continue;
-
-        ++on;
-        physical = physical || IsPhysicalChampion(champion->GetEntry());
-    }
-
-    uint32 const predicted = CountFor(state->predicted, bot->GetGUID());
-    if (predicted > on)
-    {
-        on = predicted;
-        physical = physical || CountFor(state->predictedPhysical, bot->GetGUID()) > 0;
-    }
-
-    hit.focus = on >= FOCUS_PREEMPT_CHAMPIONS;
-    if (on < FOCUS_MIN_CHAMPIONS)
-        return false;
-
-    uint32 const now = getMSTime();
-    uint32 const health = bot->GetHealth();
-    float const floor = bot->GetMaxHealth() * RAID_DEFENSIVE_FLOOR_PCT / 100.0f;
-    float projected = 0.0f;
-    auto const log = state->healthLog.find(bot->GetGUID());
-    if (log != state->healthLog.end())
-    {
-        auto const from = std::find_if(log->second.begin(), log->second.end(), [now](HealthSample const& sample)
-                                       { return getMSTimeDiff(sample.ms, now) <= FOCUS_WINDOW_MS; });
-        uint32 const elapsed = from != log->second.end() ? getMSTimeDiff(from->ms, now) : 0;
-        if (elapsed >= HEALTH_SAMPLE_MS && from->health > health)
-            projected = static_cast<float>(from->health - health) * FOCUS_LOOKAHEAD_MS / static_cast<float>(elapsed);
-    }
-
-    if (on >= FOCUS_PREEMPT_CHAMPIONS && !IsTankMember(bot))
-        projected = std::max({projected, static_cast<float>(health) - floor + 1.0f, 1.0f});
-
-    if (projected <= 0.0f || static_cast<float>(health) - projected >= floor)
-        return false;
-
-    hit.startMs = now;
-    hit.durationMs = FOCUS_LOOKAHEAD_MS;
-    hit.damage = static_cast<uint32>(projected);
-    hit.school = physical ? SPELL_SCHOOL_MASK_NORMAL : SPELL_SCHOOL_MASK_MAGIC;
-    hit.measured = true;
-    return true;
+    RaidPredictedHit hit;
+    bool const measured = PredictHit(bot, hit);
+    return GetRaidPersonalDefensive(AiOf(bot), TOC_DEFENSIVE_SCOPE, measured ? &hit : nullptr);
 }
 
-ObjectGuid FactionChampionsNextFocus(PlayerbotAI* botAI)
+bool UsePersonal(Player* bot)
 {
-    FactionChampionsDefenceState const* state = DefenceOf(botAI);
+    RaidPersonalPick const pick = PersonalPick(bot);
+    if (!pick)
+        return false;
+
+    bot->InterruptNonMeleeSpells(false);
+    return pick.consumable ? AiOf(bot)->DoSpecificAction(pick.consumable, Event(), true)
+                           : AiOf(bot)->CastSpell(pick.spellId, bot);
+}
+
+ObjectGuid NextFocus(Player* bot)
+{
+    FactionChampionsDefenceState const* state = DefenceOf(bot);
     return state ? state->nextFocus.Get() : ObjectGuid::Empty;
 }
 }

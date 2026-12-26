@@ -10,17 +10,16 @@
 #include <vector>
 
 #include "FactionChampionsDefenceCommon.h"
-#include "Position.h"
-
-class PlayerbotAI;
-class Unit;
+#include "FactionChampionsWalk.h"
 
 namespace ToCFactionChampionsFight
 {
-void UpdateWalls(FactionChampionsDefenceState& state, PlayerbotAI* botAI, std::vector<Member> const& members,
+void UpdateWalls(FactionChampionsDefenceState& state, Player* bot, std::vector<Member> const& members,
                  std::vector<Unit*> const& champions, Unit* killTarget, uint32 now);
 
-Unit* FactionChampionsWallGrip(PlayerbotAI* botAI, Position& stand, uint32& spellId, bool* gripped = nullptr);
+bool WallGripHeld(Player* bot);
+bool WallGripDue(Player* bot);
+bool WalkToWallGrip(ChampionsWalk& walk, Player* bot);
 }
 
 #endif
