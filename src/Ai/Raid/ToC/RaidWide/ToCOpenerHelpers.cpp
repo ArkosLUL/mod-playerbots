@@ -1,8 +1,6 @@
 #include "ToCOpenerHelpers.h"
-
-#include <array>
-
 #include "ToCEncounterGate.h"
+#include <array>
 
 namespace TrialOfTheCrusaderHelpers
 {

@@ -7,13 +7,12 @@
 #ifndef PLAYERBOTS_TOCTWINVALKYRSOAKPLANNER_H
 #define PLAYERBOTS_TOCTWINVALKYRSOAKPLANNER_H
 
+#include "RaidGeometry.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <optional>
 #include <vector>
-
-#include "RaidGeometry.h"
 
 namespace TwinValkyrSoakPlanner
 {

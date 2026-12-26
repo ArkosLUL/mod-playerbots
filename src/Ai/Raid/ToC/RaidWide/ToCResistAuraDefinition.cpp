@@ -1,13 +1,11 @@
 #include "ToCDefinitions.h"
-
-#include <functional>
-
 #include "PlayerbotAI.h"
 #include "RaidResistAura.h"
 #include "RaidRows.h"
 #include "Strategy.h"
 #include "ToCEncounterGate.h"
 #include "ToCResistAuraHelpers.h"
+#include <functional>
 
 using namespace RaidRows;
 using namespace TrialOfTheCrusaderHelpers;

@@ -1,11 +1,9 @@
 #include "ToCResistAuraHelpers.h"
-
-#include <array>
-
 #include "Anubarak.h"
 #include "NorthrendBeasts.h"
 #include "ToCEncounterGate.h"
 #include "ToCStagingHelpers.h"
+#include <array>
 
 namespace TrialOfTheCrusaderHelpers
 {

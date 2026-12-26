@@ -5,16 +5,14 @@
  */
 
 #include "TwinValkyrWalks.h"
-
-#include <algorithm>
-#include <cmath>
-
 #include "AiObjectContext.h"
 #include "LastMovementValue.h"
 #include "Spell.h"
 #include "TwinValkyrOrbs.h"
 #include "TwinValkyrState.h"
 #include "TwinValkyrVortex.h"
+#include <algorithm>
+#include <cmath>
 
 namespace ToCTwinValkyr
 {

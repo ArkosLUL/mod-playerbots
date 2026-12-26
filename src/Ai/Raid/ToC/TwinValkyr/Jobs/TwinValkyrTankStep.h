@@ -7,11 +7,10 @@
 #ifndef PLAYERBOTS_TOCTWINVALKYRTANKSTEP_H
 #define PLAYERBOTS_TOCTWINVALKYRTANKSTEP_H
 
+#include "RaidGeometry.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-
-#include "RaidGeometry.h"
 
 namespace TwinValkyrTankStep
 {

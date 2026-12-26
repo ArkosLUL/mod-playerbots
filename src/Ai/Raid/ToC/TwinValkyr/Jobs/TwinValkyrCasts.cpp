@@ -5,10 +5,6 @@
  */
 
 #include "TwinValkyrCasts.h"
-
-#include <algorithm>
-#include <string_view>
-
 #include "AiObjectContext.h"
 #include "BossAuraTriggers.h"
 #include "Pet.h"
@@ -17,6 +13,8 @@
 #include "SpellMgr.h"
 #include "TwinValkyrEssence.h"
 #include "TwinValkyrState.h"
+#include <algorithm>
+#include <string_view>
 
 namespace ToCTwinValkyr
 {

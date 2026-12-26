@@ -7,16 +7,15 @@
 #ifndef PLAYERBOTS_TOCTWINVALKYRCOMMON_H
 #define PLAYERBOTS_TOCTWINVALKYRCOMMON_H
 
-#include <array>
-#include <optional>
-#include <unordered_map>
-#include <vector>
-
 #include "Creature.h"
 #include "RaidFight.h"
 #include "RaidRows.h"
 #include "ToCSharedHelpers.h"
 #include "TwinValkyrSoakPlanner.h"
+#include <array>
+#include <optional>
+#include <unordered_map>
+#include <vector>
 
 namespace ToCTwinValkyr
 {

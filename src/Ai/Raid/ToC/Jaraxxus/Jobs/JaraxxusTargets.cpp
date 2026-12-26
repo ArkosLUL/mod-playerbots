@@ -5,11 +5,9 @@
  */
 
 #include "JaraxxusTargets.h"
-
-#include <algorithm>
-
 #include "JaraxxusState.h"
 #include "ToCEncounterGate.h"
+#include <algorithm>
 
 namespace ToCJaraxxus
 {

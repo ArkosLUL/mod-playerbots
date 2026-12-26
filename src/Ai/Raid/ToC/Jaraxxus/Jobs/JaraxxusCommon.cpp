@@ -5,13 +5,11 @@
  */
 
 #include "JaraxxusCommon.h"
-
-#include <algorithm>
-
 #include "AiObjectContext.h"
 #include "JaraxxusState.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
+#include <algorithm>
 
 namespace ToCJaraxxus
 {

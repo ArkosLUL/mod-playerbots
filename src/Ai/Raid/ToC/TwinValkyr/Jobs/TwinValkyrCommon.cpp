@@ -5,10 +5,8 @@
  */
 
 #include "TwinValkyrCommon.h"
-
-#include <algorithm>
-
 #include "TwinValkyrState.h"
+#include <algorithm>
 
 namespace ToCTwinValkyr
 {

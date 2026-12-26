@@ -5,9 +5,6 @@
  */
 
 #include "JaraxxusCasts.h"
-
-#include <algorithm>
-
 #include "AiObjectContext.h"
 #include "ObjectAccessor.h"
 #include "PlayerbotAIConfig.h"
@@ -16,6 +13,7 @@
 #include "SpellAuras.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
+#include <algorithm>
 
 namespace ToCJaraxxus
 {

@@ -5,12 +5,6 @@
  */
 
 #include "JaraxxusWalks.h"
-
-#include <algorithm>
-#include <cmath>
-#include <functional>
-#include <initializer_list>
-
 #include "EncounterHelpers.h"
 #include "JaraxxusState.h"
 #include "LastMovementValue.h"
@@ -18,6 +12,10 @@
 #include "SpellAuraEffects.h"
 #include "SpellMgr.h"
 #include "TemporarySummon.h"
+#include <algorithm>
+#include <cmath>
+#include <functional>
+#include <initializer_list>
 
 namespace ToCJaraxxus
 {
