@@ -48,6 +48,9 @@ constexpr uint32 SPELL_HAND_OF_SACRIFICE = 6940;
 constexpr uint32 SPELL_GUARDIAN_SPIRIT = 47788;
 constexpr float SACRIFICE_MIN_PCT = 60.0f;
 
+constexpr float NOVA_REACH = 9.0f;
+constexpr std::ptrdiff_t NOVA_ADDS = 3;
+
 bool KeepsWaterTotem(Player* shaman, uint32 spellId, Unit* patient)
 {
     Creature* totem = shaman->GetMap()->GetCreature(shaman->m_SummonSlot[SUMMON_SLOT_TOTEM_WATER]);
@@ -69,7 +72,8 @@ uint32 PoisonCureOf(Player* bot)
 {
     for (uint32 const spellId : {SPELL_ABOLISH_POISON, SPELL_CURE_POISON, SPELL_CLEANSE, SPELL_PURIFY,
                                  SPELL_CLEANSE_SPIRIT, SPELL_CURE_TOXINS})
-        if (bot->HasSpell(spellId))
+        if (bot->HasSpell(spellId) &&
+            sSpellMgr->AssertSpellInfo(spellId)->CheckShapeshift(bot->GetShapeshiftForm()) == SPELL_CAST_OK)
             return spellId;
 
     return 0;
@@ -108,10 +112,11 @@ uint32 SaveOf(Player* helper, Player* tank)
 }
 }
 
-bool CleansingTotemDue(Player* bot)
+bool CleansingTotemDue(Player* bot, Unit* patient)
 {
     return bot->getClass() == CLASS_SHAMAN && bot->HasSpell(SPELL_CLEANSING_TOTEM) &&
-           !KeepsWaterTotem(bot, SPELL_CLEANSING_TOTEM, bot) && !KeepsWaterTotem(bot, SPELL_MANA_TIDE_TOTEM, bot);
+           !KeepsWaterTotem(bot, SPELL_CLEANSING_TOTEM, patient) &&
+           !KeepsWaterTotem(bot, SPELL_MANA_TIDE_TOTEM, bot);
 }
 
 bool DropCleansingTotem(Player* bot)
@@ -123,16 +128,19 @@ bool DropCleansingTotem(Player* bot)
     return AiOf(bot)->CastSpell(SPELL_CLEANSING_TOTEM, bot);
 }
 
-Player* PoisonedFor(Player* bot, std::vector<uint32> const& poisons)
+Player* PoisonedFor(Player* bot, std::vector<uint32> const& poisons, bool healLowTankFirst)
 {
     if (!PoisonCureOf(bot) || PlayerbotAI::IsTank(bot))
         return nullptr;
 
     std::vector<Player*> raid = LivingRaiders(bot);
     std::sort(raid.begin(), raid.end(), [](Player* lhs, Player* rhs) { return lhs->GetGUID() < rhs->GetGUID(); });
-    bool const tankLow = std::any_of(
-        raid.begin(), raid.end(),
-        [](Player* member) { return PlayerbotAI::IsTank(member) && member->GetHealthPct() < HEAL_TANK_FIRST_PCT; });
+    bool const tankLow = std::any_of(raid.begin(), raid.end(),
+                                     [healLowTankFirst](Player* member)
+                                     {
+                                         return healLowTankFirst && PlayerbotAI::IsTank(member) &&
+                                                member->GetHealthPct() < HEAL_TANK_FIRST_PCT;
+                                     });
 
     std::vector<Player*> patients;
     for (Player* member : raid)
@@ -147,7 +155,8 @@ Player* PoisonedFor(Player* bot, std::vector<uint32> const& poisons)
 
     for (Player* curer : raid)
     {
-        uint32 const cure = IsDutyBot(curer) && !PlayerbotAI::IsTank(curer) ? PoisonCureOf(curer) : 0;
+        bool const cures = IsDutyBot(curer) && !PlayerbotAI::IsTank(curer) && !curer->HasUnitState(UNIT_STATE_STUNNED);
+        uint32 const cure = cures ? PoisonCureOf(curer) : 0;
         if (!cure || (tankLow && PlayerbotAI::IsHeal(curer)))
             continue;
 
@@ -165,15 +174,17 @@ Player* PoisonedFor(Player* bot, std::vector<uint32> const& poisons)
 
 bool CurePoison(Player* bot, Unit* patient) { return patient && AiOf(bot)->CastSpell(PoisonCureOf(bot), patient); }
 
-bool TankCovered(Player* tank)
+bool HasOutsideSave(Player* tank)
 {
-    return RunningTankDefensive(tank, true, 0) || tank->HasAura(SPELL_PAIN_SUPPRESSION) ||
-           tank->HasAura(SPELL_GUARDIAN_SPIRIT) || tank->HasAura(SPELL_HAND_OF_SACRIFICE);
+    return tank->HasAura(SPELL_PAIN_SUPPRESSION) || tank->HasAura(SPELL_GUARDIAN_SPIRIT) ||
+           tank->HasAura(SPELL_HAND_OF_SACRIFICE);
 }
+
+bool TankCovered(Player* tank) { return RunningTankDefensive(tank, true, 0) || HasOutsideSave(tank); }
 
 uint32 TankSaveBy(Player* bot, Player* tank)
 {
-    if (!tank || TankCovered(tank))
+    if (!tank || HasOutsideSave(tank))
         return 0;
 
     for (Player* member : LivingRaiders(bot))
@@ -182,5 +193,15 @@ uint32 TankSaveBy(Player* bot, Player* tank)
             return member == bot ? save : 0;
 
     return 0;
+}
+
+Unit* NovaTarget(Player* bot, std::vector<Creature*> const& adds)
+{
+    if (bot->getClass() != CLASS_MAGE)
+        return nullptr;
+
+    auto const loose = [bot](Creature* add)
+    { return bot->GetExactDist2d(add) <= NOVA_REACH && !add->HasUnitState(UNIT_STATE_ROOT); };
+    return std::count_if(adds.begin(), adds.end(), loose) >= NOVA_ADDS ? NearestTo(bot, adds, loose) : nullptr;
 }
 }

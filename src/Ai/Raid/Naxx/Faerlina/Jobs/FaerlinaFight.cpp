@@ -90,11 +90,6 @@ bool IsWorshipperTank(Player* bot)
 
 bool IsFollowerTank(Player* bot) { return !ViewOf(bot).followers.empty() && TankAt(ViewOf(bot).tanks, 2) == bot; }
 
-bool StandsOff(Player* player)
-{
-    return !PlayerbotAI::IsTank(player) && (PlayerbotAI::IsRanged(player) || PlayerbotAI::IsHeal(player));
-}
-
 bool IsWorshipper(Unit const* unit)
 {
     return unit && (unit->GetEntry() == NPC_WORSHIPPER || unit->GetEntry() == NPC_WORSHIPPER_40);

@@ -6,7 +6,6 @@
 
 #include "FaerlinaState.h"
 
-#include "EncounterHelpers.h"
 #include "FaerlinaEmbrace.h"
 #include "FaerlinaFight.h"
 #include "FaerlinaRain.h"
@@ -35,8 +34,9 @@ void TickFaerlina(PlayerbotAI* botAI)
         state.fightStartMs = now;
     state.refreshedMs = now;
 
-    if (EncounterHelpers::IsMechanicTrackerBot(bot, bot->GetMapId()))
+    if (state.sharedTick != WorldTick())
     {
+        state.sharedTick = WorldTick();
         Unit* victim = view.boss->GetVictim();
         state.holder = victim ? victim->GetGUID() : ObjectGuid::Empty;
         state.phase = view.embracedForMs ? FrenzyPhase::Embrace

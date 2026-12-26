@@ -23,6 +23,7 @@ using namespace RaidRows;
 
 std::vector<Player*> TanksOf(Player* bot, Unit* boss);
 Player* TankAt(std::vector<Player*> const& tanks, std::size_t place);
+bool StandsOff(Player* player);
 bool InSpellRange(Player* bot, Unit* target);
 
 template <class Units, class Keep>

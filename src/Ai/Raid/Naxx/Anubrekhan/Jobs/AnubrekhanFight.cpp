@@ -76,11 +76,6 @@ bool IsBossTank(Player* bot) { return Fighting(bot) && TankAt(ViewOf(bot).tanks,
 
 bool IsGuardTank(Player* bot) { return Fighting(bot) && PlayerbotAI::IsTank(bot) && !IsBossTank(bot); }
 
-bool StandsOff(Player* player)
-{
-    return !PlayerbotAI::IsTank(player) && (PlayerbotAI::IsRanged(player) || PlayerbotAI::IsHeal(player));
-}
-
 bool HoldsSlot(Player* bot) { return Fighting(bot) && StandsOff(bot); }
 
 bool IsFreeMelee(Player* bot) { return Fighting(bot) && IsRaidDpsBot(bot) && !HoldsSlot(bot); }

@@ -9,6 +9,7 @@
 #include "AnubrekhanState.h"
 #include "AnubrekhanSwarm.h"
 #include "Creature.h"
+#include "NaxxSupport.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "RaidCombatHelpers.h"
@@ -22,8 +23,6 @@ namespace NaxxAnubrekhan
 namespace
 {
 constexpr uint32 PULL_REDIRECT_MS = 10000;
-constexpr float NOVA_REACH = 9.0f;
-constexpr std::ptrdiff_t NOVA_SCARABS = 3;
 
 bool ReachesUnswarmed(Player* bot, Unit* unit)
 {
@@ -140,15 +139,5 @@ bool RedirectDue(Player* bot)
     return redirects && Fighting(bot) && RedirectTank(bot);
 }
 
-Unit* ScarabToNova(Player* bot)
-{
-    if (bot->getClass() != CLASS_MAGE || !Fighting(bot))
-        return nullptr;
-
-    std::vector<Creature*> const& scarabs = ViewOf(bot).scarabs;
-    auto const loose = [bot](Creature* scarab)
-    { return bot->GetExactDist2d(scarab) <= NOVA_REACH && !scarab->HasUnitState(UNIT_STATE_ROOT); };
-    return std::count_if(scarabs.begin(), scarabs.end(), loose) >= NOVA_SCARABS ? NearestTo(bot, scarabs, loose)
-                                                                                  : nullptr;
-}
+Unit* ScarabToNova(Player* bot) { return NovaTarget(bot, ViewOf(bot).scarabs); }
 }

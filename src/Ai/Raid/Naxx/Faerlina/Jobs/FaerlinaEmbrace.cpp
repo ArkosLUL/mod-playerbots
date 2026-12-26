@@ -184,7 +184,7 @@ uint32 TankButton(Player* bot, char const* note)
 uint32 TankSaveDue(Player* bot)
 {
     Player* tank = FrenziedTank(bot);
-    return tank && !ReadyTankDefensiveSpell(tank, true, 0, 0) ? TankSaveBy(bot, tank) : 0;
+    return tank && !TankCovered(tank) && !ReadyTankDefensiveSpell(tank, true, 0, 0) ? TankSaveBy(bot, tank) : 0;
 }
 
 bool SaveTank(Player* bot)

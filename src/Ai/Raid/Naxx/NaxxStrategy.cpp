@@ -44,6 +44,7 @@ void RaidNaxxStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)
     NaxxKelthuzadDefinition().AddMultipliers(botAI, multipliers);
     NaxxAnubrekhanDefinition().AddMultipliers(botAI, multipliers);
     NaxxFaerlinaDefinition().AddMultipliers(botAI, multipliers);
+    NaxxMaexxnaDefinition().AddMultipliers(botAI, multipliers);
     NaxxFourHorsemenDefinition().AddMultipliers(botAI, multipliers);
     NaxxGluthDefinition().AddMultipliers(botAI, multipliers);
     NaxxGothikDefinition().AddMultipliers(botAI, multipliers);

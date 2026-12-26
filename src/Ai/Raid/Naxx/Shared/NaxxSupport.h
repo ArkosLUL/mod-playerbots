@@ -14,14 +14,17 @@
 
 namespace Naxxramas
 {
-bool CleansingTotemDue(Player* bot);
+bool CleansingTotemDue(Player* bot, Unit* patient);
 bool DropCleansingTotem(Player* bot);
 
-Player* PoisonedFor(Player* bot, std::vector<uint32> const& poisons);
+Player* PoisonedFor(Player* bot, std::vector<uint32> const& poisons, bool healLowTankFirst);
 bool CurePoison(Player* bot, Unit* patient);
 
+bool HasOutsideSave(Player* tank);
 bool TankCovered(Player* tank);
 uint32 TankSaveBy(Player* bot, Player* tank);
+
+Unit* NovaTarget(Player* bot, std::vector<Creature*> const& adds);
 
 extern std::vector<std::string> const OTHER_WATER_TOTEMS;
 extern std::vector<std::string> const CLASS_POISON_CURES;

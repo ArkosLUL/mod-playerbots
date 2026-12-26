@@ -282,5 +282,56 @@ class FaerlinaEmbraces(unittest.TestCase):
         self.assertIn("nobody stood in one", self.section("show_rain", []))
 
 
+class MaexxnaRounds(unittest.TestCase):
+    COCOON = 4294968703
+    SPIDERLING = 4294968704
+
+    def section(self, show: str, extra: list[dict]) -> str:
+        module = READERS["maexxna"]
+        return printed(getattr(module, show), pull("maexxna", module.TITLE, extra))
+
+    def test_a_cocoon_on_the_wall_and_one_nobody_broke(self):
+        text = self.section("show_cocoons", [
+            unit(self.COCOON, 16486, "Web Wrap"),
+            aura(22000, PRIEST, 28622), note(22100, "maexxna.crew", PRIEST, MAGE),
+            {"t": 23000, "e": "snap", "hz": [], "u": [[PRIEST, 3497.4, -3852.2, 317.7, 0.0, 80.0, 0, 0, 0, 0, 0, 0, 0, 0]]},
+            {"t": 26500, "e": "cast", "s": MAGE, "sp": 42842, "tgt": self.COCOON},
+            aura(30000, PRIEST, 28622, gone=True), note(30100, "maexxna.crew", 0, MAGE),
+            aura(62000, OFFTANK, 28622), death(80000, OFFTANK, 28622), aura(80000, OFFTANK, 28622, gone=True)])
+        self.assertIn("cocoons: 2, 1 died inside; the others held 8.0 s at the median, 8.0 s at most", text)
+        self.assertIn("0:22.000  Mend (heal) at (3497, -3852, 318) free after 8.0 s, crew Frost, "
+                      "first shot after 4.5 s", text)
+        self.assertIn("1:02.000  Aegis (tank)", text)
+        self.assertIn("died after 18.0 s, crew none, no shot", text)
+        self.assertIn("nobody was wrapped", self.section("show_cocoons", []))
+
+    def test_a_covered_spray_and_a_bare_one(self):
+        def standing(when, health, *more):
+            return {"t": when, "e": "snap", "hz": [], "u": [
+                [guid, 0.0, 0.0, 300.0, 0.0, pct, 0, 0, 0, 0, 0, 0, 0, 0] for guid, pct in ((TANK, health), *more)]}
+
+        text = self.section("show_sprays", [
+            unit(self.SPIDERLING, 17055, "Maexxna Spiderling"), note(0, "maexxna.holder", TANK),
+            aura(39000, TANK, 871), standing(39900, 98.0), aura(40000, TANK, 54125), aura(40000, MAGE, 54125),
+            standing(43000, 61.0), aura(46000, TANK, 54125, gone=True), aura(51000, TANK, 871, gone=True),
+            aura(75000, TANK, 28776), standing(79900, 90.0, (self.SPIDERLING, 100.0)),
+            aura(80000, TANK, 54125), standing(84000, 12.0)])
+        self.assertIn("Web Sprays: 2; 1 without cover on the tank, 1 with Necrotic Poison on him, "
+                      "1 with spiderlings alive", text)
+        self.assertIn("0:40.000  Bulwark (tank) 98% to 61%, spell 871, 0 spiderlings", text)
+        self.assertIn("1:20.000  Bulwark (tank) 90% to 12%, no cover, Necrotic Poison, 1 spiderlings", text)
+        self.assertIn("Web Sprays: none", self.section("show_sprays", []))
+
+    def test_a_fall_counts_once(self):
+        def height(when, z):
+            return {"t": when, "e": "snap", "hz": [], "u": [[MAGE, 0.0, 0.0, z, 0.0, 90.0, 0, 0, 0, 0, 0, 0, 0, 0]]}
+
+        text = self.section("show_floor", [
+            note(3200, "maexxna.opened", 1), height(1000, 294.0), height(9000, 212.0), height(10000, 158.6)])
+        self.assertIn("opened fire: at 0:03.200", text)
+        self.assertIn("below the floor: 1\n  0:09.000  Frost (ranged)", text)
+        self.assertIn("below the floor: nobody", self.section("show_floor", [height(1000, 294.0)]))
+
+
 if __name__ == "__main__":
     unittest.main()

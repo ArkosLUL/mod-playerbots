@@ -4,14 +4,17 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_MAEXXNAPROBES_H
-#define PLAYERBOTS_MAEXXNAPROBES_H
+#ifndef _PLAYERBOT_MAEXXNASTANDS_H
+#define _PLAYERBOT_MAEXXNASTANDS_H
 
-class Unit;
+#include "MaexxnaFight.h"
 
 namespace NaxxMaexxna
 {
-void NoteBoss(Unit const* boss);
-}  // namespace NaxxMaexxna
+std::optional<Stand> Place(Player* bot);
+bool HoldsPlace(Player* bot);
+
+void NoteDuty(Player* bot);
+}
 
 #endif

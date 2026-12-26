@@ -39,7 +39,6 @@ bool Fighting(Player* bot);
 bool IsBossTank(Player* bot);
 bool IsWorshipperTank(Player* bot);
 bool IsFollowerTank(Player* bot);
-bool StandsOff(Player* player);
 
 bool IsWorshipper(Unit const* unit);
 bool IsFightUnit(Unit* unit);

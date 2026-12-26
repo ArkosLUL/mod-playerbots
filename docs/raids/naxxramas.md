@@ -6,7 +6,8 @@ encounter gate; `NaxxThreatRedirectMultiplier` and `NaxxBurstWindowMultiplier` s
 they stay raid-wide.
 
 Rebuilt bosses have their own doc, and their burst holds are rules in their own definition:
-[Anub'Rekhan](naxxramas/anub-rekhan.md), [Grand Widow Faerlina](naxxramas/grand-widow-faerlina.md).
+[Anub'Rekhan](naxxramas/anub-rekhan.md), [Grand Widow Faerlina](naxxramas/grand-widow-faerlina.md),
+[Maexxna](naxxramas/maexxna.md).
 
 Noth, Heigan and Gothik were once fully commented out and were rebuilt rather than un-commented: the
 disabled code of each held a fatal detection bug. Patchwerk has no nodes.
@@ -26,7 +27,7 @@ Per-boss verdicts, against the rubric in [README.md](README.md#threat-redirect--
 | **Gothik** | Keeps the blanket veto. |
 | **Loatheb** | Generic node is enough — single tank, no threat reset, no add wave, and `"neglect threat"` is already forced. |
 | **Heigan** | Generic node. The multiplier zeroes both generic redirects while Heigan is `REACT_PASSIVE` on his ledge, so the charges are available for the arena return — the moment the tank has to rebuild through. |
-| Maexxna, Grobbulus | Tier 2, unimplemented. The value is redirecting the **add** waves at the assist tank that picks them up, not the boss. `GetRedirectTank()` wants `GetTankHolding()` on the add rather than a tank index. |
+| Grobbulus | Tier 2, unimplemented. The value is redirecting the **add** waves at the assist tank that picks them up, not the boss. `GetRedirectTank()` wants `GetTankHolding()` on the add rather than a tank index. |
 | Sapphiron | Lowest value in the instance — threat survives the air phase, so only the pull matters. |
 
 Once Thaddius is up there is **no dump shot**: Polarity Shift can land at any moment and a bot
@@ -49,7 +50,7 @@ result is cached per millisecond so a tick with several queued cooldowns sweeps 
 | Gothik | balcony / add waves (`UNIT_FLAG_DISABLE_MOVE`) | phase 2, boss landed |
 
 Patchwerk and Four Horsemen deliberately get nothing — they are pure enrage races, so "burst once the
-MT has hold" is already correct. Maexxna, Grobbulus, Gluth, Heigan and Razuvious have no
+MT has hold" is already correct. Grobbulus, Gluth, Heigan and Razuvious have no
 meaningful DPS check.
 
 **The Loatheb fallback is load-bearing**: Fungal Creep (29232) is *not referenced anywhere* in this

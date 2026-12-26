@@ -37,7 +37,6 @@ void ForgetView(Player* bot);
 bool Fighting(Player* bot);
 bool IsBossTank(Player* bot);
 bool IsGuardTank(Player* bot);
-bool StandsOff(Player* player);
 bool HoldsSlot(Player* bot);
 bool IsFreeMelee(Player* bot);
 

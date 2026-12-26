@@ -37,6 +37,7 @@ struct FaerlinaEncounterState
 {
     uint32 fightStartMs = 0;
     uint32 refreshedMs = 0;
+    uint32 sharedTick = 0;
 
     RaidObs::ObsValue<FrenzyPhase> phase{"faerlina.phase"};
     RaidObs::ObsValue<ObjectGuid> holder{"faerlina.holder"};

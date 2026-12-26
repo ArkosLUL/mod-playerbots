@@ -25,10 +25,10 @@ namespace
 {
 Player* PoisonedPatient(Player* bot)
 {
-    return Fighting(bot) && !IsControlPriest(bot) ? PoisonedFor(bot, {28796, 54098}) : nullptr;
+    return Fighting(bot) && !IsControlPriest(bot) ? PoisonedFor(bot, {28796, 54098}, true) : nullptr;
 }
 
-bool TotemDue(Player* bot) { return Fighting(bot) && CleansingTotemDue(bot); }
+bool TotemDue(Player* bot) { return Fighting(bot) && CleansingTotemDue(bot, bot); }
 
 void DefineFaerlina(EncounterBuilder& e)
 {

@@ -14,7 +14,6 @@
 #include "HeiganTriggers.h"
 #include "KelthuzadTriggers.h"
 #include "LoathebTriggers.h"
-#include "MaexxnaTriggers.h"
 #include "NothTriggers.h"
 #include "RazuviousTriggers.h"
 #include "SapphironTriggers.h"

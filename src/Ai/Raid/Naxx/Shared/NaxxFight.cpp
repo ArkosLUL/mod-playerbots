@@ -43,6 +43,11 @@ Player* TankAt(std::vector<Player*> const& tanks, std::size_t place)
     return place < tanks.size() ? tanks[place] : nullptr;
 }
 
+bool StandsOff(Player* player)
+{
+    return !PlayerbotAI::IsTank(player) && (PlayerbotAI::IsRanged(player) || PlayerbotAI::IsHeal(player));
+}
+
 bool InSpellRange(Player* bot, Unit* target)
 {
     float const margin = CurrentTargetOf(bot) == target ? RANGE_KEEP_MARGIN : 0.0f;
