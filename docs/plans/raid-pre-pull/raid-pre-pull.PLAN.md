@@ -12,8 +12,27 @@ unmodified 3.3.5a client. The user plans to propose it upstream, so it must not 
 
 ## Status
 
-2026-12-26: steps 0 to 5 are in `Custom` (`f3310cbc2`, mod-dungeon-clear `58b4115`), switched off. Round 1 (step 6) runs in
-window 238. The waiting places (step 8) are designed, not built.
+2026-12-26: steps 0 to 5 are in `Custom` (`f3310cbc2`, mod-dungeon-clear `58b4115`), switched off. The waiting
+places (step 8) are designed, not built.
+
+Round 1 (step 6) ran in window 238 on build `aeb1f818d`, 25 heroic, countdown on in every second raid. Each cell is with /
+without the countdown:
+
+| Boss | Kills | Deaths per pull | Median kill time | Raid damage a second, first 15 s |
+|---|---|---|---|---|
+| Beasts | 16/16, 14/14 | 1.1 / 0.8 | 391 / 392 s | 169k / 155k |
+| Jaraxxus | 15/15, 15/15 | 0.5 / 0.8 | 204 / 204 s | 216k / 201k |
+| Champions | 15/15, 15/15 | 1.3 / 2.5 | 297 / 320 s | 148k / 105k |
+| Twins | 15/15, 15/15 | 0.0 / 0.2 | 198 / 192 s | 152k / 144k |
+| Anub'arak | 13/15, 12/15 | 5.9 / 7.6 | 432 / 446 s | 144k / 131k |
+
+- No fight started before zero. The Champions hit a damage dealer first in 11 of 15 pulls (5 of 15 without), 8 of them the
+  death knight who gripped, as designed.
+- All ten early casts at the Twins were cancelled, since the bosses engage up to 1 s after zero. Fixed in `9793e7a6c`.
+- Open: one Anub'arak pull with the countdown (`649_266_anub-arak_1798306546.ndjson`) wiped at 119 s, because nobody attacked
+  side 1's first burrowers for 77 s. Whether the countdown caused it is being checked.
+
+Not yet run in game: the fixed cast timing and hunters' Steady Shot (`9793e7a6c`), and the bots' own buffs (`2b09631d4`).
 
 ## Decided by the user
 
