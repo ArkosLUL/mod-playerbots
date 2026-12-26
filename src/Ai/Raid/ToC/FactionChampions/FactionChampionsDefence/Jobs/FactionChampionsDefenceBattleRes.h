@@ -11,18 +11,14 @@
 
 #include "FactionChampionsDefenceCommon.h"
 
-class Player;
-class PlayerbotAI;
-class Unit;
-
 namespace ToCFactionChampionsFight
 {
 void UpdateBattleRes(FactionChampionsDefenceState& state, Player* bot, std::vector<Member> const& members,
                      std::vector<Unit*> const& champions);
 
+SpellAt<uint32> BattleResOrder(Player* bot);
+bool CastBattleRes(Player* bot);
 bool FactionChampionsCorpseCrowded(PlayerbotAI* botAI);
-
-Unit* FactionChampionsBattleResTarget(PlayerbotAI* botAI, uint32& spellId);
 }
 
 #endif

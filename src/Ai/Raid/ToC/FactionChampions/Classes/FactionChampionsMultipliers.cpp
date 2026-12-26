@@ -1,3 +1,9 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
 #include "FactionChampionsMultipliers.h"
 
 #include <algorithm>
@@ -5,7 +11,6 @@
 #include <set>
 #include <string>
 
-#include "ToCEncounterGate.h"
 #include "FactionChampionsCommon.h"
 #include "FactionChampionsCounterspell.h"
 #include "FactionChampionsDots.h"
@@ -13,21 +18,41 @@
 #include "GenericSpellActions.h"
 #include "HunterActions.h"
 #include "Playerbots.h"
-#include "RaidSplash.h"
 #include "RogueActions.h"
 #include "Spell.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "TotemsShamanStrategy.h"
 
-using namespace TrialOfTheCrusaderHelpers;
-using namespace ToCFactionChampionsFight;
-
+namespace ToCFactionChampionsFight
+{
 namespace
 {
-std::set<std::string> const OWN_SPLASH = {"death and decay", "pestilence", "hammer of the righteous",
-                                          "avenger's shield", "blood boil", "consecration", "swipe (bear)",
-                                          "fire elemental totem", "searing totem", "starfall"};
+enum InterruptKinds : uint8
+{
+    ANY_CAST = 1,
+    HEALER_KICK
+};
+
+enum AreaKinds : uint8
+{
+    BY_SPELL = 1,
+    OWN_AREA,
+    CALL_OF_THE_ELEMENTS
+};
+
+enum RedirectKinds : uint8
+{
+    MAIN_TANK_REDIRECT = 1,
+    TRICKS
+};
+
+enum ClassCcKinds : uint8
+{
+    CLASS_CC = 1,
+    SPREAD_DOT,
+    ICED_DOT
+};
 
 std::set<std::string> const ICED_DOTS = {"corruption on attacker", "unstable affliction on attacker",
                                          "curse of agony on attacker", "shadow word: pain on attacker",
@@ -41,147 +66,113 @@ bool FireSlotSplashes(Player* bot)
         return false;
 
     uint32 const spell = fire->GetAction();
-    return std::find(std::begin(MAGMA_TOTEM), std::end(MAGMA_TOTEM), spell) != std::end(MAGMA_TOTEM) ||
-           std::find(std::begin(SEARING_TOTEM), std::end(SEARING_TOTEM), spell) != std::end(SEARING_TOTEM);
-}
-}
-
-bool FactionChampionsSuppressAoeMultiplier::Splashes(Action* action)
-{
-    RaidSplashCache::Facts& facts = _splash.Of(action);
-    Names const& names = _names.Get(action,
-                                    [action]
-                                    {
-                                        std::string const name = action->getName();
-                                        return Names{OWN_SPLASH.count(name) != 0, name == "call of the elements"};
-                                    });
-
-    if (names.ownSplash || facts.summon || facts.multiTarget)
-        return true;
-
-    if (names.callOfTheElements)
-        return FireSlotSplashes(bot);
-
-    if (!SpellSplashes(botAI, action, _splash))
-        return false;
-
-    if (!facts.cast)
-        return true;
-
-    uint32 const spellId = facts.spellId.Get(botAI, facts.cast);
-    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-    return !info || !info->IsPositive();
+    return std::ranges::find(MAGMA_TOTEM, spell) != std::end(MAGMA_TOTEM) ||
+           std::ranges::find(SEARING_TOTEM, spell) != std::end(SEARING_TOTEM);
 }
 
-float FactionChampionsSuppressAoeMultiplier::GetValue(Action* action)
-{
-    if (!action || _splash.Of(action).heal)
-        return 1.0f;
-
-    if (!_splash.Of(action).aoeThreat && !Splashes(action))
-        return 1.0f;
-
-    return ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions) ? 0.0f : 1.0f;
-}
-
-float FactionChampionsThreatRedirectVetoMultiplier::GetValue(Action* action)
-{
-    auto const classify = [action]
-    {
-        Facts facts;
-        facts.mainTankRedirect = dynamic_cast<CastMisdirectionOnMainTankAction*>(action) ||
-                                 dynamic_cast<CastTricksOfTheTradeOnMainTankAction*>(action);
-        facts.tricks = dynamic_cast<CastTricksOfTheTradeAction*>(action);
-        return facts;
-    };
-
-    Facts const& facts = _facts.Get(action, classify);
-    if (!facts.mainTankRedirect && !facts.tricks)
-        return 1.0f;
-
-    if (!ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
-        return 1.0f;
-
-    if (facts.mainTankRedirect)
-        return 0.0f;
-
-    Unit* mainTank = AI_VALUE(Unit*, "main tank");
-    return mainTank && AI_VALUE(Unit*, "tricks of the trade target") == mainTank ? 0.0f : 1.0f;
-}
-
-bool FactionChampionsAntiFearTotemGuardMultiplier::FearWindowActive()
-{
-    return FactionChampionsFearWindowActive(botAI);
-}
-
-float FactionChampionsCcGuardMultiplier::GetValue(Action* action)
-{
-    auto const classify = [action]
-    {
-        Facts facts;
-        facts.classCc = dynamic_cast<CastCrowdControlSpellAction*>(action);
-        facts.spreadDot = dynamic_cast<CastDebuffSpellOnAttackerAction*>(action) ||
-                          dynamic_cast<CastDebuffSpellOnMeleeAttackerAction*>(action);
-        facts.icedDot = facts.spreadDot && ICED_DOTS.count(action->getName()) != 0;
-        return facts;
-    };
-
-    Facts const& facts = _facts.Get(action, classify);
-    if ((!facts.classCc && !facts.spreadDot) || !ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
-        return 1.0f;
-
-    if (facts.classCc)
-        return 0.0f;
-
-    Unit* target = action->GetTarget();
-    if (!target || !target->IsCreature() || !IsFactionChampion(target->GetEntry()) ||
-        target == FactionChampionsKillTarget(botAI))
-        return 1.0f;
-
-    return facts.icedDot && FactionChampionsDotTarget(botAI, target) ? 1.0f : 0.0f;
-}
-
-namespace
-{
 bool Interrupts(SpellInfo const* info)
 {
     return info->HasEffect(SPELL_EFFECT_INTERRUPT_CAST) || info->HasAura(SPELL_AURA_MOD_SILENCE);
 }
-
-bool EndsWith(std::string const& text, std::string const& tail)
-{
-    return text.size() >= tail.size() && text.compare(text.size() - tail.size(), tail.size(), tail) == 0;
-}
 }
 
-float FactionChampionsLateInterruptMultiplier::GetValue(Action* action)
+SpellInfo const* SpellOf(Player* bot, Action* action, RaidSplashCache& splash)
 {
-    auto const classify = [action]
-    {
-        Facts facts;
-        facts.cast = dynamic_cast<CastSpellAction*>(action);
-        facts.healerKick = facts.cast && EndsWith(action->getName(), " on enemy healer");
-        return facts;
-    };
+    RaidSplashCache::Facts& facts = splash.Of(action);
+    uint32 const spellId = facts.cast ? facts.spellId.Get(AiOf(bot), facts.cast) : 0;
+    return spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+}
 
-    Facts& facts = _facts.Get(action, classify);
-    if (!facts.cast || !ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
-        return 1.0f;
+uint8 InterruptKind(Action* action)
+{
+    if (!dynamic_cast<CastSpellAction*>(action))
+        return 0;
 
-    uint32 const spellId = facts.spellId.Get(botAI, facts.cast);
-    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+    return action->getName().ends_with(" on enemy healer") ? HEALER_KICK : ANY_CAST;
+}
+
+bool KicksEarly(Player* bot, Action* action, uint8 kind, RaidSplashCache& splash)
+{
+    SpellInfo const* info = SpellOf(bot, action, splash);
     if (!info)
-        return 1.0f;
+        return false;
 
-    if (!Interrupts(info) && !facts.healerKick)
-        return FactionChampionsCounterspellHold(botAI) && info->CalcCastTime(bot) > 0 ? 0.0f : 1.0f;
+    if (!Interrupts(info) && kind != HEALER_KICK)
+        return CounterspellHold(bot) && info->CalcCastTime(bot) > 0;
 
     Unit* target = action->GetTarget();
-    if (!target || !target->IsCreature() || !IsFactionChampion(target->GetEntry()))
-        return 1.0f;
+    Spell* spell = IsChampion(target) ? target->GetCurrentSpell(CURRENT_GENERIC_SPELL) : nullptr;
+    return spell && spell->GetCastTimeRemaining() > LATE_INTERRUPT_MS;
+}
 
-    Spell* spell = target->GetCurrentSpell(CURRENT_GENERIC_SPELL);
-    return spell && spell->GetCastTimeRemaining() > LATE_INTERRUPT_MS ? 0.0f : 1.0f;
+uint8 AreaKind(Action* action)
+{
+    static std::set<std::string> const ownAreas = {"death and decay", "pestilence", "hammer of the righteous",
+                                                   "avenger's shield", "blood boil", "consecration", "swipe (bear)",
+                                                   "fire elemental totem", "searing totem", "starfall"};
+
+    std::string const name = action->getName();
+    return ownAreas.contains(name) ? OWN_AREA : name == "call of the elements" ? CALL_OF_THE_ELEMENTS : BY_SPELL;
+}
+
+bool HitsAnArea(Player* bot, Action* action, uint8 kind, RaidSplashCache& splash)
+{
+    RaidSplashCache::Facts const& facts = splash.Of(action);
+    if (facts.heal)
+        return false;
+
+    if (facts.aoeThreat || kind == OWN_AREA || facts.summon || facts.multiTarget)
+        return true;
+
+    if (kind == CALL_OF_THE_ELEMENTS)
+        return FireSlotSplashes(bot);
+
+    if (!SpellSplashes(AiOf(bot), action, splash))
+        return false;
+
+    SpellInfo const* info = SpellOf(bot, action, splash);
+    return !info || !info->IsPositive();
+}
+
+uint8 RedirectKind(Action* action)
+{
+    if (dynamic_cast<CastMisdirectionOnMainTankAction*>(action) ||
+        dynamic_cast<CastTricksOfTheTradeOnMainTankAction*>(action))
+        return MAIN_TANK_REDIRECT;
+
+    return dynamic_cast<CastTricksOfTheTradeAction*>(action) ? TRICKS : 0;
+}
+
+bool RedirectsToMainTank(Player* bot, Action* /*action*/, uint8 kind, RaidSplashCache& /*splash*/)
+{
+    if (kind == MAIN_TANK_REDIRECT)
+        return true;
+
+    AiObjectContext* context = AiOf(bot)->GetAiObjectContext();
+    Unit* mainTank = AI_VALUE(Unit*, "main tank");
+    return mainTank && AI_VALUE(Unit*, "tricks of the trade target") == mainTank;
+}
+
+uint8 ClassCcKind(Action* action)
+{
+    if (dynamic_cast<CastCrowdControlSpellAction*>(action))
+        return CLASS_CC;
+
+    if (!dynamic_cast<CastDebuffSpellOnAttackerAction*>(action) &&
+        !dynamic_cast<CastDebuffSpellOnMeleeAttackerAction*>(action))
+        return 0;
+
+    return ICED_DOTS.contains(action->getName()) ? ICED_DOT : SPREAD_DOT;
+}
+
+bool CrossesCcPlan(Player* bot, Action* action, uint8 kind, RaidSplashCache& /*splash*/)
+{
+    if (kind == CLASS_CC)
+        return true;
+
+    Unit* target = action->GetTarget();
+    return IsChampion(target) && target != KillTarget(bot) && !(kind == ICED_DOT && MayDot(bot, target));
+}
 }
 
 RaidBurstWindow ToCFactionChampionsBurstWindow(PlayerbotAI* /*botAI*/)

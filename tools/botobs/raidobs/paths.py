@@ -10,6 +10,7 @@ RAID_ROOT = SRC_ROOT / "Ai" / "Raid"
 PROC_CATALOGUE = REPO / "tools" / "botobs" / "fixtures" / "untargeted-procs.json"
 # env/ belongs to the server checkout two levels up, not to this module
 LOG_ROOT = REPO.parents[1] / "env" / "dist" / "logs" / "botobs"
+SERVER_LOCK = pathlib.Path("G:/DevStuff/GitHub/.wave-loop/locks/server")
 
 
 def _only(found: list[pathlib.Path], what: str, raid: str) -> pathlib.Path:

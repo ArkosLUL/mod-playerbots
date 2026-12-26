@@ -95,8 +95,9 @@ Walk PlanOutside(HalionState& state, Player* bot, uint32 now)
         return {Settled(mine, from, carrier->slot) ? HalionStep::None : HalionStep::Carry, carrier->slot};
 
     Point portal;
-    if (GetPortalWalk(state, bot, now, portal))
-        return {HalionStep::Portal,
+    bool waits = false;
+    if (GetPortalWalk(state, bot, now, portal, waits))
+        return {waits && Settled(mine, from, portal) ? HalionStep::None : HalionStep::Portal,
                 RsHalionPlan::AroundFires(from, portal, FiresIn(state, HalionRealm::Physical, now))};
 
     if (KeepsStill(state, bot, now) || WaitsForTheFirstLead(state, bot, now))
@@ -130,7 +131,8 @@ Walk PlanInside(HalionState& state, Player* bot, uint32 now)
                 carrier->slot};
 
     Point portal;
-    if (GetPortalWalk(state, bot, now, portal))
+    bool waits = false;
+    if (GetPortalWalk(state, bot, now, portal, waits))
     {
         bool const calm = VolleyOf(state, now).startsIn > DETOUR_BEFORE;
         return {HalionStep::Portal,

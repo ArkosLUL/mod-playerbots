@@ -19,9 +19,12 @@ bool ReaperKills(LkState const& st, Player* tank, Creature* boss, uint32 staleMs
 bool FrenzyOn(LkState const& st, Player* tank);
 bool SiphonHigh(LkState const& st, Player* tank, Creature* boss);
 bool IsSaved(Player* tank);
+bool StrikesHarder(LkState const& st, Player* tank, Creature* boss, uint32 now);
+uint32 StrongSave(PlayerbotAI* botAI);
 
 void AssignSaves(LkState& st, Player* bot, std::vector<Player*> const& members, Creature* boss, uint32 now);
 void AssignReaperExternal(LkState& st, Player* bot, std::vector<Player*> const& members, Creature* boss);
+void AssignDrainSave(LkState& st, Player* bot, std::vector<Player*> const& members);
 uint32 OwnSave(LkState const& st, Player* tank);
 char const* HumanSaveCall(LkState const& st, Player* tank, Creature* boss, uint32 now);
 

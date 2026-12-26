@@ -3810,5 +3810,20 @@ class RichFixture(unittest.TestCase):
         self.assertIn("cumulative `dealt` never decreases", failed)
 
 
+class ReaderProcesses(unittest.TestCase):
+    def test_two_beside_raids_and_eight_without(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch("os.cpu_count", return_value=32):
+            with mock.patch.object(corpus, "SERVER_LOCK", pathlib.Path(folder)):
+                self.assertEqual(corpus.readers(), 2)
+            with mock.patch.object(corpus, "SERVER_LOCK", pathlib.Path(folder) / "gone"):
+                self.assertEqual(corpus.readers(), 8)
+
+    def test_no_script_starts_a_process_per_core(self):
+        tools = pathlib.Path(__file__).resolve().parents[2]
+        self.assertEqual([path.name for path in sorted(tools.rglob("*.py")) if path != pathlib.Path(__file__).resolve()
+                          and "ProcessPoolExecutor()" in path.read_text(encoding="utf-8")], [],
+                         "pass raidobs.corpus.readers(): a process per core starves the raid server")
+
+
 if __name__ == "__main__":
     unittest.main()

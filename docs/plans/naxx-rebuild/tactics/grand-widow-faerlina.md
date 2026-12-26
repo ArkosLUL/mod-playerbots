@@ -16,7 +16,7 @@ round floor she stands on is at z 261.0; two steps at y -3636 lead down to the e
 | 5 | Protect the worshippers | Nobody damages them (all) | 84k (10, repaired data) / 210k (25) health | Area damage and `dps assist` hit them | No target and no splash on them, except row 6 on 10. Splash hold by the spell's own radius |
 | 6 | Frenzy, 10 players | Kill one worshipper beside her (`wt10, bc10`) | Any worshipper death within 15 yd gives the Embrace. Early use costs nothing: always 60 s | Assist tank alone, after Frenzy | Every 50 s all damage dealers kill the lowest-guid worshipper (3 to 4 s). First at 45 s. Late: kill it at once |
 | 7 | Frenzy, 25 players | Priest mind controls one and uses its Embrace on her (`wt25, bc25`) | Works: 3 s cast, 20 yd. **A dead worshipper does nothing.** After Frenzy the Embrace no longer removes it (core defect) | Nothing ever fires | Shadow priest starts Mind Control 48 s after the pull and after each Embrace, casts it the moment he has control. Next priest if he is dead, silenced or resisted |
-| 8 | Frenzy gets through | - | 25: 28k a hit every 1.1 s, for good | Tranquilizing Shot (can't work) | Tank buttons one after the other, Hand of Sacrifice, Pain Suppression, Heroism if not used. See question 1 |
+| 8 | Frenzy gets through | - | 25: 28k a hit every 1.1 s, for good | Tranquilizing Shot (can't work) | Tank buttons one after the other, Hand of Sacrifice, Pain Suppression, Heroism if not used. |
 | 9 | Poison Bolt Volley | Dispel, Cleansing Totem in the groups (all) | **Whole raid**, every 7 to 15 s, 12k per player undispelled on 25 | Class nodes, below every raid action | Cleansing Totem down all fight near the ranged; paladins and druids cure above the raid actions, tank first, then lowest health |
 | 10 | Rain of Fire | Walk out (all) | Hits up to 11.5 yd from its centre (a random player's place), 6 s, 3.0-3.4k per 2 s on 25 | `avoid aoe` | Shared dodge, shortest way out that keeps the bot's reach. The two tanks at her side step only if the circle covers them for 2 more ticks |
 | 11 | Ranged and healers | Spread a little (`wt25`) | Only Rain asks for space | Free | Loose group on the entrance side, 20 to 25 yd from her, 4 yd apart |
@@ -25,14 +25,11 @@ round floor she stands on is at z 261.0; two steps at y -3636 lead down to the e
 | 14 | Heroism, cooldowns | Silent | Short fight, no berserk | At the pull | At the pull: a kill before the third Embrace saves the most |
 | 15 | After a wipe | - | Adds respawn with her | No state | Embrace clock in the raid state, dropped on reset. A charmed worshipper ends the priest's duty by itself |
 
-## Questions for the user
+## Settled with the user (2026-12-26)
 
-**1. May I fix a bug in the core's Faerlina script?** On 25 players, Widow's Embrace should end her Frenzy. The script removes the
-10-player version of the Frenzy buff, so on 25 players nothing happens. For the same reason the Embrace does not stop her poison volleys on 25 players.
+The core's bug is fixed (decision 4 of the plan): on 25 the Embrace ends her Frenzy and stops the poison volleys for 30 s.
 
-- **A. Fix it in your core branch (recommended).** It is a change of three lines. If a priest is late, the sacrifice still saves the tank, and each
-  Embrace also stops the poison volleys for 30 seconds.
-- **B. Leave it.** The bots only use the Embrace before the Frenzy. That works too, but one missed Mind Control then costs the tank.
+**What the first pulls add:** on 10 all four worshippers die to splash in the first 15 s (row 5), on 25 no Embrace ever happens (row 6).
 
 Already done: the worshippers of the 10-player version (entry 16506) had 40 health and have their 83,888 back since 2026-12-25, so
 rows 5 and 6 hold there too.

@@ -35,17 +35,15 @@ uint32 NextWaveMs(AnubarakState const& state)
     if (state.phaseValue == AnubarakPhase::Submerged)
         return emerge;
 
-    bool const sinceSurface =
-        state.waveSeen && static_cast<int32>(state.lastWaveMs - state.surfacedMs) >= 0;
+    bool const sinceSurface = state.waveSeen && static_cast<int32>(state.lastWaveMs - state.surfacedMs) >= 0;
     uint32 const first = state.submerges ? ANUBARAK_WAVE_FIRST_EMERGE_MS : ANUBARAK_WAVE_FIRST_PULL_MS;
     uint32 const next = sinceSurface ? state.lastWaveMs + ANUBARAK_WAVE_INTERVAL_MS : state.surfacedMs + first;
     if (state.phaseValue != AnubarakPhase::Surface)
         return next;
 
     uint32 const submerge = state.surfacedMs + SurfacedSpanMs(state);
-    return static_cast<int32>(next - submerge) > 0
-               ? submerge + ANUBARAK_SUBMERGED_MS + ANUBARAK_WAVE_FIRST_EMERGE_MS
-               : next;
+    return static_cast<int32>(next - submerge) > 0 ? submerge + ANUBARAK_SUBMERGED_MS + ANUBARAK_WAVE_FIRST_EMERGE_MS
+                                                   : next;
 }
 
 static bool SwarmBurstOpen(Player* bot, AnubarakState const& state, uint32 now)
@@ -53,11 +51,12 @@ static bool SwarmBurstOpen(Player* bot, AnubarakState const& state, uint32 now)
     if (getMSTimeDiff(state.swarmMs, now) >= ANUBARAK_SWARM_BURST_WAIT_MS)
         return true;
 
-    return std::none_of(state.swarmBurrowers.begin(), state.swarmBurrowers.end(), [&](ObjectGuid const& guid)
-    {
-        Creature* burrower = ResolveCreature(bot, guid);
-        return burrower && burrower->IsAlive();
-    });
+    return std::none_of(state.swarmBurrowers.begin(), state.swarmBurrowers.end(),
+                        [&](ObjectGuid const& guid)
+                        {
+                            Creature* burrower = ResolveCreature(bot, guid);
+                            return burrower && burrower->IsAlive();
+                        });
 }
 
 static bool BurstBehind(AnubarakState const& state, Creature* boss, uint32 now)
@@ -72,27 +71,17 @@ static bool BurstBehind(AnubarakState const& state, Creature* boss, uint32 now)
 }
 }
 
-AnubarakPhase GetAnubarakPhase(PlayerbotAI* botAI)
+AnubarakPhase GetAnubarakPhase(PlayerbotAI* botAI) { return botAI ? PhaseOf(botAI->GetBot()) : AnubarakPhase::None; }
+
+bool AnubarakSwarmHealing(PlayerbotAI* botAI) { return botAI && SwarmHealing(botAI->GetBot()); }
+
+bool AnubarakLeechingSwarmActive(Player* bot) { return PhaseOf(bot) == AnubarakPhase::Swarm; }
+
+bool SwarmHealing(Player* bot) { return AnubarakHeroic(bot) && AnubarakLeechingSwarmActive(bot); }
+
+bool AnubarakBurstHeld(Player* bot)
 {
-    AnubarakState const* state = StateOf(botAI);
-    return state ? state->phaseValue : AnubarakPhase::None;
-}
-
-bool AnubarakLeechingSwarmActive(PlayerbotAI* botAI) { return GetAnubarakPhase(botAI) == AnubarakPhase::Swarm; }
-
-bool AnubarakSwarmHealing(PlayerbotAI* botAI)
-{
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    return bot && AnubarakHeroic(bot) && AnubarakEngaged(botAI) && GetAnubarakPhase(botAI) == AnubarakPhase::Swarm;
-}
-
-bool AnubarakBurstHeld(PlayerbotAI* botAI)
-{
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!bot || !AnubarakHeroic(bot) || !AnubarakEngaged(botAI))
-        return false;
-
-    AnubarakState const* state = StateOf(botAI);
+    AnubarakState const* state = AnubarakHeroic(bot) ? StateOf(bot) : nullptr;
     Creature* boss = state ? GetAnubarak(bot) : nullptr;
     if (!boss)
         return false;
@@ -127,14 +116,11 @@ bool AnubarakBurstHeld(PlayerbotAI* botAI)
     return held;
 }
 
-bool AnubarakLustOpen(PlayerbotAI* botAI)
+bool AnubarakLustOpen(Player* bot)
 {
-    AnubarakState const* state = StateOf(botAI);
-    if (!state || state->phaseValue != AnubarakPhase::Swarm)
-        return false;
-
-    Player* bot = botAI->GetBot();
-    return !AnubarakHeroic(bot) || SwarmBurstOpen(bot, *state, getMSTime());
+    AnubarakState const* state = StateOf(bot);
+    return state && state->phaseValue == AnubarakPhase::Swarm &&
+           (!AnubarakHeroic(bot) || SwarmBurstOpen(bot, *state, getMSTime()));
 }
 
 int32 AnubarakMsUntilWave(AnubarakState const& state, uint32 now)
@@ -142,37 +128,31 @@ int32 AnubarakMsUntilWave(AnubarakState const& state, uint32 now)
     return static_cast<int32>(NextWaveMs(state) - now);
 }
 
-bool AnubarakWaveImminent(PlayerbotAI* botAI)
+bool AnubarakWaveImminent(Player* bot)
 {
-    AnubarakState const* state = StateOf(botAI);
-    if (!state || state->phaseValue == AnubarakPhase::Submerged)
-        return false;
-
-    int32 const until = AnubarakMsUntilWave(*state, getMSTime());
-    return until <= static_cast<int32>(ANUBARAK_WAVE_READY_MS);
+    AnubarakState const* state = StateOf(bot);
+    return state && state->phaseValue != AnubarakPhase::Submerged &&
+           AnubarakMsUntilWave(*state, getMSTime()) <= static_cast<int32>(ANUBARAK_WAVE_READY_MS);
 }
 
-bool AnubarakChamberTriggerDue(PlayerbotAI* botAI)
+bool AnubarakChamberTriggerDue(Player* bot)
 {
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!bot || !bot->IsAlive() || bot->IsInFlight() || !InToCInstance(bot) || AnubarakEngaged(botAI))
+    if (!bot->IsAlive() || bot->IsInFlight() || !InToCInstance(bot) || AnubarakEngaged(bot))
         return false;
 
     Creature* boss = GetAnubarak(bot);
-    if (!boss || boss->IsInCombat() || !boss->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) ||
-        !boss->HasAura(SPELL_SUBMERGE_ANUB))
+    if (!boss || boss->IsInCombat() || Selectable(boss) || !boss->HasAura(SPELL_SUBMERGE_ANUB))
         return false;
 
     AreaTrigger const* chamber = sObjectMgr->GetAreaTrigger(ANUBARAK_CHAMBER_TRIGGER);
     return chamber && bot->IsInAreaTriggerRadius(chamber);
 }
 
-bool SendAnubarakChamberTrigger(PlayerbotAI* botAI)
+bool SendAnubarakChamberTrigger(Player* bot)
 {
-    if (!AnubarakChamberTriggerDue(botAI) || !ClaimAnubarakChamberTrigger(botAI->GetBot()))
+    if (!AnubarakChamberTriggerDue(bot) || !ClaimAnubarakChamberTrigger(bot))
         return false;
 
-    Player* bot = botAI->GetBot();
     WorldPacket packet(CMSG_AREATRIGGER);
     packet << uint32(ANUBARAK_CHAMBER_TRIGGER);
     bot->GetSession()->HandleAreaTriggerOpcode(packet);

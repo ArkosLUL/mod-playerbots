@@ -8,30 +8,20 @@
 
 #include <algorithm>
 #include <cmath>
-#include <iterator>
 #include <string>
 #include <unordered_map>
 #include <utility>
-#include <vector>
 
 #include "Creature.h"
 #include "FactionChampionsBallKite.h"
-#include "FactionChampionsCommon.h"
 #include "FactionChampionsDefenceInterrupts.h"
 #include "FactionChampionsTargets.h"
 #include "Map.h"
-#include "ObjectAccessor.h"
-#include "Player.h"
-#include "Playerbots.h"
-#include "RaidObs.h"
 #include "Spell.h"
 #include "SpellAuras.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "Timer.h"
-#include "ToCSharedHelpers.h"
-
-using namespace TrialOfTheCrusaderHelpers;
 
 namespace ToCFactionChampionsFight
 {
@@ -68,6 +58,13 @@ Position BladestormWalk(Unit* warrior, Unit* victim, Aura const* storm)
                     warrior->GetPositionZ());
 }
 
+Position OnWalk(HazardSource const& source, float along)
+{
+    return Position(source.pos.GetPositionX() + (source.walk.GetPositionX() - source.pos.GetPositionX()) * along,
+                    source.pos.GetPositionY() + (source.walk.GetPositionY() - source.pos.GetPositionY()) * along,
+                    source.pos.GetPositionZ());
+}
+
 float WalkGap(HazardSource const& source, Player* bot)
 {
     float const dx = source.walk.GetPositionX() - source.pos.GetPositionX();
@@ -79,36 +76,19 @@ float WalkGap(HazardSource const& source, Player* bot)
                             (bot->GetPositionY() - source.pos.GetPositionY()) * dy) / length,
                            0.0f, 1.0f);
 
-    return bot->GetExactDist2d(source.pos.GetPositionX() + dx * along, source.pos.GetPositionY() + dy * along);
+    return bot->GetExactDist2d(OnWalk(source, along));
 }
 
-void AddClearance(std::vector<EncounterHelpers::HazardCircle>& out, HazardSource const& source, Player* bot)
+void AddClearance(std::vector<HazardCircle>& out, HazardSource const& source, Player* bot)
 {
     out.emplace_back(source.pos, source.clearance);
     if (source.victim == bot->GetGUID())
         return;
 
-    float const walk = source.pos.GetExactDist2d(source.walk);
-    uint32 const steps = static_cast<uint32>(std::ceil(walk / WALK_CIRCLE_STEP));
+    uint32 const steps =
+        static_cast<uint32>(std::ceil(source.pos.GetExactDist2d(source.walk) / WALK_CIRCLE_STEP));
     for (uint32 step = 1; step <= steps; ++step)
-    {
-        float const along = static_cast<float>(step) / static_cast<float>(steps);
-        out.emplace_back(
-            Position(source.pos.GetPositionX() + (source.walk.GetPositionX() - source.pos.GetPositionX()) * along,
-                     source.pos.GetPositionY() + (source.walk.GetPositionY() - source.pos.GetPositionY()) * along,
-                     source.pos.GetPositionZ()),
-            source.clearance);
-    }
-}
-
-bool CanLeave(Player* player)
-{
-    return !player->HasUnitState(UNIT_STATE_LOST_CONTROL) && !player->HasAuraType(SPELL_AURA_MOD_ROOT);
-}
-
-Unit* CurrentTarget(PlayerbotAI* botAI)
-{
-    return botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
+        out.emplace_back(OnWalk(source, static_cast<float>(step) / static_cast<float>(steps)), source.clearance);
 }
 
 std::vector<uint32> const& ScanEntries()
@@ -136,21 +116,17 @@ bool IgnoredBy(HazardSource const& source, Player* bot) { return source.kicker =
 
 bool LeftToKite(HazardSource const& source, Player* bot)
 {
-    if (source.spellId != SPELL_BLADESTORM || !CanLeave(bot))
-        return false;
-
-    Unit* warrior = ObjectAccessor::GetUnit(*bot, source.guid);
-    return warrior && FactionChampionsKitesFrom(bot, warrior);
+    Unit* warrior =
+        source.spellId == SPELL_BLADESTORM && MayMove(bot) ? ObjectAccessor::GetUnit(*bot, source.guid) : nullptr;
+    return warrior && KitesFrom(bot, warrior);
 }
 
 bool DodgeSkips(HazardSource const& source, Player* bot) { return IgnoredBy(source, bot) || LeftToKite(source, bot); }
 
 bool InAoeOf(HazardSource const& source, Player* bot)
 {
-    return CanLeave(bot) && !DodgeSkips(source, bot) && WalkGap(source, bot) <= source.radius + IN_AOE_MARGIN;
+    return MayMove(bot) && !DodgeSkips(source, bot) && WalkGap(source, bot) <= source.radius + IN_AOE_MARGIN;
 }
-
-bool IsNoSpot(Position const& spot) { return !spot.GetPositionX() && !spot.GetPositionY(); }
 }
 
 void UpdateHazards(FactionChampionsDefenceState& state, Player* bot, std::vector<Member> const& members, uint32 now)
@@ -179,7 +155,7 @@ void UpdateHazards(FactionChampionsDefenceState& state, Player* bot, std::vector
         source.guid = creature->GetGUID();
         source.pos = creature->GetPosition();
         source.walk = source.pos;
-        if (IsWarrior(creature->GetEntry()))
+        if (KindOf(creature) == ChampionKind::Warrior)
         {
             Aura const* storm = creature->GetAura(SPELL_BLADESTORM);
             if (!LastsAtLeast(storm, BLADESTORM_MIN_LEFT_MS))
@@ -218,26 +194,23 @@ void UpdateHazards(FactionChampionsDefenceState& state, Player* bot, std::vector
     }
 
     state.kicks = std::move(kicks);
-    std::vector<ObjectGuid> ended;
-    for (auto const& held : state.kickNotes.Raw())
-        if (std::none_of(state.kicks.begin(), state.kicks.end(),
-                         [&held](auto const& kick) { return kick.second.bot == held.first; }))
-            ended.push_back(held.first);
-
-    for (ObjectGuid const& kicker : ended)
-        state.kickNotes.erase(kicker);
-
-    for (auto const& kick : state.kicks)
-        state.kickNotes.Set(kick.second.bot, kick.first);
+    Release(state.kickNotes,
+            [&state](ObjectGuid kicker, ObjectGuid)
+            {
+                return std::ranges::none_of(state.kicks,
+                                            [kicker](auto const& kick) { return kick.second.bot == kicker; });
+            });
+    for (auto const& [warlock, kick] : state.kicks)
+        state.kickNotes.Set(kick.bot, warlock);
 
     std::sort(state.totems.begin(), state.totems.end());
 
-    for (auto noted = state.hazardNotedMs.begin(); noted != state.hazardNotedMs.end();)
-    {
-        bool const active = std::any_of(state.hazards.begin(), state.hazards.end(),
-                                        [&noted](HazardSource const& source) { return source.guid == noted->first; });
-        noted = active ? std::next(noted) : state.hazardNotedMs.erase(noted);
-    }
+    std::erase_if(state.hazardNotedMs,
+                  [&state](auto const& noted)
+                  {
+                      return std::ranges::none_of(state.hazards, [&noted](HazardSource const& source)
+                                                  { return source.guid == noted.first; });
+                  });
 
     if (!RaidObs::Active())
         return;
@@ -266,79 +239,63 @@ void BreakCastsInAoe(FactionChampionsDefenceState& state, std::vector<Member> co
             cast->GetCastTimeRemaining() <= AOE_BREAK_MIN_LEFT_MS)
             continue;
 
-        PlayerbotAI* memberAI = GET_PLAYERBOT_AI(player);
-        if (!memberAI)
-            continue;
-
         auto const asked = state.aoeBreaks.find(player->GetGUID());
-        if (asked != state.aoeBreaks.end() && getMSTimeDiff(asked->second, now) < AOE_BREAK_HOLD_MS)
-            continue;
-
-        if (std::none_of(state.hazards.begin(), state.hazards.end(),
-                         [player](HazardSource const& source) { return InAoeOf(source, player); }))
+        if (!AiOf(player) ||
+            (asked != state.aoeBreaks.end() && getMSTimeDiff(asked->second, now) < AOE_BREAK_HOLD_MS) ||
+            std::ranges::none_of(state.hazards,
+                                 [player](HazardSource const& source) { return InAoeOf(source, player); }))
             continue;
 
         state.aoeBreaks[player->GetGUID()] = now;
-        memberAI->RequestSpellInterrupt();
+        AiOf(player)->RequestSpellInterrupt();
         RaidObs::Note(player, "fc.aoebreak", std::string(cast->GetSpellInfo()->SpellName[0]));
     }
 }
 
-bool FactionChampionsInAoe(PlayerbotAI* botAI)
+bool InAoe(Player* bot)
 {
-    FactionChampionsDefenceState const* state = DefenceOf(botAI);
-    if (!state)
-        return false;
-
-    Player* bot = botAI->GetBot();
-    return std::any_of(state->hazards.begin(), state->hazards.end(),
-                       [bot](HazardSource const& source) { return InAoeOf(source, bot); });
+    FactionChampionsDefenceState const* state = DefenceOf(bot);
+    return state && std::ranges::any_of(state->hazards,
+                                        [bot](HazardSource const& source) { return InAoeOf(source, bot); });
 }
 
-std::vector<EncounterHelpers::HazardCircle> FactionChampionsAoeClearances(PlayerbotAI* botAI)
+std::vector<HazardCircle> AoeClearances(Player* bot)
 {
-    std::vector<EncounterHelpers::HazardCircle> clearances;
-    FactionChampionsDefenceState const* state = DefenceOf(botAI);
-    if (!state)
-        return clearances;
-
-    for (HazardSource const& source : state->hazards)
-        if (!IgnoredBy(source, botAI->GetBot()))
-            AddClearance(clearances, source, botAI->GetBot());
+    std::vector<HazardCircle> clearances;
+    if (FactionChampionsDefenceState const* state = DefenceOf(bot))
+        for (HazardSource const& source : state->hazards)
+            if (!IgnoredBy(source, bot))
+                AddClearance(clearances, source, bot);
 
     return clearances;
 }
 
-bool FactionChampionsReachIntoAoe(PlayerbotAI* botAI)
+bool ReachesIntoAoe(Player* bot)
 {
-    if (!botAI || !PlayerbotAI::IsMelee(botAI->GetBot()))
-        return false;
-
-    FactionChampionsDefenceState const* state = DefenceOf(botAI);
-    Unit* target = state ? CurrentTarget(botAI) : nullptr;
+    FactionChampionsDefenceState const* state = PlayerbotAI::IsMelee(bot) ? DefenceOf(bot) : nullptr;
+    Unit* target = state ? CurrentTargetOf(bot) : nullptr;
     if (!target)
         return false;
 
-    Player* bot = botAI->GetBot();
     float const standOff = bot->GetMeleeRange(target);
-    return std::any_of(state->hazards.begin(), state->hazards.end(),
-                       [bot, target, standOff](HazardSource const& source)
-                       {
-                           return !IgnoredBy(source, bot) &&
-                                  (target->GetGUID() == source.guid ||
-                                   target->GetExactDist2d(source.pos) <= source.radius + IN_AOE_MARGIN + standOff);
-                       });
+    return std::ranges::any_of(state->hazards,
+                               [bot, target, standOff](HazardSource const& source)
+                               {
+                                   return !IgnoredBy(source, bot) &&
+                                          (target->GetGUID() == source.guid ||
+                                           target->GetExactDist2d(source.pos) <=
+                                               source.radius + IN_AOE_MARGIN + standOff);
+                               });
 }
 
-Position FactionChampionsAoeDodgeSpot(PlayerbotAI* botAI)
+Position AoeDodgeSpot(Player* bot)
 {
-    FactionChampionsDefenceState const* state = DefenceOf(botAI);
+    FactionChampionsDefenceState const* state = DefenceOf(bot);
     if (!state)
         return Position();
 
-    Player* bot = botAI->GetBot();
-    std::vector<EncounterHelpers::HazardCircle> clearances;
-    std::vector<EncounterHelpers::HazardCircle> others;
+    std::vector<HazardCircle> clearances;
+    std::vector<HazardCircle> others;
     for (HazardSource const& source : state->hazards)
     {
         if (DodgeSkips(source, bot))
@@ -349,53 +306,42 @@ Position FactionChampionsAoeDodgeSpot(PlayerbotAI* botAI)
             others.emplace_back(source.pos, source.radius);
     }
 
-    std::vector<Position> healers;
-    for (Member const& member : MembersOnMap(bot))
-        if (member.healer && member.player != bot)
-            healers.push_back(member.player->GetPosition());
+    std::vector<Point> healers;
+    for (Player* member : Fighters(bot))
+        if (member != bot && PlayerbotAI::IsHeal(member))
+            healers.push_back(At(member));
 
     EncounterHelpers::HazardSweepCache cache;
     if (healers.empty())
         return EncounterHelpers::FindNearestPositionClearOfHazards(bot, clearances, AOE_SEARCH_RADIUS, &cache);
 
-    float x = 0.0f;
-    float y = 0.0f;
-    for (Position const& healer : healers)
-    {
-        x += healer.GetPositionX();
-        y += healer.GetPositionY();
-    }
+    std::vector<std::pair<Point, float>> melee;
+    for (Unit* champion : ChampionsInCombat(bot))
+        if (IsMelee(champion))
+            melee.emplace_back(At(champion), SwingReach(champion, bot));
 
-    std::vector<std::pair<Position, float>> melee;
-    for (Unit* champion : FactionChampionsInCombat(botAI))
-        if (IsFactionChampionMelee(champion->GetEntry()))
-            melee.emplace_back(champion->GetPosition(), FactionChampionsSwingReach(champion, bot));
-
-    float const count = static_cast<float>(healers.size());
-    Position const centre(x / count, y / count, bot->GetPositionZ());
+    Point const middle = MeanOf(healers);
+    Position const centre(middle.x, middle.y, bot->GetPositionZ());
     Position const from = bot->GetPosition();
     auto const accept = [&healers, &melee, &others, &from](float spotX, float spotY)
     {
-        bool const reached = std::any_of(healers.begin(), healers.end(), [spotX, spotY](Position const& healer)
-                                         { return healer.GetExactDist2d(spotX, spotY) <= HEAL_REACH; });
-        bool const offMelee =
-            std::none_of(melee.begin(), melee.end(), [spotX, spotY](std::pair<Position, float> const& champion)
-                         { return champion.first.GetExactDist2d(spotX, spotY) < champion.second; });
+        Point const at{spotX, spotY};
         Position const spot(spotX, spotY, from.GetPositionZ());
-        return reached && offMelee &&
-               std::none_of(others.begin(), others.end(),
-                            [&from, &spot](EncounterHelpers::HazardCircle const& circle)
-                            { return EncounterHelpers::SegmentCrossesCircle(from, spot, circle); });
+        return std::ranges::any_of(healers, [at](Point healer) { return Distance(healer, at) <= HEAL_REACH; }) &&
+               std::ranges::none_of(melee, [at](auto const& champion)
+                                    { return Distance(champion.first, at) < champion.second; }) &&
+               std::ranges::none_of(others, [&from, &spot](HazardCircle const& circle)
+                                    { return EncounterHelpers::SegmentCrossesCircle(from, spot, circle); });
     };
 
     constexpr float ringStep = 2.0f;
     constexpr float angleStep = static_cast<float>(M_PI) / 8.0f;
-    Position spot = EncounterHelpers::FindNearestPositionClearOfHazards(bot, clearances, AOE_SEARCH_RADIUS, ringStep,
-                                                                        angleStep, &centre, accept, &cache);
-    if (IsNoSpot(spot))
-        spot = EncounterHelpers::FindNearestPositionClearOfHazards(bot, clearances, AOE_SEARCH_RADIUS, ringStep,
-                                                                   angleStep, &centre, {}, &cache);
+    Position const spot = EncounterHelpers::FindNearestPositionClearOfHazards(
+        bot, clearances, AOE_SEARCH_RADIUS, ringStep, angleStep, &centre, accept, &cache);
+    if (spot.GetPositionX() || spot.GetPositionY())
+        return spot;
 
-    return spot;
+    return EncounterHelpers::FindNearestPositionClearOfHazards(bot, clearances, AOE_SEARCH_RADIUS, ringStep,
+                                                               angleStep, &centre, {}, &cache);
 }
 }

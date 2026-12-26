@@ -8,17 +8,16 @@
 
 #include <algorithm>
 #include <array>
-#include <utility>
-#include <vector>
+#include <limits>
+#include <optional>
+#include <tuple>
 
 #include "Creature.h"
 #include "FactionChampionsBallKite.h"
 #include "FactionChampionsChain.h"
 #include "FactionChampionsDefencePeel.h"
 #include "FactionChampionsTargets.h"
-#include "Map.h"
 #include "Player.h"
-#include "Playerbots.h"
 #include "RaidCombatHelpers.h"
 #include "Spell.h"
 #include "SpellAuraEffects.h"
@@ -26,9 +25,6 @@
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "Timer.h"
-#include "ToCEncounterGate.h"
-
-using namespace TrialOfTheCrusaderHelpers;
 
 namespace ToCFactionChampionsFight
 {
@@ -43,24 +39,31 @@ constexpr uint32 CC_SETTLE_MS = 1500;
 constexpr std::array<uint32, 4> POLYMORPH_RANKS = {12826, 12825, 12824, 118};
 constexpr std::array<uint32, 3> FEAR_RANKS = {6215, 6213, 5782};
 constexpr std::array<uint32, 2> BANISH_RANKS = {18647, 710};
-constexpr uint32 SPELL_HEX_RANK = 51514;
+constexpr std::array<uint32, 1> HEX_RANKS = {51514};
 constexpr uint32 SPELL_CAT_FORM = 768;
 constexpr float CC_WALK_REACH = 15.0f;
 constexpr uint32 CC_WALK_MS = 3000;
 constexpr float CC_CHASED_RADIUS = 30.0f;
+constexpr float CC_WALK_INSIDE = 3.0f;
+constexpr float CC_SAME_SPOT = 3.0f;
 
-bool BreaksOnDamage(SpellInfo const* info)
+struct Caster
 {
-    if (info->AuraInterruptFlags & AURA_INTERRUPT_FLAG_TAKE_DAMAGE)
-        return true;
+    Player* player = nullptr;
+    std::vector<uint32> spells;
+    std::vector<Champion const*> holders{};
+    bool busy = false;
+};
 
-    if (!info->ProcFlags || info->HasAura(SPELL_AURA_PROC_TRIGGER_SPELL))
-        return false;
-
-    return info->HasAura(SPELL_AURA_MOD_CONFUSE) || info->HasAura(SPELL_AURA_MOD_FEAR) ||
-           info->HasAura(SPELL_AURA_MOD_STUN) || info->HasAura(SPELL_AURA_MOD_ROOT) ||
-           info->HasAura(SPELL_AURA_TRANSFORM);
-}
+struct CcOption
+{
+    Caster* caster = nullptr;
+    uint32 spellId = 0;
+    bool walk = false;
+    bool breaks = false;
+    int32 holdMs = 0;
+    float distance = 0.0f;
+};
 
 bool AllDiminish(Unit const* unit)
 {
@@ -100,109 +103,44 @@ int32 NextCcDurationMs(Unit* target, SpellInfo const* info)
     }
 }
 
-bool CanCast(Player* player, uint32 spellId)
+std::vector<uint32> CcSpells(Player* member, bool rangedDruid)
 {
-    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-    if (!info || !player->HasSpell(spellId) || player->GetSpellHistory()->HasCooldown(spellId) ||
-        info->PowerType >= static_cast<uint32>(MAX_POWERS))
-        return false;
+    if (!AiOf(member) || !IsRaidDpsBot(member))
+        return {};
 
-    return info->CalcPowerCost(player, info->GetSchoolMask()) <=
-           static_cast<int32>(player->GetPower(Powers(info->PowerType)));
-}
-
-bool RangedDruid(Player* member)
-{
-    return member && member->getClass() == CLASS_DRUID && IsRaidDpsBot(member) && !PlayerbotAI::IsMelee(member) &&
-           member->HasSpell(SPELL_CYCLONE);
-}
-
-bool CycloneBot(Player* member) { return RangedDruid(member) && GET_PLAYERBOT_AI(member); }
-
-bool CatCaster(Player* member, bool rangedDruid, uint32 spellId)
-{
-    if (rangedDruid || !member || member->getClass() != CLASS_DRUID || !GET_PLAYERBOT_AI(member) ||
-        !IsRaidDpsBot(member) || !PlayerbotAI::IsMelee(member) || !spellId || !member->HasSpell(spellId))
-        return false;
-
-    SpellInfo const* spell = sSpellMgr->GetSpellInfo(spellId);
-    SpellInfo const* form = sSpellMgr->GetSpellInfo(SPELL_CAT_FORM);
-    return spell && form &&
-           spell->CalcPowerCost(member, spell->GetSchoolMask()) + form->CalcPowerCost(member, form->GetSchoolMask()) <=
-               static_cast<int32>(member->GetPower(POWER_MANA));
-}
-
-std::vector<uint32> CcSpells(Player* member, Map* map, bool rangedDruid)
-{
     std::vector<uint32> spells;
-    if (!member || !member->IsInWorld() || !member->IsAlive() || member->FindMap() != map ||
-        !GET_PLAYERBOT_AI(member) || !IsRaidDpsBot(member))
-        return spells;
-
-    auto const add = [&spells](uint32 spellId)
-    {
-        if (spellId)
-            spells.push_back(spellId);
-    };
-
     switch (member->getClass())
     {
         case CLASS_MAGE:
-            add(FirstKnownRank(member, POLYMORPH_RANKS));
+            spells = {FirstKnownRank(member, POLYMORPH_RANKS)};
             break;
         case CLASS_WARLOCK:
-            add(FirstKnownRank(member, BANISH_RANKS));
-            add(FirstKnownRank(member, FEAR_RANKS));
+            spells = {FirstKnownRank(member, BANISH_RANKS), FirstKnownRank(member, FEAR_RANKS)};
             break;
         case CLASS_DRUID:
             if (CycloneBot(member) || CatCaster(member, rangedDruid, SPELL_CYCLONE))
-                add(SPELL_CYCLONE);
+                spells = {SPELL_CYCLONE};
             break;
         case CLASS_SHAMAN:
-            if (member->HasSpell(SPELL_HEX_RANK))
-                add(SPELL_HEX_RANK);
+            spells = {FirstKnownRank(member, HEX_RANKS)};
             break;
         default:
             break;
     }
 
+    std::erase(spells, 0u);
     return spells;
-}
-
-bool IsCcSpell(SpellInfo const* info)
-{
-    return info->HasAura(SPELL_AURA_MOD_FEAR) || info->HasAura(SPELL_AURA_MOD_STUN) ||
-           info->HasAura(SPELL_AURA_MOD_CONFUSE);
 }
 
 bool CastingCcAt(Player* member, ObjectGuid target, uint32 spellId = 0)
 {
-    SpellInfo const* info = FactionChampionsCastAt(member, target);
-    return info && (spellId ? info->Id == spellId : IsCcSpell(info));
+    SpellInfo const* info = CastAt(member, target);
+    return info && (spellId ? info->Id == spellId
+                            : info->HasAura(SPELL_AURA_MOD_FEAR) || info->HasAura(SPELL_AURA_MOD_STUN) ||
+                                  info->HasAura(SPELL_AURA_MOD_CONFUSE));
 }
 
-bool CarriesGroupDot(Unit* target)
-{
-    for (AuraType type : {SPELL_AURA_PERIODIC_DAMAGE, SPELL_AURA_PERIODIC_DAMAGE_PERCENT, SPELL_AURA_PERIODIC_LEECH})
-    {
-        for (AuraEffect const* effect : target->GetAuraEffectsByType(type))
-        {
-            Unit* caster = effect->GetCaster();
-            if (caster && caster->GetCharmerOrOwnerPlayerOrPlayerItself())
-                return true;
-        }
-    }
-
-    return false;
-}
-
-bool CycloneStandUp(FactionChampionsState const& state, Player* member)
-{
-    return CycloneBot(member) && !state.outOnce.IsEmpty() && state.outOnce == state.killTarget.Get() &&
-           BlobHealer(state);
-}
-
-bool ClearForBreakable(Unit* target, std::vector<Player*> const& members, std::vector<ObjectGuid> const& ccBots)
+bool ClearForBreakable(Unit* target, std::vector<Player*> const& members, std::vector<Caster> const& casters)
 {
     for (Player* member : members)
     {
@@ -210,98 +148,146 @@ bool ClearForBreakable(Unit* target, std::vector<Player*> const& members, std::v
             if (controlled->IsAlive() && controlled->GetVictim() == target)
                 return false;
 
-        if (FactionChampionsCastAt(member, target->GetGUID()))
+        if (CastAt(member, target->GetGUID()))
             return false;
 
-        if (std::find(ccBots.begin(), ccBots.end(), member->GetGUID()) != ccBots.end())
-            continue;
-
-        if (member->GetVictim() == target || member->GetTarget() == target->GetGUID())
+        if (std::ranges::find(casters, member, &Caster::player) == casters.end() &&
+            (member->GetVictim() == target || member->GetTarget() == target->GetGUID()))
             return false;
     }
 
     return !CarriesGroupDot(target);
 }
 
-std::vector<Champion const*> CcCandidates(FactionChampionsState const& state, ObjectGuid chainTarget)
+std::vector<Champion const*> CcCandidates(FactionChampionsState const& state, Creature* chained)
 {
     ObjectGuid const killGuid = state.killTarget.Get();
-    Champion const* kill = nullptr;
-    for (Champion const& champion : state.champions)
-        if (champion.guid == killGuid)
-            kill = &champion;
-
     std::vector<Champion const*> candidates;
     for (Champion const& champion : state.champions)
         if (champion.inCombat && !champion.pulled && !champion.iced && champion.guid != killGuid &&
-            champion.guid != state.suspended && champion.guid != state.skulled && champion.guid != chainTarget)
+            champion.guid != state.suspended && champion.guid != state.skulled &&
+            !(chained && champion.guid == chained->GetGUID()))
             candidates.push_back(&champion);
 
     ObjectGuid const danger = state.danger.Get();
-    auto const group = [danger](Champion const* champion)
+    Champion const* kill = state.First([killGuid](Champion const& champion) { return champion.guid == killGuid; });
+    auto const rank = [danger, kill](Champion const* champion) -> std::pair<int, float>
     {
-        if (champion->healer)
-            return champion->covered ? 1 : 0;
+        if (champion->Heals() && !champion->covered)
+            return {0, kill ? Distance(kill->at, champion->at) : 0.0f};
 
-        if (champion->guid == danger)
-            return 2;
-
-        if (champion->covered)
-            return 5;
-
-        return IsFactionChampionMelee(champion->entry) ? 4 : 3;
+        return {champion->Heals()           ? 1
+                : champion->guid == danger  ? 2
+                : champion->covered         ? 5
+                : IsMelee(champion->kind)   ? 4
+                                            : 3,
+                0.0f};
     };
 
-    auto const fromKill = [kill](Champion const* champion)
-    { return kill ? Dist2d(kill->x, kill->y, champion->x, champion->y) : 0.0f; };
-
-    std::stable_sort(candidates.begin(), candidates.end(),
-                     [&](Champion const* a, Champion const* b)
-                     {
-                         if (group(a) != group(b))
-                             return group(a) < group(b);
-
-                         return group(a) == 0 && fromKill(a) < fromKill(b);
-                     });
-
+    std::ranges::stable_sort(candidates, {}, rank);
     return candidates;
-}
-
-struct CcOption
-{
-    size_t caster;
-    uint32 spellId;
-    bool breaks;
-    int32 holdMs;
-    float distance;
-    bool walk;
-};
-
-bool BetterCcOption(CcOption const& a, CcOption const& b)
-{
-    if (a.walk != b.walk)
-        return !a.walk;
-
-    if (a.breaks != b.breaks)
-        return !a.breaks;
-
-    if (a.holdMs != b.holdMs)
-        return a.holdMs < 0 || (b.holdMs >= 0 && a.holdMs > b.holdMs);
-
-    return a.distance < b.distance;
 }
 
 bool HoldsPastRecast(Aura const* aura, Player* caster, uint32 spellId)
 {
-    if (!aura)
-        return false;
-
-    if (aura->GetDuration() < 0)
-        return true;
+    if (!aura || aura->GetDuration() < 0)
+        return aura != nullptr;
 
     SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId);
     int32 const castMs = info ? static_cast<int32>(info->CalcCastTime(caster)) : 0;
     return aura->GetDuration() > castMs + CC_RECAST_SLACK_MS;
+}
+
+bool Chased(FactionChampionsState const& state, Player* member)
+{
+    return state.First(
+        [member](Champion const& champion)
+        {
+            Creature* creature = champion.inCombat ? AliveCreature(member, champion.guid) : nullptr;
+            return creature && KitesFrom(member, creature) && member->GetExactDist2d(creature) <= CC_CHASED_RADIUS;
+        });
+}
+
+void ReleaseDuties(FactionChampionsState& state, Player* bot, std::vector<Caster> const& casters,
+                   std::vector<Champion const*> const& candidates, uint32 now)
+{
+    std::erase_if(
+        state.ccDuties,
+        [&](auto const& held)
+        {
+            auto const& [ccBot, duty] = held;
+            auto const caster = std::ranges::find(casters, ccBot, [](Caster const& entry)
+                                                  { return entry.player->GetGUID(); });
+            Player* player = caster != casters.end() ? caster->player : nullptr;
+            bool const wanted = std::ranges::find(candidates, duty.target, &Champion::guid) != candidates.end();
+            Creature* target = wanted ? AliveCreature(bot, duty.target) : nullptr;
+            if (target && ChainGuarded(bot, target))
+                target = nullptr;
+
+            bool const casting = player && CastingCcAt(player, duty.target, duty.spellId);
+            if (casting && !target)
+                player->InterruptNonMeleeSpells(false);
+
+            bool const keep =
+                player && target && InControl(player) && !Chased(state, player) &&
+                (casting ||
+                 (!HoldsPastRecast(target->GetAura(duty.spellId, ccBot), player, duty.spellId) &&
+                  getMSTimeDiff(duty.sinceMs, now) < CC_DUTY_MS + (duty.walk ? CC_WALK_MS : 0)));
+            if (!keep)
+                state.ccTargets.erase(ccBot);
+
+            return !keep;
+        });
+}
+
+std::vector<CcOption> CcOptions(FactionChampionsState const& state, Champion const& champion, Creature* target,
+                                std::vector<Player*> const& members, std::vector<Caster>& casters)
+{
+    std::optional<bool> clear;
+    std::vector<CcOption> options;
+    for (Caster& entry : casters)
+    {
+        Player* caster = entry.player;
+        if (entry.busy || !InControl(caster))
+            continue;
+
+        bool const standsForCyclone = CycloneBot(caster) && state.KillTargetOut() && PackHealer(state);
+        for (std::size_t i = 0; i < entry.spells.size(); ++i)
+        {
+            uint32 const spellId = entry.spells[i];
+            Champion const* holder = entry.holders[i];
+            if (holder && (holder->guid == champion.guid || !champion.Heals() || holder->Heals()))
+                continue;
+
+            SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId);
+            if (!info || !SpellReady(caster, spellId) || !info->CheckTargetCreatureType(target) ||
+                target->IsImmunedToSpell(info))
+                continue;
+
+            float const range = info->GetMaxRange(false, caster);
+            bool const walk = !caster->IsWithinCombatRange(target, range);
+            if (walk && (standsForCyclone || !caster->IsWithinCombatRange(target, range + CC_WALK_REACH)))
+                continue;
+
+            int32 const holdMs = NextCcDurationMs(target, info);
+            if (holdMs >= 0 && holdMs <= CC_MIN_HOLD_MS)
+                continue;
+
+            bool const breaks = BreaksOnDamage(spellId);
+            if (breaks && !Once(clear, [&] { return ClearForBreakable(target, members, casters); }))
+                continue;
+
+            options.push_back({&entry, spellId, walk, breaks, holdMs, caster->GetExactDist(target)});
+        }
+    }
+
+    std::ranges::sort(options, {},
+                      [](CcOption const& option)
+                      {
+                          int32 const hold = option.holdMs < 0 ? std::numeric_limits<int32>::min() : -option.holdMs;
+                          return std::tuple(option.walk, option.breaks, hold, option.distance);
+                      });
+    return options;
 }
 }
 
@@ -333,19 +319,12 @@ uint32 PlayerCcAura(Unit* unit, int32* leftMs)
 
 void UpdateCcAuras(FactionChampionsState& state)
 {
-    std::vector<ObjectGuid> cleared;
-    for (auto const& held : state.ccAuras.Raw())
-    {
-        ObjectGuid const guid = held.first;
-        bool const stillHeld = std::any_of(state.champions.begin(), state.champions.end(),
-                                           [guid](Champion const& champion)
-                                           { return champion.guid == guid && champion.ccAura; });
-        if (!stillHeld)
-            cleared.push_back(guid);
-    }
-
-    for (ObjectGuid const& guid : cleared)
-        state.ccAuras.erase(guid);
+    Release(state.ccAuras,
+            [&state](ObjectGuid guid, uint32)
+            {
+                return !state.First([guid](Champion const& champion)
+                                    { return champion.guid == guid && champion.ccAura; });
+            });
 
     for (Champion const& champion : state.champions)
         if (champion.ccAura)
@@ -354,255 +333,173 @@ void UpdateCcAuras(FactionChampionsState& state)
 
 void UpdateCcDuties(FactionChampionsState& state, Player* bot, std::vector<Player*> const& members, uint32 now)
 {
-    Map* map = bot->FindMap();
-    std::vector<std::pair<Player*, std::vector<uint32>>> casters;
-    std::vector<ObjectGuid> ccBots;
-    bool const rangedDruid = std::any_of(members.begin(), members.end(), RangedDruid);
+    bool const rangedDruid = std::ranges::any_of(members, RangedDruid);
+    std::vector<Caster> casters;
     for (Player* member : members)
-    {
-        std::vector<uint32> spells = CcSpells(member, map, rangedDruid);
-        if (spells.empty())
-            continue;
+        if (std::vector<uint32> spells = CcSpells(member, rangedDruid); !spells.empty())
+            casters.push_back({member, std::move(spells)});
 
-        ccBots.push_back(member->GetGUID());
-        casters.push_back({member, std::move(spells)});
-    }
+    std::ranges::sort(casters, {}, [](Caster const& caster) { return caster.player->GetGUID().GetRawValue(); });
 
-    std::sort(casters.begin(), casters.end(),
-              [](auto const& a, auto const& b) { return a.first->GetGUID() < b.first->GetGUID(); });
-
-    std::vector<Champion const*> const candidates = CcCandidates(state, FactionChampionsChainTarget(bot));
-    auto const isCandidate = [&candidates](ObjectGuid guid)
-    {
-        return std::any_of(candidates.begin(), candidates.end(),
-                           [guid](Champion const* champion) { return champion->guid == guid; });
-    };
-
-    auto const chased = [&state, bot](Player* member)
-    {
-        return std::any_of(state.champions.begin(), state.champions.end(),
-                           [bot, member](Champion const& champion)
-                           {
-                               Creature* creature = champion.inCombat ? AliveCreature(bot, champion.guid) : nullptr;
-                               return creature && FactionChampionsKitesFrom(member, creature) &&
-                                      member->GetExactDist2d(creature) <= CC_CHASED_RADIUS;
-                           });
-    };
-
-    std::vector<ObjectGuid> released;
-    for (auto const& held : state.ccDuties)
-    {
-        ObjectGuid const ccBot = held.first;
-        CcDuty const& duty = held.second;
-        auto const caster = std::find_if(casters.begin(), casters.end(),
-                                         [ccBot](auto const& entry) { return entry.first->GetGUID() == ccBot; });
-        Creature* target = isCandidate(duty.target) ? AliveCreature(bot, duty.target) : nullptr;
-        if (target && FactionChampionsChainGuarded(bot, target))
-            target = nullptr;
-
-        bool const casting = caster != casters.end() && CastingCcAt(caster->first, duty.target, duty.spellId);
-        if (casting && !target)
-            caster->first->InterruptNonMeleeSpells(false);
-
-        bool keep = caster != casters.end() && target && InControl(caster->first) && !chased(caster->first);
-        if (keep && !casting)
-        {
-            bool const landed = HoldsPastRecast(target->GetAura(duty.spellId, ccBot), caster->first, duty.spellId);
-            keep = !landed && getMSTimeDiff(duty.sinceMs, now) < CC_DUTY_MS + (duty.walk ? CC_WALK_MS : 0);
-        }
-
-        if (!keep)
-            released.push_back(ccBot);
-    }
-
-    for (ObjectGuid const& ccBot : released)
-    {
-        state.ccDuties.erase(ccBot);
-        state.ccTargets.erase(ccBot);
-    }
-
+    std::vector<Champion const*> const candidates = CcCandidates(state, ChainTarget(bot));
+    ReleaseDuties(state, bot, casters, candidates, now);
     if (getMSTimeDiff(state.liveSinceMs, now) < CC_SETTLE_MS)
         return;
 
-    std::vector<bool> busy(casters.size(), false);
-    for (size_t i = 0; i < casters.size(); ++i)
-        busy[i] = state.ccDuties.count(casters[i].first->GetGUID()) > 0 || chased(casters[i].first);
-
-    std::vector<std::vector<Champion const*>> tied(casters.size());
-    for (size_t i = 0; i < casters.size(); ++i)
+    for (Caster& caster : casters)
     {
-        for (uint32 spellId : casters[i].second)
-        {
-            Champion const* holder = nullptr;
-            for (Champion const& champion : state.champions)
-            {
-                Creature* creature = AliveCreature(bot, champion.guid);
-                Aura const* aura = creature ? creature->GetAura(spellId, casters[i].first->GetGUID()) : nullptr;
-                if (HoldsPastRecast(aura, casters[i].first, spellId))
+        caster.busy = state.ccDuties.contains(caster.player->GetGUID()) || Chased(state, caster.player);
+        for (uint32 spellId : caster.spells)
+            caster.holders.push_back(state.First(
+                [&](Champion const& champion)
                 {
-                    holder = &champion;
-                    break;
-                }
-            }
-
-            tied[i].push_back(holder);
-        }
+                    Creature* creature = AliveCreature(bot, champion.guid);
+                    return creature && HoldsPastRecast(creature->GetAura(spellId, caster.player->GetGUID()),
+                                                       caster.player, spellId);
+                }));
     }
 
     for (Champion const* champion : candidates)
     {
-        if (std::all_of(busy.begin(), busy.end(), [](bool taken) { return taken; }))
+        if (std::ranges::all_of(casters, &Caster::busy))
             break;
 
-        bool const covered = std::any_of(state.ccDuties.begin(), state.ccDuties.end(),
-                                         [champion](auto const& held) { return held.second.target == champion->guid; });
+        bool const covered = std::ranges::any_of(state.ccDuties, [champion](auto const& held)
+                                                 { return held.second.target == champion->guid; });
         Creature* target = covered ? nullptr : AliveCreature(bot, champion->guid);
-        if (!target || FactionChampionsChainGuarded(bot, target) || target->HasAura(SPELL_BLADESTORM))
+        if (!target || ChainGuarded(bot, target) || target->HasAura(SPELL_BLADESTORM))
             continue;
 
         int32 ccLeftMs = 0;
         if (PlayerCcAura(target, &ccLeftMs) && (ccLeftMs < 0 || ccLeftMs > CC_RECAST_LEAD_MS))
             continue;
 
-        if (std::any_of(members.begin(), members.end(),
-                        [champion](Player* member) { return CastingCcAt(member, champion->guid); }))
+        if (std::ranges::any_of(members, [champion](Player* member) { return CastingCcAt(member, champion->guid); }))
             continue;
 
-        bool clearChecked = false;
-        bool clear = false;
-        std::vector<CcOption> options;
-        for (size_t i = 0; i < casters.size(); ++i)
+        for (CcOption const& option : CcOptions(state, *champion, target, members, casters))
         {
-            if (busy[i] || !InControl(casters[i].first))
-                continue;
-
-            Player* caster = casters[i].first;
-            bool const standsForCyclone = CycloneStandUp(state, caster);
-            for (size_t k = 0; k < casters[i].second.size(); ++k)
-            {
-                uint32 const spellId = casters[i].second[k];
-                Champion const* holder = tied[i][k];
-                if (holder && (holder->guid == champion->guid || !(champion->healer && !holder->healer)))
-                    continue;
-
-                SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId);
-                if (!info || !CanCast(caster, spellId) || !info->CheckTargetCreatureType(target) ||
-                    target->IsImmunedToSpell(info))
-                    continue;
-
-                float const range = info->GetMaxRange(false, caster);
-                bool const walk = !caster->IsWithinCombatRange(target, range);
-                if (walk && (standsForCyclone || !caster->IsWithinCombatRange(target, range + CC_WALK_REACH)))
-                    continue;
-
-                int32 const holdMs = NextCcDurationMs(target, info);
-                if (holdMs >= 0 && holdMs <= CC_MIN_HOLD_MS)
-                    continue;
-
-                bool const breaks = BreaksOnDamage(info);
-                if (breaks && !clearChecked)
-                {
-                    clear = ClearForBreakable(target, members, ccBots);
-                    clearChecked = true;
-                }
-
-                if (breaks && !clear)
-                    continue;
-
-                options.push_back({i, spellId, breaks, holdMs, caster->GetExactDist(target), walk});
-            }
-        }
-
-        std::sort(options.begin(), options.end(), BetterCcOption);
-        for (CcOption const& option : options)
-        {
-            Player* caster = casters[option.caster].first;
-            if (busy[option.caster] || (!option.walk && !caster->IsWithinLOSInMap(target)))
+            Player* caster = option.caster->player;
+            if (!option.walk && !caster->IsWithinLOSInMap(target))
                 continue;
 
             state.ccDuties[caster->GetGUID()] = {champion->guid, option.spellId, now, option.walk};
             state.ccTargets.Set(caster->GetGUID(), champion->guid);
-            busy[option.caster] = true;
+            option.caster->busy = true;
             break;
         }
     }
 }
 
-Unit* FactionChampionsCcTarget(PlayerbotAI* botAI, uint32& spellId)
+SpellAt<uint32> CcOrder(Player* bot)
 {
-    if (!ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
-        return nullptr;
+    FactionChampionsState const* state = LiveChampions(bot);
+    if (!state)
+        return {};
 
-    FactionChampionsState const* state = ChampionsOf(botAI->GetBot());
-    if (!state || !state->live)
-        return nullptr;
-
-    Player* bot = botAI->GetBot();
     auto const duty = state->ccDuties.find(bot->GetGUID());
     if (duty == state->ccDuties.end())
-        return nullptr;
+        return {};
 
-    Creature* creature = AliveCreature(bot, duty->second.target);
-    if (creature)
-        spellId = duty->second.spellId;
-
-    return creature;
+    return {AliveCreature(bot, duty->second.target), duty->second.spellId};
 }
 
-bool FactionChampionsHasCcDuty(PlayerbotAI* botAI, ObjectGuid member)
+bool WalkToCrowdControl(ChampionsWalk& walk, Player* bot)
 {
-    if (!ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
-        return false;
+    SpellAt<uint32> const cc = CcOrder(bot);
+    SpellInfo const* info = cc ? sSpellMgr->GetSpellInfo(cc.spell) : nullptr;
+    if (!info)
+        return walk.Stop();
 
-    FactionChampionsState const* state = ChampionsOf(botAI->GetBot());
-    return state && state->live && state->ccDuties.count(member);
-}
-
-bool FactionChampionsCcProtected(PlayerbotAI* botAI, Unit* unit)
-{
-    if (!unit || !ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
-        return false;
-
-    FactionChampionsState const* state = ChampionsOf(botAI->GetBot());
-    if (!state || !state->live)
-        return false;
-
-    for (auto const& held : state->ccDuties)
+    Unit* champion = cc.target;
+    float const range = info->GetMaxRange(false, bot);
+    if (!bot->IsWithinCombatRange(champion, range) || !bot->IsWithinLOSInMap(champion))
     {
-        SpellInfo const* info = sSpellMgr->GetSpellInfo(held.second.spellId);
-        if (held.second.target == unit->GetGUID() && info && BreaksOnDamage(info))
-            return true;
+        float const away = bot->GetExactDist2d(champion);
+        float const share = away > 0.0f ? std::max(0.0f, range - CC_WALK_INSIDE) / away : 0.0f;
+        Position const spot(champion->GetPositionX() + (bot->GetPositionX() - champion->GetPositionX()) * share,
+                            champion->GetPositionY() + (bot->GetPositionY() - champion->GetPositionY()) * share,
+                            bot->GetPositionZ());
+        return walk.HeadsFor(spot, CC_SAME_SPOT) || walk.WalkTo(spot);
     }
 
-    return FactionChampionsHeldByBreakableCc(unit) || FactionChampionsBreakablePeelAt(botAI, unit);
+    walk.Stop();
+    return StandForCast(bot, cc.spell) && ShiftForCast(bot, cc.spell) && AiOf(bot)->CastSpell(cc.spell, champion);
 }
 
-SpellInfo const* FactionChampionsCastAt(Player* member, ObjectGuid target)
+bool HasCcDuty(Player* member)
+{
+    FactionChampionsState const* state = ChampionsOf(member);
+    return state && state->ccDuties.contains(member->GetGUID());
+}
+
+bool IsCcProtected(Player* bot, Unit* unit)
+{
+    FactionChampionsState const* state = unit ? LiveChampions(bot) : nullptr;
+    if (!state)
+        return false;
+
+    return std::ranges::any_of(state->ccDuties,
+                               [unit](auto const& held)
+                               {
+                                   return held.second.target == unit->GetGUID() &&
+                                          BreaksOnDamage(held.second.spellId);
+                               }) ||
+           HeldByBreakableCc(unit) || BreakablePeelAt(bot, unit);
+}
+
+SpellInfo const* CastAt(Player* member, ObjectGuid target)
 {
     Spell const* spell = member->GetCurrentSpell(CURRENT_GENERIC_SPELL);
     return spell && spell->m_targets.GetUnitTargetGUID() == target ? spell->GetSpellInfo() : nullptr;
 }
 
-bool FactionChampionsHeldByBreakableCc(Unit* unit)
-{
-    SpellInfo const* aura = unit ? sSpellMgr->GetSpellInfo(PlayerCcAura(unit)) : nullptr;
-    return aura && BreaksOnDamage(aura);
-}
+bool HeldByBreakableCc(Unit* unit) { return unit && BreaksOnDamage(PlayerCcAura(unit)); }
 
-bool FactionChampionsBreaksOnDamage(uint32 spellId)
+bool BreaksOnDamage(uint32 spellId)
 {
     SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-    return info && BreaksOnDamage(info);
+    if (!info || (info->AuraInterruptFlags & AURA_INTERRUPT_FLAG_TAKE_DAMAGE))
+        return info != nullptr;
+
+    return info->ProcFlags && !info->HasAura(SPELL_AURA_PROC_TRIGGER_SPELL) &&
+           std::ranges::any_of(std::array{SPELL_AURA_MOD_CONFUSE, SPELL_AURA_MOD_FEAR, SPELL_AURA_MOD_STUN,
+                                          SPELL_AURA_MOD_ROOT, SPELL_AURA_TRANSFORM},
+                               [info](AuraType aura) { return info->HasAura(aura); });
 }
 
-bool FactionChampionsCarriesGroupDot(Unit* unit) { return unit && CarriesGroupDot(unit); }
-
-bool FactionChampionsCycloneBot(Player* player) { return CycloneBot(player); }
-
-bool FactionChampionsRangedDruid(Player* player) { return RangedDruid(player); }
-
-bool FactionChampionsCatCaster(Player* player, bool rangedDruid, uint32 spellId)
+bool CarriesGroupDot(Unit* unit)
 {
-    return CatCaster(player, rangedDruid, spellId);
+    if (!unit)
+        return false;
+
+    for (AuraType type : {SPELL_AURA_PERIODIC_DAMAGE, SPELL_AURA_PERIODIC_DAMAGE_PERCENT, SPELL_AURA_PERIODIC_LEECH})
+        for (AuraEffect const* effect : unit->GetAuraEffectsByType(type))
+            if (Unit* caster = effect->GetCaster())
+                if (caster->GetCharmerOrOwnerPlayerOrPlayerItself())
+                    return true;
+
+    return false;
+}
+
+bool RangedDruid(Player* member)
+{
+    return member->getClass() == CLASS_DRUID && IsRaidDpsBot(member) && !PlayerbotAI::IsMelee(member) &&
+           member->HasSpell(SPELL_CYCLONE);
+}
+
+bool CycloneBot(Player* member) { return RangedDruid(member) && AiOf(member); }
+
+bool CatCaster(Player* member, bool rangedDruid, uint32 spellId)
+{
+    if (rangedDruid || member->getClass() != CLASS_DRUID || !AiOf(member) || !IsRaidDpsBot(member) ||
+        !PlayerbotAI::IsMelee(member) || !spellId || !member->HasSpell(spellId))
+        return false;
+
+    SpellInfo const* spell = sSpellMgr->GetSpellInfo(spellId);
+    SpellInfo const* form = sSpellMgr->GetSpellInfo(SPELL_CAT_FORM);
+    return spell && form &&
+           spell->CalcPowerCost(member, spell->GetSchoolMask()) + form->CalcPowerCost(member, form->GetSchoolMask()) <=
+               static_cast<int32>(member->GetPower(POWER_MANA));
 }
 }

@@ -17,31 +17,22 @@ with the guards, so it sees one or two swarms.
 | 5 | Kill order | Guards first, then him; scarabs with area damage (all) | Guard 235k / 521k health, stacks Acid Spit on its tank, 10 scarabs from each corpse | Guards by lowest guid, then scarabs, then him | Keep. Melee and ranged on the same guard. A player's skull wins |
 | 6 | Guard place | Beside him, facing away from the raid (all) | Cleave hits 3 targets, 110% | 15 yd beyond him | Keep outside swarms |
 | 7 | Scarabs | Frost Nova, then area damage (all) | They run at random players; 25,200 health on 25, 2 on 10 (broken data, 12,600 is right; see `thaddius.md`) | One by one | Mages nova where the guard dies, area damage on 3 or more. Never stand to wait for them |
-| 8 | Locust Swarm: main tank | Run along the edge, 30 yd ahead; Aspect of the Pack (all) | 3 s cast, then 16 / 20 s; reaches 25 / 30 yd; stacks every 2 s, silences. He runs 6.0 yd/s | Starts when the aura is up, at 7.0 yd/s. Model: hit by every pulse, about 75k | **Question 1.** Leave on the cast bar; one hunter gives Aspect of the Pack; walk on only while he is closer than the reach + 2 yd. Model: 0 or 1 pulse |
-| 9 | Locust Swarm: guard and its tank | Opposite side of the room (`wt25, ov25`) | New guard 3 s after the cast begins, at (3331.2, -3476.6) | Dragged along with him, in the swarm | **Question 1.** Off tank takes both to the wall he is leaving, 35 yd from C, 70° behind his start |
-| 10 | Locust Swarm: melee | On the guard, not on him (`wt25`) | - | Idle on C | **Question 1.** Kill the guard at the wall |
+| 8 | Locust Swarm: main tank | Run along the edge, 30 yd ahead; Aspect of the Pack (all) | 3 s cast, then 16 / 20 s; reaches 25 / 30 yd; stacks every 2 s, silences. He runs 6.0 yd/s | Starts when the aura is up, at 7.0 yd/s. Model: hit by every pulse, about 75k | **Settled below.** Leave on the cast bar; one hunter gives Aspect of the Pack; walk on only while he is closer than the reach + 2 yd. Model: 0 or 1 pulse |
+| 9 | Locust Swarm: guard and its tank | Opposite side of the room (`wt25, ov25`) | New guard 3 s after the cast begins, at (3331.2, -3476.6) | Dragged along with him, in the swarm | **Settled below.** Off tank takes both to the wall he is leaving, 35 yd from C, 70° behind his start |
+| 10 | Locust Swarm: melee | On the guard, not on him (`wt25`) | - | Idle on C | **Settled below.** Kill the guard at the wall |
 | 11 | Locust Swarm: ranged, healers | Middle of the room, shoot the guard or him (all) | His nearest point to C in the model: 36 yd with a slow tank, about 31 yd with a fast one on 25 | Idle on C, 5 yd ring | On C, 2 yd ring on 25 and 4 yd on 10; ranged shoot the guard, then him. The one Impale on the stack is accepted, as today |
 | 12 | Tank cooldowns | None named; defensives in the guard's Frenzy (`wt25`) | Guard Frenzy under 30%, Acid Spit stacks | None | One button per swarm for the main tank if he is hit at all; one for the guard tank at 5 stacks or in Frenzy |
 | 13 | Raid cooldowns, Heroism | Silent | Berserk is far away | Burst at the pull | Heroism at the pull after the tanks' 3 s. Hold personal cooldowns in the 15 s before a swarm and during it |
 | 14 | Dispels, interrupts | None | Nothing to dispel or kick | None | None |
 | 15 | After a wipe | - | Dead players leave 5 scarabs each; guards vanish with his reset | Slots reset per bot | Swarm state and slots in the raid state, dropped on reset |
 
-## Questions for the user
+## Settled with the user (2026-12-26)
 
-**1. What should the raid do during Locust Swarm?** You tuned this part yourself in August, so I ask before changing it.
-Anub'Rekhan moves at 6 yards a second during the swarm and your main tank runs at 7. The swarm reaches 25 yards on 10 players
-and 30 yards on 25 players. So the tank never gets out of it: by my calculation every pulse hits him, for about 75,000
-nature damage in total, and he is too far away for the healers. Nobody has measured this in a pull yet. The off tank also
-follows the boss with the new Crypt Guard, so he stands in the swarm too, and the other damage dealers do nothing for 16 to
-20 seconds.
+**Locust Swarm (rows 8 to 10):** the full guide play. The main tank leaves when the 3 second cast starts and one hunter gives Aspect of the Pack until he
+is far enough ahead; without a hunter he uses one defensive cooldown. The off tank takes the new Crypt Guard to the opposite wall, melee and
+ranged kill it there.
 
-- **A. Full guide play (recommended).** The main tank leaves when the 3 second cast starts, and one hunter turns on Aspect of
-  the Pack until the tank is far enough ahead. The off tank takes the new Crypt Guard to the opposite wall, and melee and
-  ranged kill it there. The tank takes almost no swarm damage, and the raid loses almost no damage time. Without a hunter,
-  the tank still leaves at the cast and uses one defensive cooldown.
-- **B. Only the off tank and the damage dealers change.** They kill the Crypt Guard at the opposite wall, and the main tank
-  runs as today. He still takes the full swarm.
-- **C. Keep today's play.** We look at it again after the first recorded pull.
+The first pulls had one swarm, 2 s before the kill, so nothing about it is measured yet.
 
 ## Assumptions
 

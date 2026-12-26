@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <iterator>
+#include <tuple>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -20,6 +21,7 @@
 #include "LichKingInfest.h"
 #include "LichKingTanks.h"
 #include "LichKingVile.h"
+#include "Map.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "PlayerbotAIConfig.h"
@@ -36,6 +38,7 @@ namespace
 constexpr uint32 SOULSTONE_AURAS[] = {20707, 20762, 20763, 20764, 20765, 27239, 47883};
 constexpr size_t STONED_HEALERS = 2;
 constexpr size_t TANK_HEALERS = 2;
+constexpr size_t DRAIN_HEALERS = 2;
 constexpr float SOULSTONE_RANGE = 30.0f;
 constexpr char const* GROUP_HEAL_TRIGGER = "group heal setting";
 constexpr size_t INFEST_GROUP = 6;
@@ -122,6 +125,41 @@ void AssignAhead(LkState& st, std::vector<Player*> healers, size_t places)
 
     for (ObjectGuid const& guid : named)
         st.healsAhead.insert(guid);
+}
+
+void AssignDrainHealers(LkState& st, std::vector<Player*> const& healers, std::vector<Player*> const& members)
+{
+    auto const victim = std::find_if(members.begin(), members.end(),
+                                     [&st](Player* member) { return st.drained && member->GetGUID() == st.drained; });
+    std::vector<Player*> ready;
+    if (victim != members.end())
+        for (Player* healer : healers)
+            if (healer != *victim && !UnableToAct(healer) && InHealReach(healer, *victim) &&
+                st.healer.find(healer->GetGUID())->second != static_cast<uint8>(LkHealerRole::Tanks))
+                ready.push_back(healer);
+
+    auto const rank = [&](Player* healer)
+    {
+        return std::make_tuple(!st.drainHealers.count(healer->GetGUID()),
+                               st.healer.find(healer->GetGUID())->second != static_cast<uint8>(LkHealerRole::Raid),
+                               healer->GetExactDist2d(*victim));
+    };
+    std::stable_sort(ready.begin(), ready.end(), [&](Player* a, Player* b) { return rank(a) < rank(b); });
+    if (!ready.empty())
+        ready.resize(std::min(ready.size(), ready.front()->GetMap()->Is25ManRaid() ? DRAIN_HEALERS : 1));
+
+    std::vector<ObjectGuid> const before(st.drainHealers.begin(), st.drainHealers.end());
+    for (ObjectGuid const& guid : before)
+        if (std::none_of(ready.begin(), ready.end(), [&guid](Player* healer) { return healer->GetGUID() == guid; }))
+            st.drainHealers.erase(guid);
+
+    for (Player* healer : ready)
+    {
+        if (!st.drainHealers.count(healer->GetGUID()) && healer->GetCurrentSpell(CURRENT_GENERIC_SPELL))
+            GET_PLAYERBOT_AI(healer)->RequestSpellInterrupt();
+
+        st.drainHealers.insert(healer->GetGUID());
+    }
 }
 
 bool HasSoulstone(Unit* unit)
@@ -226,6 +264,7 @@ void AssignHealers(LkState& st, std::vector<Player*> const& members)
         st.healer.Set(entry.first, entry.second);
 
     AssignAhead(st, healers, tanks);
+    AssignDrainHealers(st, healers, members);
     st.tankHealerOf.clear();
     Player* soaker = tanks == TANK_HEALERS && IsLkSoaking(st, members.front()) ? LkReaperTaker(st, members.front())
                                                                                : nullptr;
@@ -244,12 +283,26 @@ void AssignHealers(LkState& st, std::vector<Player*> const& members)
     }
 }
 
+Player* GetLkDrainHealTarget(PlayerbotAI* botAI)
+{
+    LkState const* st = LiveStateOf(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st || !st->drainHealers.count(bot->GetGUID()) || UnableToAct(bot))
+        return nullptr;
+
+    Player* victim = PlayerOf(bot, st->drained);
+    return victim && InHealReach(bot, victim) ? victim : nullptr;
+}
+
 Player* GetLkSplitHealTarget(PlayerbotAI* botAI)
 {
     LkState const* st = LiveStateOf(botAI);
     Player* bot = botAI->GetBot();
     if (!st || UnableToAct(bot) || bot->GetVehicle() || InFrostmourne(bot))
         return nullptr;
+
+    if (Player* victim = GetLkDrainHealTarget(botAI))
+        return victim;
 
     auto const itr = st->healer.find(bot->GetGUID());
     if (itr == st->healer.end())

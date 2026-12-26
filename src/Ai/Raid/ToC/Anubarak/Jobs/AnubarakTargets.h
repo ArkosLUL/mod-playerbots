@@ -7,27 +7,20 @@
 #ifndef PLAYERBOTS_TOCANUBARAKTARGETS_H
 #define PLAYERBOTS_TOCANUBARAKTARGETS_H
 
-#include "AnubarakCommon.h"
+#include "AnubarakWalks.h"
 
 namespace ToCAnubarak
 {
-struct AnubarakWaveArea
-{
-    uint32 spellId = 0;
-    char const* name = nullptr;
-    int hits = 0;
-    Position pos;
-};
-
 void TrackWaveAims(Player* bot, AnubarakState& state, Creature* boss);
-bool GetAnubarakWaveArea(PlayerbotAI* botAI, AnubarakWaveArea& out);
+bool AnubarakWaveAreaDue(Player* bot);
+bool CastAnubarakWaveArea(Player* bot);
 
-Unit* GetAnubarakDpsTarget(PlayerbotAI* botAI);
+Unit* GetAnubarakDpsTarget(Player* bot);
 Creature* AnubarakSideMeleeFocus(Player* bot);
 
-bool GetAnubarakMeleeBurrowerStand(Player* bot, Creature* burrower, Position& out);
-bool AnubarakMeleeBurrowerStandApplies(PlayerbotAI* botAI);
-bool AnubarakMeleeNeedsBurrowerStand(PlayerbotAI* botAI);
+bool AnubarakMeleeBurrowerStandApplies(Player* bot);
+bool AnubarakMeleeNeedsBurrowerStand(Player* bot);
+bool WalkToAnubarakMeleeStand(RaidWalkAction& walk, Player* bot);
 }
 
 #endif

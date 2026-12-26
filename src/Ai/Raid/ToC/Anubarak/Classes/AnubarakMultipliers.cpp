@@ -1,22 +1,9 @@
 #include "AnubarakMultipliers.h"
 
 #include <algorithm>
+#include <initializer_list>
 #include <string>
 
-#include "AttackAction.h"
-#include "Creature.h"
-#include "GenericSpellActions.h"
-#include "HunterActions.h"
-#include "MageActions.h"
-#include "Map.h"
-#include "MovementActions.h"
-#include "Playerbots.h"
-#include "RaidCombatHelpers.h"
-#include "RaidSplash.h"
-#include "ReachTargetActions.h"
-#include "SpellInfo.h"
-#include "SpellMgr.h"
-#include "AnubarakActions.h"
 #include "AnubarakBurrowers.h"
 #include "AnubarakHealing.h"
 #include "AnubarakPhases.h"
@@ -25,14 +12,26 @@
 #include "AnubarakSpheres.h"
 #include "AnubarakTargets.h"
 #include "AnubarakThreat.h"
+#include "AnubarakWalks.h"
+#include "Creature.h"
+#include "GenericSpellActions.h"
+#include "HunterActions.h"
+#include "MageActions.h"
+#include "MovementActions.h"
+#include "Playerbots.h"
+#include "RaidCombatHelpers.h"
+#include "RaidSplash.h"
+#include "ReachTargetActions.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
 #include "ToCData.h"
 
 using namespace TrialOfTheCrusaderHelpers;
-using namespace ToCAnubarak;
 
+namespace ToCAnubarak
+{
 namespace
 {
-
 constexpr float ANUBARAK_AREA_THREAT_REACH = 30.0f;
 constexpr float ANUBARAK_BURROWER_AREA_REACH = 10.0f;
 constexpr float ANUBARAK_BLADESTORM_BURROWER_REACH = 25.0f;
@@ -41,262 +40,164 @@ constexpr float ANUBARAK_BLADESTORM_S = 6.0f;
 constexpr float ANUBARAK_UNDER_STUN_REACH = 10.0f;
 
 char const* const SPHERE_CROWD_CONTROL[] = {
-    "polymorph", "hex", "repentance", "freezing trap", "shackle undead", "fear", "banish",
-    "hibernate", "entangling roots", "cyclone", "sap", "blind", "seduction",
+    "polymorph",        "hex",     "repentance", "freezing trap", "shackle undead", "fear", "banish", "hibernate",
+    "entangling roots", "cyclone", "sap",        "blind",         "seduction",
 };
+char const* const BURROWER_MOVERS[] = {"death grip", "dark command", "taunt", "growl", "hand of reckoning"};
 
 bool IsSphereCrowdControl(std::string const& name)
 {
-    for (char const* cc : SPHERE_CROWD_CONTROL)
-    {
-        std::string const word(cc);
-        if (name.compare(0, word.size(), word) == 0 && (name.size() == word.size() || name[word.size()] == ' '))
-            return true;
-    }
-
-    return false;
+    return std::any_of(std::begin(SPHERE_CROWD_CONTROL), std::end(SPHERE_CROWD_CONTROL),
+                       [&name](std::string const& word)
+                       {
+                           return name.compare(0, word.size(), word) == 0 &&
+                                  (name.size() == word.size() || name[word.size()] == ' ');
+                       });
 }
 
-bool SlowOrSpreadOnSphere(PlayerbotAI* botAI, Action* action, RaidSplashCache& splash)
-{
-    if (IsRaidAreaDamage(botAI, action, splash))
-        return true;
-
-    RaidSplashCache::Facts& facts = splash.Of(action);
-    if (!facts.cast)
-        return false;
-
-    uint32 const spellId = facts.spellId.Get(botAI, facts.cast);
-    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-    if (!info)
-        return false;
-
-    if (info->IsChanneled() || info->IsAffectingArea())
-        return true;
-
-    for (SpellEffectInfo const& effect : info->Effects)
-        if (effect.Effect == SPELL_EFFECT_APPLY_AURA &&
-            (effect.ApplyAuraName == SPELL_AURA_PERIODIC_DAMAGE || effect.ApplyAuraName == SPELL_AURA_PERIODIC_LEECH ||
-             effect.ApplyAuraName == SPELL_AURA_PERIODIC_DAMAGE_PERCENT))
-            return true;
-
-    return false;
-}
-
-char const* const BURROWER_MOVERS[] = {"death grip", "dark command", "taunt", "growl", "hand of reckoning"};
-
-bool MovesBurrower(std::string const& name)
-{
-    for (char const* mover : BURROWER_MOVERS)
-        if (name == mover)
-            return true;
-
-    return false;
-}
-
-bool PinsUp(PlayerbotAI* botAI, Action* action, RaidSplashCache& splash, AnubarakState const& state,
-            Creature* burrower, Unit* target)
+SpellInfo const* SpellOf(Player* bot, Action* action, RaidSplashCache& splash)
 {
     RaidSplashCache::Facts& facts = splash.Of(action);
-    if (!facts.cast)
+    uint32 const spellId = facts.cast ? facts.spellId.Get(AiOf(bot), facts.cast) : 0;
+    return spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+}
+
+bool AnyEffect(SpellInfo const* info, std::initializer_list<uint32> effects, std::initializer_list<AuraType> auras)
+{
+    auto const listed = [](auto const& list, auto value)
+    { return std::find(list.begin(), list.end(), value) != list.end(); };
+    return std::any_of(info->Effects.begin(), info->Effects.end(),
+                       [&](SpellEffectInfo const& effect)
+                       {
+                           return listed(effects, effect.Effect) ||
+                                  (effect.Effect == SPELL_EFFECT_APPLY_AURA && listed(auras, effect.ApplyAuraName));
+                       });
+}
+
+bool SlowOrSpreadOnSphere(Player* bot, Action* action, RaidSplashCache& splash)
+{
+    if (IsRaidAreaDamage(AiOf(bot), action, splash))
+        return true;
+
+    SpellInfo const* info = SpellOf(bot, action, splash);
+    return info &&
+           (info->IsChanneled() || info->IsAffectingArea() ||
+            AnyEffect(info, {},
+                      {SPELL_AURA_PERIODIC_DAMAGE, SPELL_AURA_PERIODIC_LEECH, SPELL_AURA_PERIODIC_DAMAGE_PERCENT}));
+}
+
+bool PinsUp(Player* bot, Action* action, RaidSplashCache& splash, AnubarakState const& state, Creature* burrower,
+            Unit* target)
+{
+    SpellInfo const* info = SpellOf(bot, action, splash);
+    if (!info || !AnyEffect(info, {SPELL_EFFECT_KNOCK_BACK, SPELL_EFFECT_KNOCK_BACK_DEST}, {SPELL_AURA_MOD_STUN}))
         return false;
 
-    uint32 const spellId = facts.spellId.Get(botAI, facts.cast);
-    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-    if (!info || std::none_of(info->Effects.begin(), info->Effects.end(), [](SpellEffectInfo const& effect)
-                              {
-                                  return effect.Effect == SPELL_EFFECT_KNOCK_BACK ||
-                                         effect.Effect == SPELL_EFFECT_KNOCK_BACK_DEST ||
-                                         (effect.Effect == SPELL_EFFECT_APPLY_AURA &&
-                                          effect.ApplyAuraName == SPELL_AURA_MOD_STUN);
-                              }))
-        return false;
-
-    Player* bot = botAI->GetBot();
     if (burrower && AnubarakGoingUnder(bot, state, burrower))
         return true;
 
-    return info->IsAffectingArea() &&
-           (AnubarakGoingUnderNear(bot, bot->GetPosition(), ANUBARAK_UNDER_STUN_REACH) ||
-            (target && AnubarakGoingUnderNear(bot, target->GetPosition(), ANUBARAK_UNDER_STUN_REACH)));
+    return info->IsAffectingArea() && (AnubarakGoingUnderNear(bot, *bot, ANUBARAK_UNDER_STUN_REACH) ||
+                                       (target && AnubarakGoingUnderNear(bot, *target, ANUBARAK_UNDER_STUN_REACH)));
 }
 
-bool StopsCast(PlayerbotAI* botAI, Action* action, RaidSplashCache& splash)
+bool StopsCast(Player* bot, Action* action, RaidSplashCache& splash)
 {
-    RaidSplashCache::Facts& facts = splash.Of(action);
-    if (!facts.cast)
-        return false;
-
-    uint32 const spellId = facts.spellId.Get(botAI, facts.cast);
-    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-    if (!info)
-        return false;
-
-    for (SpellEffectInfo const& effect : info->Effects)
-        if (effect.Effect == SPELL_EFFECT_INTERRUPT_CAST ||
-            (effect.Effect == SPELL_EFFECT_APPLY_AURA &&
-             (effect.ApplyAuraName == SPELL_AURA_MOD_STUN || effect.ApplyAuraName == SPELL_AURA_MOD_SILENCE)))
-            return true;
-
-    return false;
+    SpellInfo const* info = SpellOf(bot, action, splash);
+    return info && AnyEffect(info, {SPELL_EFFECT_INTERRUPT_CAST}, {SPELL_AURA_MOD_STUN, SPELL_AURA_MOD_SILENCE});
+}
 }
 
-}
-
-float AnubarakControlTankMovementMultiplier::GetValue(Action* action)
+bool VetoTankMovement(Player* bot, Action* action, RaidSplashCache& /*splash*/)
 {
-    if (!dynamic_cast<CombatFormationMoveAction*>(action))
-        return 1.0f;
-
-    if (!PlayerbotAI::IsTank(bot))
-        return 1.0f;
-
-    if (!AnubarakEngaged(botAI))
-        return 1.0f;
+    if (!dynamic_cast<CombatFormationMoveAction*>(action) || !PlayerbotAI::IsTank(bot) || !AnubarakEngaged(bot))
+        return false;
 
     Unit* victim = bot->GetVictim();
-    if (!victim)
-        return 1.0f;
-
-    uint32 const entry = victim->GetEntry();
-    bool const tankingAnubarak =
-        entry == static_cast<uint32>(ToCNpcs::NPC_ANUBARAK) ||
-        entry == static_cast<uint32>(ToCNpcs::NPC_NERUBIAN_BURROWER);
-
-    return tankingAnubarak ? 0.0f : 1.0f;
+    return IsNpc(victim, ToCNpcs::NPC_ANUBARAK) || IsNpc(victim, ToCNpcs::NPC_NERUBIAN_BURROWER);
 }
 
-bool AnubarakProtectSpikeKiteMultiplier::HeldWhileMarked(Action* action)
+bool VetoMarkedWalk(Player* bot, Action* action, RaidSplashCache& /*splash*/)
 {
-    if (action->getName() == "feign death")
-        return true;
-
-    bool const spellMover = dynamic_cast<CastReachTargetSpellAction*>(action) ||
-                            dynamic_cast<CastBlinkBackAction*>(action) || dynamic_cast<CastDisengageAction*>(action);
-    if (spellMover)
-        return true;
-
-    if (!dynamic_cast<MovementAction*>(action) || dynamic_cast<AnubarakKiteSpikeToPermafrostAction*>(action))
+    if (!bot->HasAura(SPELL_MARK))
         return false;
 
-    bool const walkingHold = dynamic_cast<AnubarakMainTankHoldBossAction*>(action) ||
-                             dynamic_cast<AnubarakAssistTankHoldBurrowerAction*>(action) ||
-                             dynamic_cast<AnubarakSideTankReadyAction*>(action) ||
-                             dynamic_cast<AnubarakGripFrostSphereAction*>(action);
-    return !dynamic_cast<AttackAction*>(action) || walkingHold;
+    std::string const name = action->getName();
+    bool held = name == "feign death" || dynamic_cast<CastReachTargetSpellAction*>(action) ||
+                dynamic_cast<CastBlinkBackAction*>(action) || dynamic_cast<CastDisengageAction*>(action);
+    if (!held && dynamic_cast<MovementAction*>(action) && name != "anubarak kite spike to permafrost")
+        held = !dynamic_cast<AttackAction*>(action) ||
+               (dynamic_cast<AnubarakHoldAction*>(action) && name != "anubarak destroy frost sphere");
+
+    return held && AnubarakEngaged(bot);
 }
 
-float AnubarakProtectSpikeKiteMultiplier::GetValue(Action* action)
+bool VetoThreatOnAnubarak(Player* bot, Action* action, RaidSplashCache& splash)
 {
-    if (!action || !_held.Get(action, [action] { return HeldWhileMarked(action); }) || !bot->HasAura(SPELL_MARK))
-        return 1.0f;
-
-    return AnubarakEngaged(botAI) ? 0.0f : 1.0f;
-}
-
-float AnubarakThreatCapMultiplier::GetValue(Action* action)
-{
-    if (!action || dynamic_cast<CastHealingSpellAction*>(action) || !AnubarakThreatCapped(bot))
-        return 1.0f;
-
-    Creature* boss = GetAnubarak(bot);
+    Creature* boss = !splash.Of(action).heal && AnubarakThreatCapped(bot) ? GetAnubarak(bot) : nullptr;
     if (!boss)
-        return 1.0f;
+        return false;
 
     Unit* target = action->GetTarget();
-    if (target == boss || (!target && AI_VALUE(Unit*, "current target") == boss))
-        return 0.0f;
-
-    if (IsRaidAreaDamage(botAI, action, _splash) && bot->GetExactDist2d(boss) <= ANUBARAK_AREA_THREAT_REACH)
-        return 0.0f;
-
-    return 1.0f;
+    return target == boss || (!target && CurrentTargetOf(bot) == boss) ||
+           (IsRaidAreaDamage(AiOf(bot), action, splash) && bot->GetExactDist2d(boss) <= ANUBARAK_AREA_THREAT_REACH);
 }
 
-float AnubarakSphereGuardMultiplier::GetValue(Action* action)
+bool VetoThreatOnBurrowers(Player* bot, Action* action, RaidSplashCache& splash)
 {
-    if (!action || !AnubarakEngaged(botAI))
-        return 1.0f;
-
-    Names const& named = _names.Get(action,
-                                    [action]
-                                    {
-                                        std::string const name = action->getName();
-                                        return Names{name == "starfall", IsSphereCrowdControl(name)};
-                                    });
-    Map* map = bot->GetMap();
-    if (map && map->IsHeroic() && named.starfall)
-        return 0.0f;
+    if (!IsRaidDpsBot(bot) || splash.Of(action).heal || !AnubarakEngaged(bot))
+        return false;
 
     Unit* target = action->GetTarget();
-    Creature* sphere = target ? target->ToCreature() : nullptr;
-    if (!sphere || sphere->GetEntry() != static_cast<uint32>(ToCNpcs::NPC_FROST_SPHERE))
-        return 1.0f;
-
-    if (named.crowdControl)
-        return 0.0f;
-
-    if (sphere != GetAnubarakDutySphere(bot))
-        return 0.0f;
-
-    return SlowOrSpreadOnSphere(botAI, action, _splash) ? 0.0f : 1.0f;
-}
-
-float AnubarakBurrowerThreatCapMultiplier::GetValue(Action* action)
-{
-    if (!action || dynamic_cast<CastHealingSpellAction*>(action) || !IsRaidDpsBot(bot) || !AnubarakEngaged(botAI))
-        return 1.0f;
-
-    Unit* target = action->GetTarget();
-    Unit* aimed = target ? target : AI_VALUE(Unit*, "current target");
+    Unit* aimed = target ? target : CurrentTargetOf(bot);
     if (aimed && AnubarakBurrowerThreatCapped(bot, aimed))
-        return 0.0f;
+        return true;
 
-    if (IsRaidAreaDamage(botAI, action, _splash) &&
-        (AnubarakBurrowerThreatCappedNear(bot, bot->GetPosition(), ANUBARAK_BURROWER_AREA_REACH) ||
-         (aimed && AnubarakBurrowerThreatCappedNear(bot, aimed->GetPosition(), ANUBARAK_BURROWER_AREA_REACH))))
-        return 0.0f;
-
-    return 1.0f;
+    return IsRaidAreaDamage(AiOf(bot), action, splash) &&
+           (AnubarakBurrowerThreatCappedNear(bot, *bot, ANUBARAK_BURROWER_AREA_REACH) ||
+            (aimed && AnubarakBurrowerThreatCappedNear(bot, *aimed, ANUBARAK_BURROWER_AREA_REACH)));
 }
 
-float AnubarakBurrowerGuardMultiplier::GetValue(Action* action)
+bool VetoOnSpheres(Player* bot, Action* action, RaidSplashCache& splash)
 {
-    if (!action || dynamic_cast<CastHealingSpellAction*>(action) || !AnubarakEngaged(botAI))
-        return 1.0f;
+    if (!AnubarakEngaged(bot))
+        return false;
 
-    Names const& named = _names.Get(action,
-                                    [action]
-                                    {
-                                        std::string const name = action->getName();
-                                        return Names{name == "bladestorm", MovesBurrower(name)};
-                                    });
-    if (named.bladestorm &&
-        (AnubarakBurrowerNear(bot, bot->GetPosition(), ANUBARAK_BLADESTORM_BURROWER_REACH, false) ||
-         AnubarakLooseBurrowerReaches(bot, bot->GetPosition(), ANUBARAK_BLADESTORM_RADIUS, ANUBARAK_BLADESTORM_S)))
-        return 0.0f;
+    if (bot->getClass() == CLASS_DRUID && AnubarakHeroic(bot) && action->getName() == "starfall")
+        return true;
 
     Unit* target = action->GetTarget();
-    Creature* burrower = target ? target->ToCreature() : nullptr;
-    if (burrower && burrower->GetEntry() != static_cast<uint32>(ToCNpcs::NPC_NERUBIAN_BURROWER))
-        burrower = nullptr;
+    return IsNpc(target, ToCNpcs::NPC_FROST_SPHERE) &&
+           (target != GetAnubarakDutySphere(bot) || IsSphereCrowdControl(action->getName()) ||
+            SlowOrSpreadOnSphere(bot, action, splash));
+}
 
-    if (burrower && AnubarakStrikeStopInMs(burrower) && StopsCast(botAI, action, _splash))
-        return 0.0f;
+bool VetoOnBurrowers(Player* bot, Action* action, RaidSplashCache& splash)
+{
+    RaidSplashCache::Facts const& facts = splash.Of(action);
+    if (facts.heal || !AnubarakEngaged(bot))
+        return false;
 
-    AnubarakState const* state = StateOf(botAI);
-    if (state && state->sending.Get() && PinsUp(botAI, action, _splash, *state, burrower, target))
-        return 0.0f;
+    if (facts.multiTarget && action->getName() == "bladestorm" &&
+        (AnubarakBurrowerNear(bot, *bot, ANUBARAK_BLADESTORM_BURROWER_REACH, false) ||
+         AnubarakLooseBurrowerReaches(bot, *bot, ANUBARAK_BLADESTORM_RADIUS, ANUBARAK_BLADESTORM_S)))
+        return true;
+
+    Unit* target = action->GetTarget();
+    Creature* burrower = IsNpc(target, ToCNpcs::NPC_NERUBIAN_BURROWER) ? target->ToCreature() : nullptr;
+    if (burrower && AnubarakStrikeStopInMs(burrower) && StopsCast(bot, action, splash))
+        return true;
+
+    AnubarakState const* state = StateOf(bot);
+    if (state && state->sending.Get() && PinsUp(bot, action, splash, *state, burrower, target))
+        return true;
 
     if (IsAnubarakTankPlayer(bot))
-        return GetAnubarakBurrowerTankSide(bot) < 0 && IsRaidAreaDamage(botAI, action, _splash) &&
-                       AnubarakBurrowerNear(bot, bot->GetPosition(), ANUBARAK_BURROWER_AREA_REACH, false)
-                   ? 0.0f
-                   : 1.0f;
+        return GetAnubarakBurrowerTankSide(bot) < 0 && IsRaidAreaDamage(AiOf(bot), action, splash) &&
+               AnubarakBurrowerNear(bot, *bot, ANUBARAK_BURROWER_AREA_REACH, false);
 
-    if (IsRaidAreaDamage(botAI, action, _splash))
+    if (IsRaidAreaDamage(AiOf(bot), action, splash))
     {
-        Unit* aimed = target ? target : AI_VALUE(Unit*, "current target");
+        Unit* aimed = target ? target : CurrentTargetOf(bot);
         bool const melee = PlayerbotAI::IsMelee(bot);
         auto const pulls = [&](Position const& at)
         {
@@ -304,78 +205,53 @@ float AnubarakBurrowerGuardMultiplier::GetValue(Action* action)
                    (melee && AnubarakBurrowerAreaCappedNear(bot, at, ANUBARAK_BURROWER_AREA_REACH));
         };
 
-        if (pulls(bot->GetPosition()) || (aimed && pulls(aimed->GetPosition())))
-            return 0.0f;
+        if (pulls(*bot) || (aimed && pulls(*aimed)))
+            return true;
     }
 
     if (!burrower)
-        return 1.0f;
+        return false;
 
-    if (named.mover)
-        return 0.0f;
+    if (std::find(std::begin(BURROWER_MOVERS), std::end(BURROWER_MOVERS), action->getName()) !=
+        std::end(BURROWER_MOVERS))
+        return true;
 
-    if (burrower->HasUnitState(UNIT_STATE_CASTING) && StopsCast(botAI, action, _splash))
-        return 1.0f;
-
-    return burrower == GetAnubarakDpsTarget(botAI) ? 1.0f : 0.0f;
+    return !(burrower->HasUnitState(UNIT_STATE_CASTING) && StopsCast(bot, action, splash)) &&
+           burrower != GetAnubarakDpsTarget(bot);
 }
 
-float AnubarakSideTankAreaGuardMultiplier::GetValue(Action* action)
+bool VetoSideTankArea(Player* bot, Action* action, RaidSplashCache& splash)
 {
-    if (!action || dynamic_cast<CastHealingSpellAction*>(action) || GetAnubarakBurrowerTankSide(bot) < 0 ||
-        !AnubarakEngaged(botAI))
-        return 1.0f;
-
-    return AnubarakSideTankAreaAllowed(botAI, action->getName(), action->GetTarget(),
-                                       IsRaidAreaDamage(botAI, action, _splash))
-               ? 1.0f
-               : 0.0f;
+    return GetAnubarakBurrowerTankSide(bot) >= 0 && !splash.Of(action).heal &&
+           !AnubarakSideTankAreaAllowed(bot, action->getName(), action->GetTarget(),
+                                        IsRaidAreaDamage(AiOf(bot), action, splash));
 }
 
-float AnubarakSwarmHealMultiplier::GetValue(Action* action)
+bool VetoSwarmHeal(Player* bot, Action* action, RaidSplashCache& splash)
 {
-    if (!action)
-        return 1.0f;
-
-    auto cached = _heals.find(action);
-    if (cached == _heals.end())
-    {
-        bool const heal =
-            dynamic_cast<CastHealingSpellAction*>(action) || dynamic_cast<ReachPartyMemberToHealAction*>(action);
-        cached = _heals.emplace(action, heal).first;
-    }
-
-    if (!cached->second || !AnubarakSwarmHealing(botAI))
-        return 1.0f;
+    RaidSplashCache::Facts const& facts = splash.Of(action);
+    bool const heal = facts.heal || (!facts.cast && dynamic_cast<ReachPartyMemberToHealAction*>(action));
+    if (!heal || !SwarmHealing(bot))
+        return false;
 
     if (dynamic_cast<CastAoeHealSpellAction*>(action))
-        return 0.0f;
+        return true;
 
     Unit* target = action->GetTarget();
-    if (!target)
-        return 1.0f;
-
-    return AnubarakSwarmHealWasted(target->ToPlayer()) ? 0.0f : 1.0f;
+    return target && AnubarakSwarmHealWasted(target->ToPlayer());
 }
 
-float AnubarakManaHoldMultiplier::GetValue(Action* action)
+bool VetoHeldMana(Player* bot, Action* action, RaidSplashCache& splash)
 {
-    if (!action)
-        return 1.0f;
-
-    RaidSplashCache::Facts& facts = _splash.Of(action);
-    if (!facts.heal || !AnubarakManaHeld(botAI))
-        return 1.0f;
-
-    Unit* target = action->GetTarget();
+    RaidSplashCache::Facts& facts = splash.Of(action);
+    Unit* target = facts.heal && AnubarakManaHeld(bot) ? action->GetTarget() : nullptr;
     Player* member = target ? target->ToPlayer() : nullptr;
-    if (!member)
-        return 1.0f;
-
-    return AnubarakHealWaits(member, facts.spellId.Get(botAI, facts.cast)) ? 0.0f : 1.0f;
+    return member && AnubarakHealWaits(member, facts.spellId.Get(AiOf(bot), facts.cast));
+}
 }
 
 RaidBurstWindow ToCAnubarakBurstWindow(PlayerbotAI* botAI)
 {
-    return {!AnubarakBurstHeld(botAI), AnubarakLustOpen(botAI)};
+    Player* bot = botAI->GetBot();
+    return {!ToCAnubarak::AnubarakBurstHeld(bot), ToCAnubarak::AnubarakLustOpen(bot)};
 }

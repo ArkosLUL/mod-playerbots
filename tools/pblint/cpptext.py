@@ -8,8 +8,9 @@ RE_COMMENT = re.compile(r"""//[^\n]*|/\*.*?(?:\*/|\Z)|"(?:\\.|[^"\\\n])*"|'(?:\\
 
 
 class Finding:
-    def __init__(self, check: str, rel: str, line: int, message: str, error: bool = True):
+    def __init__(self, check: str, rel: str, line: int, message: str, error: bool = True, key: str | None = None):
         self.check, self.rel, self.line, self.message, self.error = check, rel, line, message, error
+        self.key = key or message
 
     def __str__(self) -> str:
         return f"{self.rel}:{self.line}: [{self.check}] {self.message}"

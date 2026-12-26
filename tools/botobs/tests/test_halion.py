@@ -460,6 +460,36 @@ class HalionReader(unittest.TestCase):
         self.assertIn("under 80%: phase 2 67% (n 3)", lines)
         self.assertIn("physical dragon weakened in phase 1, by his tank: warrior 50% (n 60)", lines)
 
+    def test_what_keeps_the_raid_alive_is_counted(self):
+        carried = [aura(150_000, MAGE, halion.CONSUMPTION), aura(159_000, MAGE, halion.CONSUMPTION, removed=1),
+                   aura(160_000, ROGUE, halion.CONSUMPTION), aura(162_000, ROGUE, halion.CONSUMPTION, removed=1)]
+        struck = [aura(84_000, DRUID, halion.REALM_AURA),
+                  {"t": 86_500, "e": "death", "g": DRUID, "killer": TWILIGHT, "blow": [TWILIGHT, 40_000],
+                   "rewind": [[86_500, TWILIGHT, halion.CLEAVE, 40_000]]},
+                  {"t": 99_000, "e": "death", "g": PRIEST, "killer": EMBER, "blow": [EMBER, 9000],
+                   "rewind": [[99_000, EMBER, 0, 9000]]}]
+        records = [rec for rec in pull() if not (rec["e"] == "death" or rec.get("sp") == halion.CONSUMPTION)]
+        trace = load(sorted([*records, *carried, *struck], key=lambda rec: rec.get("t", -1)))
+        with mock.patch.multiple(halion, WAVE_UP=1, RAID_UP=1, BURN_UP=1, ENTRY_LATE_MS=1000, BURN_JUDGED_MS=10_000):
+            row = halion.raid_row(trace)
+        self.assertEqual(row["infernos"], {"1": [1, 1], "3": [0, 0]})
+        self.assertEqual((row["struck"], row["late"], row["alone"]), (1, True, True))
+        self.assertEqual(row["carriers"], [0, 1, 2])
+        self.assertEqual(row["loose"], (0, 0))
+        self.assertTrue(row["early75"])
+        self.assertEqual((row["burned"]["up"], row["burned"]["left"]), (4, 4))
+        text = "\n".join(halion.raid_lines([row]))
+        self.assertIn("phase 1 100% (n 1), phase 3 -", text)
+        self.assertIn("held over 8 s 50% (n 2)", text)
+
+    def test_an_inferno_away_from_his_tank_is_not_held(self):
+        frames = halion.raid_frames(self.trace)
+        for _, rows, _ in frames:
+            if INFERNO in rows:
+                rows[INFERNO] = [*rows[INFERNO][:7], ROGUE, *rows[INFERNO][8:]]
+        with mock.patch.object(halion, "WAVE_UP", 1):
+            self.assertEqual(halion.inferno_holds(self.trace, frames)["1"], [0, 1])
+
     def test_melee_before_his_mouth_are_counted(self):
         def scene(when: int, bearing: float) -> dict:
             spot = (MIDDLE[0] + 15 * math.cos(bearing), MIDDLE[1] + 15 * math.sin(bearing))

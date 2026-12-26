@@ -11,17 +11,14 @@
 
 #include "FactionChampionsDefenceCommon.h"
 
-class PlayerbotAI;
-class Unit;
-
 namespace ToCFactionChampionsFight
 {
-void UpdatePeel(FactionChampionsDefenceState& state, PlayerbotAI* botAI, std::vector<Member> const& members,
+void UpdatePeel(FactionChampionsDefenceState& state, Player* bot, std::vector<Member> const& members,
                 std::vector<Unit*> const& champions, Unit* killTarget);
 
-Unit* FactionChampionsPeelTarget(PlayerbotAI* botAI, uint32& spellId);
-
-bool FactionChampionsBreakablePeelAt(PlayerbotAI* botAI, Unit* champion);
+SpellAt<uint32> PeelOrder(Player* bot);
+bool CastPeel(Player* bot);
+bool BreakablePeelAt(Player* bot, Unit* champion);
 }
 
 #endif

@@ -4017,6 +4017,8 @@ def show_cheats(trace: Trace) -> None:
         print(f"  {others} use(s) under other encounters' keys: icecrown_citadel.py --cheats")
 
 
+WALK_JOBS = {"icc putricide stack": "shares the eruption"}
+
 SECTIONS = (
     ("phases", "pp.phase, 1 to 3", show_phases),
     ("bursts", "each Ooze Eruption and Expunged Gas: players hit, deaths, per-hit damage", show_bursts),

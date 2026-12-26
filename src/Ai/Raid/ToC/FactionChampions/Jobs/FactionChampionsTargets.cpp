@@ -7,34 +7,25 @@
 #include "FactionChampionsTargets.h"
 
 #include <algorithm>
-#include <cmath>
-#include <iterator>
+#include <array>
+#include <tuple>
 #include <utility>
-#include <vector>
 
 #include "Creature.h"
 #include "FactionChampionsCrowdControl.h"
 #include "FactionChampionsIce.h"
-#include "Map.h"
 #include "Player.h"
-#include "Playerbots.h"
-#include "RaidObs.h"
+#include "PlayerbotAI.h"
 #include "Timer.h"
-#include "ToCEncounterGate.h"
-#include "ToCSharedHelpers.h"
-
-using namespace TrialOfTheCrusaderHelpers;
 
 namespace ToCFactionChampionsFight
 {
 namespace
 {
-constexpr KillOrderRow DANGER_ORDER[] = {
-    {ToCFactionChampions::NPC_ALLIANCE_ROGUE, ToCFactionChampions::NPC_HORDE_ROGUE},
-    {ToCFactionChampions::NPC_ALLIANCE_DEATH_KNIGHT, ToCFactionChampions::NPC_HORDE_DEATH_KNIGHT},
-    {ToCFactionChampions::NPC_ALLIANCE_PALADIN_RETRIBUTION, ToCFactionChampions::NPC_HORDE_PALADIN_RETRIBUTION},
-    {ToCFactionChampions::NPC_ALLIANCE_WARRIOR, ToCFactionChampions::NPC_HORDE_WARRIOR},
-};
+constexpr std::array DANGER_ORDER = {ChampionKind::Rogue, ChampionKind::DeathKnight,
+                                     ChampionKind::RetributionPaladin, ChampionKind::Warrior};
+constexpr std::array FEAR_CASTERS = {ChampionKind::Warlock, ChampionKind::DisciplinePriest,
+                                     ChampionKind::ShadowPriest, ChampionKind::Warrior};
 
 constexpr float PACK_RADIUS = 20.0f;
 constexpr float PACK_SEED_RADIUS = 15.0f;
@@ -46,101 +37,53 @@ constexpr uint32 GRIP_JUMP_MS = 1000;
 constexpr uint32 TRACK_STEP_MS = 200;
 constexpr float ESCAPE_DIST = 20.0f;
 
-size_t DangerRank(uint32 entry)
+bool InPack(FactionChampionsState const& state, Champion const& champion)
 {
-    for (size_t rank = 0; rank < std::size(DANGER_ORDER); ++rank)
-        if (entry == static_cast<uint32>(DANGER_ORDER[rank].alliance) ||
-            entry == static_cast<uint32>(DANGER_ORDER[rank].horde))
-            return rank;
-
-    return std::size(DANGER_ORDER);
+    return champion.inCombat && champion.guid != state.killTarget.Get();
 }
 
-std::vector<uint32> const& ChampionEntries()
+std::optional<Point> PackMean(FactionChampionsState const& state, Point around)
 {
-    static std::vector<uint32> const entries = []
-    {
-        std::vector<uint32> list;
-        for (KillOrderRow const& row : KILL_ORDER)
-        {
-            list.push_back(static_cast<uint32>(row.alliance));
-            list.push_back(static_cast<uint32>(row.horde));
-        }
+    std::vector<Point> packed;
+    for (Champion const& champion : state.champions)
+        if (InPack(state, champion) && Distance(around, champion.at) <= PACK_RADIUS)
+            packed.push_back(champion.at);
 
-        return list;
-    }();
-
-    return entries;
+    return packed.empty() ? std::nullopt : std::optional(MeanOf(packed));
 }
 
-bool CastsFear(uint32 entry)
+Champion const* DensestSpot(FactionChampionsState const& state)
 {
-    switch (static_cast<ToCFactionChampions>(entry))
-    {
-        case ToCFactionChampions::NPC_ALLIANCE_WARLOCK:
-        case ToCFactionChampions::NPC_HORDE_WARLOCK:
-        case ToCFactionChampions::NPC_ALLIANCE_PRIEST_DISCIPLINE:
-        case ToCFactionChampions::NPC_HORDE_PRIEST_DISCIPLINE:
-        case ToCFactionChampions::NPC_ALLIANCE_PRIEST_SHADOW:
-        case ToCFactionChampions::NPC_HORDE_PRIEST_SHADOW:
-        case ToCFactionChampions::NPC_ALLIANCE_WARRIOR:
-        case ToCFactionChampions::NPC_HORDE_WARRIOR:
-            return true;
-        default:
-            return false;
-    }
-}
-
-bool PackMean(FactionChampionsState const& state, ObjectGuid killTarget, float aroundX, float aroundY, float& x,
-              float& y)
-{
-    float sumX = 0.0f;
-    float sumY = 0.0f;
-    uint32 count = 0;
+    Champion const* densest = nullptr;
+    std::ptrdiff_t most = 0;
     for (Champion const& champion : state.champions)
     {
-        if (!champion.inCombat || champion.guid == killTarget ||
-            Dist2d(aroundX, aroundY, champion.x, champion.y) > PACK_RADIUS)
+        if (!InPack(state, champion))
             continue;
 
-        sumX += champion.x;
-        sumY += champion.y;
-        ++count;
+        auto const packed = std::ranges::count_if(
+            state.champions, [&champion](Champion const& other)
+            { return other.inCombat && Distance(other.at, champion.at) <= PACK_SEED_RADIUS; });
+        if (!densest || packed > most)
+        {
+            densest = &champion;
+            most = packed;
+        }
     }
 
-    if (!count)
-        return false;
-
-    x = sumX / count;
-    y = sumY / count;
-    return true;
+    return densest;
 }
 
 void TrackHealer(FactionChampionsState& state, Champion const& champion, uint32 now)
 {
     std::vector<TrackPoint>& track = state.tracks[champion.guid];
-    track.erase(std::remove_if(track.begin(), track.end(),
-                               [now](TrackPoint const& point) { return getMSTimeDiff(point.ms, now) > GRIP_JUMP_MS; }),
-                track.end());
-
-    if (std::any_of(track.begin(), track.end(), [&champion](TrackPoint const& point)
-                    { return Dist2d(point.x, point.y, champion.x, champion.y) >= GRIP_JUMP_YD; }))
+    std::erase_if(track, [now](TrackPoint const& point) { return getMSTimeDiff(point.ms, now) > GRIP_JUMP_MS; });
+    if (std::ranges::any_of(track, [&champion](TrackPoint const& point)
+                            { return Distance(point.at, champion.at) >= GRIP_JUMP_YD; }))
         state.gripped.insert(champion.guid);
 
     if (track.empty() || getMSTimeDiff(track.back().ms, now) >= TRACK_STEP_MS)
-        track.push_back({now, champion.x, champion.y});
-}
-
-Champion const* FindCandidate(FactionChampionsState const& state, ObjectGuid guid)
-{
-    if (guid.IsEmpty())
-        return nullptr;
-
-    for (Champion const& champion : state.champions)
-        if (champion.guid == guid)
-            return champion.inCombat ? &champion : nullptr;
-
-    return nullptr;
+        track.push_back({now, champion.at});
 }
 
 Champion const* BestPulled(FactionChampionsState const& state, ObjectGuid exclude)
@@ -156,20 +99,16 @@ Champion const* BestPulled(FactionChampionsState const& state, ObjectGuid exclud
 
 Champion const* BestCandidate(FactionChampionsState const& state, bool touchable, ObjectGuid exclude)
 {
-    for (Champion const& champion : state.champions)
-        if (champion.inCombat && champion.touchable == touchable && champion.guid != exclude)
-            return &champion;
-
-    return nullptr;
+    return state.First(
+        [touchable, exclude](Champion const& champion)
+        { return champion.inCombat && champion.touchable == touchable && champion.guid != exclude; });
 }
 
-Champion const* LiveChampion(PlayerbotAI* botAI, Unit* unit)
+template <class Pick>
+Unit* PickedChampion(Player* bot, Pick const& pick)
 {
-    if (!unit || !ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
-        return nullptr;
-
-    FactionChampionsState const* state = ChampionsOf(botAI->GetBot());
-    return state && state->live ? FindCandidate(*state, unit->GetGUID()) : nullptr;
+    FactionChampionsState const* state = LiveChampions(bot);
+    return state ? AliveCreature(bot, pick(*state)) : nullptr;
 }
 }
 
@@ -187,129 +126,90 @@ void ScanChampions(FactionChampionsState& state, Player* bot)
 
         Champion champion;
         champion.guid = creature->GetGUID();
-        champion.entry = creature->GetEntry();
-        champion.rank = KillRank(champion.entry);
+        champion.kind = KindOf(creature);
         champion.inCombat = creature->IsInCombat();
         champion.touchable = !(creature->IsImmunedToDamage(SPELL_SCHOOL_MASK_NORMAL) &&
                                creature->IsImmunedToDamage(SPELL_SCHOOL_MASK_MAGIC));
         champion.healthPct = creature->GetHealthPct();
         champion.ccAura = PlayerCcAura(creature);
         champion.disarmed = creature->HasAuraType(SPELL_AURA_MOD_DISARM);
-        champion.x = creature->GetPositionX();
-        champion.y = creature->GetPositionY();
-        champion.healer = IsFactionChampionHealer(champion.entry);
+        champion.at = At(creature);
         champion.iced = std::any_of(state.ice.begin(), state.ice.end(),
                                     [creature](auto const& duty)
                                     {
                                         return duty.second == creature->GetGUID() &&
                                                creature->HasAura(SPELL_CHAINS_OF_ICE, duty.first);
                                     });
-        Unit* victim = creature->GetVictim();
-        Player* victimPlayer = victim ? victim->ToPlayer() : nullptr;
-        champion.covered = champion.iced || (victimPlayer && PlayerbotAI::IsTank(victimPlayer));
+        Player* victim = HeldBy(creature);
+        champion.covered = champion.iced || (victim && PlayerbotAI::IsTank(victim));
         champion.escapee = creature->GetExactDist2d(&state.packCentre) > ESCAPE_DIST && !champion.covered;
         state.champions.push_back(champion);
     }
 
-    std::sort(state.champions.begin(), state.champions.end(),
-              [](Champion const& a, Champion const& b)
-              { return a.rank != b.rank ? a.rank < b.rank : a.guid < b.guid; });
+    std::ranges::sort(state.champions, {}, [](Champion const& champion)
+                      { return std::tuple(champion.kind, champion.guid.GetRawValue()); });
 }
 
 void UpdatePack(FactionChampionsState& state, uint32 now)
 {
-    ObjectGuid const killTarget = state.killTarget.Get();
-    float x = 0.0f;
-    float y = 0.0f;
-    bool found = PackMean(state, killTarget, state.packCentre.GetPositionX(), state.packCentre.GetPositionY(), x, y);
-    if (!found)
-    {
-        Champion const* densest = nullptr;
-        uint32 most = 0;
-        for (Champion const& champion : state.champions)
-        {
-            if (!champion.inCombat || champion.guid == killTarget)
-                continue;
+    std::optional<Point> centre = PackMean(state, {state.packCentre.GetPositionX(), state.packCentre.GetPositionY()});
+    if (!centre)
+        if (Champion const* densest = DensestSpot(state))
+            centre = PackMean(state, densest->at);
 
-            uint32 const packed = static_cast<uint32>(std::count_if(
-                state.champions.begin(), state.champions.end(), [&champion](Champion const& other)
-                { return other.inCombat && Dist2d(other.x, other.y, champion.x, champion.y) <= PACK_SEED_RADIUS; }));
-            if (!densest || packed > most)
-            {
-                densest = &champion;
-                most = packed;
-            }
-        }
-
-        found = densest && PackMean(state, killTarget, densest->x, densest->y, x, y);
-    }
-
-    if (found)
-        state.packCentre.Relocate(x, y, state.packAnchor.GetPositionZ());
+    if (centre)
+        state.packCentre.Relocate(centre->x, centre->y);
 
     for (Champion& champion : state.champions)
     {
-        champion.packDist = state.packCentre.GetExactDist2d(champion.x, champion.y);
-        champion.pulled = false;
-        if (!champion.healer)
+        champion.packDist = state.packCentre.GetExactDist2d(champion.at.x, champion.at.y);
+        if (!champion.Heals())
             continue;
 
         TrackHealer(state, champion, now);
         if (champion.packDist < PULLED_FROM_PACK)
             state.gripped.erase(champion.guid);
 
-        if (!champion.inCombat || champion.packDist < PULLED_FROM_PACK || !state.gripped.count(champion.guid))
-            continue;
-
-        champion.pulled = std::none_of(state.champions.begin(), state.champions.end(),
-                                       [&champion](Champion const& other)
-                                       {
-                                           return other.guid != champion.guid &&
-                                                  Dist2d(other.x, other.y, champion.x, champion.y) < PULLED_CLEAR;
-                                       });
+        champion.pulled = champion.inCombat && state.gripped.count(champion.guid) &&
+                          !state.First(
+                              [&champion](Champion const& other)
+                              {
+                                  return other.guid != champion.guid &&
+                                         Distance(other.at, champion.at) < PULLED_CLEAR;
+                              });
     }
 }
 
-Champion const* BlobHealer(FactionChampionsState const& state)
+Champion const* PackHealer(FactionChampionsState const& state)
 {
-    Champion const* kill = FindCandidate(state, state.killTarget.Get());
+    Champion const* kill = state.Fighting(state.killTarget.Get());
     if (!kill)
         return nullptr;
 
     Champion const* best = nullptr;
-    float bestDist = 0.0f;
     for (Champion const& champion : state.champions)
-    {
-        if (!champion.healer || !champion.inCombat || champion.pulled || champion.guid == kill->guid ||
-            champion.guid == state.suspended)
-            continue;
-
-        float const dist = std::hypot(champion.x - kill->x, champion.y - kill->y);
-        if (!best || dist < bestDist)
-        {
+        if (champion.Heals() && champion.inCombat && !champion.pulled && champion.guid != kill->guid &&
+            champion.guid != state.suspended &&
+            (!best || Distance(champion.at, kill->at) < Distance(best->at, kill->at)))
             best = &champion;
-            bestDist = dist;
-        }
-    }
 
     return best;
 }
 
 void UpdateDanger(FactionChampionsState& state)
 {
-    ObjectGuid const kill = state.killTarget.Get();
-    Champion const* best = nullptr;
-    auto const held = [](Champion const& champion) { return champion.ccAura || champion.disarmed; };
-    for (Champion const& champion : state.champions)
+    auto const rank = [](Champion const& champion)
     {
-        if (!champion.inCombat || champion.pulled || champion.iced || champion.guid == kill ||
-            champion.guid == state.suspended || DangerRank(champion.entry) == std::size(DANGER_ORDER))
-            continue;
+        return std::pair(champion.ccAura || champion.disarmed,
+                         std::ranges::find(DANGER_ORDER, champion.kind) - DANGER_ORDER.begin());
+    };
 
-        if (!best || std::make_pair(held(champion), DangerRank(champion.entry)) <
-                         std::make_pair(held(*best), DangerRank(best->entry)))
+    Champion const* best = nullptr;
+    for (Champion const& champion : state.champions)
+        if (InPack(state, champion) && !champion.pulled && !champion.iced && champion.guid != state.suspended &&
+            std::ranges::find(DANGER_ORDER, champion.kind) != DANGER_ORDER.end() &&
+            (!best || rank(champion) < rank(*best)))
             best = &champion;
-    }
 
     state.danger = best ? best->guid : ObjectGuid::Empty;
 }
@@ -317,12 +217,12 @@ void UpdateDanger(FactionChampionsState& state)
 void UpdateKillLatch(FactionChampionsState& state, Player* bot)
 {
     ObjectGuid const latched = state.killTarget.Get();
-    Champion const* current = FindCandidate(state, latched);
-    Champion const* suspended = FindCandidate(state, state.suspended);
+    Champion const* current = state.Fighting(latched);
+    Champion const* suspended = state.Fighting(state.suspended);
     if (!suspended)
         state.suspended.Clear();
 
-    Champion const* skulled = FindCandidate(state, state.skulled);
+    Champion const* skulled = state.Fighting(state.skulled);
     if (skulled && skulled->touchable)
     {
         if (skulled->guid != latched)
@@ -337,216 +237,120 @@ void UpdateKillLatch(FactionChampionsState& state, Player* bot)
         return;
     }
 
-    ObjectGuid next = latched;
+    Champion const* next = nullptr;
     char const* reason = nullptr;
-
     if (current && current->touchable)
     {
         Champion const* best = BestCandidate(state, true, ObjectGuid::Empty);
-        bool const healerBack = suspended && suspended->healer && !current->healer;
+        bool const healerBack = suspended && suspended->Heals() && !current->Heals();
         if (suspended && suspended->touchable && (healerBack || suspended->healthPct <= current->healthPct))
         {
-            next = suspended->guid;
+            next = suspended;
             reason = "back";
             state.suspended.Clear();
         }
-        else if (!current->healer && best && best->healer)
+        else if (!current->Heals() && best && best->Heals())
         {
-            next = best->guid;
+            next = best;
             reason = "healer";
         }
         else if (!current->pulled && state.outOnce != current->guid && current->healthPct > PULLED_SWITCH_MIN_PCT)
         {
-            if (Champion const* pulled = BestPulled(state, current->guid))
-            {
-                next = pulled->guid;
-                reason = "pulled";
-            }
+            next = BestPulled(state, current->guid);
+            reason = "pulled";
         }
     }
     else if (current)
     {
-        Champion const* other = BestPulled(state, current->guid);
-        if (!other)
-            other = BestCandidate(state, true, current->guid);
+        next = BestPulled(state, current->guid);
+        if (!next)
+            next = BestCandidate(state, true, current->guid);
 
-        if (other)
-        {
+        reason = "immune";
+        if (next)
             state.suspended = current->guid;
-            next = other->guid;
-            reason = "immune";
-        }
     }
     else
     {
-        Champion const* best = BestPulled(state, ObjectGuid::Empty);
-        if (!best)
-            best = BestCandidate(state, true, ObjectGuid::Empty);
-        if (!best)
-            best = BestCandidate(state, false, ObjectGuid::Empty);
+        next = BestPulled(state, ObjectGuid::Empty);
+        for (bool touchable : {true, false})
+            if (!next)
+                next = BestCandidate(state, touchable, ObjectGuid::Empty);
 
-        next = best ? best->guid : ObjectGuid::Empty;
-        if (best)
-        {
-            reason = latched.IsEmpty() ? "first" : "dead";
-            if (best->guid == state.suspended)
-                state.suspended.Clear();
+        reason = latched.IsEmpty() ? "first" : "dead";
+        if (next && next->guid == state.suspended)
+            state.suspended.Clear();
 
-            if (!best->healer)
-                for (Champion const& champion : state.champions)
-                    if (champion.healer && champion.inCombat && !champion.touchable)
-                    {
-                        state.suspended = champion.guid;
-                        break;
-                    }
-        }
+        if (next && !next->Heals())
+            if (Champion const* shielded = state.First(
+                    [](Champion const& champion)
+                    { return champion.Heals() && champion.inCombat && !champion.touchable; }))
+                state.suspended = shielded->guid;
     }
 
-    if (reason)
+    if (next)
         RaidObs::Note(bot, "fc.switch", reason);
+    else
+        next = current;
 
-    state.killTarget = next;
-
-    if (state.outOnce != next)
+    ObjectGuid const kill = next ? next->guid : ObjectGuid::Empty;
+    state.killTarget = kill;
+    if (state.outOnce != kill)
         state.outOnce.Clear();
 
-    Champion const* held = FindCandidate(state, next);
-    if (held && held->pulled)
-        state.outOnce = next;
+    if (next && next->pulled)
+        state.outOnce = kill;
 }
 
-Unit* FactionChampionsKillTarget(PlayerbotAI* botAI)
+Unit* KillTarget(Player* bot)
 {
-    if (!ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
-        return nullptr;
-
-    FactionChampionsState const* state = ChampionsOf(botAI->GetBot());
-    return state && state->live ? AliveCreature(botAI->GetBot(), state->killTarget.Get()) : nullptr;
+    return PickedChampion(bot, [](FactionChampionsState const& state) { return state.killTarget.Get(); });
 }
 
-Unit* FactionChampionsSuspendedTarget(PlayerbotAI* botAI)
+Unit* SuspendedTarget(Player* bot)
 {
-    if (!ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
-        return nullptr;
-
-    FactionChampionsState const* state = ChampionsOf(botAI->GetBot());
-    return state && state->live ? AliveCreature(botAI->GetBot(), state->suspended) : nullptr;
+    return PickedChampion(bot, [](FactionChampionsState const& state) { return state.suspended; });
 }
 
-Unit* FactionChampionsNextTarget(PlayerbotAI* botAI, std::function<bool(Unit*)> const& accept)
+Unit* DangerTarget(Player* bot)
 {
-    if (!ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
-        return nullptr;
-
-    FactionChampionsState const* state = ChampionsOf(botAI->GetBot());
-    if (!state || !state->live)
-        return nullptr;
-
-    ObjectGuid const killTarget = state->killTarget.Get();
-    for (Champion const& champion : state->champions)
-    {
-        if (!champion.inCombat || champion.guid == killTarget || champion.guid == state->suspended)
-            continue;
-
-        Creature* creature = AliveCreature(botAI->GetBot(), champion.guid);
-        if (creature && !FactionChampionsCcProtected(botAI, creature) && (!accept || accept(creature)))
-            return creature;
-    }
-
-    return nullptr;
+    return PickedChampion(bot, [](FactionChampionsState const& state) { return state.danger.Get(); });
 }
 
-std::vector<Unit*> FactionChampionsInCombat(PlayerbotAI* botAI)
+Unit* FocusPick(Player* bot)
 {
-    std::vector<Unit*> out;
-    if (!ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
-        return out;
-
-    FactionChampionsState const* state = ChampionsOf(botAI->GetBot());
-    if (!state || !state->live)
-        return out;
-
-    for (Champion const& champion : state->champions)
-        if (champion.inCombat)
-            if (Creature* creature = AliveCreature(botAI->GetBot(), champion.guid))
-                out.push_back(creature);
-
-    return out;
+    return !PlayerbotAI::IsHeal(bot) && IceDutyOf(bot).IsEmpty() ? KillTarget(bot) : nullptr;
 }
 
-bool FactionChampionsFocusBot(PlayerbotAI* botAI)
+std::vector<Unit*> ChampionsInCombat(Player* bot)
 {
-    return botAI && !PlayerbotAI::IsHeal(botAI->GetBot()) && FactionChampionsIceDutyOf(botAI->GetBot()).IsEmpty();
+    std::vector<Unit*> fighting;
+    if (FactionChampionsState const* state = LiveChampions(bot))
+        for (Champion const& champion : state->champions)
+            if (Creature* creature = champion.inCombat ? AliveCreature(bot, champion.guid) : nullptr)
+                fighting.push_back(creature);
+
+    return fighting;
 }
 
-bool FactionChampionsPack(PlayerbotAI* botAI, Position& anchor, Position& centre)
+bool ChampionIs(Player* bot, Unit* champion, bool Champion::*what)
 {
-    if (!ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
-        return false;
-
-    FactionChampionsState const* state = ChampionsOf(botAI->GetBot());
-    if (!state || !state->live)
-        return false;
-
-    anchor = state->packAnchor;
-    centre = state->packCentre;
-    return true;
+    FactionChampionsState const* state = champion ? LiveChampions(bot) : nullptr;
+    Champion const* found = state ? state->Fighting(champion->GetGUID()) : nullptr;
+    return found && found->*what;
 }
 
-bool FactionChampionsKillTargetOut(PlayerbotAI* botAI)
+std::optional<Position> PackCentre(Player* bot)
 {
-    if (!ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
-        return false;
-
-    FactionChampionsState const* state = ChampionsOf(botAI->GetBot());
-    return state && state->live && !state->outOnce.IsEmpty() && state->outOnce == state->killTarget.Get();
+    FactionChampionsState const* state = LiveChampions(bot);
+    return state ? std::optional(state->packCentre) : std::nullopt;
 }
 
-bool FactionChampionsIsPulled(PlayerbotAI* botAI, Unit* champion)
+bool FearCasterUp(Player* bot)
 {
-    Champion const* found = LiveChampion(botAI, champion);
-    return found && found->pulled;
-}
-
-bool FactionChampionsIced(PlayerbotAI* botAI, Unit* champion)
-{
-    Champion const* found = LiveChampion(botAI, champion);
-    return found && found->iced;
-}
-
-bool FactionChampionsIsEscapee(PlayerbotAI* botAI, Unit* champion)
-{
-    Champion const* found = LiveChampion(botAI, champion);
-    return found && found->escapee;
-}
-
-bool FactionChampionsFearWindowActive(PlayerbotAI* botAI)
-{
-    if (!ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
-        return false;
-
-    FactionChampionsState const* state = ChampionsOf(botAI->GetBot());
-    return state && state->live &&
-           std::any_of(state->champions.begin(), state->champions.end(),
-                       [](Champion const& champion) { return CastsFear(champion.entry); });
-}
-
-Unit* FactionChampionsBlobHealer(PlayerbotAI* botAI)
-{
-    if (!ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
-        return nullptr;
-
-    FactionChampionsState const* state = ChampionsOf(botAI->GetBot());
-    Champion const* healer = state && state->live ? BlobHealer(*state) : nullptr;
-    return healer ? AliveCreature(botAI->GetBot(), healer->guid) : nullptr;
-}
-
-Unit* FactionChampionsDangerTarget(PlayerbotAI* botAI)
-{
-    if (!ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
-        return nullptr;
-
-    FactionChampionsState const* state = ChampionsOf(botAI->GetBot());
-    return state && state->live ? AliveCreature(botAI->GetBot(), state->danger.Get()) : nullptr;
+    FactionChampionsState const* state = LiveChampions(bot);
+    return state && state->First(
+                        [](Champion const& champion)
+                        { return std::ranges::find(FEAR_CASTERS, champion.kind) != FEAR_CASTERS.end(); });
 }
 }

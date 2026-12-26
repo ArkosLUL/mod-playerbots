@@ -9,7 +9,7 @@ comes back as a spectral add on the dead side. Phase 2: he teleports between the
 
 | # | Mechanic | Guides | What our server does | What our bots do today | Proposed play |
 |---|---|---|---|---|---|
-| 1 | Sides | Split evenly, or everyone living, "more common" (`wt25, wt10`) | Gate shut at the pull. It opens at 2:00 when one side is empty, else below 30% | All living | **Question 1** |
+| 1 | Sides | Split evenly, or everyone living, "more common" (`wt25, wt10`) | Gate shut at the pull. It opens at 2:00 when one side is empty, else below 30% | All living | Settled below |
 | 2 | Phase 1 place | Near the three platforms where adds appear (picture on `wt25`) | Adds appear at y -3430, x 2670 / 2692 / 2714 | Hold at (2691.2, -3387.0) | Keep the hold for ranged and healers. Tanks meet the adds 15 yd south of it |
 | 3 | Tanks | 2; they take every add but the trainees (`wt25, wt10`) | Trainees hit softly, knights and riders hard | No pick-up rule | 2 on both sizes. Main tank riders, off-tank knights, trainees die untanked |
 | 4 | Living knight | Melee keep away (`wt25`) | Shadow Mark within 8 yd exactly; only marked players take the rider's volley (5.7-6.3k on 25) | Melee stand on it | Only its tank within 8 yd. Ranged kill it, melee take riders and trainees |
@@ -25,19 +25,10 @@ comes back as a spectral add on the dead side. Phase 2: he teleports between the
 | 14 | Leftover adds in phase 2 | Kill them, then him (`bc25`) | They stay | - | Adds first while more than 3 live, then him |
 | 15 | After a wipe | - | Gate opens again, waves restart | Per-bot timers | Side, picks and kick order in the raid state, dropped on reset |
 
-## Questions for the user
+## Settled by the first pulls (2026-12-26), open to the user's veto
 
-**1. Should the whole raid stay on the living side in phase 1, or should we split it?**
-Today all bots stay on the living side, and it was once noted that splitting the raid is not planned. Every add they kill comes back as
-a ghost on the other side of the gate. Nobody is there, so the ghosts wait. After 2 minutes the server notices the empty side, opens the
-gate, and about 19 ghosts run at a 25-player raid at the same moment (about 12 in a 10-player raid).
-
-- **A. Everybody on the living side (recommended).** The raid gathers at 2:00 and kills the ghosts with area damage. That minute is the
-  hard part of the fight. In return the gate stays open, so in the last phase everybody can follow Gothik and hit him all the time.
-  Guides call this the more common way.
-- **B. Split the raid before the pull, as the fight was designed.** The ghosts then arrive a few at a time and are killed at once. But the
-  gate stays shut until Gothik is at 30% health. He changes sides every 20 seconds, so each half of the raid can hit him only half of
-  the time. On 10 players each side also has only one healer. This needs more new code and has never been tried here.
+**Phase 1:** everyone on the living side. No deaths in 6 pulls, the gate opens at 2:00. What costs time is phase 2: no player ever
+crossed the gate (rows 8 and 9).
 
 ## Assumptions
 

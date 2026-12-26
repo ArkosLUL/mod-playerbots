@@ -34,7 +34,7 @@ constexpr float ANUBARAK_SPIKE_WALK_MARGIN_S = 2.0f;
 constexpr int ANUBARAK_DODGE_TRACK_TICKS = 2;
 constexpr float ANUBARAK_DODGE_STILL = 0.5f;
 
-static AnubarakPursuit::Point SpikeMotion(Creature* spike, bool marked)
+AnubarakPursuit::Point SpikeMotion(Creature* spike, bool marked)
 {
     Position to;
     // after a fail it keeps its last victim but stands still until it marks again
@@ -48,89 +48,99 @@ static AnubarakPursuit::Point SpikeMotion(Creature* spike, bool marked)
     else
         return {};
 
-    Vec2 const toward = Delta(spike->GetPosition(), to);
-    float const length = Length(toward);
-    if (length < ANUBARAK_DODGE_STILL)
+    if (Dist2d(spike->GetPosition(), to) < ANUBARAK_DODGE_STILL)
         return {};
 
+    Vec2 const toward = Toward(spike->GetPosition(), to);
     float const speed = spike->GetSpeed(MOVE_RUN);
-    return {toward.x / length * speed, toward.y / length * speed};
+    return {toward.x * speed, toward.y * speed};
 }
 
-struct TrackMemo
+std::vector<AnubarakPursuit::Point> const& DodgeTrack(Player* bot, Creature* spike)
 {
-    bool valid = false;
-    uint32 instanceId = 0;
-    uint32 ms = 0;
-    std::vector<AnubarakPursuit::Point> track;
-};
-
-static std::vector<AnubarakPursuit::Point> const& DodgeTrack(Player* bot, Creature* spike, AnubarakState const& state)
-{
-    thread_local TrackMemo memo;
+    thread_local MsMemo memo;
+    thread_local uint32 instanceId = 0;
+    thread_local std::vector<AnubarakPursuit::Point> track;
     uint32 const now = getMSTime();
-    if (memo.valid && memo.instanceId == bot->GetInstanceId() && memo.ms == now)
-        return memo.track;
+    if (memo.Holds(now) && instanceId == bot->GetInstanceId())
+        return track;
 
-    std::vector<AnubarakPursuit::Point> track;
     Player* kiter = GetSpikeTarget(bot);
-    if (!kiter)
-        track =
-            AnubarakPursuit::MotionTrack(ToPoint(spike->GetPosition()), SpikeMotion(spike, false),
-                                         ANUBARAK_DODGE_TRACK_S, ANUBARAK_DODGE_TRACK_TICKS * AnubarakPursuit::TICK_S);
-    else
-    {
-        KitePlan const& plan = state.kitePlan;
-        if (plan.valid && plan.kiter == kiter->GetGUID() && plan.candidate.track.size() >= 2)
-            track = AnubarakPursuit::SpikeTrack(PursuitSpike(spike), PathFrom(plan, kiter), ANUBARAK_DODGE_TRACK_S,
-                                                ANUBARAK_DODGE_TRACK_TICKS);
-        else
-            track = AnubarakPursuit::MotionTrack(ToPoint(spike->GetPosition()), SpikeMotion(spike, true),
-                                                 ANUBARAK_DODGE_TRACK_S,
-                                                 ANUBARAK_DODGE_TRACK_TICKS * AnubarakPursuit::TICK_S);
-    }
-
-    memo.track = std::move(track);
-    memo.valid = true;
-    memo.instanceId = bot->GetInstanceId();
-    memo.ms = now;
-    return memo.track;
+    AnubarakState const* state = kiter ? SweepOf(bot) : nullptr;
+    KitePlan const* plan = state ? &state->kitePlan : nullptr;
+    bool const planned = plan && plan->valid && plan->kiter == kiter->GetGUID() && plan->candidate.track.size() >= 2;
+    track = planned ? AnubarakPursuit::SpikeTrack(PursuitSpike(spike), PathFrom(*plan, kiter), ANUBARAK_DODGE_TRACK_S,
+                                                  ANUBARAK_DODGE_TRACK_TICKS)
+                    : AnubarakPursuit::MotionTrack(ToPoint(spike->GetPosition()), SpikeMotion(spike, kiter != nullptr),
+                                                   ANUBARAK_DODGE_TRACK_S,
+                                                   ANUBARAK_DODGE_TRACK_TICKS * AnubarakPursuit::TICK_S);
+    memo.Begin(now);
+    instanceId = bot->GetInstanceId();
+    return track;
 }
 
-static bool InDodgeDanger(Creature* spike, std::vector<AnubarakPursuit::Point> const& track,
-                          SpikeDodgeReach const& reach, Position const& at)
+bool InDodgeDanger(Creature* spike, std::vector<AnubarakPursuit::Point> const& track, SpikeDodgeReach const& reach,
+                   Position const& at)
 {
     return Dist2d(spike->GetPosition(), at) < reach.danger ||
            !AnubarakPursuit::TrackClear(track, ToPoint(at), reach.lane);
 }
 
-static bool DodgeWalkClear(Creature* spike, std::vector<AnubarakPursuit::Point> const& track,
-                           SpikeDodgeReach const& reach, Position const& from, Position const& to)
+bool DodgeWalkClear(Creature* spike, std::vector<AnubarakPursuit::Point> const& track, SpikeDodgeReach const& reach,
+                    Position const& from, Position const& to)
 {
     return AnubarakPursuit::TrackClear(track, ToPoint(to), reach.clearance) &&
            AnubarakPursuit::TrackClear(track, ToPoint(from), ToPoint(to), reach.lane) &&
            SegmentDistance2d(from, to, spike->GetPosition()) >= reach.danger;
 }
 
-static DodgeHold const* ValidDodgeHold(Player* bot)
+bool GetAnubarakSpikeDodgeSpot(Player* bot, Position& out)
 {
-    if (!InToCInstance(bot) || !bot->IsAlive() || bot->HasAura(SPELL_MARK) ||
-        !AnubarakEngaged(GET_PLAYERBOT_AI(bot)))
-        return nullptr;
+    Creature* spike = GetPursuingSpike(bot);
+    if (!spike)
+        return false;
 
+    SpikeDodgeReach const reach = DodgeReach(bot, spike);
+    std::vector<HazardCircle> onTrack;
+    for (AnubarakPursuit::Point const& point : DodgeTrack(bot, spike))
+        onTrack.emplace_back(Position(point.x, point.y, bot->GetPositionZ()), reach.clearance);
+
+    std::vector<HazardCircle> withPatches = onTrack;
+    if (AnubarakHeroic(bot))
+        for (Position const& patch : PatchPositions(bot))
+            withPatches.emplace_back(patch, ANUBARAK_PERMAFROST_SLOW_REACH);
+
+    Position const home = DodgeHome(bot);
+    HazardSweepCache cache;
+    auto const clearOf = [&](std::vector<HazardCircle> const& hazards)
+    {
+        return FindNearestPositionClearOfHazards(bot, hazards, ANUBARAK_SPIKE_DODGE_SEARCH, 2.0f,
+                                                 static_cast<float>(M_PI) / 8.0f, &home, {}, &cache);
+    };
+    out = clearOf(withPatches);
+    if (out == Position() && withPatches.size() > onTrack.size())
+        out = clearOf(onTrack);
+
+    bool const found = !(out == Position());
+    RaidObs::NoteDerived(bot, "anub.dodge", !found ? "none" : Dist2d(*bot, *spike) < reach.danger ? "spike" : "lane");
+    return found;
+}
+}
+
+DodgeHold const* GetAnubarakDodgeHold(Player* bot)
+{
     AnubarakMine const* mine = MineOf(bot);
-    if (!mine || !mine->dodgeHold)
+    if (!mine || !mine->dodgeHold || !bot->IsAlive() || bot->HasAura(SPELL_MARK) || !AnubarakEngaged(bot))
         return nullptr;
 
     DodgeHold const& hold = *mine->dodgeHold;
     uint32 const heldMs = getMSTimeDiff(hold.setMs, getMSTime());
     if (heldMs >= ANUBARAK_DODGE_HOLD_MS ||
-        (heldMs >= ANUBARAK_DODGE_WALK_MS && Dist2d(bot->GetPosition(), hold.spot) > ANUBARAK_DODGE_HOLD_TRIGGER))
+        (heldMs >= ANUBARAK_DODGE_WALK_MS && Dist2d(*bot, hold.spot) > ANUBARAK_DODGE_HOLD_TRIGGER))
         return nullptr;
 
     Creature* spike = GetPursuingSpike(bot);
-    AnubarakState const* state = spike ? SweepOf(bot) : nullptr;
-    if (!state)
+    if (!spike)
         return nullptr;
 
     Player* kiter = GetSpikeTarget(bot);
@@ -138,12 +148,11 @@ static DodgeHold const* ValidDodgeHold(Player* bot)
         return nullptr;
 
     SpikeDodgeReach const reach = DodgeReach(bot, spike);
-    std::vector<AnubarakPursuit::Point> const& track = DodgeTrack(bot, spike, *state);
+    std::vector<AnubarakPursuit::Point> const& track = DodgeTrack(bot, spike);
     if (InDodgeDanger(spike, track, reach, hold.spot) || DodgeWalkClear(spike, track, reach, hold.spot, hold.home))
         return nullptr;
 
     return &hold;
-}
 }
 
 Position DodgeHome(Player* bot)
@@ -164,7 +173,7 @@ SpikeDodgeReach DodgeReach(Player* bot, Creature* spike)
 
 bool AnubarakSpikeLaneCrosses(Player* bot, Position const& spot)
 {
-    Creature* spike = bot ? GetPursuingSpike(bot) : nullptr;
+    Creature* spike = GetPursuingSpike(bot);
     Player* target = spike ? GetSpikeTarget(bot) : nullptr;
     return target &&
            SegmentDistance2d(spike->GetPosition(), target->GetPosition(), spot) < ANUBARAK_SPIKE_LANE_CLEARANCE;
@@ -172,99 +181,67 @@ bool AnubarakSpikeLaneCrosses(Player* bot, Position const& spot)
 
 bool AnubarakSpikeReachesFirst(Player* bot, Position const& spot, bool backwards)
 {
-    Creature* spike = bot ? GetPursuingSpike(bot) : nullptr;
+    Creature* spike = GetPursuingSpike(bot);
     float const spikeSpeed = spike ? spike->GetSpeed(MOVE_RUN) : 0.0f;
-    float const botSpeed = bot ? bot->GetSpeed(backwards ? MOVE_RUN_BACK : MOVE_RUN) : 0.0f;
+    float const botSpeed = bot->GetSpeed(backwards ? MOVE_RUN_BACK : MOVE_RUN);
     if (spikeSpeed <= 0.0f || botSpeed <= 0.0f)
         return false;
 
-    float const walkS = bot->GetExactDist2d(spot.GetPositionX(), spot.GetPositionY()) / botSpeed;
+    float const walkS = Dist2d(*bot, spot) / botSpeed;
     return Dist2d(spike->GetPosition(), spot) / spikeSpeed <= walkS + ANUBARAK_SPIKE_WALK_MARGIN_S;
 }
 
 bool AnubarakSpikeDangerAt(Player* bot, Position const& at)
 {
-    Creature* spike = bot ? GetPursuingSpike(bot) : nullptr;
-    AnubarakState const* state = spike ? SweepOf(bot) : nullptr;
-    return state && InDodgeDanger(spike, DodgeTrack(bot, spike, *state), DodgeReach(bot, spike), at);
+    Creature* spike = GetPursuingSpike(bot);
+    return spike && InDodgeDanger(spike, DodgeTrack(bot, spike), DodgeReach(bot, spike), at);
 }
 
-bool AnubarakInSpikeDanger(Player* bot)
+static bool AnubarakInSpikeDanger(Player* bot)
 {
-    return bot && !bot->HasAura(SPELL_MARK) && AnubarakEngaged(GET_PLAYERBOT_AI(bot)) &&
-           AnubarakSpikeDangerAt(bot, bot->GetPosition());
+    return !bot->HasAura(SPELL_MARK) && AnubarakEngaged(bot) && AnubarakSpikeDangerAt(bot, *bot);
 }
 
-bool GetAnubarakSpikeDodgeSpot(Player* bot, Position& out)
-{
-    Creature* spike = bot ? GetPursuingSpike(bot) : nullptr;
-    AnubarakState const* state = spike ? SweepOf(bot) : nullptr;
-    if (!state)
-        return false;
-
-    SpikeDodgeReach const reach = DodgeReach(bot, spike);
-    std::vector<HazardCircle> onTrack;
-    for (AnubarakPursuit::Point const& point : DodgeTrack(bot, spike, *state))
-        onTrack.emplace_back(Position(point.x, point.y, bot->GetPositionZ()), reach.clearance);
-
-    std::vector<HazardCircle> withPatches = onTrack;
-    if (AnubarakHeroic(bot))
-        for (Creature* sphere : GetFrostSpheres(bot))
-            if (IsPermafrostPatch(sphere))
-                withPatches.emplace_back(sphere->GetPosition(), ANUBARAK_PERMAFROST_SLOW_REACH);
-
-    Position const home = DodgeHome(bot);
-    HazardSweepCache cache;
-    Position spot = FindNearestPositionClearOfHazards(bot, withPatches, ANUBARAK_SPIKE_DODGE_SEARCH, 2.0f,
-                                                      static_cast<float>(M_PI) / 8.0f, &home, {}, &cache);
-    if (spot == Position() && withPatches.size() > onTrack.size())
-        spot = FindNearestPositionClearOfHazards(bot, onTrack, ANUBARAK_SPIKE_DODGE_SEARCH, 2.0f,
-                                                 static_cast<float>(M_PI) / 8.0f, &home, {}, &cache);
-
-    if (spot == Position())
-    {
-        RaidObs::NoteDerived(bot, "anub.dodge", "none");
-        return false;
-    }
-
-    bool const nearSpike = bot->GetExactDist2d(spike->GetPositionX(), spike->GetPositionY()) < reach.danger;
-    RaidObs::NoteDerived(bot, "anub.dodge", nearSpike ? "spike" : "lane");
-    out = spot;
-    return true;
-}
-
-bool GetAnubarakDodgeHold(Player* bot, Position& spot)
-{
-    DodgeHold const* hold = ValidDodgeHold(bot);
-    if (!hold)
-        return false;
-
-    spot = hold->spot;
-    return true;
-}
-
-bool IsAnubarakDodgeHeld(PlayerbotAI* botAI)
+bool AvoidAnubarakSpike(RaidWalkAction& legs, Player* bot)
 {
     Position spot;
-    return botAI && GetAnubarakDodgeHold(botAI->GetBot(), spot);
+    if (DodgeHold const* hold = GetAnubarakDodgeHold(bot))
+    {
+        spot = hold->spot;
+        if (Dist2d(*bot, spot) <= ANUBARAK_DODGE_ARRIVE)
+            return false;
+
+        if (bot->isMoving() && BookedOn(BookedWalk(bot), spot))
+            return true;
+    }
+    else if (GetAnubarakSpikeDodgeSpot(bot, spot))
+        SetAnubarakDodgeHold(bot, spot);
+    else
+        return false;
+
+    BreakCastPinningTheFeet(bot);
+    ReleaseStalledWalk(bot);
+    return ForceGo(legs, bot, spot, BookedOn(BookedWalk(bot), spot)) || bot->isMoving();
 }
 
-bool AnubarakDodgeWalking(Player* bot)
+bool IsAnubarakDodgeHeld(Player* bot) { return GetAnubarakDodgeHold(bot) != nullptr; }
+
+static bool AnubarakDodgeWalking(Player* bot)
 {
-    DodgeHold const* hold = ValidDodgeHold(bot);
+    DodgeHold const* hold = GetAnubarakDodgeHold(bot);
     if (!hold || hold->arrived)
         return false;
 
     DodgeHold& own = *Mine(bot)->dodgeHold;
-    own.arrived = Dist2d(bot->GetPosition(), own.spot) <= ANUBARAK_DODGE_ARRIVE;
+    own.arrived = Dist2d(*bot, own.spot) <= ANUBARAK_DODGE_ARRIVE;
     return !own.arrived;
 }
 
+bool AnubarakSpikeNearby(Player* bot) { return AnubarakInSpikeDanger(bot) || AnubarakDodgeWalking(bot); }
+
 bool AnubarakWalkClearOfSpike(Player* bot, Position const& to)
 {
-    Creature* spike = bot ? GetPursuingSpike(bot) : nullptr;
-    AnubarakState const* state = spike ? SweepOf(bot) : nullptr;
-    return !state ||
-           DodgeWalkClear(spike, DodgeTrack(bot, spike, *state), DodgeReach(bot, spike), bot->GetPosition(), to);
+    Creature* spike = GetPursuingSpike(bot);
+    return !spike || DodgeWalkClear(spike, DodgeTrack(bot, spike), DodgeReach(bot, spike), *bot, to);
 }
 }

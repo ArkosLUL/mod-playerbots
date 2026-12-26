@@ -15,14 +15,17 @@
 #include <vector>
 
 #include "AnubarakBurrowers.h"
-#include "AnubarakCommon.h"
+#include "AnubarakDodge.h"
 #include "AnubarakHands.h"
 #include "AnubarakPhases.h"
 #include "AnubarakSends.h"
+#include "AnubarakSpheres.h"
 #include "AnubarakStands.h"
 #include "AnubarakTanks.h"
+#include "AnubarakThreat.h"
 #include "Creature.h"
 #include "DBCStores.h"
+#include "EncounterHelpers.h"
 #include "Map.h"
 #include "Player.h"
 #include "Playerbots.h"
@@ -35,6 +38,7 @@
 #include "Timer.h"
 #include "ToCData.h"
 
+using namespace EncounterHelpers;
 using namespace TrialOfTheCrusaderHelpers;
 
 namespace ToCAnubarak
@@ -45,7 +49,30 @@ constexpr float ANUBARAK_SIDE_SHOUT_RADIUS = 10.0f;
 
 constexpr float ANUBARAK_FRENZY_APART = 14.0f;
 
-static bool TauntedBy(Unit* unit, Player* tank)
+struct BurrowerPick
+{
+    Creature* held = nullptr;
+    bool heldTaunted = false;
+    Creature* loose = nullptr;
+    Position hold;
+    uint8 looseNear = 0;
+    bool otherNear = false;
+    Player* rescue = nullptr;
+    float rescueFar = 0.0f;
+
+    explicit operator bool() const { return held || loose; }
+};
+
+struct BurrowerCloser
+{
+    char const* name;
+    bool charges;
+};
+
+constexpr BurrowerCloser BURROWER_CLOSERS[] = {
+    {"feral charge - bear", true}, {"intercept", true}, {"avenger's shield", false}, {"death grip", false}};
+
+bool TauntedBy(Unit* unit, Player* tank)
 {
     for (AuraEffect const* effect : unit->GetAuraEffectsByType(SPELL_AURA_MOD_TAUNT))
         if (effect->GetCasterGUID() == tank->GetGUID())
@@ -72,7 +99,7 @@ struct SideAoeSpell
     bool ground;
 };
 
-static constexpr SideAoeSpell SIDE_AOE_SPELLS[] = {
+constexpr SideAoeSpell SIDE_AOE_SPELLS[] = {
     {"death and decay", SideAoeShape::Point, 10.0f, 0, true},
     {"consecration", SideAoeShape::Caster, 8.0f, 0, true},
     {"blood boil", SideAoeShape::Caster, 10.0f, 0, false},
@@ -127,43 +154,36 @@ enum class SideAoeVerdict : uint8
     Cap,
 };
 
-static std::vector<SideAoeUnit> SideAoeUnits(Player* bot, AnubarakState const& state, uint8 side)
+std::vector<SideAoeUnit> SideAoeUnits(Player* bot, AnubarakState const& state, uint8 side)
 {
     std::vector<SideAoeUnit> units;
     std::unordered_map<ObjectGuid, uint8> const& owners = BurrowerOwners(bot, state);
-    for (Creature* burrower : ResolveAlive(bot, state.burrowers))
-    {
-        if (burrower->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE))
-            continue;
-
-        auto const owner = owners.find(burrower->GetGUID());
-        units.push_back(
-            {burrower, owner != owners.end() && owner->second == side ? SideAoeKind::Own : SideAoeKind::Other});
-    }
+    for (Creature* burrower : UpBurrowers(bot, state))
+        units.push_back({burrower, SideIn(owners, burrower) == side ? SideAoeKind::Own : SideAoeKind::Other});
 
     for (Creature* scarab : ResolveAlive(bot, state.scarabs))
         units.push_back({scarab, SideAoeKind::Scarab});
 
     Creature* boss = GetAnubarak(bot);
-    if (boss && !boss->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE))
+    if (boss && Selectable(boss))
         units.push_back({boss, SideAoeKind::Boss});
 
     return units;
 }
 
-static bool InsideArea(Position const& centre, Unit* unit, float radius)
+bool InsideArea(Position const& centre, Unit* unit, float radius)
 {
     return Dist2d(centre, unit->GetPosition()) <= radius + unit->GetCombatReach();
 }
 
-static void Tally(SideAoeHits& hits, SideAoeKind kind)
+void Tally(SideAoeHits& hits, SideAoeKind kind)
 {
     hits.own += kind == SideAoeKind::Own ? 1 : 0;
     hits.other = hits.other || kind == SideAoeKind::Other;
     hits.boss = hits.boss || kind == SideAoeKind::Boss;
 }
 
-static SideAoeHits AreaHits(std::vector<SideAoeUnit> const& units, Position const& centre, float radius, bool ground)
+SideAoeHits AreaHits(std::vector<SideAoeUnit> const& units, Position const& centre, float radius, bool ground)
 {
     float const margin = ground ? ANUBARAK_SIDE_AOE_GROUND_MARGIN : 0.0f;
     SideAoeHits hits;
@@ -174,8 +194,8 @@ static SideAoeHits AreaHits(std::vector<SideAoeUnit> const& units, Position cons
     return hits;
 }
 
-static SideAoeHits ChainHits(Player* bot, std::vector<SideAoeUnit> const& units, Unit* first, float jump,
-                             uint8 targets, bool fromCaster)
+SideAoeHits ChainHits(Player* bot, std::vector<SideAoeUnit> const& units, Unit* first, float jump, uint8 targets,
+                      bool fromCaster)
 {
     std::vector<Unit*> hit = {first};
     SideAoeHits hits;
@@ -212,7 +232,7 @@ static SideAoeHits ChainHits(Player* bot, std::vector<SideAoeUnit> const& units,
     return hits;
 }
 
-static SideAoeVerdict JudgeHits(SideAoeHits const& hits, bool capped, bool needOwn)
+SideAoeVerdict JudgeHits(SideAoeHits const& hits, bool capped, bool needOwn)
 {
     if (hits.other)
         return SideAoeVerdict::Other;
@@ -223,7 +243,7 @@ static SideAoeVerdict JudgeHits(SideAoeHits const& hits, bool capped, bool needO
     return hits.boss && capped ? SideAoeVerdict::Cap : SideAoeVerdict::Pass;
 }
 
-static SideAoeSpell const* FindSideAoeSpell(std::string const& name)
+SideAoeSpell const* FindSideAoeSpell(std::string const& name)
 {
     for (SideAoeSpell const& spell : SIDE_AOE_SPELLS)
         if (name == spell.name)
@@ -232,7 +252,7 @@ static SideAoeSpell const* FindSideAoeSpell(std::string const& name)
     return nullptr;
 }
 
-static float SideAoeRadius(Player* bot, uint32 spellId, SideAoeSpell const& spell)
+float SideAoeRadius(Player* bot, uint32 spellId, SideAoeSpell const& spell)
 {
     if (spell.shape == SideAoeShape::Bounce || spell.shape == SideAoeShape::CasterChain)
         return spell.radius;
@@ -246,15 +266,14 @@ static float SideAoeRadius(Player* bot, uint32 spellId, SideAoeSpell const& spel
     return radius > 0.0f ? radius : spell.radius;
 }
 
-static bool Diseased(PlayerbotAI* botAI, Unit* target)
+bool Diseased(Player* bot, Unit* target)
 {
-    return botAI->GetAura("blood plague", target, true) || botAI->GetAura("frost fever", target, true);
+    return AiOf(bot)->GetAura("blood plague", target, true) || AiOf(bot)->GetAura("frost fever", target, true);
 }
 
-static SideAoeHits SideAoeCastHits(PlayerbotAI* botAI, SideAoeSpell const& spell, uint32 spellId, Unit* target,
-                                   Position const& centre, std::vector<SideAoeUnit> const& units)
+SideAoeHits SideAoeCastHits(Player* bot, SideAoeSpell const& spell, uint32 spellId, Unit* target,
+                            Position const& centre, std::vector<SideAoeUnit> const& units)
 {
-    Player* bot = botAI->GetBot();
     float const radius = SideAoeRadius(bot, spellId, spell);
     switch (spell.shape)
     {
@@ -271,7 +290,7 @@ static SideAoeHits SideAoeCastHits(PlayerbotAI* botAI, SideAoeSpell const& spell
     }
 }
 
-static bool SideAoeInReach(Player* bot, SideAoeSpell const& spell, Unit* target, Position const& centre)
+bool SideAoeInReach(Player* bot, SideAoeSpell const& spell, Unit* target, Position const& centre)
 {
     switch (spell.shape)
     {
@@ -280,19 +299,19 @@ static bool SideAoeInReach(Player* bot, SideAoeSpell const& spell, Unit* target,
         case SideAoeShape::Point:
             return Dist2d(bot->GetPosition(), centre) <= ANUBARAK_SIDE_AOE_RANGED;
         default:
-            return spell.radius < 10.0f ? bot->IsWithinCombatRange(target, ANUBARAK_SIDE_AOE_RANGED) &&
-                                              bot->IsWithinLOSInMap(target)
-                                        : bot->IsWithinMeleeRange(target);
+            return spell.radius < 10.0f
+                       ? bot->IsWithinCombatRange(target, ANUBARAK_SIDE_AOE_RANGED) && bot->IsWithinLOSInMap(target)
+                       : bot->IsWithinMeleeRange(target);
     }
 }
 
-static uint32 QueuedSwingSpell(Player* bot)
+uint32 QueuedSwingSpell(Player* bot)
 {
     Spell* queued = bot->GetCurrentSpell(CURRENT_MELEE_SPELL);
     return queued ? queued->m_spellInfo->Id : 0;
 }
 
-static bool SideAoeRunesReady(Player* bot, uint32 spellId)
+bool SideAoeRunesReady(Player* bot, uint32 spellId)
 {
     SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId);
     SpellRuneCostEntry const* cost =
@@ -324,19 +343,13 @@ static bool SideAoeRunesReady(Player* bot, uint32 spellId)
 
     return shortBy <= death;
 }
-}
 
-namespace
-{
 AnubarakNearHold NearHoldOf(AnubarakState const& state, uint8 side)
 {
     return static_cast<AnubarakNearHold>(side == 0 ? state.near0.Get() : state.near1.Get());
 }
 
-bool SideTankTouches(Player* tank, Creature* burrower)
-{
-    return tank->GetExactDist2d(burrower) <= ANUBARAK_SIDE_TOUCH;
-}
+bool SideTankTouches(Player* tank, Creature* burrower) { return tank->GetExactDist2d(burrower) <= ANUBARAK_SIDE_TOUCH; }
 
 bool NextWaveLeft(Player* bot, AnubarakState const& state, uint32 now)
 {
@@ -359,14 +372,10 @@ AnubarakNearHold NextNearHold(Player* bot, AnubarakState& state, uint8 side, uin
     uint8 touching = 0;
     bool left = false;
     bool offFrost = false;
-    for (Creature* burrower : ResolveAlive(bot, state.burrowers))
+    for (Creature* burrower : UpBurrowers(bot, state))
     {
-        if (burrower->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE))
-            continue;
-
         bool const onTank = burrower->GetVictim() == tank;
-        auto const owner = owners.find(burrower->GetGUID());
-        if (!onTank && (owner == owners.end() || owner->second != side))
+        if (!onTank && SideIn(owners, burrower) != side)
             continue;
 
         if (LeftToSideTank(bot, state, burrower))
@@ -399,8 +408,7 @@ AnubarakNearHold NextNearHold(Player* bot, AnubarakState& state, uint8 side, uin
     if (!state.nearTouchMs[side])
         state.nearTouchMs[side] = now;
 
-    return touching == fought || offFrost ||
-                   getMSTimeDiff(state.nearTouchMs[side], now) >= ANUBARAK_SIDE_TOUCH_WAIT_MS
+    return touching == fought || offFrost || getMSTimeDiff(state.nearTouchMs[side], now) >= ANUBARAK_SIDE_TOUCH_WAIT_MS
                ? AnubarakNearHold::Back
                : AnubarakNearHold::Meet;
 }
@@ -408,17 +416,16 @@ AnubarakNearHold NextNearHold(Player* bot, AnubarakState& state, uint8 side, uin
 
 void TrackNearHolds(Player* bot, AnubarakState& state, uint32 now)
 {
-    ObjectGuid const patches[2] = {state.patch0.Get(), state.patch1.Get()};
-    if (patches[0] != state.nearPatches[0] || patches[1] != state.nearPatches[1])
+    if (state.Patch(0) != state.nearPatches[0] || state.Patch(1) != state.nearPatches[1])
     {
-        state.nearPatches[0] = patches[0];
-        state.nearPatches[1] = patches[1];
+        state.nearPatches[0] = state.Patch(0);
+        state.nearPatches[1] = state.Patch(1);
         state.nearValid = false;
         Creature* const spheres[2] = {LatchedTankPatch(bot, state, 0), LatchedTankPatch(bot, state, 1)};
         if (spheres[0] && spheres[1])
         {
-            AnubarakPursuit::NearHolds const holds = AnubarakPursuit::NearHoldsOf(
-                ToPoint(spheres[0]->GetPosition()), ToPoint(spheres[1]->GetPosition()));
+            AnubarakPursuit::NearHolds const holds =
+                AnubarakPursuit::NearHoldsOf(ToPoint(spheres[0]->GetPosition()), ToPoint(spheres[1]->GetPosition()));
             state.nearValid = holds.valid;
             for (uint8 side = 0; side < 2 && state.nearValid; ++side)
             {
@@ -434,20 +441,20 @@ void TrackNearHolds(Player* bot, AnubarakState& state, uint32 now)
     state.near1 = static_cast<uint32>(NextNearHold(bot, state, 1, now));
 }
 
-bool AnubarakSideTankWaitsIn(PlayerbotAI* botAI)
+static bool AnubarakSideTankWaitsIn(Player* bot)
 {
-    AnubarakState const* state = StateOf(botAI);
+    AnubarakState const* state = StateOf(bot);
     if (!state)
         return false;
 
-    int8 const side = GetAnubarakBurrowerTankSide(botAI->GetBot());
+    int8 const side = GetAnubarakBurrowerTankSide(bot);
     return state->phaseValue == AnubarakPhase::Swarm ||
            (side >= 0 && NearHoldOf(*state, static_cast<uint8>(side)) == AnubarakNearHold::Meet);
 }
 
 Position GetAnubarakSideTankHold(Player* bot, uint8 side)
 {
-    AnubarakState const* state = StateOf(GET_PLAYERBOT_AI(bot));
+    AnubarakState const* state = StateOf(bot);
     if (state)
         for (GripDuty const& duty : state->gripDuties)
             if (duty.dk == bot->GetGUID() && duty.side == side)
@@ -467,12 +474,11 @@ Position GetAnubarakSideTankHold(Player* bot, uint8 side)
 
     Position const centre = patch->GetPosition();
     bool const backs = stand == AnubarakNearHold::Back;
-    if (backs && Dist2d(bot->GetPosition(), centre) > AnubarakPursuit::NEAR_BACK + ANUBARAK_TANK_PATCH_ARRIVE)
+    if (backs && Dist2d(*bot, centre) > AnubarakPursuit::NEAR_BACK + ANUBARAK_TANK_PATCH_ARRIVE)
         return state->nearBack[side];
 
-    for (Creature* burrower : GetAnubarakBurrowers(bot))
-        if (burrower->GetVictim() == bot && !burrower->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) &&
-            !UnitOnPermafrost(burrower) &&
+    for (Creature* burrower : UpBurrowers(bot))
+        if (burrower->GetVictim() == bot && !UnitOnPermafrost(burrower) &&
             (!backs || SideTankTouches(bot, burrower) ||
              Dist2d(burrower->GetPosition(), state->nearBack[side]) <= ANUBARAK_SIDE_TOUCH))
             return centre;
@@ -481,21 +487,16 @@ Position GetAnubarakSideTankHold(Player* bot, uint8 side)
         return state->nearBack[side];
 
     Position const anchor = GetAnubarakBossAnchor(bot);
-    Vec2 const toward = Delta(centre, anchor);
-    float const length = Length(toward);
-    if (length < ANUBARAK_SIDE_TANK_RIM)
+    if (Dist2d(centre, anchor) < ANUBARAK_SIDE_TANK_RIM)
         return centre;
 
-    Vec2 const dir = {toward.x / length, toward.y / length};
+    Vec2 const dir = Toward(centre, anchor);
     Creature* other = GetAnubarakTankPatch(bot, 1 - side);
     if (!other)
         return Offset(centre, dir, ANUBARAK_SIDE_TANK_RIM);
 
     Position const otherCentre = other->GetPosition();
-    Vec2 const otherToward = Delta(otherCentre, anchor);
-    float const otherLength = Length(otherToward);
-    Vec2 const otherDir = otherLength > 0.1f ? Vec2{otherToward.x / otherLength, otherToward.y / otherLength}
-                                             : Vec2{-dir.x, -dir.y};
+    Vec2 const otherDir = Toward(otherCentre, anchor, {-dir.x, -dir.y}, 0.1f);
     Creature* boss = GetAnubarak(bot);
     Position const lean = state && state->raidPointValid ? state->raidPoint : boss ? boss->GetPosition() : anchor;
     AnubarakPursuit::HoldDirs const dirs =
@@ -510,18 +511,18 @@ Position GetAnubarakSideTankHold(Player* bot, uint8 side)
 
 Position GetAnubarakSideTankRest(Player* bot, uint8 side)
 {
-    AnubarakState const* state = StateOf(GET_PLAYERBOT_AI(bot));
+    AnubarakState const* state = StateOf(bot);
     return state && state->nearValid && !state->sending.Get() ? state->nearBack[side]
                                                               : GetAnubarakSideTankHold(bot, side);
 }
 
-bool AnubarakSideTankBacksUp(Player* bot, Position const& hold)
+static bool AnubarakSideTankBacksUp(Player* bot, Position const& hold)
 {
     bool const leads = AnubarakLeadsBurrowers(bot);
     std::vector<AnubarakPursuit::Point> onTank;
-    for (Creature* burrower : GetAnubarakBurrowers(bot))
+    for (Creature* burrower : UpBurrowers(bot))
     {
-        if (burrower->GetVictim() != bot || burrower->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE))
+        if (burrower->GetVictim() != bot)
             continue;
 
         if (!leads && !UnitOnPermafrost(burrower))
@@ -539,72 +540,46 @@ bool AnubarakSideTankBacksUp(Player* bot, Position const& hold)
     return backs;
 }
 
-bool AnubarakSideTankNeedsDefensive(Player* bot)
+bool AnubarakSideTankKeepsLongDefensives(Player* bot)
 {
-    return bot && bot->IsAlive() && GetAnubarakBurrowerTankSide(bot) >= 0 &&
-           (bot->GetAuraCount(sSpellMgr->GetSpellIdForDifficulty(SPELL_EXPOSE_WEAKNESS, bot)) >=
-                ANUBARAK_SIDE_DEFENSIVE_STACKS ||
-            bot->GetHealthPct() < ANUBARAK_SIDE_DEFENSIVE_PCT);
-}
-
-static bool SideTankEarlyWave(PlayerbotAI* botAI)
-{
-    AnubarakState const* state = StateOf(botAI);
-    return state && state->phaseValue == AnubarakPhase::Surface && !AnubarakLateWaveLanded(*state);
-}
-
-bool AnubarakSideTankKeepsLongDefensives(PlayerbotAI* botAI)
-{
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!bot || !bot->IsAlive() || !AnubarakEngaged(botAI) || !AnubarakHeroic(bot) ||
-        GetAnubarakBurrowerTankSide(bot) < 0)
+    if (!bot->IsAlive() || !AnubarakEngaged(bot) || !AnubarakHeroic(bot) || GetAnubarakBurrowerTankSide(bot) < 0)
         return false;
 
-    float const line = SideTankEarlyWave(botAI) ? ANUBARAK_SIDE_EARLY_WAVE_KEEP_PCT : ANUBARAK_SIDE_DEFENSIVE_PCT;
-    return bot->GetHealthPct() >= line;
+    AnubarakState const* state = StateOf(bot);
+    bool const earlyWave = state && state->phaseValue == AnubarakPhase::Surface && !AnubarakLateWaveLanded(*state);
+    return bot->GetHealthPct() >= (earlyWave ? ANUBARAK_SIDE_EARLY_WAVE_KEEP_PCT : ANUBARAK_SIDE_DEFENSIVE_PCT);
 }
 
-bool AnubarakSideTankKeepsDefensive(PlayerbotAI* botAI, uint32 spellId)
+bool AnubarakSideTankKeepsDefensive(Player* bot, uint32 spellId)
 {
     SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId);
-    return info && AnubarakSideTankKeepsLongDefensives(botAI) &&
+    return info && AnubarakSideTankKeepsLongDefensives(bot) &&
            std::max(info->RecoveryTime, info->CategoryRecoveryTime) >= ANUBARAK_SIDE_DEFENSIVE_KEEP_COOLDOWN_MS;
 }
 
-bool AnubarakSideTankDefensiveKept(PlayerbotAI* botAI, uint32 spellId)
+namespace
 {
-    if (!AnubarakSideTankKeepsDefensive(botAI, spellId))
-        return false;
-
-    Player* bot = botAI->GetBot();
-    RaidObs::NoteDerived(bot, "anub.defensive",
-                         bot->GetHealthPct() < ANUBARAK_SIDE_DEFENSIVE_PCT ? "kept early" : "kept");
-    return true;
-}
-
-AnubarakBurrowerPick GetAnubarakBurrowerPick(PlayerbotAI* botAI)
+BurrowerPick PickBurrower(Player* bot)
 {
-    AnubarakBurrowerPick pick;
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    BurrowerPick pick;
     int8 const side = GetAnubarakBurrowerTankSide(bot);
-    AnubarakState const* state = side >= 0 ? StateOf(botAI) : nullptr;
+    AnubarakState const* state = side >= 0 ? StateOf(bot) : nullptr;
     if (!state)
         return pick;
 
-    pick.side = static_cast<uint8>(side);
-    pick.hold = GetAnubarakSideTankHold(bot, pick.side);
+    pick.hold = GetAnubarakSideTankHold(bot, static_cast<uint8>(side));
 
     std::unordered_map<ObjectGuid, uint8> const& owners = BurrowerOwners(bot, *state);
-    Unit* current = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
+    Unit* current = CurrentTargetOf(bot);
     std::unordered_map<Player*, uint8> onMember;
     std::unordered_map<Player*, uint8> allOnMember;
     std::unordered_map<Player*, float> farOnMember;
     uint8 heldCount = 0;
     bool looseOnHealer = false;
     float looseDist = 0.0f;
-    for (Creature* burrower : GetAnubarakBurrowers(bot))
+    for (Creature* burrower : UpBurrowers(bot))
     {
-        if (burrower->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) || AnubarakCastsUnder(bot, *state, burrower))
+        if (AnubarakCastsUnder(bot, *state, burrower))
             continue;
 
         if (burrower->GetVictim() == bot)
@@ -624,12 +599,10 @@ AnubarakBurrowerPick GetAnubarakBurrowerPick(PlayerbotAI* botAI)
         if (victim)
             ++allOnMember[victim];
 
-        auto const owner = owners.find(burrower->GetGUID());
-        if (owner == owners.end() || owner->second != pick.side)
+        bool const shouted = Dist2d(*bot, *burrower) <= ANUBARAK_SIDE_SHOUT_RADIUS;
+        if (SideIn(owners, burrower) != side)
         {
-            if (bot->GetExactDist2d(burrower) <= ANUBARAK_SIDE_SHOUT_RADIUS)
-                pick.otherNear = true;
-
+            pick.otherNear = pick.otherNear || shouted;
             continue;
         }
 
@@ -640,9 +613,7 @@ AnubarakBurrowerPick GetAnubarakBurrowerPick(PlayerbotAI* botAI)
             farthest = std::max(farthest, bot->GetExactDist2d(burrower));
         }
 
-        if (bot->GetExactDist2d(burrower) <= ANUBARAK_SIDE_SHOUT_RADIUS)
-            ++pick.looseNear;
-
+        pick.looseNear += shouted ? 1 : 0;
         bool const onHealer = victim && PlayerbotAI::IsHeal(victim);
         float const dist = Dist2d(burrower->GetPosition(), pick.hold);
         if (!pick.loose || (onHealer && !looseOnHealer) || (onHealer == looseOnHealer && dist < looseDist))
@@ -673,54 +644,47 @@ AnubarakBurrowerPick GetAnubarakBurrowerPick(PlayerbotAI* botAI)
     return pick;
 }
 
-bool AnubarakSideTankBossCapped(Player* bot)
+bool BossCapped(Player* bot)
 {
-    AnubarakMine* mine = bot && StateOf(GET_PLAYERBOT_AI(bot)) ? Mine(bot) : nullptr;
+    AnubarakMine* mine = StateOf(bot) ? Mine(bot) : nullptr;
     if (!mine || GetAnubarakBurrowerTankSide(bot) < 0)
         return false;
 
-    ThreatCapLatch& cap = mine->sideBossCap;
-    uint32 const now = getMSTime();
-    if (cap.memoValid && cap.memoMs == now)
-        return cap.value;
+    ThreatCapLatch& latch = mine->sideBossCap;
+    if (!latch.memo.Begin(getMSTime()))
+        return latch.value;
 
-    cap.memoValid = true;
-    cap.memoMs = now;
-    cap.value = false;
     Creature* boss = GetAnubarak(bot);
     Unit* victim = boss ? boss->GetVictim() : nullptr;
-    if (!victim || victim == bot)
-        return false;
-
-    float const own = boss->GetThreatMgr().GetThreat(bot);
-    float const held = boss->GetThreatMgr().GetThreat(victim);
-    if (!cap.capped && own > 0.0f && own >= ANUBARAK_SIDE_BOSS_CAP * held)
-        cap.capped = true;
-    else if (cap.capped && own < ANUBARAK_SIDE_BOSS_RELEASE * held)
-        cap.capped = false;
-
-    cap.value = cap.capped;
-    return cap.value;
+    latch.value = victim && victim != bot &&
+                  LatchThreatCap(bot, boss, victim, latch.capped, ANUBARAK_SIDE_BOSS_CAP, ANUBARAK_SIDE_BOSS_RELEASE);
+    return latch.value;
 }
 
-bool GetAnubarakSideTankAoe(PlayerbotAI* botAI, AnubarakSideTankAoe& out)
+struct SideAoe
 {
-    out = AnubarakSideTankAoe();
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    int8 const side = bot ? GetAnubarakBurrowerTankSide(bot) : -1;
-    AnubarakState const* state = side >= 0 ? StateOf(botAI) : nullptr;
-    if (!state || (state->phaseValue != AnubarakPhase::Surface && state->phaseValue != AnubarakPhase::Swarm) ||
-        bot->HasAura(SPELL_MARK))
+    char const* spell = nullptr;
+    Unit* target = nullptr;
+    bool point = false;
+    Position pos;
+};
+
+bool FindSideAoe(Player* bot, SideAoe& out)
+{
+    int8 const side = GetAnubarakBurrowerTankSide(bot);
+    AnubarakState const* state = side >= 0 ? StateOf(bot) : nullptr;
+    if (!state || !IsAnubarakSurfaced(state->phaseValue) || bot->HasAura(SPELL_MARK))
         return false;
 
     std::vector<SideAoeUnit> const units = SideAoeUnits(bot, *state, static_cast<uint8>(side));
-    Unit* current = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
+    Unit* current = CurrentTargetOf(bot);
     std::vector<Unit*> own;
     for (SideAoeUnit const& unit : units)
         if (unit.kind == SideAoeKind::Own && bot->GetExactDist2d(unit.unit) <= ANUBARAK_SIDE_AOE_NEAR)
             own.push_back(unit.unit);
 
-    std::sort(own.begin(), own.end(), [bot, current](Unit* a, Unit* b)
+    std::sort(own.begin(), own.end(),
+              [bot, current](Unit* a, Unit* b)
               {
                   if ((a == current) != (b == current))
                       return a == current;
@@ -730,18 +694,15 @@ bool GetAnubarakSideTankAoe(PlayerbotAI* botAI, AnubarakSideTankAoe& out)
     char const* why = "none";
     if (own.size() >= ANUBARAK_BURROWERS_PER_SIDE)
     {
-        bool const capped = AnubarakSideTankBossCapped(bot);
+        bool const capped = BossCapped(bot);
         Creature* boss = GetAnubarak(bot);
         Position const mid((own[0]->GetPositionX() + own[1]->GetPositionX()) / 2.0f,
                            (own[0]->GetPositionY() + own[1]->GetPositionY()) / 2.0f, own[0]->GetPositionZ());
-        Vec2 away = boss ? Delta(boss->GetPosition(), mid) : Vec2{0.0f, 0.0f};
-        float const length = Length(away);
-        away = length > 0.01f ? Vec2{away.x / length, away.y / length} : Vec2{0.0f, 0.0f};
-
+        Vec2 const away = boss ? Toward(*boss, mid, {0.0f, 0.0f}, 0.01f) : Vec2{0.0f, 0.0f};
         bool const atHold = AtSideTankHold(bot, static_cast<uint8>(side));
         for (SideAoeSpell const& spell : SIDE_AOE_SPELLS)
         {
-            uint32 const spellId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", spell.name)->Get();
+            uint32 const spellId = SpellIdOf(bot, spell.name);
             if (!spellId || !bot->HasSpell(spellId))
                 continue;
 
@@ -749,27 +710,13 @@ bool GetAnubarakSideTankAoe(PlayerbotAI* botAI, AnubarakSideTankAoe& out)
                 AnubarakGoingUnderNear(bot, bot->GetPosition(), spell.radius))
                 continue;
 
-            if (spell.ground && !atHold)
+            char const* const wait = spell.ground && !atHold            ? "walk"
+                                     : !SideAoeRunesReady(bot, spellId) ? "runes"
+                                     : QueuedSwingSpell(bot) == spellId ? "queued"
+                                                                        : nullptr;
+            if (wait)
             {
-                if (std::strcmp(why, "none") == 0)
-                    why = "walk";
-
-                continue;
-            }
-
-            if (!SideAoeRunesReady(bot, spellId))
-            {
-                if (std::strcmp(why, "none") == 0)
-                    why = "runes";
-
-                continue;
-            }
-
-            if (QueuedSwingSpell(bot) == spellId)
-            {
-                if (std::strcmp(why, "none") == 0)
-                    why = "queued";
-
+                why = std::strcmp(why, "none") == 0 ? wait : why;
                 continue;
             }
 
@@ -781,22 +728,19 @@ bool GetAnubarakSideTankAoe(PlayerbotAI* botAI, AnubarakSideTankAoe& out)
                 tries.emplace_back(own[0], bot->GetPosition());
             else
                 for (Unit* target : own)
-                    if (spell.shape != SideAoeShape::Disease || Diseased(botAI, target))
+                    if (spell.shape != SideAoeShape::Disease || Diseased(bot, target))
                         tries.emplace_back(target, target->GetPosition());
 
             for (auto const& [target, centre] : tries)
             {
-                if (!SideAoeInReach(bot, spell, target, centre) || !botAI->CanCastSpell(spell.name, target))
+                if (!SideAoeInReach(bot, spell, target, centre) || !AiOf(bot)->CanCastSpell(spell.name, target))
                     continue;
 
                 SideAoeVerdict const verdict =
-                    JudgeHits(SideAoeCastHits(botAI, spell, spellId, target, centre, units), capped, true);
+                    JudgeHits(SideAoeCastHits(bot, spell, spellId, target, centre, units), capped, true);
                 if (verdict == SideAoeVerdict::Pass)
                 {
-                    out.spell = spell.name;
-                    out.target = target;
-                    out.point = spell.shape == SideAoeShape::Point;
-                    out.pos = centre;
+                    out = {spell.name, target, spell.shape == SideAoeShape::Point, centre};
                     RaidObs::NoteDerived(bot, "anub.saoe", spell.name);
                     return true;
                 }
@@ -812,18 +756,38 @@ bool GetAnubarakSideTankAoe(PlayerbotAI* botAI, AnubarakSideTankAoe& out)
     RaidObs::NoteDerived(bot, "anub.saoe", why);
     return false;
 }
+}
 
-bool AnubarakSideTankAreaAllowed(PlayerbotAI* botAI, std::string const& spellName, Unit* target, bool area)
+bool AnubarakSideTankAoeDue(Player* bot)
 {
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    int8 const side = bot ? GetAnubarakBurrowerTankSide(bot) : -1;
-    AnubarakState const* state = side >= 0 ? StateOf(botAI) : nullptr;
+    SideAoe aoe;
+    return FindSideAoe(bot, aoe);
+}
+
+bool CastAnubarakSideTankAoe(Player* bot)
+{
+    SideAoe aoe;
+    if (!FindSideAoe(bot, aoe))
+        return false;
+
+    if (!aoe.point)
+        return AiOf(bot)->CastSpell(aoe.spell, aoe.target);
+
+    uint32 const spellId = SpellIdOf(bot, aoe.spell);
+    return spellId &&
+           AiOf(bot)->CastSpell(spellId, aoe.pos.GetPositionX(), aoe.pos.GetPositionY(), aoe.pos.GetPositionZ());
+}
+
+bool AnubarakSideTankAreaAllowed(Player* bot, std::string const& spellName, Unit* target, bool area)
+{
+    int8 const side = GetAnubarakBurrowerTankSide(bot);
+    AnubarakState const* state = side >= 0 ? StateOf(bot) : nullptr;
     if (!state)
         return true;
 
     if (spellName == "heroic strike")
     {
-        uint32 const cleave = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", "cleave")->Get();
+        uint32 const cleave = SpellIdOf(bot, "cleave");
         return !cleave || QueuedSwingSpell(bot) != cleave;
     }
 
@@ -831,62 +795,60 @@ bool AnubarakSideTankAreaAllowed(PlayerbotAI* botAI, std::string const& spellNam
     if (!spell && !area)
         return true;
 
-    uint32 const spellId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", spellName)->Get();
-    if (spell && spell->ground &&
-        (!AtSideTankHold(bot, static_cast<uint8>(side)) || !SideAoeRunesReady(bot, spellId)))
+    uint32 const spellId = SpellIdOf(bot, spellName);
+    if (spell && spell->ground && (!AtSideTankHold(bot, static_cast<uint8>(side)) || !SideAoeRunesReady(bot, spellId)))
         return false;
 
     std::vector<SideAoeUnit> const units = SideAoeUnits(bot, *state, static_cast<uint8>(side));
-    Unit* aimed =
-        target && target != bot ? target : botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
+    Unit* aimed = target && target != bot ? target : CurrentTargetOf(bot);
     if (!spell)
-        return std::none_of(units.begin(), units.end(), [&](SideAoeUnit const& unit)
-                            {
-                                return unit.kind == SideAoeKind::Other &&
-                                       (InsideArea(bot->GetPosition(), unit.unit, ANUBARAK_SIDE_AOE_OTHER_REACH) ||
-                                        (aimed &&
-                                         InsideArea(aimed->GetPosition(), unit.unit, ANUBARAK_SIDE_AOE_OTHER_REACH)));
-                            });
+        return std::none_of(
+            units.begin(), units.end(),
+            [&](SideAoeUnit const& unit)
+            {
+                return unit.kind == SideAoeKind::Other &&
+                       (InsideArea(bot->GetPosition(), unit.unit, ANUBARAK_SIDE_AOE_OTHER_REACH) ||
+                        (aimed && InsideArea(aimed->GetPosition(), unit.unit, ANUBARAK_SIDE_AOE_OTHER_REACH)));
+            });
 
     if (!aimed && spell->shape != SideAoeShape::Caster)
         return true;
 
-    if (spell->shape == SideAoeShape::Disease && !Diseased(botAI, aimed))
+    if (spell->shape == SideAoeShape::Disease && !Diseased(bot, aimed))
         return true;
 
     Position const centre = aimed ? aimed->GetPosition() : bot->GetPosition();
-    return JudgeHits(SideAoeCastHits(botAI, *spell, spellId, aimed ? aimed : bot, centre, units),
-                     AnubarakSideTankBossCapped(bot), false) == SideAoeVerdict::Pass;
+    return JudgeHits(SideAoeCastHits(bot, *spell, spellId, aimed ? aimed : bot, centre, units), BossCapped(bot),
+                     false) == SideAoeVerdict::Pass;
 }
 
-bool AnubarakBurrowerStillRuns(Creature* burrower)
+namespace
+{
+bool StillRuns(Creature* burrower)
 {
     Unit* victim = burrower ? burrower->GetVictim() : nullptr;
     return burrower && (!victim || !burrower->IsWithinMeleeRange(victim));
 }
+}
 
-bool AnubarakSideTankSwarmLeash(PlayerbotAI* botAI)
+bool AnubarakSideTankSwarmLeash(Player* bot)
 {
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!bot || !AnubarakEngaged(botAI) || !AnubarakSideTankWaitsIn(botAI))
+    if (!AnubarakEngaged(bot) || !AnubarakSideTankWaitsIn(bot))
         return false;
 
     int8 const side = GetAnubarakBurrowerTankSide(bot);
-    Unit* target = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
-    if (side < 0 || !target || target->GetEntry() != static_cast<uint32>(ToCNpcs::NPC_NERUBIAN_BURROWER))
+    Unit* target = CurrentTargetOf(bot);
+    if (side < 0 || !IsNpc(target, ToCNpcs::NPC_NERUBIAN_BURROWER))
         return false;
 
-    if (target->GetVictim() == bot || AnubarakBurrowerStillRuns(target->ToCreature()))
-        return true;
-
-    if (GetAnubarakPhase(botAI) != AnubarakPhase::Swarm)
-        return false;
-
-    Position const hold = GetAnubarakSideTankHold(bot, static_cast<uint8>(side));
-    return target->GetExactDist2d(hold.GetPositionX(), hold.GetPositionY()) > ANUBARAK_TAUNT_ARRIVE;
+    return target->GetVictim() == bot || StillRuns(target->ToCreature()) ||
+           (AnubarakLeechingSwarmActive(bot) &&
+            Dist2d(*target, GetAnubarakSideTankHold(bot, static_cast<uint8>(side))) > ANUBARAK_TAUNT_ARRIVE);
 }
 
-Creature* GetAnubarakScarabToPickUp(Player* bot)
+namespace
+{
+Creature* ScarabToPickUp(Player* bot)
 {
     AnubarakState const* state = SweepOf(bot);
     if (!state)
@@ -895,83 +857,170 @@ Creature* GetAnubarakScarabToPickUp(Player* bot)
     bool const heroic = AnubarakHeroic(bot);
     bool const ownOnly = heroic && state->phaseValue == AnubarakPhase::Submerged && IsAnubarakPickupTank(bot);
     bool const healersOnly = heroic && GetAnubarakBurrowerTankSide(bot) >= 0;
-    Creature* nearest = nullptr;
-    float nearestDist = ANUBARAK_SCARAB_PICKUP_RANGE;
-    for (Creature* scarab : ResolveAlive(bot, state->scarabs))
+    auto const loose = [&](Creature* scarab)
     {
-        if (scarab->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) || scarab->HasUnitFlag(UNIT_FLAG_NON_ATTACKABLE))
-            continue;
-
         Unit* victim = scarab->GetVictim();
-        if (!victim || (victim == bot) != ownOnly)
-            continue;
+        if (!Selectable(scarab) || scarab->HasUnitFlag(UNIT_FLAG_NON_ATTACKABLE) || !victim ||
+            (victim == bot) != ownOnly || bot->GetExactDist2d(scarab) > ANUBARAK_SCARAB_PICKUP_RANGE)
+            return false;
 
-        Player* victimPlayer = victim->ToPlayer();
-        if (!ownOnly && ((victimPlayer && IsAnubarakTankPlayer(victimPlayer)) ||
-                         (healersOnly && !(victimPlayer && PlayerbotAI::IsHeal(victimPlayer)))))
-            continue;
+        Player* player = victim->ToPlayer();
+        return ownOnly || (!IsAnubarakTankPlayer(player) && (!healersOnly || (player && PlayerbotAI::IsHeal(player))));
+    };
+    return Lowest(ResolveAlive(bot, state->scarabs), loose,
+                  [bot](Creature* scarab) { return bot->GetExactDist2d(scarab); });
+}
 
-        float const dist = bot->GetExactDist2d(scarab);
-        if (dist <= nearestDist)
-        {
-            nearest = scarab;
-            nearestDist = dist;
-        }
+bool TauntLands(Unit* victim, float dist, bool swarm)
+{
+    return dist <= ANUBARAK_TAUNT_ARRIVE || (!swarm && victim && victim->GetHealthPct() < ANUBARAK_TAUNT_RESCUE_PCT);
+}
+
+bool PickUpLoose(Player* bot, BurrowerPick const& pick, bool& tooFar)
+{
+    tooFar = false;
+    float stop = 0.0f;
+    PlayerbotAI* botAI = AiOf(bot);
+    bool const swarm = AnubarakLeechingSwarmActive(bot);
+    Creature* boss = GetAnubarak(bot);
+    bool const bossOnRescue = boss && pick.rescue && boss->GetVictim() == pick.rescue;
+    if (pick.rescue && pick.rescue != bot && !bossOnRescue && botAI->CanCastSpell("righteous defense", pick.rescue) &&
+        AnubarakSpellInReach(bot, pick.rescue, "righteous defense", stop))
+    {
+        if (TauntLands(pick.rescue, pick.rescueFar, swarm))
+            return botAI->CastSpell("righteous defense", pick.rescue);
+
+        tooFar = true;
     }
 
-    return nearest;
+    bool const bossClear = !boss || Dist2d(*bot, *boss) > ANUBARAK_SIDE_SHOUT_RADIUS + boss->GetCombatReach();
+    if (pick.looseNear >= 2 && !pick.otherNear && bossClear && CastAreaShout(botAI))
+        return true;
+
+    if (TauntLands(pick.loose->GetVictim(), Dist2d(*bot, *pick.loose), swarm))
+    {
+        if (TryAnubarakTaunt(bot, pick.loose))
+            return true;
+    }
+    else if (ReadyAnubarakTaunt(bot, pick.loose))
+        tooFar = true;
+
+    bool const gripOwed = static_cast<bool>(GetAnubarakGripDuty(bot));
+    bool const charges = !AnubarakSideTankWaitsIn(bot) || !StillRuns(pick.loose);
+    for (BurrowerCloser const& closer : BURROWER_CLOSERS)
+        if (!(gripOwed && std::strcmp(closer.name, "death grip") == 0) && (charges || !closer.charges) &&
+            botAI->CanCastSpell(closer.name, pick.loose) && AnubarakSpellInReach(bot, pick.loose, closer.name, stop))
+            return botAI->CastSpell(closer.name, pick.loose);
+
+    return false;
+}
 }
 
-bool AnubarakBurrowerPickupDue(PlayerbotAI* botAI, Player* bot)
+bool AnubarakSideTankBusy(Player* player) { return AiOf(player) && PickBurrower(player); }
+
+bool AnubarakBurrowerPickupDue(Player* bot)
 {
-    if (!AnubarakEngaged(botAI))
-        return false;
-
-    if (IsAnubarakPickupTank(bot) && IsAnubarakSurfaced(GetAnubarakPhase(botAI)))
-        return false;
-
-    return static_cast<bool>(GetAnubarakBurrowerPick(botAI));
+    return AnubarakEngaged(bot) && !AnubarakMainTankHoldsBoss(bot) && PickBurrower(bot);
 }
 
-bool AnubarakSideTankReadyDue(PlayerbotAI* botAI, Player* bot)
+bool HoldAnubarakBurrowers(AnubarakHoldAction& act, Player* bot)
 {
-    if (!AnubarakEngaged(botAI) || GetAnubarakBurrowerTankSide(bot) < 0 || bot->HasAura(SPELL_MARK))
+    BurrowerPick const pick = PickBurrower(bot);
+    Creature* target = pick.held ? pick.held : pick.loose;
+    if (!target)
         return false;
 
-    if (IsAnubarakPickupTank(bot) && IsAnubarakSurfaced(GetAnubarakPhase(botAI)))
+    bool tooFar = false;
+    if (pick.loose && PickUpLoose(bot, pick, tooFar))
+    {
+        RaidObs::NoteDerived(bot, "anub.sidetank", "pickup");
+        return true;
+    }
+
+    RaidObs::NoteDerived(bot, "anub.sidetank", tooFar ? "far" : pick.held ? "hold" : "pickup");
+    if (act.Attack(target))
+        return true;
+
+    if (pick.held ? pick.heldTaunted && !bot->IsWithinMeleeRange(pick.held)
+                  : !AnubarakSideTankWaitsIn(bot) || !StillRuns(target))
         return false;
 
-    return !GetAnubarakBurrowerPick(botAI) && !AnubarakGathers(botAI) && !IsAnubarakEscort(botAI);
+    if (Dist2d(*bot, pick.hold) <= ANUBARAK_TANK_PATCH_ARRIVE)
+        return false;
+
+    Position const walk = GetAnubarakSideTankWalk(bot, pick.hold);
+    bool const backwards = AnubarakSideTankBacksUp(bot, walk);
+    return !AnubarakSpikeReachesFirst(bot, pick.hold, backwards) &&
+           Go(act, bot, walk, MovementPriority::MOVEMENT_COMBAT, backwards);
 }
 
-bool AnubarakSideTankDefensiveDue(PlayerbotAI* botAI, Player* bot)
+bool AnubarakSideTankReadyDue(Player* bot)
 {
-    if (!AnubarakEngaged(botAI) || !AnubarakSideTankNeedsDefensive(bot))
-        return false;
-
-    uint32 const defensive =
-        NextTankDefensive(botAI, bot, nullptr, GetAnubarakPhase(botAI) != AnubarakPhase::Swarm);
-    return defensive && !AnubarakSideTankDefensiveKept(botAI, defensive);
+    return AnubarakEngaged(bot) && GetAnubarakBurrowerTankSide(bot) >= 0 && !bot->HasAura(SPELL_MARK) &&
+           !AnubarakMainTankHoldsBoss(bot) && !PickBurrower(bot) && !AnubarakGathers(bot) && !IsAnubarakEscort(bot);
 }
 
-bool AnubarakScarabPickupDue(PlayerbotAI* botAI, Player* bot)
+bool ReadyAnubarakSideTank(AnubarakHoldAction& act, Player* bot)
 {
-    if (!AnubarakEngaged(botAI) || !IsAnubarakTankPlayer(bot))
+    int8 const side = GetAnubarakBurrowerTankSide(bot);
+    if (side < 0)
         return false;
 
-    AnubarakPhase const phase = GetAnubarakPhase(botAI);
+    RaidObs::NoteDerived(bot, "anub.sidetank", "ready");
+
+    for (Unit* attacker : bot->getAttackers())
+        if (IsNpc(attacker, ToCNpcs::NPC_SWARM_SCARAB) && act.Attack(attacker))
+            return true;
+
+    Position const hold = GetAnubarakSideTankHold(bot, static_cast<uint8>(side));
+    Position const walk = GetAnubarakSideTankWalk(bot, hold);
+    return Dist2d(*bot, hold) > ANUBARAK_TANK_PATCH_ARRIVE && !AnubarakSpikeReachesFirst(bot, hold) &&
+           !WalkInFlight(bot, walk) && Go(act, bot, walk);
+}
+
+bool AnubarakSideTankHolds(Player* bot) { return AnubarakEngaged(bot) && GetAnubarakBurrowerTankSide(bot) >= 0; }
+
+bool AnubarakSideTankDefensiveDue(Player* bot)
+{
+    if (!AnubarakSideTankHolds(bot) || !bot->IsAlive() ||
+        (bot->GetAuraCount(sSpellMgr->GetSpellIdForDifficulty(SPELL_EXPOSE_WEAKNESS, bot)) <
+             ANUBARAK_SIDE_DEFENSIVE_STACKS &&
+         bot->GetHealthPct() >= ANUBARAK_SIDE_DEFENSIVE_PCT))
+        return false;
+
+    uint32 const defensive = NextTankDefensive(AiOf(bot), bot, nullptr, !AnubarakLeechingSwarmActive(bot));
+    if (!defensive || !AnubarakSideTankKeepsDefensive(bot, defensive))
+        return defensive != 0;
+
+    RaidObs::NoteDerived(bot, "anub.defensive",
+                         bot->GetHealthPct() < ANUBARAK_SIDE_DEFENSIVE_PCT ? "kept early" : "kept");
+    return false;
+}
+
+bool AnubarakScarabPickupDue(Player* bot)
+{
+    if (!AnubarakEngaged(bot) || !IsAnubarakTankPlayer(bot))
+        return false;
+
+    AnubarakPhase const phase = PhaseOf(bot);
     if (IsAnubarakPickupTank(bot) && phase != AnubarakPhase::Submerged)
         return false;
 
-    bool const heroic = bot->GetMap()->IsHeroic();
     if (GetAnubarakBurrowerTankSide(bot) >= 0 &&
-        ((!IsAnubarakSurfaced(phase) && !heroic) || AnubarakWaveImminent(botAI) || bot->HasAura(SPELL_MARK) ||
-         IsAnubarakEscort(botAI)))
+        ((!IsAnubarakSurfaced(phase) && !AnubarakHeroic(bot)) || AnubarakWaveImminent(bot) ||
+         bot->HasAura(SPELL_MARK) || IsAnubarakEscort(bot)))
         return false;
 
-    if (GetAnubarakBurrowerPick(botAI))
+    return !PickBurrower(bot) && ScarabToPickUp(bot);
+}
+
+bool PickUpAnubarakScarab(RaidRows::RaidTankAction& act, Player* bot)
+{
+    Creature* scarab = ScarabToPickUp(bot);
+    if (!scarab)
         return false;
 
-    return GetAnubarakScarabToPickUp(bot) != nullptr;
+    bool const taunted = scarab->GetVictim() != bot && TryAnubarakTaunt(bot, scarab);
+    return act.Attack(scarab) || taunted;
 }
 }

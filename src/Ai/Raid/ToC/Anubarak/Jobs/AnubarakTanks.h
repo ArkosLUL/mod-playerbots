@@ -7,24 +7,10 @@
 #ifndef PLAYERBOTS_TOCANUBARAKTANKS_H
 #define PLAYERBOTS_TOCANUBARAKTANKS_H
 
-#include "AnubarakCommon.h"
+#include "AnubarakWalks.h"
 
 namespace ToCAnubarak
 {
-enum class AnubarakDragStep : uint8
-{
-    None,
-    Walk,
-    Settle
-};
-
-struct AnubarakDragLeg
-{
-    AnubarakDragStep step = AnubarakDragStep::None;
-    Position tankSpot;
-    bool preStep = false;
-};
-
 Creature* GetAnubarakTankPatch(Player* bot, uint8 side);
 Position GetAnubarakTankSpot(Player* bot, uint8 side);
 
@@ -32,16 +18,10 @@ Position GetAnubarakBossAnchor(Player* bot);
 Position GetAnubarakPickupStand(Player* bot);
 Position GetAnubarakPrepullSideStand(Player* bot, uint8 side);
 bool GetAnubarakDragAnchor(Player* bot, Position& out);
-std::vector<Position> GetAnubarakDragPoints(Player* bot, Creature* boss);
-bool GetAnubarakSubmergeSpot(Player* bot, Position& out);
-std::vector<Position> GetAnubarakSubmergeDragPoints(Player* bot, Creature* boss, Position const& spot);
-AnubarakDragLeg GetAnubarakDragLeg(Player* bot, Creature* boss, Position const& point, bool submerge);
-bool GetAnubarakTankStepOut(Player* bot, Creature* boss, Position& out);
-bool AnubarakTankPatchLatched(Player* bot);
 void RefreshSubmergeSpot(Player* bot, AnubarakState* state);
-bool IsAnubarakDragInFlight(PlayerbotAI* botAI);
+bool IsAnubarakDragInFlight(Player* bot);
 
-bool AnubarakTauntWouldSteal(PlayerbotAI* botAI);
+bool AnubarakTauntWouldSteal(Player* bot);
 
 struct AnubarakPrepullTanks
 {
@@ -61,13 +41,22 @@ struct AnubarakRangedSide
     uint8 up[2] = {0, 0};
 };
 int8 AnubarakWeakerSide(Player* bot, AnubarakState const& state);
-uint8 AnubarakSideHeld(Player* bot, AnubarakState const& state, uint8 side);
 AnubarakRangedSide GetAnubarakRangedSide(Player* bot, AnubarakState const& state);
 
 int8 HumanOnOtherSpot(Player* bot, ObjectGuid const sides[2], Position const spots[2]);
-bool AnubarakSwarmTankDefensiveDue(PlayerbotAI* botAI, Player* bot);
-bool AnubarakMainTankHoldsBoss(PlayerbotAI* botAI, Player* bot);
-Creature* GetAnubarakDemoralizeTarget(PlayerbotAI* botAI);
+bool AnubarakSwarmTankDefensiveDue(Player* bot);
+bool AnubarakSwarmTankDefensiveRunning(Player* bot);
+bool AnubarakMainTankHoldsBoss(Player* bot);
+bool AnubarakPickupTankStands(Player* bot);
+bool AnubarakMainTankLeavesScarabs(Player* bot);
+bool AnubarakMainTankEngaged(Player* bot);
+bool AnubarakMainTankKeepsLongDefensives(Player* bot);
+bool AnubarakTankHasJob(Player* bot);
+bool CastAnubarakTankDefensive(Player* bot, bool physical);
+bool HoldAnubarak(AnubarakHoldAction& act, Player* bot);
+bool ReadyAnubarakTaunt(Player* bot, Unit* target);
+bool TryAnubarakTaunt(Player* bot, Unit* target);
+Unit* GetAnubarakDemoralizeTarget(Player* bot);
 }
 
 #endif

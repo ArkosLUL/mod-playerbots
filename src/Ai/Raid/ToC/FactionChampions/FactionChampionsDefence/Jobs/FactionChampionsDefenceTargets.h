@@ -8,15 +8,15 @@
 #define PLAYERBOTS_TOCFACTIONCHAMPIONSDEFENCETARGETS_H
 
 #include "FactionChampionsDefenceState.h"
-
-class PlayerbotAI;
-class Unit;
+#include <vector>
 
 namespace ToCFactionChampionsFight
 {
-void UpdatePhysicalLatch(FactionChampionsDefenceState& state, PlayerbotAI* botAI, Unit* killTarget);
+void UpdatePhysicalLatch(FactionChampionsDefenceState& state, Player* bot, std::vector<Unit*> const& champions,
+                         Unit* killTarget);
 
-Unit* FactionChampionsPhysicalSwitchTarget(PlayerbotAI* botAI);
+Unit* PhysicalPick(Player* bot);
+bool PhysicalSwitchDue(Player* bot);
 }
 
 #endif

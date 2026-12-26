@@ -125,9 +125,10 @@ DRAGONS = {HALION: PHYSICAL, TWILIGHT_HALION: TWILIGHT}
 DRAGON_PHASES = {PHYSICAL: ("1", "3"), TWILIGHT: ("2", "3")}
 EXTERNALS = (33206, 47788, 6940)
 AREA_TAUNTS = (1161, 5209)
+CONSUMPTION = 74792
 DEBUFFS = {
     74562: {"name": "Combustion", "mark": 74567, "blast": 74607, "patch": (74630, 75882, 75883, 75884)},
-    74792: {"name": "Consumption", "mark": 74795, "blast": 74799, "patch": (74802, 75874, 75875, 75876)},
+    CONSUMPTION: {"name": "Consumption", "mark": 74795, "blast": 74799, "patch": (74802, 75874, 75875, 75876)},
 }
 
 BERSERK_MS = 480_000
@@ -182,6 +183,19 @@ FULL_ENOUGH = 80
 CROWD_FORMS_MS = 8000
 MELEE_REACH = 24.0
 HANDOVER_MS = 25_000
+RAID_UP = 20
+WAVE_UP = 22
+INFERNO_RUNS_MS = 6000
+INFERNO_JUDGED_MS = 30_000
+HELD_SHARE = 0.8
+LAST_WAVE_MS = 470_000
+ENTRY_MS = 60_000
+ENTRY_LATE_MS = 20_000
+STRUCK_MS = 4000
+CARRIER_LATE_MS = 8000
+OPENING_THREAT = (10_000, 60_000)
+BURN_UP = 18
+BURN_JUDGED_MS = 30_000
 
 
 def live(trace: Trace) -> bool:
@@ -1365,6 +1379,7 @@ def figure_row(trace: Trace, _row: dict | None = None) -> dict:
                if value.isdigit() and third and third[0] <= start <= third[0] + HANDOVER_MS}
     inside_ms = sum(max(min(stop, until) - start, 0) for start, stop in (spans[phase] for phase in low if phase in spans))
     return {
+        **raid_row(trace),
         "entered": entry is not None, "third": third is not None, "low": low,
         "early": entry is not None and entry["fell"] is not None and
                  (third is None or entry["t"] + entry["fell"] < third[0]),
@@ -1379,6 +1394,121 @@ def figure_row(trace: Trace, _row: dict | None = None) -> dict:
         "others": sum(trace.role(death.get("g")) != "tank" and death["t"] <= until and not by_the_mouth(trace, death)
                       for death in combat_deaths(trace)),
     }
+
+
+def raid_frames(trace: Trace) -> list[tuple[int, dict[int, list], int]]:
+    """Every snapshot: when, the rows by unit, how many of the raid stand."""
+    roster = roster_guids(trace)
+    frames = []
+    for snap in trace.of("snap"):
+        rows = {row[0]: row for row in snap.get("u", []) if len(row) > rs.SNAP_TARGET}
+        frames.append((snap["t"], rows, sum(rows[guid][rs.SNAP_HEALTH] > 0 for guid in roster if guid in rows)))
+    return frames
+
+
+def frame_at(frames: list, when: int) -> tuple[int, dict[int, list], int] | None:
+    index = bisect.bisect_right([start for start, _, _ in frames], when) - 1
+    return frames[index] if index >= 0 else None
+
+
+def inferno_holds(trace: Trace, frames: list) -> dict[str, list[int]]:
+    """Per phase, the Infernos that came with the raid up: those on Halion's tank four fifths of the time, and all."""
+    phases = rs.steps(trace, PHASE_KEY)
+    halion = next((guid for guid, entry in trace.entries.items() if entry == HALION), None)
+    first: dict[int, tuple[int, int]] = {}
+    for when, rows, up in frames:
+        for guid in rows:
+            if trace.entries.get(guid) == LIVING_INFERNO:
+                first.setdefault(guid, (when, up))
+    out = {"1": [0, 0], "3": [0, 0]}
+    for guid, (came, up) in first.items():
+        phase = rs.value_at(phases, came)
+        rows = frame_at(frames, came + INFERNO_RUNS_MS)[1]
+        tank = rows[halion][rs.SNAP_TARGET] if halion in rows else 0
+        on = [rows[guid][rs.SNAP_TARGET] == tank for when, rows, _ in frames
+              if came + INFERNO_RUNS_MS <= when <= came + INFERNO_JUDGED_MS and guid in rows]
+        if phase in out and up >= WAVE_UP and came <= LAST_WAVE_MS and on and trace.role(tank) == "tank":
+            out[phase][0] += sum(on) >= HELD_SHARE * len(on)
+            out[phase][1] += 1
+    return out
+
+
+def on_no_tank(trace: Trace, frames: list, start: int, stop: int) -> int:
+    """How long Halion was on a player who is no tank, 20 or more of the raid up."""
+    return sum(min(after[0] - when, rs.SNAP_GAP_MS) for (when, rows, up), after in zip(frames, frames[1:])
+               if start <= when < stop and up >= RAID_UP
+               and any(trace.entries.get(guid) == HALION and is_player(row[rs.SNAP_TARGET])
+                       and trace.role(row[rs.SNAP_TARGET]) != "tank" for guid, row in rows.items()))
+
+
+def burn_row(trace: Trace, frames: list) -> dict | None:
+    """The burn before the Berserk: who stood as it began and 30 s later, his health lost a second before and in it."""
+    began = next((start for value, start, _ in rs.steps(trace, BURN_KEY) if value == "1"), None)
+    spots = [frame_at(frames, began + shift) for shift in (-BURN_JUDGED_MS, 0, BURN_JUDGED_MS)] if began is not None else [None]
+    if None in spots or spots[1][2] < BURN_UP:
+        return None
+    health = [min((row[rs.SNAP_HEALTH] for guid, row in rows.items() if trace.entries.get(guid) in DRAGONS
+                   and row[rs.SNAP_HEALTH] > 0), default=0.0) for _, rows, _ in spots]
+    paces = [(before - after) * 1000 / BURN_JUDGED_MS for before, after in zip(health, health[1:])]
+    return {"up": spots[1][2], "left": spots[2][2], "before": paces[0], "burn": paces[1]}
+
+
+def raid_row(trace: Trace) -> dict:
+    """What keeps the raid alive on 25H, one pull's counts: Infernos, the way in at 75%, carriers inside, the burn."""
+    frames, inside, spans = raid_frames(trace), rs.aura_spans(trace, REALM_AURA), phase_spans(trace)
+    deaths, second, third = combat_deaths(trace), spans.get("2"), spans.get("3")
+    end = rs.pull_end(trace)
+    entries = {guid: held[0][0] for guid, held in inside.items() if trace.role(guid) != "tank"
+               and second and second[0] <= held[0][0] <= second[0] + ENTRY_MS}
+    entry = entry_row(trace)
+    marks = [start for value, start, _ in rs.steps(trace, METEOR_KEY) if value in MARKS]
+    carriers = [0, 0, 0]
+    for guid, held in rs.aura_spans(trace, CONSUMPTION).items():
+        for start, stop in held:
+            seen = frame_at(frames, stop - 1)
+            if seen and seen[2] >= RAID_UP:
+                carriers[0] += any(death.get("g") == guid and stop - 150 <= death["t"] <= stop + STRUCK_MS for death in deaths)
+                carriers[1] += stop - start > CARRIER_LATE_MS
+                carriers[2] += 1
+    return {
+        "infernos": inferno_holds(trace, frames),
+        "struck": sum(when <= death["t"] <= when + STRUCK_MS and by_the_mouth(trace, death)
+                      for guid, when in entries.items() for death in deaths if death.get("g") == guid),
+        "late": entry is not None and entry["after"] > ENTRY_LATE_MS,
+        "alone": bool(second) and any(
+            second[0] <= death["t"] < second[1] and trace.role(death.get("g")) in ("tank", "heal")
+            and all(start > death["t"] for start, _ in inside.get(death.get("g"), ())) for death in deaths),
+        "carriers": carriers,
+        "loose": (on_no_tank(trace, frames, *OPENING_THREAT), on_no_tank(trace, frames, third[0], end) if third else 0),
+        "early75": bool(second) and (len(marks) < 3 or second[0] < marks[2]),
+        "burned": burn_row(trace, frames),
+    }
+
+
+def raid_lines(rows: list[dict]) -> list[str]:
+    """`raid_row` over pulls, each figure with its aim and what it was before round 5."""
+    pulls = max(len(rows), 1)
+    held = {phase: [sum(row["infernos"][phase][index] for row in rows) for index in (0, 1)] for phase in ("1", "3")}
+    dead, late, carried_all = (sum(row["carriers"][index] for row in rows) for index in range(3))
+    burned = [row["burned"] for row in rows if row["burned"]]
+    lines = [
+        "Infernos on Halion's tank four fifths of their time, 22 or more up: "
+        + ", ".join(f"phase {phase} {share(*held[phase])}" for phase in held) + RAID_WAS["infernos"],
+        f"Halion on one who is no tank, 20 or more up: {sum(row['loose'][0] for row in rows) / pulls / 1000:.1f} s a pull in "
+        f"the first minute, {sum(row['loose'][1] for row in rows) / pulls / 1000:.1f} s after 50%" + RAID_WAS["loose"],
+        f"dead by a dragon's mouth within 4 s of going in: {total_of(rows, 'struck') / pulls:.1f} a pull" + RAID_WAS["struck"],
+        f"tank inside later than 20 s after 75%: {total_of(rows, 'late')} of {len(rows)} pulls" + RAID_WAS["late"],
+        f"an outside tank or healer dead in phase two: {total_of(rows, 'alone')} of {len(rows)} pulls" + RAID_WAS["alone"],
+        f"Consumption carriers, 20 or more up: dead within 4 s of its end {share(dead, carried_all)}, held over 8 s "
+        f"{share(late, carried_all)}" + RAID_WAS["carriers"],
+        f"75% before the third meteor: {total_of(rows, 'early75')} of {len(rows)} pulls" + RAID_WAS["early75"],
+    ]
+    if burned:
+        lines.append(f"burn with {BURN_UP} or more up: {len(burned)} pulls, alive as it began and 30 s later "
+                     + ", ".join(f"{row['up']} to {row['left']}" for row in burned)
+                     + f"; health lost a second {statistics.median(row['before'] for row in burned):.3f}% before, "
+                     f"{statistics.median(row['burn'] for row in burned):.3f}% in it" + RAID_WAS["burned"])
+    return lines
 
 
 def share(count: int, total: int) -> str:
@@ -1422,7 +1552,7 @@ def figure_lines(rows: list[dict]) -> list[str]:
             lines.append(f"{realm} dragon weakened in phase {phase}, by his tank: " + ", ".join(
                 f"{kind} {share(weak[phase, realm, kind], weak_of[phase, realm, kind])}" for kind in kinds)
                 + "; aim 90% on a warrior, was 70% in phase 1, else 0 to 20%")
-    return lines
+    return lines + raid_lines(rows)
 
 
 def total_of(rows: list[dict], key: str) -> int:
@@ -1439,6 +1569,14 @@ def ahead_blow(trace: Trace, rec: dict) -> bool:
     return trace.entries.get(rec.get("s")) in DRAGONS or trace.entries.get(rec.get("s")) == LIVING_INFERNO
 
 
+RAID_WAS = {"infernos": "; aim 80%, was 71% and 49%",
+            "loose": "; back out over 1 s after 50%, was 0.1 and 0.1",
+            "struck": "; aim 0.3, was 1.4",
+            "late": "; aim none, was 6 of 30",
+            "alone": "; back out over 2 of 30, was 1 of 30",
+            "carriers": "; aim 4% dead, was 10%; back out over 10% held, was 1%",
+            "early75": "; was 0 of 30",
+            "burned": "; aim 18 alive 30 s into it, was 19 to 6, 23 to 14, 21 to 8 and 0.143%, 0.054%"}
 AHEAD_WAS = {"bursts": "was 10 of 31 pulls, 12 deaths, 1 with one under way",
              "kills": "was 0 of 34",
              "under": "was 18%",

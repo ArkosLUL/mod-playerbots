@@ -3283,3 +3283,77 @@ and `432 sacrifice` leave out dips healed within 0.75 s (13 of the 16 missed);
 `WALK_JOBS` for the carrier and beacon walks. Still read as needless though they
 dodge: bomb and Buffet hides, splash. **No new place, no tank place or run
 touched. Shared code:** none.
+
+## Round 40 (f8552ef2d pulled: round 39 judged)
+
+**Read:** `w227-sindragosa-25h-job1.md`, 30 25H pulls, and round 38's 30 beside
+them, as the causes below are older than round 39. The analyst's report checked
+where a fix rests on it.
+
+**Verdict on round 39** (A/B/C). No back-out fires.
+
+| | Expected | Read |
+|---|---|---|
+| she turns to a non-tank in the first 60 s | 1 or none | 1 of 30: met |
+| Tricks targets braked | under 1 in 5 | 0 of 58: met |
+| ready as the last phase starts: PS, GS, HoS | 20, 20, 27 | 12, 13, 28 of 30 (6/3/8, 5/5/10, 1/5/10): PS and GS missed, most spent on the first landing, which 209 asks for |
+| a tank dead within 6 s of a later ground Cold | 0 | 0: met |
+| a tank dead before the 6th death | half | 12 pulls (4/5/3), was 7: missed |
+| her way after it, median; over 12 yd | under 10; none from a hide | 3 yd; 3 of 15, all from a hide |
+| `246 breath buttons` | 1 | 0 fails |
+| clean | 9/8/8 | 4/4/3: missed, p 0.04 against round 38, whose 20 looks high |
+
+**Picked:** healers' deaths. They are 42 (r38) and 51 (r39) of the last phase's
+first-six deaths, C 25 in its 10 pulls, and leave the holder with one healer.
+
+**Causes and fixes** (`Jobs/SindragosaHeals`, `Unchained`, `Support`, `Common`,
+`State/SindragosaTick`, `Definition`)
+
+1. *Bug, nobody sees place 1.* Up to the 6th death 826 heals were cast past a
+   healer under 65% there, within 38 yd, and none went to it (elsewhere 17%); it
+   sent none to the raid either. Silent on it they died 15.2 and 17.5 times per
+   1000 s (r38, r39), silent elsewhere 4.4 and 4.2: 25 of 79 deaths. Its duty is
+   the tanks, so it kept healing a tank at 60-100% while it fell: 16 of the 23
+   with casts before had one this turns. Now it heals itself when the
+   next Backlash would leave it under 45% (`HealsSelfFirst`), about 1 in 7 of
+   its casts on tanks; a holder under 60% stays first (399c).
+2. *Bug, the heal pick ignores Backlash.* In pull 16 two healers 22 yd off cast on
+   players at 57-67% beside a carrier at 37%, 10.7k (29%) from its own Backlash.
+   Carriers now count with the health it leaves (`HealthPctAfterBacklash`), those
+   at 85% or more with their own, here and in 1: no heal fits in.
+3. *Bug, paladins dead under their own Hand of Sacrifice:* 13 of 119 in both
+   windows, 8 of 31 in r39's last phases, 3 healers and a dealer among the first
+   two deaths of their pulls. Nothing at the cast tells them, the health under it
+   does. The holder now drops the Hand with the paladin under 30% and himself at
+   50% or more: 35 of the 119, 9 of the 13 dead among them, no tank dead within
+   13 s. When a Hand is cast stays as it was.
+4. *Bug, the last phase's cooldowns gone just before it.* (a) 404 keeps Guardian
+   Spirit for the holder from the phase's start; 5 of 30 went to others at
+   35-38%, and a tank died while 4 of them cooled. Now from 45%. (b) The holy
+   paladin cast Avenging Wrath 5-20 s before the phase in 14 of 29 pulls; it locks
+   Divine Shield for 30 s, so 244's purge came 11-52 s late and he stayed silent.
+   Held from 45% until the purge, or her 5%, while Divine Shield is ready.
+
+*Left alone:* `melee flank` 28 costs 2.3 s a kill. `338 circle`, `383 healer
+ground`, `cold healers`: no death tied to them. A retribution paladin's Hand on
+the holder at 50% instead of 35% would have had time in 2 more of 12 deaths.
+Pull 27 opened with two healers dead to her first swings, the known gap.
+
+**Next window must show** (25H; `--window`, `--guide`):
+
+| | f31924e91, f8552ef2d | Expected | Back out |
+|---|---|---|---|
+| healers among the last phase's first 6 dead | 42, 51 | under 30 | over 51: fix 2 goes |
+| dead on place 1, per 1000 s there | 8.7, 10.4 | under 5 | over 9: the self heal goes |
+| a tank dead before the 6th death | 7, 12 pulls | 6 or fewer | over 12: fixes 1 and 3 first |
+| paladins dead under a Hand | 3 of 38, 8 of 31 | 2 or fewer | a tank dead within 5 s of a dropped Hand in over 3 pulls |
+| Guardian Spirits off the tanks from 45% | 2, 5 | 0 | - |
+| Guardian Spirit ready as the last phase starts | 4 of 29, 13 of 30 | over 13 | under 13: fix 4a goes |
+| `244 purge` | 14 of 30 fail | 3 or fewer | over 10: fix 4b goes |
+| healer time silent | 32, 33% | 30% | - |
+| clean, A/B/C | 9/4/7, 4/4/3 | 8/8/8 | - |
+
+25N stays 30 of 30 clean.
+
+**Reader:** `--window` prints `healer loss`. **No new place, no tank place or run
+touched. Shared code:** none.

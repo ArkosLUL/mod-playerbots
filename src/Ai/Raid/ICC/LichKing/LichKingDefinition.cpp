@@ -12,6 +12,7 @@
 #include "LichKingCommon.h"
 #include "LichKingControl.h"
 #include "LichKingFall.h"
+#include "LichKingFrostmourne.h"
 #include "LichKingHealers.h"
 #include "LichKingInfest.h"
 #include "LichKingMultipliers.h"
@@ -143,6 +144,7 @@ void DefineLichKing(EncounterBuilder& e)
     e.Block("icc lich king stun hold", Role::Any, &IsLkStunKept, 0,
             {"hammer of justice", "hammer of justice on enemy healer", "hammer of justice on snare target",
              "concussion blow", "bash", "bash on enemy healer", "kidney shot"});
+    e.Block("icc lich king form hold", Role::Any, &IsLkFormHeld, 0, {"battle stance", "tree form"});
     e.Block("icc lich king army hold", Role::Any, &IsLkArmyHeld, 0, {"army of the dead"});
     e.Block("icc lich king image hold", Role::Any, &IsLkImageHeld, 0, {"mirror image"});
     e.Block("icc lich king summon hold", Role::Any, &IsLkSummonHeld, 0,

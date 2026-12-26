@@ -5,7 +5,6 @@
  */
 
 #include "RitualOfSoulsValues.h"
-
 #include "CellImpl.h"
 #include "Creature.h"
 #include "GameObject.h"
@@ -15,7 +14,6 @@
 #include "Playerbots.h"
 #include "Spell.h"
 #include "Timer.h"
-
 #include <algorithm>
 #include <list>
 #include <mutex>

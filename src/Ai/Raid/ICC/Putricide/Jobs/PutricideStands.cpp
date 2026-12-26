@@ -105,6 +105,8 @@ constexpr float PLACE_PICK_MARGIN = PLACE_KEEP_MARGIN + 1.0f;
 constexpr float PLACE_PUDDLE_AHEAD = 2.0f;
 constexpr float PLACE_RESERVE_AHEAD = 6.0f;
 constexpr float PLACE_REACH_SLACK = 3.0f;
+constexpr float BOSS_REACH = 36.0f;
+constexpr float HUNTER_BOSS_REACH = 41.0f;
 constexpr float PLACE_FLOOR_SLACK = 1.0f;
 constexpr float PLACE_ROOM_SLACK = 1.0f;
 constexpr float PLACE_SPREAD = PP_CARRIER_CLEAR;
@@ -693,13 +695,15 @@ PlaceAim AimOf(PpState const& st, Player* bot, Creature* boss)
 
     bool const gas = bot->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_PP_GAS_VARIABLE, bot));
     Creature* ooze = gas ? nullptr : KillPick(bot, st.oozes);
-    aim.reach = PpRangedReach(bot);
-    if (bot->getClass() == CLASS_HUNTER)
+    bool const hunter = bot->getClass() == CLASS_HUNTER;
+    aim.reach = hunter ? HUNTER_BOSS_REACH : BOSS_REACH;
+    if (hunter)
         aim.floor = ooze ? HUNTER_ADD_FLOOR : MeleeRange(boss) + HUNTER_DEAD_ZONE;
 
     if (ooze)
     {
         aim.at = ooze->GetPosition();
+        aim.reach = PpRangedReach(bot);
         aim.settled = !ooze->isMoving();
     }
 
