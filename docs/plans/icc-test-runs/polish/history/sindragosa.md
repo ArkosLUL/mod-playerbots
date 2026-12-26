@@ -3210,3 +3210,76 @@ tank's death; Hand of Sacrifice counts as ready only within 31.5 yd at 50%
 health. **Code:** Sindragosa's `Buffet`,
 `Walks`, `Unchained`, `Support`, `Common`, `Definition`, `State`. No new
 absolute place, no tank place or run touched. **Shared code:** none.
+
+## Round 39 (f31924e91 pulled: round 38 judged)
+
+**Read:** `w224-sindragosa.md`, 30 25H pulls, all on a healthy server: clean A 9,
+B 4, C 7 of 10, kills 10, 5, 7. The analyst's report checked where a fix rests
+on it.
+
+**Deaths:** 7 of the 8 wipes follow the holder's death in the last phase; one B
+pull lost 8 to a single Cleave at 0:21 and wiped at 71%. Cleave's victims are
+all from her turning onto the raid: that pull, and after a holder's death.
+
+**Verdict on round 38** (A/B/C). No back-out fires.
+
+| | Expected | Back out | Read |
+|---|---|---|---|
+| parked hiders hit | under 2% | over 5% | 4.2% (1.6/3.7/7.5): three C pulls make it, medians 1.5/2.7/2.5; stays |
+| hit still walking | under 4% | over 8% | 6.4% |
+| out of sight, ranged, healers | 82, 66% | under 75, 55 | 80, 60 (82/78/79, 62/59/58) |
+| `399 low cover`, `432 sacrifice` | half | - | 16 of 32, 10 of 26: met; no Hand cost the raid its paladin (2 of 22 dead in 13 s) |
+| `432 grip stop`, casts there | 0 | over 7 of 30 wipes under 5% | 0 in 21 grips, 3 of 30: holds |
+| healer time silent | 30 | over 35% | 32% |
+| ranged time walking | 5 | over 8% | 7% |
+
+**Causes and fixes** (`Jobs/SindragosaTanks`, `Support`, `Walks`, `State`,
+`Definition`)
+
+1. *Bug, the opening Cleave.* Tricks was held for 15 s (r37), so every rogue
+   cast it as the hold ended, onto the strongest melee: 56 of 60 targets braked
+   within 9 s (19 s of a stopped melee a cast), and in 8 of 30 pulls she turned
+   to one at 0:18-0:21. At 0:30-1:00 4 of 50 braked, none was turned to. Now 45
+   s. In the lost pull the free warrior tank then used Intervene on the rogue and
+   drew the Cleave into the melee: blocked for tanks.
+2. *Bug, no cooldown left for the last phase.* 209 asks for externals through the
+   first Cold and the first landing; r10 built it for every ground Cold. The
+   later ones, the last some 10 s before the phase, took 41 externals and 21 tank
+   buttons. The 8 first tanks to die (B 5, C 3) had nothing running, 7 of them a
+   cooldown spent there still away. B and C feel it, their tanks having 180 s
+   buttons where A's death knight has 45 and 60 s ones. Later Colds now cover
+   only a holder under 50% (`ColdCoverDue`); the 10 without any cover killed
+   nobody.
+3. *Bug, her run into the raid.* As the holder died, the next one stood still
+   behind his tomb for her chase to end (`hold`). An ice block breaks her line of
+   sight, so she did not stop at 21 yd but ran 20 yd north onto him, 3 of 3
+   times (once 5 dead to the Cleave after); from the open wait she stopped after
+   7-10. He now goes to T at once unless she sees him, and drops a heal he is
+   casting more than 5 yd from T (one stood 2.5 s in a Holy Light).
+
+*Left alone:* breaths foreseen to kill, see the open question. A holy paladin's
+own Hand of Sacrifice killed him in 3 of 46 casts, at 60, 78 and 95% health: no
+threshold tells them. Healers' Unchained Magic walks
+(53 s of casting a pull): the reader read them as needless, not knowing they
+keep Backlash off others; the places are the user's (368, 409d). For `positions`.
+
+**Next window must show** (25H; `--window`, `--guide`):
+
+| | f31924e91 | Expected | Back out |
+|---|---|---|---|
+| she turns to a non-tank in the first 60 s | 8 of 30 pulls | 1 or none | over 3 of 30: hold Tricks longer |
+| Tricks targets braked in the first 60 s | 60 of 110 | under 1 in 5 | - |
+| ready as the last phase starts: PS, GS, HoS | 7, 4, 20 of 29 | PS and GS two thirds each, HoS 9 in 10 | - |
+| a tank dead within 6 s of a later ground Cold | 0 | 0 | over 2 of 30 pulls |
+| a tank dead before the 6th death (A/B/C) | 0/4/3 pulls | half | - |
+| her way in the 3 s after it, median; over 12 yd | 11 yd; 4 of 11 | under 10; none from a hide | over 12 yd more often than now, or the next holder dead within 5 s of over half |
+| `246 breath buttons` | 1 of 28 fails | same | over 6 |
+| clean, A/B/C | 9/4/7 | 9/8/8 | - |
+
+**Reader:** `--window` prints rows 1-3, 5 and 6 (`tank loss`). `cold button` and
+`cold cover` grade a later Cold only with the holder under 50%; `399 low cover`
+and `432 sacrifice` leave out dips healed within 0.75 s (13 of the 16 missed);
+`cold healers` measured 38 yd where heals reach 41.5 (54 of 72 misses);
+`WALK_JOBS` for the carrier and beacon walks. Still read as needless though they
+dodge: bomb and Buffet hides, splash. **No new place, no tank place or run
+touched. Shared code:** none.

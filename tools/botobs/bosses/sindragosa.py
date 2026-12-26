@@ -22,9 +22,9 @@
                                       neither, their damage on each, each tomb's life, players frozen without a beacon
     sindragosa.py <file> --light      the holy paladin's Beacon of Light: time on her tank by phase and what kept it
                                       off, the wait after a swap, its casts, where his heals' copies land, his mana
-    sindragosa.py --window <report>...  --aims, --cleave, --light, --ahead, threat in the opening, tank deaths in the
-                                      last phase and the --guide fails over every pull a window report lists, by
-                                      composition (--traces <dir> for another log dir,
+    sindragosa.py --window <report>...  --aims, --cleave, --light, --ahead, threat in the opening, tank and healer
+                                      deaths in the last phase and the --guide fails over every pull a window
+                                      report lists, by composition (--traces <dir> for another log dir,
                                       --jobs <n> to read that many traces at once)
     sindragosa.py <file> --targets    per bot: the resolver rules it was handed
     sindragosa.py <file> --drakes     Rimefang and Spinestalker: tanks, flights, brake, dodges, buttons
@@ -302,6 +302,12 @@ PACE_TICK_PCT = (8.0, 5.0)
 CAUSE_MS = 1500
 CAUSE_AFTER_MS = 50
 SIXTH = 6
+# the tank healers' last-phase carrier place: its sg.unchained note, and how far off her a carrier standing on it is
+TANK_PLACE = "spot 1"
+TANK_PLACE_OFF = 36.0
+PLACE_LEAD_MS = 1500
+HAND_AFTER_MS = 1500
+SPIRIT_SAVE_PCT = 45.0
 HIDE_SAMPLE_MS = 500
 HIDE_CAST_MS = 1000
 HIDE_BUSY_SHARE = 0.85
@@ -4545,6 +4551,74 @@ def tank_loss_text(openings: list[OpeningThreat], losses: list[TankLoss]) -> lis
     return lines
 
 
+class HealerLoss(NamedTuple):
+    fell: int
+    burst: int
+    place_fell: int
+    place_ms: int
+    self_heals: int
+    tank_casts: int
+    hands: int
+    hand_deaths: int
+    spirits: int
+
+
+def healer_loss(trace: Trace) -> HealerLoss | None:
+    """Until the SIXTHth death of the last phase: healers lost, to their own Backlash, and on the tank healers' place,
+    which no other healer sees; how long carriers stood there and whom they healed; Hands of Sacrifice on a tank and the
+    paladins dead under them; Guardian Spirits off the tanks from her SPIRIT_SAVE_PCT to the phase."""
+    start = last_start(trace)
+    if start is None:
+        return None
+    falls = last_falls(trace)
+    stop = last_stop(trace, falls)
+    boss = boss_guid(trace)
+    healers = {guid for guid in roster_guids(trace) if trace.roles.get(guid) == "heal"}
+    rules = spans_of(trace, "sg.unchained")
+    pos = Positions(trace, healers | {boss})
+
+    def placed(guid: int, when: int) -> bool:
+        me, her = pos.at(guid, when), pos.at(boss, when)
+        return (span_value(rules, guid, when).startswith(TANK_PLACE) and me is not None and her is not None
+                and apart(me, her) >= TANK_PLACE_OFF)
+
+    lost = [fall for fall in falls[:SIXTH] if fall.guid in healers]
+    dead = {fall.guid: fall.at for fall in reversed(falls)}
+    place_ms = sum(TICK_MS for guid in healers
+                   for when in range(start, min(stop, dead.get(guid, stop)), TICK_MS) if placed(guid, when))
+    aimed = [(rec["s"], rec["tgt"]) for rec in trace.of("cast")
+             if rec.get("s") in healers and rec.get("tgt") and not rec.get("tr") and start <= rec["t"] < stop
+             and placed(rec["s"], rec["t"])]
+    pressed = external_casts(trace)
+    running = aura_windows(trace, (HAND_OF_SACRIFICE,))
+    hands = hand_deaths = 0
+    for when, paladin, spell, tank in pressed:
+        if spell != HAND_OF_SACRIFICE or trace.roles.get(tank) != "tank" or not start <= when < stop:
+            continue
+        end = next((off for guid, on, off in running if guid == tank and on - TICK_MS <= when < off), when)
+        hands += 1
+        hand_deaths += when <= dead.get(paladin, EVER[1]) <= min(end + HAND_AFTER_MS, stop)
+    spirits = 0
+    for when, _, spell, target in pressed:
+        her = pos.at(boss, when)
+        spirits += (spell == GUARDIAN_SPIRIT and when < start and trace.roles.get(target) != "tank"
+                    and her is not None and her[4] <= SPIRIT_SAVE_PCT)
+    return HealerLoss(len(lost), sum(fall.cause in BACKLASH for fall in lost),
+                      sum(placed(fall.guid, fall.at - PLACE_LEAD_MS) for fall in lost), place_ms,
+                      sum(who == target for who, target in aimed),
+                      sum(trace.roles.get(target) == "tank" for _, target in aimed), hands, hand_deaths, spirits)
+
+
+def healer_loss_text(rows: list[HealerLoss]) -> str:
+    total = HealerLoss(*map(sum, zip(*rows)))
+    rate = 1e6 * total.place_fell / total.place_ms if total.place_ms else 0.0
+    return (f"{total.fell} healer(s) among the first {SIXTH} dead of {len(rows)} last phase(s), {total.burst} to their "
+            f"own Backlash; {total.place_fell} on {TANK_PLACE}, {rate:.1f} per 1000 s there, whose carriers cast "
+            f"{total.self_heals} on themselves and {total.tank_casts} on tanks; {total.hand_deaths} paladin(s) dead "
+            f"under {total.hands} Hand(s) of Sacrifice; {total.spirits} Guardian Spirit(s) off the tanks from her "
+            f"{SPIRIT_SAVE_PCT:.0f}% to the phase")
+
+
 class WindowRow(NamedTuple):
     guide: list[tuple[str, str]]
     aims: Aims | None
@@ -4555,13 +4629,15 @@ class WindowRow(NamedTuple):
     hides: HideHits
     opening: OpeningThreat
     loss: TankLoss | None
+    healers: HealerLoss | None
 
 
 def window_row(path: pathlib.Path) -> WindowRow:
     trace = Trace(path)
     return WindowRow([(line.tactic, line.verdict) for line in guide_lines(trace)], aims_of(trace), ahead_row(trace),
                      cleave_row(trace), light_row(trace), swap_health(trace),
-                     hide_hits(trace, last_stop(trace, last_falls(trace))), opening_threat(trace), tank_loss(trace))
+                     hide_hits(trace, last_stop(trace, last_falls(trace))), opening_threat(trace), tank_loss(trace),
+                     healer_loss(trace))
 
 
 def show_window(arguments: list[str]) -> int:
@@ -4599,6 +4675,10 @@ def show_window(arguments: list[str]) -> int:
                 print(f"  tank loss, {comp}")
                 print("\n".join(f"    {line}" for line in tank_loss_text(
                     [pull.opening for pull in rows], [pull.loss for pull in rows if pull.loss])))
+        for comp in ("all", *sorted(set(comps.values()))):
+            rows = [pull.healers for name, pull in pulls.items() if pull.healers and comp in ("all", comps[name])]
+            if rows:
+                print(f"  healer loss, {comp}  {healer_loss_text(rows)}")
         lights = [pull.light for pull in pulls.values() if pull.light]
         if lights:
             print(f"  the paladin's beacon: {len(lights)} pull(s)")

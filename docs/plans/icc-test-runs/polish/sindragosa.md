@@ -10,7 +10,7 @@ tactics, `--aims`, `--air`, `--model`, `--cold`, `--last`, `--unchained`,
 `--collapse`, `--lastheal`, `--ahead`, `--cleave`, `--light`, `--tanks`, `--stands`,
 `--hits`, `--tail`; `--window <report>` pools the guide's fails, the aims, the
 heals ahead, the time on her and the tomb, the paladin's beacon, swap health,
-hide hits by cause, the opening's threat and tank deaths), tests in `tools/botobs/tests/test_sindragosa.py`. Mechanics,
+hide hits by cause, the opening's threat, tank and healer deaths), tests in `tools/botobs/tests/test_sindragosa.py`. Mechanics,
 layout and decisions: `docs/raids/icecrown-citadel/sindragosa.md`. Older rounds:
 [history](history/sindragosa.md).
 
@@ -69,61 +69,58 @@ Normal skips the places.
 (r38; `Jobs/SindragosaBuffet`). The tomb model holds air tombs to 0.4 s after the 4th
 blast, floor 10%, 10-man 15% (359; `--model`).
 
-**Status.** 25N on 0cbe79887: 30 of 30 clean, done rule met. 25H on f31924e91
-(r38), 30 pulls: clean A 9, B 4, C 7 of 10, kills 10, 5, 7 at a median 6:16-6:22.
-10-man not pulled. Round 39 is built, not pulled.
+**Status.** 25N on f8552ef2d: 30 of 30 clean, done rule met. 25H on f8552ef2d
+(r39), 30 pulls: clean A 4, B 4, C 3 of 10, kills 5, 8, 6 at a median 6:19-6:25
+(r38: 9, 4, 7 and 10, 5, 7). 10-man not pulled. Round 40 is built, not pulled.
 
 **Open failures** of 25H, ranked by cost:
 
-1. *Tanks dying in the last phase:* 7 of the 8 wipes, all B and C (r39: 2, 3).
-2. *The opening:* one wipe (r39: 1).
-3. *Hides:* 11% of the hiders at a covered Buffet cast hit, 6% still walking;
-   `buffet peak` 29, `407 ticks` 28, `buffet cover` 26 of 29.
-4. *Backlash on others* 15.8 a pull (aim 7-8), `backlash` 28 (waived, 187).
-5. *Swaps:* `swap stacks`, `swap rhythm` 20, `357 swap` 15; 91 of 154 to a tank
-   without a stack (aim 75%).
-6. *Healing:* a cast heal under way at 40% of swings, 55% of breaths (aim 60).
+1. *Healers dying in the last phase:* 51 of its 122 first-six deaths, 40 of
+   them carriers' (r40: 1-3).
+2. *Tanks dying there:* before the 6th death in 12 of 30.
+3. *Hides:* 11% of the hiders at a covered Buffet cast hit, 7% still walking;
+   `buffet peak`, `407 ticks` 28, `buffet cover` 27.
+4. *Backlash on others* 12.7 a pull (aim 7-8), `backlash` 28 (waived, 187).
+5. *Swaps:* `swap rhythm` 22, `swap stacks` 21, `357 swap` 11; 88 of 151 to a
+   tank without a stack (aim 75%).
+6. *Healing:* a cast heal under way at 34% of swings, 50% of breaths (aim 60).
 
 The rest, no deaths seen: boss doc § Test runs.
 
 **Fixes in place**
 
-- r1-r24, r25 357, r26 358, 359, r27 366-368, r28 382-385, r29 388 a-c, r30
-  393, r31 399 a-c, r32 404 and 407 a-d, r33 409d, r34 414 h-k and 415, r35 420,
-  r36 423: hold, no back-out pending.
-- r37: ice guard, hides off the far shadow, the tomb break hold: hold. The swap
-  holds (8 of 156 onto a hurt tank, 2 dead in 15 s). Tricks: its hold only moved
-  the threat to 0:18, corrected in r39.
-- r38: holds; missed: hiders hit parked 4.2% (2), walking 6.4% (4).
+- r1-r36 (357-423): hold, no back-out pending.
+- r37: ice guard, hides off the far shadow, tomb break hold, swap: hold. Tricks:
+  corrected in r39.
+- r38: holds; missed: hiders hit 10.6% (6).
+- r39: holds, no back-out; missed: Pain Suppression and Guardian Spirit ready.
 
 **Causes found, not fixed**
 
 - *Backlash bursts:* a beaconed carrier or one on a Cold run crosses the raid as
   its Instability drops, 13-22 hit at once: no good answer found.
-- *A holy paladin dead to its own Hand of Sacrifice*, 3 of 46 casts at 60-95%
-  health: no threshold tells them.
+- *Silent on place 1 without Instability* (a grip, a beacon, stacks): 7 of 24
+  deaths there; nobody can heal it, and a self heal would burst in the raid.
 
 **Ideas rejected**
 
-- Her facing south with the raid east; holding her on the balcony (S on its
-  edge); re-dragging her south in the last phase (breath and tail over the
-  raid).
-- Bomb hides on the nearest tomb within 5% of the healthiest (r3): all on one;
-  one hide tomb per bomb: against 142.
+- Her facing south, raid east; holding her on the balcony; re-dragging her
+  south in the last phase (breath and tail over the raid).
+- Bomb hides on the nearest tomb within 5% of the healthiest (r3): all on one.
 - A Frost Resistance Totem (r10): party-only. A healers' Cold run across her
   breath line (r11). Floor height off her snapshot z (r14): 3.4 yd too high.
 - Covering a stacked hider's tomb (r23, r24): 388's 40% floor instead. Ground
   area spells aimed at a tomb (r25): no sight; the AoE aims between tombs.
 - Carrier places 23 yd apart (r27): no five fit. Heal places on the tank's far
-  side (r31): 7-9 s across her breath line. 3 Instability (r31 replay): 3.0
-  casts a window for 2.6, 6 s at 4+ Buffet for 5. Low cover at 40% (r31): 13 of
-  55 deaths under it for 17.
-- Melee hiding from 3 stacks (r32): 407c's fallback. Ranged 4 yd beside the
-  tomb's line (r32): some block rotations hide it.
-- S2, M2 and hides a yard farther out (r33): longer hides for nothing.
-- The far shadow's stop back at 20.5 yd (r37): 1 of its 173 hits.
+  side (r31): 7-9 s across her breath line. 3 Instability, low cover at 40%
+  (r31 replays): little gained.
+- Ranged 4 yd beside the tomb's line (r32): some block rotations hide it.
+- S2, M2 and hides a yard farther out (r33); the far shadow's stop back at
+  20.5 yd (r37): nothing gained.
 - Externals and tank buttons at every ground Cold (r10-r38): none left for the
   last phase.
+- A stop at 3 Instability by health (r40 replay): 2-4 of 31 saved. A discipline
+  priest's Pain Suppression on itself blocked (r40): 11 of 12 priests lived.
 
 **User answers in force** (`icc-test-runs.PLAN.md` Decisions): every difficulty
 and size, a design without the class skips the job (30); Instability hold (83);
@@ -201,78 +198,76 @@ holder, may he use his own buttons, a second one over a running one, and get an
 external, at any Buffet stacks? Today his buttons wait for 3 stacks (246) or
 health under 50%, an external for 5 (246), 3 (393) or 35% health (399b). I
 recommend no for now: `sg.breathhit` was at or over his health on all 7 tanks a
-breath killed, a warrior at 68% with 2 stacks among them, but on 44 who lived
-too (it lands at a median 81% of that size), so it would spend what fix 2 saves.
+breath killed, but on 44 who lived too.
 
-## Round 39 (f31924e91 pulled: round 38 judged)
+## Round 40 (f8552ef2d pulled: round 39 judged)
 
-**Read:** `w224-sindragosa.md`, 30 25H pulls, all on a healthy server: clean A 9,
-B 4, C 7 of 10, kills 10, 5, 7. The analyst's report checked where a fix rests
-on it.
+**Read:** `w227-sindragosa-25h-job1.md`, 30 25H pulls, and round 38's 30 beside
+them, as the causes below are older than round 39. The analyst's report checked
+where a fix rests on it.
 
-**Deaths:** 7 of the 8 wipes follow the holder's death in the last phase; one B
-pull lost 8 to a single Cleave at 0:21 and wiped at 71%. Cleave's victims are
-all from her turning onto the raid: that pull, and after a holder's death.
+**Verdict on round 39** (A/B/C). No back-out fires.
 
-**Verdict on round 38** (A/B/C). No back-out fires.
+| | Expected | Read |
+|---|---|---|
+| she turns to a non-tank in the first 60 s | 1 or none | 1 of 30: met |
+| Tricks targets braked | under 1 in 5 | 0 of 58: met |
+| ready as the last phase starts: PS, GS, HoS | 20, 20, 27 | 12, 13, 28 of 30 (6/3/8, 5/5/10, 1/5/10): PS and GS missed, most spent on the first landing, which 209 asks for |
+| a tank dead within 6 s of a later ground Cold | 0 | 0: met |
+| a tank dead before the 6th death | half | 12 pulls (4/5/3), was 7: missed |
+| her way after it, median; over 12 yd | under 10; none from a hide | 3 yd; 3 of 15, all from a hide |
+| `246 breath buttons` | 1 | 0 fails |
+| clean | 9/8/8 | 4/4/3: missed, p 0.04 against round 38, whose 20 looks high |
 
-| | Expected | Back out | Read |
-|---|---|---|---|
-| parked hiders hit | under 2% | over 5% | 4.2% (1.6/3.7/7.5): three C pulls make it, medians 1.5/2.7/2.5; stays |
-| hit still walking | under 4% | over 8% | 6.4% |
-| out of sight, ranged, healers | 82, 66% | under 75, 55 | 80, 60 (82/78/79, 62/59/58) |
-| `399 low cover`, `432 sacrifice` | half | - | 16 of 32, 10 of 26: met; no Hand cost the raid its paladin (2 of 22 dead in 13 s) |
-| `432 grip stop`, casts there | 0 | over 7 of 30 wipes under 5% | 0 in 21 grips, 3 of 30: holds |
-| healer time silent | 30 | over 35% | 32% |
-| ranged time walking | 5 | over 8% | 7% |
+**Picked:** healers' deaths. They are 42 (r38) and 51 (r39) of the last phase's
+first-six deaths, C 25 in its 10 pulls, and leave the holder with one healer.
 
-**Causes and fixes** (`Jobs/SindragosaTanks`, `Support`, `Walks`, `State`,
-`Definition`)
+**Causes and fixes** (`Jobs/SindragosaHeals`, `Unchained`, `Support`, `Common`,
+`State/SindragosaTick`, `Definition`)
 
-1. *Bug, the opening Cleave.* Tricks was held for 15 s (r37), so every rogue
-   cast it as the hold ended, onto the strongest melee: 56 of 60 targets braked
-   within 9 s (19 s of a stopped melee a cast), and in 8 of 30 pulls she turned
-   to one at 0:18-0:21. At 0:30-1:00 4 of 50 braked, none was turned to. Now 45
-   s. In the lost pull the free warrior tank then used Intervene on the rogue and
-   drew the Cleave into the melee: blocked for tanks.
-2. *Bug, no cooldown left for the last phase.* 209 asks for externals through the
-   first Cold and the first landing; r10 built it for every ground Cold. The
-   later ones, the last some 10 s before the phase, took 41 externals and 21 tank
-   buttons. The 8 first tanks to die (B 5, C 3) had nothing running, 7 of them a
-   cooldown spent there still away. B and C feel it, their tanks having 180 s
-   buttons where A's death knight has 45 and 60 s ones. Later Colds now cover
-   only a holder under 50% (`ColdCoverDue`); the 10 without any cover killed
-   nobody.
-3. *Bug, her run into the raid.* As the holder died, the next one stood still
-   behind his tomb for her chase to end (`hold`). An ice block breaks her line of
-   sight, so she did not stop at 21 yd but ran 20 yd north onto him, 3 of 3
-   times (once 5 dead to the Cleave after); from the open wait she stopped after
-   7-10. He now goes to T at once unless she sees him, and drops a heal he is
-   casting more than 5 yd from T (one stood 2.5 s in a Holy Light).
+1. *Bug, nobody sees place 1.* Up to the 6th death 826 heals were cast past a
+   healer under 65% there, within 38 yd, and none went to it (elsewhere 17%); it
+   sent none to the raid either. Silent on it they died 15.2 and 17.5 times per
+   1000 s (r38, r39), silent elsewhere 4.4 and 4.2: 25 of 79 deaths. Its duty is
+   the tanks, so it kept healing a tank at 60-100% while it fell: 16 of the 23
+   with casts before had one this turns. Now it heals itself when the
+   next Backlash would leave it under 45% (`HealsSelfFirst`), about 1 in 7 of
+   its casts on tanks; a holder under 60% stays first (399c).
+2. *Bug, the heal pick ignores Backlash.* In pull 16 two healers 22 yd off cast on
+   players at 57-67% beside a carrier at 37%, 10.7k (29%) from its own Backlash.
+   Carriers now count with the health it leaves (`HealthPctAfterBacklash`).
+3. *Bug, paladins dead under their own Hand of Sacrifice:* 13 of 119 in both
+   windows, 8 of 31 in r39's last phases, 3 healers and a dealer among the first
+   two deaths of their pulls. Nothing at the cast tells them, the health under it
+   does. The holder now drops the Hand with the paladin under 30% and himself at
+   50% or more: 35 of the 119, 9 of the 13 dead among them, no tank dead within
+   13 s. When a Hand is cast stays as it was.
+4. *Bug, the last phase's cooldowns gone just before it.* (a) 404 keeps Guardian
+   Spirit for the holder from the phase's start; 5 of 30 went to others at
+   35-38%, and a tank died while 4 of them cooled. Now from 45%. (b) The holy
+   paladin cast Avenging Wrath 5-20 s before the phase in 14 of 29 pulls; it locks
+   Divine Shield for 30 s, so 244's purge came 11-52 s late and he stayed silent.
+   Held from 45% until the purge.
 
-*Left alone:* breaths foreseen to kill, see the open question. A holy paladin's
-own Hand of Sacrifice killed him in 3 of 46 casts, at 60, 78 and 95% health: no
-threshold tells them. Healers' Unchained Magic walks
-(53 s of casting a pull): the reader read them as needless, not knowing they
-keep Backlash off others; the places are the user's (368, 409d). For `positions`.
+*Left alone:* `melee flank` 28 costs 2.3 s a kill. `338 circle`, `383 healer
+ground`, `cold healers`: no death tied to them. A retribution paladin's Hand on
+the holder at 50% instead of 35% would have had time in 2 more of 12 deaths.
+Pull 27 opened with two healers dead to her first swings, the known gap.
 
 **Next window must show** (25H; `--window`, `--guide`):
 
-| | f31924e91 | Expected | Back out |
+| | f31924e91, f8552ef2d | Expected | Back out |
 |---|---|---|---|
-| she turns to a non-tank in the first 60 s | 8 of 30 pulls | 1 or none | over 3 of 30: hold Tricks longer |
-| Tricks targets braked in the first 60 s | 60 of 110 | under 1 in 5 | - |
-| ready as the last phase starts: PS, GS, HoS | 7, 4, 20 of 29 | PS and GS two thirds each, HoS 9 in 10 | - |
-| a tank dead within 6 s of a later ground Cold | 0 | 0 | over 2 of 30 pulls |
-| a tank dead before the 6th death (A/B/C) | 0/4/3 pulls | half | - |
-| her way in the 3 s after it, median; over 12 yd | 11 yd; 4 of 11 | under 10; none from a hide | over 12 yd more often than now, or the next holder dead within 5 s of over half |
-| `246 breath buttons` | 1 of 28 fails | same | over 6 |
-| clean, A/B/C | 9/4/7 | 9/8/8 | - |
+| healers among the last phase's first 6 dead | 42, 51 | under 30 | - |
+| dead on place 1, per 1000 s there | 8.7, 10.4 | under 5 | over 9: the self heal goes |
+| a tank dead before the 6th death | 7, 12 pulls | 6 or fewer | over 12: fixes 1 and 3 first |
+| paladins dead under a Hand | 3 of 38, 8 of 31 | 2 or fewer | a tank dead within 5 s of a dropped Hand in over 3 pulls |
+| Guardian Spirits off the tanks from 45% | 2, 5 | 0 | - |
+| `244 purge` | 14 of 30 fail | 3 or fewer | - |
+| healer time silent | 32, 33% | 30% | - |
+| clean, A/B/C | 9/4/7, 4/4/3 | 8/8/8 | - |
 
-**Reader:** `--window` prints rows 1-3, 5 and 6 (`tank loss`). `cold button` and
-`cold cover` grade a later Cold only with the holder under 50%; `399 low cover`
-and `432 sacrifice` leave out dips healed within 0.75 s (13 of the 16 missed);
-`cold healers` measured 38 yd where heals reach 41.5 (54 of 72 misses);
-`WALK_JOBS` for the carrier and beacon walks. Still read as needless though they
-dodge: bomb and Buffet hides, splash. **No new place, no tank place or run
+25N stays 30 of 30 clean.
+
+**Reader:** `--window` prints `healer loss`. **No new place, no tank place or run
 touched. Shared code:** none.
