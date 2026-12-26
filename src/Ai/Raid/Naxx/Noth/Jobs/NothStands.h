@@ -4,16 +4,16 @@
  * or (at your option) any later version.
  */
 
-#include "NothWindows.h"
+#ifndef _PLAYERBOT_NOTHSTANDS_H
+#define _PLAYERBOT_NOTHSTANDS_H
+
+#include "NothFight.h"
 
 namespace NaxxNoth
 {
-std::optional<float> BurstWindow::Value()
-{
-    if (!helper.UpdateBossAI())
-    {
-        return std::nullopt;
-    }
-    return helper.IsBalconyPhase() ? 0.0f : 1.0f;
+std::optional<Stand> Place(Player* bot);
+bool HasPlace(Player* bot);
+void NoteJob(Player* bot);
 }
-}  // namespace NaxxNoth
+
+#endif

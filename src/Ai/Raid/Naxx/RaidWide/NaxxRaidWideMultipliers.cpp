@@ -49,16 +49,7 @@ float NaxxBurstWindowMultiplier::GetValue(Action* action)
     if (now != cachedAtMs || !cachedAtMs)
     {
         cachedAtMs = now;
-        cachedValue = EvaluateWindow();
+        cachedValue = NaxxGothik::BurstWindow(botAI).value_or(1.0f);
     }
     return cachedValue;
-}
-
-float NaxxBurstWindowMultiplier::EvaluateWindow()
-{
-    if (std::optional<float> const window = noth.Value())
-    {
-        return *window;
-    }
-    return NaxxGothik::BurstWindow(botAI).value_or(1.0f);
 }

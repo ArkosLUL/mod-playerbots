@@ -8,9 +8,10 @@ Rebuilt bosses have their own doc, and their burst holds are rules in their own 
 [Anub'Rekhan](naxxramas/anub-rekhan.md), [Gluth](naxxramas/gluth.md),
 [Grand Widow Faerlina](naxxramas/grand-widow-faerlina.md), [Grobbulus](naxxramas/grobbulus.md),
 [Kel'Thuzad](naxxramas/kel-thuzad.md), [Loatheb](naxxramas/loatheb.md), [Maexxna](naxxramas/maexxna.md),
-[Patchwerk](naxxramas/patchwerk.md), [Sapphiron](naxxramas/sapphiron.md), [Thaddius](naxxramas/thaddius.md).
+[Noth the Plaguebringer](naxxramas/noth-the-plaguebringer.md), [Patchwerk](naxxramas/patchwerk.md),
+[Sapphiron](naxxramas/sapphiron.md), [Thaddius](naxxramas/thaddius.md).
 
-Noth, Heigan and Gothik were once fully commented out and were rebuilt rather than un-commented: the
+Heigan and Gothik were once fully commented out and were rebuilt rather than un-commented: the
 disabled code of each held a fatal detection bug.
 
 ## Threat redirect
@@ -32,7 +33,6 @@ result is cached per millisecond so a tick with several queued cooldowns sweeps 
 
 | Boss | Suppress while | Release when |
 |---|---|---|
-| Noth | balcony (`UNIT_FLAG_NOT_SELECTABLE`) | ground phase |
 | Gothik | balcony / add waves (`UNIT_FLAG_DISABLE_MOVE`) | phase 2, boss landed |
 
 Four Horsemen deliberately get nothing — a pure enrage race, so "burst once the MT has hold" is
@@ -95,61 +95,6 @@ The four waypoints map `idx ↔ 3 − section` against the core's `GetEruptionSe
 8.8 yd, so the off-centre park `MoveInside` gives each bot stays under index 1's (`SafeZoneSpread`
 3 yd, 2 for the main tank). Decrepit Fever is dispelled by its 10- and 25-man ids at
 `ACTION_RAID + 5`, main tank first.
-
-## Noth
-
-Phases alternate on **fixed timers with no HP gating**: ground 110s, balcony 70s, forever.
-
-| Ground (110s) | |
-|---|---|
-| t=14/44/74/104 | Plagued Warriors spawn, `RAID_MODE(2,3)` |
-| t=15/40/65/90 | Curse of the Plaguebringer 29213, max targets `RAID_MODE(3,10)` |
-| t=26/56/86 | **25-man only**: `DoResetThreatList()` → Cripple 29212 (non-triggered) → Blink 29208 (triggered) |
-| t=110 | Teleport to balcony |
-
-Balcony waves fire at t=8/38/68 and their composition is keyed on `timesInBalcony`, which only
-increments on **exit** — so all three waves in one phase are identical. 1st balcony: 2 Champions ×3
-(4 in 25-man); 2nd: 1 Champion + 1 Guardian ×3 (2+2); 3rd+: 2 Guardians ×3 (4). Berserk 68378 fires
-once on leaving the **third** balcony, ≈540s.
-
-Adds: Plagued Warrior 16984 (Cleave), Champion 16983 (Mortal Strike), Guardian 16981 (AoE nuke). All
-SmartAI, and `JustSummoned` calls `SetInCombatWithZone()` — **every add aggroes the whole raid
-instantly**, spawning from 5 fixed alcoves 25-50 yd out. Hard leash: evades past 80 yd from
-(2684.8, −3502.5, 261.3).
-
-Balcony state reads straight off the boss: `UNIT_FLAG_NOT_SELECTABLE | UNIT_FLAG_DISABLE_MOVE`,
-rooted, `REACT_PASSIVE`.
-
-- **The blink window comes off Cripple.** Blink is cast triggered and instant, so it is never
-  observable; the helper watches for the hard-cast Cripple that precedes it, plus a 25-man-only timer
-  anchored on ground-phase entry.
-- **`"cure party member"` is not a registered action name** — `CurePartyMemberAction` is a base
-  class whose subclasses register under spell names, so a node naming it resolves to nothing.
-- **Decurse duty is split across decursers by index**, on its own node at `ACTION_RAID + 5`, above
-  positioning. 25-man puts the curse on 10 targets every 25s against a ~10s window, while
-  `PartyMemberToDispel` returns **one** target per tick and the class nodes sit below `ACTION_RAID`.
-  Nothing zeroes class output while a curse is up: a branch that did deleted ~40% of
-  druid/shaman/mage uptime in 25-man and dispelled nothing.
-- **The main tank locks onto an add and never returns.** Noth leaves `"attackers"` for the whole
-  balcony phase (`UNIT_FLAG_NOT_SELECTABLE`), so the MT correctly retargets, but coming back an
-  explicit main tank sticks to `current target`
-  ([../engine/pitfalls.md](../engine/pitfalls.md#role-and-index-traps)); with Warriors every 30s he
-  can stay off the boss for the rest of the fight.
-- **Ground-phase targeting is split by role**, and the generic assists are muted all fight, not only
-  inside the blink window ([README.md](README.md#targeting-the-whole-fight)). **Ranged burn the adds**
-  (type order, lowest GUID inside a type), **melee stay on Noth** and join the adds for the blink
-  window only. `DoResetThreatList()` empties Noth's table alone, so that window does not mute bots on
-  an add.
-- **Ranged walk a Champion into the add tank** (assist tank, else main tank) and stop
-  `AddTankHandoffDistance` = 10 yd short of it — outside `CleaveSpread`, so the tank does not step
-  away from the bot that delivered it. Kiting the nearest Champion made them ungatherable: a chasing
-  add followed the bot away in a straight line with the tank stuck behind. Warriors and Guardians are
-  left to the tank's own chase in `PositionAssistTank`. Every position move is clamped to the room
-  (`NothPositionAction::MoveToClamped`).
-
-**Verified working — do not "fix":** the burst-window hold resolves the boss via `FindTargetValue`,
-which walks `GetThreatenedByMeList()` rather than `"attackers"` — that list keeps Noth through the
-balcony phase *and* through `DoResetThreatList()`, so the check holds in both phases.
 
 ## Gothik
 

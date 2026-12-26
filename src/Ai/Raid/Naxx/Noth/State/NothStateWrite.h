@@ -4,14 +4,15 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_NOTHPROBES_H
-#define PLAYERBOTS_NOTHPROBES_H
+#ifndef _PLAYERBOT_NOTHSTATEWRITE_H
+#define _PLAYERBOT_NOTHSTATEWRITE_H
 
-class NothBossHelper;
+#include "NothState.h"
+#include "RaidInstanceState.h"
 
 namespace NaxxNoth
 {
-void NoteBoss(NothBossHelper const& helper);
-}  // namespace NaxxNoth
+extern RaidInstanceState<NothEncounterState> nothStates;
+}
 
 #endif

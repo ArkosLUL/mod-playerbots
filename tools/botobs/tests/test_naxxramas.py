@@ -788,5 +788,61 @@ class LoathebPull(unittest.TestCase):
         self.assertIn("damage cooldowns: 2, 1 under the user's own buff", text)
 
 
+class NothPull(unittest.TestCase):
+    WARRIOR, GUARDIAN = 4294968721, 4294968722
+    UNITS = [unit(BOSS, 15954, "Noth the Plaguebringer"), unit(WARRIOR, 16984, "Plagued Warrior"),
+             unit(GUARDIAN, 16981, "Plagued Guardian")]
+
+    def section(self, show: str, extra: list[dict]) -> str:
+        module = READERS["noth-the-plaguebringer"]
+        return printed(getattr(module, show), pull("noth-the-plaguebringer", module.TITLE, [*self.UNITS, *extra]))
+
+    @staticmethod
+    def cast(when: int, who: int, spell: int, at: int = 0) -> dict:
+        return {"t": when, "e": "cast", "s": who, "sp": spell, "tgt": at}
+
+    def test_a_blink_names_who_had_him_and_how_long_cripple_stayed(self):
+        text = self.section("show_blinks", [
+            note(0, "noth.holder", TANK), note(24500, "noth.blink.hold", 1), aura(26000, TANK, 54814),
+            aura(26000, MAGE, 54814), note(26100, "noth.holder", MAGE), self.cast(27600, PRIEST, 32375, TANK),
+            aura(27700, TANK, 54814, gone=True), note(28100, "noth.holder", TANK), note(29500, "noth.blink.hold", 0),
+            aura(41000, MAGE, 54814, gone=True)])
+        self.assertIn("blinks: 1\n", text)
+        self.assertIn("0:26.000  raid held fire 5.0 s; on Frost (ranged) 2.0 s; Cripple on 2 for 8.3 s, on tanks for "
+                      "1.7 s, Mass Dispel by Mend", text)
+        self.assertEqual(self.section("show_blinks", []), "blinks: none\n")
+
+    def test_a_curse_left_on_is_named(self):
+        text = self.section("show_curses", [
+            aura(15000, TANK, 29213), aura(15000, MAGE, 29213), aura(16200, TANK, 29213, gone=True),
+            aura(25000, MAGE, 29213, gone=True),
+            {"t": 25000, "e": "dmg", "s": BOSS, "d": PRIEST, "sp": 29214, "a": 4000, "ok": 0, "sc": 32}])
+        self.assertIn("curses: 1 casts, 2 players, 1 removed in time; 1 hit by a curse that ended", text)
+        self.assertIn("the last after 10.0 s, NOT REMOVED from Frost (ranged)", text)
+        self.assertEqual(self.section("show_curses", []), "curses: none\n")
+
+    def test_a_wave_says_when_a_tank_had_each_add(self):
+        text = self.section("show_adds", [
+            snap(14000, (self.WARRIOR, MAGE), (self.GUARDIAN, MAGE)), snap(16000, (self.WARRIOR, OFFTANK)),
+            snap(18000, (self.WARRIOR, OFFTANK))])
+        self.assertIn("adds: 2\n  0:14.000  1 warrior, 1 guardian: tank after 2.0 s, mostly on Aegis (tank), dead after 4 s; "
+                      "NEVER ON A TANK, mostly on Frost (ranged), dead after 0 s", text)
+        self.assertEqual(self.section("show_adds", []), "adds: none\n")
+
+    def test_guardian_casts_count_what_landed_and_who_kicked(self):
+        text = self.section("show_kicks", [
+            note(60000, "noth.guardian.casts", 2), self.cast(60300, MAGE, 2139, self.GUARDIAN),
+            {"t": 61500, "e": "dmg", "s": self.GUARDIAN, "d": PRIEST, "sp": 54891, "a": 2600, "ok": 0, "sc": 64}])
+        self.assertEqual(text, "guardian casts: 2, 1 landed, 1 kicks by Frost 1\n")
+        self.assertEqual(self.section("show_kicks", []), "guardian casts: none\n")
+
+    def test_cooldowns_inside_the_hold_are_counted(self):
+        text = self.section("show_cooldowns", [
+            self.cast(1000, MAGE, 12472), self.cast(2000, MAGE, 32182), note(95000, "noth.burst.held", 1),
+            note(20000, "noth.burst.held", 1), note(30000, "noth.burst.held", 0), self.cast(25000, MAGE, 12472)])
+        self.assertIn("burst: 3 cooldowns, 1 while held; held 0:20.000-0:30.000", text)
+        self.assertIn("Heroism 0:02.000", text)
+
+
 if __name__ == "__main__":
     unittest.main()

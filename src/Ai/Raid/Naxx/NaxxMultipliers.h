@@ -11,7 +11,6 @@
 #include "GothikMultipliers.h"
 #include "HeiganMultipliers.h"
 #include "NaxxRaidWideMultipliers.h"
-#include "NothMultipliers.h"
 #include "RazuviousMultipliers.h"
 
 #endif

@@ -23,7 +23,7 @@ bool DropCleansingTotem(Player* bot);
 Player* PoisonedFor(Player* bot, std::vector<uint32> const& poisons, bool healLowTankFirst);
 bool CurePoison(Player* bot, Unit* patient);
 uint32 DiseaseCure(Player* bot, Player* patient);
-Player* CursedFor(Player* bot, std::vector<uint32> const& curses);
+Player* CursedFor(Player* bot, std::vector<uint32> const& curses, bool healersNext = false);
 bool CureCurse(Player* bot, Unit* patient);
 
 bool HasOutsideSave(Player* tank);

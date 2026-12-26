@@ -119,14 +119,15 @@ std::vector<Player*> RaidByGuid(Player* bot)
 }
 
 Player* DealtPatient(Player* bot, std::vector<Player*> const& raid, std::vector<Player*> patients, CureOf cureOf,
-                     bool healersBusy)
+                     bool healersBusy, bool healersNext = false)
 {
+    auto const urgency = [healersNext](Player* member)
+    {
+        return std::make_tuple(!PlayerbotAI::IsTank(member), healersNext && !PlayerbotAI::IsHeal(member),
+                               member->GetHealthPct());
+    };
     std::stable_sort(patients.begin(), patients.end(),
-                     [](Player* lhs, Player* rhs)
-                     {
-                         return std::make_tuple(!PlayerbotAI::IsTank(lhs), lhs->GetHealthPct()) <
-                                std::make_tuple(!PlayerbotAI::IsTank(rhs), rhs->GetHealthPct());
-                     });
+                     [&urgency](Player* lhs, Player* rhs) { return urgency(lhs) < urgency(rhs); });
 
     for (Player* curer : raid)
     {
@@ -239,7 +240,7 @@ uint32 DiseaseCure(Player* bot, Player* patient)
     return cure && ReachesFriend(bot, patient, cure) && AiOf(bot)->CanCastSpell(cure, patient) ? cure : 0;
 }
 
-Player* CursedFor(Player* bot, std::vector<uint32> const& curses)
+Player* CursedFor(Player* bot, std::vector<uint32> const& curses, bool healersNext)
 {
     if (!CurseCureOf(bot) || PlayerbotAI::IsTank(bot))
         return nullptr;
@@ -247,7 +248,7 @@ Player* CursedFor(Player* bot, std::vector<uint32> const& curses)
     std::vector<Player*> const raid = RaidByGuid(bot);
     std::vector<Player*> patients = raid;
     std::erase_if(patients, [&curses](Player* member) { return !WorthCuring(member, curses); });
-    return DealtPatient(bot, raid, std::move(patients), &CurseCureOf, false);
+    return DealtPatient(bot, raid, std::move(patients), &CurseCureOf, false, healersNext);
 }
 
 bool CureCurse(Player* bot, Unit* patient) { return patient && AiOf(bot)->CastSpell(CurseCureOf(bot), patient); }

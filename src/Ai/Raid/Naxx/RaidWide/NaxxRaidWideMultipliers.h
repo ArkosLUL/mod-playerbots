@@ -9,7 +9,6 @@
 
 #include "HeiganWindows.h"
 #include "Multiplier.h"
-#include "NothWindows.h"
 
 class NaxxThreatRedirectMultiplier : public Multiplier
 {
@@ -24,20 +23,10 @@ private:
 class NaxxBurstWindowMultiplier : public Multiplier
 {
 public:
-    NaxxBurstWindowMultiplier(PlayerbotAI* botAI)
-        : Multiplier(botAI, "naxx burst window"), noth(botAI)
-    {
-    }
+    NaxxBurstWindowMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "naxx burst window") {}
     float GetValue(Action* action) override;
 
 private:
-    // Sweeps every boss helper, so it is cached for the rest of the tick rather than re-run per
-    // action. Each helper resolves through "find target", which utf8-lowercases the whole threat
-    // list on a 1 ms cache.
-    float EvaluateWindow();
-
-    NaxxNoth::BurstWindow noth;
-
     uint32 cachedAtMs = 0;
     float cachedValue = 1.0f;
 };
