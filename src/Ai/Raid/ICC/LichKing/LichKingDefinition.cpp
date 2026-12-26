@@ -183,6 +183,9 @@ void DefineLichKing(EncounterBuilder& e)
     e.Block("icc lich king shard guard", Role::Any, &IsLkRearBlind, Family::SetBehind | Family::RearFlank);
     e.Block("icc lich king taunts", Role::Tank, &IsLkLive, Family::Taunt);
     e.Block("icc lich king pickup hold", Role::Any, &IsLkPickupSpellHeld, 0, {"avenger's shield", "death and decay"});
+    e.Block("icc lich king throw hold", Role::Tank, &IsLkThrowHeld, 0,
+            {"faerie fire (feral)", "heroic throw", "heroic throw on snare target", "icy touch", "icy touch on attacker",
+             "judgement", "judgement of light", "judgement of wisdom", "judgement of justice", "avenger's shield"});
     e.Block("icc lich king tank defensive hold", Role::Tank, &IsLkTankDefensiveHeld, 0, HeldTankDefensiveNames());
 
     e.BetweenPulls(&OnFrozenThrone, [](EncounterBuilder& s) { s.Tick(&TickLichKing); });

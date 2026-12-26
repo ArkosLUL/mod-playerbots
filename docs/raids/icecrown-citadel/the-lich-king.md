@@ -230,6 +230,11 @@ trap hits from melee crossing traps. The walk ends where the first winter begins
   taunt lands in the last 1.5 s of the 5 s emerge and its pick goes there too: a taunt keeps only matched
   threat once its 3 s aura fades. It spares ghouls its taunt from 55.5 s to 63 s after the last summon, as
   15 of 59 second ones came right after a ghoul taunt whose 8 s cooldown outlasted the emerge.
+- **The free tank keeps a fresh one** until it has held it in melee for 3 s: that one ranks above the lowest, unless the
+  lowest is not firmly his. It comes 12-27 yd away and the taunt fades in 3 s: 0 of 56 hit in that time were lost, 8 of
+  35 not hit, in 32 of which he was aiming at the old one. He throws at it as at a spirit (Winters), and
+  `icc lich king throw hold` keeps his throws off everything else from 6 s before one stands up; half the late druids had
+  just spent Faerie Fire.
 - **Reach**: the free tank walks to 27 yd of a Shambling it must taunt, forced, at most 35 yd while it
   holds another, whose cone it would drag over the raid. At a cap of 12 yd all 12 longer heroic emerges
   went untaunted.
@@ -345,7 +350,8 @@ only the gaps between groups help; the 60° between the two clusters before boug
 - **No tank taunts a ghoul in a winter**: on `f31924e91` all 19 untaunted spirits of the first winter that swung at
   a raider had their tank's taunt spent on a ghoul, 4.5 s before to 1.8 s after they appeared.
 - **A tank throws at its spirit** (`spirit throw`) until it is in melee reach. The taunt's 3 s end while a spirit
-  walks in from 27 yd: 26 of 194 taunts with no hit behind them were lost, 1 of 120 with one.
+  walks in from 27 yd: 26 of 194 taunts with no hit behind them were lost, 1 of 120 with one. The throw hold (Shamblings)
+  keeps the throw from 6 s before his next taunt, and while a spirit of his is not settled.
 - **DPS start on a spirit** only after 3 s settled at its tank: 59 of 76 flips off a live tank went to ranged DPS
   already braked. A bot with no pick falls to `dps assist`, so the hold is a brake, not a missing pick.
 - **Winter Misdirection** (`LichKingRedirects`, user call, 412): onto the tank of a fresh Shambling, then of
@@ -424,10 +430,17 @@ User call (405): no snap puts a bot back on the platform.
   From 41% a wave already carrying is finished first and a later one ignored (`push`): at the second winter's cast, a
   median 5-6 s on, the living ones despawn where they are. Of those carried before 41% and dropped for the push 13 of 15
   died, 50-67 yd out; of those grabbed after it 0 of 18, 12-41 yd out (25N). Stuns and slows go on.
+- **Ranged shoot a Val'kyr from the moment she appears** (`early` in `lk.target`), 2.9 s before the grab, from where they
+  stand; melee only one in reach. One of the three until somebody is carried, then 416's rule picks. The cooldowns and his
+  drag wait for the carrier. The script marks her not attackable until 1 s after the grab, yet 397 of 576 lost
+  health before it; why is not found, so the rule asks `IsValidAttackTarget` and does nothing where it says no.
+- **One Hammer of Justice each** before any other stun, 0.8 to 4 s after the grab, as a stun during her first second with a
+  passenger is wasted: her script runs on. With too few hammers the ones not called come first. Of 138 carriers 68 got none in
+  9 s and stood still 3.4 s, the others 5 to 6.
 - **Heroic frees one a wave at this gear**: she has 3.89M with the server's 1.3 health modifier and lets go at half;
   a living damage dealer gives the called one 9-12k a second, so 15 on foot take 11 s for the first, 20-22 s for the
-  second, and she is over the edge at 21. Freed a wave with 14 or more dealers alive 1.15, 10 to 13 0.43, fewer none
-  of 135 passengers. At 2.99M, without the modifier, 15 would free all three. Area spells are not the leak: their
+  second, and she is over the edge at 21. Freed a wave with 14 or more dealers alive 1.65, 10 to 13 0.48, fewer none
+  (`94dc0dac7`). At 2.99M, without the modifier, 15 would free all three. Area spells are not the leak: their
   casters give the called one as much as the others do. Nor is the start: 93-97% are on her 1-2 s after the grab.
 - **Ranged and healers stand while one is carried** (user call, 433), a ranged until she is 38 yd off; out of its
   reach it shoots him. Healers and shields count a carried member like any other.
@@ -650,7 +663,12 @@ first wave let 17 of 67; 74 of 81 go in time, 8.8; 5.4 a pull went over the edge
 **Now**, 25N on `be4cc1a46` (30 pulls): 3, 2 and 0 kills of 10 (A, B, C); 28 reach phase three, the sixth death of the wipes at
 8:59, 9:31 and 9:51 with him at 38, 31 and 32%. What starts the 25 wipes: a tank dead within 20 s of a lost Harvest Soul 10, a
 tank dead with no such cause 7, a tank in a Spirit Burst 3, a Defile on the camp 2, Soul Shriek 2, Soul Reaper 1. Spirit Burst
-kills 7.6 a pull, 12.1 before; 18 of 71 Harvest Souls are lost. 25H on `360f5758b`: a median 53%, 0.74 Val'kyrs freed a wave.
+kills 7.6 a pull, 12.1 before; 18 of 71 Harvest Souls are lost.
+
+25H on `94dc0dac7` (30 pulls, 10 a design): no kill, the sixth death at 7:17, 7:02 and 8:36 with him at 58, 58 and 51% (A, B, C); at the
+pace since the pull he would die at 15:59 to 17:03, the Berserk comes at 15:00. Of 576 carried 216 were let go at half her health, 153
+within 50 yd of the middle, and 177 lived; in the first wave 51 of 79. Before it 25 died in 12 pulls: 9 of 91 fresh Shamblings and
+9 of 83 Raging Spirits left their tank within 16 s.
 
 **Open:** how long phase one's Shamblings outlive the plague (`--life`), a 25N third one, out just
 before the winter, untouched by it in 19 of 20; the 25H free tank dying under two to four Shamblings
@@ -712,7 +730,7 @@ raid), Raging Spirit melee at both, the Val'kyr drag and drops.
 | `lk.harvest` | per victim, normal | `warden`, `kick`, `stun`, `dispel`; `bear` and `rage` towards Bash, `caster` out of a form, `stance` for Pummel; `heal` Terenas, `self`, `nuke` a healer on the warden; `none` |
 | `lk.drainheal`, `lk.drainsave` | traced set, healer bot; traced value | the healers kept on the victim in the drain; who gives it an outside cooldown, `0` |
 | `lk.bombdodge` | per bot, heroic Frostmourne | the leader's `safe`, `dodge`, `stuck`; `none` |
-| `lk.target` | per bot | rule and unit: `skull`, `outro`, `valkyr`, `siphon`, `vile`, `warden`, `wicked`, `frostmourne`, `held`, `brake`, `winter`, `sphere`, `spirit`, `spiritbrake`, `leftover`, `walkback`, `redirect`, `boss`, `infeststop`, `emerge`, `loose`, `add`, `frenzy`, `help`, `none` |
+| `lk.target` | per bot | rule and unit: `skull`, `outro`, `valkyr`, `early` (a Val'kyr before the grab), `siphon`, `vile`, `warden`, `wicked`, `frostmourne`, `held`, `brake`, `winter`, `sphere`, `spirit`, `spiritbrake`, `leftover`, `walkback`, `redirect`, `boss`, `infeststop`, `emerge`, `loose`, `add`, `frenzy`, `help`, `none` |
 | `lk.defensive`, `lk.humancall` | per tank | the button (phases one and two: only a save's), `strong <button>` in Soul Reaper's haste, `idle`; the call to a human tank |
 
 Change-only per bot; units are guid counters. Traces before plan decision 323 also carry the `focus`

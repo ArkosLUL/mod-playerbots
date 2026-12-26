@@ -181,6 +181,9 @@ void NoteLkValkyrControl(PlayerbotAI* botAI, Unit* valkyr, bool stun, uint32 spe
     cast.by = bot->GetGUID();
     cast.castMs = getMSTime();
     (stun ? st->stunner : st->slower).erase(bot->GetGUID());
+    st->hammerer.erase(bot->GetGUID());
+    if (spellId == SPELL_HAMMER_OF_JUSTICE)
+        st->hammered.insert(valkyr->GetGUID());
     if (spellId == SPELL_LK_INFERNO)
     {
         st->infernoWave = st->valkyrWave;

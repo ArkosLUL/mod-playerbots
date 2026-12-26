@@ -59,6 +59,8 @@ constexpr float CIRCLE_NEAR_HOME = 8.0f;
 constexpr float CIRCLE_REACH = 40.0f;
 constexpr uint32 WAVE_GAP_MS = 20000;
 constexpr uint8 INFERNO_WAVES = 3;
+constexpr uint32 HAMMER_FROM_MS = 800;
+constexpr uint32 HAMMER_UNTIL_MS = 4000;
 
 uint32 AuraLeft(Unit* unit, AuraType type)
 {
@@ -161,6 +163,57 @@ void Elect(LateState& st, bool stun, ObjectGuid const& guid, Creature* valkyr, s
         busy.insert(member->GetGUID());
         return;
     }
+}
+
+std::unordered_set<ObjectGuid> ElectHammers(LateState& st, Player* bot, std::vector<Player*> const& duty,
+                                            std::unordered_set<ObjectGuid>& busy, uint32 now)
+{
+    std::unordered_set<ObjectGuid> kept;
+    std::vector<ObjectGuid> owed;
+    for (ValkyrInfo const& info : st.valkyrs)
+    {
+        Creature* valkyr = CreatureOf(bot, info.guid);
+        if (valkyr && valkyr->HasAura(SPELL_HAMMER_OF_JUSTICE))
+            st.hammered.insert(info.guid);
+
+        auto const since = st.carriedMs.find(info.guid);
+        bool const carried = since != st.carriedMs.end();
+        if (!st.hammered.count(info.guid) &&
+            (carried ? info.carrier && getMSTimeDiff(since->second, now) < HAMMER_UNTIL_MS : info.coming))
+            owed.push_back(info.guid);
+    }
+
+    std::sort(owed.begin(), owed.end(),
+              [&st](ObjectGuid const& a, ObjectGuid const& b)
+              { return std::make_pair(a == st.focus.Get(), a) < std::make_pair(b == st.focus.Get(), b); });
+
+    for (ObjectGuid const& guid : owed)
+    {
+        auto const since = st.carriedMs.find(guid);
+        bool const carried = since != st.carriedMs.end();
+        Creature* valkyr = CreatureOf(bot, guid);
+        if (!valkyr)
+            continue;
+
+        Player* best = nullptr;
+        for (Player* member : duty)
+            if (!busy.count(member->GetGUID()) && member->GetGUID() != st.holder && !UnableToAct(member) &&
+                LkReadyHammer(member, carried ? valkyr : nullptr, false) &&
+                (!best || (best->IsNonMeleeSpellCast(false, false, true) &&
+                           !member->IsNonMeleeSpellCast(false, false, true))))
+                best = member;
+
+        if (!best)
+            continue;
+
+        busy.insert(best->GetGUID());
+        kept.insert(guid);
+        if (carried && getMSTimeDiff(since->second, now) >= HAMMER_FROM_MS &&
+            AuraLeft(valkyr, SPELL_AURA_MOD_STUN) <= CONTROL_LEAD_MS)
+            st.hammerer[best->GetGUID()] = guid;
+    }
+
+    return kept;
 }
 
 void CountWaves(LateState& st, uint32 now)
@@ -291,17 +344,31 @@ Creature* FocusFor(LateState const& st, Player* bot)
     return IsRaidDpsBot(bot) ? CarrierOf(st, bot, st.focus.Get()) : nullptr;
 }
 
+Creature* EarlyFor(LateState const& st, Player* bot)
+{
+    return IsRaidDpsBot(bot) && !st.early.IsEmpty() ? CreatureOf(bot, st.early) : nullptr;
+}
+
 void UpdateValkyrs(LateState& st, Player* bot, Creature* boss, std::vector<Player*> const& members,
                    IccLichKingPhaseId phase, uint32 now)
 {
     st.stunner.clear();
     st.slower.clear();
     st.inferno.clear();
+    st.hammerer.clear();
+    st.early.Clear();
     CountWaves(st, now);
 
     std::unordered_set<ObjectGuid> present;
     for (ValkyrInfo const& info : st.valkyrs)
+    {
         present.insert(info.guid);
+        if (info.carrier)
+            st.carriedMs.try_emplace(info.guid, now);
+    }
+
+    for (auto itr = st.carriedMs.begin(); itr != st.carriedMs.end();)
+        itr = present.count(itr->first) ? std::next(itr) : st.carriedMs.erase(itr);
 
     for (auto* casts : {&st.stunCast, &st.slowCast})
         for (auto itr = casts->begin(); itr != casts->end();)
@@ -321,7 +388,14 @@ void UpdateValkyrs(LateState& st, Player* bot, Creature* boss, std::vector<Playe
         st.focus = ObjectGuid::Empty;
 
     if (carriers.empty())
+    {
+        if (phase == IccLichKingPhaseId::Two && !st.push)
+            for (ValkyrInfo const& info : st.valkyrs)
+                if (info.coming && !st.carriedMs.count(info.guid) && (st.early.IsEmpty() || info.guid < st.early))
+                    st.early = info.guid;
+
         return;
+    }
 
     std::vector<Player*> duty;
     for (Player* member : members)
@@ -341,13 +415,14 @@ void UpdateValkyrs(LateState& st, Player* bot, Creature* boss, std::vector<Playe
               });
 
     std::unordered_set<ObjectGuid> busy;
+    std::unordered_set<ObjectGuid> const kept = ElectHammers(st, bot, duty, busy, now);
     for (bool const stun : {true, false})
         for (ValkyrInfo const* info : carriers)
-            if (Creature* valkyr = CreatureOf(bot, info->guid))
+            if (Creature* valkyr = stun && kept.count(info->guid) ? nullptr : CreatureOf(bot, info->guid))
                 Elect(st, stun, info->guid, valkyr, duty, busy, now);
 
     for (ValkyrInfo const* info : carriers)
-        if (Creature* valkyr = CreatureOf(bot, info->guid))
+        if (Creature* valkyr = kept.count(info->guid) ? nullptr : CreatureOf(bot, info->guid))
             ElectInferno(st, info->guid, valkyr, duty, busy, now);
 
     if (!sPlayerbotAIConfig.EnableICCBuffs || !IsHeroic(bot))
@@ -518,6 +593,21 @@ void ValkyrDuty(LateState const& st, LateBot& bs, Player* bot, IccLichKingPhaseI
 {
     if (phase != IccLichKingPhaseId::Two)
         return;
+
+    auto const hammer = st.hammerer.find(bot->GetGUID());
+    if (hammer != st.hammerer.end())
+    {
+        note = "stun " + Counter(hammer->second);
+        if (Creature* valkyr = CreatureOf(bot, hammer->second))
+            if (uint32 const spellId = LkReadyHammer(bot, valkyr, true))
+            {
+                bs.controlSpell = spellId;
+                bs.controlTarget = hammer->second;
+                bs.controlStun = true;
+            }
+
+        return;
+    }
 
     auto const inferno = st.inferno.find(bot->GetGUID());
     if (inferno != st.inferno.end())

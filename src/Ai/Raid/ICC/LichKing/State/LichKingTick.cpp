@@ -106,6 +106,7 @@ void Scan(LkState& st, Creature* boss, uint32 now)
     std::unordered_map<ObjectGuid, uint32> seen;
     std::unordered_set<ObjectGuid> held;
     std::unordered_map<ObjectGuid, uint32> tanked;
+    std::unordered_map<ObjectGuid, TankHold> addHolds;
     for (uint32 const entry : {NPC_LK_DRUDGE_GHOUL, NPC_LK_SHAMBLING_HORROR})
         for (Creature* add : found(entry))
         {
@@ -139,6 +140,15 @@ void Scan(LkState& st, Creature* boss, uint32 now)
 
                 if (onTank && !tankedMs)
                     tankedMs = now;
+
+                auto const hold = st.addHolds.find(info.guid);
+                bool const same = hold != st.addHolds.end() && hold->second.tank == info.victim;
+                if (onTank && (same || info.held))
+                {
+                    TankHold const kept{info.victim, same ? hold->second.sinceMs : now};
+                    addHolds[info.guid] = kept;
+                    info.firm = getMSTimeDiff(kept.sinceMs, now) >= SHAMBLING_SETTLE_MS;
+                }
             }
             if (tankedMs)
             {
@@ -161,8 +171,9 @@ void Scan(LkState& st, Creature* boss, uint32 now)
     st.addSeen.swap(seen);
     st.heldAdds.swap(held);
     st.addTanked.swap(tanked);
+    st.addHolds.swap(addHolds);
 
-    std::unordered_map<ObjectGuid, SpiritHold> holds;
+    std::unordered_map<ObjectGuid, TankHold> holds;
     std::unordered_map<ObjectGuid, uint32> spiritSeen;
     for (Creature* spirit : found(NPC_LK_RAGING_SPIRIT))
     {
@@ -177,6 +188,8 @@ void Scan(LkState& st, Creature* boss, uint32 now)
             info.hates = hated->GetGUID();
         auto const first = st.spiritSeen.find(info.guid);
         info.seenMs = first != st.spiritSeen.end() ? first->second : now;
+        if (first == st.spiritSeen.end())
+            st.spiritMs = now;
         spiritSeen[info.guid] = info.seenMs;
         if (Unit* victim = spirit->GetVictim())
         {
@@ -186,7 +199,7 @@ void Scan(LkState& st, Creature* boss, uint32 now)
             if (IsLkTankPlayer(victim->ToPlayer()) &&
                 (spirit->IsWithinMeleeRange(victim) || (same && spirit->GetExactDist2d(victim) <= HELD_SLACK)))
             {
-                SpiritHold const hold{info.victim, same ? known->second.sinceMs : now};
+                TankHold const hold{info.victim, same ? known->second.sinceMs : now};
                 holds[info.guid] = hold;
                 info.settled = getMSTimeDiff(hold.sinceMs, now) >= SPIRIT_SETTLE_MS;
             }
@@ -407,7 +420,9 @@ void ScanPlatform(LateState& st, Player* bot, uint32 now)
         info.guid = unit->GetGUID();
         info.pos = unit->GetPosition();
         info.healthPct = unit->GetHealthPct();
-        info.carrier = carrying && (!heroic || unit->GetHealthPct() > HEROIC_DROP_PCT);
+        bool const full = !heroic || unit->GetHealthPct() > HEROIC_DROP_PCT;
+        info.coming = !carrying && full && unit->IsInCombat() && !unit->HasUnitFlag(UNIT_FLAG_NON_ATTACKABLE);
+        info.carrier = carrying && full;
         info.siphoner = heroic && !carrying && !unit->HasUnitFlag(UNIT_FLAG_NON_ATTACKABLE) &&
                         unit->GetPositionZ() > SIPHON_Z && unit->GetExactDist2d(LK_CENTER) <= SIPHON_RANGE;
         st.valkyrs.push_back(info);

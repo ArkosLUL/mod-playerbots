@@ -2969,7 +2969,9 @@ def wave_pull() -> list[dict]:
 class Carries(unittest.TestCase):
     def test_the_figures(self):
         self.assertEqual(lk.carry_text([lk.carry_row(load(wave_pull()))]), [
-            "Val'kyrs, first wave: 1 of 2 let go at half her health; by pull 1 in 1",
+            "Val'kyrs, first wave: 1 of 2 let go at half her health; by pull 1 in 1; 1 passengers lived",
+            "Val'kyrs let go at half her health: 1 of 2, 1 within 50 yd of the middle, 1 of 2 in the first wave; no"
+            " Hammer of Justice within 9 s on 2 of 2 in the first wave, 2 of 2 in the first three; stood still a median 0.0 s in the first wave",
             "Val'kyrs, every wave: 1.0 a pull dropped past the edge (melee 1), 1 of 2 passengers lived; a median 19.0 s carried,"
             " she at a median 80% as she lets go",
             "damage dealers while one is carried: 83% on a Val'kyr, 80% of them on the same one, 17% on him; walking"
@@ -2996,6 +2998,54 @@ class Carries(unittest.TestCase):
         later = wave_pull() + [frame(65000, ((VALKYR_C, CENTRE, 0, 100.0),)), *carried(VALKYR_C, ARCANE, 67000, 89000),
                                {"t": 1, "e": "unit", "g": VALKYR_C, "en": 36609, "n": "Val'kyr Shadowguard"}]
         self.assertEqual([row["wave"] for row in lk.carry_rows(load(later))], [1, 1, 2])
+
+    def test_freed_by_her_lowest_health_round_the_let_go(self):
+        def row(*late: tuple[int, float]) -> dict:
+            told = two_pull(frame(40000, ((VALKYR_A, CENTRE, 0, 100.0),)), *carried(VALKYR_A, MEND, 42000, 50000),
+                            *(frame(when, ((VALKYR_A, spot(0, 55), 0, health),)) for when, health in late))
+            return lk.carry_rows(load(told))[0]
+
+        self.assertTrue(row((49800, 52.0), (50300, 50.5))["freed"])
+        self.assertFalse(row((49800, 52.0), (50300, 50.6))["freed"])
+        self.assertFalse(row((49800, 52.0), (51600, 40.0))["freed"])
+        self.assertFalse(row((49800, 45.0))["near"])
+
+    def test_a_hammer_and_the_time_she_stood(self):
+        def row(*records: dict) -> dict:
+            return lk.carry_rows(load(two_pull(frame(40000, ((VALKYR_A, CENTRE, 0, 100.0),)),
+                                               *carried(VALKYR_A, MEND, 42000, 52000), *records)))[0]
+
+        still = [frame(when, ((VALKYR_A, spot(0, yards), 0, 90.0),))
+                 for when, yards in ((42200, 0), (43200, 0), (43400, 0), (43600, 0), (43800, 0), (45000, 8), (45200, 8),
+                                     (46000, 14))]
+        held = row(*still, cast(43000, BULWARK, 10308, VALKYR_A))
+        self.assertEqual((held["hammer"], held["stood"]), (True, 600))
+        self.assertFalse(row(cast(51100, BULWARK, 10308, VALKYR_A))["hammer"])
+        self.assertFalse(row(cast(43000, BULWARK, 10308, VALKYR_B))["hammer"])
+
+    def test_ranged_aiming_at_the_new_wave(self):
+        def told(target: int) -> list[tuple[int, int]]:
+            return lk.early_aims(load(two_pull(frame(40000, ((VALKYR_A, CENTRE, 0, 100.0),)),
+                                               aimed(41600, (ARCANE, target, 0), (SHIV, VALKYR_A, 0)))))
+
+        self.assertEqual((told(VALKYR_A), told(VALKYR_B), told(LICH_KING)), ([(1, 1)], [(0, 1)], [(0, 1)]))
+
+    def test_fresh_adds_lost_and_the_deaths_before_the_first_wave(self):
+        def told(*records: dict) -> str:
+            row = lk.wave_ready_row(load(two_pull(*carried(VALKYR_A, MEND, 42000, 50000), *records)))
+            return lk.wave_ready_text([row])[0]
+
+        def on(*victims: tuple[int, int]) -> list[dict]:
+            return [frame(when, ((SHAMBLING, CENTRE, victim, 100.0),)) for when, victim in victims]
+
+        lost = on((15000, 0), (20000, BASTION), (24000, SHIV))
+        self.assertEqual(told(*lost, blow(25000, SHIV, SHAMBLING), blow(43000, ARCANE, LICH_KING)),
+                         "before the first Val'kyr wave: 1 death(s) in 1 of 1 pull(s) that reached it; fresh adds lost by"
+                         " their tank within 16 s: 1 of 1 Shamblings, 0 of 0 Raging Spirits")
+        for kept in (on((15000, 0), (20000, BASTION), (24000, BULWARK)), on((15000, BASTION), (31500, SHIV))):
+            self.assertIn("0 of 1 Shamblings", told(*kept))
+        self.assertIn("0 of 0 Shamblings", told(*on((34000, BASTION), (36000, SHIV))))
+        self.assertEqual(lk.wave_ready_row(load(short_pull()))["dead"], None)
 
     def test_no_passenger(self):
         self.assertEqual(lk.carry_text([lk.carry_row(load(two_pull()))]), ["Val'kyrs: nobody carried"])
