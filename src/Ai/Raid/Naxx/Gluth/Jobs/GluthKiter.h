@@ -17,6 +17,8 @@ bool HasKiter(Player* bot);
 bool IsKiter(Player* bot);
 
 std::optional<Stand> KitePlace(Player* bot);
+bool TankFormDue(Player* bot);
+bool TakeTankForm(Player* bot);
 Unit* ZombieToCatch(Player* bot);
 bool CatchZombie(Player* bot);
 Unit* KiterTarget(Player* bot);
