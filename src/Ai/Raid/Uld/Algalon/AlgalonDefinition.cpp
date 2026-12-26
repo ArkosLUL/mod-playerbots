@@ -188,6 +188,7 @@ void DefineAlgalon(EncounterBuilder& e)
     e.Node<AlgalonShadowAuraTrigger, AlgalonShadowAuraAction>(ACTION_MEDIUM_HEAL + 2.0f);
     e.Node<AlgalonTankBeaconTrigger, AlgalonTankBeaconAction>(ACTION_MEDIUM_HEAL + 1.0f);
     e.Node<AlgalonTankHealTrigger, AlgalonTankHealAction>(ACTION_MEDIUM_HEAL + 0.75f);
+    e.Node<AlgalonRebuffTrigger, AlgalonRebuffAction>(ACTION_MEDIUM_HEAL + 0.5f);
     e.Node<AlgalonLightJudgeTrigger, AlgalonLightJudgeAction>(ACTION_DEFAULT + 0.55f);
 
     e.Multiplier<AlgalonLeaveFieldMultiplier>(Family::AnyAction);

@@ -59,6 +59,8 @@ bool AlgalonFireTotemTrigger::IsActive() { return IsAlgalonFireTotemDue(botAI, b
 
 bool AlgalonLightJudgeTrigger::IsActive() { return IsAlgalonLightJudgeDue(botAI, bot); }
 
+bool AlgalonRebuffTrigger::IsActive() { return static_cast<bool>(GetAlgalonRebuff(botAI)); }
+
 bool AlgalonBigBangHideTrigger::IsActive() { return GetAlgalonHideRole(bot) == AlgalonHideRole::Run; }
 
 bool AlgalonCosmicSmashTrigger::IsActive() { return IsAlgalonCosmicSmashDue(botAI, bot); }

@@ -17,6 +17,7 @@
 #include "UldData.h"
 #include "AlgalonBerserk.h"
 #include "AlgalonBigBang.h"
+#include "AlgalonBuffs.h"
 #include "AlgalonCommon.h"
 #include "AlgalonDefensives.h"
 #include "AlgalonDodge.h"
@@ -245,6 +246,19 @@ bool AlgalonLightJudgeAction::Execute(Event /*event*/)
 {
     Unit* boss = GetAlgalon(botAI);
     return boss && botAI->CastSpell("judgement of light", boss);
+}
+
+bool AlgalonRebuffAction::Execute(Event /*event*/)
+{
+    AlgalonRebuff const rebuff = GetAlgalonRebuff(botAI);
+    if (!rebuff || !botAI->CastSpell(rebuff.spellId, rebuff.target))
+        return false;
+
+    if (RaidObs::Active())
+        RaidObs::Note(bot, "algalon.rebuff",
+                      std::to_string(rebuff.spellId) + " " + std::to_string(rebuff.target->GetGUID().GetCounter()));
+
+    return true;
 }
 
 bool AlgalonBigBangHideAction::Execute(Event /*event*/)

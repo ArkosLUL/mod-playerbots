@@ -8,19 +8,24 @@
 
 #include <algorithm>
 #include <cstring>
+#include <iterator>
 #include <tuple>
 #include <utility>
 #include <vector>
 
 #include "AiObjectContext.h"
+#include "AlgalonHealing.h"
 #include "AlgalonState.h"
 #include "Creature.h"
 #include "Group.h"
+#include "PaladinBlessingHelper.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "SharedDefines.h"
 #include "SpellAuras.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
 
 namespace UldAlgalon
 {
@@ -32,6 +37,117 @@ bool JudgedByOther(Creature* boss, uint32 judgement, ObjectGuid const& judge)
     return std::any_of(range.first, range.second,
                        [&](auto const& applied) { return applied.second->GetBase()->GetCasterGUID() != judge; });
 }
+}
+
+namespace
+{
+struct RaidBuff
+{
+    uint8 playerClass;
+    char const* spell;
+    uint32 single;
+    uint32 group;
+};
+
+constexpr RaidBuff RAID_BUFFS[] = {
+    {CLASS_PALADIN, "blessing of kings", SPELL_ALGALON_BLESSING_OF_KINGS, SPELL_ALGALON_GREATER_BLESSING_OF_KINGS},
+    {CLASS_PRIEST, "power word: fortitude", SPELL_ALGALON_POWER_WORD_FORTITUDE, SPELL_ALGALON_PRAYER_OF_FORTITUDE},
+    {CLASS_DRUID, "mark of the wild", SPELL_ALGALON_MARK_OF_THE_WILD, SPELL_ALGALON_GIFT_OF_THE_WILD},
+};
+
+bool Wears(Player* member, RaidBuff const& buff)
+{
+    for (auto const& applied : member->GetAppliedAuras())
+    {
+        uint32 const first = sSpellMgr->GetFirstSpellInChain(applied.first);
+        if (first == buff.single || first == buff.group)
+            return true;
+    }
+
+    return false;
+}
+
+bool BlessedBy(Player* member, Player* paladin)
+{
+    auto const& auras = member->GetAppliedAuras();
+    return std::any_of(auras.begin(), auras.end(),
+                       [paladin](auto const& applied)
+                       {
+                           return ai::blessing::CategoryOfSpell(applied.first) != ai::blessing::BASE_NONE &&
+                                  applied.second->GetBase()->GetCasterGUID() == paladin->GetGUID();
+                       });
+}
+
+uint32 RebuffSpell(AlgalonEncounterState const& state, Player* caster, Player* target, RaidBuff const& buff)
+{
+    PlayerbotAI* casterAI = GET_PLAYERBOT_AI(caster);
+    if (!casterAI || caster->getClass() != buff.playerClass || !CanStayOut(caster) || PlayerbotAI::IsTank(caster) ||
+        state.finisher.Get() == caster->GetGUID() || state.finishHelp.count(caster->GetGUID()))
+        return 0;
+
+    uint32 const spellId = casterAI->GetAiObjectContext()->GetValue<uint32>("spell id", buff.spell)->Get();
+    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+    if (!info || !CanPay(caster, info) || info->CheckShapeshift(caster->GetShapeshiftForm()) != SPELL_CAST_OK ||
+        !caster->IsWithinDistInMap(target, info->GetMaxRange(true, caster)) || !caster->IsWithinLOSInMap(target))
+        return 0;
+
+    return buff.playerClass == CLASS_PALADIN && BlessedBy(target, caster) ? 0 : spellId;
+}
+}
+
+void TrackRevived(Group* group, AlgalonEncounterState& state)
+{
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!member || !member->IsInWorld() || member->GetMapId() != ULDUAR_MAP_ID)
+            continue;
+
+        ObjectGuid const guid = member->GetGUID();
+        if (!member->IsAlive())
+        {
+            state.fallen.insert(guid);
+            state.revived.erase(guid);
+        }
+        else if (state.fallen.erase(guid))
+            state.revived.insert(guid);
+    }
+}
+
+AlgalonRebuff GetAlgalonRebuff(PlayerbotAI* botAI)
+{
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    AlgalonEncounterState const* state = FindState(bot);
+    Group* group = bot ? bot->GetGroup() : nullptr;
+    if (!state || !group || !state->engaged || state->revived.empty() || state->bigBangCasting)
+        return {};
+
+    RaidBuff const* buff = std::find_if(std::begin(RAID_BUFFS), std::end(RAID_BUFFS),
+                                        [bot](RaidBuff const& entry) { return entry.playerClass == bot->getClass(); });
+    if (buff == std::end(RAID_BUFFS))
+        return {};
+
+    for (ObjectGuid const& guid : state->revived)
+    {
+        Player* target = FindGroupMember(group, guid);
+        if (!CanStayOut(target) || Wears(target, *buff) || !RebuffSpell(*state, bot, target, *buff))
+            continue;
+
+        auto const rank = [](Player* caster)
+        { return std::make_tuple(IsAlgalonTankHealer(caster), PlayerbotAI::IsHeal(caster), caster->GetGUID()); };
+        bool first = true;
+        for (GroupReference* ref = group->GetFirstMember(); ref && first; ref = ref->next())
+        {
+            Player* other = ref->GetSource();
+            first = !other || other == bot || rank(bot) < rank(other) || !RebuffSpell(*state, other, target, *buff);
+        }
+
+        uint32 const spellId = first ? RebuffSpell(*state, bot, target, *buff) : 0;
+        if (spellId && botAI->CanCastSpell(spellId, target))
+            return {target, spellId};
+    }
+
+    return {};
 }
 
 Player* ElectShadowAuraPaladin(Group* group, ObjectGuid const& current)
