@@ -691,13 +691,10 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
       Spirit Burst 7.3, Defile 6.4.
   - **r48 of the Lich King takes 433's 16 and 17 first**, with the cause of 25H's Val'kyrs; 8 and 9 come later, since Infest
     and tank deaths cost little now.
-  - To ask the user: may Yogg-Saron's raid saves run beside Last Stand and the druid's two health buttons under 13% of him
-    (recommended); does Heroism stay in the third Brain trip; does the Lich King's edge stand from 43% to 40% move 9 yd to
-    345° (recommended); do the Val'kyrs keep their 1.3 health modifier now that 433's 4 is tested; may an external go on
-    Sindragosa's last tank when the breath being cast would kill him, at any Buffet stacks (r39's builder yes, its reviewer
-    no, which is 246 today); Malygos' speed kill, both built in r5: may a held spark be spent early to hold the fourth, and
-    may the burn wait up to 45 s after the third Vortex for four. After r5's pulls: may design A's off-tank Death Knight grip
-    sparks.
+  - To ask the user: may an external go on Sindragosa's last tank when the breath being cast would kill him, at any Buffet
+    stacks (r39's builder yes, its reviewer no, which is 246 today; r40 says first whether one would be ready); Malygos'
+    speed kill, both built in r5: may a held spark be spent early to hold the fourth, and may the burn wait up to 45 s after the
+    third Vortex for four. After r5's pulls: may design A's off-tank Death Knight grip sparks.
   - **227**, 22:35 to 23:04 on `f1275fc03`, 90 raids at once, no freeze, no pull lost; ended early for the night:
 
     | Boss | Kills (clean) | Median | Before | Next step |
@@ -737,15 +734,19 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     pmon off, no build beside it; tell that session when it starts. Back to 90 if the server slows down and pulls are lost.
   - `pb-check` now limits itself (the user's yes in another session): beside a test window two checks at once with 4 cores
     each, else four with 8; one more waits 5 minutes, then reports busy (exit 4).
-  - **Stopped for the night at 23:20 on the user's word** ("Let's do 40 minutes"); 426 goes on once the user says so.
+  - Stopped for the night at 23:20 on the user's word, resumed 2026-12-26 at 10:35 on their "Yes": **window 228 runs since 10:45**
+    on `984f04e1c` with up to 120 raids, then 229 on the same build unless a lane is merged. The session "Raid polish loop
+    improvements" merges its board (`rt/score`) between the two; 229 starts after its word.
+  - Running: the Lich King r48 (433's 16 and 17, the second winter's spirits, 25H's Val'kyrs), Sindragosa r40 (`fix`, 25H). 440 c
+    came after r48 began: it goes on that branch before the merge. 440 a goes into Yogg-Saron's next round.
   - 228, 300 raids: Halion r4 at 25H and 25N, Malygos' speed kill r5 (needs `AC_PLAYERBOTS_MALYGOS_SPEED_KILL: "1"` in the
     compose file for that window only), `docs/plans/naxx-rebuild/first-window.jobs.json` (30 jobs of 3 pulls on `os1`-`os30`, no
     other `os` job beside it; tell its session when they are done) and `build-toc-wt/perf/_pmon/rebuild-pulls-2.json` (Razorscale,
     Assembly of Iron, Auriaya, Kologarn).
   - 229, 300 raids: Lord Marrowgar r14's 10 more a design at 25H and 25N, Council 25N, `rebuild-pulls-3.json` (Ignis, Mimiron),
     `rebuild-pulls-4.json` (Vezax, Flame Leviathan, Freya, Northrend Beasts), Thorim.
-  - Next lanes, two at once: the Lich King r48, Sindragosa r40, the Council r23, Blood-Queen normal (damage),
-    Thorim's bursts, Algalon (B; mind his rewrite), Yogg-Saron (C), Mimiron's 438 after his test pulls.
+  - Next lanes, two at once: Yogg-Saron r5 (C, and 440 a), the Council r23, Blood-Queen normal (damage),
+    Thorim's bursts, Algalon (B; mind his rewrite), Mimiron's 438 after his test pulls.
   - Behind those, bosses that already kill in every pull while the scoreboard asks for more (223b): Valithria 25H and 25N,
     `positions` (walking 28 to 30%, up to 94 s of a kill), would be the first lane of `raid-positions`; Sartharion, `tactics` (381
     wants a faster kill), once his rewrite's figures are the baseline; Lady Deathwhisper 25H, `positions` for the healers, to be
@@ -4698,6 +4699,12 @@ proposal of the study is agreed.
     is a no go"). 6 (Heroism early in phase one) waits until clean pulls run out of time and comes before his health; 7 (the
     Ember tank goes in for phase two) until the first tank inside still dies there with 1 to 5 built. Lay on Hands stays as it
     is, out of the predictive healing too ("Let's wait for now, I don't think Lay on Hands is a make or break change").
+440. **Four answers after windows 226 and 227** (2026-12-26, the user: "Yes to all recommendations"):
+    - a) Yogg-Saron: under 13% of his health Pain Suppression, Guardian Spirit and Hand of Sacrifice may go on a tank under
+      Last Stand, Survival Instincts or Frenzied Regeneration: those only add health and no longer count as cover there.
+    - b) Yogg-Saron: Heroism stays in the third Brain trip (436).
+    - c) The Lich King: the raid's stand on the edge from 43% to 40% moves from (0, 34) to (345, 34), 9 yd.
+    - d) The Val'kyrs keep their 1.3 health modifier for now; asked again once round 48 says why 25H frees so few.
 
 ## Facts
 
