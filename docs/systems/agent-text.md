@@ -43,7 +43,8 @@ model judges the change without knowing which it was. For a task:
 
 - Tempt the mistake and never mention it, in the prompt or in a name.
 - Write the check so that code avoiding the mistake another way passes, and verify it against the core first. Read the
-  change behind every first MISTAKE: a wrong key looks the same. `rejudge` repairs it without new runs.
+  change behind every first MISTAKE: a wrong key looks the same, and so does a wrong claim in the doc (runs without
+  `pitfalls.md` were right about `MoveInside`). `rejudge` repairs the key without new runs.
 - Include the core files an agent would open: with them in reach, agents found the cone rule themselves.
 - A run that writes code costs $2.5-4, one that only answers proposals $0.5-1.
 
@@ -65,6 +66,8 @@ Opus 5.6, picked to tempt mistakes; 0 of 12 still allows a true rate of up to 22
 
 - **22 boss docs cut from 2.5 to 1.0 MB lost nothing the test can see**: agents judging 30 to 39 proposals a run went
   wrong in 0 of 1,364 decisions with either version, in 18 of 480 without any doc, so only a large loss would show.
+- **`pitfalls.md`, `raid-mechanics-lessons.md` and `observability.md` cut from 241 to 111 KB**, tested the same way: 0
+  of 348 with either version, 4 of 232 without any doc.
 - **All shared docs before and after the cuts**, eight coding tasks, three runs each: the target rule was broken in 3 of
   3 runs before and 0 of 3 after. A crash whose text gave way to a pblint check was written once after and never before,
   and pblint stops it. Nothing else differed. Test agents opened the shared docs in nearly every run, which raid lanes

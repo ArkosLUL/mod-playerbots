@@ -50,7 +50,7 @@ falls at 6:02) and its waves landed +38, +83, +128 and +173 s in, him at 29, 19.
 **He never resets threat.** Nothing in the script touches his threat list, so he surfaces wherever the
 spike was and walks to his top threat, normally the main tank. The random pick on emerge people
 remember is the spike's, which re-rolls its own threat. Taunts on him diminish: `flags_extra`
-0x80000 ([pitfalls.md](../../engine/pitfalls.md)).
+0x80000 ([lessons](../../engine/raid-mechanics-lessons.md#crowd-control-and-threat-on-adds)).
 
 **How he follows a tank** (`ChaseMovementGenerator`): combat reach 15 (core DB update
 `2026_11_06_01`, 10 before), run 1.3 (9.1 yd/s against a player's 7). He starts once his victim is 3D

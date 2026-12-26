@@ -281,9 +281,8 @@ guard caching its boss across ticks (Naxx's helpers) stays hand-written.
 ### Movement: the only mover left
 
 **The failure mode this creates**: once `CombatFormationMoveAction` is disabled, the boss-specific
-action is the *only* thing that can position those bots. If it silently fails — an off-navmesh
-`MoveTo`, a `MoveInside` that never returns false — they stand still for the whole fight. Void Reaver
-is the case study.
+action is the *only* thing that can position those bots. If it silently fails (an off-navmesh
+`MoveTo`), they stand still for the whole fight. Void Reaver is the case study.
 
 ### Targeting: the whole fight
 
@@ -327,7 +326,8 @@ Model them there, as `HeiganBossHelper` does.
 For a clock every bot in the instance must agree on, keep it in a
 [`RaidInstanceState`](#per-instance-state), re-anchored on phase edges with a staleness guard as
 `HeiganBossHelper::PhaseStateFor` does. Trigger, action and multiplier each hold **separate** helper
-instances ([../engine/pitfalls.md](../engine/pitfalls.md#state-does-not-cross-objects)).
+instances. More traps with shared state:
+[../engine/pitfalls.md](../engine/pitfalls.md#state-does-not-cross-objects).
 
 Resolve bosses with `AI_VALUE2(Unit*, "find target", "<lowercase name>")` **only** when the bot is
 reliably on that creature's threat list; otherwise use `GetFirstAliveUnitByEntry`
