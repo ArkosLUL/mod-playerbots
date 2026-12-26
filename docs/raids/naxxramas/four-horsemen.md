@@ -57,11 +57,12 @@ follows the spot where a tank holds Thane still.
   first tank stands 1.5 yd from her, so he is the nearest and takes her shots.
 - **Out of sight**: the platform hides Lady from Baron's corner, and Lady and Sir from its own top. `Attack()` refuses such a
   target, so a damage dealer or tank without a place walks to one that sees it: (2490, -2960) for Lady, (2518, -2914) for Sir (four
-  yards further out a pedestal hides him), the front healer's for the front pair. A place beside a boss takes the floor's height, 241.3: with the platform's, the walk ends at its
-  edge.
+  yards further out a pedestal hides him), the front healer's for the front pair. A place beside a boss takes the floor's height,
+  241.3: with the platform's, the walk ends at its edge.
 - **Sir alone**: every ranged and healer has a place of its own from the moment Lady becomes the target. On 25 one tank and three
-  melee fight him, real players counted; at three marks they change with melee who have none and wait in the middle. For the first
-  8 s a bot 46-62 yd from him waits for one ahead of it within 13.5 yd.
+  melee fight him, real players counted; at three marks they change with melee who have none and wait in the middle.
+- **The walk to Sir** takes 8 s and starts only if his next Holy Wrath, 16.6 s after the last, is that far off: a bunch on the way
+  takes ten hits. The two healers in the middle leave last, or nobody heals his baiter meanwhile.
 - **Heroism and damage cooldowns** wait until tanks hold both front bosses, 15 s at most. **Tank buttons**: Baron's tank from
   three marks on.
 
@@ -90,6 +91,7 @@ follows the spot where a tank holds Thane still.
 | `horsemen.turn` | raid | Swaps so far. Even: the first one is at Lady |
 | `horsemen.thanetank`, `horsemen.barontank` | raid | Whose job each front boss is |
 | `horsemen.tankshold` | raid | `1` once the damage cooldowns are free |
+| `horsemen.tosir` | raid | `1` once the walk to Sir may start |
 | `horsemen.resting`, `horsemen.heap` | per bot | `1` while it waits out its marks; while it is one of the melee at Sir |
 | `horsemen.slot` | per bot | Its place at Sir, from 0; 11-15 are the healers' |
 | `horsemen.duty`, `horsemen.target` | per bot | `bait lady`, `bait sir`, `rest`, `thane`, `baron`, `front healer`, `stack healer`, `rear healer`, `slot`, `heap`, `reserve`, `damage`; the resolver's pick |

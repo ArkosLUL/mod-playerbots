@@ -32,8 +32,7 @@ void UpdateFight(HorsemenState& state, Player* bot, uint32 now)
     FightView const& view = ViewOf(bot);
     state.zeliek = VictimOf(view.sir);
     state.blaumeux = VictimOf(view.lady);
-    if (view.stage == Stage::Zeliek && !state.zeliekSinceMs)
-        state.zeliekSinceMs = now;
+    state.toSir = state.toSir || (view.stage == Stage::Zeliek && WalkFitsBeforeWrath(state, now));
 
     UpdateTanks(state, bot, now);
     UpdateBaiters(state, bot);
@@ -41,6 +40,12 @@ void UpdateFight(HorsemenState& state, Player* bot, uint32 now)
     UpdateSlots(state, bot);
     UpdateHeap(state, bot);
 }
+}
+
+void NoteHolyWrath(uint32 instanceId)
+{
+    if (HorsemenState* state = horsemenStates.Find(instanceId))
+        state->wrathMs = getMSTime();
 }
 
 void TickHorsemen(PlayerbotAI* botAI)

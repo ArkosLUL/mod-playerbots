@@ -118,6 +118,29 @@ std::optional<Stand> PlaceInSight(Player* bot)
     return OnFloor(target == ViewOf(bot).lady ? LADY_HEALER_PLACE : FRONT_HEALER_PLACE, HEALER_TOLERANCE);
 }
 
+bool HealsFromTheMiddle(Player* bot)
+{
+    return PlayerbotAI::IsHeal(bot) && !SeatOf(HorsemenStateOf(bot), bot) && JobOf(bot) == HealerJob::Middle;
+}
+
+bool WaitsBeforeSir(Player* bot)
+{
+    if (!InStage(bot, Stage::Zeliek) || !StillWalks(bot))
+        return false;
+
+    if (!HorsemenStateOf(bot).toSir)
+        return true;
+
+    std::vector<Player*> const raid = LivingRaiders(bot);
+    return HealsFromTheMiddle(bot) &&
+           std::any_of(raid.begin(), raid.end(),
+                       [](Player* member)
+                       {
+                           return PlayerbotAI::IsHeal(member) && !HealsFromTheMiddle(member) && !Rests(member) &&
+                                  StillWalks(member);
+                       });
+}
+
 char const* DutyOf(Player* bot)
 {
     if (Rests(bot))
@@ -156,10 +179,10 @@ std::optional<Stand> BaitStand(Player* bot) { return ZoneStep(bot) ? std::nullop
 
 std::optional<Stand> Place(Player* bot)
 {
-    return ZoneStep(bot) || BaitPlace(bot) || WaitsInLine(bot) ? std::nullopt : HomeOf(bot);
+    return ZoneStep(bot) || BaitPlace(bot) || WaitsBeforeSir(bot) ? std::nullopt : HomeOf(bot);
 }
 
-bool HoldsPlace(Player* bot) { return ZoneStep(bot) || HomeOf(bot) || WaitsInLine(bot); }
+bool HoldsPlace(Player* bot) { return ZoneStep(bot) || HomeOf(bot) || WaitsBeforeSir(bot); }
 
 void NoteDuty(Player* bot)
 {
