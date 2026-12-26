@@ -4265,3 +4265,79 @@ healers walked in at 3 s and left its reach.
 stood on in 25 pulls in phase two and 48 in phase one, all at 840.86; 28 to 40 yd out on that side the same.
 
 **Questions:** none. **Shared code:** none.
+
+## Round 47 (decision 433: phase two on one spot)
+
+**Read:** the plan `plans/the-lich-king-r47-build.md`, the study's facts and `--window` over 54 pulls at
+25H and 59 at 25N of `f31924e91`; every figure below is that build's, 25H; 25N.
+
+**Rounds 43 to 46, settled:**
+
+| Line | Now | Verdict |
+|---|---|---|
+| r46 deaths into phase two, Soul Shriek hits there | 1.1; 0.1, 1.0; 0.4 a pull | works (4.8; 0.3, 4.2; 3.6) |
+| r46 the free tank dead there, no healer in its reach | 1; 0 pulls, 0.0 s | works |
+| r46 raiders killed by a first swing | 14; 33 | aim 5, **missed** |
+| r46 pulls with an Ice Burst there | 41 of 54; 17 of 59 | aim 1 in 3, **missed** at 25H |
+| r44 held cooldowns on the wave | 106 of 116; 107 of 111 | works |
+| r43 first wave freed | 65 of 126; 142 of 146 | works; 416's back-out not met |
+| r43 cast heal at his phase two hits | 64; 56% | aim 60% |
+| r43 walking in a carry, melee, ranged | 40, 29; 41, 32% | aim 20%, change 2 |
+| r44 Shockwaves on a move stopped | 9 of 11; 10 of 11 | works |
+| r45 heals within 0.7 s of another's | 10.3; 9.7% | no effect, harmless |
+
+**Root causes of the two misses:**
+
+- *First swing.* All 19 untaunted first-winter spirits that swung at a raider had their tank's taunt spent on a
+  Drudge Ghoul 4.5 s before to 1.8 s after. Early taunts lost (3; 23): the 3 s aura ends while the spirit
+  walks in from 27 yd; 26 of 194 were lost with no hit behind them, 1 of 120 with one. Most untaunted ones (47 of
+  59; about 109 of 121) needed none: a tank led the list already.
+- *Ice Burst.* 53 bursts at 25H. Ranged stopped for a sphere only within 40 yd of C, so they walked 54 to 40 yd with one
+  in reach; melee and healers, stopping at 12 yd, ended at 4-9.
+
+**Built:**
+
+1. *Camp* (`LichKingStack.cpp`). For all of phase two at (250, 10), nodes 1 yd apart within 2 yd, him 5 yd north of it.
+   A Val'kyr flies to the drop spot nearest the grab, and 4.8 yd round the camp all go to the one at 267. A puddle on it
+   moves the set to (300, 12), then (150, 12). Reason to walk: once from the winter, then only for a puddle. No row for
+   area spells: the classes' own rotations put 29-70% of their casts into three within 8 yd.
+2. *Standing in a carry.* Ranged and healers keep the camp; only he, the tanks and melee go with her, him at most 34 yd
+   from it. A ranged walks past 38 yd, to 10 yd inside its reach. Carried members get heals and shields. From 43%
+   the edge place is the camp until 40%, through a carry too, or healers would walk 34 yd to (250, 10) in it.
+3. *Defile.* The target runs 12 yd, towards C first; whoever is within 13 yd steps off. All spread only from a player or a
+   stunned bot, ranged and healers round the camp in a carry. The timer model is gone.
+4. *Siphoners* after him, but over 6 up or under 10%.
+5. *First swing.* No tank taunts a ghoul in a winter. New `icc lich king spirit throw`: a tank's class throw at a
+   spirit it holds, until in melee reach.
+6. *Ice Burst.* From 44 yd of C on, everybody but a tank stops for a sphere within 25 yd: round 46's own fallback.
+
+**Next pulls must show** (30 a size, `--window` and `--aims`):
+
+| Change | Before 25H; 25N | Aim | Out |
+|---|---|---|---|
+| 1 full waves on one line | 15% of 201; 13% of 262 | 70% | |
+| 1 freed a wave | 0.66; 2.29 | 1.3 at 25H | fewer than before |
+| 1 over the edge a pull | 10.8; 3.3 | under 5; 1.5 | |
+| 2 Infest deaths, casts 2, 4, 6 | 61, 11, 87 (3, 5: 16, 35); 6, 0, 1 | as few as 3 and 5 | |
+| 2 tank deaths a minute of phase two | 0.11; 0.02 | no more | more |
+| 3 yards walked a member at a Defile | 37; 40 | under 15 | |
+| 3 others hit as it lands | 0.07; 0.11 | no more | over 1.0, or 2 wipes in 30 by a puddle in the camp |
+| 3 puddle hits a Defile | 1.0; 1.3 | no more | |
+| 4 damage a second on him in phase two | 48k; 76k | 60k at 25H | |
+| 4 Infest deaths a minute, all, over 6 siphoners up | 2.99, 4.75; 0.12, - | fewer | more over 6 up |
+| 5 raiders killed by a first swing | 14; 33 | under 5 | over 1 in 5 throws' spirits still lost |
+| 6 pulls with an Ice Burst | 41 of 54; 17 of 59 | 1 in 3 | deaths into phase two over 3 a pull |
+
+25H is judged by how far it gets, 25N by kills. The Val'kyrs keep their 1.3 health modifier until change 1 is read.
+
+**If it fails:** grabbed on one spot and still two lines: the pile is wider than 4.8 yd, so try (250, 12), 5.3. A puddle in the
+camp: the run goes to 16 yd. His tank dies in a carry: 34 yd down to 28.
+
+**Places** for the floor check, map 631, z 840.86: camps (500.21, -2134.06), (509.63, -2135.05), (493.24, -2118.66);
+him 5 yd at +x of each, (505.21, -2134.06), (514.63, -2135.05), (498.24, -2118.66), the holder 3 yd more. All lie within 20 yd
+of C.
+
+**Questions:** (1) Should (150, 12) be the first camp? Its grabs have 7.2 yd to spare against 4.8, the flight is as long.
+Recommended only if under 70% of waves fly on one line. (2) Should the edge stand, 43% to 40%, move from (0, 34) to
+(345, 34), 9 yd? At 0° the camp lies halfway between the drop spots at 343 and 15, so a wave grabbed there splits, and in
+28 of 59 pulls at 25N one was. Recommended. **Shared code:** none.

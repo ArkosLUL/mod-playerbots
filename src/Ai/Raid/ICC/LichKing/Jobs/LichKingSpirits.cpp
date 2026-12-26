@@ -39,13 +39,15 @@ constexpr float TANK_LEAD = 6.5f;
 constexpr float TANK_FACE = 4.0f;
 constexpr float FETCH_GAP = 3.0f;
 constexpr float TAUNT_FROM = TAUNT_RANGE - 3.0f;
-constexpr size_t SHAMBLING_LOAD = 2;
+constexpr size_t SHAMBLING_LOAD = 4;
+constexpr float SPIRIT_LOAD_YD = 10.0f;
 constexpr float SPIRIT_INNER = 3.0f;
 constexpr float INNER_STEP = 0.5f;
 constexpr float SHAMBLING_CLEAR = 3.9f;
 constexpr float INNER_INSET = 0.5f;
 
 constexpr Polar ASIDE{180.0f, 38.0f};
+constexpr float ASIDE_TURN = 80.0f;
 constexpr float ASIDE_INNER = 28.0f;
 constexpr float ASIDE_OUTER = 40.0f;
 constexpr uint32 WALK_IN_MS = 15500;
@@ -54,7 +56,7 @@ float GapDeg(LkState const& st, ObjectGuid const& tank)
 {
     auto const itr = st.winterGap.find(tank);
     uint8 const gap = itr != st.winterGap.end() ? itr->second : FREE_GAP;
-    return GAP_DEG[st.phase == IccLichKingPhaseId::Winter1 ? 0 : 1][gap];
+    return st.phase == IccLichKingPhaseId::Winter1 ? GAP_DEG[0][gap] : st.winterDeg.Get() + GAP_DEG[1][gap];
 }
 
 Position PileSpot(LkState const& st, ObjectGuid const& tank)
@@ -88,8 +90,7 @@ void AssignGaps(LkState& st)
 ObjectGuid WinterTankFor(LkState const& st, Player* bot, SpiritInfo const& spirit)
 {
     ObjectGuid best;
-    size_t fewest = 0;
-    float nearest = 0.0f;
+    float least = 0.0f;
     for (ObjectGuid const& candidate : st.spiritTanks)
     {
         Player* tank = PlayerOf(bot, candidate);
@@ -101,12 +102,11 @@ ObjectGuid WinterTankFor(LkState const& st, Player* bot, SpiritInfo const& spiri
         if (candidate == ShamblingTank(st))
             load += SHAMBLING_LOAD * ShamblingsFor(st, tank).alive;
 
-        float const gap = tank->GetExactDist2d(spirit.pos);
-        if (!best || load < fewest || (load == fewest && gap < nearest))
+        float const cost = tank->GetExactDist2d(spirit.pos) + static_cast<float>(load) * SPIRIT_LOAD_YD;
+        if (!best || cost < least)
         {
             best = candidate;
-            fewest = load;
-            nearest = gap;
+            least = cost;
         }
     }
 
@@ -174,6 +174,12 @@ Position PileStand(LkState const& st, LkBotState& bs, Player* bot, Position cons
 
     float const face = lead + TANK_FACE;
     return OnRing(Position(centroid.GetPositionX() + face * x, centroid.GetPositionY() + face * y, FLOOR_Z));
+}
+
+bool QuakeRecent(LkState const& st, uint32 now)
+{
+    IccLichKingPhaseId const after = st.quakeSecond ? IccLichKingPhaseId::Three : IccLichKingPhaseId::Two;
+    return st.quakeMs && (st.quake || st.phase == after) && getMSTimeDiff(st.quakeMs, now) < WALK_IN_MS;
 }
 }
 
@@ -282,8 +288,7 @@ AddInfo const* HeldLeftover(LkState const& st, Player* bot)
 
 bool WalksIn(LkState const& st, uint32 now)
 {
-    return st.quakeMs && !st.quakeSecond && (st.quake || st.phase == IccLichKingPhaseId::Two) &&
-           getMSTimeDiff(st.quakeMs, now) < WALK_IN_MS;
+    return !st.quakeSecond && QuakeRecent(st, now);
 }
 
 void NoteShrieks(LkState& st, Creature* boss, std::vector<Player*> const& members, uint32 now)
@@ -304,7 +309,7 @@ void NoteShrieks(LkState& st, Creature* boss, std::vector<Player*> const& member
 
 bool IsAside(LkState const& st, uint32 now)
 {
-    if (!st.freeTank || !WalksIn(st, now))
+    if (!st.freeTank || !QuakeRecent(st, now))
         return false;
 
     if (st.quake)
@@ -321,9 +326,15 @@ bool IsAside(LkState const& st, uint32 now)
                        });
 }
 
+uint8 SideAfterWinter(LkState const& st)
+{
+    return st.winterDeg.Get() > 0 && st.winterDeg.Get() < 180 ? SIDE_WEST : SIDE_EAST;
+}
+
 Position AsideSpot(LkState const& st, Player* bot)
 {
-    Position const spot = PolarSpot(ASIDE);
+    float const turn = SideAfterWinter(st) == SIDE_WEST ? -ASIDE_TURN : ASIDE_TURN;
+    Position const spot = PolarSpot(st.quakeSecond ? Polar{st.winterDeg.Get() + turn, ASIDE.r} : ASIDE);
     ObjectGuid const own = bot->GetGUID();
     Position const* due = nullptr;
     for (SpiritInfo const& spirit : st.spirits)
@@ -355,7 +366,7 @@ void AssignSpirits(LkState& st, Player* bot)
         if (!HumanTankHolds(bot, spirit.victim))
             ours.insert(spirit.guid);
 
-    bool const winter = IsWinter(st.phase) && !(st.freeTank && st.quake && !st.quakeSecond);
+    bool const winter = IsWinter(st.phase) && !(st.freeTank && st.quake);
     for (auto itr = st.spiritTank.begin(); itr != st.spiritTank.end();)
     {
         bool const keep = ours.count(itr->first) && IsSpiritTank(st, itr->second) &&

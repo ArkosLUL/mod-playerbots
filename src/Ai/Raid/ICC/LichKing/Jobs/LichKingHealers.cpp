@@ -19,6 +19,7 @@
 #include "Item.h"
 #include "LichKingInfest.h"
 #include "LichKingTanks.h"
+#include "LichKingVile.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "PlayerbotAIConfig.h"
@@ -75,7 +76,7 @@ Player* InfestedFirst(PlayerbotAI* botAI, LkState const& st)
 
 Player* ReaperTaker(LkState const& st, Player* bot)
 {
-    if (!IsReaperDue(st, getMSTime()))
+    if (!IsReaperDue(st, getMSTime()) || IsLkSoaking(st, bot))
         return nullptr;
 
     Player* taker = LkReaperTaker(st, bot);
@@ -226,7 +227,10 @@ void AssignHealers(LkState& st, std::vector<Player*> const& members)
 
     AssignAhead(st, healers, tanks);
     st.tankHealerOf.clear();
-    if (st.phase == IccLichKingPhaseId::One && tanks == TANK_HEALERS && st.freeTank && st.holder)
+    Player* soaker = tanks == TANK_HEALERS && IsLkSoaking(st, members.front()) ? LkReaperTaker(st, members.front())
+                                                                               : nullptr;
+    ObjectGuid const second = soaker ? soaker->GetGUID() : st.freeTank;
+    if (tanks == TANK_HEALERS && second && st.holder && (st.phase == IccLichKingPhaseId::One || soaker))
     {
         auto const returned = std::find_if(members.begin(), members.end(),
                                            [&st](Player* member)
@@ -235,7 +239,7 @@ void AssignHealers(LkState& st, std::vector<Player*> const& members)
                                                       member->GetHealthPct() < sPlayerbotAIConfig.AlmostFullHealth;
                                            });
         bool const heals = st.freeTank == st.holder && returned != members.end();
-        st.tankHealerOf[healers[0]->GetGUID()] = heals ? st.lostTank : st.freeTank;
+        st.tankHealerOf[healers[0]->GetGUID()] = heals ? st.lostTank : second;
         st.tankHealerOf[healers[1]->GetGUID()] = st.holder;
     }
 }
