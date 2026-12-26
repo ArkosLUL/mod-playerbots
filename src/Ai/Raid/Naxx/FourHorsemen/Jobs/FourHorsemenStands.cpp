@@ -9,6 +9,7 @@
 #include "FourHorsemenBaiters.h"
 #include "FourHorsemenSpread.h"
 #include "FourHorsemenTanks.h"
+#include "FourHorsemenTargets.h"
 #include "FourHorsemenZones.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -24,6 +25,7 @@ namespace
 constexpr Point FRONT_HEALER_PLACE = {2563.5f, -2994.5f};
 constexpr Point LADY_HEALER_PLACE = {2490.0f, -2960.0f};
 constexpr float HEALER_TOLERANCE = 4.0f;
+constexpr Point SIR_IN_SIGHT = {2518.0f, -2918.0f};
 
 constexpr float STACK_BEHIND = 2.5f;
 constexpr float HUNTER_AHEAD = 9.0f;
@@ -104,6 +106,18 @@ std::optional<Stand> DutyPlace(Player* bot)
     return ViewOf(bot).thane ? std::optional<Stand>(StackPlace(bot)) : std::nullopt;
 }
 
+std::optional<Stand> PlaceInSight(Player* bot)
+{
+    Unit* target = HorsemenTarget(bot);
+    if (!target || bot->IsWithinLOSInMap(target))
+        return std::nullopt;
+
+    if (target == ViewOf(bot).sir)
+        return OnFloor(SIR_IN_SIGHT);
+
+    return OnFloor(target == ViewOf(bot).lady ? LADY_HEALER_PLACE : FRONT_HEALER_PLACE, HEALER_TOLERANCE);
+}
+
 char const* DutyOf(Player* bot)
 {
     if (Rests(bot))
@@ -130,8 +144,11 @@ std::optional<Stand> HomeOf(Player* bot)
     return Once(ViewOf(bot).place,
                 [bot]
                 {
-                    std::optional<Stand> const bait = BaitPlace(bot);
-                    return bait ? bait : DutyPlace(bot);
+                    if (std::optional<Stand> const bait = BaitPlace(bot))
+                        return bait;
+
+                    std::optional<Stand> const duty = DutyPlace(bot);
+                    return duty ? duty : PlaceInSight(bot);
                 });
 }
 

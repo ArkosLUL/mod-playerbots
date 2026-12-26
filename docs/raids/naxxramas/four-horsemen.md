@@ -54,6 +54,10 @@ follows the spot where a tank holds Thane still.
 - **Void Zones**: whoever stands within 3.5 yd (melee 2.75) takes the shortest step out that keeps his target or his baiting.
 - **Lady and Sir**: with the front pair down everyone goes to Lady, and both baiters hold Sir from two places 18 yd apart. The
   first tank stands 1.5 yd from her, so he is the nearest and takes her shots.
+- **Out of sight**: the platform hides Lady from Baron's corner, and Lady and Sir from its own top. `Attack()` refuses such a
+  target, so a damage dealer or tank without a place walks to one that sees it: (2490, -2960) for Lady, (2518, -2918) for Sir, the
+  front healer's for the front pair. A place beside a boss takes the floor's height, 241.3: with the platform's, the walk ends at its
+  edge.
 - **Sir alone**: every ranged and healer has a place of its own from the moment Lady becomes the target. On 25 one tank and three
   melee fight him, real players counted; at three marks they change with melee who have none and wait in the middle. For the first
   8 s a bot 46-62 yd from him waits for one ahead of it within 13.5 yd.

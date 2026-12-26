@@ -120,7 +120,7 @@ Point HolderPlace(std::size_t seat) { return SLOTS[seat]; }
 
 Stand NearestToHim(Player* bot, Creature* boss)
 {
-    return Stand{Ahead(At(boss), Bearing(At(boss), At(bot)), NEAREST_YARDS), NEAREST_TOLERANCE, false, std::nullopt};
+    return OnFloor(Ahead(At(boss), Bearing(At(boss), At(bot)), NEAREST_YARDS), NEAREST_TOLERANCE);
 }
 
 std::optional<Stand> SpreadPlace(Player* bot)
