@@ -56,14 +56,6 @@ float NaxxBurstWindowMultiplier::GetValue(Action* action)
 
 float NaxxBurstWindowMultiplier::EvaluateWindow()
 {
-    // Resolved up front rather than in encounter order, so the fight timer is cleared even when an
-    // earlier boss's branch takes the return.
-    loatheb.Refresh();
-
-    if (std::optional<float> const window = loatheb.Value())
-    {
-        return *window;
-    }
     if (std::optional<float> const window = noth.Value())
     {
         return *window;

@@ -7,8 +7,8 @@ Every boss is declared in `<Boss>/<Boss>Definition.cpp`, behind its encounter ga
 Rebuilt bosses have their own doc, and their burst holds are rules in their own definition:
 [Anub'Rekhan](naxxramas/anub-rekhan.md), [Gluth](naxxramas/gluth.md),
 [Grand Widow Faerlina](naxxramas/grand-widow-faerlina.md), [Grobbulus](naxxramas/grobbulus.md),
-[Kel'Thuzad](naxxramas/kel-thuzad.md), [Maexxna](naxxramas/maexxna.md), [Patchwerk](naxxramas/patchwerk.md),
-[Sapphiron](naxxramas/sapphiron.md), [Thaddius](naxxramas/thaddius.md).
+[Kel'Thuzad](naxxramas/kel-thuzad.md), [Loatheb](naxxramas/loatheb.md), [Maexxna](naxxramas/maexxna.md),
+[Patchwerk](naxxramas/patchwerk.md), [Sapphiron](naxxramas/sapphiron.md), [Thaddius](naxxramas/thaddius.md).
 
 Noth, Heigan and Gothik were once fully commented out and were rebuilt rather than un-commented: the
 disabled code of each held a fatal detection bug.
@@ -22,7 +22,6 @@ Per-boss verdicts, against the rubric in [README.md](README.md#threat-redirect--
 | **Four Horsemen** | Dedicated action, **pull-only** — the attractor rotation afterwards makes every later redirect land on the wrong player. Index → (horseman, tank) mapping; only the two melee horsemen get one, since Zeliek and Blaumeux belong to the rotation. |
 | **Instructor Razuvious** | **Keep the veto.** Mind-controlled Understudies tank him; any player-targeted redirect rips him off the Understudy and wipes the raid. |
 | **Gothik** | Keeps the blanket veto. |
-| **Loatheb** | Generic node is enough — single tank, no threat reset, no add wave, and `"neglect threat"` is already forced. |
 | **Heigan** | Generic node. The multiplier zeroes both generic redirects while Heigan is `REACT_PASSIVE` on his ledge, so the charges are available for the arena return — the moment the tank has to rebuild through. |
 
 ## Burst windows
@@ -33,18 +32,11 @@ result is cached per millisecond so a tick with several queued cooldowns sweeps 
 
 | Boss | Suppress while | Release when |
 |---|---|---|
-| Loatheb | no Fungal Creep on the bot **and** < 45s into the fight | spore buff, or the 45s fallback |
 | Noth | balcony (`UNIT_FLAG_NOT_SELECTABLE`) | ground phase |
 | Gothik | balcony / add waves (`UNIT_FLAG_DISABLE_MOVE`) | phase 2, boss landed |
 
 Four Horsemen deliberately get nothing — a pure enrage race, so "burst once the MT has hold" is
 already correct. Heigan and Razuvious have no meaningful DPS check.
-
-**The Loatheb fallback is load-bearing**: Fungal Creep (29232) is *not referenced anywhere* in this
-core's `boss_loatheb.cpp` — only `SPELL_SUMMON_SPORE = 29234`. Without the 45s timer the cooldowns
-would be held for the entire fight. `EvaluateWindow()` must call `loatheb.Refresh()` **first**,
-which clears `fightStartMs` with no Loatheb up, before any other boss can take an early return —
-otherwise the timer survives into a later attempt and is already expired at the pull.
 
 ## Four Horsemen
 

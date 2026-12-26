@@ -8,7 +8,6 @@
 #define PLAYERBOTS_NAXXRAIDWIDEMULTIPLIERS_H
 
 #include "HeiganWindows.h"
-#include "LoathebWindows.h"
 #include "Multiplier.h"
 #include "NothWindows.h"
 
@@ -26,7 +25,7 @@ class NaxxBurstWindowMultiplier : public Multiplier
 {
 public:
     NaxxBurstWindowMultiplier(PlayerbotAI* botAI)
-        : Multiplier(botAI, "naxx burst window"), loatheb(botAI), noth(botAI)
+        : Multiplier(botAI, "naxx burst window"), noth(botAI)
     {
     }
     float GetValue(Action* action) override;
@@ -37,7 +36,6 @@ private:
     // list on a 1 ms cache.
     float EvaluateWindow();
 
-    NaxxLoatheb::BurstWindow loatheb;
     NaxxNoth::BurstWindow noth;
 
     uint32 cachedAtMs = 0;

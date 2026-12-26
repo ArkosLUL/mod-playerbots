@@ -726,5 +726,67 @@ class GrobbulusPull(unittest.TestCase):
                       self.section("show_buttons", [note(28500, "grobbulus.defensive", "icebound fortitude")]))
 
 
+class LoathebPull(unittest.TestCase):
+    SPORE, LATER = 4294968711, 4294968712
+    UNITS = [unit(BOSS, 16011, "Loatheb"), unit(SPORE, 16286, "Spore"), unit(LATER, 16286, "Spore")]
+    HOLD = note(100, "loatheb.holder", TANK)
+
+    def section(self, show: str, extra: list[dict]) -> str:
+        module = READERS["loatheb"]
+        return printed(getattr(module, show), pull("loatheb", module.TITLE, [*self.UNITS, *extra]))
+
+    @staticmethod
+    def cast(when: int, who: int, spell: int, at: int = 0) -> dict:
+        return {"t": when, "e": "cast", "s": who, "sp": spell, "tgt": at}
+
+    def test_a_spore_that_fed_its_group_and_one_shot_far_out(self):
+        text = self.section("show_spores", [
+            note(100, "loatheb.job", "group A", MAGE), note(100, "loatheb.job", "spore tank", OFFTANK),
+            standing(15000, (self.SPORE, 2933.0, -4035.0, 273.6, 100.0, MAGE), (MAGE, 2917.2, -4000.0, 273.6, 100.0, BOSS)),
+            note(15000, "loatheb.spore.due", 1), note(15000, "loatheb.spore.leader", OFFTANK),
+            note(30000, "loatheb.spore.open", 1),
+            standing(30200, (self.SPORE, 2917.2, -4002.0, 273.6, 100.0, OFFTANK),
+                     (MAGE, 2917.2, -4000.0, 273.6, 100.0, self.SPORE)),
+            self.cast(30300, MAGE, 44781, self.SPORE), self.cast(30400, self.SPORE, 29232),
+            aura(30450, MAGE, 29232), aura(30450, TANK, 29232),
+            note(31000, "loatheb.spore.due", 0), note(31000, "loatheb.spore.open", 0),
+            standing(50000, (self.LATER, 2876.0, -3984.0, 273.6, 100.0, MAGE)), note(50000, "loatheb.spore.due", 2),
+            self.cast(52000, self.LATER, 29232)])
+        self.assertIn("spores: 2, 2 killed, the buff reached 1 of 1 due players", text)
+        self.assertIn("0:15.000  due A, led by Aegis, killed after 15.4 s 2.0 yd from its place by Frost (", text)
+        self.assertIn("free after 15.0 s; buff on 2, 1 of 1 due, TANK Bulwark", text)
+        self.assertIn("0:50.000  due B, led by nobody, killed after 2.0 s 31.2 yd from its place by nobody seen, "
+                      "killed before it was free; buff on 0, 0 of 0 due", text)
+        self.assertEqual(self.section("show_spores", []), "spores: none\n")
+
+    def test_an_aura_names_the_button_and_what_the_window_healed(self):
+        text = self.section("show_auras", [
+            self.HOLD, aura(10000, TANK, 55593), note(15000, "loatheb.defensive", "shield wall"),
+            self.cast(12000, PRIEST, 48123, BOSS), standing(20000, (TANK, 2910.2, -4010.0, 273.6, 41.0, BOSS)),
+            {"t": 27200, "e": "heal", "s": PRIEST, "d": TANK, "sp": 48071, "a": 9000, "oh": 0, "hp": 80.0},
+            {"t": 27400, "e": "heal", "s": PRIEST, "d": MAGE, "sp": 48071, "a": 4000, "oh": 0, "hp": 80.0},
+            aura(30000, TANK, 55593)])
+        self.assertIn("Necrotic Auras: 2, 1 with a tank button", text)
+        self.assertIn("1. 0:10.000  tank down to 41%, shield wall; window healed 9k on tanks, 4k on others; "
+                      "1 healer casts at him", text)
+        self.assertIn("2. 0:30.000  tank not seen, no button", text)
+        self.assertEqual(self.section("show_auras", []), "Necrotic Auras: none\n")
+
+    def test_doom_names_who_shed_it(self):
+        text = self.section("show_doom", [
+            aura(20000, MAGE, 55052), self.cast(21000, MAGE, 45438),
+            {"t": 30000, "e": "dmg", "s": BOSS, "d": PRIEST, "sp": 55052, "a": 4000, "rs": 1000, "ok": 0, "sc": 32}])
+        self.assertIn("Inevitable Doom: 1, the first at 0:20.000; 1 hits, shadow resistance took 20%", text)
+        self.assertIn("1. 0:20.000  Frost ", text)
+        self.assertEqual(self.section("show_doom", []), "Inevitable Doom: none\n")
+
+    def test_cooldowns_count_those_under_the_buff(self):
+        text = self.section("show_cooldowns", [
+            self.cast(500, MAGE, 12472), note(40000, "loatheb.heroism.free", 1), aura(41000, MAGE, 29232),
+            self.cast(42000, MAGE, 12472)])
+        self.assertIn("burst: free at 0:40.000, first cooldown 0:00.500 (", text)
+        self.assertIn("damage cooldowns: 2, 1 under the user's own buff", text)
+
+
 if __name__ == "__main__":
     unittest.main()

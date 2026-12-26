@@ -4,14 +4,16 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_LOATHEBPROBES_H
-#define PLAYERBOTS_LOATHEBPROBES_H
+#ifndef _PLAYERBOT_LOATHEBSTANDS_H
+#define _PLAYERBOT_LOATHEBSTANDS_H
 
-class Unit;
+#include "LoathebFight.h"
 
 namespace NaxxLoatheb
 {
-void NoteBoss(Unit const* boss);
-}  // namespace NaxxLoatheb
+std::optional<Stand> Place(Player* bot);
+bool HoldsPlace(Player* bot);
+void NoteJob(Player* bot);
+}
 
 #endif

@@ -10,7 +10,6 @@
 #include "FourHorsemenMultipliers.h"
 #include "GothikMultipliers.h"
 #include "HeiganMultipliers.h"
-#include "LoathebMultipliers.h"
 #include "NaxxRaidWideMultipliers.h"
 #include "NothMultipliers.h"
 #include "RazuviousMultipliers.h"

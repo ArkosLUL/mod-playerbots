@@ -4,15 +4,15 @@
  * or (at your option) any later version.
  */
 
-#include "LoathebTriggers.h"
+#ifndef _PLAYERBOT_LOATHEBSTATEWRITE_H
+#define _PLAYERBOT_LOATHEBSTATEWRITE_H
 
-#include "LoathebProbes.h"
+#include "LoathebState.h"
+#include "RaidInstanceState.h"
 
-bool LoathebTrigger::IsActive()
+namespace NaxxLoatheb
 {
-    if (!helper.UpdateBossAI())
-        return false;
-
-    NaxxLoatheb::NoteBoss(helper.GetBoss());
-    return true;
+extern RaidInstanceState<LoathebEncounterState> loathebStates;
 }
+
+#endif
