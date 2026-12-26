@@ -30,6 +30,7 @@ constexpr uint32 INFERNO_WAKES_MS = 3000;
 constexpr uint32 TANK_HIT_FIRST_MS = 2000;
 constexpr uint32 INFERNO_FREE_MS = 14000;
 constexpr uint32 INFERNO_COMES_MS = 10000;
+constexpr uint32 INFERNO_LOOSE_MS = 2000;
 constexpr float INFERNO_AT_TANK = 15.0f;
 constexpr float INFERNO_BRAKE = 0.9f;
 constexpr uint32 EMBER_WAKES_MS = 4000;
@@ -72,13 +73,22 @@ bool HeldByCollector(HalionState const& state, ObjectGuid victim)
             (itr->second == Duty::TwilightTank && state.stage == HalionStage::Physical));
 }
 
+bool RunsLoose(HalionState const& state, HalionSighting const& inferno, Player* bot, uint32 now)
+{
+    if (state.stage != HalionStage::Both || !inferno.looseMs || getMSTimeDiff(inferno.looseMs, now) < INFERNO_LOOSE_MS)
+        return false;
+
+    Player* tank = HolderOf(state, bot, Duty::PhysicalTank);
+    return !tank || Distance(At(tank), inferno.at) > INFERNO_AT_TANK;
+}
+
 bool InfernoOpen(HalionState const& state, HalionSighting const& inferno, Player* bot, uint32 now)
 {
     if (DutyOf(state, bot) == Duty::PhysicalTank || (bot->getClass() == CLASS_HUNTER && RedirectRuns(bot)))
         return true;
 
     return (inferno.tankedMs && getMSTimeDiff(inferno.tankedMs, now) >= TANK_HIT_FIRST_MS) ||
-           IsAwake(inferno, INFERNO_FREE_MS, now);
+           IsAwake(inferno, INFERNO_FREE_MS, now) || RunsLoose(state, inferno, bot, now);
 }
 
 bool WouldPullInferno(HalionState const& state, Creature* inferno, Player* bot)
@@ -103,8 +113,9 @@ Creature* PickInferno(HalionState const& state, Player* bot, uint32 now)
             [&](ObjectGuid guid, HalionSighting const& inferno)
             {
                 Creature* unit = InfernoOpen(state, inferno, bot, now) ? UnitOf(bot, guid) : nullptr;
-                bool const tank = DutyOf(state, bot) == Duty::PhysicalTank;
-                if (!unit || !bot->IsValidAttackTarget(unit) || (!tank && WouldPullInferno(state, unit, bot)) ||
+                bool const unbraked =
+                    DutyOf(state, bot) == Duty::PhysicalTank || RunsLoose(state, inferno, bot, now);
+                if (!unit || !bot->IsValidAttackTarget(unit) || (!unbraked && WouldPullInferno(state, unit, bot)) ||
                     (best && unit->GetHealthPct() >= bestPct))
                     return;
 
@@ -166,6 +177,11 @@ void UpdateAdds(HalionState& state, Player* bot, uint32 now)
             continue;
 
         ++infernos;
+        if (!sighting.victim || sighting.victim == tank || !IsAwake(sighting, INFERNO_WAKES_MS, now))
+            sighting.looseMs = 0;
+        else if (!sighting.looseMs)
+            sighting.looseMs = now;
+
         if (!tank || sighting.victim != tank)
             sighting.tankedMs = 0;
         else if (!sighting.tankedMs)

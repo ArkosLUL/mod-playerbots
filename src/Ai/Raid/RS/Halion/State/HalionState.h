@@ -142,6 +142,7 @@ struct HalionSighting
     uint32 firstMs = 0;
     uint32 lastMs = 0;
     uint32 tankedMs = 0;
+    uint32 looseMs = 0;
 };
 
 struct HalionMeteor
