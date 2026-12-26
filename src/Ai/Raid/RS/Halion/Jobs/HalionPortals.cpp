@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "Creature.h"
 #include "GameObject.h"
 #include "HalionBall.h"
 #include "HalionCommon.h"
@@ -34,6 +35,8 @@ using RsHalionPlan::Volley;
 constexpr uint32 ADDS_FIRST_MS = 20000;
 constexpr uint32 EMBERS_LEFT = 3;
 constexpr uint32 EMBERS_LAST_MOMENT = 5;
+constexpr uint32 EMBERS_ONE_WAVE = 7;
+constexpr float INFERNO_LAST_MOMENT_PCT = 45.0f;
 constexpr uint32 WAVE_LANDS_MS = 7500;
 constexpr uint32 HEALERS_AFTER_TANK_MS = 1000;
 constexpr uint32 RAID_AFTER_TANK_MS = 2000;
@@ -90,6 +93,20 @@ bool WaveFalls(HalionState const& state, uint32 now)
     return state.meteor.guid && getMSTimeDiff(state.meteor.seenMs, now) < WAVE_LANDS_MS;
 }
 
+bool WaveNearlyDead(HalionState const& state, Player* bot)
+{
+    uint32 embers = 0;
+    for (auto const& [guid, sighting] : state.sightings)
+    {
+        embers += sighting.entry == NPC_LIVING_EMBER ? 1 : 0;
+        Creature* inferno = sighting.entry == NPC_LIVING_INFERNO ? UnitOf(bot, guid) : nullptr;
+        if (inferno && inferno->GetHealthPct() > INFERNO_LAST_MOMENT_PCT)
+            return false;
+    }
+
+    return embers <= EMBERS_ONE_WAVE;
+}
+
 float WalkSeconds(Player* player, Point gate)
 {
     return std::max(Distance(At(player), gate) - PORTAL_STAND, 0.0f) / RunSpeed(player);
@@ -142,7 +159,12 @@ bool AddsKeepTankOut(HalionState const& state, Player* bot, uint32 now)
 
     Player* tank = HolderOf(state, bot, Duty::TwilightTank);
     bool const lastMoment = !Calm(VolleyOf(state, now), EntryNeeds(bot, tank, state.physical.at) + LAST_MOMENT);
-    return !lastMoment || AddsLeft(state, EMBERS_LAST_MOMENT);
+    return !lastMoment || !WaveNearlyDead(state, bot);
+}
+
+bool AddsKeepRaidOut(HalionState const& state, uint32 now)
+{
+    return getMSTimeDiff(state.stageMs, now) < ADDS_FIRST_MS && AddsLeft(state, EMBERS_LAST_MOMENT);
 }
 
 bool RaidMayFollow(HalionState const& state, Player* tank, uint32 now)
@@ -248,7 +270,7 @@ void UpdateEntry(HalionState& state, Player* bot, std::vector<Player*> const& me
         if (!state.tankInsideMs)
             state.tankInsideMs = now;
 
-        if (RaidMayFollow(state, tank, now))
+        if (RaidMayFollow(state, tank, now) && !AddsKeepRaidOut(state, now))
             state.entry = HalionEntry::Raid;
         return;
     }
