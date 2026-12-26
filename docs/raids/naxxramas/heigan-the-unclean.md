@@ -29,8 +29,9 @@ Boss 15936 (40-player raid 351005), health 3.99M (10) / 12.06M (25), no berserk,
 | 1, 2, 3, 4 | (2794.9, -3668.1), (2775.5, -3674.4), (2762.3, -3684.6), (2756.0, -3704.0), z 273.67 | 12.0 / 3.9 / 11.6 / 8.8 yd to the next section; steps 20.4 / 16.7 / 20.4 yd |
 | Ledge | (2794.3, -3706.7) z 276.5 | 37-39 yd from each place, 19 yd from the nearest floor object; 42 yd to place 1 |
 
-The boss tank parks within 2 yd of the place, melee within 3. Ranged and healers dance 2.5 yd in towards the ledge, since from the place itself he is up to
-39.3 yd away. Shamans who deal damage stand 3 yd towards the arena on the ledge: their shocks reach 25 yd.
+The boss tank parks within 2 yd of the place, melee within 3, or 2.5 yd in towards him when he is out of their reach: he stands 8 to 11 yd
+off, they reach 10.3. Ranged and healers dance 2.5 yd in towards the ledge, since from the place itself he is up to 39.3 yd away. Shamans who deal damage
+stand 3 yd towards the arena on the ledge: their shocks reach 25 yd.
 
 ## The dance
 
@@ -40,6 +41,7 @@ The boss tank parks within 2 yd of the place, melee within 3. Ranged and healers
 - **Ranged and healers**: ledge from the pull and from 43.25 s of the fast dance; to place 1 at 85.25 s of the slow one.
 - **Without a clock** (nobody saw the pull): ledge while he is in the arena; the boss tank stays with him.
 - **Casts**: spells with a cast time and channels only if they end before the bot's own next step; none on the way. Instants and melee abilities always.
+- **No charges, no Killing Spree** from a place: they end beside him, often in the next section.
 - **Late**: whoever cannot walk it before the next eruption or the cloud uses Nitro Boosts, Sprint or Dash (`heigan.hurry`). The class leaves those alone.
 - **Aspect of the Pack**: the first hunter from the start of the fast dance to 41 s, unless a player's hunter has it on. No other Pack or Cheetah: a daze kills.
 
@@ -86,4 +88,4 @@ erupting section.
 | `heigan.hurry`, `heigan.defensive` | per bot | The speed button; the tank button |
 
 `tools/botobs/bosses/heigan_the_unclean.py`: `--dance` (**eruption and cloud hits**), `--ledge` (when the ranged left and came back), `--casts` (per role, and
-just before an eruption), `--fever`, `--pack`, `--burst`, `--tanks`, `--deaths`, `--summary`.
+just before an eruption; melee out of his reach), `--fever`, `--pack`, `--burst`, `--tanks`, `--deaths`, `--summary`.

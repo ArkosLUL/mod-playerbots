@@ -49,6 +49,7 @@ void DefineHeigan(EncounterBuilder& e)
     e.OwnMovement("heigan dance movement", Role::Any, Rule<&HasPlace>, Family::Attack);
     e.Block("heigan leaps", Role::Any, Rule<&Fighting>,
             Family::CombatFormationMove | Family::Disengage | Family::Blink);
+    e.Block("heigan charges", Role::Any, Rule<&HasPlace>, Family::Charge, {"killing spree"});
     e.LiveMultiplier<RaidVeto>(Family::Spell, "heigan dance", &VetoUnfinished);
     e.LiveMultiplier<RaidVeto>(Family::AnyAction, "heigan burst hold", &VetoBurst);
     e.Block("heigan taunts", Role::Tank, Rule<&LeavesTaunts>, Family::Taunt);

@@ -56,21 +56,24 @@ std::ptrdiff_t AddsOn(Player* bot)
 
 Player* CursePatient(Player* bot)
 {
-    return Fighting(bot) ? CursedFor(bot, {SPELL_CURSE_10, SPELL_CURSE_25}, true) : nullptr;
+    return Fighting(bot) && NothStateOf(bot).cursed.Get()
+               ? CursedFor(bot, {SPELL_CURSE_10, SPELL_CURSE_25}, true)
+               : nullptr;
 }
 
 void UpdateCurses(NothEncounterState& state, Player* bot)
 {
     std::vector<Player*> const raid = LivingRaiders(bot);
-    uint32 const cursed =
+    bool const wasClean = !state.cursed.Get();
+    state.cursed =
         std::count_if(raid.begin(), raid.end(), [](Player* member)
                       { return NaxxSpellIds::HasAnyAura(member, {SPELL_CURSE_10, SPELL_CURSE_25}); });
-    if (cursed && !state.cursed.Get())
-        for (Player* member : raid)
-            if (IsDutyBot(member) && CursePatient(member))
-                CutCast(member);
+    if (!wasClean || !state.cursed.Get())
+        return;
 
-    state.cursed = cursed;
+    for (Player* member : raid)
+        if (IsDutyBot(member) && CursePatient(member))
+            CutCast(member);
 }
 
 Creature* GuardianToKick(Player* bot)

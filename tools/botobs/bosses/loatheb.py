@@ -2,7 +2,7 @@
 """Read a Loatheb pull from a RaidObs trace: spores and their buff, heals against Necrotic Aura, Doom, cooldowns.
 
     loatheb.py <file>            every section
-    loatheb.py <file> --phases   says the fight has one phase
+    loatheb.py <file> --phases   says the fight has one phase; melee out of reach
     loatheb.py <file> --spores   per spore who led it, who hit it, where it died, how many of its group got the buff
     loatheb.py <file> --auras    per Necrotic Aura the tank's lowest health, his button, what the window healed
     loatheb.py <file> --doom     per Inevitable Doom who shed it and the raid cooldown over it
@@ -29,7 +29,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from bosses import ruby_sanctum as rs  # noqa: E402
-from bosses.naxxramas import DAMAGE_COOLDOWNS, HEROISM, Reader, show_burst  # noqa: E402
+from bosses.naxxramas import DAMAGE_COOLDOWNS, HEROISM, Reader, show_burst, show_melee_reach  # noqa: E402
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.geometry import dist2, frames  # noqa: E402
 from raidobs.trace import Trace, clock, notes, roster_guids  # noqa: E402
@@ -59,6 +59,7 @@ GROUPS = {"1": ("A", (2917.2, -4000.0)), "2": ("B", (2902.8, -4000.0)), "3": ("C
 
 BUFF_LAG_MS = 700
 AIMED_MS = 3000
+MELEE_YARDS = 8.83
 AURA_MS = 17000
 WINDOW_MS = 3000
 SAME_MS = 5000
@@ -72,6 +73,12 @@ class Spore:
     died: int | None = None
     held_by: list[int] = dataclasses.field(default_factory=list)
     aimed_by: list[int] = dataclasses.field(default_factory=list)
+
+
+def show_phases(trace: Trace) -> None:
+    READER.show_phases(trace)
+    if READER.live(trace):
+        show_melee_reach(trace, ENTRIES, MELEE_YARDS)
 
 
 def spores(trace: Trace) -> list[Spore]:
@@ -238,7 +245,7 @@ def show_cooldowns(trace: Trace) -> None:
     print(f"damage cooldowns: {len(uses) or 'none'}" + (f", {inside} under the user's own buff" if uses else ""))
 
 
-SECTIONS = (*READER.sections[:1],
+SECTIONS = (("phases", "one phase; melee out of reach", show_phases),
             ("spores", "per spore its leader, killer, place and buff", show_spores),
             ("auras", "per Necrotic Aura the tank, his button, the window", show_auras),
             ("doom", "who shed Inevitable Doom, the raid cooldowns over it", show_doom),

@@ -27,6 +27,8 @@ constexpr float HUNTER_YARDS = 14.0f;
 constexpr float HUNTER_TOLERANCE = 1.0f;
 constexpr float CORNER_TOLERANCE = 3.0f;
 constexpr float SPORE_TOLERANCE = 4.0f;
+constexpr float MELEE_TOLERANCE = 1.5f;
+constexpr float MELEE_IN_YARDS = 3.0f;
 
 bool InCorner(Player* bot, Player* member)
 {
@@ -49,10 +51,15 @@ Stand GroupStand(Player* bot)
 {
     SeatGroup const group = SeatOf(bot, bot);
     Point const place = GroupPlace(group);
-    if (bot->getClass() != CLASS_HUNTER || group == SeatGroup::C)
+    if (bot->getClass() == CLASS_HUNTER && group != SeatGroup::C)
+        return {Ahead(BOSS_PLACE, Bearing(BOSS_PLACE, place), HUNTER_YARDS), HUNTER_TOLERANCE, false, FLOOR_Z};
+    if (StandsOff(bot))
         return {place, STAND_TOLERANCE, false, FLOOR_Z};
 
-    return {Ahead(BOSS_PLACE, Bearing(BOSS_PLACE, place), HUNTER_YARDS), HUNTER_TOLERANCE, false, FLOOR_Z};
+    Creature* boss = ViewOf(bot).boss;
+    float const missing = Distance(place, At(boss)) - MeleeStandReach(bot, boss);
+    return {Ahead(place, Bearing(place, At(boss)), std::clamp(missing, 0.0f, MELEE_IN_YARDS)), MELEE_TOLERANCE, false,
+            FLOOR_Z};
 }
 
 std::optional<Stand> TankStand(Player* bot)

@@ -902,6 +902,17 @@ class HeiganPull(unittest.TestCase):
         self.assertIn("  ranged slow dance 1 / 6", text)
         self.assertEqual(self.section("show_casts", []), "casts: none\n")
 
+    def test_melee_out_of_reach_leaves_the_fast_dance_out(self):
+        near, far = (2794.9, -3678.0), (2794.9, -3679.0)
+        with mock.patch.object(Trace, "role", lambda _, guid: "melee" if guid in (MAGE, PRIEST) else "tank"):
+            text = self.section("show_casts", [
+                unit(BOSS, 15936, "Heigan the Unclean"), note(0, "heigan.phase", 1), note(20000, "heigan.phase", 2),
+                self.cast(5000, MAGE, DECIMATE),
+                self.stand(5000, (BOSS, self.FIRST_PLACE, 90), (MAGE, near, 90), (PRIEST, near, 90)),
+                self.stand(6000, (BOSS, self.FIRST_PLACE, 90), (MAGE, far, 90), (PRIEST, near, 90)),
+                self.stand(21000, (BOSS, self.LEDGE, 90), (MAGE, near, 90), (PRIEST, near, 90))])
+        self.assertIn("melee out of his reach in the slow dance: 25% of the time, Frost most with 50%\n", text)
+
     def test_a_fever_names_how_long_the_tank_had_it(self):
         text = self.section("show_fever", [
             aura(17000, TANK, 55011), aura(17000, MAGE, 55011), aura(18200, TANK, 55011, gone=True),

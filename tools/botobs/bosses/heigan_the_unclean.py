@@ -5,7 +5,7 @@
     heigan_the_unclean.py <file> --phases   slow dance, fast dance
     heigan_the_unclean.py <file> --dance    who stood in an erupting section, cloud hits, speed buttons
     heigan_the_unclean.py <file> --ledge    per fast dance when the ranged were clear of the cloud, at place 1, back up
-    heigan_the_unclean.py <file> --casts    casts per role in each dance, and just before an eruption
+    heigan_the_unclean.py <file> --casts    casts per role in each dance, and just before an eruption; melee out of reach
     heigan_the_unclean.py <file> --fever    per Decrepit Fever who had it and for how long
     heigan_the_unclean.py <file> --pack     Aspect of the Pack against the fast dance, dazes
     heigan_the_unclean.py <file> --burst    cooldowns while held, per role, and Heroism
@@ -33,7 +33,8 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from bosses import ruby_sanctum as rs  # noqa: E402
-from bosses.naxxramas import DAMAGE_COOLDOWNS, HEROISM, Reader, aura_spans, first_use  # noqa: E402
+from bosses.naxxramas import (DAMAGE_COOLDOWNS, HEROISM, Reader, aura_spans, first_use,  # noqa: E402
+                              show_melee_reach)
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.geometry import dist2, frames  # noqa: E402
 from raidobs.trace import Trace, clock, notes, roster_guids  # noqa: E402
@@ -49,12 +50,13 @@ HURRY_KEY = "heigan.hurry"
 READER = Reader(ENCOUNTER, TITLE, PHASE_KEY, PHASES, holders=((HOLDER_KEY, TITLE),))
 SUMMARY = ("phases", "dance", "ledge", "casts", "fever", "pack", "burst", "deaths")
 
+ENTRIES = {15936, 351005}
 CLOUD, PACK, DAZED = 30122, 13159, 1604
 FEVERS = (29998, 55011)
 PLACES = ((2794.9, -3668.1), (2775.5, -3674.4), (2762.3, -3684.6), (2756.0, -3704.0))
 LEDGE = (2794.3, -3706.7)
 ROUND = (0, 1, 2, 3, 2, 1)
-HOME = (2793.86, -3707.38)
+SECTIONS_FROM = (2796.0, -3707.0)
 SECTION_EDGES = ((2724.0, -3685.0), (2749.0, -3647.0), (2771.0, -3637.0))
 SECTION_MARGIN = 1.0
 ERUPTIONS = {"1": (15000, 10000, 8), "2": (7000, 4000, 10)}
@@ -62,6 +64,7 @@ ERUPTIONS = {"1": (15000, 10000, 8), "2": (7000, 4000, 10)}
 HIT_PCT = 10.0
 HIT_MS = 1000
 CLOUD_YARDS = 21.0
+MELEE_YARDS = 10.33
 AT_PLACE_YARDS = 5.0
 ON_LEDGE_YARDS = 6.0
 LEDGE_YARDS = 13.0
@@ -81,13 +84,13 @@ def eruptions(trace: Trace) -> list[tuple[int, int]]:
 
 def section(spot) -> int:
     """The place whose section of the floor this spot is on, cut as in `instance_naxxramas.cpp`."""
-    x, y = spot[0] - HOME[0], spot[1] - HOME[1]
+    x, y = spot[0] - SECTIONS_FROM[0], spot[1] - SECTIONS_FROM[1]
     if y < SECTION_MARGIN:
         return 3
     if x > -SECTION_MARGIN:
         return 0
     return next((3 - index for index, (edge_x, edge_y) in enumerate(SECTION_EDGES)
-                 if y / x > (edge_y - HOME[1]) / (edge_x - HOME[0])), 0)
+                 if y / x > (edge_y - SECTIONS_FROM[1]) / (edge_x - SECTIONS_FROM[0])), 0)
 
 
 def tracks(trace: Trace) -> dict[int, list[tuple[int, tuple[float, float], float]]]:
@@ -197,6 +200,8 @@ def show_casts(trace: Trace) -> None:
             if seconds[phase, before]) for phase in PHASES if heads[role] and seconds[phase, False]]
         if rates:
             print(f"  {role:<7}" + ", ".join(rates))
+    slow = [(start, stop) for value, start, stop in spans if value == "1"]
+    show_melee_reach(trace, ENTRIES, MELEE_YARDS, slow, " in the slow dance")
 
 
 def show_fever(trace: Trace) -> None:

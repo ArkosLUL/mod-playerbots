@@ -5,6 +5,7 @@
  */
 
 #include "HeiganDance.h"
+#include "Creature.h"
 #include "EncounterHelpers.h"
 #include "HeiganClock.h"
 #include "NaxxHold.h"
@@ -23,8 +24,8 @@ constexpr std::array<Point, 4> PLACES = {{{2794.9f, -3668.1f}, {2775.5f, -3674.4
 constexpr float ARENA_Z = 273.67f;
 constexpr float SPREAD = 3.0f;
 constexpr float TANK_SPREAD = 2.0f;
-constexpr float RANGED_IN_YARDS = 2.5f;
-constexpr float RANGED_SPREAD = 0.5f;
+constexpr float IN_YARDS = 2.5f;
+constexpr float IN_SPREAD = 0.5f;
 
 constexpr Point LEDGE = {2794.3f, -3706.7f};
 constexpr Point LEDGE_EDGE = {2792.6f, -3704.2f};
@@ -48,6 +49,18 @@ Stand Ledge(Player* bot)
                        : Stand{LEDGE, LEDGE_SPREAD, false, LEDGE_Z};
 }
 
+Stand Inwards(Point place, Point to)
+{
+    return {Ahead(place, Bearing(place, to), IN_YARDS), IN_SPREAD, false, ARENA_Z};
+}
+
+bool ReachesFromInside(Player* bot, Point place)
+{
+    Creature* boss = ViewOf(bot).boss;
+    float const reach = bot->GetMeleeRange(boss);
+    return !boss->isMoving() && Distance(At(bot), At(boss)) > reach && Distance(place, At(boss)) <= reach + IN_YARDS;
+}
+
 std::optional<Stand> FindPlace(Player* bot)
 {
     Beat const beat = BeatOf(bot);
@@ -61,7 +74,9 @@ std::optional<Stand> FindPlace(Player* bot)
 
     Point const place = PLACES[SafePlace(beat)];
     if (StandsOff(bot))
-        return Stand{Ahead(place, Bearing(place, LEDGE), RANGED_IN_YARDS), RANGED_SPREAD, false, ARENA_Z};
+        return Inwards(place, LEDGE);
+    if (!tank && ReachesFromInside(bot, place))
+        return Inwards(place, At(ViewOf(bot).boss));
 
     return Stand{place, tank ? TANK_SPREAD : SPREAD, false, ARENA_Z};
 }

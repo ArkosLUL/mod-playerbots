@@ -15,7 +15,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from bosses import ruby_sanctum as rs  # noqa: E402
-from raidobs.geometry import frames  # noqa: E402
+from raidobs.geometry import dist2, frames  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, roster_guids  # noqa: E402
 
 SUMMARY = ("phases", "deaths")
@@ -104,6 +104,24 @@ def sightings(trace: Trace, entries) -> list[tuple[int, dict[int, list]]]:
 
 def creature_row(trace: Trace, rows: dict[int, list], entries) -> list | None:
     return next((row for guid, row in rows.items() if trace.entries.get(guid) in entries), None)
+
+
+def show_melee_reach(trace: Trace, entries, yards: float, spans=None, during: str = "") -> None:
+    """How much of these spans the living melee damage dealers were farther from him than they can hit."""
+    seen, far = collections.Counter(), collections.Counter()
+    for when, rows in sightings(trace, entries):
+        if spans is not None and not any(start <= when < stop for start, stop in spans):
+            continue
+        boss = creature_row(trace, rows, entries)
+        for guid, row in rows.items():
+            if trace.role(guid) == "melee" and row[rs.SNAP_HEALTH] > 0:
+                seen[guid] += 1
+                far[guid] += dist2(row[1:3], boss[1:3]) > yards
+    if not seen:
+        return
+    worst = max(seen, key=lambda guid: far[guid] / seen[guid])
+    print(f"melee out of his reach{during}: {sum(far.values()) / sum(seen.values()):.0%} of the time, "
+          f"{trace.name(worst)} most with {far[worst] / seen[worst]:.0%}")
 
 
 def first_use(trace: Trace, spells, start: int = 0) -> dict | None:

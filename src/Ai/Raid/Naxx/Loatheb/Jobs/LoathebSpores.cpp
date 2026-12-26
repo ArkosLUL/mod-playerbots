@@ -123,8 +123,8 @@ bool TankTurns(Player* tank, Creature* spore, Player* bot)
 Player* LeaderOf(SporeTrack const& track, Creature* spore, std::vector<Player*> const& due, Player* bot)
 {
     Player* victim = HeldBy(spore);
-    bool const playersTank = victim && !IsDutyBot(victim) && PlayerbotAI::IsTank(victim) && victim != BossTank(bot);
-    if (playersTank || (victim && victim->GetGUID() == track.leader))
+    bool const playersTank = victim && !IsDutyBot(victim) && PlayerbotAI::IsTank(victim);
+    if (victim && victim != BossTank(bot) && (playersTank || victim->GetGUID() == track.leader))
         return victim;
 
     Point const place = GroupPlace(track.due);
@@ -150,10 +150,22 @@ bool Late(SporeTrack const& track, uint32 now)
     return getMSTimeDiff(track.seenMs, now) >= (track.leader ? LED_LATE_MS : UNLED_LATE_MS);
 }
 
-bool MayDie(SporeTrack const& track, Creature* spore, std::vector<Player*> const& due, Player* bot, uint32 now)
+bool AtBossTank(Player* bot, Creature* spore)
 {
     Player* tank = BossTank(bot);
-    if (tank && Distance(At(tank), At(spore)) <= TANK_CLEAR_YARDS)
+    return tank && Distance(At(tank), At(spore)) <= TANK_CLEAR_YARDS;
+}
+
+bool HeldByGroup(SporeTrack const& track, Creature* spore)
+{
+    Player* holder = HeldBy(spore);
+    return holder && !PlayerbotAI::IsTank(holder) && !spore->isMoving() &&
+           Distance(At(spore), GroupPlace(track.due)) <= MEET_YARDS;
+}
+
+bool MayDie(SporeTrack const& track, Creature* spore, std::vector<Player*> const& due, Player* bot, uint32 now)
+{
+    if (AtBossTank(bot, spore))
         return false;
 
     std::ptrdiff_t const gathered =
@@ -162,7 +174,8 @@ bool MayDie(SporeTrack const& track, Creature* spore, std::vector<Player*> const
     if (Late(track, now) && (gathered >= LATE_GATHERED || getMSTimeDiff(track.seenMs, now) >= GIVE_UP_MS))
         return true;
 
-    return Distance(At(spore), GroupPlace(track.due)) <= KILL_YARDS && gathered == std::ssize(due);
+    bool const inPlace = Distance(At(spore), GroupPlace(track.due)) <= KILL_YARDS || HeldByGroup(track, spore);
+    return inPlace && gathered == std::ssize(due);
 }
 
 // Hand of Reckoning also hits for damage here, and one hit kills a spore
@@ -216,9 +229,12 @@ Creature* SporeToMeet(Player* bot)
 
     for (SporeTrack const& track : LoathebStateOf(bot).spores)
     {
+        Creature* spore = !track.open && track.due == group ? SporeOf(bot, track) : nullptr;
+        if (!spore || AtBossTank(bot, spore))
+            continue;
+
         bool const unled = !track.leader || Late(track, getMSTime());
-        Creature* spore = !track.open && track.due == group && unled ? SporeOf(bot, track) : nullptr;
-        if (spore && Distance(At(spore), GroupPlace(group)) <= MEET_YARDS)
+        if (HeldByGroup(track, spore) || (unled && Distance(At(spore), GroupPlace(group)) <= MEET_YARDS))
             return spore;
     }
     return nullptr;

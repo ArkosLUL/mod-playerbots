@@ -25,7 +25,7 @@ Fixed, nobody rotates; a group with the buff stays where it is.
 | Who | Place |
 |---|---|
 | Boss tank | (2910.2, -4010), facing south, Loatheb 8 yd north of him |
-| Group A, B | (2917.2, -4000), (2902.8, -4000), both in melee range. Hunters on the same line, 14 yd from his centre |
+| Group A, B | (2917.2, -4000), (2902.8, -4000). Melee up to 3 yd in if he stands out of their reach. Hunters on the same line, 14 yd from his centre |
 | Group C | (2909, -3982), ranged only |
 | Healers, damage dealers without a group | (2924, -3981), (2894, -3981), in turn |
 
@@ -41,9 +41,10 @@ Seats go out melee first, five to a group, and stay for the fight. With 10 playe
   (`SpellEffects.cpp`, `EffectTaunt`), and one hit kills a spore. While the spore is on the boss tank he can't, since that would taunt Loatheb
   too.
 - **Open** (`loatheb.spore.open`): within 3 yd of the place with all due bots within 8 yd of it, and more than 11 yd from the boss tank, whose
-  threat the buff would clear. Until then no spell may hit it, area damage and ground effects included.
+  threat the buff would clear. Until then no spell may hit it, area damage and ground effects included. One that stands within 12 yd of the place on
+  somebody who is no tank (gripped, distracted) is in place there, and the group walks to within 4 yd of it.
 - **Late**: 25 s without a leader, 33 s with one. Two of the group near it are enough then, and the group walks up to 12 yd to meet it;
-  after 45 s it dies anywhere.
+  after 45 s it dies anywhere but near the boss tank.
 
 ## Healing and the tank
 
@@ -92,5 +93,5 @@ pull. Heroism once every group was fed, on 10 after the second spore, or at the 
 | `loatheb.job` | per bot | `boss tank`, `spore tank`, `group A` to `group C`, `spare`, `healer`, `melee over the seats` |
 | `loatheb.target`, `.defensive`, `.escape`, `.aura`, `.humancall` | per bot | The resolver's pick, tank button, button against Doom, shadow aura, call to a player who tanks |
 
-`tools/botobs/bosses/loatheb.py`: `--spores` (**who led it, who hit it, where it died, how many of its group got the buff**), `--auras` (tank's
-lowest health, his button, what the window healed), `--doom`, `--burst`, `--tanks`, `--deaths`, `--summary`.
+`tools/botobs/bosses/loatheb.py`: `--phases` (melee out of his reach), `--spores` (**who led it, who hit it, where it died, how many of its
+group got the buff**), `--auras` (tank's lowest health, his button, what the window healed), `--doom`, `--burst`, `--tanks`, `--deaths`, `--summary`.
