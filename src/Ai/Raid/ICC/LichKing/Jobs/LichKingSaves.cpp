@@ -54,7 +54,6 @@ constexpr uint32 SAVE_MISSED_MS = 3000;
 constexpr int32 SAVE_REACT_MS = 150;
 constexpr uint8 EXTERNAL_CUT[] = {40, 30, 100, 30};
 constexpr uint8 STRONG_RANK[] = {0, 2, 1, 3};
-constexpr uint32 HARVEST_LOST_MS = 2000;
 constexpr size_t DRAIN_SAVES_MIN = 2;
 constexpr uint8 SHELL_CUT_PCT = 75;
 constexpr uint8 SHELL_CAP_PCT = 50;
@@ -140,7 +139,7 @@ bool ReaperExternalsHeld(LkState const& st)
 
 bool SacrificeOnly(LkState const& st, Player* victim, Creature* boss)
 {
-    return !HasReaper(victim, boss) && !StrikesHarder(st, victim, boss, getMSTime()) && ReaperExternalsHeld(st);
+    return !HasReaper(victim, boss) && !StrikesHarder(victim, boss) && ReaperExternalsHeld(st);
 }
 
 bool CutRunning(Player* tank)
@@ -149,11 +148,11 @@ bool CutRunning(Player* tank)
                        { return button.cutPct && button.spell != SPELL_ANTI_MAGIC_SHELL && tank->HasAura(button.spell); });
 }
 
-Player* StruckTank(LkState const& st, Creature* boss, uint32 now)
+Player* StruckTank(Creature* boss)
 {
     Unit* target = boss->GetVictim();
     Player* tank = target ? target->ToPlayer() : nullptr;
-    if (!IsLkTankPlayer(tank) || !StrikesHarder(st, tank, boss, now) || CutRunning(tank))
+    if (!IsLkTankPlayer(tank) || !StrikesHarder(tank, boss) || CutRunning(tank))
         return nullptr;
 
     PlayerbotAI* ai = IsLkDutyBot(tank) ? GET_PLAYERBOT_AI(tank) : nullptr;
@@ -252,8 +251,7 @@ SavePick PickSave(LkState const& st, std::vector<Player*> const& members, Player
     auto const missed = st.saveMissedMs.find(tank->GetGUID());
     bool const presses = IsLkDutyBot(tank) && !UnableToAct(tank) &&
                          (missed == st.saveMissedMs.end() || getMSTimeDiff(missed->second, now) >= SAVE_MISSED_MS);
-    bool const strong = StrikesHarder(st, tank, boss, now);
-    if (strong)
+    if (StrikesHarder(tank, boss))
     {
         uint32 const own = presses ? StrongSave(GET_PLAYERBOT_AI(tank)) : 0;
         if (own && ButtonCovers(forecast, own))
@@ -333,15 +331,9 @@ bool SiphonHigh(LkState const& st, Player* tank, Creature* boss)
 
 bool IsSaved(Player* tank) { return ExternalOn(tank) || RunningTankDefensive(tank, true, 0); }
 
-bool StrikesHarder(LkState const& st, Player* tank, Creature* boss, uint32 now)
+bool StrikesHarder(Player* tank, Creature* boss)
 {
-    if (boss->GetVictim() != tank)
-        return false;
-
-    return boss->HasAura(SPELL_LK_SOUL_REAPER_HASTE) ||
-           (st.harvestLostMs && getMSTimeDiff(st.harvestLostMs, now) < HARVEST_LOST_MS) ||
-           std::any_of(std::begin(ICC_LK_HARVESTED_SOUL), std::end(ICC_LK_HARVESTED_SOUL),
-                       [boss](uint32 spellId) { return boss->HasAura(spellId); });
+    return boss->GetVictim() == tank && boss->HasAura(SPELL_LK_SOUL_REAPER_HASTE);
 }
 
 uint32 StrongSave(PlayerbotAI* botAI)
@@ -420,7 +412,7 @@ void AssignReaperExternal(LkState& st, Player* bot, std::vector<Player*> const& 
     Player* victim = nullptr;
     if (boss->IsInCombat())
     {
-        victim = StruckTank(st, boss, getMSTime());
+        victim = StruckTank(boss);
         if (!victim)
             victim = ReaperVictim(members, boss);
         if (!victim)

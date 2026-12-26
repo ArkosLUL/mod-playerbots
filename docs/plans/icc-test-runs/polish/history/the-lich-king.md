@@ -4433,3 +4433,107 @@ from the stack, (506.69, -2121.82) and (506.69, -2127.50). The soak spot (503.63
 The edge stand moved from 0° to 345° (440, answered after the round began): him (536.47, -2133.46), camp (531.64, -2132.17), floor checked.
 
 **Shared code:** none.
+
+## Round 49 (phase three: the Harvest Soul, and 433's pick 9)
+
+**Read:** the plan `plans/the-lich-king-r49-tactics.md`; the 30 pulls at 25N of `360f5758b`, whose figures these are. The plan's
+scripts were run again and agree with it, but for the two points under Reader.
+
+**Round 48, settled: all of it stays.**
+
+| 25N | Before | Now | Verdict |
+|---|---|---|---|
+| second winter deaths, a puddle's | 8.1 a winter, 150 | 2.9, 29 | works; the 29 are change 4's |
+| his strip's | 22 | 4 | aim 11, works |
+| sixth death after it | 18 of 30 | 24 | aim 24, works |
+| bursts on three or more | 95 of 445 | 96 of 1032 | aim none, **missed** |
+| Spirit Burst deaths a pull | 7.3 | 7.7 | aim 3, **missed** |
+| free tank dead in a wave; his tank in a covered Soul Reaper | 2 of 80; 1 of 9 | 11 of 126; 7 of 63 | under the back-outs |
+| killed by a spirit there; Soul Shriek after the Quake | 29; 46 in 22 pulls | 45, 32 of them in three broken raids; 29 in 28 | aim 10; 10, **missed** |
+| killed by a first swing | 10 | 17 of 180 | aim 5, **missed** |
+
+25H: freed a wave 0.74 (0.64, aim 0.75), over the edge 15.7 (16.3, aim 15), just missed.
+
+**Root causes:**
+
+- *Lost Harvests.* 27 of 44 with 18 or more alive are lost, 12 in the drain and 15 of 32 inside. Harvested Soul then triples his
+  swings for 15 s (a median 27k to 77k before mitigation): 15.8 deaths a minute, 2.0 otherwise. A tank dies within 20 s in 21 of
+  the 27; with 15 or more alive 67 tank deaths followed 34 lost ones within 16 s, 32 of them with no save running.
+- *Inside.* Soul Rip deals 180k to Terenas unless stopped. A damage dealer that stopped it came back in 11 of 13, else in 8 of 21.
+  Arms warriors arrived in Battle Stance, where Pummel fails; nobody used a stun; a bot in the middle of a cast doesn't run its own
+  tick, so it stopped late or never. All five healers that got in died: they healed Terenas to 80% and stood idle, so his damage
+  stayed low and the warden outlived the 60 s.
+- *The drain.* Six ticks of 11.6k on 27k health, and no code knew the victim. Survivors got 51k from four healers, the dead 13k
+  from two.
+- *Second winter.* 222 and 224 turned to 270° after the first pick, as the ways were measured from him, not the raid, and the pick
+  was made anew each tick for a second: 32 dead in one puddle.
+
+**Built:**
+
+1. *Inside the sword* (`LichKingFrostmourne.cpp`, `lk.harvest`). Berserker Stance on arrival, for a warrior with Pummel. No kick
+   ready: a stun, or Bash through bear form. The raid outside breaks the cast of a bot inside that has a stop as the Rip
+   starts. Healers dispel first (shaman: Wind Shear, druid: Bash), heal themselves under 50%, bring Terenas to 98%, then hit the
+   warden until he is under 80%. Reason to walk: a druid healer goes once to melee range of the warden, about 15 yd, for Bash.
+2. *The drain* (`lk.drainheal`, `lk.drainsave`). Priests shield non-tanks 8 s ahead on normal too, by its 75 s timer. Two raid
+   healers (one at 10) heal the victim alone, even at full health; a priest among them casts none of a Vile Spirits wave's shields
+   meanwhile, as the second Harvest starts 9 s into one and priests cast 4.6 shields a drain there. Hand of Sacrifice, else Pain
+   Suppression, on it when two or more outside cooldowns are ready.
+3. *His tank after a lost one, and with Soul Reaper's haste* (pick 9; `lk.defensive` `strong N`). While he strikes harder his
+   tank presses its strongest cut at once, and one outside cooldown follows when no cut of its own runs or is ready.
+4. *Second winter's side.* Ways and bearing are measured from the raid's middle, and the first pick is left only for one with
+   fewer fouls.
+
+Heroic: only 3 and 4 act; it has no warden and singles nobody out. 10 normal is the same as 25.
+
+**Reader.** His outro is a kill now (`pull_outcome`), and its deaths don't count: 233 reached 10% at 14:30 with 13 alive and was booked
+as a wipe. Val'kyr drops: the window report's 32 falls were right, 23 of them in A; the reader missed passengers of a
+Val'kyr killed past the edge. It counts drops now, 33 with one that lived, so older "over the edge" figures don't compare.
+The plan's healers, 0 of 8 back, are 0 of 5: three priests died in the drain and entered as a Spirit of Redemption.
+`--frostmourne` and `--aims` tell each Harvest, `--aims` the second winter's first 12 s.
+
+**Next pulls must show** (30 at 25N, `--window`):
+
+| Change | Before | Aim | Out |
+|---|---|---|---|
+| 1 back of those who entered, 18 or more alive | 17 of 32 | 3 in 4 | half or less over 20 |
+| 2 dead in the drain, 18 or more alive | 12 of 44 | under 1 in 10 | 1 in 4 |
+| 3 a tank dead within 20 s of a lost one | 21 of 27 | under half | 3 in 4 |
+| 2, 3 his tank dead in a covered Soul Reaper (`--vile`) | 7 of 63 | - | over 1 in 5 |
+| 4 dead in the second winter's first 12 s | 36 in 29 | under 5 | five by one puddle on the way |
+| pulls at 10% | 1 of 30 | 3 to 8 (a guess) | |
+
+**If it fails:** healers still at the 60 s limit: read `lk.harvest` `nuke` against `heal`; no source gives a healer's damage inside.
+Demonology warlocks have no known stop. No save left for a Soul Reaper: the drain's cooldown goes first.
+
+**Places:** none new. The druid's is beside the warden, map 631, z 1049.95.
+
+**Questions:**
+
+1. May the test harness wait during his outro? It calls a wipe once all are dead for 15 s
+   (`mod-dungeon-clear/src/TestRun/DcTestRunVerdict.h:61`), his script raises them after about 2:40. Recommended: yes. Until then
+   the reader calls the kill.
+2. A video of a healer inside the sword on normal would settle the healers' damage there.
+
+**For `raid-positions`:** standing looser under the Vile Spirits (the plan's 5): a burst hits up to 13 on the 4 yd stack, but
+today's 6 yd layout reaches the soaker's place.
+
+**Shared code:** none for the bots; `tools/raidtest/pulls.py` leaves out a death the boss reader names None.
+
+**Rejected ideas taken out of State in round 50:**
+
+- Taunting 2.5 s before the emerge (r2): the 3 s aura fades first.
+- Dragging him out at 70% (r10): the walk back cost more.
+- Trap squares (229, 308, 371; r23-r35): melee crossed traps (386).
+- The free tank picking up every ghoul wave with a DPS death knight alive (372, r35): the plague sat on ghouls.
+- Guards alone on the spheres (to r40): under one bot on each.
+- Melee on one Val'kyr, ranged on the next (VG, to r42): 33 of 142 freed in the first
+  wave at 25h (416).
+- An external and a button on every Soul Reaper in phase two (174, 190, to r42): spent on
+  hits that could not kill (414).
+- The Quake hold at 38 yd in the first winter (to r45): the spirits came in through the raid (433).
+- The stun kept between walks too (r44): 1 Enrage in 11 open at 25h.
+- Only ranged stopping for a sphere on the walk in, melee and healers from 12 yd (r46): 53 bursts at 25h.
+- Spirits dealt to the tank holding fewest (to r47): it stood 20-38 yd off, the other 3-16.
+- The camp at C behind him (to r46): 15; 13% of full waves flew on one line, 0.66; 2.29 freed (433).
+- The spread 3 s before each Defile, ranged and healers walking after a carrier, siphoners first (to r46): 433.
+- The floor rescue (`lk.floorsnap`, to r38): it hid our own walks through the floor (405).

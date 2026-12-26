@@ -1236,6 +1236,23 @@ class VileWaves(unittest.TestCase):
                          " killed (1.0 a pull); the free tank dead in 1, his tank in 1 of 1 Soul Reaper(s) it kept him for")
         self.assertEqual(lk.guide_reaper_swap(load(records))[1], None)
 
+    def test_a_lost_soaker_old_spirits_and_who_still_crosses(self):
+        x, y = lk.LK_CENTRE
+        raid = [(guid, (x, y + 27.0), 0, 100.0) for guid in (MEND, SHIV, ARCANE)]
+        records = late_pull(
+            note(70000, BULWARK, "lk.side", "2"), frame(70500, tuple(raid)), cast(71000, LICH_KING, 70498),
+            note(71000, BULWARK, "lk.side", "1"), note(71200, BASTION, "lk.vile", "soak"),
+            frame(73000, ((VILE, (x, y), 0, 100.0),)), cast(78000, LICH_KING, 70498),
+            *(dmg(79000, guid, 73808, VILE) for guid in (MEND, BASTION)), blow(79050, MEND, VILE, 73808),
+            note(80000, BASTION, "lk.vile", "none"), frame(85500, tuple(raid)))
+        first, second = lk.vile_crossings(load(records))
+        self.assertEqual(first, {"soaked": True, "lost": False, "late": [1], "died": 1, "crossing": 1.0})
+        self.assertEqual(second, {"soaked": False, "lost": True, "late": [], "died": 0, "crossing": None})
+        self.assertEqual(lk.crossing_text([[first, second], []]),
+                         "Vile Spirits waves with 18 in 25 of the raid alive: 1 of 2 without a soaker 5 s in though two"
+                         " tanks live; 1 soaked: 1 burst(s) after the next cast hit 1.00 of the raid each and killed 1;"
+                         " a quarter of it still crossing as the spirits wake in 1 of 1")
+
     def test_the_aims_carry_them(self):
         told = lk.aims_text([lk.aims_row(load(late_pull(cast(65000, LICH_KING, 72262), cast(71000, LICH_KING, 70498))))])
         for head in ("second winter deaths 0.0 each", "sixth death after the second winter in 1 of 1",
@@ -1290,7 +1307,10 @@ class Vile(unittest.TestCase):
             "    Bulwark  soak 2\n"
             "  Vile Spirit bursts taken: Shiv 1\n"
             "  Vile Spirits, 1 wave(s) in 1 pull(s): soaked by tank 1; 1 burst(s), 0 on 3 or more at once, 0 killed"
-            " (0.0 a pull); the free tank dead in 0, his tank in 0 of 0 Soul Reaper(s) it kept him for\n"))
+            " (0.0 a pull); the free tank dead in 0, his tank in 0 of 0 Soul Reaper(s) it kept him for\n"
+            "  Vile Spirits waves with 18 in 25 of the raid alive: 0 of 1 without a soaker 5 s in though two tanks live;"
+            " 1 soaked: 0 burst(s) after the next cast hit 0.00 of the raid each and killed 0; a quarter of it still"
+            " crossing as the spirits wake in 0 of 0\n"))
 
 
 class Frostmourne(unittest.TestCase):

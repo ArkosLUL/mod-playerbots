@@ -92,7 +92,9 @@ What the generic views miss here:
   the outside cooldown it gets, and `lk.defensive` `strong N` a tank's strongest button against his harder hits.
 - **A Vile Spirits wave** (`--vile`, `--aims`) runs from its cast to the next, 45 s at most: who noted `soak`, the members
   each burst hit (one spirit's hits within 0.3 s), the deaths by one, the free tank dead in it, and of the Soul Reapers
-  on his tank while the free tank soaks, which `reaper swap` leaves out, those it died within 10 s of.
+  on his tank while the free tank soaks, which `reaper swap` leaves out, those it died within 10 s of. The second line
+  takes the waves cast with 18 in 25 alive and counts a burst with the wave its spirit was first seen in: a soaker lost
+  5 s in, the raid hit by old spirits after the next cast, and who has not crossed him 15 s after a cast.
 - **`--aims` is what decisions 402, 403 and 410 are judged by**, and `--window` sums it over the pulls: per trap step,
   each living member 6 yd or more from its next place whose first trap walk set off over 60° off the way
   there; damage dealers with a unit to hit standing within 5 yd of an ice shard for 8 s without a cast; phase one Infest
@@ -466,6 +468,10 @@ VILE_SPIRITS = (70498,)
 VILE_WAVE_MS = 45000
 BURST_TOGETHER_MS = 300
 BURST_MANY = 3
+SOAK_LOST_MS = 5000
+SPIRIT_WAKE_MS = 15000
+BURST_KILLS_MS = 100
+CROSSING_SHARE = 0.25
 # Vile and Wicked Spirits both burst with it, so hits are told apart by their source
 SPIRIT_BURST = (70503, 73806, 73807, 73808)
 SPIRIT_BOMB = (73576, 73803, 73804, 73805)
@@ -2473,19 +2479,14 @@ def side_flips(trace: Trace) -> int:
     return sum(1 for before, after in zip(sides, sides[1:]) if before != after)
 
 
-def vile_waves(trace: Trace) -> list[dict]:
-    """Per Vile Spirits cast in phase three, to the next one or VILE_WAVE_MS: `soaker`, the role of who noted `soak`,
-    `bursts`, the members each burst hit, `died`, the deaths by one, `free`, the free tank dead in it, and `covered`,
-    per Soul Reaper on his tank while the free tank soaks whether it died within REAPER_DEATH_MS."""
+def vile_casts(trace: Trace) -> list[int]:
     steps = icc.phase_steps(trace)
-    casts = [rec["t"] for rec in trace.of("cast") if rec.get("sp") in VILE_SPIRITS and phase_at(steps, rec["t"]) == "three"]
-    if not casts:
-        return []
+    return [rec["t"] for rec in trace.of("cast") if rec.get("sp") in VILE_SPIRITS and phase_at(steps, rec["t"]) == "three"]
+
+
+def spirit_bursts(trace: Trace) -> list[tuple[int, int, set[int]]]:
+    """`(spirit, when, members hit)` per Vile Spirit that burst."""
     roster = roster_guids(trace)
-    roles = spans_of(trace, "lk.tank")
-    duties_of = spans_of(trace, "lk.vile")
-    deaths = combat_deaths(trace)
-    reapers = reaper_rows(trace)
     bursts: list[tuple[int, int, set[int]]] = []
     for rec in trace.of("dmg"):
         if (rec.get("sp") not in SPIRIT_BURST or rec.get("d") not in roster
@@ -2497,6 +2498,76 @@ def vile_waves(trace: Trace) -> list[dict]:
             burst = (rec["s"], rec["t"], set())
             bursts.append(burst)
         burst[2].add(rec["d"])
+    return bursts
+
+
+def vile_crossings(trace: Trace) -> list[dict]:
+    """Per Vile Spirits cast in phase three with HARVEST_UP of the raid alive: `soaked`, a tank on `soak` SOAK_LOST_MS
+    in, `lost`, nobody though two tanks live, `late`, the non-tanks hit by each burst of its spirits after the next
+    cast, `died`, the members those killed, and `crossing`, the share of the non-tanks still on the old side as its
+    spirits wake, None for a pull over by then."""
+    casts = vile_casts(trace)
+    if not casts:
+        return []
+    roster = roster_guids(trace)
+    tanks = {guid for guid in roster if trace.role(guid) == "tank"}
+    alive = alive_check(trace, roster)
+    duties_of = spans_of(trace, "lk.vile")
+    sides = side_steps(trace)
+    deaths = combat_deaths(trace)
+    born: dict[int, int] = {}
+    for when, row in samples_of(trace, VILE_SPIRIT):
+        born.setdefault(row[0], when)
+    bursts = spirit_bursts(trace)
+    places = track(trace, roster - tanks, ("t", "x", "y"))
+    part, whole = HARVEST_UP
+    out = []
+    for start, after in zip(casts, [*casts[1:], math.inf]):
+        when = start + SOAK_LOST_MS
+        if sum(alive(guid, when) for guid in roster) * whole < len(roster) * part:
+            continue
+        up = {guid for guid in tanks if alive(guid, when)}
+        soaked = any((held := span_at(duties_of.get(guid, []), when)) and rule_of(held[0]) == "soak" for guid in up)
+        late = [(at, hit - tanks) for spirit, at, hit in bursts if start <= born.get(spirit, -1) < after <= at]
+        wake = start + SPIRIT_WAKE_MS
+        side = next((value for value, since in reversed(sides) if since <= wake), None)
+        seen = [rows[index - 1] for guid, rows in places.items()
+                if alive(guid, wake) and (index := bisect.bisect_right(rows, wake, key=lambda row: row[0]))]
+        seen = [row for row in seen if math.hypot(row[1] - LK_CENTRE[0], row[2] - LK_CENTRE[1]) <= PLATFORM_YD]
+        out.append({
+            "soaked": soaked, "lost": len(up) > 1 and not soaked, "late": [len(hit) for _, hit in late],
+            "died": sum(any(rec["g"] in hit and 0 <= rec["t"] - at <= BURST_KILLS_MS for at, hit in late) for rec in deaths),
+            "crossing": sum((row[2] < LK_CENTRE[1]) != (side == "1") for row in seen) / len(seen)
+            if seen and side and wake < icc.pull_end(trace) else None})
+    return out
+
+
+def crossing_text(rows: list[list[dict]]) -> str:
+    """Round 50's figures over the Vile Spirits waves of `rows`' pulls."""
+    waves = [wave for row in rows for wave in row]
+    soaked = [wave for wave in waves if wave["soaked"]]
+    late = [hit for wave in soaked for hit in wave["late"]]
+    judged = [wave["crossing"] for wave in waves if wave["crossing"] is not None]
+    part, whole = HARVEST_UP
+    return (f"Vile Spirits waves with {part} in {whole} of the raid alive: {sum(wave['lost'] for wave in waves)} of"
+            f" {len(waves)} without a soaker {SOAK_LOST_MS // 1000} s in though two tanks live; {len(soaked)} soaked:"
+            f" {len(late)} burst(s) after the next cast hit {sum(late) / max(len(late), 1):.2f} of the raid each and killed"
+            f" {sum(wave['died'] for wave in soaked)}; a quarter of it still crossing as the spirits wake in"
+            f" {sum(part_left >= CROSSING_SHARE for part_left in judged)} of {len(judged)}")
+
+
+def vile_waves(trace: Trace) -> list[dict]:
+    """Per Vile Spirits cast in phase three, to the next one or VILE_WAVE_MS: `soaker`, the role of who noted `soak`,
+    `bursts`, the members each burst hit, `died`, the deaths by one, `free`, the free tank dead in it, and `covered`,
+    per Soul Reaper on his tank while the free tank soaks whether it died within REAPER_DEATH_MS."""
+    casts = vile_casts(trace)
+    if not casts:
+        return []
+    roles = spans_of(trace, "lk.tank")
+    duties_of = spans_of(trace, "lk.vile")
+    deaths = combat_deaths(trace)
+    reapers = reaper_rows(trace)
+    bursts = spirit_bursts(trace)
     out = []
     for start, after in zip(casts, [*casts[1:], math.inf]):
         stop = min(after, start + VILE_WAVE_MS)
@@ -2543,6 +2614,7 @@ def show_vile(trace: Trace) -> None:
     waves = vile_waves(trace)
     if waves:
         print(f"  {vile_text([waves])}")
+        print(f"  {crossing_text([vile_crossings(trace)])}")
 
 
 def harvest_rows(trace: Trace) -> list[dict]:
@@ -5538,7 +5610,7 @@ def sixth_after_winter(trace: Trace) -> bool | None:
 
 
 def aims_row(trace: Trace) -> dict:
-    """What decisions 402, 403, 410, 413, 414, 416, 423 and 433 and rounds 48 and 49 are judged by, one pull."""
+    """What decisions 402, 403, 410, 413, 414, 416, 423 and 433 and rounds 48 to 50 are judged by, one pull."""
     first = first_winter(trace)
     end = icc.pull_end(trace)
     born = [row for row in life_rows(trace) if first is None or row["born"] <= first]
@@ -5551,6 +5623,7 @@ def aims_row(trace: Trace) -> dict:
             "two": two_row(trace), "carry": carry_row(trace), "still": still_row(trace), "moves": move_shockwaves(trace),
             "cooldowns": cooldown_row(trace), "spent": spent_row(trace), "entrance": entrance_row(trace),
             "swings": first_swings(trace), "unhealed": unhealed_row(trace), "vile": vile_waves(trace),
+            "crossings": vile_crossings(trace),
             "shrieks": late_shrieks(trace), "sixth": sixth_after_winter(trace),
             "harvests": [] if heroic(trace) else harvest_rows(trace)}
 
@@ -5608,6 +5681,7 @@ def aims_text(rows: list[dict]) -> list[str]:
                      f" victim, {sum(row['died'] for row in shrieks)} died")
     if any(row["vile"] for row in rows):
         lines.append(vile_text([row["vile"] for row in rows]))
+        lines.append(crossing_text([row["crossings"] for row in rows]))
     harvests = [harvest for row in rows for harvest in row["harvests"]]
     if harvests:
         lines.append(harvest_text(harvests))

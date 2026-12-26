@@ -36,7 +36,8 @@ constexpr float SOAK_OFF_STACK = 10.0f;
 constexpr float SOAK_BUTTON_FROM = 10.0f;
 constexpr uint32 SOAK_BUTTON_MS = 12000;
 constexpr float TRAP_DROP = 2.0f;
-constexpr uint32 VILE_WAVE_MIN_MS = 2000;
+constexpr uint32 VILE_WAVE_MIN_MS = 5000;
+constexpr uint32 CROSS_WAIT_MS = 4000;
 constexpr uint32 LATE_SPELL_VILE_SPIRITS = 70498;
 constexpr float SACRIFICE_REACH = 12.0f;
 constexpr float SACRIFICE_MIN_PCT = 50.0f;
@@ -156,6 +157,31 @@ ObjectGuid ElectTrapper(LateState const& st, std::vector<Player*> const& members
 
     return best ? best->GetGUID() : ObjectGuid::Empty;
 }
+
+bool CrossWaits(LateState const& st, uint32 now)
+{
+    if (getMSTimeDiff(st.waveMs, now) >= CROSS_WAIT_MS || PuddleFouls(st, st.holderSpot))
+        return false;
+
+    bool const flying =
+        std::any_of(st.viles.begin(), st.viles.end(), [](LateSpiritInfo const& vile) { return vile.woken; });
+    return flying && std::none_of(st.nodes.begin(), st.nodes.end(),
+                                  [&st](Position const& node) { return PuddleFouls(st, node); });
+}
+
+void Cross(LateState& st)
+{
+    st.crossDue = false;
+    st.oldSide = st.side.Get();
+    st.side = st.side.Get() == SIDE_EAST ? SIDE_WEST : SIDE_EAST;
+    st.soaker.Clear();
+    st.trapper.Clear();
+    st.trapDropped = false;
+    st.sacrificer.Clear();
+    st.sacrificed = false;
+    st.soakValid = false;
+    st.platformDutiesRan = false;
+}
 }
 
 void UpdateVileWave(LateState& st, Player* bot, std::vector<Player*> const& members, IccLichKingPhaseId phase,
@@ -214,20 +240,14 @@ void DetectVileCast(LateState& st, Creature* boss, IccLichKingPhaseId phase, uin
     bool const casting = boss->FindCurrentSpellBySpellId(LATE_SPELL_VILE_SPIRITS) != nullptr;
     if (casting && !st.vileCasting && phase == IccLichKingPhaseId::Three && st.side.Get())
     {
-        st.oldSide = st.side.Get();
-        st.side = st.side.Get() == SIDE_EAST ? SIDE_WEST : SIDE_EAST;
         st.wave = true;
         st.waveMs = now;
-        st.soaker.Clear();
-        st.trapper.Clear();
-        st.trapDropped = false;
-        st.sacrificer.Clear();
-        st.sacrificed = false;
-        st.soakValid = false;
-        st.platformDutiesRan = false;
+        st.crossDue = true;
     }
 
     st.vileCasting = casting;
+    if (st.crossDue && !CrossWaits(st, now))
+        Cross(st);
 }
 
 bool StandsLoose(LateState const& st, Player* bot) { return st.wave && !VileSoaker(st, bot); }
