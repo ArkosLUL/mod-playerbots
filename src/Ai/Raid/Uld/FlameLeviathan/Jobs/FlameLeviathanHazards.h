@@ -14,6 +14,7 @@ namespace UldFlameLeviathan
 void TickHodirsFury(FlameLeviathanState& state, Player* bot);
 float HazardReach(Unit* hazard, Unit* hull);
 Unit* HazardAtHull(Player* bot, uint32 strictTowers = 0);
+std::vector<Unit*> ArenaHazards(Player* bot);
 std::vector<Unit*> HazardsNear(Player* bot, uint32 towers, float radius = ULDUAR_FL_TOWER_HAZARD_CLEAR_SCAN);
 bool LegClear(Unit* hull, Position const& from, Position const& to, std::vector<Unit*> const& hazards, float margin);
 bool AheadClear(Unit* hull, Position const& goal, float upTo, std::vector<Unit*> const& hazards, float margin);
