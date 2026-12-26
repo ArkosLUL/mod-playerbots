@@ -83,7 +83,7 @@ The leader is `GetRaidLeaderOnInstance`: a bot's master can be on another map.
 | `thaddius.held` | raid | The held add, `0` none |
 | `thaddius.shifts`, `thaddius.burst` | raid | Shifts landed; `1` once cooldowns are free |
 | `thaddius.camp` | per bot | `minus`, `plus`, `minus far`, `plus far`, `feet`, `no charge`, `crossing` |
-| `thaddius.target`, `thaddius.defensive` | per bot | The resolver's pick; the tank button |
+| `thaddius.target`, `thaddius.defensive` | per bot | The resolver's pick, `none` under a hold; the tank button |
 
 `tools/botobs/bosses/thaddius.py`: `--split` (who waited at his place at the pull; each add's platform, tank and half), `--adds`
 (falls, revivals, holds), `--crossing`, `--charges` (walks per shift, late ones, casts that ran over, flights), `--burst`, `--tanks`,

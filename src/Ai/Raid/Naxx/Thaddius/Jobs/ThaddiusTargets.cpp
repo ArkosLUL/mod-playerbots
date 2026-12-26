@@ -20,6 +20,9 @@ constexpr float REDIRECT_FROM_PCT = 95.0f;
 
 Unit* PickTarget(Player* bot)
 {
+    if (HeldAdd(bot))
+        return nullptr;
+
     Unit* skull = PlayerbotAI::IsTank(bot) ? nullptr : GetRaidHumanSkull(AiOf(bot), &IsFightUnit);
     if (skull)
         return skull;
