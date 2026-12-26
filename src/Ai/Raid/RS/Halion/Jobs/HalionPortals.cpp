@@ -34,6 +34,7 @@ using RsHalionPlan::Volley;
 constexpr uint32 ADDS_FIRST_MS = 20000;
 constexpr uint32 EMBERS_LEFT = 3;
 constexpr uint32 EMBERS_LAST_MOMENT = 5;
+constexpr uint32 WAVE_LANDS_MS = 7500;
 constexpr uint32 HEALERS_AFTER_TANK_MS = 1000;
 constexpr uint32 RAID_AFTER_TANK_MS = 2000;
 constexpr uint32 TANK_LATE_MS = 15000;
@@ -84,6 +85,11 @@ bool AddsLeft(HalionState const& state, uint32 embersLeft = EMBERS_LEFT)
     return embers > embersLeft;
 }
 
+bool WaveFalls(HalionState const& state, uint32 now)
+{
+    return state.meteor.guid && getMSTimeDiff(state.meteor.seenMs, now) < WAVE_LANDS_MS;
+}
+
 float WalkSeconds(Player* player, Point gate)
 {
     return std::max(Distance(At(player), gate) - PORTAL_STAND, 0.0f) / RunSpeed(player);
@@ -126,8 +132,11 @@ bool AllFitBeforeTheVolley(HalionState const& state, Player* bot, uint32 now)
            getMSTimeDiff(state.stageMs, now) >= ENTRY_LATEST_MS;
 }
 
-bool AddsKeepRaidOut(HalionState const& state, Player* bot, uint32 now)
+bool AddsKeepTankOut(HalionState const& state, Player* bot, uint32 now)
 {
+    if (WaveFalls(state, now))
+        return true;
+
     if (getMSTimeDiff(state.stageMs, now) >= ADDS_FIRST_MS || !AddsLeft(state))
         return false;
 
@@ -223,7 +232,7 @@ void UpdateEntry(HalionState& state, Player* bot, std::vector<Player*> const& me
         return;
     }
 
-    if (state.entry == HalionEntry::Closed && !AddsKeepRaidOut(state, bot, now) &&
+    if (state.entry == HalionEntry::Closed && !AddsKeepTankOut(state, bot, now) &&
         AllFitBeforeTheVolley(state, bot, now))
     {
         state.entry = HalionEntry::Tank;
@@ -271,12 +280,13 @@ bool GetPortalWalk(HalionState const& state, Player* bot, uint32 now, Point& spo
     return true;
 }
 
-float SecondsAway(HalionState const& state, Player* bot)
+float SecondsAway(HalionState const& state, Player* bot, uint32 now)
 {
     if (state.stage == HalionStage::Physical)
     {
         Player* tank = HolderOf(state, bot, Duty::TwilightTank);
-        float const adds = AddsLeft(state) ? static_cast<float>(ADDS_FIRST_MS) / 1000.0f : 0.0f;
+        float const adds =
+            AddsLeft(state) || WaveFalls(state, now) ? static_cast<float>(ADDS_FIRST_MS) / 1000.0f : 0.0f;
         float const lead = tank && tank != bot ? WalkSeconds(tank, state.physical.at) +
                                                      static_cast<float>(RAID_AFTER_TANK_MS) / 1000.0f
                                                : 0.0f;
