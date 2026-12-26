@@ -202,6 +202,8 @@ and at the tank's place the blast reaches nobody else.
   class nodes, held here, pick the main tank or go by distance, and both realms share their coordinates.
   Sacred Shield is on one target at a time: the one put on the twilight tank before he goes in stays there,
   and a paladin gives none to a slowed carrier, else two rows pull it back and forth every second.
+- **A warrior tank keeps Demoralizing Shout on his dragon** (`rs halion demoralize`), above Shield Slam, Revenge
+  and Devastate, unless Demoralizing Roar, Curse of Weakness or Vindication is on it.
 - Lay on Hands stays with the class nodes (the user).
 
 ## Holding back, cooldowns, movement
