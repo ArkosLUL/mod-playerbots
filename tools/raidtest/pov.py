@@ -830,7 +830,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     rec.add_argument("--views", type=views_arg, default=["heal"],
                      help="comma list of tank, heal, ranged, melee, overhead, bot:<Name>; one run each")
     rec.add_argument("--diff", choices=dc.DIFFS)
-    rec.add_argument("--pool", help=f"default <raid>{RECORDING_POOL}, os{RECORDING_POOL} for naxx")
+    rec.add_argument("--pool", help=f"default <raid>{RECORDING_POOL}")
     rec.add_argument("--pulls", type=int, default=1)
     rec.add_argument("--at", help="overhead centre: an anchor name or x,y,z[,o]")
     rec.add_argument("--height", type=float, help="overhead height above the centre, default 40")

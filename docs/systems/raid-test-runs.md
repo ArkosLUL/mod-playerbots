@@ -176,10 +176,10 @@ The runs depend on:
 ## Roster pools
 
 30 pools per raid, 27 members each: `uld` (ilvl 226, tier 14), `toc` (245,
-15), `eoe` and `os` (213, tier 13, Naxxramas gear), `iccn` (~256, ICC 25
+15), `naxx` (200, tier 13, a raid's first Naxxramas), `eoe` and `os` (213,
+tier 13, Naxxramas gear), `iccn` (~256, ICC 25
 normal) and `icch` (~265, 25 heroic), tier 16, `rsn` (270) and `rsh` (283),
-Ruby Sanctum normal and heroic, tier 17. Naxxramas (`naxx`) pulls on the `os`
-pools (`BORROWED_POOLS`). Pool n is design A, B or C by
+Ruby Sanctum normal and heroic, tier 17. Pool n is design A, B or C by
 (n-1) mod 3. Pool 31 records [POV videos](#pov-recordings). Templates and
 records are `env/dist/logs/dc/dc_roster_<pool>.{conf,json}`.
 mod-individual-progression stomps bot-account level-80 characters to tier 13
@@ -625,7 +625,7 @@ pov.py record --boss lord-marrowgar --scenario icc-marrowgar --raid icch \
   [--diff 25h] [--pulls 1] [--at <anchor>|x,y,z] [--height N]
 ```
 
-- **Pool** `<raid>31` (`--pool`; `os31` for `naxx`), one per raid, made per
+- **Pool** `<raid>31` (`--pool`), one per raid, made per
   "New pools" before its first recording: `POOLS_PER_RAID` stops at 30, so no
   window takes it.
 - **Camera:** a talentless mage on a GM account of its own, which carries

@@ -566,9 +566,9 @@ class ArgsTest(unittest.TestCase):
         args = self.parse("cycle", "--boss", "northrend-beasts", "--scenario", "toc-beasts", "--raid", "toc")
         self.assertEqual((args.diff, args.pools), ("25h", [f"toc{n}" for n in range(1, 31)]))
 
-    def test_naxxramas_takes_the_os_pools_and_no_heroic(self):
+    def test_naxxramas_has_no_heroic(self):
         args = self.parse("cycle", "--boss", "gluth", "--scenario", "naxx-gluth", "--raid", "naxx")
-        self.assertEqual((args.diff, args.pools), ("25n", [f"os{n}" for n in range(1, 31)]))
+        self.assertEqual((args.diff, args.pools), ("25n", [f"naxx{n}" for n in range(1, 31)]))
         self.refused("cycle", "--boss", "gluth", "--scenario", "naxx-gluth", "--raid", "naxx", "--diff", "10h")
         self.refused("report", "--boss", "gluth", "--raid", "naxx", "--diff", "25h")
 

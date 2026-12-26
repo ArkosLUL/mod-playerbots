@@ -26,7 +26,7 @@ The jobs file is a JSON list of objects:
     scenario  DC scenario token (required)
     raid      uld, toc, os, eoe, iccn, icch, rsn, rsh or naxx (required)
     pools     list of roster pools, each pulled; default POOLS_PER_DESIGN pools of each design out of
-              <raid>1 to <raid>N, N being POOLS_PER_RAID; naxx borrows os1 to osN
+              <raid>1 to <raid>N, N being POOLS_PER_RAID
     diff      10n, 10h, 25n or 25h, default 25n for uld, os, eoe, iccn, rsn and naxx, 25h for toc, icch and
               rsh; naxx takes only 10n and 25n
     pulls     valid pulls wanted per pool, default 1

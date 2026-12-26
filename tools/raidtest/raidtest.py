@@ -15,8 +15,7 @@ compared with, that pool, and only from runs of the scenario (a report's from ev
 unless it names one). --pools defaults to every pool of the raid (pools.POOLS_PER_RAID) and --diff to
 25h for toc, icch and rsh, 25n for iccn and rsn, for os, eoe and naxx, which have no heroic, and for uld,
 whose hard modes come from the server's toggles. ICC and the Ruby Sanctum have a raid per difficulty
-because their normal and heroic pools wear different gear. Naxxramas (naxx) has no pools of its own and
-takes the os ones. A report without --pools counts, like a window job
+because their normal and heroic pools wear different gear. A report without --pools counts, like a window job
 without pools, only POOLS_PER_DESIGN pools of each roster design once the raid has more, those with the
 most (up to --pulls), then the newest, valid pulls; --per-design sets that number. The markdown report
 goes to stdout, progress to stderr.
