@@ -24,6 +24,7 @@ namespace IccSindragosa
 namespace
 {
 constexpr float HOLDER_FIRST_PCT = 60.0f;
+constexpr float PLACE_SELF_HEAL_PCT = 45.0f;
 constexpr uint32 SPELL_SG_BEACON_OF_LIGHT = 53563;
 constexpr int32 LIGHT_BEACON_LOW_MS = 5000;
 
@@ -73,6 +74,12 @@ Player* LowHolder(SgState const& st, Player* bot)
 {
     Player* holder = st.phase == IccSindragosaPhaseId::Last ? PlayerOf(bot, st.holder) : nullptr;
     return holder && holder->IsAlive() && !IsTombed(holder) && HealsFirst(st, bot, holder) ? holder : nullptr;
+}
+
+// No other healer has line of sight to the place of the tank healers.
+bool HealsSelfFirst(SgState const& st, Player* bot)
+{
+    return HealPlaceDuty(st, bot) == HealDuty::Tanks && HealthPctAfterBacklash(bot, 1) < PLACE_SELF_HEAL_PCT;
 }
 
 bool KeepsLightBeacon(Player* bot)
@@ -150,6 +157,9 @@ Player* GetSgHealTarget(PlayerbotAI* botAI)
         if (Player* tank = PlayerOf(bot, bs->tankHeal); tank && tank->IsAlive() && !IsTombed(tank))
             return tank;
 
+    if (HealsSelfFirst(*st, bot))
+        return bot;
+
     auto const duty = st->healer.find(bot->GetGUID());
     if (duty == st->healer.end())
         return nullptr;
@@ -165,7 +175,7 @@ Player* GetSgHealTarget(PlayerbotAI* botAI)
         bool const tank = IsTankPlayer(member) || RoleOf(*st, member) != TankRole::None;
         bool const prisoner = HealablePrisoner(member);
         bool const first = prisoner || (!tanks && IsBeaconed(member));
-        float const health = member->GetHealthPct();
+        float const health = HealthPctAfterBacklash(member);
         std::pair<bool, float> const key(!first, health);
         if (tank != tanks || !member->IsAlive() || (IsTombed(member) && !prisoner) ||
             health >= (first ? almostFull : below) ||
@@ -192,7 +202,7 @@ Player* LightBeaconFeed(std::vector<Player*> const& members, Player* healer, Pla
     float below = sPlayerbotAIConfig.AlmostFullHealth;
     for (Player* member : members)
     {
-        float const health = member->GetHealthPct();
+        float const health = HealthPctAfterBacklash(member);
         if (member == holder || !member->IsAlive() || IsTombed(member) || health >= below ||
             !PredictiveHealing::InHealReach(healer, member) ||
             !PredictiveHealing::BeaconCopies(healer, member, holder))

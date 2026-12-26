@@ -25,6 +25,8 @@
 #include "Spell.h"
 #include "SpellAuras.h"
 #include "SpellHistory.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
 #include "Timer.h"
 
 namespace IccSindragosa
@@ -782,6 +784,20 @@ HealDuty HealPlaceDuty(SgState const& st, Player* bot)
         return HealDuty::None;
 
     return st.unchained.at(bot->GetGUID()) == LAST_HEAL_SLOT ? HealDuty::Tanks : HealDuty::Raid;
+}
+
+float HealthPctAfterBacklash(Player* member, uint32 moreStacks)
+{
+    float const health = member->GetHealthPct();
+    uint32 const stacks = member->GetAuraCount(SPELL_SG_INSTABILITY) + moreStacks;
+    SpellInfo const* info = stacks ? sSpellMgr->GetSpellInfo(SPELL_SG_INSTABILITY) : nullptr;
+    if (!info)
+        return health;
+
+    float const hit =
+        static_cast<float>(info->Effects[EFFECT_0].CalcValue()) * static_cast<float>(stacks) *
+        member->GetTotalAuraMultiplierByMiscMask(SPELL_AURA_MOD_DAMAGE_PERCENT_TAKEN, SPELL_SCHOOL_MASK_ARCANE);
+    return health - 100.0f * hit / static_cast<float>(std::max<uint32>(member->GetMaxHealth(), 1));
 }
 
 std::string CarrierSlotName(uint16 slot) { return slot == CARRIER_PARK ? "park" : std::to_string(slot); }

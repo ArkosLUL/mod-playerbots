@@ -22,6 +22,7 @@ void NoteUnchained(SgState const& st, SgBotState const& bs, Player* bot);
 std::string CarrierSlotName(uint16 slot);
 bool HealsFromPlace(SgState const& st, Player* bot);
 HealDuty HealPlaceDuty(SgState const& st, Player* bot);
+float HealthPctAfterBacklash(Player* member, uint32 moreStacks = 0);
 std::vector<Position> BacklashHazards(SgState const& st, Player* bot);
 
 bool IsSgUnchainedHeld(PlayerbotAI* botAI);
