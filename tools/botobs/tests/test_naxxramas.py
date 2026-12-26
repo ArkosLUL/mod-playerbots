@@ -844,5 +844,86 @@ class NothPull(unittest.TestCase):
         self.assertIn("Heroism 0:02.000", text)
 
 
+class HeiganPull(unittest.TestCase):
+    LEDGE, SECOND_PLACE = (2794.3, -3706.7), (2775.5, -3674.4)
+    FIRST_PLACE, HALF_WAY = (2794.9, -3668.1), (2794.5, -3684.0)
+
+    def section(self, show: str, extra: list[dict]) -> str:
+        module = READERS["heigan-the-unclean"]
+        return printed(getattr(module, show), pull("heigan-the-unclean", module.TITLE, extra))
+
+    @staticmethod
+    def stand(when: int, *raiders: tuple[int, tuple[float, float], float]) -> dict:
+        return {"t": when, "e": "snap", "hz": [], "u": [
+            [guid, x, y, 273.7, 0.0, health, 0, 0, 0, 0, 0, 0, 0, 0] for guid, (x, y), health in raiders]}
+
+    @staticmethod
+    def cast(when: int, who: int, spell: int, at: int = 0) -> dict:
+        return {"t": when, "e": "cast", "s": who, "sp": spell, "tgt": at}
+
+    def test_the_safe_place_walks_there_and_back(self):
+        module = READERS["heigan-the-unclean"]
+        found = module.eruptions(pull("heigan-the-unclean", module.TITLE, [
+            note(0, "heigan.phase", 1), note(30000, "heigan.phase", 2), note(75000, "heigan.phase", 1)]))
+        self.assertEqual(found, [(15000, 0), (25000, 1), (37000, 0), (41000, 1), (45000, 2), (49000, 3), (53000, 2),
+                                 (57000, 1), (61000, 0), (65000, 1), (69000, 2), (73000, 3)])
+        self.assertEqual([module.section(place) for place in module.PLACES], [0, 1, 2, 3])
+
+    def test_an_eruption_hit_is_read_off_the_health(self):
+        text = self.section("show_dance", [
+            note(0, "heigan.phase", 1), note(16000, "heigan.hurry", "sprint", MAGE),
+            self.stand(14900, (TANK, self.FIRST_PLACE, 90), (MAGE, self.SECOND_PLACE, 95), (PRIEST, self.LEDGE, 90),
+                       (OFFTANK, self.SECOND_PLACE, 90)),
+            self.stand(15400, (TANK, self.FIRST_PLACE, 60), (MAGE, self.SECOND_PLACE, 70), (PRIEST, self.LEDGE, 40),
+                       (OFFTANK, self.SECOND_PLACE, 88)),
+            {"t": 15500, "e": "dmg", "s": BOSS, "d": PRIEST, "sp": 30122, "a": 7500, "ok": 0, "sc": 8}])
+        self.assertIn("eruptions: 8, 2 times a raider stood in an erupting section, 1 hit\n"
+                      "  0:15.000  Frost (ranged), 20 yd from place 1, 25% health\n", text)
+        self.assertIn("cloud hits: 1 on 1 players\n  0:15.500  Mend (heal), 0 yd from the ledge\n", text)
+        self.assertIn("speed buttons: 0:16.000 Frost sprint", text)
+
+    def test_the_ledge_says_who_left_last_and_who_never_came_back(self):
+        dance = [note(0, "heigan.phase", 1), note(20000, "heigan.phase", 2), note(65000, "heigan.phase", 1)]
+        text = self.section("show_ledge", [
+            *dance, self.stand(14000, (MAGE, self.LEDGE, 90), (PRIEST, self.LEDGE, 90)),
+            self.stand(18000, (MAGE, self.HALF_WAY, 90), (PRIEST, self.LEDGE, 90)),
+            self.stand(21500, (MAGE, self.FIRST_PLACE, 90), (PRIEST, self.HALF_WAY, 90)),
+            self.stand(24000, (MAGE, self.FIRST_PLACE, 90), (PRIEST, self.FIRST_PLACE, 90)),
+            self.stand(71000, (MAGE, self.LEDGE, 90), (PRIEST, self.FIRST_PLACE, 90))])
+        self.assertIn("fast dance 0:20.000: clear of the cloud the last at +1.5 s (Mend), it starts at +1.0 s; "
+                      "at place 1 the last at +4.0 s (Mend), first eruption at +7.0 s\n", text)
+        self.assertIn("back on the ledge the last at +6.0 s (Frost), NEVER Mend, counted from the slow dance", text)
+        self.assertEqual(self.section("show_ledge", dance[:1]), "ledge: no fast dance\n")
+
+    def test_casts_split_at_the_run_up_to_an_eruption(self):
+        text = self.section("show_casts", [
+            note(0, "heigan.phase", 1), self.cast(5000, MAGE, DECIMATE), self.cast(14000, MAGE, DECIMATE),
+            self.cast(24000, MAGE, DECIMATE)])
+        self.assertIn("  ranged slow dance 1 / 6", text)
+        self.assertEqual(self.section("show_casts", []), "casts: none\n")
+
+    def test_a_fever_names_how_long_the_tank_had_it(self):
+        text = self.section("show_fever", [
+            aura(17000, TANK, 55011), aura(17000, MAGE, 55011), aura(18200, TANK, 55011, gone=True),
+            aura(20000, MAGE, 55011, gone=True)])
+        self.assertEqual(text, "fevers: 1\n  0:17.000  tanks Bulwark 1.2 s; 1 others, off after 3.0 s at the median, "
+                               "the last after 3.0 s\n")
+        self.assertEqual(self.section("show_fever", []), "fevers: none\n")
+
+    def test_a_pack_outside_the_fast_dance_is_counted(self):
+        text = self.section("show_pack", [
+            note(0, "heigan.phase", 1), note(20000, "heigan.phase", 2), note(65000, "heigan.phase", 1),
+            self.cast(20500, MAGE, 13159, MAGE), aura(20500, MAGE, 13159), aura(20500, TANK, 13159),
+            aura(66000, MAGE, 13159, gone=True), aura(66000, TANK, 13159, gone=True), aura(65500, TANK, 1604)])
+        self.assertEqual(text, "pack: Frost 0:20.500-1:06.000; 1 reached outside the fast dance, 1 dazes\n")
+
+    def test_cooldowns_are_held_per_role(self):
+        text = self.section("show_cooldowns", [
+            note(0, "heigan.burst.held.ranged", 1), note(5000, "heigan.burst.held.ranged", 0),
+            self.cast(3000, MAGE, 12472), self.cast(6000, MAGE, 32182)])
+        self.assertIn("burst, melee: 0 cooldowns, 0 while held; held never\n"
+                      "burst, ranged: 2 cooldowns, 1 while held; held 0:00.000-0:05.000\nHeroism: 0:06.000", text)
+
+
 if __name__ == "__main__":
     unittest.main()

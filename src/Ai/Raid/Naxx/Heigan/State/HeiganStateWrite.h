@@ -4,14 +4,15 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_HEIGANPROBES_H
-#define PLAYERBOTS_HEIGANPROBES_H
+#ifndef _PLAYERBOT_HEIGANSTATEWRITE_H
+#define _PLAYERBOT_HEIGANSTATEWRITE_H
 
-class HeiganBossHelper;
+#include "HeiganState.h"
+#include "RaidInstanceState.h"
 
 namespace NaxxHeigan
 {
-void NoteBoss(HeiganBossHelper const& helper);
-}  // namespace NaxxHeigan
+extern RaidInstanceState<HeiganEncounterState> heiganStates;
+}
 
 #endif

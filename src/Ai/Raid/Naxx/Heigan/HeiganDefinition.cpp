@@ -4,28 +4,65 @@
  * or (at your option) any later version.
  */
 
+#include "HeiganDance.h"
+#include "HeiganFight.h"
+#include "HeiganState.h"
+#include "HeiganSupport.h"
 #include "NaxxDefinitions.h"
-
-#include "HeiganActions.h"
-#include "HeiganMultipliers.h"
-#include "HeiganTriggers.h"
+#include "NaxxSupport.h"
+#include "RaidRows.h"
 #include "Strategy.h"
 
+using namespace NaxxHeigan;
+
 namespace Family = RaidEncounterRules::Family;
+namespace Role = RaidEncounterRules::Role;
 
 namespace
 {
+std::vector<std::string> const ASPECTS = {"aspect of the viper", "aspect of the dragonhawk", "aspect of the hawk",
+                                          "aspect of the monkey", "aspect of the wild"};
+
+bool CureFever(Player* bot) { return CureDisease(bot, FeverPatient(bot)); }
+
 void DefineHeigan(EncounterBuilder& e)
 {
-    e.Node<HeiganMeleeTrigger, HeiganDanceMeleeAction>(ACTION_RAID + 1);
-    e.Node<HeiganRangedTrigger, HeiganDanceRangedAction>(ACTION_RAID + 1);
+    RaidRowBuilder rows(e);
+    rows.Node("heigan tank fevered", WhenReady(&TankButton), "heigan tank cooldown",
+              Press(&TankButton, "heigan.defensive"), ACTION_EMERGENCY + 6);
+    rows.Node("heigan late", When(&HurryDue), "heigan hurry", Do(&Hurry), ACTION_EMERGENCY + 5);
+    rows.Node("heigan loose", When(&TauntDue), "heigan taunt back", Do(&TauntBack), ACTION_EMERGENCY + 4);
 
-    // Priority: dispel Decrepit Fever ASAP (tank first) during Phase 1.
-    e.Node<HeiganDecrepitFeverTrigger, HeiganDispelDecrepitFeverAction>(ACTION_RAID + 5);
+    rows.Node("heigan pack over", When(&PackOver), "heigan drop the pack", Do(&DropPack), ACTION_RAID + 7);
+    rows.Node("heigan pack due", When(&PackDue), "heigan aspect of the pack", Cast("aspect of the pack", &Self),
+              ACTION_RAID + 6);
+    rows.Node("heigan decrepit fever", When(&FeverPatient), "heigan dispel decrepit fever", Do(&CureFever),
+              ACTION_RAID + 5);
+    rows.Node("heigan melee", When(&MeleeOffPlace), "heigan dance melee", Walk(&Dance), ACTION_RAID + 2,
+              EncounterRow::Mover);
+    rows.Node("heigan ranged", When(&RangedOffPlace), "heigan dance ranged", Walk(&Dance), ACTION_RAID + 2,
+              EncounterRow::Mover);
+    rows.Node("heigan off target", WhenOffPick(&HeiganTarget), "heigan choose target", AttackPick(&HeiganTarget),
+              ACTION_RAID + 1);
 
-    e.Multiplier<HeiganDanceMultiplier>(Family::AnyAction);
+    e.OwnTargeting("heigan targeting", Role::Any, Rule<&PicksTarget>);
+    e.OwnMovement("heigan dance movement", Role::Any, Rule<&HasPlace>, Family::Attack);
+    e.Block("heigan leaps", Role::Any, Rule<&Fighting>,
+            Family::CombatFormationMove | Family::Disengage | Family::Blink);
+    e.LiveMultiplier<RaidVeto>(Family::Spell, "heigan dance", &VetoUnfinished);
+    e.LiveMultiplier<RaidVeto>(Family::AnyAction, "heigan burst hold", &VetoBurst);
+    e.Block("heigan taunts", Role::Tank, Rule<&LeavesTaunts>, Family::Taunt);
+    e.Block("heigan redirect hold", Role::Any, Rule<&HoldsRedirect>, 0,
+            {"tricks of the trade on main tank", "misdirection on main tank"});
+    e.Block("heigan fever owner", Role::Any, Rule<&Fighting>, 0, CLASS_DISEASE_CURES);
+    e.Block("heigan sprint keep", Role::Any, Rule<&Fighting>, 0, {"sprint", "dash"});
+    e.Block("heigan daze guard", Role::Any, Rule<&Fighting>, 0, {"aspect of the pack", "aspect of the cheetah"});
+    e.Block("heigan pack keep", Role::Any, Rule<&CarriesPack>, 0, ASPECTS);
+
+    e.Tick(TickHeigan);
+    e.OnFightEnd(ResetHeigan);
 }
-}  // namespace
+}
 
 EncounterDefinition const& NaxxHeiganDefinition()
 {

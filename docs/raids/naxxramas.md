@@ -7,12 +7,13 @@ Every boss is declared in `<Boss>/<Boss>Definition.cpp`, behind its encounter ga
 Rebuilt bosses have their own doc, and their burst holds are rules in their own definition:
 [Anub'Rekhan](naxxramas/anub-rekhan.md), [Gluth](naxxramas/gluth.md),
 [Grand Widow Faerlina](naxxramas/grand-widow-faerlina.md), [Grobbulus](naxxramas/grobbulus.md),
-[Kel'Thuzad](naxxramas/kel-thuzad.md), [Loatheb](naxxramas/loatheb.md), [Maexxna](naxxramas/maexxna.md),
+[Heigan the Unclean](naxxramas/heigan-the-unclean.md), [Kel'Thuzad](naxxramas/kel-thuzad.md),
+[Loatheb](naxxramas/loatheb.md), [Maexxna](naxxramas/maexxna.md),
 [Noth the Plaguebringer](naxxramas/noth-the-plaguebringer.md), [Patchwerk](naxxramas/patchwerk.md),
 [Sapphiron](naxxramas/sapphiron.md), [Thaddius](naxxramas/thaddius.md).
 
-Heigan and Gothik were once fully commented out and were rebuilt rather than un-commented: the
-disabled code of each held a fatal detection bug.
+Gothik was once fully commented out and was rebuilt rather than un-commented: his disabled code held
+a fatal detection bug.
 
 ## Threat redirect
 
@@ -23,7 +24,6 @@ Per-boss verdicts, against the rubric in [README.md](README.md#threat-redirect--
 | **Four Horsemen** | Dedicated action, **pull-only** — the attractor rotation afterwards makes every later redirect land on the wrong player. Index → (horseman, tank) mapping; only the two melee horsemen get one, since Zeliek and Blaumeux belong to the rotation. |
 | **Instructor Razuvious** | **Keep the veto.** Mind-controlled Understudies tank him; any player-targeted redirect rips him off the Understudy and wipes the raid. |
 | **Gothik** | Keeps the blanket veto. |
-| **Heigan** | Generic node. The multiplier zeroes both generic redirects while Heigan is `REACT_PASSIVE` on his ledge, so the charges are available for the arena return — the moment the tank has to rebuild through. |
 
 ## Burst windows
 
@@ -36,7 +36,7 @@ result is cached per millisecond so a tick with several queued cooldowns sweeps 
 | Gothik | balcony / add waves (`UNIT_FLAG_DISABLE_MOVE`) | phase 2, boss landed |
 
 Four Horsemen deliberately get nothing — a pure enrage race, so "burst once the MT has hold" is
-already correct. Heigan and Razuvious have no meaningful DPS check.
+already correct. Razuvious has no meaningful DPS check.
 
 ## Four Horsemen
 
@@ -62,39 +62,6 @@ applications fold into the next arrival baseline. Front tanks hold at their corn
 
 **Open gap:** `FourhorsemanGenericMultiplier` keys on `find target "sir zeliek"`, which resolves only
 with the bot on his threat list, so a bot parked on Thane keeps generic targeting and threat checks.
-
-## Heigan
-
-Both detection traps the disabled code shipped — the dance keyed on a boss Eruption cast that never
-happens, and the positional phase check that fired at the pull — are in
-[../engine/pitfalls.md](../engine/pitfalls.md#detection-that-never-fires). The positional check also
-false-positives after every phase 2: `StartFightPhase(PHASE_SLOW_DANCE)` does not teleport the boss
-down, it flips him to `REACT_AGGRESSIVE` and lets him walk off the ledge.
-
-**The eruption schedule carries no RNG** — only Spell Disruption and Decrepit Fever are randomised —
-so the safe zone follows arithmetically from a phase-start edge (#2671): `SafeIndex()` reads the
-*next* eruption tick off `HeiganBossHelper`'s fight clock (`tick % 6`, mirrored past 3), so bots step
-into the new zone the moment the previous one has landed.
-
-| Phase | First eruption | Period | Ticks | Length | Safe index sequence |
-|---|---|---|---|---|---|
-| 1 (slow, arena) | +15s | 10s | 8 | 90s | `0,1,2,3,2,1,0,1` |
-| 2 (fast, ledge) | +7s | 4s | 10 | 45s | `0,1,2,3,2,1,0,1,2,3` |
-
-Phase discriminator: `GetReactState() == REACT_PASSIVE` or Plague Cloud (29350) on the boss, exact
-and lag-free. The clock lives per instance (`PhaseStateFor`), re-anchored on every react-state edge
-and after 10 s unwatched. Only a pull (slow phase, boss above 99%) or an observed edge gives a
-trustworthy anchor; without one a bot does not guess a zone: ranged and non-main-tank melee wait on
-the ledge, where nothing erupts, while Heigan is down in the arena, and the main tank stays put
-(dragging Heigan up the ramp would evade the encounter). Ranged also hold the ledge through the slow
-dance and leave 12 s before it ends (`LedgeDepartureMs`): the ramp is a long walk and Plague Cloud
-lands on the ledge a second after Heigan teleports up.
-
-The four waypoints map `idx ↔ 3 − section` against the core's `GetEruptionSection` classifier
-(`instance_naxxramas.cpp`). Their clearance to the nearest section divider is 12.0 / 3.9 / 11.6 /
-8.8 yd, so the off-centre park `MoveInside` gives each bot stays under index 1's (`SafeZoneSpread`
-3 yd, 2 for the main tank). Decrepit Fever is dispelled by its 10- and 25-man ids at
-`ACTION_RAID + 5`, main tank first.
 
 ## Gothik
 

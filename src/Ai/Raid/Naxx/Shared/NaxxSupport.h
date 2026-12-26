@@ -23,6 +23,8 @@ bool DropCleansingTotem(Player* bot);
 Player* PoisonedFor(Player* bot, std::vector<uint32> const& poisons, bool healLowTankFirst);
 bool CurePoison(Player* bot, Unit* patient);
 uint32 DiseaseCure(Player* bot, Player* patient);
+Player* DiseasedFor(Player* bot, std::vector<uint32> const& diseases);
+bool CureDisease(Player* bot, Unit* patient);
 Player* CursedFor(Player* bot, std::vector<uint32> const& curses, bool healersNext = false);
 bool CureCurse(Player* bot, Unit* patient);
 
@@ -39,6 +41,7 @@ Unit* NovaTarget(Player* bot, std::vector<Creature*> const& adds);
 extern std::vector<std::string> const OTHER_WATER_TOTEMS;
 extern std::vector<std::string> const CLASS_POISON_CURES;
 extern std::vector<std::string> const CLASS_CURSE_CURES;
+extern std::vector<std::string> const CLASS_DISEASE_CURES;
 }
 
 #endif

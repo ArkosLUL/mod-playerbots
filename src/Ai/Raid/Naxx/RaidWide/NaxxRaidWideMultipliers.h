@@ -7,17 +7,13 @@
 #ifndef PLAYERBOTS_NAXXRAIDWIDEMULTIPLIERS_H
 #define PLAYERBOTS_NAXXRAIDWIDEMULTIPLIERS_H
 
-#include "HeiganWindows.h"
 #include "Multiplier.h"
 
 class NaxxThreatRedirectMultiplier : public Multiplier
 {
 public:
-    NaxxThreatRedirectMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "naxx threat redirect"), heigan(botAI) {}
+    NaxxThreatRedirectMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "naxx threat redirect") {}
     float GetValue(Action* action) override;
-
-private:
-    NaxxHeigan::RedirectWindow heigan;
 };
 
 class NaxxBurstWindowMultiplier : public Multiplier

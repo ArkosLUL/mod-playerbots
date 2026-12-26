@@ -323,11 +323,11 @@ and dungeons are not covered.
 
 A boss's timers can be read off its AI only when the AI class is visible and exposes `events`: not for
 Anub'rekhan, Gothik and Heigan (file-local to its `.cpp`), nor for any `TaskScheduler`-driven script.
-Model them there, as `HeiganBossHelper` does.
+Model them there, as `Naxx/Heigan/Jobs/HeiganClock.cpp` does.
 
 For a clock every bot in the instance must agree on, keep it in a
 [`RaidInstanceState`](#per-instance-state), re-anchored on phase edges with a staleness guard as
-`HeiganBossHelper::PhaseStateFor` does. Trigger, action and multiplier each hold **separate** helper
+Heigan's `UpdateClock` and `HeiganStateOf` do. Trigger, action and multiplier each hold **separate** helper
 instances ([../engine/pitfalls.md](../engine/pitfalls.md#state-does-not-cross-objects)).
 
 Resolve bosses with `AI_VALUE2(Unit*, "find target", "<lowercase name>")` **only** when the bot is

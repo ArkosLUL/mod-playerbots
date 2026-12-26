@@ -9,7 +9,6 @@
 
 #include "FourHorsemenTriggers.h"
 #include "GothikTriggers.h"
-#include "HeiganTriggers.h"
 #include "RazuviousTriggers.h"
 
 #endif

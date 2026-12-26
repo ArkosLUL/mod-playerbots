@@ -9,7 +9,6 @@
 
 #include "FourHorsemenActions.h"
 #include "GothikActions.h"
-#include "HeiganActions.h"
 #include "RazuviousActions.h"
 
 #endif

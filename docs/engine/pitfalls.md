@@ -875,7 +875,7 @@ nothing marks spent hands out a fresh item every time the last is used: Mimiron'
 
 A boss's timers cannot be read off its AI when the AI class is file-local to its `.cpp` (Anub'rekhan,
 Gothik, Heigan) or the script is `TaskScheduler`-driven with no `events` member. Model them instead
-(`HeiganBossHelper`).
+(`Naxx/Heigan/Jobs/HeiganClock.cpp`).
 
 **An AI value set by one encounter is still set in the next one.** `disperse distance` is written by
 Mimiron (`MimironPhase1PositioningAction`), the only encounter that writes it, and was once never

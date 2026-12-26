@@ -32,6 +32,10 @@ std::vector<std::string> const CLASS_POISON_CURES = {
 std::vector<std::string> const CLASS_CURSE_CURES = {
     "remove curse", "remove curse on party", "remove lesser curse", "remove lesser curse on party", "cleanse spirit",
     "cleanse spirit curse on party"};
+std::vector<std::string> const CLASS_DISEASE_CURES = {
+    "abolish disease", "abolish disease on party", "cure disease", "cure disease on party", "cleanse disease",
+    "cleanse disease on party", "purify disease", "purify disease on party", "cleanse spirit",
+    "cleanse spirit disease on party", "cure toxins disease on party"};
 
 namespace
 {
@@ -90,6 +94,12 @@ uint32 PoisonCureOf(Player* bot)
                                SPELL_CLEANSE_SPIRIT, SPELL_CURE_TOXINS});
 }
 
+uint32 DiseaseCureOf(Player* bot)
+{
+    return FirstCastable(bot, {SPELL_CURE_DISEASE, SPELL_CLEANSE, SPELL_PURIFY, SPELL_CLEANSE_SPIRIT,
+                               SPELL_CURE_TOXINS});
+}
+
 uint32 CurseCureOf(Player* bot)
 {
     return FirstCastable(bot, {SPELL_REMOVE_CURSE_MAGE, SPELL_REMOVE_CURSE_DRUID, SPELL_CLEANSE_SPIRIT});
@@ -146,6 +156,17 @@ Player* DealtPatient(Player* bot, std::vector<Player*> const& raid, std::vector<
     }
 
     return nullptr;
+}
+
+Player* AfflictedFor(Player* bot, std::vector<uint32> const& auras, CureOf cureOf, bool healersNext)
+{
+    if (!cureOf(bot) || PlayerbotAI::IsTank(bot))
+        return nullptr;
+
+    std::vector<Player*> const raid = RaidByGuid(bot);
+    std::vector<Player*> patients = raid;
+    std::erase_if(patients, [&auras](Player* member) { return !WorthCuring(member, auras); });
+    return DealtPatient(bot, raid, std::move(patients), cureOf, false, healersNext);
 }
 
 uint32 SaveOf(Player* helper, Player* tank)
@@ -235,20 +256,20 @@ bool CurePoison(Player* bot, Unit* patient) { return patient && AiOf(bot)->CastS
 
 uint32 DiseaseCure(Player* bot, Player* patient)
 {
-    uint32 const cure =
-        FirstCastable(bot, {SPELL_CURE_DISEASE, SPELL_CLEANSE, SPELL_PURIFY, SPELL_CLEANSE_SPIRIT, SPELL_CURE_TOXINS});
+    uint32 const cure = DiseaseCureOf(bot);
     return cure && ReachesFriend(bot, patient, cure) && AiOf(bot)->CanCastSpell(cure, patient) ? cure : 0;
 }
 
+Player* DiseasedFor(Player* bot, std::vector<uint32> const& diseases)
+{
+    return AfflictedFor(bot, diseases, &DiseaseCureOf, false);
+}
+
+bool CureDisease(Player* bot, Unit* patient) { return patient && AiOf(bot)->CastSpell(DiseaseCureOf(bot), patient); }
+
 Player* CursedFor(Player* bot, std::vector<uint32> const& curses, bool healersNext)
 {
-    if (!CurseCureOf(bot) || PlayerbotAI::IsTank(bot))
-        return nullptr;
-
-    std::vector<Player*> const raid = RaidByGuid(bot);
-    std::vector<Player*> patients = raid;
-    std::erase_if(patients, [&curses](Player* member) { return !WorthCuring(member, curses); });
-    return DealtPatient(bot, raid, std::move(patients), &CurseCureOf, false, healersNext);
+    return AfflictedFor(bot, curses, &CurseCureOf, healersNext);
 }
 
 bool CureCurse(Player* bot, Unit* patient) { return patient && AiOf(bot)->CastSpell(CurseCureOf(bot), patient); }
