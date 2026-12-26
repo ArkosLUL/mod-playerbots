@@ -24,7 +24,6 @@ Player* GetTwinTank(Player* bot, Unit* twin);
 bool IsTwinTank(Player* bot, Unit* twin);
 bool TwinValkyrFetchDue(PlayerbotAI* botAI, Unit* twin);
 bool TwinValkyrStepOpen(PlayerbotAI* botAI, Unit* twin);
-char const* TwinTankFormSpell(PlayerbotAI* botAI);
 }
 
 #endif

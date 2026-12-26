@@ -13,6 +13,7 @@ void RaidTrialOfTheCrusaderStrategy::OnTick()
         encounter->OnTick(botAI);
 
     TrialOfTheCrusaderHelpers::FactionChampionsTakePullRequest(botAI);
+    TrialOfTheCrusaderHelpers::FactionChampionsTakePullCount(botAI);
     TrialOfTheCrusaderHelpers::UpdateToCStagingPark(botAI);
 
     if (_legacyRtiChecked)

@@ -16,9 +16,12 @@
 namespace TrialOfTheCrusaderHelpers
 {
 using ToCFactionChampionsFight::FactionChampionsChainGripDue;
+using ToCFactionChampionsFight::FactionChampionsChainReady;
 using ToCFactionChampionsFight::FactionChampionsCorpseCrowded;
 using ToCFactionChampionsFight::FactionChampionsDotExclusions;
+using ToCFactionChampionsFight::FactionChampionsTakePullCount;
 using ToCFactionChampionsFight::FactionChampionsTakePullRequest;
+using ToCFactionChampionsFight::IsFactionChampion;
 using ToCFactionChampionsFight::ToCFactionChampions;
 }
 
