@@ -154,6 +154,14 @@ private:
     RaidActionCache<bool> _saves;
 };
 
+class YoggSaronTotemBarManaMultiplier : public Multiplier
+{
+public:
+    YoggSaronTotemBarManaMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "yogg-saron totem bar mana") {}
+
+    float GetValue(Action* action) override;
+};
+
 class YoggSaronPhase1WalkGuardMultiplier : public Multiplier
 {
 public:

@@ -203,6 +203,7 @@ void DefineYoggSaron(EncounterBuilder& e)
     e.Multiplier<YoggSaronCrusherAreaHoldMultiplier>(Family::Spell);
     e.Multiplier<YoggSaronSaveManaHoldMultiplier>(Family::Spell);
     e.Multiplier<YoggSaronRaidSaveHoldMultiplier>(Family::Spell);
+    e.Multiplier<YoggSaronTotemBarManaMultiplier>(Family::Spell);
     e.Multiplier<YoggSaronArmyRuneHoldMultiplier>(Family::Spell);
     e.Block("yogg-saron exit poison hold", Role::NonTank, YoggSaronExitPoisonHeld, 0,
             {"best main hand poison", "best off hand poison"});

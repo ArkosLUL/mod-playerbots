@@ -155,8 +155,9 @@ before, the first tank now dies at +204 s and not +177, and decision 440 a is th
    may take it.
 2. `YoggSaronSaveTurn.h`, `YoggSaronTankSaves.cpp`: under 13% only cuts count as cover for the three saves, and they go at
    once: his own next button waits for the health button to end. That order of his own buttons is unchanged.
-3. `ShamanTriggers.cpp`, **shared**: Call of the Elements needs the mana for the whole totem bar. Else the single totem
-   nodes set them one by one.
+3. `YoggSaronTotemBarManaMultiplier`: Call of the Elements needs the mana for the whole totem bar. Else the single totem
+   nodes set them one by one. Window 230's build still has it in the shared `ShamanTriggers.cpp`; moved here since, as
+   what one boss needs stays out of the class code.
 4. `YoggSaronMultipliers.cpp`: no `reach spell` for ranged and healers in phase 1. The reason to walk stays with the
    station, the cloud and nova dodges.
 5. Reader `--survival`: Righteous Defense by distance, raiders killed before the first tank, saves beside a health button,
