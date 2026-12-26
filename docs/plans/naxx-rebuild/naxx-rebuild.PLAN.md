@@ -23,8 +23,9 @@ The orchestrator alone edits this table.
 | 3 | the three server fixes (decision 4) | committed 2026-12-26: core `34e8843f2`, mod-individual-progression `540126e`, `17703b1` | window 231: ice blocks and mark damage work, Sapphiron 12/15 at 25 and 3/15 at 10: [first-pulls.md](first-pulls.md#window-231-item-level-200). Faerlina's works in window 233 |
 | 3 | bots thrown to Maexxna's wall (shared code, user's yes 2026-12-26) | merged 2026-12-26: `f7be4cbe4`, `3fcca8e26` | works: 103 of 105 thrown in window 233 |
 | 3 | `b-spider` ([brief](b-boss.PLAN.md)) | merged 2026-12-26 (`11cf6b58e`), reviewed | 90 of 90 kills in window 233, no deaths: [Pulls of b-spider](#pulls-of-b-spider) |
-| 3 | `b-frostwyrm`, `b-construct`: same brief | started 2026-12-26 | |
-| 3 | `b-military`, `b-plague`: same brief | wait for a free lane | |
+| 3 | `b-frostwyrm`: same brief | merged 2026-12-26 (`4a72ee0d8`), reviewed | 60 pulls wait for a window: [Pulls of b-frostwyrm](#pulls-of-b-frostwyrm) |
+| 3 | `b-construct`, `b-military`: same brief | started 2026-12-26 | |
+| 3 | `b-plague`: same brief | waits for a free lane | |
 | 4 | test pulls and rounds, by the raid progression loop's rules | | |
 | 5 | closeout | | |
 
@@ -243,6 +244,28 @@ What the pulls had to show:
 - **Aspect of the Pack stays up for the whole swarm**, the user picked "until he is far enough ahead". Reason: a model with 0-1 hits against 4-7.
   Told to the user, open to a veto. If the pulls show the tank hit as often as in the model without it, go back to the user's version.
 - **Tank deaths in a spray during Frenzy** although the buttons were pressed: stop damage at 32% until the next spray is over.
+
+## Pulls of b-frostwyrm
+
+60 pulls at item level 200: [b-frostwyrm.jobs.json](b-frostwyrm.jobs.json). Before: Sapphiron 12/15 at 25 and 3/15 at 10 (window 231);
+Kel'Thuzad 3/3 each, 6:26-6:46 at 25 and 9:03-9:32 at 10 (window 228, other gear).
+
+| Boss | Reader line | Works | Doesn't |
+|---|---|---|---|
+| Sapphiron | `--flights` | 3 blocks at 25, 2 at 10; 0 not covered, 0 died | anyone named; `sapphiron.cover` 1 (in sight) or 3 (attacking) at the breath |
+| Sapphiron | `--drains`, `--chill` | 0 drains ran to the end; a second or two in a Chill | any ran to the end; a whole patch |
+| Sapphiron | `--support` | one aura holder, one raid cooldown a flight | "no paladin" in a raid that has one |
+| Kel'Thuzad | `--interrupts` | 0 Frostbolts landed, seldom more than one interrupt each (before: 7 of 47 landed at 10) | landed with "asked nobody" |
+| Kel'Thuzad | `--blasts` | 1-3 frozen, first heal within 1.5 s, 0 died | 4 or more frozen, a death |
+| Kel'Thuzad | `--detonate`, `--fissures` | 0 hit | any |
+| Kel'Thuzad | `--chains` (25) | held well over 50%, first control within 2 s, 0 died | "nobody controlled it" |
+| Kel'Thuzad | `--guardians` (from 45%) | all on their tank in seconds, no area spells meanwhile | spread over tanks |
+| Kel'Thuzad | `--moving` | melee well under 28% on foot; phases 2 and 3 at 10 well under 5 min | unchanged |
+
+- **Look first** whether Kel'Thuzad's melee keep hitting from the camp behind him (8.2 of 8.8 yd reach), and whether any bot casts Cyclone
+  or Hex on a chained friend at all.
+- **Left by the reviewer:** a Sapphiron raid-cooldown caster who gets frozen is not replaced; a Kel'Thuzad volley counts as answered even
+  if the caster never casts; Strangulate is in the interrupt order, but he is immune to it.
 
 ## Lane rules
 

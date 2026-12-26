@@ -42,17 +42,24 @@ to the settled play in the short form of the Obsidian Sanctum, and deletes the o
 - Only your bosses' folders, `NaxxDefinitions.h`, `NaxxStrategy.cpp`, the umbrella headers (`NaxxActions.h`, `NaxxTriggers.h`,
   `NaxxMultipliers.h`), contexts and the raid-wide multipliers where a deleted name forces it, your readers and
   their tests, `NAXX_PREFIXES`, your docs. A helper that several Naxx bosses need goes into `Naxx/Shared/`; look there first:
-  `NaxxFight` (tanks, reach, keeping a target) and `NaxxSupport` (poison cures, Cleansing Totem, saves on a tank, Frost Nova) exist. **No
-  code shared with other raids and no class code**: what one boss needs lives in its folder, for
-  example as a rule or multiplier that blocks a class action. What you miss in shared code goes into the report.
+  `NaxxFight` (tanks, reach, keeping a target) and `NaxxSupport` (poison cures, Cleansing Totem, saves on a tank, raid cooldowns, Frost Nova)
+  exist. **No code shared with other raids and no class code**: what one boss needs lives in its folder, for
+  example as a rule or multiplier that blocks a class action. What you miss in shared code goes into the report. Other bosses' readers
+  and tests stay as they are.
 - Raid-wide burst holds: a new hold is a rule in your own definition, never a new case in `NaxxBurstWindowMultiplier`.
-- No talent or gear changes. No new code comments but a one-line hazard warning. Old trace rows keep their names where the
-  behaviour stays.
+- No talent or gear changes. No new code comments but a one-line hazard warning; an old comment you would have to reword goes, the
+  merge refuses the new wording. Old trace rows keep their names where the behaviour stays.
 - Coordinates come from the "Places" tables or a fresh navprobe run, never from a drawing. Give each its own z.
 - Traces: single pulls of `env/dist/logs/botobs/533_*.ndjson` through `tools/botobs/` are fine, no bulk reads.
 
-## Lessons of the first lane
+## Lessons of the first lanes
 
+- **A veto stops actions, not a running attack.** Swings, auto shots, chat commands and direct calls go past it. Where nobody may hit, stop
+  the attack as well, on every bot, also on a player's character that plays itself.
+- **Read the 40-player script of each ability on its own.** It may look for another unit: Sapphiron's cover there is the frozen player, not
+  the ice block.
+- **Area damage goes where it is not wanted.** Where only some units may be hit, block area spells while the others stand near.
+- **A controlled or mind-controlled bot still acts** unless a rule stops it.
 - **Check your boss's `AddMultipliers` line in `NaxxStrategy.cpp`.** Without it the definition's rules never run and nothing reports it.
 - **A stand needs its own floor height.** Row `rear flank` gives a point at the boss's height, and on a slope the bot drops through the
   floor: that was the cause of every fall at Maexxna. `set behind` is probably the same. Block both where the floor is not flat, and
