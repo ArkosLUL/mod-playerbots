@@ -17,6 +17,7 @@
 #include "FlameLeviathanKite.h"
 #include "FlameLeviathanPosts.h"
 #include "FlameLeviathanRam.h"
+#include "FlameLeviathanStands.h"
 #include "FlameLeviathanStations.h"
 #include "FlameLeviathanTargets.h"
 #include "FlameLeviathanVents.h"
@@ -44,6 +45,8 @@ char const* HazardBranch(Unit* hazard)
             return "hazard:inferno";
     }
 }
+
+uint32 StrictFire(Unit* hull) { return hull->GetEntry() == NPC_SALVAGED_DEMOLISHER ? FL_TOWER_FLAMES : 0; }
 
 struct Driver
 {
@@ -228,7 +231,7 @@ struct Driver
     {
         bool const ventDuty = !IsShutdown(boss) && IsVentReserve(bot) &&
                               MsToNextVent(bot, boss) <= ULDUAR_FL_VENT_RUSH_LEAD_MS;
-        Unit* hazard = HazardAtHull(bot, ventDuty ? FL_TOWER_STORM : 0);
+        Unit* hazard = HazardAtHull(bot, ventDuty ? uint32(FL_TOWER_STORM) : StrictFire(hull));
         float const reach = hazard ? HazardReach(hazard, hull) : 0.0f;
         float const step =
             hazard ? reach + 2.0f * ULDUAR_FL_ARRIVE_TOLERANCE - hull->GetExactDist2d(hazard) : 0.0f;
@@ -325,28 +328,6 @@ struct Driver
         return true;
     }
 
-    bool FetchCrate()
-    {
-        if (entry != NPC_SALVAGED_DEMOLISHER || !WantsCrateDetour(bot))
-            return false;
-
-        auto const yards = [this](Unit* crate) { return hull->GetExactDist2d(crate); };
-        Unit* crate = Lowest(
-            FreeCrates(bot), [&](Unit* each) { return yards(each) <= ULDUAR_FL_CRATE_DETOUR_RADIUS; }, yards);
-        float const grab = ULDUAR_FL_CRATE_GRAB_RANGE - ULDUAR_FL_ARRIVE_TOLERANCE;
-        if (!crate || yards(crate) <= grab)
-            return false;
-
-        Position const goal = Toward(*crate, *hull, grab);
-        if (boss->GetExactDist2d(goal) >
-            boss->GetCombatReach() + DemolisherStandDist(boss) + ULDUAR_FL_ARRIVE_TOLERANCE)
-            return false;
-
-        branch = "crate";
-        DriveTo(goal, Facing(boss));
-        return true;
-    }
-
     bool HoldCorner(uint8 corner)
     {
         branch = "corner";
@@ -393,9 +374,29 @@ struct Driver
         return true;
     }
 
+    bool HoldStand()
+    {
+        FlameLeviathanStand const stand = StandOf(bot);
+        NoteDerived(bot, "fl.station", "demolisher");
+        NoteDerived(bot, "fl.stand", stand.why);
+        Position goal = stand.goal;
+        if (stand.driving)
+            if (std::optional<Position> const detour = Detour(goal, true, ULDUAR_FL_STAND_PATCH_MARGIN))
+            {
+                goal = *detour;
+                branch = "station:detour";
+            }
+
+        Unit* add = AddInCone(bot, ULDUAR_FL_RAM_CONE_RADIUS);
+        return DriveTo(goal, Facing(add ? add : boss), MovementPriority::MOVEMENT_COMBAT, ULDUAR_FL_STAND_ARRIVE);
+    }
+
     bool HoldStation()
     {
         branch = "station";
+        if (entry == NPC_SALVAGED_DEMOLISHER)
+            return HoldStand();
+
         bool const tarLead = entry == NPC_VEHICLE_CHOPPER && IsTarLead(bot);
         if (float const lead = tarLead ? TarLeadDistance(bot, boss) : 0.0f; lead > 0.0f)
         {
@@ -404,16 +405,10 @@ struct Driver
         }
 
         bool const onVents = IsVentReserve(bot);
-        bool const demolisher = entry == NPC_SALVAGED_DEMOLISHER;
         char const* how = onVents ? "vent" : "siege";
         float standDist = ULDUAR_FL_SIEGE_STAND_DIST;
         float coneRadius = onVents ? 0.0f : ULDUAR_FL_RAM_CONE_RADIUS;
-        if (demolisher)
-        {
-            how = "demolisher";
-            standDist = DemolisherStandDist(boss);
-        }
-        else if (entry == NPC_VEHICLE_CHOPPER)
+        if (entry == NPC_VEHICLE_CHOPPER)
         {
             how = "chopper";
             standDist = ULDUAR_FL_CHOPPER_STAND_DIST;
@@ -426,7 +421,7 @@ struct Driver
         if (onVents && !IsShutdown(boss) && RushToVents())
             return true;
 
-        Position goal = StationPoint(bot, boss, standDist, onVents || demolisher);
+        Position goal = StationPoint(bot, boss, standDist, onVents);
         if (std::optional<Position> const detour = Detour(goal, true))
         {
             goal = *detour;
@@ -457,7 +452,7 @@ struct Driver
         if (std::optional<uint8> const corner = CornerPost(bot))
             return HoldCorner(*corner);
 
-        return FetchCrate() || HoldStation();
+        return HoldStation();
     }
 };
 }
@@ -465,7 +460,8 @@ struct Driver
 bool DriveUrgent(Player* bot)
 {
     return IsDriver(bot) && Engaged(bot) &&
-           ((!IsShutdown(Boss(bot)) && IsChased(bot)) || MustClearRam(bot) || HazardAtHull(bot));
+           ((!IsShutdown(Boss(bot)) && IsChased(bot)) || MustClearRam(bot) ||
+            HazardAtHull(bot, StrictFire(bot->GetVehicleBase())));
 }
 
 bool DriveVehicle(RaidWalkAction& act, Player* bot)

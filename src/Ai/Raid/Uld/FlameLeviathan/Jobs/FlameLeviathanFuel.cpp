@@ -44,15 +44,13 @@ bool HasCrateRoom(FlameLeviathanState const& state, Player* gunner, Unit* demoli
             IsNextToThrow(state, gunner));
 }
 
-bool WantsCrateDetour(Player* driver)
+bool WantsCrate(FlameLeviathanState const& state, Player* driver)
 {
     Unit* demolisher = driver->GetVehicleBase();
-    if (demolisher->GetPower(POWER_ENERGY) < ULDUAR_FL_CRATE_DETOUR_ENERGY)
-        return true;
-
-    FlameLeviathanState const* state = StateOf(driver);
-    Player* gunner = state && state->catapultSlots.Get() ? PlayerIn(GunOf(demolisher), 0) : nullptr;
-    return gunner && IsNextToThrow(*state, gunner) && HasCrateRoom(*state, gunner, demolisher);
+    Player* gunner = PlayerIn(GunOf(demolisher), 0);
+    return gunner && (demolisher->GetPower(POWER_ENERGY) <= ULDUAR_FL_STAND_LOW_FUEL ||
+                      (state.catapultSlots.Get() && IsNextToThrow(state, gunner) &&
+                       HasCrateRoom(state, gunner, demolisher)));
 }
 
 std::vector<Player*> CratesOwedTo(FlameLeviathanState const& state, Player* bot, Unit* demolisher)

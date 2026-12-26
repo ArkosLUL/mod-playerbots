@@ -91,6 +91,10 @@ PASS_FLIGHT_MS = 5000           # ULDUAR_FL_PYRITE_FLIGHT_TIMEOUT_MS
 PASS_FRONT_DEG = 60.0           # half of CAST_ANGLE_IN_FRONT
 PASS_RANGE = (10.0, BARREL_RANGE)
 
+STAND_FROM_MS = 9000            # before that they drive up from the staging line
+STAND_STILL_YD = 1.0            # yd/s
+GUN_WATCH_FROM_MS = 25000
+
 CANNON_HIT, PYRITE_TICK, BARREL_HIT = 62357, 68605, 62489
 HITS_LOGGED_PER_MIN = 20
 
@@ -1349,6 +1353,112 @@ def show_passing(trace: Trace) -> int:
 
 
 # ---------------------------------------------------------------------------------------------- --ram
+
+def stacks_at(landings: list[int], when: int, window_ms: int = LOSS_WINDOW_MS) -> int:
+    """Blue Pyrite stacks of one demolisher off the barrels that landed: each resets the 10 s, the 10th fills it."""
+    last = bisect.bisect_right(landings, when) - 1
+    if last < 0 or when - landings[last] > window_ms:
+        return 0
+    stacks = 1
+    while stacks < 10 and last and landings[last] - landings[last - 1] <= window_ms + LAPSE_SLACK_MS:
+        stacks += 1
+        last -= 1
+    return stacks
+
+
+def regun_waits(loads: list[tuple[int, int, int]], held: dict[int, list[tuple[int, int]]],
+                end: int) -> tuple[list[float], int]:
+    """Seconds from each load `(t, gunner, demolisher)` until somebody sits at the gun it left, and how many
+    loads saw nobody come. `held` is demolisher -> `[(t, gunner at the gun or 0)]`."""
+    waits, nobody = [], 0
+    for when, gunner, hull in loads:
+        after = [(t, holder) for t, holder in held.get(hull, ()) if when < t <= end]
+        left = next((index for index, (_t, holder) in enumerate(after) if holder != gunner), len(after))
+        back = next((t for t, holder in after[left:] if holder), None)
+        if back is None:
+            nobody += 1
+        else:
+            waits.append((back - when) / 1000.0)
+    return waits, nobody
+
+
+def show_stands(trace: Trace) -> int:
+    fl = fight(trace)
+    print("Where the demolishers stand, how much they drive, how long their guns stay empty and what that costs in\n"
+          "Blue Pyrite. A chased demolisher does not count as standing, a dodging one does; a gunner in the\n"
+          "catapult is off his gun. The last line is one pull's score\n")
+    boss = {guid for guid, entry in trace.entries.items() if entry == BOSS_ENTRY}
+    landings: dict[int, list[int]] = collections.defaultdict(list)
+    for rec in trace.of("dmg"):
+        if rec.get("sp") == BARREL_HIT and rec.get("d") in boss:
+            landings[rec["s"]].append(rec["t"])
+    life = {hull: cell for hull, cell in fl.hull_life().items() if cell["entry"] == DEMOLISHER}
+    if not life or not fl.end:
+        print("  no demolisher in this trace")
+        return 0
+
+    drivers, drives = fl.drivers(), holder_spans(trace, "fl.drive", fl.end)
+    seats = holder_spans(trace, "fl.seat", fl.end)
+    guns = holder_spans(trace, "fl.gunseat", fl.end)
+    stuns = held_windows(latch_spans(trace, "fl.shutdown", fl.end))
+    held: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
+    stacks = stack_n = dry_stun = 0.0
+    seconds = far = yards = moving = gun_n = empty = 0.0
+    last: dict[int, tuple[int, float, float]] = {}
+    for frame in fl.frames:
+        stunned = any(start <= frame.t < stop for start, stop in stuns)
+        for hull, cell in life.items():
+            stack_n += 1
+            row = frame.hulls.get(hull)
+            if not row or row[2] <= 0 or frame.t >= cell["gone"]:
+                continue
+            count = stacks_at(landings.get(hull, []), frame.t)
+            stacks += count
+            if stunned and (row[5] or 0) < BARREL_COST:
+                dry_stun += 10 - count
+            holder = as_guid(value_at(guns.get(hull), frame.t, "0"))
+            if holder == hull or value_at(seats.get(holder), frame.t) == CATAPULT:
+                holder = 0
+            held[hull].append((frame.t, holder))
+            if frame.t >= GUN_WATCH_FROM_MS:
+                gun_n += 1.0 / len(life)
+                empty += holder == 0
+            branch = str(value_at(drives.get(drivers.get(hull)), frame.t, "-"))
+            before = last.pop(hull, None)
+            if branch.startswith("kite") or frame.t < STAND_FROM_MS:
+                continue
+            last[hull] = (frame.t, row[0], row[1])
+            if before and 0 < frame.t - before[0] <= 1000:
+                step, gone = (frame.t - before[0]) / 1000.0, math.hypot(row[0] - before[1], row[1] - before[2])
+                seconds += step
+                yards += gone
+                moving += step if gone > STAND_STILL_YD * step else 0.0
+                far += step if geometry.dist2(row[:2], frame.boss) > BARREL_RANGE else 0.0
+
+    whys = collections.Counter(str(rec.get("txt")) for rec in trace.of("note") if rec.get("k") == "fl.stand")
+    whys.pop("hold", None)
+    print("  left its place because (fl.stand): " +
+          (", ".join(f"{why} {count}" for why, count in whys.most_common()) or "not logged on this build"))
+    loads = [(rec["t"], rec.get("g", 0), as_guid(rec.get("txt"))) for rec in trace.of("note")
+             if rec.get("k") == "fl.load"]
+    waits, nobody = regun_waits(loads, held, fl.end)
+    for (when, gunner, hull) in loads:
+        mine, _ = regun_waits([(when, gunner, hull)], held, fl.end)
+        print(f"  {clock(when):>9s}  {trace.name(gunner):14s} loaded, next gunner "
+              + (f"{mine[0]:.1f} s later" if mine else "never came"))
+    gaps = [(b[0] - a[1]) / 1000.0 for a, b in zip(stuns, stuns[1:])]
+    lost = sum(1 for cell in fl.hull_life().values() if cell["died"])
+    crates = crate_duplicates([rec for rec in trace.of("cast") if rec.get("sp") == GRAB_CRATE])["crates"]
+    foot = sum(1 for bot, when in fl.deaths.items() if value_at(seats.get(bot), when - 500) == ON_FOOT)
+    share = lambda part, whole: 100.0 * part / whole if whole else 0.0  # noqa: E731
+    print(f"\n  score: {clock(fl.end)} stacks {stacks / stack_n:.2f} | station past {BARREL_RANGE:.0f} yd"
+          f" {share(far, seconds):.1f}% speed {yards / seconds if seconds else 0:.2f} driving"
+          f" {share(moving, seconds):.0f}% | vehicles lost {lost} crates {crates} | guns empty"
+          f" {empty / gun_n if gun_n else 0:.2f} regun median {statistics.median(waits) if waits else 0:.1f} s never"
+          f" {nobody} of {len(loads)} | dry in a stun {share(dry_stun, 10 * stack_n):.1f}% | stuns {len(stuns)} gap"
+          f" median {statistics.median(gaps) if gaps else 0:.1f} s | deaths on foot {foot}")
+    return 0
+
 
 def ram_blasts(casts: list[dict], hits: list[dict], window_ms: int = RAM_HIT_WINDOW_MS,
                lead_ms: int = RAM_HIT_LEAD_MS) -> list[tuple[dict, list[dict]]]:
@@ -2920,6 +3030,8 @@ SECTIONS = (
      show_energy),
     ("passing", "pyrite stacks lost while the driver kited or dodged, barrels thrown in passing, one score line",
      show_passing),
+    ("stands", "where demolishers stand and drive, empty guns, the next gunner, gaps between stuns, one score line",
+     show_stands),
     ("ram", "Battering Ram exposure only", show_ram),
     ("fury", "Hodir's Fury only", show_fury),
     ("inferno", "Mimiron's Inferno trail only", show_inferno),

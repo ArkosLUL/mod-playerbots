@@ -105,6 +105,8 @@ enum FlameLeviathanTowerFlags
 
 inline constexpr float ULDUAR_FL_TOWER_HAZARD_MARGIN = 8.0f;
 
+inline constexpr float ULDUAR_FL_ARENA_SCAN = 200.0f;
+
 inline constexpr float ULDUAR_FL_TOWER_HAZARD_CLEAR_SCAN = 45.0f;
 
 inline constexpr float ULDUAR_FL_FURY_RADIUS = 10.0f;
@@ -119,10 +121,22 @@ extern std::vector<Position> const ULDUAR_FL_ARENA_CORNERS;
 inline constexpr float ULDUAR_FL_SIEGE_STAND_DIST = 8.0f;
 
 inline constexpr float ULDUAR_FL_CHOPPER_STAND_DIST = 20.0f;
-inline constexpr float ULDUAR_FL_DEMOLISHER_BAND = 50.0f;
 
 inline constexpr float ULDUAR_FL_STATION_LEAD_S = 1.5f;
 inline constexpr float ULDUAR_FL_STATION_LEAD_MAX = 10.0f;
+
+inline constexpr float ULDUAR_FL_STAND_NEAR = 28.0f;
+inline constexpr float ULDUAR_FL_STAND_FAR = 58.0f;
+inline constexpr float ULDUAR_FL_STAND_PICK_NEAR = 34.0f;
+inline constexpr float ULDUAR_FL_STAND_PICK_FAR = 50.0f;
+inline constexpr float ULDUAR_FL_STAND_CROWD = 8.0f;
+inline constexpr float ULDUAR_FL_STAND_SPACING = 11.0f;
+inline constexpr float ULDUAR_FL_STAND_CRATE_PICK = 45.0f;
+inline constexpr uint32 ULDUAR_FL_STAND_LOW_FUEL = 25;
+inline constexpr float ULDUAR_FL_STAND_LEAD_S = 2.0f;
+inline constexpr float ULDUAR_FL_STAND_ARRIVE = 3.0f;
+inline constexpr float ULDUAR_FL_STAND_PATCH_MARGIN = 1.0f;
+inline constexpr float ULDUAR_FL_STAND_PICK_SLACK = 0.5f;
 
 inline constexpr float ULDUAR_FL_CENTRE_TURN_DEADZONE = 15.0f;
 inline constexpr float ULDUAR_FL_TAR_LEAD_DIST = 30.0f;
@@ -209,9 +223,6 @@ inline constexpr uint32 ULDUAR_FL_CRATE_YIELD_MS = 2000;
 
 inline constexpr float ULDUAR_FL_CRATE_GRAB_RANGE = 49.0f;
 
-inline constexpr uint32 ULDUAR_FL_CRATE_DETOUR_ENERGY = 15;
-inline constexpr float ULDUAR_FL_CRATE_DETOUR_RADIUS = 60.0f;
-
 inline constexpr float ULDUAR_FL_LIFT_DROP_RADIUS = 20.0f;
 
 inline constexpr float ULDUAR_FL_KITE_WALL_INSET = 15.0f;
@@ -264,6 +275,7 @@ GuidVector GuidsFrom(Player* bot, char const* value);
 GuidVector const& NearestNpcs(Player* bot);
 GuidVector const& PossibleTargets(Player* bot);
 void ForgetView(Player* bot);
+std::vector<Creature*> ArenaCreatures(Player* bot, std::vector<uint32> const& entries);
 std::vector<Unit*> Listed(Player* bot, GuidVector const& guids, std::initializer_list<uint32> entries);
 
 Position SpotAt(Position const& from, float bearing, float yards);
@@ -272,7 +284,6 @@ float TurnBetween(float bearing, float reference);
 Position ArenaCentre();
 Position CornerPostPoint(uint8 corner);
 bool InArena(Position const& pos, float margin = 0.0f);
-float DemolisherStandDist(Unit* boss);
 
 Unit* Boss(Player* bot);
 bool Engaged(Player* bot);

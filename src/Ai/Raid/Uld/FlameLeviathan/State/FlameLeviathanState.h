@@ -59,6 +59,13 @@ struct FlameLeviathanSends
     uint32 last = 0;
 };
 
+struct FlameLeviathanStand
+{
+    Position goal;
+    bool driving = false;
+    char const* why = "hold";
+};
+
 struct FlameLeviathanPull
 {
     bool traced = false;
@@ -75,6 +82,7 @@ struct FlameLeviathanPull
     bool shutdownSoon = false;
     uint32 riders = 0;
     uint32 catapultOpenMs = 0;
+    std::unordered_map<ObjectGuid, FlameLeviathanStand> stands;
 };
 
 struct FlameLeviathanState
