@@ -7,9 +7,8 @@
 #ifndef PLAYERBOTS_TOCFACTIONCHAMPIONSDEFENCETARGETS_H
 #define PLAYERBOTS_TOCFACTIONCHAMPIONSDEFENCETARGETS_H
 
-#include <vector>
-
 #include "FactionChampionsDefenceState.h"
+#include <vector>
 
 namespace ToCFactionChampionsFight
 {

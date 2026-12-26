@@ -7,11 +7,10 @@
 #ifndef PLAYERBOTS_TOCFACTIONCHAMPIONSWALK_H
 #define PLAYERBOTS_TOCFACTIONCHAMPIONSWALK_H
 
-#include <optional>
-#include <utility>
-
 #include "FactionChampionsCommon.h"
 #include "NorthrendBeastsActions.h"
+#include <optional>
+#include <utility>
 
 namespace ToCFactionChampionsFight
 {

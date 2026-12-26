@@ -7,9 +7,8 @@
 #ifndef PLAYERBOTS_TOCFACTIONCHAMPIONSBALLESCAPE_H
 #define PLAYERBOTS_TOCFACTIONCHAMPIONSBALLESCAPE_H
 
-#include <optional>
-
 #include "FactionChampionsCommon.h"
+#include <optional>
 
 namespace ToCFactionChampionsFight
 {

@@ -5,13 +5,11 @@
  */
 
 #include "FactionChampionsCounterspell.h"
-
-#include <optional>
-
 #include "FactionChampionsTargets.h"
 #include "Spell.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
+#include <optional>
 
 namespace ToCFactionChampionsFight
 {
