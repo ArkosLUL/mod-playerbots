@@ -242,6 +242,15 @@ uint32 TankSaveBy(Player* bot, Player* tank)
     return 0;
 }
 
+uint32 ReadyRaidCover(Player* member, RaidCover cover)
+{
+    if (!IsDutyBot(member) || (cover == RaidCover::DivineSacrifice && !RaidHasDivineGuardian(member)))
+        return 0;
+
+    uint32 const spellId = RaidCoverSpellId(AiOf(member), cover);
+    return spellId && AiOf(member)->CanCastSpell(spellId, member) ? spellId : 0;
+}
+
 Unit* NovaTarget(Player* bot, std::vector<Creature*> const& adds)
 {
     if (bot->getClass() != CLASS_MAGE)

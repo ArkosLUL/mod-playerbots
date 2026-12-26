@@ -4,14 +4,15 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_KELTHUZADPROBES_H
-#define PLAYERBOTS_KELTHUZADPROBES_H
+#ifndef _PLAYERBOT_KELTHUZADSTATEWRITE_H
+#define _PLAYERBOT_KELTHUZADSTATEWRITE_H
 
-class KelthuzadBossHelper;
+#include "KelthuzadState.h"
+#include "RaidInstanceState.h"
 
 namespace NaxxKelthuzad
 {
-void NoteBoss(KelthuzadBossHelper& helper);
-}  // namespace NaxxKelthuzad
+extern RaidInstanceState<KelthuzadEncounterState> kelthuzadStates;
+}
 
 #endif

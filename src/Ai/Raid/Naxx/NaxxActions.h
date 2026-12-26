@@ -12,7 +12,6 @@
 #include "GothikActions.h"
 #include "GrobbulusActions.h"
 #include "HeiganActions.h"
-#include "KelthuzadActions.h"
 #include "LoathebActions.h"
 #include "NothActions.h"
 #include "RazuviousActions.h"

@@ -7,7 +7,7 @@ they stay raid-wide.
 
 Rebuilt bosses have their own doc, and their burst holds are rules in their own definition:
 [Anub'Rekhan](naxxramas/anub-rekhan.md), [Grand Widow Faerlina](naxxramas/grand-widow-faerlina.md),
-[Maexxna](naxxramas/maexxna.md), [Sapphiron](naxxramas/sapphiron.md).
+[Maexxna](naxxramas/maexxna.md), [Sapphiron](naxxramas/sapphiron.md), [Kel'Thuzad](naxxramas/kel-thuzad.md).
 
 Noth, Heigan and Gothik were once fully commented out and were rebuilt rather than un-commented: the
 disabled code of each held a fatal detection bug. Patchwerk has no nodes.
@@ -22,7 +22,6 @@ Per-boss verdicts, against the rubric in [README.md](README.md#threat-redirect--
 | **Four Horsemen** | Dedicated action, **pull-only** — the attractor rotation afterwards makes every later redirect land on the wrong player. Index → (horseman, tank) mapping; only the two melee horsemen get one, since Zeliek and Blaumeux belong to the rotation. |
 | **Gluth** | Dedicated action. A redirect at whoever *currently* holds Gluth beats vetoing it over the MT/OT Mortal Wound swap, and the Decimate zombie wave wants a redirect at the zombie off-tank. |
 | **Patchwerk** | **No** boss-scoped node, deliberately. One tank, no swap, no reset — the generic main-tank node is already right, and *every second* of the fight wants it, not just the pull. A boss-scoped window would take it away for most of the fight. |
-| **Kel'Thuzad** | Dedicated phase-aware action (phase 2 dumps into the boss, phase 1 into the current add). |
 | **Instructor Razuvious** | **Keep the veto.** Mind-controlled Understudies tank him; any player-targeted redirect rips him off the Understudy and wipes the raid. |
 | **Gothik** | Keeps the blanket veto. |
 | **Loatheb** | Generic node is enough — single tank, no threat reset, no add wave, and `"neglect threat"` is already forced. |
@@ -41,7 +40,6 @@ result is cached per millisecond so a tick with several queued cooldowns sweeps 
 
 | Boss | Suppress while | Release when |
 |---|---|---|
-| Kel'Thuzad | phase 1, or phase 2 above 45% HP | `IsPhaseTwo() && HealthPct <= 45` — where the Guardians start spawning |
 | Thaddius | pet phase or transition | Thaddius phase — saved for the 5-minute enrage race |
 | Loatheb | no Fungal Creep on the bot **and** < 45s into the fight | spore buff, or the 45s fallback |
 | Noth | balcony (`UNIT_FLAG_NOT_SELECTABLE`) | ground phase |
@@ -229,50 +227,6 @@ neither of which exists — **it never compiled. Dead code, not a reference.**
 
 Deliberately out of scope: skull-marking the priority add (adds die every few seconds, so the mark
 would thrash) and any side-splitting.
-
-## Kel'Thuzad
-
-| Fact | Detail |
-|---|---|
-| Difficulty variants | **Only Frost Bolt has them** — 55802 / 55807. FrostBlast 27808, DetonateMana 27819, Chains 28410, ShadowFissure 27810, VoidBlast 27812 have none. |
-| Shadow Fissure | NPC entry **16129**; Void Blast radius is 10 yd **+ target combat reach**, so a 10 yd escape is not enough |
-| P1 add activation | Activated adds are `AttackStart()`ed immediately; parked adds are stationary decoration with proximity aggro. `IsInCombat() \|\| GetVictim() \|\| isMoving()` discriminates cleanly |
-| MT hold | `tank_pos` is 7.21 yd from centre, world angle ≈166° |
-
-Design constraints, each a former wipe cause: P1 target selection checks add activity, or tanks and
-melee body-pull parked perimeter adds; the fissure escape clears more than 10 yd, and `ClampToRoom`
-must not project an outward escape back onto the ≤24 yd circle inside the blast; ranged rings 3 yd
-apart (18/21/24) gave ~6.6 yd cross-ring neighbours at 11+ ranged, inside Frost Blast's 10 yd chain;
-and melee DPS with no P2 positioning stacked behind the boss within 10 yd of each other and the MT.
-
-The spread is two rings with angles relative to the tank bearing: outer r=24 with up to 12 slots
-(chord 12.42 yd), inner r=14 only past 12 ranged, with candidate angles staggered off the outer grid
-and ±90/±150 offered first to protect the MT. Melee get a rear arc excluding a ±100°-minimum wedge
-around the MT. A Detonate Mana carrier parks in the 20-24 yd band, **exactly the ranged ring**, so it
-takes the widest gap from the rest of the group among 24 headings on the 24 yd ring, skipping
-fissures: clamped there blind, a detonating melee exploded on ranged slots. The 25-man interrupt boost
-checks Frost Bolt by both ids, 28478 and 55802.
-
-The fissure dodge is its own emergency node at `ACTION_EMERGENCY + 6`, which fixes the ordering by
-construction: as step 4 of a chain, bots handling Detonate or Frost Blast returned earlier and walked
-into fissures. Every computed movement destination is additionally vetoed against nearby fissures.
-
-**Chains (28410) is answered with Cyclone (33786)** by a Balance or Restoration druid —
-`kel'thuzad cyclone chained` at `ACTION_EMERGENCY + 5`, below the fissure dodge. Only **one** druid
-commits: every candidate sorts the alive Balance/Resto druids within 40 yd of the charmed player by
-`(distance, GUID)` and acts only if it is first, which is deterministic across bots and stops the
-whole druid roster burning diminishing returns at once. Three constraints worth keeping:
-
-- **Do not route this through `"rti cc target"` / `"cc target"` / `"possible targets"`.**
-  `AttackersValue::IsPossibleTarget` drops unflagged group members, so all of those resolve to
-  `nullptr` on a charmed raider. Walk the group directly — the same thing
-  `KaelthasSunstriderBreakMindControlAction` does.
-- **`CanCastSpell` is not a range check** — it passes `SPELL_FAILED_OUT_OF_RANGE`
-  ([../engine/action-selection.md](../engine/action-selection.md#casting)), so Cyclone's 20 yd is
-  measured by hand (close to within 18 yd first).
-- **It only covers about half the MC.** Cyclone has full PvP diminishing returns against a player
-  (6 → 3 → 1.5 s → immune) while Chains runs 20 s. Resto druids also only join in if their talent
-  template actually took Cyclone; otherwise `CanCastSpell` is false and they no-op.
 
 ## Thaddius (phase 1)
 

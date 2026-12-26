@@ -55,17 +55,8 @@ bool RunsFrostAura(Player* member)
 
 uint32 RaidSaveOf(Player* member)
 {
-    if (member->getClass() != CLASS_PALADIN || !IsDutyBot(member))
-        return 0;
-
-    PlayerbotAI* memberAI = AiOf(member);
-    uint32 const mastery = RunsFrostAura(member) ? RaidCoverSpellId(memberAI, RaidCover::AuraMastery) : 0;
-    if (mastery && memberAI->CanCastSpell(mastery, member))
-        return mastery;
-
-    uint32 const sacrifice =
-        RaidHasDivineGuardian(member) ? RaidCoverSpellId(memberAI, RaidCover::DivineSacrifice) : 0;
-    return sacrifice && memberAI->CanCastSpell(sacrifice, member) ? sacrifice : 0;
+    uint32 const mastery = RunsFrostAura(member) ? ReadyRaidCover(member, RaidCover::AuraMastery) : 0;
+    return mastery ? mastery : ReadyRaidCover(member, RaidCover::DivineSacrifice);
 }
 }
 

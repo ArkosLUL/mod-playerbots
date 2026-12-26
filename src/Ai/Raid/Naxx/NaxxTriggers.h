@@ -12,7 +12,6 @@
 #include "GothikTriggers.h"
 #include "GrobbulusTriggers.h"
 #include "HeiganTriggers.h"
-#include "KelthuzadTriggers.h"
 #include "LoathebTriggers.h"
 #include "NothTriggers.h"
 #include "RazuviousTriggers.h"

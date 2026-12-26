@@ -329,6 +329,87 @@ class SapphironFlights(unittest.TestCase):
         self.assertIn("no paladin", self.section("show_support", []))
 
 
+class KelThuzadFight(unittest.TestCase):
+    GUARDIAN = 4294968705
+
+    def section(self, show: str, extra: list[dict]) -> str:
+        module = READERS["kel-thuzad"]
+        return printed(getattr(module, show), pull("kel-thuzad", module.TITLE, extra))
+
+    @staticmethod
+    def cast(when: int, caster: int, spell: int) -> dict:
+        return {"t": when, "e": "cast", "s": caster, "sp": spell, "tgt": BOSS}
+
+    @staticmethod
+    def hit(when: int, guid: int, spell: int) -> dict:
+        return {"t": when, "e": "dmg", "s": BOSS, "d": guid, "sp": spell, "a": 9000}
+
+    def test_a_bolt_that_landed_names_who_was_asked(self):
+        text = self.section("show_interrupts", [
+            self.cast(10000, BOSS, 55802), note(10050, "kel.interrupter", OFFTANK), self.cast(10200, OFFTANK, 72),
+            note(10300, "kel.interrupter", 0),
+            self.cast(20000, BOSS, 55802), note(20050, "kel.interrupter", MAGE), note(20800, "kel.interrupter", 0),
+            note(20800, "kel.boltopen", 1), self.hit(22100, TANK, 55802), note(22100, "kel.boltopen", 0)])
+        self.assertIn("Frostbolts: 2, 1 landed, 0 drew more than one interrupt, 1 ran out of interrupters; "
+                      "answered after 0.2 s at the median", text)
+        self.assertIn("0:20.000 landed; asked Frost (ranged); interrupts cast: none", text)
+        self.assertEqual(self.section("show_interrupts", []), "Frostbolts: none\n")
+
+    def test_a_blast_names_the_first_heal_and_the_dead(self):
+        text = self.section("show_blasts", [
+            aura(30000, MAGE, 27808), aura(31000, OFFTANK, 27808), note(30050, "kel.rescue", MAGE, PRIEST),
+            {"t": 31500, "e": "heal", "s": PRIEST, "d": MAGE, "sp": 48071, "a": 9000},
+            death(34500, OFFTANK, 29879), aura(34500, OFFTANK, 27808, gone=True), aura(35000, MAGE, 27808, gone=True)])
+        self.assertIn("Frost Blast: 1, 2 frozen, 1 died frozen", text)
+        self.assertIn("0:30.000  2 frozen, 1 healers sent, first heal after 1.5 s at the median, 1.5 s the longest; "
+                      "died: Aegis (tank)", text)
+
+    def test_detonate_and_fissure_name_who_was_hit(self):
+        self.assertIn("Detonate Mana: 1, 1 hit somebody else\n  0:25.000  Frost (ranged) hit Mend (heal)", self.section(
+            "show_detonate", [aura(20000, MAGE, 27819), aura(25000, MAGE, 27819, gone=True),
+                              self.hit(25010, PRIEST, 27820), self.hit(25010, MAGE, 27820)]))
+        self.assertIn("Shadow Fissure: 1 cast, 1 hits\n  0:27.000  Frost (ranged), dead", self.section(
+            "show_fissures", [self.cast(25000, BOSS, 27810), self.hit(27000, MAGE, 27812), death(27000, MAGE, 27812)]))
+
+    def test_chains_say_how_long_each_was_held(self):
+        control = {"t": 42000, "e": "aura", "d": MAGE, "s": PRIEST, "sp": 33786}
+        text = self.section("show_chains", [
+            aura(40000, MAGE, 28410), aura(40100, OFFTANK, 28410), control, aura(47000, MAGE, 33786, gone=True),
+            aura(50000, MAGE, 28410, gone=True), aura(50100, OFFTANK, 28410, gone=True)])
+        self.assertIn("Chains: 1, 2 players, held 25% of the time, first control after 2.0 s", text)
+        self.assertIn("0:40.000  Frost (ranged): held 50% of 10 s, ", text)
+        self.assertIn("by Mend (heal)", text)
+        self.assertIn("0:40.100  Aegis (tank): held 0% of 10 s, nobody controlled it", text)
+
+    def test_a_guardian_is_timed_until_its_tank_has_it(self):
+        text = self.section("show_guardians", [
+            unit(self.GUARDIAN, 16441, "Guardian of Icecrown"), note(50000, "kel.guardiantank", OFFTANK),
+            snap(60000, (self.GUARDIAN, TANK)), snap(64000, (self.GUARDIAN, OFFTANK))])
+        self.assertIn("Guardians: 1, 1 on their tank after 4.0 s at the median", text)
+        self.assertIn("none seen", self.section("show_guardians", []))
+
+    def test_support_times_heroism_against_the_guardians(self):
+        text = self.section("show_support", [
+            note(0, "kel.phase", 2), note(50000, "kel.phase", 3), self.cast(51000, PRIEST, 32182),
+            note(55000, "kel.raidsaver", PRIEST), note(20000, "kel.defensive", "Shield Wall", TANK)])
+        self.assertIn("45% at 0:50.000; Heroism at 0:51.000", text)
+        self.assertIn("raid cooldowns: Mend (heal) at 0:55.000", text)
+        self.assertIn("tank buttons: 1\n  0:20.000  Bulwark (tank): Shield Wall", text)
+
+    def test_walking_counts_from_phase_two_on(self):
+        steps = [places(when, mage=(MAGE, x, 0.0)) for when, x in
+                 ((1000, 0.0), (2000, 7.0), (31000, 0.0), (32000, 7.0), (33000, 7.1), (34000, 7.1), (35000, 7.1))]
+        text = self.section("show_moving", [note(0, "kel.phase", 1), note(30000, "kel.phase", 2), *steps])
+        self.assertEqual(text, "on the move after phase one: ranged 25%\n")
+
+    def test_adds_count_the_touches(self):
+        text = self.section("show_adds", [
+            unit(self.GUARDIAN, 16428, "Unstoppable Abomination"), self.hit(9000, TANK, 55714),
+            self.hit(9000, MAGE, 55714), snap(10000, (self.GUARDIAN, TANK)), snap(11000, (self.GUARDIAN, TANK))])
+        self.assertIn("1 soldiers touched the raid", text)
+        self.assertIn("abominations on: Bulwark (tank) 1 s", text)
+
+
 class MaexxnaRounds(unittest.TestCase):
     COCOON = 4294968703
     SPIDERLING = 4294968704
