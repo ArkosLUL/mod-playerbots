@@ -26,6 +26,7 @@ bool LeadAnubarakBurrower(RaidWalkAction& legs, Player* bot);
 
 bool AnubarakPermafrostStepDue(Player* bot);
 bool LeaveAnubarakPermafrost(RaidWalkAction& legs, Player* bot);
+bool AnubarakStepBehindOnIce(Player* bot);
 Position GetAnubarakPatchSafeLeg(Player* bot, Position const& to);
 
 bool AnubarakScarabKiteDue(Player* bot);
