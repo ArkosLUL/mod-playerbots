@@ -18,7 +18,9 @@
 #include "SpellMgr.h"
 
 #include <algorithm>
+#include <initializer_list>
 #include <tuple>
+#include <utility>
 
 namespace Naxxramas
 {
@@ -27,12 +29,15 @@ std::vector<std::string> const OTHER_WATER_TOTEMS = {"mana spring totem", "set m
 std::vector<std::string> const CLASS_POISON_CURES = {
     "abolish poison", "abolish poison on party", "cure poison", "cure poison on party", "cleanse poison",
     "cleanse poison on party", "cleanse spirit poison on party", "cure toxins poison on party"};
+std::vector<std::string> const CLASS_CURSE_CURES = {
+    "remove curse", "remove curse on party", "remove lesser curse", "remove lesser curse on party", "cleanse spirit",
+    "cleanse spirit curse on party"};
 
 namespace
 {
 constexpr uint32 SPELL_CLEANSING_TOTEM = 8170;
 constexpr uint32 SPELL_MANA_TIDE_TOTEM = 16190;
-constexpr float WATER_TOTEM_YARDS = 30.0f;
+constexpr float TOTEM_YARDS = 30.0f;
 
 constexpr uint32 SPELL_ABOLISH_POISON = 2893;
 constexpr uint32 SPELL_CURE_POISON = 8946;
@@ -41,6 +46,8 @@ constexpr uint32 SPELL_PURIFY = 1152;
 constexpr uint32 SPELL_CLEANSE_SPIRIT = 51886;
 constexpr uint32 SPELL_CURE_TOXINS = 526;
 constexpr uint32 SPELL_CURE_DISEASE = 528;
+constexpr uint32 SPELL_REMOVE_CURSE_MAGE = 475;
+constexpr uint32 SPELL_REMOVE_CURSE_DRUID = 2782;
 constexpr int32 WORTH_CURING_MS = 2000;
 constexpr float HEAL_TANK_FIRST_PCT = 40.0f;
 
@@ -55,24 +62,19 @@ constexpr std::ptrdiff_t RAID_LOW_MEMBERS = 3;
 constexpr float NOVA_REACH = 9.0f;
 constexpr std::ptrdiff_t NOVA_ADDS = 3;
 
-bool KeepsWaterTotem(Player* shaman, uint32 spellId, Unit* patient)
-{
-    Creature* totem = shaman->GetMap()->GetCreature(shaman->m_SummonSlot[SUMMON_SLOT_TOTEM_WATER]);
-    return totem && totem->IsAlive() && totem->GetUInt32Value(UNIT_CREATED_BY_SPELL) == spellId &&
-           totem->GetExactDist(patient) <= WATER_TOTEM_YARDS;
-}
-
 bool TotemCures(std::vector<Player*> const& raid, Player* patient)
 {
     return std::any_of(raid.begin(), raid.end(),
                        [patient](Player* shaman)
                        {
                            return shaman->getClass() == CLASS_SHAMAN && shaman->IsInPartyWith(patient) &&
-                                  KeepsWaterTotem(shaman, SPELL_CLEANSING_TOTEM, patient);
+                                  KeepsTotem(shaman, SUMMON_SLOT_TOTEM_WATER, SPELL_CLEANSING_TOTEM, patient);
                        });
 }
 
-uint32 KnownCure(Player* bot, std::initializer_list<uint32> cures)
+using CureOf = uint32 (*)(Player*);
+
+uint32 FirstCastable(Player* bot, std::initializer_list<uint32> cures)
 {
     for (uint32 const spellId : cures)
         if (bot->HasSpell(spellId) &&
@@ -84,8 +86,13 @@ uint32 KnownCure(Player* bot, std::initializer_list<uint32> cures)
 
 uint32 PoisonCureOf(Player* bot)
 {
-    return KnownCure(bot, {SPELL_ABOLISH_POISON, SPELL_CURE_POISON, SPELL_CLEANSE, SPELL_PURIFY, SPELL_CLEANSE_SPIRIT,
-                           SPELL_CURE_TOXINS});
+    return FirstCastable(bot, {SPELL_ABOLISH_POISON, SPELL_CURE_POISON, SPELL_CLEANSE, SPELL_PURIFY,
+                               SPELL_CLEANSE_SPIRIT, SPELL_CURE_TOXINS});
+}
+
+uint32 CurseCureOf(Player* bot)
+{
+    return FirstCastable(bot, {SPELL_REMOVE_CURSE_MAGE, SPELL_REMOVE_CURSE_DRUID, SPELL_CLEANSE_SPIRIT});
 }
 
 bool ReachesFriend(Player* bot, Player* target, uint32 spellId)
@@ -94,14 +101,50 @@ bool ReachesFriend(Player* bot, Player* target, uint32 spellId)
     return info && bot->IsWithinCombatRange(target, info->GetMaxRange(true, bot)) && bot->IsWithinLOSInMap(target);
 }
 
-bool Poisoned(Player* member, std::vector<uint32> const& poisons)
+bool WorthCuring(Player* member, std::vector<uint32> const& auras)
 {
-    return std::any_of(poisons.begin(), poisons.end(),
+    return std::any_of(auras.begin(), auras.end(),
                        [member](uint32 spellId)
                        {
-                           Aura const* poison = member->GetAura(spellId);
-                           return poison && poison->GetDuration() >= WORTH_CURING_MS;
+                           Aura const* aura = member->GetAura(spellId);
+                           return aura && aura->GetDuration() >= WORTH_CURING_MS;
                        });
+}
+
+std::vector<Player*> RaidByGuid(Player* bot)
+{
+    std::vector<Player*> raid = LivingRaiders(bot);
+    std::sort(raid.begin(), raid.end(), [](Player* lhs, Player* rhs) { return lhs->GetGUID() < rhs->GetGUID(); });
+    return raid;
+}
+
+Player* DealtPatient(Player* bot, std::vector<Player*> const& raid, std::vector<Player*> patients, CureOf cureOf,
+                     bool healersBusy)
+{
+    std::stable_sort(patients.begin(), patients.end(),
+                     [](Player* lhs, Player* rhs)
+                     {
+                         return std::make_tuple(!PlayerbotAI::IsTank(lhs), lhs->GetHealthPct()) <
+                                std::make_tuple(!PlayerbotAI::IsTank(rhs), rhs->GetHealthPct());
+                     });
+
+    for (Player* curer : raid)
+    {
+        bool const cures = IsDutyBot(curer) && !PlayerbotAI::IsTank(curer) && !curer->HasUnitState(UNIT_STATE_STUNNED);
+        uint32 const cure = cures ? cureOf(curer) : 0;
+        if (!cure || (healersBusy && PlayerbotAI::IsHeal(curer)))
+            continue;
+
+        auto const patient = std::find_if(patients.begin(), patients.end(),
+                                          [=](Player* member) { return ReachesFriend(curer, member, cure); });
+        if (curer == bot)
+            return patient == patients.end() ? nullptr : *patient;
+
+        if (patient != patients.end())
+            patients.erase(patient);
+    }
+
+    return nullptr;
 }
 
 uint32 SaveOf(Player* helper, Player* tank)
@@ -124,12 +167,9 @@ RaidCover CoverOf(Player* helper)
 {
     for (RaidCover const cover :
          {RaidCover::DivineHymn, RaidCover::Tranquility, RaidCover::DivineSacrifice, RaidCover::AuraMastery})
-    {
-        uint32 const spellId = RaidCoverSpellId(AiOf(helper), cover);
-        bool const helps = cover != RaidCover::DivineSacrifice || RaidHasDivineGuardian(helper);
-        if (spellId && helps && AiOf(helper)->CanCastSpell(spellId, helper))
+        if (ReadyRaidCover(helper, cover))
             return cover;
-    }
+
     return RaidCover::None;
 }
 
@@ -144,29 +184,37 @@ bool RaidCoverRuns(Player* member)
 }
 }
 
+bool KeepsTotem(Player* shaman, uint8 summonSlot, uint32 spellId, Unit* patient)
+{
+    Creature* totem = shaman->GetMap()->GetCreature(shaman->m_SummonSlot[summonSlot]);
+    return totem && totem->IsAlive() && totem->GetUInt32Value(UNIT_CREATED_BY_SPELL) == spellId &&
+           totem->GetExactDist(patient) <= TOTEM_YARDS;
+}
+
+bool DropTotem(Player* bot, uint8 barSlot, uint32 spellId)
+{
+    ActionButton const* button = bot->GetActionButton(barSlot);
+    if (!button || button->GetAction() != spellId)
+        bot->addActionButton(barSlot, spellId, ACTION_BUTTON_SPELL);
+
+    return AiOf(bot)->CastSpell(spellId, bot);
+}
+
 bool CleansingTotemDue(Player* bot, Unit* patient)
 {
     return bot->getClass() == CLASS_SHAMAN && bot->HasSpell(SPELL_CLEANSING_TOTEM) &&
-           !KeepsWaterTotem(bot, SPELL_CLEANSING_TOTEM, patient) &&
-           !KeepsWaterTotem(bot, SPELL_MANA_TIDE_TOTEM, bot);
+           !KeepsTotem(bot, SUMMON_SLOT_TOTEM_WATER, SPELL_CLEANSING_TOTEM, patient) &&
+           !KeepsTotem(bot, SUMMON_SLOT_TOTEM_WATER, SPELL_MANA_TIDE_TOTEM, bot);
 }
 
-bool DropCleansingTotem(Player* bot)
-{
-    ActionButton const* water = bot->GetActionButton(TOTEM_BAR_SLOT_WATER);
-    if (!water || water->GetAction() != SPELL_CLEANSING_TOTEM)
-        bot->addActionButton(TOTEM_BAR_SLOT_WATER, SPELL_CLEANSING_TOTEM, ACTION_BUTTON_SPELL);
-
-    return AiOf(bot)->CastSpell(SPELL_CLEANSING_TOTEM, bot);
-}
+bool DropCleansingTotem(Player* bot) { return DropTotem(bot, TOTEM_BAR_SLOT_WATER, SPELL_CLEANSING_TOTEM); }
 
 Player* PoisonedFor(Player* bot, std::vector<uint32> const& poisons, bool healLowTankFirst)
 {
     if (!PoisonCureOf(bot) || PlayerbotAI::IsTank(bot))
         return nullptr;
 
-    std::vector<Player*> raid = LivingRaiders(bot);
-    std::sort(raid.begin(), raid.end(), [](Player* lhs, Player* rhs) { return lhs->GetGUID() < rhs->GetGUID(); });
+    std::vector<Player*> const raid = RaidByGuid(bot);
     bool const tankLow = std::any_of(raid.begin(), raid.end(),
                                      [healLowTankFirst](Player* member)
                                      {
@@ -176,32 +224,10 @@ Player* PoisonedFor(Player* bot, std::vector<uint32> const& poisons, bool healLo
 
     std::vector<Player*> patients;
     for (Player* member : raid)
-        if (Poisoned(member, poisons) && !member->HasAura(SPELL_ABOLISH_POISON) && !TotemCures(raid, member))
+        if (WorthCuring(member, poisons) && !member->HasAura(SPELL_ABOLISH_POISON) && !TotemCures(raid, member))
             patients.push_back(member);
-    std::stable_sort(patients.begin(), patients.end(),
-                     [](Player* lhs, Player* rhs)
-                     {
-                         return std::make_tuple(!PlayerbotAI::IsTank(lhs), lhs->GetHealthPct()) <
-                                std::make_tuple(!PlayerbotAI::IsTank(rhs), rhs->GetHealthPct());
-                     });
 
-    for (Player* curer : raid)
-    {
-        bool const cures = IsDutyBot(curer) && !PlayerbotAI::IsTank(curer) && !curer->HasUnitState(UNIT_STATE_STUNNED);
-        uint32 const cure = cures ? PoisonCureOf(curer) : 0;
-        if (!cure || (tankLow && PlayerbotAI::IsHeal(curer)))
-            continue;
-
-        auto const patient = std::find_if(patients.begin(), patients.end(),
-                                          [=](Player* member) { return ReachesFriend(curer, member, cure); });
-        if (curer == bot)
-            return patient == patients.end() ? nullptr : *patient;
-
-        if (patient != patients.end())
-            patients.erase(patient);
-    }
-
-    return nullptr;
+    return DealtPatient(bot, raid, std::move(patients), &PoisonCureOf, tankLow);
 }
 
 bool CurePoison(Player* bot, Unit* patient) { return patient && AiOf(bot)->CastSpell(PoisonCureOf(bot), patient); }
@@ -209,9 +235,22 @@ bool CurePoison(Player* bot, Unit* patient) { return patient && AiOf(bot)->CastS
 uint32 DiseaseCure(Player* bot, Player* patient)
 {
     uint32 const cure =
-        KnownCure(bot, {SPELL_CURE_DISEASE, SPELL_CLEANSE, SPELL_PURIFY, SPELL_CLEANSE_SPIRIT, SPELL_CURE_TOXINS});
+        FirstCastable(bot, {SPELL_CURE_DISEASE, SPELL_CLEANSE, SPELL_PURIFY, SPELL_CLEANSE_SPIRIT, SPELL_CURE_TOXINS});
     return cure && ReachesFriend(bot, patient, cure) && AiOf(bot)->CanCastSpell(cure, patient) ? cure : 0;
 }
+
+Player* CursedFor(Player* bot, std::vector<uint32> const& curses)
+{
+    if (!CurseCureOf(bot) || PlayerbotAI::IsTank(bot))
+        return nullptr;
+
+    std::vector<Player*> const raid = RaidByGuid(bot);
+    std::vector<Player*> patients = raid;
+    std::erase_if(patients, [&curses](Player* member) { return !WorthCuring(member, curses); });
+    return DealtPatient(bot, raid, std::move(patients), &CurseCureOf, false);
+}
+
+bool CureCurse(Player* bot, Unit* patient) { return patient && AiOf(bot)->CastSpell(CurseCureOf(bot), patient); }
 
 bool HasOutsideSave(Player* tank)
 {
@@ -259,6 +298,15 @@ bool CastLowRaidCover(Player* bot)
 
     FinishRaidCover(AiOf(bot), cover);
     return true;
+}
+
+uint32 ReadyRaidCover(Player* member, RaidCover cover)
+{
+    if (!IsDutyBot(member) || (cover == RaidCover::DivineSacrifice && !RaidHasDivineGuardian(member)))
+        return 0;
+
+    uint32 const spellId = RaidCoverSpellId(AiOf(member), cover);
+    return spellId && AiOf(member)->CanCastSpell(spellId, member) ? spellId : 0;
 }
 
 Unit* NovaTarget(Player* bot, std::vector<Creature*> const& adds)

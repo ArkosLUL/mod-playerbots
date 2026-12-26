@@ -121,6 +121,19 @@ def show_burst(trace: Trace, key: str) -> None:
         for label, rec in uses))
 
 
+def show_time_in(trace: Trace, name: str, spells: tuple[int, ...]) -> None:
+    """How long the raid stood in a ground effect, read off the aura it puts on whoever is inside."""
+    soaked: dict[int, int] = {}
+    for guid, start, stop in aura_spans(trace, spells):
+        soaked[guid] = soaked.get(guid, 0) + stop - start
+    if not soaked:
+        print(f"{name}: nobody stood in one")
+        return
+    worst = sorted(soaked.items(), key=lambda row: -row[1])
+    print(f"{name}: {len(soaked)} stood in one, {sum(soaked.values()) / 1000:.1f} s in all; longest "
+          + ", ".join(f"{rs.who(trace, guid)} {span / 1000:.1f} s" for guid, span in worst[:3]))
+
+
 def show_holder(trace: Trace, key: str, name: str) -> None:
     held = rs.holder_seconds(trace, key)
     if not held:

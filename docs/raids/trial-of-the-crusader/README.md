@@ -136,14 +136,15 @@ no trace name.
 **Seams.** A boss gains a node, multiplier or rule in its stem's definition only:
 
 - rows first, then `e.Multiplier`/`e.LiveMultiplier`, then rules, since a trace credits the first
-  rule or multiplier that zeroes an action. Every row class carries its `Name`; the beast dps-target
-  classes, the side-tank defensive and the shared resist aura and opener classes take theirs from
-  the row;
+  rule or multiplier that zeroes an action. A `RaidRowBuilder` row
+  ([row helpers](../README.md#row-helpers)) gives its trigger and action their names, a row class of
+  its own carries its `Name`;
 - a multiplier's families must cover every action it can zero (`Family::AnyAction` for a filter by
   name or on a plain `Action`);
-- burst row: each encounter stem (`NorthrendBeasts`, `Jaraxxus`, `FactionChampions`, `TwinValkyr`,
-  `Anubarak`) answers `ToC<Stem>BurstWindow` with a `RaidBurstWindow`, and `ToCLiveBurstWindow`
-  (`Shared/ToCSharedMultipliers.{h,cpp}`) picks the live encounter's.
+- burst row: the `NorthrendBeasts`, `FactionChampions`, `TwinValkyr` and `Anubarak` stems answer
+  `ToC<Stem>BurstWindow` with a `RaidBurstWindow`, and `ToCLiveBurstWindow`
+  (`Shared/ToCSharedMultipliers.{h,cpp}`) picks the live encounter's, the default (all allowed) for
+  Jaraxxus.
   `RaidBurstWindowMultiplier` (`src/Ai/Raid/RaidBurstWindow.{h,cpp}`, named `toc burst window`)
   applies that row to in-combat `IsDpsCooldownAction` cooldowns: `allowLust` to
   Bloodlust/Heroism, `allowAll` to the rest.
@@ -190,13 +191,15 @@ adapts both to an `EncounterGate` (id `static_cast<uint32>(ToCEncounter::X)`).
 - `Shared/ToCData.h` holds only raid-wide values: map id, `ARENA_CENTER`, the `ToCNpcs` and `SPELL_*`
   mirrors. A new boss-specific id goes in its boss folder. Spell constants are plain
   `inline constexpr uint32 SPELL_*`; remap one as
-  `sSpellMgr->GetSpellIdForDifficulty(SPELL_X, unit)` at the call, never inside a wrapper: pblint's
-  remap check reads that bare identifier.
+  `sSpellMgr->GetSpellIdForDifficulty(SPELL_X, unit)` at the call, never inside a new wrapper:
+  pblint's remap check reads that bare identifier, so it warns falsely on constants that only pass
+  through `ToCAura` or the Twin Val'kyr's `KITS`.
 - Shared bases (`Shared/ToCSharedActions.h`): `ToCMainTankHoldAction::DragBossToAnchor` backs the
   tank 5 yd at a time (`TOC_DRAG_STEP`) toward an anchor while it tanks the boss and stands more than
   12 yd (`TOC_DRAG_DONE`) from it;
   the boss follows, so it settles up to melee reach past that, possibly on a hazard. Where the spot
-  matters, measure arrival on the boss (Anub'arak's pre-submerge drag).
+  matters, measure arrival on the boss (Anub'arak's pre-submerge drag). `ToCTankAction` derives from
+  it and hands its moves and attacks to one function, a tank row's whole decision.
 - Raid-wide helpers in `src/Ai/Raid/` ([below](#targeting-is-direct-no-raid-icons)):
   - `RaidDirectTargeting`: `RaidDirectAttackAction` is the base of every resolver action,
     `GetRaidHumanSkull` reads the human skull, `RaidPetOffPick` is the resolver triggers' pet clause,
@@ -204,17 +207,21 @@ adapts both to an `EncounterGate` (id `static_cast<uint32>(ToCEncounter::X)`).
   - `RaidCombatHelpers`: `IsRaidDpsBot` (not a tank by role or spec, not a healer) is the role every
     DPS resolver and its rule test; also `IsRaidAreaDamage` and `CastRaidThroughputHeal`.
   - `Shared/ToCSharedHelpers.h` aliases `IsToCDpsBot`, `GetToCHumanSkull` and `ToCPetOffPick` to the
-    raid-wide names for Anub'arak's files, which still call them.
+    raid-wide names, and holds `IsToCTank` (by role or spec), `ToCFighters` (the living raiders, a
+    groupless bot alone), `ToCAura` (remapped by difficulty), `ToCCanPayFor` and
+    `PressToCDefensive`. `ToCFactVeto` (`Shared/ToCSharedMultipliers.h`) is a veto that tests each
+    action object once.
   - `RaidDefensive`, `RaidOpener` and `RaidResistAura` take map 649 and their `toc.` keys from ToC
     configs: `TOC_DEFENSIVE_SCOPE` (`Shared/ToCData.cpp`), `TOC_OPENER` (plus the live encounter's
     bosses, `RaidWide/ToCOpenerHelpers.h`), `TOC_RESIST_AURA` (plus the wanted schools and whether fire
     wants Aura Mastery, `RaidWide/ToCResistAuraHelpers.h`). The `Opener` and `ResistAura` stems hold
-    only that config and the context entries that build the raid-wide classes under ToC's names.
-- **Group walks** a trigger or multiplier reaches run once per instance, group and ms through
-  `ToCGroupMemo` (`Shared/ToCSharedHelpers.h`), for upstream's O(1) trigger rule: guids only, keyed
-  by the unit the answer depends on (boss, twin, kill target), a groupless bot's answer kept to
-  itself. A member's change between two bots' ticks in one ms shows a tick later. A fill never reads
-  its own memo: the refresh rebuilds the answer in place.
+    only that config and the rows that build the raid-wide classes under ToC's names.
+- **Group walks** a trigger or multiplier reaches run in the encounter's tick, once per bot tick
+  (`RaidTickViews`), or once per instance, group and ms through `ToCGroupMemo`
+  (`Shared/ToCSharedHelpers.h`), for upstream's O(1) trigger rule: guids only, keyed by the unit the
+  answer depends on (boss, kill target), a groupless bot's answer kept to itself. A member's change
+  between two bots' ticks in one ms shows a tick later. A fill never reads its own memo: the refresh
+  rebuilds the answer in place.
 - `IsBotInFrontalCone` and `CastClassTaunt` live in `src/Util/EncounterHelpers.{h,cpp}`; ToC keeps no
   copies.
 

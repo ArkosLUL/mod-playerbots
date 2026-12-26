@@ -12,6 +12,7 @@
 
 #include "Creature.h"
 #include "Map.h"
+#include "MimironState.h"
 #include "MimironTanks.h"
 #include "PathGenerator.h"
 #include "Playerbots.h"
@@ -119,7 +120,11 @@ MimironFloor ReadFloor(Player* bot)
             case NPC_ROCKET_STRIKE_N:    floor.rockets.push_back(At(unit)); break;
             case NPC_BOMB_BOT:           floor.bombBots.push_back(ReadBombBot(unit)); break;
             case NPC_FROST_BOMB:         floor.bombs.push_back(At(unit)); break;
-            case NPC_EMERGENCY_FIRE_BOT: fireBots.push_back(StanceOf(unit)); break;
+            case NPC_EMERGENCY_FIRE_BOT:
+                floor.fireBots.push_back(At(unit));
+                if (!SprayRests(bot, unit))
+                    fireBots.push_back(StanceOf(unit));
+                break;
             default:
                 spread.push_back(At(unit));
                 if (unit->HasAura(SPELL_MIMIRON_FLAMES_AURA))
@@ -130,7 +135,6 @@ MimironFloor ReadFloor(Player* bot)
 
     for (Stance const& fireBot : fireBots)
     {
-        floor.fireBots.push_back(fireBot.at);
         floor.sprayLanes.push_back(fireBot);
         if (spread.empty())
             continue;
@@ -154,6 +158,9 @@ MimironFloor const& FloorOf(Player* bot)
                     Unit* mkII = ViewOf(bot).mkII;
                     if (mkII && mkII->FindCurrentSpellBySpellId(SPELL_SHOCK_BLAST))
                         floor.shock = At(mkII);
+
+                    if (ShockMelee(bot))
+                        floor.shockReach = ULDUAR_MIMIRON_SHOCK_MELEE_SAFE_DIST;
 
                     return floor;
                 });
@@ -243,9 +250,11 @@ bool RocketSafe(MimironFloor const& floor, Point at)
     return !AnyNear(floor.rockets, at, ULDUAR_MIMIRON_ROCKET_CLEARANCE);
 }
 
+bool ShockMelee(Player* bot) { return !ViewOf(bot).ranged && !PlayerbotAI::IsTank(bot); }
+
 bool ShockSafe(MimironFloor const& floor, Point at)
 {
-    return !floor.shock || !Within(*floor.shock, at, ULDUAR_MIMIRON_SHOCK_BLAST_SAFE_DIST);
+    return !floor.shock || !Within(*floor.shock, at, floor.shockReach);
 }
 
 bool BlastSafe(Player* bot, MimironFloor const& floor, Point at)

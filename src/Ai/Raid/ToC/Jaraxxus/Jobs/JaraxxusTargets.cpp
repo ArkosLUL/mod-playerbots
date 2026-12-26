@@ -5,133 +5,89 @@
  */
 
 #include "JaraxxusTargets.h"
-
-#include "Creature.h"
-#include "Playerbots.h"
-#include "RaidCombatHelpers.h"
-#include "RaidDirectTargeting.h"
-#include "RaidObs.h"
-#include "Timer.h"
-#include "ToCEncounterGate.h"
 #include "JaraxxusState.h"
-
-using namespace TrialOfTheCrusaderHelpers;
+#include "ToCEncounterGate.h"
+#include <algorithm>
 
 namespace ToCJaraxxus
 {
 namespace
 {
-Creature* FirstSelectable(Player* bot, std::vector<ObjectGuid> const& guids)
+constexpr float THREAT_CAP = 0.9f;
+constexpr float THREAT_RELEASE = 0.8f;
+
+struct Pick
 {
-    for (ObjectGuid guid : guids)
-    {
-        Creature* creature = ResolveAlive(bot, guid);
-        if (creature && !creature->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE))
-            return creature;
-    }
+    Unit* unit = nullptr;
+    char const* why = "none";
+};
+
+bool IsSkullTarget(Unit* unit) { return KindOf(unit) < LEGION_FLAME; }
+
+Unit* AddToKill(Player* bot)
+{
+    if (!Finishing(bot))
+        return FocusAdd(bot);
+
+    Unit* current = CurrentTargetOf(bot);
+    return IsJaraxxusAdd(current) && current->IsAlive() && Selectable(current) ? current : nullptr;
+}
+
+Pick TargetToKill(Player* bot)
+{
+    if (!ToCEncounterGateOpen(AiOf(bot), ToCEncounter::Jaraxxus))
+        return {};
+
+    if (Unit* skull = GetToCHumanSkull(AiOf(bot), &IsSkullTarget))
+        return {skull, "skull"};
+
+    if (Unit* add = AddToKill(bot))
+        return {add, "add"};
+
+    Unit* boss = JaraxxusOf(bot);
+    return boss && boss->IsInCombat() ? Pick{boss, "boss"} : Pick{};
+}
+}
+
+Unit* FocusAdd(Player* bot)
+{
+    for (JaraxxusUnit kind : {PORTAL, VOLCANO, MISTRESS, INFERNAL})
+        for (Creature* add : UnitsOf(bot, kind))
+            if (kind == MISTRESS || kind == INFERNAL || Selectable(add))
+                return add;
 
     return nullptr;
 }
 
-Unit* DpsAdd(PlayerbotAI* botAI)
+Unit* DpsPick(Player* bot)
 {
-    if (!JaraxxusFinishing(botAI->GetBot()))
-        return GetJaraxxusFocusAdd(botAI);
+    return Once(ViewOf(bot).dpsPick,
+                [bot]() -> Unit*
+                {
+                    if (!StateOf(bot) || !IsToCDpsBot(bot))
+                        return nullptr;
 
-    Unit* current = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
-    return IsJaraxxusAdd(current) && current->IsAlive() && !current->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) ? current
-                                                                                                         : nullptr;
-}
-}
-
-Unit* GetJaraxxusFocusAdd(PlayerbotAI* botAI)
-{
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    JaraxxusScan const* scan = ScanFor(bot);
-    if (!scan)
-        return nullptr;
-
-    Unit* focus = FirstSelectable(bot, scan->portals);
-    if (!focus)
-        focus = FirstSelectable(bot, scan->volcanoes);
-    if (!focus)
-        focus = FirstAlive(bot, scan->mistresses);
-    if (!focus)
-        focus = FirstAlive(bot, scan->infernals);
-
-    return focus;
+                    Pick const pick = TargetToKill(bot);
+                    NoteDerived(bot, "jaraxxus.dps", pick.why);
+                    return pick.unit;
+                });
 }
 
-void TraceFocus(PlayerbotAI* botAI, JaraxxusState& state)
+bool ThreatCapped(Player* bot)
 {
-    if (!IsRaidDpsBot(botAI->GetBot()))
-        return;
+    return Once(ViewOf(bot).threatCapped,
+                [bot]
+                {
+                    Unit* boss = IsToCDpsBot(bot) ? JaraxxusOf(bot) : nullptr;
+                    Player* tank = boss ? HeldBy(boss) : nullptr;
+                    if (!tank || tank == bot || !IsToCTank(tank))
+                        return false;
 
-    Unit* focus = GetJaraxxusFocusAdd(botAI);
-    state.focus = focus ? focus->GetGUID() : ObjectGuid::Empty;
-}
-
-Unit* GetJaraxxusDpsTarget(PlayerbotAI* botAI)
-{
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!StateOf(bot) || !IsRaidDpsBot(bot))
-        return nullptr;
-
-    Unit* target = nullptr;
-    char const* branch = "none";
-    if (ToCEncounterGateOpen(botAI, ToCEncounter::Jaraxxus))
-    {
-        auto const belongs = [](Unit* unit)
-        { return IsJaraxxusAdd(unit) || unit->GetEntry() == static_cast<uint32>(ToCNpcs::NPC_JARAXXUS); };
-
-        target = GetRaidHumanSkull(botAI, belongs);
-        if (target)
-            branch = "skull";
-        else if (Unit* add = DpsAdd(botAI))
-        {
-            target = add;
-            branch = "add";
-        }
-        else if (Unit* boss = GetJaraxxus(botAI); boss && boss->IsInCombat())
-        {
-            target = boss;
-            branch = "boss";
-        }
-    }
-
-    RaidObs::NoteDerived(bot, "jaraxxus.dps", branch);
-    return target;
-}
-
-bool JaraxxusThreatCapped(Player* bot)
-{
-    JaraxxusMine* mine = StateOf(bot) && IsRaidDpsBot(bot) ? Mine(bot) : nullptr;
-    if (!mine)
-        return false;
-
-    ThreatCapLatch& cap = mine->threatCap;
-    uint32 const now = getMSTime();
-    if (cap.memoValid && cap.memoMs == now)
-        return cap.value;
-
-    cap.memoValid = true;
-    cap.memoMs = now;
-    cap.value = false;
-
-    Unit* boss = FindJaraxxus(bot);
-    Unit* victim = boss ? boss->GetVictim() : nullptr;
-    Player* tank = victim ? victim->ToPlayer() : nullptr;
-    if (!tank || tank == bot || (!PlayerbotAI::IsTank(tank) && !PlayerbotAI::IsTank(tank, true)))
-        return false;
-
-    float const own = boss->GetThreatMgr().GetThreat(bot);
-    float const held = boss->GetThreatMgr().GetThreat(tank);
-    if (!cap.capped && own > 0.0f && own >= JARAXXUS_THREAT_CAP * held)
-        cap.capped = true;
-    else if (cap.capped && own < JARAXXUS_THREAT_RELEASE * held)
-        cap.capped = false;
-
-    cap.value = cap.capped;
-    return cap.value;
+                    float const own = boss->GetThreatMgr().GetThreat(bot);
+                    float const held = boss->GetThreatMgr().GetThreat(tank);
+                    bool& capped = MineOf(bot).threatCapped;
+                    capped = own >= (capped ? THREAT_RELEASE : THREAT_CAP) * held && (capped || own > 0.0f);
+                    return capped;
+                });
 }
 }

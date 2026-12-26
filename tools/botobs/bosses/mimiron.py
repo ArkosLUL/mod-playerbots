@@ -248,6 +248,13 @@ SACRIFICE_DEATH_MS = 15000
 STORM_LOW_MS = 50000
 STORM_HIGH_MS = 80000
 
+MELEE_REACH = 9.0
+SHOCK_CAST_MS = 4000
+SHOCK_CLEAR = 16.0
+SHOCK_WATCH_MS = 14000
+FLOOR_STAY_MS = 1500
+STEP_MAX = 12.0
+
 
 def pull_end(trace: Trace) -> int:
     ends = trace.of("end")
@@ -3561,6 +3568,135 @@ def show_sacrifice(trace: Trace) -> None:
           " phase 4 runs to the end of the pull")
 
 
+# ----------------------------------------------------------------------------------------------- pace
+
+def yards_walked(trace: Trace, samples: Samples, low: int, high: int) -> collections.Counter:
+    """Yards the raid's bots walked in `[low, high)`, by the mover behind each walk."""
+    roster = roster_guids(trace) - trace.humans
+    moves = accepted_moves(trace)
+    stamps = {guid: [rec["t"] for rec in recs] for guid, recs in moves.items()}
+    out: collections.Counter = collections.Counter()
+    last: dict[int, tuple[float, float]] = {}
+    for index in range(bisect.bisect_left(samples.stamps, low), bisect.bisect_left(samples.stamps, high)):
+        when, units = samples.stamps[index], samples.rows(index)
+        for guid in roster:
+            row = units.get(guid)
+            if not row or not living(row):
+                last.pop(guid, None)
+                continue
+            was, last[guid] = last.get(guid), (row[1], row[2])
+            step = math.dist(was, last[guid]) if was else 0.0
+            if not 0.25 < step < STEP_MAX:
+                continue
+            leg = bisect.bisect_right(stamps.get(guid, []), when) - 1
+            known = leg >= 0 and when - stamps[guid][leg] <= ATTRIBUTE_MS
+            out[moves[guid][leg].get("by", "?") if known else "?"] += step
+    return out
+
+
+def unit_landings(trace: Trace, samples: Samples, low: int, high: int) -> list[dict]:
+    """Each stay of the Aerial Command Unit on the floor in `[low, high)`: seconds into the phase, health
+    as it landed and as it rose, and the share of the melee within reach meanwhile."""
+    unit = guids_of_entry(trace, NPC_AERIAL_COMMAND_UNIT)
+    melee = {guid for guid in roster_guids(trace) - trace.humans if trace.role(guid) == "melee"}
+    out: list[dict] = []
+    stay = None
+    for index in range(bisect.bisect_left(samples.stamps, low), bisect.bisect_left(samples.stamps, high)):
+        when, units = samples.stamps[index], samples.rows(index)
+        row = next((units[guid] for guid in unit if guid in units), None)
+        if not row or row[3] >= ACU_FLOOR_Z:
+            stay = None
+            continue
+        if stay is None:
+            stay = {"at": when, "until": when, "from": row[5], "to": row[5], "near": 0, "seen": 0}
+        stay["until"], stay["to"] = when, row[5]
+        for guid in melee:
+            if guid in units and living(units[guid]):
+                stay["seen"] += 1
+                stay["near"] += math.dist(units[guid][1:3], row[1:3]) <= MELEE_REACH
+        if when - stay["at"] >= FLOOR_STAY_MS and stay not in out:
+            out.append(stay)
+    return [{"after": (stay["at"] - low) / 1000.0, "from": stay["from"], "to": stay["to"],
+             "near": stay["near"] / stay["seen"] if stay["seen"] else 0.0} for stay in out]
+
+
+def shock_rows(trace: Trace, samples: Samples) -> list[dict]:
+    """Each Shock Blast against the melee standing in reach as its cast began: seconds until each stood
+    `SHOCK_CLEAR` yd off, seconds out of reach, and whom the blast hit."""
+    chassis = guids_of_entry(trace, NPC_LEVIATHAN_MKII)
+    melee = {guid for guid in roster_guids(trace) - trace.humans if trace.role(guid) == "melee"}
+    hits = [(rec["t"], rec["d"]) for rec in trace.of("dmg")
+            if rec.get("sp") == SPELL_SHOCK_BLAST and rec.get("d") in roster_guids(trace)]
+    out: list[dict] = []
+    for rec in trace.of("cast"):
+        when = rec["t"]
+        if rec.get("sp") != SPELL_SHOCK_BLAST or rec.get("s") not in chassis or (
+                out and when - out[-1]["t"] < SHOCK_CAST_MS):
+            continue
+        off: dict[int, list[tuple[int, float]]] = collections.defaultdict(list)
+        for index in range(bisect.bisect_left(samples.stamps, when),
+                           bisect.bisect_left(samples.stamps, when + SHOCK_WATCH_MS)):
+            units = samples.rows(index)
+            row = next((units[guid] for guid in chassis if guid in units), None)
+            for guid in melee if row else ():
+                if guid in units and living(units[guid]):
+                    off[guid].append((samples.stamps[index] - when, math.dist(units[guid][1:3], row[1:3])))
+        clear, away = [], []
+        for path in off.values():
+            if path[0][1] > MELEE_REACH or path[-1][0] < SHOCK_WATCH_MS - HOLE_MS:
+                continue
+            clear.append(next((ms / 1000.0 for ms, yards in path if yards >= SHOCK_CLEAR), None))
+            left = next((ms for ms, yards in path if yards > MELEE_REACH), None)
+            if left is not None:
+                back = next((ms for ms, yards in path if ms > SHOCK_CAST_MS and yards <= MELEE_REACH), SHOCK_WATCH_MS)
+                away.append((back - left) / 1000.0)
+        out.append({"t": when, "clear": clear, "away": away,
+                    "hits": [guid for at, guid in hits if when <= at < when + SHOCK_CAST_MS + 2000]})
+    return out
+
+
+def pace_rows(trace: Trace) -> dict:
+    spans = phases(trace)
+    samples = Samples(trace)
+    sprays = [rec["t"] for rec in trace.of("dmg")
+              if rec.get("sp") == SPELL_WATER_SPRAY and rec.get("d") in roster_guids(trace)]
+    span = span_of(spans, "P3")
+    phase3 = None
+    if span:
+        low, high = span
+        yards = yards_walked(trace, samples, low, high)
+        phase3 = {"span": span, "landings": unit_landings(trace, samples, low, high),
+                  "dead": sum(1 for rec in combat_deaths(trace) if low <= rec["t"] < high),
+                  "sidestep": yards[FIREBOT_STEP], "walked": sum(yards.values()),
+                  "sprayed": sum(1 for when in sprays if low <= when < high)}
+    return {"p3": phase3, "sprayed": len(sprays),
+            "shock": [{**row, "phase": phase_at(spans, row["t"])} for row in shock_rows(trace, samples)]}
+
+
+def show_pace(trace: Trace) -> None:
+    print("PACE")
+    rows = pace_rows(trace)
+    phase3 = rows["p3"]
+    if phase3:
+        low, high = phase3["span"]
+        print(f"  P3 {(high - low) / 1000:.0f} s, {phase3['dead']} dead; walked {phase3['walked']:.0f} yd,"
+              f" {phase3['sidestep']:.0f} of it fire bot sidesteps; Water Spray hits {phase3['sprayed']},"
+              f" {rows['sprayed']} in the whole pull")
+        for index, stay in enumerate(phase3["landings"], 1):
+            print(f"      landing {index} at {stay['after']:.0f} s: unit {stay['from']:.0f}% to {stay['to']:.0f}%,"
+                  f" melee in reach {stay['near'] * 100:.0f}% of it")
+    else:
+        print("  no phase 3 in this pull")
+    for row in rows["shock"]:
+        clear = [when for when in row["clear"] if when is not None]
+        away = f"out of reach {statistics.mean(row['away']):.1f} s" if row["away"] else "nobody in reach left"
+        late = f", the last one clear after {max(clear):.1f} s" if clear else ""
+        print(f"  Shock Blast {clock(row['t'])} {row['phase']}: {len(row['clear'])} melee in reach, {away}{late};"
+              f" {len(row['hits'])} hit")
+    print(f"\n  in reach is {MELEE_REACH:.0f} yd centre to centre, clear is {SHOCK_CLEAR:.0f}; a landing counts from"
+          f" {FLOOR_STAY_MS / 1000:.1f} s on the floor")
+
+
 SECTIONS = (
     ("phases", "phase spans and deaths by phase", show_phases),
     ("heal", "the phase 2 healing race, 2.5 s at a time, cooldowns included", show_heal),
@@ -3611,6 +3747,8 @@ SECTIONS = (
      " Divine Guardian, when the damage transfer came off the caster, his health and death after it, and the storm"
      " and Hand Pulse deaths",
      show_sacrifice),
+    ("pace", "phase 3's length, each landing's health and melee reach, fire bot sidestep yards and Water Spray"
+     " hits, and per Shock Blast how long melee were out of reach and whom it hit", show_pace),
 )
 SUMMARY = ("phases",)
 

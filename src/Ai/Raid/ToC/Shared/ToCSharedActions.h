@@ -16,4 +16,21 @@ protected:
     bool DragBossToAnchor(Unit* boss, Position const& anchor);
 };
 
+class ToCTankAction : public ToCMainTankHoldAction
+{
+public:
+    using Hold = bool (*)(ToCTankAction&, Player*);
+
+    ToCTankAction(PlayerbotAI* botAI, std::string const& name, Hold hold)
+        : ToCMainTankHoldAction(botAI, name), _hold(hold) {}
+    bool Execute(Event /*event*/) override { return _hold(*this, bot); }
+
+    using AttackAction::Attack;
+    using ToCMainTankHoldAction::DragBossToAnchor;
+    using ToCMainTankHoldAction::MoveTo;
+
+private:
+    Hold _hold;
+};
+
 #endif

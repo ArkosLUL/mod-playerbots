@@ -6,47 +6,21 @@
 
 #include "JaraxxusState.h"
 
-#include "Player.h"
-#include "Timer.h"
 #include "JaraxxusStateWrite.h"
-
-using namespace TrialOfTheCrusaderHelpers;
 
 namespace ToCJaraxxus
 {
-namespace
-{
-constexpr uint32 JARAXXUS_SCAN_STALE_MS = 1000;
-
-JaraxxusState* FindState(Player* bot)
-{
-    if (!bot || !bot->IsInWorld() || bot->GetMapId() != TRIAL_OF_THE_CRUSADER_MAP_ID || !bot->GetInstanceId())
-        return nullptr;
-
-    return jaraxxusStates.Find(bot->GetInstanceId());
-}
-}
-
 RaidInstanceState<JaraxxusState> jaraxxusStates;
 
-JaraxxusState const* StateOf(Player* bot) { return FindState(bot); }
-
-JaraxxusScan const* ScanFor(Player* bot)
+JaraxxusState const* StateOf(Player* bot)
 {
-    JaraxxusState const* state = StateOf(bot);
-    if (!state || !state->scan.valid || getMSTimeDiff(state->scan.stampMs, getMSTime()) > JARAXXUS_SCAN_STALE_MS)
-        return nullptr;
-
-    return &state->scan;
+    bool const inside = bot->IsInWorld() && bot->GetMapId() == TRIAL_OF_THE_CRUSADER_MAP_ID && bot->GetInstanceId();
+    return inside ? jaraxxusStates.Find(bot->GetInstanceId()) : nullptr;
 }
 
-JaraxxusMine* Mine(Player* self)
-{
-    JaraxxusState* state = FindState(self);
-    return state ? &state->mine[self->GetGUID()] : nullptr;
-}
+JaraxxusMine& MineOf(Player* bot) { return jaraxxusStates.For(bot->GetInstanceId()).mine[bot->GetGUID()]; }
 
-bool JaraxxusFinishing(Player* bot)
+bool Finishing(Player* bot)
 {
     JaraxxusState const* state = StateOf(bot);
     return state && state->finish.Get();

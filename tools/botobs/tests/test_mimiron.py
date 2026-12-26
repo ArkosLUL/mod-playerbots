@@ -2565,6 +2565,81 @@ class SacrificePull(unittest.TestCase):
         self.assertIn("no Divine Sacrifice", out.getvalue())
 
 
+PACE_UNIT = 4294970300
+PACE_CHASSIS = 4294970301
+
+
+def whole_snap(when: int) -> dict:
+    places = dict(HOME)
+    if when >= 10000:
+        places[TREE] = (4.0, 22.0)
+    if 71000 <= when < 75000:
+        places[SHADOW] = (17.0, 0.0)
+    landed = when >= 40000
+    rows = [[PACE_UNIT, 0.0, 0.0, 364.3 if landed else 380.0, 0.0, 50.0 if when >= 50000 else 80.0, 0.0,
+             0, 0, 0, 0, 0, 0, 0.0]] if when < 60000 else [
+        [PACE_CHASSIS, 0.0, 0.0, 364.3, 0.0, 50.0, 0.0, BULWARK, 0, 0, 0, 0, 0, 0.0]]
+    for guid, (x, y) in places.items():
+        rows.append([guid, x, y, 364.3, 0.0, 100.0, 80.0, 0, 0, 0, 0, 0, 0, 0.0])
+    return {"t": when, "e": "snap", "u": rows, "hz": []}
+
+
+def whole_pull() -> list[dict]:
+    def hit(when: int, guid: int, spell: int) -> dict:
+        return {"t": when, "e": "dmg", "s": PACE_CHASSIS, "d": guid, "sp": spell, "a": 9000}
+
+    records = [
+        {"e": "hdr", "v": 14, "ts": 1789700000000, "map": 603, "inst": 9, "diff": 1, "boss": "mimiron",
+         "roster": ROSTER},
+        {"t": 0, "e": "pull", "boss": "mimiron", "src": "engage"},
+        {"t": 1, "e": "unit", "g": PACE_UNIT, "en": mm.NPC_AERIAL_COMMAND_UNIT, "n": "Aerial Command Unit", "b": 1},
+        {"t": 1, "e": "unit", "g": PACE_CHASSIS, "en": mm.NPC_LEVIATHAN_MKII, "n": "Leviathan Mk II", "b": 1},
+        {"t": 0, "e": "note", "g": AGONY, "k": "mimiron.phase", "txt": "3"},
+        move(9900, TREE, mm.FIREBOT_STEP, 4.0, 22.0),
+        hit(20000, AGONY, mm.SPELL_WATER_SPRAY),
+        {"t": 60000, "e": "note", "g": AGONY, "k": "mimiron.phase", "txt": "4"},
+        hit(65000, AGONY, mm.SPELL_WATER_SPRAY),
+        {"t": 70000, "e": "cast", "s": PACE_CHASSIS, "sp": mm.SPELL_SHOCK_BLAST, "tgt": 0, "ct": 4000},
+        hit(74000, BULWARK, mm.SPELL_SHOCK_BLAST),
+        {"t": 90000, "e": "end", "out": "wipe"},
+    ]
+    return records + [whole_snap(when) for when in range(0, 90000, 250)]
+
+
+class LandingPull(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        path = pathlib.Path(cls.folder.name) / "603_9_mimiron_1789700046.ndjson"
+        path.write_text("\n".join(json.dumps(rec) for rec in whole_pull()) + "\n", encoding="utf-8")
+        cls.trace = Trace(path)
+        cls.rows = mm.pace_rows(cls.trace)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_a_landing_reads_when_it_came_the_health_it_took_and_the_melee_in_reach(self):
+        self.assertEqual(self.rows["p3"]["landings"], [{"after": 40.0, "from": 80.0, "to": 50.0, "near": 1.0}])
+
+    def test_sidesteps_and_spray_hits_count_in_phase_3(self):
+        self.assertEqual((self.rows["p3"]["sidestep"], self.rows["p3"]["walked"]), (4.0, 4.0))
+        self.assertEqual((self.rows["p3"]["sprayed"], self.rows["sprayed"]), (1, 2))
+
+    def test_a_shock_blast_reads_the_way_out_the_time_away_and_whom_it_hit(self):
+        self.assertEqual(self.rows["shock"], [{"t": 70000, "clear": [1.0], "away": [4.0], "hits": [BULWARK],
+                                               "phase": "P4"}])
+
+    def test_the_view_prints_each_figure(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            mm.show_pace(self.trace)
+        self.assertIn("P3 60 s, 0 dead; walked 4 yd, 4 of it fire bot sidesteps; Water Spray hits 1, 2 in the whole",
+                      out.getvalue())
+        self.assertIn("landing 1 at 40 s: unit 80% to 50%, melee in reach 100% of it", out.getvalue())
+        self.assertIn("1 melee in reach, out of reach 4.0 s, the last one clear after 1.0 s; 1 hit", out.getvalue())
+
+
 class EveryView(unittest.TestCase):
     def test_every_section_reads_empty_on_another_boss(self):
         trace = Trace(FULL)

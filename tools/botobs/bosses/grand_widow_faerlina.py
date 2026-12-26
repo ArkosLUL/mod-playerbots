@@ -93,15 +93,14 @@ def show_poison(trace: Trace) -> None:
 def show_rain(trace: Trace) -> None:
     if not READER.live(trace):
         return
-    soaked: dict[int, int] = {}
-    for guid, start, stop in aura_spans(trace, RAIN):
-        soaked[guid] = soaked.get(guid, 0) + stop - start
-    if not soaked:
+    stays = sorted(((stop - start, guid) for guid, start, stop in aura_spans(trace, RAIN)), reverse=True)
+    if not stays:
         print("Rain of Fire: nobody stood in one")
         return
-    worst = sorted(soaked.items(), key=lambda row: -row[1])
-    print(f"Rain of Fire: {len(soaked)} stood in one, {sum(soaked.values()) / 1000:.1f} s in all; longest "
-          + ", ".join(f"{rs.who(trace, guid)} {span / 1000:.1f} s" for guid, span in worst[:3]))
+    spans = [span for span, _ in stays]
+    print(f"Rain of Fire: {len({guid for _, guid in stays})} stood in one, {len(stays)} stays, "
+          f"{statistics.median(spans) / 1000:.1f} s at the median; longest stays "
+          + ", ".join(f"{rs.who(trace, guid)} {span / 1000:.1f} s" for span, guid in stays[:3]))
 
 
 SECTIONS = (*READER.sections[:1],

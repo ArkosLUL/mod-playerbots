@@ -7,129 +7,38 @@
 #include "TwinValkyrOrbs.h"
 
 #include <algorithm>
-#include <cmath>
 #include <limits>
-#include <vector>
 
-#include "Creature.h"
 #include "EncounterHelpers.h"
-#include "Group.h"
-#include "Player.h"
-#include "PlayerbotAI.h"
-#include "RaidObs.h"
-#include "Timer.h"
-#include "ToCSharedHelpers.h"
 #include "TwinValkyrEssence.h"
 #include "TwinValkyrState.h"
 #include "TwinValkyrVortex.h"
-
-using namespace EncounterHelpers;
-using namespace TrialOfTheCrusaderHelpers;
+#include "TwinValkyrWalks.h"
 
 namespace ToCTwinValkyr
 {
 namespace
 {
-constexpr float TWIN_ORB_BLAST_MARGIN = 0.5f;
-constexpr float TWIN_ORB_SAFE_PASS = TWIN_ORB_BLAST_RADIUS + TWIN_ORB_BLAST_MARGIN;
-constexpr float TWIN_ORB_CATCH_PATH = 2.5f;
-constexpr float TWIN_ORB_PULSE_STRIDE = 3.5f;
-constexpr uint32 TWIN_ORB_PASS_HORIZON_MS = 1500;
-constexpr uint32 TWIN_ORB_STEP_HORIZON_MS = 2500;
-constexpr uint32 TWIN_ORB_PASS_STEP_MS = 100;
-constexpr uint32 TWIN_ORB_WAIT_MS = 3000;
-constexpr uint32 TWIN_ORB_WAIT_GAP_MS = 2000;
-constexpr float TWIN_HEAL_STOP_RANGE = 40.0f;
-constexpr float TWIN_HEAL_STOP_PCT = 35.0f;
+using TwinValkyrSoakPlanner::LineOf;
+using TwinValkyrSoakPlanner::Path;
+using TwinValkyrSoakPlanner::SegmentGap;
 
-enum class OrbRule : uint8
+constexpr float TWIN_ORB_TRIGGER_RADIUS = 3.0f;
+constexpr float ORB_CAST_CLIP_MARGIN = 0.5f;
+constexpr float ORB_CATCH_PATH = 2.5f;
+constexpr float ORB_PULSE_STRIDE = 3.5f;
+constexpr float ORB_HORIZON = 7.0f;
+constexpr float SPLASH_ALLY_RADIUS = 7.0f;
+constexpr float DODGE_SEARCH_CLEARANCE = 5.0f;
+constexpr float DODGE_SEARCH_RADIUS = 12.0f;
+constexpr uint32 DODGE_SPOT_LATCH_MS = 1000;
+constexpr uint32 PASS_HORIZON_MS = 1500;
+constexpr uint32 STEP_HORIZON_MS = 2500;
+constexpr uint32 PASS_STEP_MS = 100;
+
+std::optional<float> Enters(Path const& path, Point centre, float radius)
 {
-    Wrong,
-    Splash
-};
-
-struct OrbHazard
-{
-    Position point;
-    OrbRule rule;
-};
-
-struct TwinAlly
-{
-    ObjectGuid guid;
-    Position position;
-    TwinColour essence = TwinColour::None;
-};
-
-std::vector<TwinAlly> const& Allies(Player* bot)
-{
-    thread_local ToCGroupMemo<std::vector<TwinAlly>> memo;
-    return memo.Get(bot, [bot](std::vector<TwinAlly>& out)
-    {
-        Group* group = bot->GetGroup();
-        if (!group)
-            return;
-
-        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-        {
-            Player* member = ref->GetSource();
-            if (member && member->IsAlive() && member->IsInMap(bot))
-                out.push_back({member->GetGUID(), member->GetPosition(), EssenceOf(member)});
-        }
-    });
-}
-
-bool OtherColourAllyNear(Player* bot, TwinColour colour, float radius)
-{
-    for (TwinAlly const& ally : Allies(bot))
-        if (ally.guid != bot->GetGUID() && ally.essence != colour && bot->GetExactDist2d(ally.position) <= radius)
-            return true;
-
-    return false;
-}
-
-float PathEntry(TwinOrb const& orb, Position const& centre, float radius)
-{
-    float const flight = orb.position.GetExactDist2d(orb.destination);
-    if (flight <= 0.0f)
-        return orb.position.GetExactDist2d(centre) <= radius ? 0.0f : -1.0f;
-
-    float const dx = (orb.destination.GetPositionX() - orb.position.GetPositionX()) / flight;
-    float const dy = (orb.destination.GetPositionY() - orb.position.GetPositionY()) / flight;
-    float const ox = orb.position.GetPositionX() - centre.GetPositionX();
-    float const oy = orb.position.GetPositionY() - centre.GetPositionY();
-    float const c = ox * ox + oy * oy - radius * radius;
-    if (c <= 0.0f)
-        return 0.0f;
-
-    float const b = ox * dx + oy * dy;
-    float const disc = b * b - c;
-    if (disc < 0.0f)
-        return -1.0f;
-
-    float const along = -b - std::sqrt(disc);
-    return along >= 0.0f && along <= flight ? along : -1.0f;
-}
-
-Position PathPoint(TwinOrb const& orb, float along)
-{
-    float const flight = orb.position.GetExactDist2d(orb.destination);
-    float const scale = flight > 0.0f ? std::min(along, flight) / flight : 0.0f;
-    float const dx = orb.destination.GetPositionX() - orb.position.GetPositionX();
-    float const dy = orb.destination.GetPositionY() - orb.position.GetPositionY();
-    return Position(orb.position.GetPositionX() + dx * scale, orb.position.GetPositionY() + dy * scale,
-                    orb.position.GetPositionZ());
-}
-
-float SegmentGap(Position const& point, Position const& from, Position const& to)
-{
-    float const dx = to.GetPositionX() - from.GetPositionX();
-    float const dy = to.GetPositionY() - from.GetPositionY();
-    float const px = point.GetPositionX() - from.GetPositionX();
-    float const py = point.GetPositionY() - from.GetPositionY();
-    float const span = dx * dx + dy * dy;
-    float const part = span > 0.0f ? std::clamp((px * dx + py * dy) / span, 0.0f, 1.0f) : 0.0f;
-    return std::hypot(px - dx * part, py - dy * part);
+    return Distance(path.from, centre) <= radius ? 0.0f : TwinValkyrSoakPlanner::Entry(path, centre, radius);
 }
 
 bool CaughtFirst(Player* bot, TwinOrb const& orb)
@@ -137,284 +46,169 @@ bool CaughtFirst(Player* bot, TwinOrb const& orb)
     if (orb.speed <= 0.0f)
         return false;
 
-    float const reach = PathEntry(orb, bot->GetPosition(), TWIN_ORB_DODGE_CLEARANCE);
-    for (TwinAlly const& ally : Allies(bot))
+    Path const path = LineOf(orb.at, orb.to);
+    std::optional<float> const reach = Enters(path, At(bot), TWIN_ORB_DODGE_CLEARANCE);
+    auto const catches = [&](TwinAlly const& ally)
     {
         if (ally.guid == bot->GetGUID() || ally.essence != orb.colour ||
-            SegmentGap(ally.position, orb.position, orb.destination) > TWIN_ORB_CATCH_PATH)
-            continue;
+            SegmentGap(ally.at, orb.at, orb.to) > ORB_CATCH_PATH)
+            return false;
 
-        float const caught = PathEntry(orb, ally.position, TWIN_ORB_TRIGGER_RADIUS);
-        if (caught < 0.0f || (reach >= 0.0f && caught + TWIN_ORB_PULSE_STRIDE >= reach))
-            continue;
+        std::optional<float> const caught = Enters(path, ally.at, TWIN_ORB_TRIGGER_RADIUS);
+        if (!caught || (reach && *caught + ORB_PULSE_STRIDE >= *reach))
+            return false;
 
-        if (SegmentGap(bot->GetPosition(), PathPoint(orb, caught), PathPoint(orb, caught + TWIN_ORB_PULSE_STRIDE)) >=
-            TWIN_ORB_BLAST_RADIUS + TWIN_ORB_BLAST_MARGIN)
-            return true;
-    }
-
-    return false;
-}
-
-void AppendOrbPath(TwinOrb const& orb, OrbRule rule, std::vector<OrbHazard>& hazards)
-{
-    float const dx = orb.destination.GetPositionX() - orb.position.GetPositionX();
-    float const dy = orb.destination.GetPositionY() - orb.position.GetPositionY();
-    float const length = std::sqrt(dx * dx + dy * dy);
-    float const reach = std::min(length, TWIN_ORB_HORIZON);
-
-    auto const pointAt = [&](float along)
-    {
-        float const scale = length > 0.0f ? along / length : 0.0f;
-        return Position(orb.position.GetPositionX() + dx * scale, orb.position.GetPositionY() + dy * scale,
-                        orb.position.GetPositionZ());
+        return SegmentGap(At(bot), path.At(*caught), path.At(std::min(*caught + ORB_PULSE_STRIDE, path.length))) >=
+               TWIN_ORB_SAFE_PASS;
     };
-
-    for (float along = 0.0f; along < reach; along += 1.0f)
-        hazards.push_back({pointAt(along), rule});
-
-    hazards.push_back({pointAt(reach), rule});
+    return std::ranges::any_of(FightOf(bot).allies, catches);
 }
 
-std::vector<OrbHazard> OrbHazards(PlayerbotAI* botAI)
+bool SplashesAlly(Player* bot, TwinColour held)
 {
-    std::vector<OrbHazard> hazards;
-    TwinValkyrState const* state = StateOf(botAI);
-    if (!state || state->orbs.empty())
-        return hazards;
+    return std::ranges::any_of(FightOf(bot).allies,
+                               [&](TwinAlly const& ally)
+                               {
+                                   return ally.guid != bot->GetGUID() && ally.essence != held &&
+                                          Distance(At(bot), ally.at) <= SPLASH_ALLY_RADIUS;
+                               });
+}
 
-    Player* bot = botAI->GetBot();
-    TwinColour const held = EssenceOf(bot);
-    bool splashChecked = false;
-    bool splash = false;
-    for (TwinOrb const& orb : state->orbs)
-    {
-        if (held == TwinColour::None || orb.colour != held)
-        {
-            if (!CaughtFirst(bot, orb))
-                AppendOrbPath(orb, OrbRule::Wrong, hazards);
+std::vector<OrbHazard> const& HazardsOf(Player* bot)
+{
+    TwinView& view = ViewOf(bot);
+    return Once(view.hazards,
+                [&]
+                {
+                    std::vector<OrbHazard> hazards;
+                    for (TwinOrb const* orb : Threats(bot, view.held))
+                    {
+                        Path const path = LineOf(orb->at, orb->to);
+                        float const reach = std::min(path.length, ORB_HORIZON);
+                        auto const add = [&](float along)
+                        {
+                            Point const at = path.At(along);
+                            hazards.push_back({Position(at.x, at.y), orb->colour == view.held});
+                        };
+                        for (float along = 0.0f; along < reach; along += 1.0f)
+                            add(along);
 
-            continue;
-        }
+                        add(reach);
+                    }
+                    return hazards;
+                });
+}
 
-        if (!splashChecked)
-        {
-            splash = OtherColourAllyNear(bot, held, TWIN_ORB_SPLASH_ALLY_RADIUS);
-            splashChecked = true;
-        }
-
-        if (splash)
-            AppendOrbPath(orb, OrbRule::Splash, hazards);
-    }
-
-    return hazards;
+bool SpotClear(Player* bot, Position const& spot, float clearance)
+{
+    return std::ranges::none_of(HazardsOf(bot), [&](OrbHazard const& hazard)
+                                { return hazard.at.GetExactDist2d(spot) < clearance; });
 }
 
 float OrbPass(Player* bot, TwinOrb const& orb, Position const& to, uint32 horizonMs)
 {
-    float const fromX = bot->GetPositionX();
-    float const fromY = bot->GetPositionY();
-    float const walk = bot->GetExactDist2d(to);
-    float const walkX = walk > 0.0f ? (to.GetPositionX() - fromX) / walk : 0.0f;
-    float const walkY = walk > 0.0f ? (to.GetPositionY() - fromY) / walk : 0.0f;
+    Path const walk = LineOf(At(bot), Flat(to));
+    Path const flight = LineOf(orb.at, orb.to);
     float const speed = bot->GetSpeed(MOVE_RUN);
-    float const flight = orb.position.GetExactDist2d(orb.destination);
-    float const flyX = flight > 0.0f ? (orb.destination.GetPositionX() - orb.position.GetPositionX()) / flight : 0.0f;
-    float const flyY = flight > 0.0f ? (orb.destination.GetPositionY() - orb.position.GetPositionY()) / flight : 0.0f;
-
     float closest = std::numeric_limits<float>::max();
-    for (uint32 ms = 0; ms <= horizonMs; ms += TWIN_ORB_PASS_STEP_MS)
+    for (uint32 ms = 0; ms <= horizonMs; ms += PASS_STEP_MS)
     {
         float const seconds = ms / static_cast<float>(IN_MILLISECONDS);
-        float const walked = std::min(speed * seconds, walk);
-        float const flown = std::min(orb.speed * seconds, flight);
-        float const dx = fromX + walkX * walked - (orb.position.GetPositionX() + flyX * flown);
-        float const dy = fromY + walkY * walked - (orb.position.GetPositionY() + flyY * flown);
-        closest = std::min(closest, std::hypot(dx, dy));
+        closest = std::min(closest, Distance(walk.At(std::min(speed * seconds, walk.length)),
+                                             flight.At(std::min(orb.speed * seconds, flight.length))));
     }
 
     return closest;
 }
 
-float ClosestOrbPass(Player* bot, TwinValkyrState const& state, Position const& to, TwinColour held)
+std::optional<Position> DodgeSpot(Player* bot)
+{
+    std::vector<OrbHazard> const& hazards = HazardsOf(bot);
+    std::vector<Position> points;
+    for (OrbHazard const& hazard : hazards)
+        points.push_back(hazard.at);
+
+    Position const spot = EncounterHelpers::FindNearestPositionClearOfHazards(bot, points, DODGE_SEARCH_CLEARANCE,
+                                                                              DODGE_SEARCH_RADIUS);
+    if (spot == Position())
+    {
+        NoteDerived(bot, "tv.orb", "none");
+        return std::nullopt;
+    }
+
+    auto const nearest = std::ranges::min_element(
+        hazards, {}, [bot](OrbHazard const& hazard) { return bot->GetExactDist2d(hazard.at); });
+    NoteDerived(bot, "tv.orb", nearest->splash ? "splash" : "wrong");
+    return spot;
+}
+
+bool DodgeYields(Player* bot)
+{
+    TwinEssenceWant const want = NotedWant(bot);
+    if (want.reason != TwinEssenceReason::Vortex || !ClickDue(bot, want))
+        return false;
+
+    Creature* portal = EssencePortalOf(bot, want.colour, true);
+    return !portal || !VortexWalkFits(bot, bot->GetExactDist2d(portal));
+}
+}
+
+TwinOrbs Threats(Player* bot, TwinColour held)
+{
+    TwinOrbs threats;
+    std::optional<bool> splashes;
+    for (TwinOrb const& orb : FightOf(bot).orbs)
+        if (orb.colour == held ? Once(splashes, [&] { return SplashesAlly(bot, held); }) : !CaughtFirst(bot, orb))
+            threats.push_back(&orb);
+
+    return threats;
+}
+
+float ClosestPass(Player* bot, TwinOrbs const& orbs, Position const& to)
 {
     float closest = std::numeric_limits<float>::max();
-    bool splashChecked = false;
-    bool splash = false;
-    for (TwinOrb const& orb : state.orbs)
-    {
-        bool const same = held != TwinColour::None && orb.colour == held;
-        if (same && !splashChecked)
-        {
-            splash = OtherColourAllyNear(bot, held, TWIN_ORB_SPLASH_ALLY_RADIUS);
-            splashChecked = true;
-        }
-
-        if (same ? !splash : CaughtFirst(bot, orb))
-            continue;
-
-        closest = std::min(closest, OrbPass(bot, orb, to, TWIN_ORB_PASS_HORIZON_MS));
-    }
+    for (TwinOrb const* orb : orbs)
+        closest = std::min(closest, OrbPass(bot, *orb, to, PASS_HORIZON_MS));
 
     return closest;
 }
 
-bool CriticalAllyNear(Player* bot)
+bool OrbStepClear(Player* bot, Position const& to)
 {
-    Group* group = bot->GetGroup();
-    if (!group)
-        return false;
+    TwinView const& view = ViewOf(bot);
+    return std::ranges::none_of(view.fight->orbs,
+                                [&](TwinOrb const& orb)
+                                {
+                                    return OrbPass(bot, orb, to, STEP_HORIZON_MS) <
+                                           (orb.colour == view.held ? TWIN_ORB_DODGE_CLEARANCE : TWIN_ORB_SAFE_PASS);
+                                });
+}
 
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+bool OrbThreatens(Player* bot, float clearance) { return !SpotClear(bot, bot->GetPosition(), clearance); }
+
+bool OrbIncoming(Player* bot) { return !DodgeYields(bot) && OrbThreatens(bot); }
+
+bool DodgeOrb(RaidWalkAction& walk, Player* bot)
+{
+    if (bot->IsMovementPreventedByCasting() && OrbThreatens(bot, TWIN_ORB_TRIGGER_RADIUS + ORB_CAST_CLIP_MARGIN))
+        bot->InterruptNonMeleeSpells(true);
+
+    uint32 const now = getMSTime();
+    TwinValkyrMine& mine = MineOf(bot);
+    bool const kept = mine.dodgeMs && getMSTimeDiff(mine.dodgeMs, now) < DODGE_SPOT_LATCH_MS &&
+                      SpotClear(bot, mine.dodgeSpot, TWIN_ORB_DODGE_CLEARANCE);
+    if (!kept)
     {
-        Player* member = ref->GetSource();
-        if (member && member->IsAlive() && member->IsInMap(bot) && member->GetHealthPct() < TWIN_HEAL_STOP_PCT &&
-            bot->GetExactDist2d(member) <= TWIN_HEAL_STOP_RANGE)
-            return true;
-    }
-
-    return false;
-}
-
-char const* WaitName(TwinWalkWait wait)
-{
-    switch (wait)
-    {
-        case TwinWalkWait::Orb:
-            return "orb";
-        case TwinWalkWait::Swap:
-            return "swap";
-        case TwinWalkWait::Heal:
-            return "heal";
-        default:
-            return "none";
-    }
-}
-
-TwinWalkWait DecideWalkWait(PlayerbotAI* botAI, TwinValkyrState const& state, Position const& to,
-                            TwinEssenceReason reason, TwinColour swap, TwinWaitBudget& budget)
-{
-    Player* bot = botAI->GetBot();
-    if (reason == TwinEssenceReason::Vortex && !VortexWalkFits(botAI, state, bot->GetExactDist2d(to)))
-        return TwinWalkWait::None;
-
-    TwinColour const held = EssenceOf(bot);
-    float const stand = ClosestOrbPass(bot, state, bot->GetPosition(), held);
-    bool const homeward = swap == TwinColour::None && reason != TwinEssenceReason::Vortex;
-    if (homeward && stand >= TWIN_ORB_SAFE_PASS && PlayerbotAI::IsHeal(bot) && CriticalAllyNear(bot))
-        return TwinWalkWait::Heal;
-
-    float const moved = swap != TwinColour::None ? ClosestOrbPass(bot, state, bot->GetPosition(), swap)
-                                                  : ClosestOrbPass(bot, state, to, held);
-    if (moved >= TWIN_ORB_SAFE_PASS || moved >= stand || !budget.Allow(getMSTime()))
-        return TwinWalkWait::None;
-
-    return swap != TwinColour::None ? TwinWalkWait::Swap : TwinWalkWait::Orb;
-}
-}
-
-bool TwinWaitBudget::Allow(uint32 now)
-{
-    if (!lastMs || getMSTimeDiff(lastMs, now) > TWIN_ORB_WAIT_GAP_MS)
-        sinceMs = now;
-
-    lastMs = now;
-    return getMSTimeDiff(sinceMs, now) <= TWIN_ORB_WAIT_MS;
-}
-
-bool TwinOrbSpotClear(PlayerbotAI* botAI, Position const& spot, float clearance)
-{
-    for (OrbHazard const& hazard : OrbHazards(botAI))
-        if (hazard.point.GetExactDist2d(spot) < clearance)
+        std::optional<Position> const spot = DodgeSpot(bot);
+        mine.dodgeMs = 0;
+        if (!spot)
             return false;
 
-    return true;
-}
-
-bool TwinOrbThreatens(PlayerbotAI* botAI, float clearance)
-{
-    return botAI && !TwinOrbSpotClear(botAI, botAI->GetBot()->GetPosition(), clearance);
-}
-
-bool TwinOrbStepClear(PlayerbotAI* botAI, Position const& to)
-{
-    TwinValkyrState const* state = botAI ? StateOf(botAI) : nullptr;
-    if (!state)
-        return false;
-
-    Player* bot = botAI->GetBot();
-    TwinColour const held = EssenceOf(bot);
-    for (TwinOrb const& orb : state->orbs)
-    {
-        bool const same = held != TwinColour::None && orb.colour == held;
-        if (OrbPass(bot, orb, to, TWIN_ORB_STEP_HORIZON_MS) < (same ? TWIN_ORB_DODGE_CLEARANCE : TWIN_ORB_SAFE_PASS))
-            return false;
+        mine.dodgeSpot = *spot;
     }
 
-    return true;
-}
-
-bool FindTwinOrbDodgeSpot(PlayerbotAI* botAI, Position& spot)
-{
-    if (!botAI)
-        return false;
-
-    Player* bot = botAI->GetBot();
-    std::vector<OrbHazard> const hazards = OrbHazards(botAI);
-
-    std::vector<Position> points;
-    points.reserve(hazards.size());
-    OrbRule nearestRule = OrbRule::Wrong;
-    float nearest = 0.0f;
-    for (OrbHazard const& hazard : hazards)
-    {
-        points.push_back(hazard.point);
-
-        float const distance = bot->GetExactDist2d(hazard.point);
-        if (points.size() == 1 || distance < nearest)
-        {
-            nearest = distance;
-            nearestRule = hazard.rule;
-        }
-    }
-
-    Position const candidate = FindNearestPositionClearOfHazards(bot, points, TWIN_ORB_DODGE_SEARCH_CLEARANCE,
-                                                                 TWIN_ORB_DODGE_SEARCH_RADIUS);
-    if (candidate == Position())
-    {
-        RaidObs::NoteDerived(bot, "tv.orb", "none");
-        return false;
-    }
-
-    RaidObs::NoteDerived(bot, "tv.orb", nearestRule == OrbRule::Splash ? "splash" : "wrong");
-    spot = candidate;
-    return true;
-}
-
-TwinWalkWait TwinValkyrWalkWait(PlayerbotAI* botAI, Position const& to, TwinEssenceReason reason, TwinColour swap,
-                                TwinWaitBudget& budget)
-{
-    TwinValkyrState const* state = botAI ? StateOf(botAI) : nullptr;
-    if (!state)
-        return TwinWalkWait::None;
-
-    TwinWalkWait const wait = DecideWalkWait(botAI, *state, to, reason, swap, budget);
-    RaidObs::NoteDerived(botAI->GetBot(), "tv.wait", WaitName(wait));
-    return wait;
-}
-
-bool TwinValkyrDodgeYields(PlayerbotAI* botAI)
-{
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    TwinValkyrState const* state = bot ? StateOf(botAI) : nullptr;
-    if (!state)
-        return false;
-
-    TwinEssenceWant const want = GetWantedEssence(botAI);
-    if (want.reason != TwinEssenceReason::Vortex || !TwinEssenceClickDue(bot, want))
-        return false;
-
-    Creature* portal = GetEssencePortal(bot, want.colour, true);
-    return !portal || !VortexWalkFits(botAI, *state, bot->GetExactDist2d(portal));
+    mine.dodgeMs = now;
+    return bot->GetExactDist2d(mine.dodgeSpot) > CONTACT_DISTANCE &&
+           GoTo(walk, bot, mine.dodgeSpot, {.exact = true, .dropOther = true});
 }
 }

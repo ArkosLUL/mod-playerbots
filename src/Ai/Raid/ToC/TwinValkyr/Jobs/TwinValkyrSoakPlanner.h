@@ -7,6 +7,7 @@
 #ifndef PLAYERBOTS_TOCTWINVALKYRSOAKPLANNER_H
 #define PLAYERBOTS_TOCTWINVALKYRSOAKPLANNER_H
 
+#include "RaidGeometry.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -15,6 +16,9 @@
 
 namespace TwinValkyrSoakPlanner
 {
+using RaidRows::Distance;
+using RaidRows::Point;
+
 inline constexpr float TWIN_SOAK_THREAT = 8.0f;
 inline constexpr float TWIN_SOAK_RING = 12.0f;
 inline constexpr float TWIN_SOAK_LAST = 10.0f;
@@ -26,12 +30,6 @@ inline constexpr float TWIN_SOAK_HELD_SLACK = 1.5f;
 inline constexpr float TWIN_SOAK_WALL_FIRST = 14.0f;
 inline constexpr float TWIN_SOAK_WALL_LAST = 24.0f;
 inline constexpr float TWIN_SOAK_WALL_STEP = 2.0f;
-
-struct Point
-{
-    float x = 0.0f;
-    float y = 0.0f;
-};
 
 struct Orb
 {
@@ -65,8 +63,6 @@ struct Field
     std::vector<Job> held;
 };
 
-inline float Distance(Point a, Point b) { return std::hypot(a.x - b.x, a.y - b.y); }
-
 struct Path
 {
     Point from;
@@ -77,13 +73,16 @@ struct Path
     Point At(float along) const { return {from.x + dx * along, from.y + dy * along}; }
 };
 
+inline Path LineOf(Point from, Point to)
+{
+    float const length = Distance(from, to);
+    return length > 0.0f ? Path{from, (to.x - from.x) / length, (to.y - from.y) / length, length} : Path{from};
+}
+
 inline std::optional<Path> PathOf(Orb const& orb)
 {
-    float const length = Distance(orb.at, orb.to);
-    if (orb.speed <= 0.0f || length <= 0.0f)
-        return std::nullopt;
-
-    return Path{orb.at, (orb.to.x - orb.at.x) / length, (orb.to.y - orb.at.y) / length, length};
+    Path const path = LineOf(orb.at, orb.to);
+    return orb.speed > 0.0f && path.length > 0.0f ? std::optional(path) : std::nullopt;
 }
 
 inline float ClosestApproach(Path const& path, Point centre)

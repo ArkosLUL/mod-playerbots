@@ -54,9 +54,33 @@ Unit* GetHalionTarget(PlayerbotAI* botAI)
     return dragon && bot->IsValidAttackTarget(dragon) ? dragon : nullptr;
 }
 
+Unit* GetHalionSwing(PlayerbotAI* botAI, Unit* target)
+{
+    HalionState const* state = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!state || !target || DutyOf(*state, bot) != Duty::PhysicalTank || RealmOf(bot) != HalionRealm::Physical)
+        return nullptr;
+
+    Creature* dragon = DragonUnit(*state, bot);
+    bool const holds = dragon && dragon->GetVictim() == bot && bot->IsValidAttackTarget(dragon) &&
+                       bot->IsWithinMeleeRange(dragon);
+    return holds ? dragon : target;
+}
+
 bool IsHalionTargetOwned(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
     return LiveState(botAI) && IsDutyBot(bot) && !IsHealer(bot);
+}
+
+bool IsHalionSwingApart(PlayerbotAI* botAI)
+{
+    HalionState const* state = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!state || !IsDutyBot(bot) || DutyOf(*state, bot) != Duty::PhysicalTank)
+        return false;
+
+    Creature* dragon = DragonUnit(*state, bot);
+    return dragon && bot->GetVictim() == dragon;
 }
 }

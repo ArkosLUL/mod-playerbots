@@ -97,6 +97,16 @@ void ScanEncounter(MimironState& state, Player* bot)
                 : view.vx001                        ? MIMIRON_TRACE_VX001
                                                     : MIMIRON_TRACE_MKII;
     obs.acuGrounded = view.AcuGrounded();
+    state.fight.acuLanded |= view.AcuGrounded();
+    if (view.Phase3() && !state.fight.acuUpMs)
+        state.fight.acuUpMs = obs.scanMs;
+
+    Creature* const assaultBot = view.Phase3() && state.fight.firstAssaultBot.IsEmpty()
+                                     ? StagedUnit(bot, NPC_ASSAULT_BOT)
+                                     : nullptr;
+    if (assaultBot)
+        state.fight.firstAssaultBot = assaultBot->GetGUID();
+
     UpdateFirstBarrageEnd(state.fight, view.vx001);
 
     if (!RaidObs::Active())
@@ -111,7 +121,7 @@ void ScanEncounter(MimironState& state, Player* bot)
     NoteSweep(bot, view.vx001);
 }
 
-void CutCastsInFire(Player* bot)
+void CutCastsInDanger(Player* bot)
 {
     for (Player* member : LivingRaiders(bot))
     {
@@ -123,14 +133,16 @@ void CutCastsInFire(Player* bot)
 
         MimironFloor const floor = ReadFloor(member);
         bool const spray = InSpray(floor, At(member), ULDUAR_MIMIRON_FIREBOT_SPRAY_HALF_WIDTH);
-        if (!spray && (spell->GetCastTimeRemaining() <= ULDUAR_MIMIRON_FLAMES_CAST_FINISH_MS ||
-                       !BurningAt(floor, At(member)) || !FlamesDodgeDue(member)))
+        bool const shock = ShockMelee(member) && ShockDue(member) && !ShockSafe(FloorOf(member), At(member));
+        if (!spray && !shock &&
+            (spell->GetCastTimeRemaining() <= ULDUAR_MIMIRON_FLAMES_CAST_FINISH_MS ||
+             !BurningAt(floor, At(member)) || !FlamesDodgeDue(member)))
             continue;
 
         memberAI->RequestSpellInterrupt();
         if (RaidObs::Active())
             RaidObs::Note(member, "mimiron.castcut",
-                          std::to_string(spell->GetSpellInfo()->Id) + (spray ? " spray" : ""));
+                          std::to_string(spell->GetSpellInfo()->Id) + (spray ? " spray" : shock ? " shock" : ""));
     }
 }
 }
@@ -151,7 +163,7 @@ void TickMimironEncounter(PlayerbotAI* botAI)
     UpdateFireBots(state.fight, bot);
     UpdateSpread(state.fight, bot);
 
-    if (scanned && ViewOf(bot).firefighter)
-        CutCastsInFire(bot);
+    if (scanned)
+        CutCastsInDanger(bot);
 }
 }

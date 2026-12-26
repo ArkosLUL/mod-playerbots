@@ -10,9 +10,13 @@
 #include "Timer.h"
 #include "ToCData.h"
 
+class Aura;
 class Creature;
 class Player;
+class SpellInfo;
+class Unit;
 class WorldObject;
+struct RaidPersonalPick;
 
 namespace TrialOfTheCrusaderHelpers
 {
@@ -35,6 +39,12 @@ private:
 
 void GetCreatureListWithEntriesInGrid(WorldObject const* origin, std::vector<Creature*>& creatures,
                                       ToCEntrySet const& entries, float radius);
+
+bool IsToCTank(Player* player);
+std::vector<Player*> ToCFighters(Player* bot);
+Aura* ToCAura(Unit const* unit, uint32 spellId);
+bool ToCCanPayFor(Player* bot, SpellInfo const* info);
+bool PressToCDefensive(Player* bot, RaidPersonalPick const& pick);
 
 inline constexpr auto& IsToCDpsBot = IsRaidDpsBot;
 inline constexpr auto& GetToCHumanSkull = GetRaidHumanSkull;

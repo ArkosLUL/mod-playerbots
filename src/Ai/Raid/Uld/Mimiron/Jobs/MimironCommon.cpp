@@ -27,6 +27,11 @@ const std::array<Position, 2> ULDUAR_MIMIRON_PHASE1_STACK_SPOTS = {
     Position(2716.0465f, 2579.9422f, 364.3138f),
     Position(2717.6562f, 2561.5434f, 364.3138f),
 };
+const std::array<Position, 3> ULDUAR_MIMIRON_ASSAULT_PADS = {
+    Position(2715.5f, 2569.34f, 364.314f),
+    Position(2765.33f, 2534.48f, 364.314f),
+    Position(2765.11f, 2604.1f, 364.314f),
+};
 
 namespace
 {
@@ -35,7 +40,8 @@ RaidCreatureList roomCreatures(
     ULDUAR_MIMIRON_ROOM_CENTER, ULDUAR_MIMIRON_STAGING_SEARCH_RANGE,
     {NPC_LEVIATHAN_MKII, NPC_VX001, NPC_AERIAL_COMMAND_UNIT, NPC_LEVIATHAN_MKII_CANNON, NPC_MIMIRON_DB_TARGET,
      NPC_BURST_TARGET, NPC_MAGNETIC_CORE, NPC_PROXIMITY_MINE, NPC_ROCKET_STRIKE_N, NPC_BOMB_BOT, NPC_JUNK_BOT,
-     NPC_ASSAULT_BOT, NPC_EMERGENCY_FIRE_BOT, NPC_FROST_BOMB, NPC_FLAMES_SPREAD, NPC_FLAMES_INITIAL});
+     NPC_ASSAULT_BOT, NPC_BOT_SUMMON_TRIGGER, NPC_EMERGENCY_FIRE_BOT, NPC_FROST_BOMB, NPC_FLAMES_SPREAD,
+     NPC_FLAMES_INITIAL});
 
 Unit* FirstOf(std::vector<Unit*> const& units, uint32 entry)
 {
@@ -116,6 +122,17 @@ Creature* StagingFocus(Player* bot)
 
     Creature* acu = StagedUnit(bot, NPC_AERIAL_COMMAND_UNIT);
     return acu ? acu : vx001;
+}
+
+Creature* AssaultBeam(Player* bot)
+{
+    auto const onPad = [](Creature* beam)
+    {
+        return std::ranges::any_of(ULDUAR_MIMIRON_ASSAULT_PADS,
+                                   [beam](Position const& pad)
+                                   { return Within(At(beam), PointOf(pad), ULDUAR_MIMIRON_ASSAULT_PAD_RADIUS); });
+    };
+    return NearestTo(bot, RoomUnits(bot, {NPC_BOT_SUMMON_TRIGGER}, ULDUAR_MIMIRON_STAGING_SEARCH_RANGE), onPad);
 }
 
 bool NearRoom(Player* bot)

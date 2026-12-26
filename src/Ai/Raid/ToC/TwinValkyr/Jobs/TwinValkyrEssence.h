@@ -7,28 +7,36 @@
 #ifndef PLAYERBOTS_TOCTWINVALKYRESSENCE_H
 #define PLAYERBOTS_TOCTWINVALKYRESSENCE_H
 
-#include "Position.h"
 #include "TwinValkyrCommon.h"
-
-class Creature;
 
 namespace ToCTwinValkyr
 {
-struct TwinValkyrState;
-
-TwinColour BaseColourOf(Player* bot);
-TwinEssenceWant BaseWant(PlayerbotAI* botAI, TwinValkyrState const& state);
-TwinEssenceWant WantedEssence(PlayerbotAI* botAI);
+TwinEssenceWant BaseWantOf(Player* bot);
+TwinEssenceWant const& WantOf(Player* bot);
+TwinEssenceWant const& NotedWant(Player* bot);
+bool ClickDue(Player* bot, TwinEssenceWant const& want);
 bool MustSwap(Player* bot, TwinEssenceWant const& want, bool urgentOnly);
-Creature* NextPortal(PlayerbotAI* botAI, TwinValkyrState const& state, Position& spot, TwinEssenceReason& reason);
+Creature* EssencePortalOf(Player* bot, TwinColour colour, bool fastest);
+NextPortal const& NextPortalOf(Player* bot);
+bool NextPortalDue(Player* bot);
+bool WalkToNextPortal(RaidWalkAction& walk, Player* bot);
 
-TwinEssenceWant GetWantedEssence(PlayerbotAI* botAI);
-bool TwinValkyrMustSwapEssence(PlayerbotAI* botAI, bool urgentOnly);
-bool TwinEssenceClickDue(Player* bot, TwinEssenceWant const& want);
-Creature* GetEssencePortal(Player* bot, TwinColour colour, bool fastest = false);
-bool TwinValkyrArrived(PlayerbotAI* botAI);
-bool TwinValkyrBoostEssenceWalk(PlayerbotAI* botAI, TwinEssenceReason reason, Creature* portal);
-bool TwinValkyrNextPortalDue(PlayerbotAI* botAI, Position& spot, Creature*& portal, TwinEssenceReason& reason);
+inline TwinEssenceWant GetWantedEssence(PlayerbotAI* botAI) { return NotedWant(botAI->GetBot()); }
+inline Creature* GetEssencePortal(Player* bot, TwinColour colour) { return EssencePortalOf(bot, colour, false); }
+inline bool TwinValkyrArrived(PlayerbotAI* botAI) { return !FightOf(botAI->GetBot()).portals.empty(); }
+inline bool TwinValkyrMustSwapEssence(PlayerbotAI* botAI, bool urgentOnly)
+{
+    return MustSwap(botAI->GetBot(), NotedWant(botAI->GetBot()), urgentOnly);
+}
+
+template <bool Vortex>
+bool NeedsEssence(Player* bot)
+{
+    TwinEssenceWant const want = NotedWant(bot);
+    return (want.reason == TwinEssenceReason::Vortex) == Vortex && ClickDue(bot, want);
+}
+
+bool TakeEssence(RaidWalkAction& walk, Player* bot, bool vortex);
 }
 
 #endif

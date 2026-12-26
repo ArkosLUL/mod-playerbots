@@ -72,8 +72,6 @@ inline constexpr uint32 SPELL_LIGHT_ESSENCE     = 65686;
 inline constexpr uint32 SPELL_DARK_ESSENCE      = 65684;
 inline constexpr uint32 SPELL_LIGHT_VORTEX      = 66046;
 inline constexpr uint32 SPELL_DARK_VORTEX       = 66058;
-inline constexpr uint32 SPELL_LIGHT_TOUCH       = 65950;
-inline constexpr uint32 SPELL_DARK_TOUCH        = 66001;
 inline constexpr uint32 SPELL_LIGHT_TWIN_PACT   = 65876;
 inline constexpr uint32 SPELL_DARK_TWIN_PACT    = 65875;
 

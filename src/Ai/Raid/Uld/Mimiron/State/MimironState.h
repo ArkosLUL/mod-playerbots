@@ -65,6 +65,9 @@ struct MimironFightState
     std::unordered_set<ObjectGuid> coreCorpses;
 
     uint32 coreSpentMs = 0;
+    uint32 acuUpMs = 0;
+    bool acuLanded = false;
+    ObjectGuid firstAssaultBot;
     ObjectGuid playerCoreCarrier;
 
     std::vector<ObjectGuid> keptFireBots;
@@ -117,16 +120,19 @@ struct MimironState
     MimironFightState fight;
     MimironHandoverState handover;
     std::unordered_map<ObjectGuid, MimironMine> mine;
+    std::unordered_map<ObjectGuid, uint32> sprayedMs;
 };
 
 MimironState const* MimironStateOf(Player* bot);
 MimironMine const* MineOf(Player* self);
+bool SprayRests(Player* bot, Creature* fireBot);
 
 bool ClaimMimironPlasmaWindow(Player* bot);
 void NoteMimironCoreCorpse(Player* bot, ObjectGuid corpse);
 void NoteMimironCoreSpent(Player* bot);
 void EndMimironCoreChain(Player* bot);
 void NoteMimironSacrifice(Player* bot, uint8 slot);
+void NoteMimironSpray(Unit* fireBot);
 void NoteMimironFireDodge(Player* bot);
 void NoteMimironFlamesBooking(Player* bot, uint32 bookedMs);
 

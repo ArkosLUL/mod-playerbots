@@ -181,7 +181,7 @@ there are two; everyone else stacks. Humans get no job.
 colour flips it, the stack swapping at the camp portal. A Pact shield on the twin of the raid's colour
 (it deals her −50%) flips it when the Vortex of the raid's colour already ran this cycle of four
 specials, since the next Vortex can only be the other one (Wowhead), and on heroic also without lust
-at hand (`TwinValkyrLustAtHand`): Bloodlust or Heroism with 10+ s left on most living members, or a
+at hand (`LustAtHand`): Bloodlust or Heroism with 10+ s left on most living members, or a
 living un-Sated shaman with it off cooldown and most members un-Sated. Otherwise the raid breaks the
 shield where it stands (`brute`: heroic opens the lust window, normal leaves the Pact alone). The
 cycle mirrors the core's `SpecialMask`: a kind already seen, or all four, starts a new one. The camp
@@ -251,7 +251,7 @@ within 1.5 yd of the spot, then each orb by how soon it reaches its catch, to th
 holding the soak colour, no Vortex of the other colour running) who gets there first.
 `twin valkyr soak orb` walks there forced and stands; a resting orb has no path yet.
 
-**Orb cover** (`Jobs/TwinValkyrCover`, Warcraft Tavern's "The Fight"). The tick holds a window
+**Orb cover** (`Jobs/TwinValkyrCasts`, Warcraft Tavern's "The Fight"). The tick holds a window
 (`tv.cover`, the colour harmful to the stack, the one the raid doesn't hold) while a Vortex runs or
 no living soaker holds that colour: the soakers' walk for a Vortex of the raid's colour, and after a
 raid swap until they take the new soak colour at the new camp. In a window, a harmful orb whose path
@@ -282,11 +282,11 @@ Once the click lands the bot stops. In a Vortex, a non-tank holding its colour w
 differs walks to wait 10 yd from that portal toward its stand (`twin valkyr walk to next portal`), so
 the swap lands as the channel ends. `twin valkyr camp stand` walks a non-tank back past 2.5 yd off its
 stand and parks it within 1 yd, yielding to essence walks, the next-portal walk and a soak job.
-`TwinValkyrBoostEssenceWalk` spends Nitro Boosts on a Vortex walk over 15 yd that wouldn't otherwise
+`BoostVortexWalk` spends Nitro Boosts on a Vortex walk over 15 yd that wouldn't otherwise
 end 1.5 s before the cast. No essence-swap multiplier: a blanket `MovementAction` veto also vetoes
 `AttackAction` ([pitfalls.md](../../engine/pitfalls.md)).
 
-**Walk waits** (`TwinValkyrWalkWait`, `tv.wait`). Each essence walk, the next-portal walk and the
+**Walk waits** (`WaitFor`, `tv.wait`). Each essence walk, the next-portal walk and the
 stand walk predict the closest pass of every orb the dodge counts (straight to its destination at its
 spline speed) over 1.5 s; the bot stops when walking on passes inside 6.5 yd and closer than standing
 (`orb`), and in click reach skips a swap whose new colour would bring a harmful orb closer (`swap`). A
@@ -314,7 +314,7 @@ keeps his twin). The twins turn aggressive ~9.5 s after the summon. No bot pulls
 or tells a bot tank to `attack` (or `tank attack`) either twin, which every bot tank reads as the call
 to fetch its own; without a player (DC) the raid waits on its stands and DC engages Fjola on the main
 tank. The engaged twin takes her puller, her sister her nearest player. A warrior or druid tank in
-combat first takes Defensive Stance or bear form (`TwinTankFormSpell`), which Taunt and Growl need:
+combat first takes Defensive Stance or bear form (`TankFormSpell`), which Taunt and Growl need:
 its hold outranks the class stance node, which would wait out the 7-10 s walk to the Light camp.
 Each tank taunts its twin in range and taunts back an assigned twin on someone else, never one
 already on it: that taunt adds no threat (`Spell::EffectTaunt`) and burns the cooldown the taunt-back
@@ -337,25 +337,25 @@ Fjola. Every walk home stops up to 2.4 yd short of the spot, inside its 2.5 yd t
 last yards would pull her out again (over 6.3 yd from her).
 
 `twin valkyr tank target guard` zeroes `tank assist` while its twin is attackable;
-`TwinValkyrTauntGuardMultiplier` zeroes a taunt on a twin another living tank owns,
-`TwinValkyrControlTankMovementMultiplier` formation moves for a tank holding its twin. Hunters and
-rogues redirect to their target twin's tank, casting outside the queue, so
-`TwinValkyrRedirectGuardMultiplier` zeroes the class Misdirection and Tricks actions and the opener's
-redirect; a hunter waits for its twin in Auto Shot range. Twin Spike gets no defensive node.
+the `taunt guard` multiplier zeroes a taunt on a twin another living tank owns, the `control tank
+movement` one formation moves for a tank holding its twin. Hunters and rogues redirect to their
+target twin's tank, casting outside the queue, so the `redirect guard` multiplier zeroes the class
+Misdirection and Tricks actions and the opener's redirect; a hunter waits for its twin in Auto Shot
+range. Twin Spike gets no defensive node.
 
-**Vortex defensives.** `GetTwinVortexHit`, for any bot not holding the Vortex's colour: the shared
+**Vortex defensives.** `VortexHit`, for any bot not holding the Vortex's colour: the shared
 `RaidPredictedHit` from the channel's first tick, the remapped tick's DBC average times the ticks left,
 the Vortex's school; `twin valkyr vortex defensive` casts `GetRaidPersonalDefensive`'s pick. Fjola's
 tank on 25H faces ~64k after Fire Resistance Aura.
 
-**Twin's Pact.** `TwinValkyrInterruptHoldMultiplier` zeroes the seven working interrupts while any
+**Twin's Pact.** The `interrupt hold` multiplier zeroes the seven working interrupts while any
 twin is shielded, and silencing shot, strangulate, silence, hammer of justice and bash on a twin
 always. Arcane torrent stays: only the racial nodes cast it, for its resource. Once the shield breaks,
 the duty falls to the lowest GUID among bots on the map with a ready, in-range working interrupt that
 are not swapping for a Vortex, as on Vezax. Ready also means off cooldown and affordable: `CanCastSpell`
 skips power, and a pet spell's cooldown; the warlock casts Spell Lock itself.
 
-**Lust and burst cooldowns** (`TwinValkyrLustWindowOpen`, latched per pull). Heroic: a `brute`
+**Lust and burst cooldowns** (`TwinPull::lustOpen`, latched per pull). Heroic: a `brute`
 shield, or the 3rd special with none. Normal: both twins on a listed tank within 12 yd of their tank
 spots outside staging, or 20 s into the pull. A DPS bot holds every gated burst cooldown until lust
 lands on it (Bloodlust or Heroism up, or Sated or Exhaustion gained this pull); one Sated from before
@@ -366,9 +366,9 @@ plus 10 s at most. Healers hold only Power Infusion (`twin valkyr power infusion
 through `GetGuidData`, reads the Vortex, the Pact, the shield, the tank list and the pull's state
 (colour, camp, special cycle, lust window, each twin's approach to her tank spot), takes every orb and
 portal in one 100 yd sweep from a twin, deals the jobs and plans the soaks; a scan over 1 s old reads
-as none. Once per group per ms ([`ToCGroupMemo`](README.md#code-layout)): the living members'
-positions and essences for the splash and cover tests, the Pact interrupter and whether a shaman has
-lust ready.
+as none. The scan also lists the living members' positions and essences for the splash and cover
+tests. Read once per bot tick (`ViewOf`): the twins, the essence held, the tank role, the stand, the
+essence wanted, the next portal, the DPS target, the orb hazards and whether its burst holds.
 
 | Trigger | Action | Relevance |
 |---|---|---|
@@ -403,9 +403,6 @@ lust ready.
   twin where he likes, out of the camps.
 - A lone tank can't truly hold both: Light DPS deal half on Fjola, and a Pact still pulls the other
   twin off.
-- Deferred cleanup: each essence and orb trigger re-derives `GetWantedEssence` every tick. A
-  per-bot, per-ms `thread_local` memo must match its `tv.essence` probe and the peer loop in
-  `IsTwinPactInterrupter`, which reads other bots' wants.
 
 ## Test runs
 

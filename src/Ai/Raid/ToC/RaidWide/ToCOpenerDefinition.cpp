@@ -3,37 +3,39 @@
 #include <functional>
 
 #include "RaidOpener.h"
+#include "RaidRows.h"
 #include "Strategy.h"
 #include "ToCEncounterGate.h"
 #include "ToCOpenerHelpers.h"
 
+using namespace RaidRows;
 using TrialOfTheCrusaderHelpers::TOC_OPENER;
 
 namespace Family = RaidEncounterRules::Family;
 
 namespace
 {
+template <class Made>
+RowTrigger WhenOpening()
+{
+    return [](PlayerbotAI* botAI, std::string const& name) { return new Made(botAI, name, TOC_OPENER); };
+}
+
+template <class Made>
+RowAction Opening()
+{
+    return MakeRow<Made>(std::cref(TOC_OPENER));
+}
+
 void DefineOpener(EncounterBuilder& e)
 {
-    e.Node(
-        "toc opener swing",
-        [](PlayerbotAI* botAI) -> Trigger*
-        { return new RaidOpenerSwingTrigger(botAI, "toc opener swing", TOC_OPENER); },
-        "toc opener stop swing",
-        [](PlayerbotAI* botAI) -> Action*
-        { return new RaidOpenerStopSwingAction(botAI, "toc opener stop swing", TOC_OPENER); },
-        ACTION_RAID + 2);
-    e.Node(
-        "toc opener redirect",
-        [](PlayerbotAI* botAI) -> Trigger*
-        { return new RaidOpenerRedirectTrigger(botAI, "toc opener redirect", TOC_OPENER); },
-        "toc opener redirect",
-        [](PlayerbotAI* botAI) -> Action*
-        { return new RaidOpenerRedirectAction(botAI, "toc opener redirect", TOC_OPENER); },
-        ACTION_RAID + 1);
+    RaidRowBuilder rows(e);
+    rows.Node("toc opener swing", WhenOpening<RaidOpenerSwingTrigger>(), "toc opener stop swing",
+              Opening<RaidOpenerStopSwingAction>(), ACTION_RAID + 2);
+    rows.Node("toc opener redirect", WhenOpening<RaidOpenerRedirectTrigger>(), "toc opener redirect",
+              Opening<RaidOpenerRedirectAction>(), ACTION_RAID + 1);
 
-    e.Multiplier<RaidOpenerHoldMultiplier>(Family::Spell | Family::Attack, "toc opener hold",
-                                           std::cref(TrialOfTheCrusaderHelpers::TOC_OPENER));
+    e.Multiplier<RaidOpenerHoldMultiplier>(Family::Spell | Family::Attack, "toc opener hold", std::cref(TOC_OPENER));
 }
 }
 

@@ -77,6 +77,8 @@ bool ThorimFrostNovaClearSpot(PlayerbotAI* botAI, Player* bot, Unit* boss, Thori
     float const coneBearing = orb ? BearingFromBoss(boss, orb->GetPositionX(), orb->GetPositionY()) : 0.0f;
     float const halfWidth = ULDUAR_THORIM_LIGHTNING_CHARGE_CONE_ANGLE / 2.0f + ULDUAR_THORIM_CONE_STEP_MARGIN;
     bool const inZone = ThorimSpotUnderBlizzard(bot, *bot);
+    bool const inCone = ThorimCampSpotInLitCone(botAI, *bot);
+    uint32 const nowMs = getMSTime();
     bool const standsClear =
         !inZone && !bot->isMoving() && sif.GetExactDist2d(bot) >= ULDUAR_THORIM_FROST_NOVA_STEP_RADIUS;
 
@@ -97,7 +99,8 @@ bool ThorimFrostNovaClearSpot(PlayerbotAI* botAI, Player* bot, Unit* boss, Thori
 
         float const minRange = pass.minRange;
         std::vector<HazardCircle> const& hazards = pass.chainClear ? clearOfChain : circles;
-        auto const accept = [bot, boss, orb, coneBearing, halfWidth, inZone, minRange](float x, float y)
+        auto const accept = [botAI, bot, boss, orb, coneBearing, halfWidth, inZone, inCone, nowMs, minRange](float x,
+                                                                                                           float y)
         {
             if (x < ULDUAR_THORIM_ARENA_BOX_MIN_X || x > ULDUAR_THORIM_ARENA_BOX_MAX_X ||
                 y < ULDUAR_THORIM_ARENA_BOX_MIN_Y || y > ULDUAR_THORIM_ARENA_BOX_MAX_Y)
@@ -108,7 +111,12 @@ bool ThorimFrostNovaClearSpot(PlayerbotAI* botAI, Player* bot, Unit* boss, Thori
                 (orb && AbsAngleDelta(BearingFromBoss(boss, x, y), coneBearing) <= halfWidth))
                 return false;
 
-            return inZone || !ThorimWalkUnderBlizzard(bot, *bot, Position(x, y, bot->GetPositionZ()));
+            Position const step(x, y, bot->GetPositionZ());
+            if (orb && (inCone || ThorimCampWalkEntersLitCone(botAI, bot, step)) &&
+                !ThorimWalkBeatsCone(bot, step, nowMs))
+                return false;
+
+            return inZone || !ThorimWalkUnderBlizzard(bot, *bot, step);
         };
 
         auto const clearOfBodies = [&circles, &hazards](float x, float y)
@@ -138,6 +146,30 @@ bool ThorimFrostNovaClearSpot(PlayerbotAI* botAI, Player* bot, Unit* boss, Thori
     }
 
     return false;
+}
+
+bool ThorimFrostNovaStepClearsCone(PlayerbotAI* botAI, Player* bot, ThorimEncounterState const& state,
+                                   Position const& destination)
+{
+    ThorimMine const* mine = MineOf(bot);
+    if (!mine || !mine->novaStep.stepped || mine->novaStep.landedMs != state.sifLandedMs ||
+        bot->HasUnitState(UNIT_STATE_ROOT) || !ThorimChargedThunderOrb(botAI, SPELL_THORIM_LIGHTNING_ORB_VISUAL) ||
+        ThorimCampWaitingOnChain(botAI, bot))
+        return false;
+
+    bool const litDuringStep =
+        getMSTimeDiff(state.sifLandedMs, state.lightningOrbLitMs) < ULDUAR_THORIM_FROST_NOVA_WINDOW_MS;
+    if (!litDuringStep && !ThorimFrostNovaPending(bot))
+        return false;
+
+    Position const& step = mine->novaStep.step;
+    bool const inCone = ThorimCampSpotInLitCone(botAI, *bot);
+    if ((!inCone && !ThorimCampWalkEntersLitCone(botAI, bot, destination)) || ThorimCampSpotInLitCone(botAI, step) ||
+        ThorimCampWalkEntersLitCone(botAI, bot, step) || ThorimSpotUnderBlizzard(bot, step))
+        return false;
+
+    return !inCone || ThorimCampSpotInLitCone(botAI, destination) ||
+           bot->GetExactDist2d(&step) <= bot->GetExactDist2d(&destination);
 }
 
 bool ThorimFrostNovaWalkBackHeld(PlayerbotAI* botAI, Player* bot, Unit* boss, ThorimEncounterState const& state,
@@ -219,6 +251,13 @@ bool ThorimFrostNovaStep(PlayerbotAI* botAI, Player* bot, Unit* boss, Position& 
                       state->sifSpot.GetExactDist2d(&spot) < ULDUAR_THORIM_FROST_NOVA_STEP_RADIUS);
     if (!due)
     {
+        if (state && boss && ThorimFrostNovaStepClearsCone(botAI, bot, *state, spot))
+        {
+            spot = MineOf(bot)->novaStep.step;
+            RaidObs::NoteDerived(bot, "thorim.novastep", "step");
+            return true;
+        }
+
         if (state && boss && ThorimFrostNovaWalkBackHeld(botAI, bot, boss, *state, spot))
         {
             spot = bot->GetPosition();

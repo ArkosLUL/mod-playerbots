@@ -17,9 +17,6 @@ bool ToCResistFrostWantsMastery(PlayerbotAI* botAI);
 inline constexpr RaidResistAuraConfig TOC_RESIST_AURA{TRIAL_OF_THE_CRUSADER_MAP_ID, "toc.aura", &ToCResistWantedSchools,
                                                       &ToCResistFireWantsMastery, &ToCResistFrostWantsMastery};
 
-bool IsToCResistPaladinHolding(PlayerbotAI* botAI);
-bool IsToCResistHunterHolding(PlayerbotAI* botAI);
-
 }
 
 #endif

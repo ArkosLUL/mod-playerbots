@@ -121,7 +121,7 @@ and takes 5.3k at most.
   play yet.
 - **Maexxna's throw moves one bot in four.** The throw aims about 1.9 times as far as the wall. For wall points 2-6 that spot lies
   outside the building, without navmesh or floor, and the bot stays where it stands: 41 of 41 such throws, against 13 of 13 thrown
-  where the spot has a floor. `nx/knockback` halves a throw that goes nowhere; at half the distance all 54 spots have a floor. The
+  where the spot has a floor. Merge `3fcca8e26` halves a throw that goes nowhere; at half the distance all 54 spots have a floor. The
   thrown bots hang 14-30 yd above their place when the stun catches them at 2 s, not at the foot of the wall as assumed before.
 - **Bots still fall below Maexxna's floor:** first falls in groups near (3507, -3924) and (3515, -3915), on the steep rim by her spawn,
   not after a wrap. Cause, found by `b-spider`: row `rear flank` sends them to a point at her height, not the floor's. All 53 falls of the

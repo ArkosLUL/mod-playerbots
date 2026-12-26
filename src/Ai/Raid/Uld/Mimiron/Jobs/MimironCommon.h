@@ -37,6 +37,7 @@ enum UlduarMimironIds
     NPC_PROXIMITY_MINE = 34362,
     NPC_MIMIRON_DB_TARGET = 33576,
     NPC_JUNK_BOT = 33855,
+    NPC_BOT_SUMMON_TRIGGER = 33856,
     NPC_MAGNETIC_CORE = 34068,
     SPELL_SPINNING_UP = 63414,
     SPELL_SHOCK_BLAST = 63631,
@@ -52,6 +53,7 @@ enum UlduarMimironIds
     SPELL_MIMIRON_FLAMES_AURA = 64561,
     NPC_FROST_BOMB = 34149,
     NPC_EMERGENCY_FIRE_BOT = 34147,
+    SPELL_MIMIRON_WATER_SPRAY = 64619,
 
     SPELL_MIMIRON_RAPID_BURST = 63382,
     NPC_BURST_TARGET = 34211
@@ -109,6 +111,9 @@ inline constexpr float ULDUAR_MIMIRON_ROOM_FLOOR_RADIUS = 75.0f;
 
 inline constexpr float ULDUAR_MIMIRON_SHOCK_BLAST_SAFE_DIST = 18.0f;
 inline constexpr float ULDUAR_MIMIRON_SHOCK_FLEE_MARGIN = 2.0f;
+inline constexpr float ULDUAR_MIMIRON_SHOCK_MELEE_SAFE_DIST = 16.0f;
+inline constexpr float ULDUAR_MIMIRON_SHOCK_MELEE_FLEE_MARGIN = 1.0f;
+inline constexpr float ULDUAR_MIMIRON_SHOCK_MELEE_SPARE_SECONDS = 1.2f;
 
 inline constexpr float ULDUAR_MIMIRON_HOLDER_RADIUS_SLACK = 7.0f;
 
@@ -151,13 +156,17 @@ inline constexpr float ULDUAR_MIMIRON_CORE_USE_RANGE = 12.0f;
 inline constexpr uint32 ULDUAR_MIMIRON_CORE_BANK = 2;
 
 inline constexpr uint32 ULDUAR_MIMIRON_CORE_HOLD_EXPIRY_MS = 10000;
-inline constexpr float ULDUAR_MIMIRON_CORE_HOLD_RELEASE_PCT = 25.0f;
+inline constexpr float ULDUAR_MIMIRON_CORE_HOLD_RELEASE_PCT = 40.0f;
 
 inline constexpr float ULDUAR_MIMIRON_CORE_SEARCH_RANGE = 90.0f;
 
 inline constexpr float ULDUAR_MIMIRON_CORE_PENDING_RANGE = 100.0f;
 
 inline constexpr uint32 ULDUAR_MIMIRON_CORE_ARM_MS = 6000;
+
+inline constexpr float ULDUAR_MIMIRON_ASSAULT_PAD_RADIUS = 3.0f;
+
+inline constexpr uint32 ULDUAR_MIMIRON_ACU_OPENING_MS = 40000;
 
 inline constexpr float ULDUAR_MIMIRON_PHASE4_HOLD_PCT = 2.0f;
 
@@ -269,6 +278,7 @@ inline constexpr float ULDUAR_MIMIRON_FIREBOT_SPRAY_STAND_HALF_WIDTH = 4.5f;
 inline constexpr float ULDUAR_MIMIRON_FIREBOT_SPRAY_SIDESTEP = 1.5f;
 inline constexpr float ULDUAR_MIMIRON_FIREBOT_SPRAY_ESCAPE_LADDER[] = {0.0f, 8.0f, 12.0f};
 inline constexpr float ULDUAR_MIMIRON_FIREBOT_SPRAY_REACH = 5.0f;
+inline constexpr uint32 ULDUAR_MIMIRON_FIREBOT_SPRAY_REST_MS = 3000;
 inline constexpr float ULDUAR_MIMIRON_FIREBOT_SIREN_CLEARANCE = 13.0f;
 inline constexpr float ULDUAR_MIMIRON_FIREBOT_SIREN_STAND = 17.0f;
 inline constexpr float ULDUAR_MIMIRON_FIREBOT_SIREN_FLEE = 19.0f;
@@ -316,6 +326,7 @@ extern const Position ULDUAR_MIMIRON_POCKET_NORTH;
 extern const Position ULDUAR_MIMIRON_POCKET_SOUTH;
 
 extern const std::array<Position, 2> ULDUAR_MIMIRON_PHASE1_STACK_SPOTS;
+extern const std::array<Position, 3> ULDUAR_MIMIRON_ASSAULT_PADS;
 
 struct MimironBombBot
 {
@@ -335,6 +346,7 @@ struct MimironFloor
     std::vector<Stance> sprayLanes;
     std::vector<MimironBombBot> bombBots;
     std::optional<Point> shock;
+    float shockReach = ULDUAR_MIMIRON_SHOCK_BLAST_SAFE_DIST;
 };
 
 struct MimironBarrageWindow
@@ -405,6 +417,7 @@ std::vector<Creature*> RoomUnits(Player* bot, std::vector<uint32> const& entries
 Creature* NearestUnit(Player* bot, uint32 entry, float range);
 Creature* StagedUnit(Player* bot, uint32 entry);
 Creature* StagingFocus(Player* bot);
+Creature* AssaultBeam(Player* bot);
 
 bool NearRoom(Player* bot);
 bool InRoom(Player* player);

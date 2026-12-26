@@ -15,7 +15,7 @@ Speed 7.0 yd/s normally, like a player's.
 | Impale 28783 / 56090 | 15 s, then every 20 s: 4.8-7.3k and a throw into the air in a **29° cone from him, 46.5 yd to a player's centre**, at a random player, tanks too | Spaced by bearing; nobody dodges |
 | Locust Swarm 28785 / 54021 | 70-120 s, then every 90 s: 3 s cast, up 16 / 20 s, slows him to 6.0 yd/s on both sizes. A pulse every 2 s (28786 / 54022) hits all within **25 / 30 yd of his centre**: 6 s nature damage, stacks to 99, silences and pacifies | The kite, below |
 | Crypt Guard 16573 (351082) | 25: two stand by him at the pull; 10: one at +17.5 s; both: one more at (3331.2, -3476.6) 3 s after each swarm's cast starts. 235k / 521k health, a three-target cleave, Frenzy 8269 under 30%, Acid Spit 28969 / 56098 stacking on its tank. Immune to stun, root and snare | The second tank's; first kill |
-| Corpse Scarab 16698 (351083) | 10 from every dead guard, 5 from every dead **player**, at the corpse, onto random players | Frost Nova, then area damage |
+| Corpse Scarab 16698 (351083) | 10 from every dead guard, 5 from every dead **player**, at the corpse, onto random players. Many drop through the floor (z 120-167) and stay in combat there at full health | Frost Nova, then area damage; one 10 yd below the floor is ignored, or the melee stand above it for the rest of the fight |
 
 A creature's area spell adds no target size, so the swarm's reach is exact. `avoid aoe` sees neither Impale nor the
 swarm ([pitfalls](../../engine/pitfalls.md#things-the-bot-cannot-see)).

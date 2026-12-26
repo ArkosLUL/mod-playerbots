@@ -16,6 +16,7 @@ Player* CoreCarrier(Player* bot);
 void LatchCoreCarrier(MimironFightState& state, Player* bot);
 bool CoreFetchDue(Player* bot);
 bool CoreRunDue(Player* bot);
+bool CoreLanding(Player* bot);
 bool RunCore(MimironMover& mover, Player* bot);
 }
 
