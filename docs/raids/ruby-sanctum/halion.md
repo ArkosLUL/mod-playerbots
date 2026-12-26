@@ -107,7 +107,13 @@ and at the tank's place the blast reaches nobody else.
 ## Adds (25H)
 
 - Hunters misdirect the Inferno to **Halion's tank**, who spends a strong cooldown on its first 10 s and
-  keeps his last one for it unless he is low. Other ranged wait until he has held it for 2 s, or 14 s.
+  keeps his last one for it unless he is low. Others wait until he has held it for 2 s, or 14 s; hunters
+  shoot earlier only under Misdirection and never spend it on Halion at 50%, or the first Inferno of phase
+  three comes without one.
+- **He hits the Inferno until it dies**: it can't be taunted, so his damage is what holds it. He turns to Halion
+  when somebody there reaches 90% of his threat, until that is under 80%. Damage on it stops at 90% of
+  **his** threat, its victim's too, while it is within 15 yd of him; farther out he can't take it back, so
+  only its victim's threat counts there and it dies sooner.
 - The **Ember tank** stands in the ball and collects with area threat and taunts; in phase one the
   twilight tank helps. Rogues outside keep Tricks for it. **No area taunt within 30 yd of Halion**: the
   core adds his reach to its 10 yd, so from the ball it always turns him, and his next cone hits the ball.
@@ -117,7 +123,8 @@ and at the tank's place the blast reaches nobody else.
   Inferno, never nearer to one than it was. `rs halion taunts` keeps every class node off Grip.
 - Ranged kill the Inferno, then Embers. Melee kill Embers within 8 yd, the most Awaken Flames first, else
   hit Halion.
-- At 75% the raid stays out until the Inferno is dead and three Embers live, 20 s at most.
+- At 75% the raid stays out until the Inferno is dead and three Embers live, 20 s at most. In the last 1.5 s in
+  which it still fits before the first volley five Embers may live: missing that costs 20 s.
 
 ## Inside
 
@@ -126,11 +133,17 @@ and at the tank's place the blast reaches nobody else.
   it (with adds: no Inferno and three Embers at most, else at the portal). An external dealt to him but
   not up yet holds him at the portal, 1.5 s at most. If he isn't in after 15 s, the next tank goes.
   - **All or nobody before a volley**: he goes only when his walk and 9.5 s more fit before it (the raid's
-    longest wait, its own 4 s, 1 s to walk), else after it, 35 s after 75% at the latest. A tank who went
+    longest wait, its own 4 s, 1 s to walk; heroic 8.5 s, the raid is at the portal by then), else
+    after it, 35 s after 75% at the latest. A tank who went
     in 5-8 s before one was alone for 15 s, because healers and raid can't come out under the beams, and
     died. A human tank who goes in earlier is followed without that wait.
-  - Healers and raid never step in during a breath. The raid also waits until the dragon rests within
-    5 yd of home, 4.5 s after the tank at most: they come out in the middle, beside a dragon being led.
+  - The raid waits until no breath runs and the dragon rests within 5 yd of home, 4.5 s after the tank at most:
+    they come out beside a dragon being led.
+  - **Heroic: nobody arrives in front of him.** Both realms share their coordinates and the portal works from up
+    to 18 yd, so a bot that takes it on the way comes out where the ball stood, four of five in his front
+    half. From the tank's step on everybody waits 11 yd from the portal on the clump's bearing (never in
+    flames) and goes in only within 20° of it. But for the twilight tank nobody goes in during a breath, in
+    phase three either.
 - **Tank** 16 yd out (14 to 19), always 47° or more ahead of the beam that comes after him
   (`TANK_REST_LEAD`): during a volley he steps on as it closes in, no farther than its end asks. Between
   volleys he stands wherever the next one will start 30 to 62° behind him, else he goes to 58°
@@ -160,8 +173,11 @@ and at the tank's place the blast reaches nobody else.
 - **Consumption**: to 32-40 yd in its own gap, 35 at most under beams, alone within 4 s on average and
   6.8 s at worst (simulated). Dispelled once nobody is within 13 yd. The patch burns on after 50%, so the
   slot keeps 12 yd off the exit portals from 75% on, off all four in phase three. That is a wish only:
-  as a hard rule it pushed carriers within 3.2 yd of a beam. Heroic: Hand of Freedom from an inside
-  paladin, a HoT or shield from the nearest healer.
+  as a hard rule it pushed carriers within 3.2 yd of a beam.
+- **Consumption, heroic**: the patch hits its own carrier for 9-10k at once and again each second, so he is
+  dispelled from 60% health, a healer from 90%, or after 8 s. The nearest healer heals him meanwhile, on top
+  of a HoT or shield. Hand of Freedom from an inside paladin comes first, healers before others; the dispel
+  waits up to 1.5 s for it.
 - **Snare**: a walking druid shifts out of a heroic Consumption patch (`hal.shift`), a tank only while
   nothing is on him. Taking any form removes the snare. The core lets a tree or moonkin recast his own;
   a cat or bear leaves his and takes it back in the same tick. The patch snares anew every second, so a
@@ -184,7 +200,7 @@ and at the tank's place the blast reaches nobody else.
 - **Corporeality**: while a realm's own dragon stands at step 3 or lower, every second damage dealer
   there leaves him alone until step 4. Tanks spend a cooldown at step 7.
 - **Burn** (`hal.burn`): below 4%, or in the last 40 s before the berserk, damage dealers ignore the
-  adds.
+  Embers. Ranged still kill a living Inferno first: with one up half the raid was dead within 30 s.
 
 ## Keeping a tank alive
 
@@ -240,6 +256,7 @@ and at the tank's place the blast reaches nobody else.
 | Middle of the room, dragon never moved | all 9 filmed kills | The edge (seven guides): the tank stands in the flame ring |
 | Raid crosses under him at a meteor, every size | 7 of 7 filmed 25H kills | A 17 yd sidestep: 1 s shorter, but melee lose him |
 | Inferno on Halion's tank, Embers on another | they must stay 15 yd apart; 7 of 7 kills | One add tank |
+| Halion's tank hits the Inferno, not Halion | guides: no taunt works on it, one aggro pull wipes the raid; it stayed on him 80% of the time in half the waves without | Hitting Halion, for his threat there |
 | Ranged on the Inferno, melee on the Embers | the kills; guides disagree | |
 | Up to 20 s of adds at 75% | both filmed wipes had old Embers at the next meteor; the clock inside runs on meanwhile | In at once, as filmed: here two tanks would need over a minute for an Inferno |
 | Left flank inside | both flanks kill; a bot that lags drifts to the tail, which stuns, not to the mouth | Right |
@@ -256,7 +273,8 @@ No cheat is left, not even a gated one.
 
 ## Known gaps
 
-- 25H is not killed yet, 10-man has never been pulled. Why phase three is slower there isn't known.
+- 25H is not killed yet, 10-man has never been pulled. Phase three is slower there only because the raid
+  dies in it.
 - **A heroic tank dies faster than a healer reacts**, two hits, 74k together, within 1.8 s (median).
   Predictive healing answers it, but could have reached at most 57 of 114 tank deaths on 25H: for the
   others no healer was alive in range.
@@ -267,7 +285,7 @@ No cheat is left, not even a gated one.
 - The Inferno and Halion on one tank: if he dies there with cooldowns used, the twilight tank takes the
   Inferno in phase one, 15 yd from the ball; phase three then needs a new answer.
 - An Inferno loose on a damage dealer isn't brought to the tank; without a hunter he meets it with area
-  threat only.
+  threat only. The Ember tank can take it by area damage alone, and then it stands in the ball.
 - Without a shaman there is no Heroism.
 
 ## What a trace answers
@@ -282,7 +300,7 @@ the settled tactics until half the raid is dead.
 | Who had Halion in the first 9 s, whom he hit there, each area shout and whom it turned him on, who followed the first tank inside and how late | `--opening` | `hal.tank`, `hal.entry` |
 | Swing sizes against the estimate, breath on others, each tank's lowest health and buttons | `--tanks` | `hal.tank`, `hal.twitank`, `hal.defensive` |
 | Each tank who fell with a dragon on him: his last hits, the cooldowns he had left (a Divine Protection locked by Avenging Wrath counts as left), whom the dragon took, who ran, whom his cones then killed | `--falls` | `hal.walk` (`lure`) |
-| Heals ahead and spike answers, and the figures heroic is judged by: a big hit finding the tank under 80%, the first tank inside dead before 50%, the paladin's casts, Beacon, Earth Shield, a dragon's attack power lowered, melee in the front half, beams and Tail Lash. `--ahead --window <reports or traces>` sums them up over many pulls | `--ahead` | `hal.ahead`, `hal.spike` |
+| Heals ahead and spike answers, and the figures heroic is judged by: a big hit finding the tank under 80%, the first tank inside dead before 50%, the paladin's casts, Beacon, Earth Shield, a dragon's attack power lowered, melee in the front half, beams and Tail Lash; Infernos on Halion's tank, deaths on going in, late entries, carriers dead or held long, 75% before the third meteor, the burn. `--ahead --window <reports or traces>` sums them up over many pulls | `--ahead` | `hal.ahead`, `hal.spike` |
 | Whom each meteor marked, hit and burned | `--meteors` | `hal.meteor` (1 ball, 2 tank, 3 elsewhere) |
 | Adds alive at each meteor, how long a wave lived, on whom the Inferno was, Ember health against 263k, each Grip and when the Ember tank had it | `--adds` | `hal.embers`, `hal.infernos`, `hal.grip` |
 | Each carrier: seconds, stacks, distance, dispeller, whom the blast caught, who stood in a patch, how long druids and others stayed slowed | `--carriers` | `hal.dispel`, `hal.shift` |
@@ -329,3 +347,11 @@ turned Halion on the ball at 0:35-0:48, 86 dead by his cones. In 6 the entry wen
 alone under a volley, or the raid stepping out into a breath or a Cleave. While the raid lives he loses
 0.218% of his health a second in phase one, 0.216% in phase two and 0.191% in phase three; the berserk
 asks for 0.208%.
+
+`d7d266eda` (no area taunt by Halion, all or nobody at the entry): **25N 30 of 30**; 25H no kill in 29 valid pulls. No
+first tank inside died within 15 s of the entry any more, but one died before 50% in 12, in one burst.
+
+`79cf53b7c` (predictive tank healing, paladin inside for phase two): **25N 30 of 30**; **25H no kill in 30**, best 10-14%
+left. The first tank inside dies before 50% in 4. No phase is slow while the raid lives (227k, 187k and 228k a second),
+but all 30 were below 20 alive by 7:35, by an Inferno off Halion's tank in phase three (134 dead), his mouth on those
+going in at 75% (41) and Consumption patches (22). At the pace of 23 alive he would die at a median 8:27.

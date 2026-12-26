@@ -155,3 +155,55 @@ The waits in 2, 4 and 6 hold bots still where they stand; the only new walking i
 | Opening | nobody but a tank has Halion over 0.5 s in the first 9 s, no Cleave on others there | the tank dies before 0:15 in 2 of 10, or the 25N kill takes over 5 s longer |
 | Slots off the exits | no patch deaths at an exit | a carrier holds it over 12.5 s or is hit by a beam |
 | 25N | 8 of 10 clean per design still | a design below that |
+
+## Round 4 (judged on `79cf53b7c` in round 5, with round 3's values beside it)
+
+**Read.** The plan `plans/halion-r4-build.md` and the study behind it. Round 3's pulls (window 227) were not in when this
+was built, so **round 3 is not judged and its values are missing below**; the figures are those of `5f85eeacb`. Get round
+3's before judging this one: `python tools/botobs/bosses/halion.py --ahead --window <window 227's 25H reports>`.
+
+**Changes** (reasons in the study, how each works in `docs/raids/ruby-sanctum/halion.md`)
+
+1. *Beacon and Earth Shield* went to the main tank or by distance, and the realms share their coordinates: Earth Shield
+   never sat on the tank inside, Beacon 27% of phase two. Halion's own row now picks the tank of the caster's realm.
+   Sacred Shield too, without pulling it off the tank about to go in: in `724_17_halion_1798216473` it changed tanks
+   every second for 6 s there.
+2. *The paladin goes in, Discipline stays out* for phase two. He follows the tank after the adds, 20 s after 75% at the
+   latest. The outside tank presses his button 2 s before 50%, one that cuts hits first.
+3. *Predictive healing*, heroic from 75% on, one prediction a realm. The Cleave's time comes from a new cast script. A
+   death no heal stops presses his button, then an external of his realm.
+4. *Rest angle* 30 to 47°. That alone didn't hold in simulation, so his wait window (30-62°, goal 58°), the flank (90 to
+   97°) and the melee columns (4° apart, was 6) moved with it. Melee time in front: 57 to about 10-19% under two beams, 33 to
+   about the same under one. His walk stays 17 yd a cycle, 1-2 of them now between volleys. Nearest beam to the clump as
+   before, to the tank 6.0 yd instead of 7.0. Worst angle to the tail 138° (was 137), Tail Lash starts at 139°.
+5. *Demoralizing Shout* had no trigger and was the last default action. Now it is kept up on any boss, above Shield Slam,
+   Revenge and Devastate. Anub'arak holds the class shout, whose threat pulls loose burrowers; his own node stays.
+
+The new walking is only the tank's 1-2 yd between volleys, so that the clump doesn't start in the mouth. The five don't
+work against each other. 1 rests on 2: without the paladin inside there is no Beacon there.
+
+**Reader.** `--ahead` prints every figure below, `--ahead --window` sums them over a window.
+
+**Next pulls must show, and when to go back** (25H, 20 or more valid pulls)
+
+| Change | Figure | `5f85eeacb`, 31 pulls past 75% | Must show | Back if |
+|---|---|---|---|---|
+| Predictive healing | his next big hit finds the tank inside under 80%, phase 2 and 3 | 25%, 20% | 10% | deaths by anything but a mouth 2 a pull over round 3's (2.6 here) |
+| | first tank inside dead before 50% | 12 of 30 pulls | 1 in 10 | |
+| | a tank dead within 4 s from 60% or more | 12 deaths in 10 pulls | falls | healer mana at +60 s under half of 67% |
+| | cast heal under way at a big hit | 18% | rises | |
+| Paladin in | his casts a minute in phase 2 | 7 | 25 | |
+| | Beacon on the tank inside, phase 2 | 27% | 90% | |
+| | outside tank dead within 25 s after 50% | 3 of 23 | 1 in 10 | over 1 in 10 |
+| Shout | Halion's attack power lowered under a warrior, phase 1 and 3 | 70%, 20% | 90% | he loses a dragon to threat |
+| | the same inside, phase 2 and 3 | 0%, 0% | 90% | |
+| Rest angle | melee in the front half, phase 2 and 3 | 59%, 63% | 20% | |
+| | beam hits, Tail Lash hits a minute inside | 0.07, 0.16 | no more | either rises |
+| Earth Shield | on the tank inside, phases 2 and 3 | 0% | 80% | |
+| 25N | clean pulls a design | 8, 8, 7 of 8, 8, 7 | 8 of 10 | a design below that |
+
+**Watch on other bosses:** a warrior tank's shout takes a global cooldown every 30 s and its threat reaches 10 yd.
+**Places.** No new fixed ones, every stand is relative to the dragon.
+
+**Where the study was off.** Its "45-50°, no extra walking" holds only with the changes in 4. `BeaconCopies` needs no realm
+check, since each realm's `Fight` holds only its own members. Its 20 and 16% under 80% read 25 and 20% with the reader's rule.
