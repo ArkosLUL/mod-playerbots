@@ -31,6 +31,7 @@ private:
     {
         SpellInfo const* info = nullptr;
         bool lingers = false;
+        bool drains = false;
     };
     std::unordered_map<Action*, Aim> aims;
     std::unordered_map<Action*, StarSpell> starSpells;

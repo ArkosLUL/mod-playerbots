@@ -492,6 +492,23 @@ def _judged_path(row: Callable[[Trace], dict | None], path: pathlib.Path) -> dic
     return row(Trace(path))
 
 
+def window_pulls(names: str, row: Callable[[Trace], dict | None], reports: list[pathlib.Path],
+                 traces: pathlib.Path) -> tuple[dict[pathlib.Path, str], dict[pathlib.Path, dict]]:
+    """The pulls matching `names` in window reports, or traces given themselves: each one's composition, and what
+    `row`, a boss reader's own top-level function, found in those that are there."""
+    named = re.compile(rf"\((\w)\) \|.*?({names})")
+    comps: dict[pathlib.Path, str] = {}
+    for path in reports:
+        if path.suffix == ".ndjson":
+            comps[path] = "-"
+        else:
+            comps.update({traces / found[2]: found[1] for found in named.finditer(path.read_text(encoding="utf-8"))})
+    paths = sorted(path for path in comps if path.is_file())
+    with ProcessPoolExecutor(readers(), initializer=low_priority) as pool:
+        read = pool.map(functools.partial(_judged_path, row), paths)
+        return comps, {path: found for path, found in zip(paths, read) if found is not None}
+
+
 def judged_window(judge: Judge, row: Callable[[Trace], dict | None], arguments: list[str]) -> int:
     """The pulls named in window reports, or traces given themselves, in all and by composition. `row` is the boss
     reader's own top-level function, which a worker process can import."""
@@ -501,17 +518,7 @@ def judged_window(judge: Judge, row: Callable[[Trace], dict | None], arguments: 
     parser.add_argument("--traces", type=pathlib.Path, default=LOG_ROOT)
     parser.add_argument("paths", type=pathlib.Path, nargs="+")
     args = parser.parse_args(arguments)
-    named = re.compile(rf"\((\w)\) \|.*?({judge.pulls})")
-    comps: dict[pathlib.Path, str] = {}
-    for path in args.paths:
-        if path.suffix == ".ndjson":
-            comps[path] = "-"
-        else:
-            comps.update({args.traces / found[2]: found[1] for found in named.finditer(path.read_text(encoding="utf-8"))})
-    paths = sorted(path for path in comps if path.is_file())
-    with ProcessPoolExecutor(readers(), initializer=low_priority) as pool:
-        read = pool.map(functools.partial(_judged_path, row), paths)
-        pulls = {path: found for path, found in zip(paths, read) if found is not None}
+    comps, pulls = window_pulls(judge.pulls, row, args.paths, args.traces)
     print(f"{judge.title} over {len(pulls)} of {len(comps)} pulls")
     for label, half in by_switch(list(pulls.items()), lambda pull: pull[1]["quality"]["switch"]):
         if label:

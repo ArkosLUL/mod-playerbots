@@ -746,6 +746,13 @@ bool IsAlgalonFinishing(Player* bot, Unit* star)
            (state->finisher.Get() == bot->GetGUID() || state->finishHelp.count(bot->GetGUID()));
 }
 
+bool IsAlgalonUnderStar(Player* bot, Unit* star)
+{
+    AlgalonEncounterState const* state = FindState(bot);
+    AlgalonScanUnit const* scanned = state && star ? FindScanned(state->stars, star->GetGUID()) : nullptr;
+    return scanned && scanned->under;
+}
+
 Unit* GetAlgalonFocusStar(PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;

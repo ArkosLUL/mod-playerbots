@@ -66,6 +66,17 @@ Unit* MeleeDodgeTarget(Player* bot)
 
     return boss;
 }
+
+bool DodgeGoalHolds(Player* bot, AlgalonDodgeGoal const& goal)
+{
+    Position const& spot = goal.spot;
+    if (AlgalonPathCrossesHole(bot, spot.GetPositionX(), spot.GetPositionY(), goal.pathClearance))
+        return false;
+
+    std::vector<HazardCircle> const hazards = GetAlgalonDodgeHazards(bot, goal.markerClearance);
+    return std::none_of(hazards.begin(), hazards.end(), [&spot](HazardCircle const& hazard)
+                        { return hazard.first.GetExactDist2d(spot) < hazard.second; });
+}
 }
 
 bool AlgalonCosmicSmashThreatens(Player* bot)
@@ -173,6 +184,17 @@ bool AlgalonPhasedInField(Player* bot)
 
 Position FindAlgalonSmashDodge(Player* bot)
 {
+    AlgalonEncounterState const* state = FindState(bot);
+    bool const keeps = state && !state->bigBangCasting;
+    if (keeps)
+    {
+        auto const kept = state->dodgeGoals.find(bot->GetGUID());
+        if (kept != state->dodgeGoals.end() && DodgeGoalHolds(bot, kept->second))
+            return kept->second.spot;
+    }
+
+    DropAlgalonDodge(bot);
+    AlgalonDodgeGoal goal{Position(), ULDUAR_ALGALON_COSMIC_SMASH_CLEARANCE, ULDUAR_ALGALON_HOLE_PATH_CLEARANCE};
     char const* branch = "clear";
     HazardSweepCache sweep;
     Position anchor;
@@ -194,6 +216,7 @@ Position FindAlgalonSmashDodge(Player* bot)
     if (clear == Position())
     {
         branch = "min";
+        goal.markerClearance = ULDUAR_ALGALON_COSMIC_SMASH_MIN_CLEARANCE;
         clear =
             FindAlgalonClearSpot(bot, ULDUAR_ALGALON_COSMIC_SMASH_MIN_CLEARANCE, AlgalonPathRule::Clear, prefer, sweep);
     }
@@ -201,6 +224,7 @@ Position FindAlgalonSmashDodge(Player* bot)
     if (clear == Position())
     {
         branch = "field";
+        goal.pathClearance = ULDUAR_ALGALON_FIELD_PATH_CLEARANCE;
         clear =
             FindAlgalonClearSpot(bot, ULDUAR_ALGALON_COSMIC_SMASH_MIN_CLEARANCE, AlgalonPathRule::Field, prefer, sweep);
     }
@@ -217,6 +241,12 @@ Position FindAlgalonSmashDodge(Player* bot)
 
     if (RaidObs::Active())
         RaidObs::NoteDerived(bot, "algalon.dodge", branch);
+
+    if (keeps && clear != Position())
+    {
+        goal.spot = clear;
+        KeepAlgalonDodge(bot, goal);
+    }
 
     return clear;
 }
@@ -244,6 +274,9 @@ bool IsAlgalonCosmicSmashDue(PlayerbotAI* botAI, Player* bot)
 
     bool const smash = AlgalonCosmicSmashThreatens(bot);
     bool const star = !smash && AlgalonDyingStarThreatens(bot);
+    if (!smash && !star)
+        DropAlgalonDodge(bot);
+
     if (RaidObs::Active())
     {
         RaidObs::NoteDerived(bot, "algalon.hazard", smash ? "smash" : (star ? "star" : "none"));

@@ -136,6 +136,18 @@ void DropAlgalonKite(Player* bot)
         DropKite(*state, bot->GetGUID());
 }
 
+void KeepAlgalonDodge(Player* bot, AlgalonDodgeGoal const& goal)
+{
+    if (AlgalonEncounterState* state = WritableState(bot))
+        state->dodgeGoals[bot->GetGUID()] = goal;
+}
+
+void DropAlgalonDodge(Player* bot)
+{
+    if (AlgalonEncounterState* state = WritableState(bot))
+        state->dodgeGoals.erase(bot->GetGUID());
+}
+
 void RefuseAlgalonKiteHole(Player* bot, ObjectGuid const& hole)
 {
     AlgalonEncounterState* state = WritableState(bot);

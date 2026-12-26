@@ -105,3 +105,51 @@ round is itself a back-out.
 **Verdict** (window 215, `0a1cfda74`, 30 pulls): 26 kills (23), A 10, B 7, C 9 of 10, 19 clean (16), median 6:19, 240
 deaths. In the casts star deaths 11 (17; Big Bang 1-3: 3, 7, 1), Cosmic Smash 3 (9), void Dark Matters 1 (3). Raid damage
 lost at Big Bang 1-3 9.6, 9.1, 10.0 s. The hide was what cost the bots; it stays 3 s early.
+
+## Round 52 (HEAD `cd62b75f9`, judged on `f43c5bc90` and `0a1cfda74`, changed)
+
+**Task.** `g-predict.PLAN.md` part 2: the shared predictive tank healing at Algalon. Shared code changed on its own: the
+forecast reads the off hand too. He holds a weapon in each hand; Thorim, the Lich King and the other bosses planned for
+it hold none there, so nothing changes for them.
+
+**Read.** The 60 pulls of windows 214 and 215 (`--ahead --window`), `--bangcost` on window 215's 30, and a replay of heals
+ahead and instants on all 60.
+
+**The failure.** 47 times a tank went from 60% or more to dead in 4 s: 17 after Berserk, 6 to Big Bang, 1 in the holes, 23
+to his melee before Berserk (22 in the reader, which wants half the damage his). His main hand takes up to 24-26k, his
+off hand half, each every ~1.2 s, 55-65% land; Quantum Strike adds ~10k every 3-4.5 s with no timer. Tanks have 49-58k,
+so two pairs of swings kill. A cast heal was under way at 47% of his hits, and at the first hit of 5 of the 22 deaths.
+
+**The fix.** `Jobs/AlgalonPredict.cpp`, rows at `ACTION_RAID + 9.6` (spike) and `+ 9.5` (ahead).
+
+- One healer ahead, a tank healer: paladin, druid, shaman, priest. All others answer spikes.
+- Floor 25%, swings after the next at 0.6, nothing from Big Bang's cast to 3 s after it.
+- Replay: 22 of 23 deaths outlived (17 on spikes alone), 17.7 casts a minute, 6.4 of them off the raid.
+
+**Next window should show** (30 pulls, `algalon.py --ahead --window <report>`)
+
+| | Was (60 pulls) | Aim | Back out |
+|---|---|---|---|
+| Pulls with a tank dead in 4 s to him before Berserk | 14 (11 of 30, then 3) | 3 of 30 at most | 7 or more |
+| Kills | 49 (23, 26) | 26 of 30 at least | under 23 |
+| His hits of 8k or more with a cast heal under way | 47% | 55% at least | - |
+| Healer mana at +120 / +240 s | 61 / 43% | the same | under 50 / 33% |
+| Raid deaths a minute to the first tank death | 0.59 | the same | over 0.80 |
+| Pulls still fighting at Berserk | 26 | 13 of 30 or fewer | over 18 |
+
+The last three say the heals cost the raid or the kill's pace: then the healer goes back to the raid and the spikes stay.
+Star deaths in the casts (`--bangcost`) stay at 14 or fewer.
+
+**Verdict** (windows 219, 225 and 231: `0cbe79887`, `5f85eeacb`, `f7be4cbe4`, 30 pulls each). It stays.
+
+| | 219 | 225 | 231 | Line |
+|---|---|---|---|---|
+| Kills (A, B, C) | 26 (9, 7, 10) | 23 (8, 7, 8) | 19 (6, 6, 7) | aim 26, out under 23 |
+| Pulls with a tank dead in 4 s before Berserk | 5 | - | 5 | aim 3, out at 7 |
+| His hits with a cast heal under way | 57% | - | 57% | aim 55%: met |
+| Healer mana at +120 / +240 s | 61 / 43% | - | 61 / 46% | met |
+| Raid deaths a minute to the first tank death | 0.58 | - | 0.58 | met |
+| Pulls still fighting at Berserk | 10 | - | 14 | aim 13, out over 18 |
+
+The kills line was met in 231 alone, and the round is not why: 219 healed the same and killed 26. What else differed is in
+[the log's round 53](../algalon.md).
