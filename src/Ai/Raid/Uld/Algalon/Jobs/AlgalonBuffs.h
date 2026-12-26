@@ -16,6 +16,17 @@ class PlayerbotAI;
 
 namespace UldAlgalon
 {
+struct AlgalonEncounterState;
+
+struct AlgalonRebuff
+{
+    Player* target = nullptr;
+    uint32 spellId = 0;
+    explicit operator bool() const { return target && spellId; }
+};
+
+void TrackRevived(Group* group, AlgalonEncounterState& state);
+AlgalonRebuff GetAlgalonRebuff(PlayerbotAI* botAI);
 Player* ElectShadowAuraPaladin(Group* group, ObjectGuid const& current);
 Player* ElectFireTotemShaman(Group* group, ObjectGuid const& current);
 Player* ElectLightJudge(Group* group, Creature* boss, ObjectGuid const& current);

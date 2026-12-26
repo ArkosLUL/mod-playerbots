@@ -96,6 +96,11 @@ class RunTest(unittest.TestCase):
                                                       "doc": {"path": "notes.md", "old": "HEAD"}}))
         self.assertEqual(self.one("old")["checks"], {"p1": {"evidence": "do: x", "mistake": True}})
         self.assertEqual(self.one("new")["checks"], {"p1": {"evidence": "dont: y", "mistake": False}})
+        path = folder / "task.json"
+        path.write_text(json.dumps({**json.loads(path.read_text()), "answers": {"p1": "do"}}))
+        run.main(["rejudge", "demo", "--why", "the key was wrong"])
+        self.assertEqual([(row["arm"], row["cost"], row["checks"]["p1"]["mistake"]) for row in run.read_results()],
+                         [("new", 0.0, True), ("old", 0.0, False)])
         notes.write_text("no json")
         self.assertIn("answers.json", self.one("new")["void"])
 

@@ -316,6 +316,10 @@ float AlgalonSplashHoldMultiplier::GetValue(Action* action)
             splash = Splash::GroundAtBot;
         else if (groundAtTarget.count(name))
             splash = Splash::GroundAtTarget;
+        else if (name == "maul")
+            splash = Splash::Cleave;
+        else if (name == "mangle (bear)")
+            splash = Splash::BerserkCleave;
         else if (MULTI_TARGET_ACTIONS.count(name) || chains.count(name) ||
                  (!dynamic_cast<CastHealingSpellAction*>(action) && !CastsPositiveSpell(botAI, action) &&
                   (action->getThreatType() == Action::ActionThreatType::Aoe || SpellSplashes(botAI, action))))
@@ -344,6 +348,15 @@ float AlgalonSplashHoldMultiplier::GetValue(Action* action)
         case Splash::GroundAtTarget:
             return target && AlgalonStarWithin(botAI, target->GetPosition(), ULDUAR_ALGALON_GROUND_SPLASH_RADIUS,
                                                targetGuid)
+                       ? 0.0f
+                       : 1.0f;
+        case Splash::BerserkCleave:
+            if (!bot->HasAura(SPELL_ALGALON_DRUID_BERSERK))
+                return 1.0f;
+
+            [[fallthrough]];
+        case Splash::Cleave:
+            return AlgalonStarWithin(botAI, bot->GetPosition(), ULDUAR_ALGALON_BEAR_CLEAVE_RADIUS, targetGuid)
                        ? 0.0f
                        : 1.0f;
         default:

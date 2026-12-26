@@ -157,6 +157,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class AlgalonRebuffAction : public Action
+{
+public:
+    static constexpr char const* Name = "algalon rebuff action";
+
+    AlgalonRebuffAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class AlgalonBigBangHideAction : public MovementAction
 {
 public:

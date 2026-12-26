@@ -31,9 +31,6 @@ gaps.
    - Plus every item the Status table carries to this lane.
 5. **Fold and delete.**
    - Move durable content left in the briefs into `docs/raids/icecrown-citadel/`.
-   - Move ICC from "Still bare" to the converted list in `docs/systems/observability.md`.
-   - Correct `docs/engine/pitfalls.md`'s raid-cheat bullet: in ICC every kept cheat sits behind `raid`
-     and records itself, and Yogg-Saron no longer checks the raid cheat.
    - Update `docs/raids/README.md`'s ICC row.
    - Delete `docs/plans/icc-rebuild/`.
    - Fold with `compact-docs-writer`. The boss docs already carry what the code comments held (they
@@ -63,8 +60,6 @@ From `docs/plans/icc-raidobs/`, still true at `206bacaca`:
   `bosses/icecrown_citadel.py` could hold. Its `--phases` prints "`<key>` never written" for an
   encounter that publishes no phase (Saurfang, the giant, the dogs, Rotface, Svalna, Valithria, the
   gauntlet, the trash).
-- `docs/systems/observability.md`'s `ICC_PREFIXES` paragraph still says ICC triggers sit behind no
-  gate; `r1-foundation` gated them.
 
 ## Known gaps
 

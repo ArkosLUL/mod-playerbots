@@ -279,9 +279,8 @@ guard caching its boss across ticks stays hand-written.
 ### Movement: the only mover left
 
 **The failure mode this creates**: once `CombatFormationMoveAction` is disabled, the boss-specific
-action is the *only* thing that can position those bots. If it silently fails — an off-navmesh
-`MoveTo`, a `MoveInside` that never returns false — they stand still for the whole fight. Void Reaver
-is the case study.
+action is the *only* thing that can position those bots. If it silently fails (an off-navmesh
+`MoveTo`), they stand still for the whole fight. Void Reaver is the case study.
 
 ### Targeting: the whole fight
 
@@ -325,11 +324,11 @@ Model them there, as `Naxx/Heigan/Jobs/HeiganClock.cpp` does.
 For a clock every bot in the instance must agree on, keep it in a
 [`RaidInstanceState`](#per-instance-state), re-anchored on phase edges with a staleness guard as
 Heigan's `UpdateClock` and `HeiganStateOf` do. Trigger, action and multiplier each hold **separate** helper
-instances ([../engine/pitfalls.md](../engine/pitfalls.md#state-does-not-cross-objects)).
+instances. More traps with shared state:
+[../engine/pitfalls.md](../engine/pitfalls.md#state-does-not-cross-objects).
 
 Resolve bosses with `AI_VALUE2(Unit*, "find target", "<lowercase name>")` **only** when the bot is
-reliably on that creature's threat list; otherwise use `GetFirstAliveUnitByEntry`
-(`src/Util/EncounterHelpers.h`), deprecated upstream
+reliably on that creature's threat list; otherwise by entry
 ([../engine/pitfalls.md](../engine/pitfalls.md#things-the-bot-cannot-see)). `SetInCombatWithZone()`
 in a script's `JustEngagedWith` is what makes `"find target"` work from the pull on some bosses.
 

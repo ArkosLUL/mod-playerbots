@@ -50,7 +50,7 @@ falls at 6:02) and its waves landed +38, +83, +128 and +173 s in, him at 29, 19.
 **He never resets threat.** Nothing in the script touches his threat list, so he surfaces wherever the
 spike was and walks to his top threat, normally the main tank. The random pick on emerge people
 remember is the spike's, which re-rolls its own threat. Taunts on him diminish: `flags_extra`
-0x80000 ([pitfalls.md](../../engine/pitfalls.md)).
+0x80000 ([lessons](../../engine/raid-mechanics-lessons.md#crowd-control-and-threat-on-adds)).
 
 **How he follows a tank** (`ChaseMovementGenerator`): combat reach 15 (core DB update
 `2026_11_06_01`, 10 before), run 1.3 (9.1 yd/s against a player's 7). He starts once his victim is 3D
@@ -194,8 +194,8 @@ Pure functions with native tests, so change them there first: the kite planner a
 - **Every node waits for the pull** (`AnubarakEngaged`), but the chamber trigger and the warlock's circle: the
   stage gate opens at the floor break and he can turn attackable before anyone engages, so a stage-gated node has
   the main tank pull on sight.
-- **Resolve him through guid slot 11 and the spike by a grid search**, never `GetFirstAliveUnitByEntry`: it reads
-  `possible targets`, which drop `UNIT_FLAG_NOT_SELECTABLE`, and both carry it in phase 2. Through it the submerged
+- **Resolve him through guid slot 11 and the spike by a grid search**, never through
+  `possible targets`: they drop `UNIT_FLAG_NOT_SELECTABLE`, and both carry it in phase 2. Through them the submerged
   phase never read true.
 - Spheres, spike, burrowers and scarabs come from one sweep the tick takes per instance per ms, from him, so a bot
   that never landed can't blank it; a sweep over 1 s old reads as none. `StateOf` can go null that way between two

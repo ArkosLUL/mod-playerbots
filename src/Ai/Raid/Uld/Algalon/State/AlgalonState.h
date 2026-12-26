@@ -140,6 +140,8 @@ struct AlgalonEncounterState
     std::unordered_map<ObjectGuid, ObjectGuid> personalBlocks;
     std::unordered_map<ObjectGuid, ObjectGuid> personalBreaks;
     std::unordered_set<ObjectGuid> nitroRunners;
+    std::unordered_set<ObjectGuid> fallen;
+    std::unordered_set<ObjectGuid> revived;
     std::unordered_set<ObjectGuid> hideCastBreaks;
     std::unordered_set<ObjectGuid> underStars;
     uint32 underFromMs = 0;

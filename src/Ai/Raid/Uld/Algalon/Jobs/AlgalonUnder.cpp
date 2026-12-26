@@ -473,6 +473,42 @@ AlgalonScanUnit const* UnderBulkStar(Group* group, AlgalonEncounterState& state,
     return next;
 }
 
+namespace
+{
+int32 PacedKillWithoutFinisherMs(AlgalonEncounterState const& state, AlgalonScanUnit const& paced, uint32 now)
+{
+    if (paced.lossMeasured && paced.guid == state.focusStar.Get() &&
+        getMSTimeDiff(state.focusSinceMs, now) >= ULDUAR_ALGALON_STAR_LOG_MS)
+        return StarDeathAt(paced, paced.lossPctPerSec);
+
+    float const drain = ULDUAR_ALGALON_STAR_DRAIN_PCT_PER_SEC;
+    float const known = TeamSpeed(state, state.teamKillPctPerSec, state.teamKillTeam);
+    float const team = known > drain ? known : ULDUAR_ALGALON_STAR_KILL_SLOW_PCT_PER_SEC;
+    float const members = static_cast<float>(state.starTeam.size());
+    return StarDeathAt(paced, drain + (team - drain) * (members - 1.0f) / members);
+}
+}
+
+AlgalonScanUnit const* FinishThroughPacedKill(Group* group, AlgalonEncounterState& state, AlgalonScanUnit const& paced,
+                                              uint32 now)
+{
+    int32 const toCast = MsUntil(state.nextBigBangMs, now);
+    if (state.starTeam.size() <= ULDUAR_ALGALON_STAR_TEAM_10 || state.urgent.Get() ||
+        !LastFinishWindow(state, toCast) || state.finishStar.Get().IsEmpty() ||
+        PacedKillWithoutFinisherMs(state, paced, now) >
+            toCast - static_cast<int32>(ULDUAR_ALGALON_STAR_BIG_BANG_LEAD_MS))
+        return nullptr;
+
+    ValidateUnderFinish(group, state);
+    AlgalonScanUnit const* finish = FindScanned(state.stars, state.finishLatch);
+    if (!finish)
+        return nullptr;
+
+    state.finishPaired = true;
+    state.finishHelpLatch.clear();
+    return finish;
+}
+
 void ElectFinishHelp(Group* group, AlgalonEncounterState& state, bool teamFree, uint32 now)
 {
     std::unordered_set<ObjectGuid> const helping = std::move(state.finishHelpLatch);

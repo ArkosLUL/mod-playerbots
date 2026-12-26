@@ -152,4 +152,81 @@ Star deaths in the casts (`--bangcost`) stay at 14 or fewer.
 | Pulls still fighting at Berserk | 10 | - | 14 | aim 13, out over 18 |
 
 The kills line was met in 231 alone, and the round is not why: 219 healed the same and killed 26. What else differed is in
-[the log's round 53](../algalon.md).
+round 53 below.
+
+## Round 53 (HEAD `be4cc1a46`, judged on `f7be4cbe4` and `60f627b19`, changed)
+
+**Task.** The plan [algalon-r53-tactics](../plans/algalon-r53-tactics.md): two faults to mend, nothing beside them.
+
+**Read.** The plan's 180 pulls (windows 214, 215, 219, 225, 231; 233 with two tanks): its counts of dodges, finishes,
+phase 2 starts, gaps and tank deaths and its dodge replay run again, `--turns` on the five three-tank windows. They
+held.
+
+**Fault 1, meteors.** `FindAlgalonSmashDodge` searched anew each tick from where the bot stood, so the goal jumped
+between a spot in his reach and one outside it. In 180 pulls 13,896 melee dodges with three turns or fewer lost 11 bots,
+704 with four or more lost 47. Replaying the recorded walk orders gives the 62 bots inside 10 yd at the impact that were
+there; with the first spot kept, none.
+
+**The change.** The first spot stays the goal while the bot is threatened, the spot is clear of markers (15 yd, 10 if it
+came from a lower search), holes and dying stars, at most 24 yd off (the search's reach, or a rezzed bot would walk to
+the spot it had when it died), and the way is open. A walk that stalled searches again. During a Big Bang's cast nothing
+changed; a spot reached only across a hole is never kept. All roles.
+
+**Fault 2, Drain Soul.** `PendingPeriodicHp` takes every tick left of the channel off the star's health, fourfold under
+25%. `ValidateUnderFinish` then sees nothing left to do and drops the finish, and `StopCastsAtLine` cuts the whole team,
+the channel included. Example `f7be4cbe4` uld29: 7 finishes on one star in 10 s, a Drain Soul under way at six of the
+seven drops; it went off 6.2 s after Big Bang 2's hit, 3 dead, wipe.
+
+**The change.** The target guard refuses channels that tick themselves (Drain Soul, Drain Life) on an under-star; a star
+being finished always is one. The sum stays, other dots rely on it: a player's own Drain Soul can still stop a finish.
+
+**Next window should show** (30 pulls, three tanks, `algalon.py --turns --window <report>`)
+
+| | Was (150 pulls; 231 alone) | Aim | Back out |
+|---|---|---|---|
+| 1: melee dead after four turns or more | 37; 11 | 1 at most | - |
+| 1: dead to Cosmic Smash before Berserk | 18 to 28 a window; 28 | 14 at most | over 28 |
+| 1: dead in a hole's field near a meteor | 5; 0 | the same | 5 or more |
+| 2: pulls with a star off 1 to 17 s after Big Bang 2 | 19; 8 | 2 at most | 8, with the next line |
+| 2: pulls with one off before the shelter | 3; 1 | the same | added to the line above |
+| 2: stars of Big Bang 2 with 3 finishes or more | 40; 9 | 3 at most | - |
+| 2: B's kills | 7, 7, 7, 7, 6 of 10 | 8 | - |
+
+Window 231 had 8 late stars without the change, so read that back-out with the finishes: if they did fall, the stars
+came from elsewhere. Kills cannot judge either change: about 1 to 2 more in 30 (guess). It costs no seconds and should
+cost no deaths.
+
+**Verdict on round 52.** Stays; its table is above. The kills back-out was met (19, out
+under 23) but is not its doing: `0cbe79887` had the same round in, healed alike (57% of his hits, 5 pulls) and killed
+26. Between `0a1cfda74` and `f7be4cbe4` his folder got the round, its fix and the area taunt, all three already in
+`5f85eeacb` (23 kills). After that: Ritual of Souls, the pre-pull count-down, faster aura checks, a knockback fix. None
+reaches his fight but by the healthstones. What the traces show in 231:
+
+- **Server load:** 32 gaps over 0.4 s between snapshots a pull in the first 175 s, 3 to 7 before. A living dealer did
+  1.7% less, nearly every class; phase 2 at 301 s, not 294 to 298. Within the window the gaps are even, so this is
+  likely, not proven.
+- **Healthstones:** 4.8 used a pull, 8.6 to 12.4 before; no link to kills (15 of 22 without, 4 of 8 with).
+- **Chance:** 19 of 30 against 98 of 120, p about 0.05.
+
+**Verdict on proposal 22** (`60f627b19`, 30 pulls, two tanks, 19 dealers). Out: 14 kills, A 7, B 2, C 5; median 5:58.
+
+- **Where the time goes:** to dealers, how many and how long they live. Phase 2 starts at 274 s, not 294 to 301; the
+  pull is then won if the raid is still there, and 13 of 30 never reached it (1 to 4 with three).
+- **Where the tanks die:** 76 swap tank deaths before Berserk in 21 pulls (15 to 39 in 9 to 16 with three), 30 of them
+  between Big Bang 2 and the next approach. 49 went from 60% to dead in 4 s (10 to 20). By P1 + 210 s 7.0 are dead, not
+  1.7 to 3.4, and his melee takes the raid from there (222 dead, 8 to 41).
+- With three tanks the same stretch, Big Bang 2's cast to Big Bang 3, holds most tank deaths too (24 of 39 in 231).
+
+**Verdict** (`94dc0dac7`, 30 pulls, 22 kills). It stays.
+
+| | Aim | Back out | Was | Now |
+|---|---|---|---|---|
+| Melee dead after four turns or more | 1 | - | 11 | 0 (0 of 2,475 dodges turned that often) |
+| Dead to Cosmic Smash before Berserk | 14 | over 28 | 28 | 12 (A 3, B 1, C 8; 7 of C's in one meteor in the cast) |
+| Dead in a hole's field near a meteor | 0 | 5 | 0 | 3, all A |
+| Pulls with a star off 1 to 17 s after Big Bang 2 | 2 | 8 | 8 | 2, both B, 8 dead |
+| Pulls with one off before the shelter | 1 | added above | 1 | 3 (B 2, C 1) |
+| Stars of Big Bang 2 with 3 finishes or more | 3 | - | 9 | 5 of 63: missed, see round 54 |
+| B's kills | 8 | - | 6 | 7: missed |
+
+No finished under-star took a Drain Soul or Drain Life.
