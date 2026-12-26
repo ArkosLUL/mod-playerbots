@@ -22,7 +22,7 @@ about 6 s: Thane (2542.9, -3015.0), Lady (2469.4, -2947.6), Baron (2583.9, -2971
 | Meteor 28884 / 57467 (Thane) | Shared by all within 8 yd of his victim, 47-52k on 25 | One stack |
 | Unholy Shadow (Baron) | Every 15 s on his victim: 5k and 1.5k a second for 8 s | Tank buttons |
 | Void Zone, creature 16697 (Lady) | Every 15 s under her victim, 90 s, hits within 2 yd every 2.5 s: 3k / 4.5k. The generic area dodge can't see it | Step out |
-| Holy Wrath 28883 / 57466 (Sir) | Every 15 s on his victim, jumps 13 yd to up to 10 players, 1.5 times as hard each time | Room between players |
+| Holy Wrath 28883 / 57466 (Sir) | Every 15 s on whoever has the most threat, jumps 13 yd to up to 10 players, 1.5 times as hard each time. Beyond 45 yd it fails, as while a resting baiter has the most | Room between players |
 
 ## Places
 
@@ -57,11 +57,13 @@ follows the spot where a tank holds Thane still.
   first tank stands 1.5 yd from her, so he is the nearest and takes her shots.
 - **Out of sight**: the platform hides Lady from Baron's corner, and Lady and Sir from its own top. `Attack()` refuses such a
   target, so a damage dealer or tank without a place walks to one that sees it: (2490, -2960) for Lady, (2518, -2914) for Sir (four
-  yards further out a pedestal hides him), the front healer's for the front pair. A place beside a boss takes the floor's height, 241.3: with the platform's, the walk ends at its
-  edge.
+  yards further out a pedestal hides him), the front healer's for the front pair. A place beside a boss takes the floor's height,
+  241.3: with the platform's, the walk ends at its edge.
 - **Sir alone**: every ranged and healer has a place of its own from the moment Lady becomes the target. On 25 one tank and three
-  melee fight him, real players counted; at three marks they change with melee who have none and wait in the middle. For the first
-  8 s a bot 46-62 yd from him waits for one ahead of it within 13.5 yd.
+  melee fight him, real players counted; at three marks they change with melee who have none and wait in the middle.
+- **The walk to Sir** leaves the raid bunched for 12 s and starts only if his next Holy Wrath is that far off: a bunch takes ten
+  hits. He tries one every 16.6 s (15 on 40), and failed tries count: while Lady lives most fail, so the last hit says nothing. The
+  two healers in the middle leave last, or nobody heals his baiter meanwhile.
 - **Heroism and damage cooldowns** wait until tanks hold both front bosses, 15 s at most. **Tank buttons**: Baron's tank from
   three marks on.
 
@@ -90,6 +92,7 @@ follows the spot where a tank holds Thane still.
 | `horsemen.turn` | raid | Swaps so far. Even: the first one is at Lady |
 | `horsemen.thanetank`, `horsemen.barontank` | raid | Whose job each front boss is |
 | `horsemen.tankshold` | raid | `1` once the damage cooldowns are free |
+| `horsemen.tosir` | raid | `1` once the walk to Sir may start |
 | `horsemen.resting`, `horsemen.heap` | per bot | `1` while it waits out its marks; while it is one of the melee at Sir |
 | `horsemen.slot` | per bot | Its place at Sir, from 0; 11-15 are the healers' |
 | `horsemen.duty`, `horsemen.target` | per bot | `bait lady`, `bait sir`, `rest`, `thane`, `baron`, `front healer`, `stack healer`, `rear healer`, `slot`, `heap`, `reserve`, `damage`; the resolver's pick |

@@ -47,11 +47,10 @@ constexpr float HEAP_YARDS = 10.0f;
 constexpr float NEAREST_YARDS = 1.5f;
 constexpr float NEAREST_TOLERANCE = 0.75f;
 
-constexpr float WRATH_YARDS = 13.5f;
-constexpr float LINE_FROM_YARDS = 62.0f;
-constexpr float LINE_TO_YARDS = 46.0f;
 constexpr float ARRIVED_YARDS = 3.0f;
-constexpr uint32 LINE_MS = 8000;
+constexpr uint32 WRATH_EVERY_MS = 16600;
+constexpr uint32 WRATH_LATE_MS = 3000;
+constexpr uint32 WALK_MS = 12000;
 
 bool TakenByPlayer(std::vector<Player*> const& raid, Point slot)
 {
@@ -78,15 +77,6 @@ std::optional<uint32> FreeSlot(HorsemenState const& state, std::vector<Player*> 
             return slot;
     }
     return std::nullopt;
-}
-
-bool StillWalks(HorsemenState const& state, Player* member, Creature* sir)
-{
-    auto const slot = state.slots.find(member->GetGUID());
-    if (slot != state.slots.end())
-        return Distance(At(member), SLOTS[slot->second]) > ARRIVED_YARDS;
-
-    return state.heap.count(member->GetGUID()) && Distance(At(member), At(sir)) > HEAP_YARDS;
 }
 
 std::vector<Player*> Fighters(Player* bot)
@@ -138,25 +128,20 @@ std::optional<Stand> SpreadPlace(Player* bot)
     return PlayerbotAI::IsTank(bot) ? std::optional<Stand>(NearestToHim(bot, ViewOf(bot).sir)) : std::nullopt;
 }
 
-bool WaitsInLine(Player* bot)
+bool StillWalks(Player* bot)
 {
     HorsemenState const& state = HorsemenStateOf(bot);
-    Creature* sir = ViewOf(bot).sir;
-    if (!InStage(bot, Stage::Zeliek) || getMSTimeDiff(state.zeliekSinceMs, getMSTime()) > LINE_MS ||
-        !StillWalks(state, bot, sir))
-        return false;
+    auto const slot = state.slots.find(bot->GetGUID());
+    if (slot != state.slots.end())
+        return Distance(At(bot), SLOTS[slot->second]) > ARRIVED_YARDS;
 
-    float const own = Distance(At(bot), At(sir));
-    if (own < LINE_TO_YARDS || own > LINE_FROM_YARDS)
-        return false;
+    return state.heap.count(bot->GetGUID()) && Distance(At(bot), At(ViewOf(bot).sir)) > HEAP_YARDS;
+}
 
-    std::vector<Player*> const raid = LivingRaiders(bot);
-    return std::any_of(raid.begin(), raid.end(),
-                       [&](Player* other)
-                       {
-                           return other != bot && Distance(At(other), At(sir)) < own &&
-                                  Distance(At(other), At(bot)) < WRATH_YARDS && StillWalks(state, other, sir);
-                       });
+bool WalkFitsBeforeWrath(HorsemenState const& state, uint32 now)
+{
+    uint32 const since = getMSTimeDiff(state.wrathMs, now);
+    return !state.wrathMs || since + WALK_MS <= WRATH_EVERY_MS || since >= WRATH_EVERY_MS + WRATH_LATE_MS;
 }
 
 void UpdateSlots(HorsemenState& state, Player* bot)

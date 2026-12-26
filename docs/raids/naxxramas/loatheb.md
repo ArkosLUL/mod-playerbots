@@ -41,8 +41,10 @@ Seats go out melee first, five to a group, and stay for the fight. With 10 playe
   (`SpellEffects.cpp`, `EffectTaunt`), and one hit kills a spore. While the spore is on the boss tank he can't, since that would taunt Loatheb
   too.
 - **Open** (`loatheb.spore.open`): within 3 yd of the place with all due bots within 8 yd of it, and more than 11 yd from the boss tank, whose
-  threat the buff would clear. Until then no spell may hit it, area damage and ground effects included. One that stands within 12 yd of the place on
-  somebody who is no tank (gripped, distracted) is in place there, and the group walks to within 4 yd of it.
+  threat the buff would clear. Until then no spell may hit it: area damage, ground effects, Living Bomb, Starfall and strikes that
+  reach a second target (Hammer of the Righteous, Avenger's Shield, Revenge, Maul, Heart Strike) included. Warlock pets' Cleave,
+  Wandering Plague and the fire elemental's Fire Nova still do. One that stands within 12 yd of the place on somebody who is no tank
+  (gripped, distracted) is in place there, and the group walks to within 4 yd of it.
 - **Late**: 25 s without a leader, 33 s with one. Two of the group near it are enough then, and the group walks up to 12 yd to meet it;
   after 45 s it dies anywhere but near the boss tank.
 

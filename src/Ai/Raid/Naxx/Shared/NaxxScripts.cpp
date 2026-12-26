@@ -10,8 +10,12 @@
 #include "NaxxDefinitions.h"
 #include "RaidObs.h"
 
+void AddSC_NaxxFourHorsemenBotScripts();
+
 void AddSC_NaxxramasBotScripts()
 {
+    AddSC_NaxxFourHorsemenBotScripts();
+
     RaidObs::NameBossStates(MAP_NAXXRAMAS, {
         {NAXX_BOSS_PATCHWERK, "patchwerk"},
         {NAXX_BOSS_GROBBULUS, "grobbulus"},
