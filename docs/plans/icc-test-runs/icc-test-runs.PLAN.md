@@ -940,17 +940,19 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
       (61). `cold hits` 3 (2) and `366 cold runs` 2 (1), out over 4. Filmed: `sindragosa-25h-20261226-1656-overhead` (kill).
     - Algalon r53 stays: no melee dead after four turns (11), Cosmic Smash 12 dead before Berserk (28), a star off late in 2 pulls (8);
       stars with three finishes or more 5 (9), aim 3 missed.
-  - Merged for 237: Lich King r51 `144871173`.
+  - Merged for 237: Lich King r51 `144871173`, Halion r7 `a70e921dc` (its group heals inside and Innervate at every size: the class
+    heals know no realm anywhere, decision 30). Its list: Lich King 25N, Halion 25H and 25N, Sindragosa 25H and 25N, Yogg-Saron with
+    Freya, Blood-Queen 25H, 30 each, and what the Naxx session sends.
   - **236**, from 17:27 on 235's build without a restart, 240 pulls, 30 each: Lich King 25H (r50), Lady Deathwhisper 25H, Freya, XT-002,
     Vezax, Ignis, Festergut 25N, Sartharion. A job asks for one pull a raid *on that build*, so Sindragosa's 30 more were taken as
     done from 235: a second set on one build needs `"pulls": 2` in its job.
   - The ToC rewrite's timing run (160 raids, 90 at once, pmon on) takes the next window once the user has said yes to its two settings in
     "Raid strategy simulation bottlenecks".
-  - Next lanes: Lich King r52 (443 b and d; plan `polish/plans/the-lich-king-r52-build.md` on its branch), Council r23, Blood-Queen normal
+  - Next lanes: Council r23, Blood-Queen normal
     faster, Valithria `positions`, Auriaya and Marrowgar faster; 443 c with Sindragosa's next change. The rewritten ToC bosses wait for the
     timing run. No round on Hodir, XT-002, Kologarn, Razorscale, the Assembly, Mimiron, Freya, Flame Leviathan, the Beasts, Faction
     Champions or Anub'arak until "Raid strategy simplification" has merged its 30 old fixes (`rr/old-mistakes`); then 30 pulls of
-    each changed boss. Running: Halion r7 25H `tactics`, Algalon r54 `fix`.
+    each changed boss, and Flame Leviathan's four picks (444). Running: Lich King r52 `build`, Algalon r54 `fix`.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
   constellation kite at (1602, -279), Halion's note `hal.burstlet` flipping every tick.
@@ -4919,6 +4921,12 @@ proposal of the study is agreed.
     - d) The Lich King: 413's heals ahead of the hits on his tank run in phase three too ("Yes").
     - Open, the user asked for more detail: may place 1 in Sindragosa's last phase stand empty while every healer with Unchained
       Magic is under 70% health. Recommended no since window 235, see her log.
+444. **Flame Leviathan 25 with four towers: all four changes of [the video study](../leviathan-video-study/leviathan-video-study.PLAN.md)
+     § Proposals** (2026-12-26, the user to the study's session: "Pass all 4"). 1 first or with 2, 3 after 1, 4 only with 2, after
+     `rr/old-mistakes` is merged and he has 30 pulls on it. 4 loosens the rule that a demolisher is topped up before it throws its
+     gunner, only while a spare waits to take that gun. Unchanged: no pyrite shot before the pull, no hunters thrown, a real player
+     keeps any seat in the cycle, no cheats, 10-man as it is. The study's kill times are replays about 0.8 stacks better than real
+     pulls; navprobe the grid points of 1 before a merge.
 
 ## Facts
 
