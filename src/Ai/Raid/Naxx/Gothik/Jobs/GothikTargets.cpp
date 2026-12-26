@@ -76,13 +76,15 @@ bool IsLoose(Creature const* add)
 bool IsHisJob(Player* bot, Creature* add)
 {
     AddKind const kind = RowOf(add).kind;
-    Player* holder = HeldBy(add);
-    bool const playerHasIt = holder && holder != bot && PlayerbotAI::IsTank(holder) && !IsDutyBot(holder);
-    if (kind == AddKind::Trainee || playerHasIt)
+    std::vector<Player*> const& tanks = ViewOf(bot).tanks;
+    auto const isJobOf = [&](Player* tank)
+    { return tanks.size() < 2 || (kind == AddKind::Knight) != (tanks.front() == tank); };
+    if (kind == AddKind::Trainee || !isJobOf(bot))
         return false;
 
-    std::vector<Player*> const& tanks = ViewOf(bot).tanks;
-    return tanks.size() < 2 || (kind == AddKind::Knight) != (tanks.front() == bot);
+    Player* holder = HeldBy(add);
+    bool const otherTankHasIt = holder && holder != bot && PlayerbotAI::IsTank(holder);
+    return !otherTankHasIt || (IsDutyBot(holder) && !isJobOf(holder));
 }
 
 Creature* TankPick(GothikState const& state, Player* bot)

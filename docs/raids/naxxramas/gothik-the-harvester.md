@@ -45,8 +45,9 @@ Floor 267.68 everywhere, checked with `navprobe` for floor, mesh and sight throu
 - **Targets** (`gothik.target`): spectral rider, living rider, spectral knight, horse, living knight, spectral trainee, trainee; a
   pick is kept until it dies. Melee leave living knights and anything within 9 yd of one to the ranged, and stay within 10 yd of
   the gate. A player's skull wins, except over a tank's job.
-- **Tanks** (`gothik.duty`): main tank riders and horses, second tank knights, trainees untanked. A tank fetches what is not on
-  him and brings it to his place, but never takes one from a real player who tanks it. Taunts go out within 30 yd.
+- **Tanks** (`gothik.duty`): main tank riders and horses, the others knights, trainees untanked. A tank fetches what is not on
+  him and brings it to his place, but never takes one from a real player who tanks it or from a tank with the same job. Taunts go
+  out within 30 yd.
 - **Knights**: whoever else is within 8.5 yd of a living knight steps out to 11.
 - **The gate** (`gothik.pile`): from 1:55 both tanks wait in front of it, and stay for at least 8 s after it opened and as long as
   more than three spectral adds fight. Then they take trainees too. With three adds on him a tank presses a defensive.

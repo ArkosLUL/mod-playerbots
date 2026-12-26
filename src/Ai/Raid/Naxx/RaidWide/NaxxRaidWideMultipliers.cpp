@@ -23,8 +23,7 @@ float NaxxThreatRedirectMultiplier::GetValue(Action* action)
 
     // Encounters where the main tank is not the right threat sink: tank swaps on a debuff stack,
     // mind-controlled tanks, or one tank per boss.
-    if (NaxxGluth::HoldsRedirect(botAI) ||
-        NaxxThaddius::HoldsRedirect(botAI) || heigan.HoldsRedirect())
+    if (NaxxGluth::HoldsRedirect(botAI) || NaxxThaddius::HoldsRedirect(botAI) || heigan.HoldsRedirect())
     {
         return 0.0f;
     }
