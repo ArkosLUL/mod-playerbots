@@ -82,6 +82,7 @@ struct FlameLeviathanPull
     bool shutdownSoon = false;
     uint32 riders = 0;
     uint32 catapultOpenMs = 0;
+    std::unordered_map<ObjectGuid, uint32> gunOpenMs;
     std::unordered_map<ObjectGuid, FlameLeviathanStand> stands;
 };
 

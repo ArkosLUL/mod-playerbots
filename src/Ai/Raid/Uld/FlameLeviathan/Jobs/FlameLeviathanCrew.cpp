@@ -7,8 +7,10 @@
 #include "FlameLeviathanCrew.h"
 
 #include <algorithm>
+#include <tuple>
 
 #include "Creature.h"
+#include "FlameLeviathanCatapult.h"
 #include "Map.h"
 #include "ObjectAccessor.h"
 #include "UldScripts.h"
@@ -25,6 +27,7 @@ struct Crews
     std::vector<Unit*> choppers;
     std::vector<Unit*> gunnerless;
     std::vector<Unit*> swappable;
+    std::vector<Unit*> nextToThrow;
     std::vector<ObjectGuid> driven;
 };
 
@@ -63,9 +66,6 @@ ObjectGuid GunSeatHolder(Unit* demolisher)
 {
     Unit* gun = GunOf(demolisher);
     Unit* holder = gun ? PassengerOf(gun, 0) : demolisher;
-    if (!holder)
-        holder = PassengerOf(demolisher, ULDUAR_FL_DEMOLISHER_CATAPULT_SEAT);
-
     return holder ? holder->GetGUID() : ObjectGuid::Empty;
 }
 
@@ -86,8 +86,7 @@ bool CanStepOff(Player* member)
 
 Player* SwapGunner(Unit* demolisher)
 {
-    Player* gunner = PassengerOf(demolisher, ULDUAR_FL_DEMOLISHER_CATAPULT_SEAT) ? nullptr
-                                                                                : PlayerIn(GunOf(demolisher), 0);
+    Player* gunner = PlayerIn(GunOf(demolisher), 0);
     return gunner && !PlayerbotAI::IsRangedDps(gunner, true) && CanStepOff(gunner) ? gunner : nullptr;
 }
 
@@ -161,9 +160,18 @@ void TickMember(FlameLeviathanState& state, Crews& crews, Player* member)
         crews.driven.push_back(base->GetGUID());
         state.gunSeats.Set(base->GetGUID(), GunSeatHolder(base));
         if (IsGunnerless(base))
+        {
             crews.gunnerless.push_back(base);
-        else if (SwapGunner(base))
-            crews.swappable.push_back(base);
+            state.pull.gunOpenMs.try_emplace(base->GetGUID(), getMSTime());
+        }
+        else
+        {
+            state.pull.gunOpenMs.erase(base->GetGUID());
+            if (SwapGunner(base))
+                crews.swappable.push_back(base);
+            else if (Player* gunner = PlayerIn(GunOf(base), 0); gunner && IsNextToThrow(state, gunner))
+                crews.nextToThrow.push_back(base);
+        }
     }
 
     TickClaim(state, member, seat);
@@ -175,10 +183,21 @@ void TickMember(FlameLeviathanState& state, Crews& crews, Player* member)
         EndPickup(state, guid);
 }
 
+bool IsLeftOpen(FlameLeviathanState const& state, Player* passenger, Unit* demolisher)
+{
+    auto const open = state.pull.gunOpenMs.find(demolisher->GetGUID());
+    return !AiOf(passenger) && open != state.pull.gunOpenMs.end() &&
+           getMSTimeDiff(open->second, getMSTime()) >= ULDUAR_FL_PLAYER_REGUN_MS;
+}
+
 void AssignFerries(FlameLeviathanState& state, Crews& crews)
 {
-    std::ranges::sort(crews.passengers, {}, [](Player* passenger)
-                      { return std::pair(CrewTier(passenger), passenger->GetGUID().GetRawValue()); });
+    std::ranges::sort(crews.passengers, {}, [&](Player* passenger)
+                      {
+                          auto const ferry = state.ferry.find(passenger->GetGUID());
+                          bool const waits = ferry == state.ferry.end() || !WithGuid(crews.gunnerless, ferry->second);
+                          return std::tuple(CrewTier(passenger), waits, passenger->GetGUID().GetRawValue());
+                      });
 
     std::vector<ObjectGuid> taken;
     std::vector<ObjectGuid> served;
@@ -205,11 +224,16 @@ void AssignFerries(FlameLeviathanState& state, Crews& crews)
             target = nearest(crews.gunnerless);
         if (!target && rider)
             target = nearest(crews.swappable);
+        if (!target && rider && ferry != state.ferry.end())
+            target = open(WithGuid(crews.nextToThrow, ferry->second));
+        if (!target && rider)
+            target = nearest(crews.nextToThrow);
         if (!target)
             continue;
 
         served.push_back(guid);
-        taken.push_back(target->GetGUID());
+        if (!IsLeftOpen(state, passenger, target))
+            taken.push_back(target->GetGUID());
         state.ferry.Set(guid, target->GetGUID());
     }
 
@@ -219,7 +243,10 @@ void AssignFerries(FlameLeviathanState& state, Crews& crews)
 std::vector<Player*> AssignPickups(FlameLeviathanState& state, Crews& crews)
 {
     std::ranges::sort(crews.onFoot, {}, [&state](Player* member)
-                      { return std::pair(state.yielded.count(member->GetGUID()), member->GetGUID().GetRawValue()); });
+                      {
+                          return std::tuple(state.yielded.count(member->GetGUID()), CrewTier(member),
+                                            member->GetGUID().GetRawValue());
+                      });
 
     uint32 const now = getMSTime();
     std::vector<ObjectGuid> taken;

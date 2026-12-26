@@ -13,6 +13,7 @@
 #include "Creature.h"
 #include "InstanceScript.h"
 #include "Playerbots.h"
+#include "RaidDifficulty.h"
 #include "Spell.h"
 #include "SpellMgr.h"
 #include "UldEncounterGate.h"
@@ -190,8 +191,7 @@ Player* ChopperPassenger(Unit* chopper)
 bool IsGunnerless(Unit* demolisher)
 {
     return demolisher && demolisher->IsAlive() && demolisher->GetEntry() == NPC_SALVAGED_DEMOLISHER &&
-           PassengerOf(demolisher, 0) && !PassengerOf(demolisher, ULDUAR_FL_DEMOLISHER_CATAPULT_SEAT) &&
-           GunOf(demolisher) && !PassengerOf(GunOf(demolisher), 0);
+           PassengerOf(demolisher, 0) && GunOf(demolisher) && !PassengerOf(GunOf(demolisher), 0);
 }
 
 Seat SeatOf(Player* member)
@@ -267,6 +267,8 @@ bool IsCrewUsable(Player* member)
 }
 
 bool CanRide(Player* member) { return PlayerbotAI::IsRangedDps(member, true) && member->getClass() != CLASS_HUNTER; }
+
+bool RidesAsSpare(Player* bot) { return IsRaid25Man(bot) && Boss(bot) && CanRide(bot); }
 
 bool LeaveVehicle(Player* bot)
 {

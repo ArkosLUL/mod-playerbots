@@ -257,6 +257,10 @@ inline constexpr uint32 ULDUAR_FL_GRAB_LAND_SLACK_MS = 1000;
 inline constexpr uint32 ULDUAR_FL_GRAB_HOLD_MAX_MS = 5000;
 inline constexpr float ULDUAR_FL_CATAPULT_STACK_YD = 4.5f;
 
+inline constexpr int32 ULDUAR_FL_SEATS_25 = 25;
+inline constexpr int32 ULDUAR_FL_SPARE_GUNNERS_25 = 2;
+inline constexpr uint32 ULDUAR_FL_PLAYER_REGUN_MS = 5000;
+
 inline constexpr float ULDUAR_FL_PICKUP_ARRIVE = 3.0f;
 inline constexpr uint32 ULDUAR_FL_PICKUP_TIMEOUT_MS = 20000;
 inline constexpr float ULDUAR_FL_REGUN_RADIUS = 15.0f;
@@ -304,6 +308,7 @@ Unit* DrivenHull(Player* member, uint32 entry);
 bool IsPursued(Player* member);
 bool IsCrewUsable(Player* member);
 bool CanRide(Player* member);
+bool RidesAsSpare(Player* bot);
 bool LeaveVehicle(Player* bot);
 
 bool InConeRange(Unit* caster, Unit* target, float radius);
