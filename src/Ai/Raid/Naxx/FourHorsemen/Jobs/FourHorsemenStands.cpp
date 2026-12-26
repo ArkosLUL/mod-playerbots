@@ -25,7 +25,7 @@ namespace
 constexpr Point FRONT_HEALER_PLACE = {2563.5f, -2994.5f};
 constexpr Point LADY_HEALER_PLACE = {2490.0f, -2960.0f};
 constexpr float HEALER_TOLERANCE = 4.0f;
-constexpr Point SIR_IN_SIGHT = {2518.0f, -2918.0f};
+constexpr Point SIR_IN_SIGHT = {2518.0f, -2914.0f};
 
 constexpr float STACK_BEHIND = 2.5f;
 constexpr float HUNTER_AHEAD = 9.0f;

@@ -13,6 +13,7 @@
 namespace NaxxFourHorsemen
 {
 std::optional<Stand> ZoneStep(Player* bot);
+bool ZoneAtTarget(Player* bot);
 
 void UpdateStep(HorsemenState& state, Player* bot);
 }
