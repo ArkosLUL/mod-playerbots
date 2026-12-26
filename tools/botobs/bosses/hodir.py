@@ -122,8 +122,6 @@ MELEE_NEAR_YD = 10.0
 # beside it: a high share of a pack that is not there says nothing.
 MELEE_REACH_YD = 8.0
 ROLE_TAGS = (("melee", "m"), ("ranged", "r"), ("heal", "h"), ("tank", "t"))
-# Centre of the ranged ring on builds before the ring was removed, for reading their traces.
-LEGACY_RING_ANCHOR = (1986.56, -257.11)
 # He normally stops within 1-2 yd of the point, so past this he is parked off it.
 OFF_POINT_YD = 5.0
 # A stalled walk: still this long, this far short of where the move was sent, before any newer move.
@@ -1002,23 +1000,12 @@ def tank_holder(trace: Trace) -> int | None:
 
 
 def hold_points(trace: Trace) -> list[tuple[int, tuple[float, float]]]:
-    """`(t, point)` for where he was held, every writer's note merged in time order: one latch per instance.
-    Older traces carry `hodir.centre`, the ring centre, shifted back here by the ring's offset."""
+    """`(t, point)` for where he was held, every writer's note merged in time order: one latch per instance."""
     out = []
     for rec in notes(trace, "hodir.hold"):
         parts = str(rec.get("txt", "")).split(",")
         try:
             out.append((rec["t"], (float(parts[0]), float(parts[1]))))
-        except (ValueError, IndexError):
-            continue
-    if out:
-        return sorted(out)
-
-    for rec in notes(trace, "hodir.centre"):
-        parts = str(rec.get("txt", "")).split(",")
-        try:
-            out.append((rec["t"], (float(parts[0]) - LEGACY_RING_ANCHOR[0] + CENTRE[0],
-                                   float(parts[1]) - LEGACY_RING_ANCHOR[1] + CENTRE[1])))
         except (ValueError, IndexError):
             continue
     return sorted(out)

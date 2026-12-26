@@ -86,7 +86,6 @@ private:
 };
 
 bool MidCast(Player* bot);
-bool MarkAcu(Player* bot);
 
 inline RowAction Run(MimironMover::Move move) { return MakeRow<MimironMover>(move); }
 inline RowAction Fight(MimironFighter::Fight fight) { return MakeRow<MimironFighter>(fight); }

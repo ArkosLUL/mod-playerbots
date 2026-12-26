@@ -41,9 +41,9 @@ Unit* TrioAssignment(Player* bot)
         return nullptr;
 
     std::vector<uint32> assigned(candidates.size(), 0);
-    for (Player* member : Raiders(bot))
+    for (Player* member : LivingRaiders(bot))
     {
-        if (!member->IsAlive() || !PlayerbotAI::IsDps(member))
+        if (!PlayerbotAI::IsDps(member))
             continue;
 
         std::size_t pick = 0;

@@ -27,12 +27,6 @@ Unit* NearestFlame(Player* bot, float radius)
         [bot](Unit* flame) { return bot->GetDistance2d(flame); });
 }
 
-float FlameClearRadius(Player* bot)
-{
-    bool const holdsAdds = PlayerbotAI::IsMainTank(bot) && IsAirborne(ViewOf(bot).boss);
-    return DEVOURING_FLAME_CLEAR_RADIUS * (holdsAdds ? DEVOURING_FLAME_AIRBORNE_TANK_SCALE : 1.0f);
-}
-
 bool OnFire(std::vector<Creature*> const& flames, Point at)
 {
     return std::ranges::any_of(
@@ -60,6 +54,12 @@ bool IsWhirling(Unit* sentinel)
 {
     return sentinel->HasAura(SPELL_SENTINEL_WHIRLWIND) || sentinel->GetCurrentSpell(CURRENT_CHANNELED_SPELL);
 }
+}
+
+float FlameClearRadius(Player* bot)
+{
+    bool const holdsAdds = PlayerbotAI::IsMainTank(bot) && IsAirborne(ViewOf(bot).boss);
+    return DEVOURING_FLAME_CLEAR_RADIUS * (holdsAdds ? DEVOURING_FLAME_AIRBORNE_TANK_SCALE : 1.0f);
 }
 
 std::vector<Creature*> FlamesAround(Player* bot, float radius)
@@ -120,14 +120,16 @@ bool LeaveSentinels(RazorscaleMove& act, Player* bot)
     return movedAway;
 }
 
-bool WhirlwindTooClose(Player* bot)
+Unit* WhirlwindToLeave(Player* bot)
 {
-    return !PlayerbotAI::IsTank(bot) && ViewOf(bot).boss && std::ranges::any_of(CloseSentinels(bot), &IsWhirling);
+    bool const dodges = !PlayerbotAI::IsTank(bot) && ViewOf(bot).boss;
+    return dodges ? NearestTo(bot, CloseSentinels(bot), &IsWhirling) : nullptr;
 }
 
 bool LeaveWhirlwind(RazorscaleMove& act, Player* bot)
 {
-    return WhirlwindTooClose(bot) && act.MoveAway(CloseSentinels(bot).front(), SENTINEL_AVOID_RADIUS);
+    Unit* sentinel = WhirlwindToLeave(bot);
+    return sentinel && act.MoveAway(sentinel, SENTINEL_AVOID_RADIUS);
 }
 
 bool InFlameBreath(Player* bot)

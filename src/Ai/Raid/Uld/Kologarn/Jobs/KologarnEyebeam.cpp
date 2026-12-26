@@ -7,6 +7,7 @@
 #include "KologarnEyebeam.h"
 
 #include <algorithm>
+#include <utility>
 
 #include "Creature.h"
 #include "Map.h"
@@ -20,10 +21,19 @@ constexpr float EYE_LIST_RADIUS = 200.0f;
 RaidCreatureList eyes(Position(ULDUAR_KOLOGARN_WALKWAY_X_MAX, ULDUAR_KOLOGARN_WALKWAY_Y_MIDDLE), EYE_LIST_RADIUS,
                       {NPC_KOLOGARN_EYEBEAM_LEFT, NPC_KOLOGARN_EYEBEAM_RIGHT});
 
-Creature* NearestEye(Player* bot)
+Creature* EyeToLeave(Player* bot)
 {
-    return NearestTo(bot, eyes.All(bot, {NPC_KOLOGARN_EYEBEAM_LEFT, NPC_KOLOGARN_EYEBEAM_RIGHT}), [bot](Creature* eye)
-                     { return bot->GetExactDist2d(eye) <= ULDUAR_KOLOGARN_ROOM_SEARCH_RADIUS; });
+    if (!Engaged(bot) || !bot->IsAlive())
+        return nullptr;
+
+    return Lowest(
+        eyes.All(bot, {NPC_KOLOGARN_EYEBEAM_LEFT, NPC_KOLOGARN_EYEBEAM_RIGHT}),
+        [bot](Creature* eye)
+        {
+            return bot->GetExactDist2d(eye) <= (eye->GetVictim() == bot ? ULDUAR_KOLOGARN_ROOM_SEARCH_RADIUS
+                                                                        : ULDUAR_KOLOGARN_EYEBEAM_REACT_RADIUS);
+        },
+        [bot](Creature* eye) { return std::make_pair(eye->GetVictim() != bot, bot->GetExactDist2d(eye)); });
 }
 
 Position EscapeStep(Player* bot, Creature* eye)
@@ -54,21 +64,14 @@ Position EscapeStep(Player* bot, Creature* eye)
 }
 }
 
-bool EyebeamDue(Player* bot)
-{
-    if (!Engaged(bot) || !bot->IsAlive())
-        return false;
-
-    Creature* eye = NearestEye(bot);
-    return eye && (eye->GetVictim() == bot || bot->GetExactDist2d(eye) <= ULDUAR_KOLOGARN_EYEBEAM_REACT_RADIUS);
-}
+bool EyebeamDue(Player* bot) { return EyeToLeave(bot) != nullptr; }
 
 bool KologarnEyebeamAction::Execute(Event /*event*/)
 {
-    if (!EyebeamDue(bot))
+    Creature* eye = EyeToLeave(bot);
+    if (!eye)
         return false;
 
-    Creature* eye = NearestEye(bot);
     if (eye->GetVictim() != bot)
         return FleePosition(eye->GetPosition(), ULDUAR_KOLOGARN_EYEBEAM_SAFE_DISTANCE);
 

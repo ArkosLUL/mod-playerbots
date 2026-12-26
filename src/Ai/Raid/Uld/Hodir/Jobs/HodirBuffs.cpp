@@ -33,7 +33,7 @@ bool HoldsFrostResistance(Player* bot)
         static uint32 const ranks[] = {SPELL_FROST_RESISTANCE_AURA_RANK_5, SPELL_FROST_RESISTANCE_AURA_RANK_4,
                                        SPELL_FROST_RESISTANCE_AURA_RANK_3, SPELL_FROST_RESISTANCE_AURA_RANK_2,
                                        SPELL_FROST_RESISTANCE_AURA_RANK_1};
-        return member->getClass() == CLASS_PALADIN &&
+        return member->getClass() == CLASS_PALADIN && IsDutyBot(member) &&
                std::ranges::any_of(ranks, [member](uint32 rank) { return member->HasActiveSpell(rank); });
     };
     auto const tankThenDealer = [](Player* member)

@@ -77,6 +77,7 @@ void DefineFactionChampionsBall(EncounterBuilder& e)
               Do(&SummonCircle), ACTION_RAID + 1);
 
     e.Tick(&TickFactionChampionsBall);
+    e.OnFightEnd(&ResetFactionChampionsBall);
 }
 }
 

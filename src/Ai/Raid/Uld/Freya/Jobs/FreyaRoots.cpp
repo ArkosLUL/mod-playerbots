@@ -73,11 +73,12 @@ bool BreakRoots(RaidTankAction& act, Player* bot)
 
     if (ViewOf(bot).dps && !ChannelsArmy(bot) && !HazardsUnder(bot, bot).empty())
     {
-        Spell const* cast = bot->GetCurrentSpell(CURRENT_GENERIC_SPELL);
-        if (!cast)
-            cast = bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL);
+        Spell const* cast = nullptr;
+        for (CurrentSpellTypes slot : {CURRENT_GENERIC_SPELL, CURRENT_CHANNELED_SPELL, CURRENT_AUTOREPEAT_SPELL})
+            if (!cast)
+                cast = bot->GetCurrentSpell(slot);
 
-        if (!cast || cast->m_targets.GetUnitTargetGUID() != root->GetGUID())
+        if (cast && cast->m_targets.GetUnitTargetGUID() != root->GetGUID())
             bot->InterruptNonMeleeSpells(false);
     }
 

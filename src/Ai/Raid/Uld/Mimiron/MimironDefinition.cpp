@@ -93,8 +93,8 @@ void DefineMimiron(EncounterBuilder& e)
               Walk(&SetDisperse), ACTION_RAID);
     rows.Node("mimiron arc spread trigger", When(&SpreadWalkDue), "mimiron arc spread action", Run(&WalkToSlot),
               ACTION_RAID);
-    rows.Node("mimiron aerial command unit trigger", When(&AcuMarkDue), "mimiron aerial command unit action",
-              Do(&MarkAcu), ACTION_RAID);
+    rows.Node("mimiron aerial command unit trigger", WhenOffPick(&LooseAcuFocus),
+              "mimiron aerial command unit action", AttackPick(&LooseAcuFocus), ACTION_RAID);
     rows.Node("mimiron rocket strike trigger", When(&RocketDue), "mimiron rocket strike action", Run(&DodgeRocket),
               ACTION_RAID + 5);
     rows.Node("mimiron phase 4 focus trigger", When(&Phase4FocusDue), "mimiron phase 4 focus action",
@@ -148,6 +148,7 @@ void DefineMimiron(EncounterBuilder& e)
     e.OwnTargeting("mimiron target guard", Role::NonTank, Rule<&OwnsTargets>, Family::DpsAssist);
     e.OwnTargeting("mimiron phase 4 tank target guard", Role::MainTank, Rule<&InPhase4>);
     e.OwnTargeting("mimiron phase 4 acu tank target guard", Role::Tank, Rule<&IsPhase4AcuTank>);
+    e.OwnTargeting("mimiron aerial command unit tank target guard", Role::Tank, Rule<&HasLooseAcuFocus>);
     e.OwnTargeting("mimiron junk bot holder target guard", Role::MainTank, Rule<&IsJunkBotHolder>);
     e.OwnTargeting("mimiron bomb tank target guard", Role::Tank, Rule<&IsBombTank>,
                    Family::DpsAssist | Family::TankAssist | Family::DpsAoe | Family::AggressiveTarget |

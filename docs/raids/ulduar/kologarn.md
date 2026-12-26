@@ -11,7 +11,7 @@ last is what stops DoTs landing on whatever the bot drifted onto.
 | Role | Target |
 |---|---|
 | Body tank (`kologarn->GetVictim()`) | the body, held in melee |
-| Off-tank (the other of MT / AT0) | rubble while any live; else the right arm, but only inside 30 yd taunt range of the body |
+| Off-tank (the other of MT and the first living assist, or of the first two assists once MT is dead) | rubble while any live; else the right arm, but only inside 30 yd taunt range of the body |
 | Melee DPS | right arm while it lives, else the body |
 | Ranged DPS (`IsRangedDps`, excludes healers) | rubble while any live, else as melee |
 
@@ -70,8 +70,8 @@ along the walkway, then back toward the boss; X never reaches the broken span, s
 stays out of the pit. Turning that corner matters — the eye outlives the ~5s
 of -X runway. Bystanders `FleePosition` off the nearest eye within `ULDUAR_KOLOGARN_EYEBEAM_REACT_RADIUS`
 (8 yd); the chased bot runs whatever the range. The eye `MoveChase`s its summoner, so its victim is the
-spell target; it can still be closing from past 8 yd, so that lookup sweeps the room. None of it needs
-the raid cheat. Each step is cut
+spell target; it can still be closing from past 8 yd, so that lookup sweeps the room and puts the chasing
+eye before a nearer one. None of it needs the raid cheat. Each step is cut
 where a navmesh ray from the bot leaves the floor (`Map::CheckCollisionAndGetValidCoords`); a failed
 or < 3 yd step is skipped. Clamped to the box alone, the box's off-floor corners sent 7 of 21 runs
 into the antechamber, every first wave among them, and its trash wiped the raid.
@@ -81,8 +81,8 @@ tank, then nearest melee, into melee range whenever the body is uncovered. The s
 swap action's `Attack`; the case that wipes is the MT dying while the off-tank sits 18 yd out.
 
 **Stone Grip** victims are stunned passengers, so an `Exclusive` rule zeroes their movement — orders
-only fight the ride. It asks for the cast's own ids, which leave no aura, so it never holds. Freeing them
-needs no code: DPS already focus the arm.
+only fight the ride. It asks for the ride's aura (62056 / 63985, whose stun lands on the victim): the
+cast's own 62166 / 63981 leave none. Freeing them needs no code: DPS already focus the arm.
 
 Healers need nothing boss-specific: `PartyMemberToHeal` does not filter vehicle passengers, so
 gripped victims are already picked up. Do **not** reach for `"focus heal targets"` — it is an

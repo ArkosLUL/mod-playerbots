@@ -137,9 +137,9 @@ drift stands from +0.0 exactly where its target will spawn.
 pool, so the aura decides whether a swing kills. Every tank killing blow in that trace landed with it off, the
 retribution paladin 44-60 yd away.
 
-So `HoldsFrostResistance` prefers a **paladin tank**, then any non-healer, then whoever is left. The aura reaches 40 yd
-and a tank never leaves the hold point: 100% cover for the two bots that need it against 82%. The raid loses about ten
-points of coverage, the right trade.
+So `HoldsFrostResistance` prefers a **paladin tank**, then any non-healer, then whoever is left, among bots only: a
+player chooses their own aura. The aura reaches 40 yd and a tank never leaves the hold point: 100% cover for the two
+bots that need it against 82%. The raid loses about ten points of coverage, the right trade.
 
 **Not the shared `BossFrostResistanceTrigger`**: it takes the first paladin whatever its spec and raises the aura
 through a strategy that outlives the fight ([why](../../engine/action-selection.md#strategy-assignment)). `hodir paladin

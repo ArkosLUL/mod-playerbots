@@ -18,11 +18,11 @@ std::vector<Berth> HazardBerths(Player* bot, float puddleYards)
 {
     XT002View const& view = ViewOf(bot);
     std::vector<Berth> berths;
-    for (Unit* unit : view.npcs)
-        if (unit->GetEntry() == PB_NPC_XT002_BOOMBOT && view.melee)
-            berths.emplace_back(At(unit), ULDUAR_XT002_BOOMBOT_AVOID_RADIUS);
-        else if (unit->GetEntry() == PB_NPC_XT002_VOID_ZONE && !view.Carrying())
-            berths.emplace_back(At(unit), puddleYards);
+    for (Creature* hazard : InYard(bot, {PB_NPC_XT002_BOOMBOT, PB_NPC_XT002_VOID_ZONE}))
+        if (hazard->GetEntry() == PB_NPC_XT002_BOOMBOT && view.melee)
+            berths.emplace_back(At(hazard), ULDUAR_XT002_BOOMBOT_AVOID_RADIUS);
+        else if (hazard->GetEntry() == PB_NPC_XT002_VOID_ZONE && !view.Carrying())
+            berths.emplace_back(At(hazard), puddleYards);
 
     return berths;
 }

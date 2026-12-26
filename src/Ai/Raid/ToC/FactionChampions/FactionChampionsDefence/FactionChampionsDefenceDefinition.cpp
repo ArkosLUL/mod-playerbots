@@ -83,6 +83,7 @@ void DefineFactionChampionsDefence(EncounterBuilder& e)
                                            &ClassHammerKind, &HammersIced);
 
     e.Tick(&TickFactionChampionsDefence);
+    e.OnFightEnd(&ResetFactionChampionsDefence);
 }
 }
 

@@ -36,4 +36,6 @@ void TickFactionChampionsBall(PlayerbotAI* botAI)
     UpdateCycloneStands(state, bot, members);
     BreakChasedCasts(state, members, champions, now);
 }
+
+void ResetFactionChampionsBall(PlayerbotAI* botAI) { ballStates.Reset(botAI->GetBot()->GetInstanceId()); }
 }

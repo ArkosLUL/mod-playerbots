@@ -134,6 +134,7 @@ FactionChampionsDefenceState const* DefenceOf(Player* bot);
 std::vector<uint32>* PetHoldsOf(Player* bot);
 void TrackWallGrip(Player* bot, Unit* champion);
 void TickFactionChampionsDefence(PlayerbotAI* botAI);
+void ResetFactionChampionsDefence(PlayerbotAI* botAI);
 }
 
 #endif

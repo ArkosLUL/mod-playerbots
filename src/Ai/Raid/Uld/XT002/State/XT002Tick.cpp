@@ -26,6 +26,9 @@ void TickXT002(PlayerbotAI* botAI)
 
     XT002State& state = xt002States.For(bot->GetInstanceId());
     state.refreshMs = getMSTime();
+    if (!ViewOf(bot).Carrying())
+        MineOf(bot).parked = false;
+
     if (!PlayerbotAI::IsHeal(bot))
         return;
 

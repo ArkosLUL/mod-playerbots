@@ -80,7 +80,7 @@ bool MayAttack(Player* bot, Unit* unit)
     }
 }
 
-Unit* PickOf(Player* bot, uint32 entry, Unit* current)
+Unit* PickOf(Player* bot, uint32 entry)
 {
     XT002View const& view = ViewOf(bot);
     if (entry == NPC_XT002)
@@ -89,10 +89,9 @@ Unit* PickOf(Player* bot, uint32 entry, Unit* current)
     if (entry == NPC_HEART_OF_DECONSTRUCTOR)
         return view.heart;
 
-    bool const sticks = current && current->IsAlive() && current->GetEntry() == entry && !Evading(current);
-    Unit* pick = sticks ? current : nullptr;
+    Unit* pick = nullptr;
     for (Unit* add : view.npcs)
-        if (add->GetEntry() == entry && !Evading(add) &&
+        if (add->GetEntry() == entry && MayAttack(bot, add) &&
             (!pick || add->GetExactDist2d(bot) + SWITCH_MARGIN < pick->GetExactDist2d(bot)))
             pick = add;
 
@@ -107,7 +106,7 @@ Unit* TargetOf(Player* bot)
         if (current && current->GetEntry() == entry && MayAttack(bot, current))
             return current;
 
-        Unit* pick = PickOf(bot, entry, current);
+        Unit* pick = PickOf(bot, entry);
         if (MayAttack(bot, pick))
             return pick;
     }

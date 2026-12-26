@@ -123,13 +123,16 @@ bool IcicleDodgeDue(Player* bot)
     if (!view.hodir || view.tank)
         return false;
 
-    Creature* small = NearestCreature(bot, bot, NPC_HODIR_ICICLE_SMALL, OUT_OF_ICICLES.small);
-    if (small && IsLethal(small))
-        return true;
+    auto const strikes = [bot](Creature* icicle)
+    {
+        if (icicle->GetEntry() == NPC_HODIR_ICICLE_SMALL)
+            return bot->IsWithinDist(icicle, OUT_OF_ICICLES.small) && IsLethal(icicle);
 
-    Creature* drift = NearestCreature(bot, bot, NPC_HODIR_ICICLE_DRIFT, OUT_OF_ICICLES.big);
-    return drift && IsLethal(drift) &&
-           !NearestCreature(bot, drift, NPC_SNOWPACKED_ICICLE, ULDUAR_HODIR_SAFE_AREA_RADIUS);
+        return icicle->GetEntry() == NPC_HODIR_ICICLE_DRIFT && bot->IsWithinDist(icicle, OUT_OF_ICICLES.big) &&
+               IsLethal(icicle) &&
+               !NearestCreature(bot, icicle, NPC_SNOWPACKED_ICICLE, ULDUAR_HODIR_SAFE_AREA_RADIUS);
+    };
+    return std::ranges::any_of(CreaturesNear(bot), strikes);
 }
 
 bool DodgeIcicle(RaidWalkAction& act, Player* bot)

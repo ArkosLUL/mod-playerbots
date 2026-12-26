@@ -38,6 +38,7 @@ namespace ToCAnubarak
 {
 namespace
 {
+constexpr float SET_BEHIND_ANGLE = static_cast<float>(M_PI) * 3.0f / 5.0f;
 constexpr float ANUBARAK_DETOUR_MARGIN = 0.5f;
 constexpr float ANUBARAK_PATH_CLIP_SLACK = 0.1f;
 
@@ -674,6 +675,22 @@ bool LeaveAnubarakPermafrost(RaidWalkAction& legs, Player* bot)
 
     BreakCastPinningTheFeet(bot);
     return GoUnlessUnderWay(legs, bot, spot);
+}
+
+bool AnubarakStepBehindOnIce(Player* bot)
+{
+    Unit* target = CurrentTargetOf(bot);
+    std::vector<Position> const patches = target ? PatchPositions(bot) : std::vector<Position>();
+    if (patches.empty())
+        return false;
+
+    // keep these two spots in step with SetBehindTargetAction, or this guards ground no bot walks to
+    float const stand =
+        std::max(bot->GetExactDist(target), bot->GetMeleeRange(target) / 2.0f) - bot->GetCombatReach();
+    Position const left = Offset(*target, Heading(target->GetOrientation() + SET_BEHIND_ANGLE), stand);
+    Position const right = Offset(*target, Heading(target->GetOrientation() - SET_BEHIND_ANGLE), stand);
+    return AnyWithin(patches, Dist2d(*bot, left) <= Dist2d(*bot, right) ? left : right,
+                     ANUBARAK_PERMAFROST_SLOW_REACH);
 }
 
 Position GetAnubarakPatchSafeLeg(Player* bot, Position const& to)

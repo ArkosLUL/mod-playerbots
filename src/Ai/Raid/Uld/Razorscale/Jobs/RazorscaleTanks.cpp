@@ -23,11 +23,11 @@ bool IsFused(Player* player)
 }
 }
 
-void PickMainTank(Player* bot)
+bool PickMainTank(Player* bot)
 {
     Group* group = bot->GetGroup();
     if (!group || !MayPickMainTank(bot))
-        return;
+        return false;
 
     std::vector<Player*> const raiders = Raiders(bot);
     Player* pick = Lowest(
@@ -35,7 +35,7 @@ void PickMainTank(Player* bot)
         [](Player* member) { return PlayerbotAI::IsTank(member, true) && member->IsAlive() && !IsFused(member); },
         [](Player* member) { return -static_cast<int64>(member->GetMaxHealth()); });
     if (!pick)
-        return;
+        return false;
 
     for (Player* member : raiders)
         if (PlayerbotAI::IsMainTank(member))
@@ -44,6 +44,7 @@ void PickMainTank(Player* bot)
     group->SetGroupMemberFlag(pick->GetGUID(), true, MEMBER_FLAG_MAINTANK);
     bot->Yell(pick->GetName() + " set as main tank!", LANG_UNIVERSAL);
     NoteMainTankPick(bot);
+    return true;
 }
 
 bool FuseArmorSwapDue(Player* bot)
@@ -53,12 +54,5 @@ bool FuseArmorSwapDue(Player* bot)
                                [](Player* member) { return PlayerbotAI::IsMainTank(member) && IsFused(member); });
 }
 
-bool SwapMainTank(RazorscaleMove& /*act*/, Player* bot)
-{
-    if (!FuseArmorSwapDue(bot))
-        return false;
-
-    PickMainTank(bot);
-    return true;
-}
+bool SwapMainTank(RazorscaleMove& /*act*/, Player* bot) { return FuseArmorSwapDue(bot) && PickMainTank(bot); }
 }

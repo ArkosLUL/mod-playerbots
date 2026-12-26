@@ -43,15 +43,15 @@ void DefineRazorscale(EncounterBuilder& e)
               Move(&LeaveSentinels), ACTION_RAID + 2);
     rows.Node("razorscale flying alone", When(&ArenaHoldDue), "razorscale ignore flying alone", Hold(&HoldArena),
               ACTION_MOVE + 5);
-    rows.Node("razorscale avoid whirlwind", When(&WhirlwindTooClose), "razorscale avoid whirlwind",
+    rows.Node("razorscale avoid whirlwind", When(&WhirlwindToLeave), "razorscale avoid whirlwind",
               Move(&LeaveWhirlwind), ACTION_RAID + 3);
     rows.Node("razorscale grounded", When(&GroundedMoveDue), "razorscale grounded", Hold(&TakeGround), ACTION_RAID);
     rows.Node("razorscale harpoon trigger", When(&HarpoonToFire), "razorscale harpoon action", Move(&FireHarpoon),
               ACTION_MOVE);
     rows.Node("razorscale fuse armor trigger", When(&FuseArmorSwapDue), "razorscale fuse armor action",
               Move(&SwapMainTank), ACTION_RAID + 2);
-    rows.Node("razorscale kill target trigger", When(&TargetToMark), "razorscale kill target action",
-              Do(&MarkKillTarget), ACTION_RAID);
+    rows.Node("razorscale kill target trigger", WhenOffPick(&TargetToKill), "razorscale kill target action",
+              AttackPick(&TargetToKill), ACTION_RAID);
     rows.Node("razorscale flame breath trigger", When(&InFlameBreath), "razorscale flame breath action",
               Move(&LeaveFlameBreath), ACTION_RAID + 1);
 
@@ -68,6 +68,7 @@ void DefineRazorscale(EncounterBuilder& e)
                            ACTION_RAID);
                    });
 
+    e.OwnTargeting("razorscale targeting", Role::Any, Rule<&HasTargetToKill>);
     e.Block("razorscale", Role::Any, Rule<&FlamesHoldMovers>,
             Family::Reach | Family::ReachHeal | Family::Charge | Family::CombatFormationMove | Family::TankFace |
                 Family::SetBehind | Family::RearFlank | Family::Follow | Family::AvoidAoe);
