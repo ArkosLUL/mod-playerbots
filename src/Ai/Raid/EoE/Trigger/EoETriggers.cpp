@@ -37,7 +37,7 @@ bool MalygosBubbleTrigger::IsActive()
     if (bot->GetVehicle())
         return false;
 
-    if (IsSafelySheltered(bot))
+    if (IsSafelySheltered(bot) || MalygosSpeedKillStaysUnsheltered(bot))
         return false;
 
     if (!PlayerbotAI::IsRanged(bot) && !PlayerbotAI::IsHeal(bot))
@@ -48,7 +48,7 @@ bool MalygosBubbleTrigger::IsActive()
             return false;
     }
 
-    return GetNearestEoECreature(bot, NPC_ARCANE_OVERLOAD, BUBBLE_SEARCH_RADIUS) != nullptr;
+    return AnyOpenBubble(bot);
 }
 
 bool MalygosFreeDiskTrigger::IsActive()

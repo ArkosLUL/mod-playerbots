@@ -7,6 +7,7 @@
 #include "EoEActions_Adds.h"
 #include "EoEData.h"
 #include "EoEEncounter_Malygos.h"
+#include "EoEEncounter_SpeedKill.h"
 #include "MotionMaster.h"
 #include "Playerbots.h"
 #include "Timer.h"
@@ -90,7 +91,7 @@ bool MalygosSeekBubbleAction::Execute(Event /*event*/)
     std::vector<Unit*> bubbles;
     for (Unit* bubble : found)
     {
-        if (bot->GetExactDist2d(bubble) <= BUBBLE_SEARCH_RADIUS)
+        if (bot->GetExactDist2d(bubble) <= BUBBLE_SEARCH_RADIUS && MalygosSpeedKillAllowsBubble(bot, bubble))
             bubbles.push_back(bubble);
     }
     if (bubbles.empty())
