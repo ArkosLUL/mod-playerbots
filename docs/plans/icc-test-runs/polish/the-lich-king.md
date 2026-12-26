@@ -170,8 +170,7 @@ the Val'kyrs keep their 1.3 health modifier until the user decides;
 25h judged by how far it gets, 25n by kills. The 90% threat brake stays.
 Every mechanic is polished until bots do it in every pull.
 
-**Open questions:** the Val'kyrs' 1.3 health modifier; (150, 8) as the first camp; the edge stand from 43% to 40% at
-345° instead of 0° (all three with round 48).
+**Open questions:** the Val'kyrs' 1.3 health modifier; (150, 8) as the first camp (both with round 48).
 
 ## Round 48 (decision 433, 16 and 17, and heroic's Val'kyrs)
 
@@ -260,6 +259,7 @@ from the stack, (506.69, -2121.82) and (506.69, -2127.50). The soak spot (503.63
    all three in 19-23 s. Recommended: take it off if 25H should get past phase two at this gear.
 2. The first camp at (150, 8): 5.0 yd to spare for 4.6, 58 yd of flight, 11 yd from today's. Recommended only if 25N stays
    under 70% on one line.
-3. The edge stand at 345° (round 47, still open).
+
+The edge stand moved from 0° to 345° (440, answered after the round began): him (536.47, -2133.46), camp (531.64, -2132.17), floor checked.
 
 **Shared code:** none.

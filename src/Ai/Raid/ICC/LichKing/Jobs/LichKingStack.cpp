@@ -51,6 +51,7 @@ constexpr float LEFTOVER_SIDES[] = {90.0f, -90.0f};
 constexpr float DRAG_MIN = 0.5f;
 constexpr float DRAG_MAX_R = 32.0f;
 constexpr float DRAG_FROM_CAMP = 34.0f;
+constexpr float EDGE_DEG = 345.0f;
 constexpr float EDGE_R = 34.0f;
 constexpr int32 EDGE_FROM_PCT = 43;
 constexpr int32 EDGE_TO_PCT = 40;
@@ -258,7 +259,7 @@ void UpdateStack(LateState& st, Player* bot, Creature* boss, std::vector<Player*
     ValkyrInfo const* drag = two ? DragValkyr(st) : nullptr;
     bool const edge = two && EdgeDue(st, boss);
     uint8 const homeFor = edge ? FRAME_EDGE : two ? 1 : (st.side.Get() == SIDE_WEST ? 3 : 2);
-    float const homeFrame = two ? 0.0f : SideDeg(st.side.Get());
+    float const homeFrame = edge ? EDGE_DEG : two ? 0.0f : SideDeg(st.side.Get());
     Position const centre(LK_CENTER.GetPositionX(), LK_CENTER.GetPositionY(), FloorZ());
     std::vector<Position> homes;
     if (edge || !two)

@@ -102,7 +102,7 @@ is judged in 2D: its creatures hang up to 20 yd above the floor.
 | aside | (180, 38) | from the first Quake's cast, for 15.5 s at most: the free tank with every Raging Spirit, until each has shrieked; with only a Shambling, until phase two. With one still to take past 27 yd, that far from it, 28-40 yd out. At the second Quake 80° from the winter's side, away from phase three's first side, at 38, in phase three at most 30 yd from the stack |
 | phase two | camp K2 (240, 8), him 5 yd north of it at (278, 7); a puddle on it: (300, 12), then (150, 12) | about him: the holder (0, 3), the free tank (20, 4), while a Raging Spirit or Shambling lives on the leftover spot: B beside him at (90, 5), else (-90, 5), the tank 2.5 yd past the leftovers within 8 yd of B and not on its stack side (none: B) on the line from the stack centre through their centroid, so Soul Shriek points off the stack and the holder, the holder there too while one is on it and another tank, bot or player, can act, the rest on 19 nodes 1 yd apart within 2 yd of K2, melee nearest him |
 | drag | called carrier's bearing, up to 32 | him, the tanks and melee while a Val'kyr carries: the phase two set turned to point 0° at it, him at most 34 yd from the camp so healers there reach his tank |
-| edge | 0, 34 | him from 43% to 40%, once no Val'kyr lives: the phase two set, its camp at (0, 29) kept through a carry |
+| edge | 345, 34 | him from 43% to 40%, once no Val'kyr lives (**user call**, 440): the phase two set turned to 345°, its camp at (345, 29) kept through a carry |
 | edge casters | called carrier's bearing, 36, 10° apart | warlock and hunter DPS once she is over 38 yd from them, until another is called; other ranged step to 10 yd inside their reach of her |
 | ledge | carrier's bearing, up to 43 | a chaser out of reach of a carrier past the broken ring |
 | Defile spread | 37 spots 8 yd apart within 24 yd of the stack centre, 5 yd or more off the holder and free tank spots; ranged and healers in a carry: the same round the camp | only for a target that does not run: one each, dealt once per cast, melee nearest him then the rest, by guid; 14 yd or more off the landing; a DPS bot in reach of the called carrier takes its spot pulled into that reach (ranged 27 yd, melee its reach less 1) |
@@ -424,7 +424,7 @@ User call (405): no snap puts a bot back on the platform.
   trainer spells only, so `PlayerbotFactory::InitClassSpells` teaches it; before that none was ever cast.
 - **Edge casters** 36 yd out, 10° apart, so no two share a spot at a Defile.
 - **Him dragged toward the carrier** to cleave her (VG), at most 32 yd out, so the stack behind him stays on the
-  floor. From 43% with the wave dead 34 yd north, so his walk back to C is damage.
+  floor. From 43% with the wave dead 34 yd out at 345°, so his walk back to C is damage.
 - **Heroic siphoners** (user call, 433): the free tank taunts each, as Life Siphon hits its last taunter. Ranged
   shoot him and take one only while more than 6 are up or it is under 10%: they took 39k damage a second, he 48k.
 
