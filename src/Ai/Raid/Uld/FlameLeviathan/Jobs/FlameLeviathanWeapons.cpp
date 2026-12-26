@@ -141,6 +141,12 @@ bool WaitInCatapult(Player* bot)
     bool const engaged = Engaged(bot);
     bool const stunned = IsShutdown(Boss(bot));
     bool const chased = IsChased(bot);
+    if (engaged && !stunned && chased && PassengerOf(GunOf(bot->GetVehicleBase()), 0))
+    {
+        sinceMs = getMSTime();
+        return false;
+    }
+
     if (engaged && !stunned && !chased && getMSTimeDiff(sinceMs, getMSTime()) < ULDUAR_FL_CATAPULT_WAIT_MS)
         return false;
 
@@ -397,7 +403,10 @@ bool FireChopper(Player* bot, Unit* target)
 
 bool RideChopper(Player* bot)
 {
-    if (!Engaged(bot) || IsToldToLeave(bot))
+    if (!Engaged(bot))
+        return !RidesAsSpare(bot) && LeaveVehicle(bot);
+
+    if (IsToldToLeave(bot))
         return LeaveVehicle(bot);
 
     Unit* demolisher = FerryTarget(bot);

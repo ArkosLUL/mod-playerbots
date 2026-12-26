@@ -111,6 +111,8 @@ struct MimironMine
 {
     uint32 fireDodgeMs = 0;
     uint32 flamesBookingMs = 0;
+    uint32 escapeBookingMs = 0;
+    Position escapeTo;
     bool coreChain = false;
 };
 
@@ -135,6 +137,7 @@ void NoteMimironSacrifice(Player* bot, uint8 slot);
 void NoteMimironSpray(Unit* fireBot);
 void NoteMimironFireDodge(Player* bot);
 void NoteMimironFlamesBooking(Player* bot, uint32 bookedMs);
+void NoteMimironEscape(Player* bot, Position const& to, uint32 bookedMs);
 
 void TickMimironEncounter(PlayerbotAI* botAI);
 }

@@ -4833,3 +4833,86 @@ dealt but no more standing: diminishing returns from another stun before the ham
 **Shared code:** none.
 
 **Taken out of State in round 54:** guide misses of 30 pulls each on `b41aa01fd`, 25h; 25n: 12. Heals ahead: `413 ahead` 20; 25, `414 ahead` 5; 22. 13. `233a frenzy` 29 at 25h; `233c shriek` 11; 5; `valkyr drag` 0; 11, `edge casters` 3 of 24; 9 of 13, `push` 1 of 4; 8, `healer split` 2; 7. Rejected in round 51, measured: freeing every Val'kyr wave past 41%, as the 18 grabbed after it all lived without it.
+
+## Round 54 (25n: fights won inside the sword, area stuns on every Val'kyr they reach)
+
+**Read:** the 30 pulls at 25n of `aeb1f818d` (rounds 51 and 52 together), 10 a design, and the 30 of `748899009` (round 51 alone). Healthstones
+work since the first (33% of the times under 35% health, 7 before), so part of the change is theirs. Round 53 has no pulls: not judged, kept.
+
+**Verdict on rounds 51 and 52: both stay.**
+
+| Figure (A, B, C) | Aim | Result | |
+|---|---|---|---|
+| r51 victims dead in the drain | under 1 in 10 | 7 of 78 (1, 2, 4), 6 of 40 on `748899009` | holds |
+| r51 lost Harvests | 10 | 25 of 78 (7, 7, 11), 16 of 40 | missed: 18 of them inside |
+| r51 a Defile's target caught casting sets off after | 300 ms | 311 ms (737) | holds |
+| r51 members a late burst hits | under 1.6 | 1.13, 1.79 on `748899009` | noisy, stays |
+| r52 cast heal under way at his big hits, phase three | 50%, out under 35% | 49% (58, 42, 46) | holds |
+| r52 his tank dead there with the raid up | 15, out: no fall | 44 (7, 17, 20), 36 before | its out is met, see below |
+| r52 bursts on a tank before the next cast | 85% | 80% | short |
+| r52 Spirit Burst deaths a pull | under 6, out over 9 | 7.7 (6.4, 8.7, 8.0) | short |
+| r52 free tank dead by a burst | out over 1 in 8 waves | 8 of 161 | holds |
+| r52 healers caught casting ahead | out at 3 | 1 | holds |
+
+33 of the 44 tank deaths come within 20 s of a lost Harvest, a median 8.6 s after it, while his swings are tripled: no heal answers those, so
+the deaths don't show the heals ahead failing, and they stay.
+
+**Root causes:**
+
+- *Druids can't stop Soul Rip.* Back out of the sword: 2 of 8 feral and balance. Dire Bear Form can't be cast from cat or moonkin form (attribute
+  0x10000), so the `bear` duty failed until something else took the form off. That was Innervate for a healer 400 yd away, whose
+  prerequisite is caster form: two ferals changed form every 1.6 s for the whole fight. Balance druids stood out of Bash's reach.
+- *Healers run into the 60 s.* 3 of 11 back, the priests at 57-59 s. They healed Terenas to 98% and again under 80%. A model
+  fitted to 46 returns of damage dealers (off by 2.9 s) and the priests ends 2.5 s sooner for a priest, 1.7 s for a shaman, at 75 and 60%.
+  Paladins did 0.96k a second: Judgement and Shield of Righteousness out of reach, Consecration and Holy Wrath not on the list.
+- *Beast mastery hunters* spent Intimidation in the rotation, at 0 and 23 s inside.
+- *Area stuns are dealt as if they hit one Val'kyr* (446), and the class rotations cast half of them: 10 of 18 Shadowfuries, 7 of 8 Shockwaves.
+- *A's drops:* 29 of 233 with 17 or more damage dealers alive on both builds (B 10 of 243, C 12 of 210): on `aeb1f818d` 5 to 7 of 15
+  in wave 5, grabbed 27-30 yd out up to 25 s before the second winter, about 6 in wave 4 after a Defile on the camp, 2 to 3 in wave 3. A deals
+  her 173k a second, the others 201-205k, and brings the fewest hammers. No rule of A's own, so the stuns are the fix.
+
+**446's replay** (411 recorded waves; r53's rules, then area stuns counted for all they reach; a radius of 5 or 12 yd changes nothing):
+
+| Waves | Stands still, s a carrier | Let go inside 50 yd |
+|---|---|---|
+| 25n first | 4.6, then 5.6 | 114, 115 of 117 |
+| 25n later | 3.6, then 5.1 | 351, 365 of 405 (A 120, 125; B 130, 134; C 101, 106) |
+| 25h first | 5.0, then 5.8 | 22, 25 of 39 |
+| 25h later | 4.2, then 5.4 | 19, 22 of 54 |
+
+The analyst's "cannot tell, do not build yet" had no replay. This one holds them longer in both sizes, so it is built.
+
+**Built** (all sizes and difficulties; each comes out alone):
+
+1. *The sword* (`Jobs/LichKingFrostmourne.cpp`, normal's only): a cat's Maim, then out of its form and into bear for Bash; healers at 75 and
+   60%, healing while no nuke is ready; three paladin nukes more, idle until question 1 is answered; Innervate and Intimidation held inside, `cat form` while a bear waits on Bash.
+2. *Area stuns* (`ElectAreaStun`, `AreaStunCatch`): the doc's Duties. `wave stun hold` keeps the rotation's own for them, not at the push.
+
+Out alone: 1 by its thresholds, `MaimReady` or the blocks; 2 with `ElectAreaStun` and `wave stun hold`.
+
+**Reader:** `freed` on normal is 15% health or less, as only her death frees him there: 346 of 381, where 50.5% counted some carried to the drop. The way
+back is split by class, the time standing by first and later waves.
+
+**Next pulls must show** (30 at 25n, `--window`):
+
+| Change | Before (`aeb1f818d`) | Aim | Out |
+|---|---|---|---|
+| 1 lost Harvests | 25 of 78 | 15 | no fall |
+| 1 feral druids back (balance, 1 of 3, waits for question 1) | 1 of 5 | 3 in 4 | 1 in 4 or less |
+| 1 healers back | 3 of 11 | half | under 1 in 4: the thresholds |
+| 1 his tank dead in phase three, raid up | 44 | 25 | |
+| 2 stands still, first wave; later, average | 4.1; 4.0 s | 5; 5 s | under 4 s later |
+| 2 passengers alive | 335 of 381 (A 113 of 150) | 350 | under 85% |
+| 2 25h: passengers alive, first wave | 51 of 79 | no fewer | fewer |
+
+**Not built:** a shield first for a Vile Spirit's target. Only 34 of the 82 dead off the tanks were one, and it would save about 13 in 30 pulls.
+7 of 78 still die in the drain, one cause each. Heroism missing in phase three is Exhaustion until 10:00, which costs little.
+
+**Places:** none new. **Shared code:** none.
+
+**Question 1:** may balance druids and holy paladins walk to 2.5 yd from the warden, as restoration druids do since r49? It is 16 yd, over
+the 5 a lane may move a stand. Without it a balance druid has no stop for Soul Rip (1 of 3 back) and a paladin's Judgement, Shield of
+Righteousness, Consecration and Holy Wrath don't reach. Recommended: yes; it is one condition in `WardenWalk`.
+
+For the record: a restoration druid loses inside whatever the bots do, as the model ends its fight at 62-65 s with both
+Rips stopped.

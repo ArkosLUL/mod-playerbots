@@ -256,21 +256,6 @@ bool IccLichKingTranquilizeAction::Execute(Event /*event*/)
     return add && botAI->CastSpell("tranquilizing shot", add);
 }
 
-bool IccLichKingCircleAction::Execute(Event /*event*/)
-{
-    uint32 const spellId = GetLkCircleCast(botAI);
-    if (!spellId)
-        return false;
-
-    if (bot->isMoving())
-    {
-        bot->StopMoving();
-        AI_VALUE(LastMovement&, "last movement").clear();
-    }
-
-    return botAI->CastSpell(spellId, bot);
-}
-
 bool IccLichKingStunAction::Execute(Event /*event*/)
 {
     uint32 spellId = 0;

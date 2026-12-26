@@ -41,6 +41,7 @@ struct MimironFlee
     bool clumpScreen = true;
     bool relaxed = false;
     std::optional<float> farFrom = std::nullopt;
+    bool keepsLeg = false;
 };
 
 class MimironMover : public MovementAction

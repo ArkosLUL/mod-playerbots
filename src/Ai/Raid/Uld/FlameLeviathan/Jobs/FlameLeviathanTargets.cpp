@@ -68,6 +68,14 @@ bool HeldByAnotherPost(Unit* add, Unit* from)
     return posted && (add->GetExactDist2d(victim) >= ULDUAR_FL_FIRE_CANNON_MIN_RANGE ||
                       InCone(victim, add, ULDUAR_FL_RAM_CONE_HALF_ANGLE, ULDUAR_FL_RAM_CONE_RADIUS));
 }
+
+std::vector<Unit*> Untaken(Player* bot, std::vector<Unit*> crates)
+{
+    FlameLeviathanState const* state = StateOf(bot);
+    std::erase_if(crates, [state](Unit* crate)
+                  { return crate->GetVehicle() || (state && state->cratesTaken.count(crate->GetGUID())); });
+    return crates;
+}
 }
 
 Unit* WeaponTarget(Player* bot)
@@ -132,11 +140,13 @@ Unit* AddInCone(Player* bot, float radius) { return BestAdd(bot, 0.0f, radius, 0
 
 std::vector<Unit*> FreeCrates(Player* bot)
 {
-    FlameLeviathanState const* state = StateOf(bot);
-    std::vector<Unit*> crates = Listed(bot, NearestNpcs(bot), {NPC_FL_PYRITE_CONTAINER});
-    std::erase_if(crates, [state](Unit* crate)
-                  { return crate->GetVehicle() || (state && state->cratesTaken.count(crate->GetGUID())); });
-    return crates;
+    return Untaken(bot, Listed(bot, NearestNpcs(bot), {NPC_FL_PYRITE_CONTAINER}));
+}
+
+std::vector<Unit*> ArenaCrates(Player* bot)
+{
+    std::vector<Creature*> const spotted = ArenaCreatures(bot, {NPC_FL_PYRITE_CONTAINER});
+    return Untaken(bot, {spotted.begin(), spotted.end()});
 }
 
 std::optional<FlameLeviathanLiftShot> Mechanolift(Player* bot)

@@ -445,7 +445,11 @@ Playerbots.RaidPredictiveHealing = 1
 #   /rw pull 10 force    count down even though some bots are not ready
 #   /rw pull 0           cancel
 # Before bosses that start on their own after a speech, the bots get ready without a countdown.
-# Works in Trial of the Crusader.
+# At General Vezax and Patchwerk, clear the enemies around the boss and do a ready check near him first: the bots
+# walk to their waiting places and answer once they stand there. Without a running countdown, /rw pull 0 lets
+# them leave the places again. Patchwerk walks up and down, so do the ready check at the end of his route where
+# the raid comes in, and start the countdown right after he stops there.
+# Works in Trial of the Crusader, at Festergut, at General Vezax and at Patchwerk.
 # Default: 0 (disabled)
 Playerbots.RaidPrePull = 0
 

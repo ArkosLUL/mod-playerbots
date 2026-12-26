@@ -663,7 +663,7 @@ class Air(unittest.TestCase):
             "AIR\n"
             "  1 air phase(s): beacon spots, beacon dodges, bombs and the hides behind tombs, tomb hold, tomb health "
             "when the hold ends, how long after the release each tomb went, prisoners with their tomb and its health "
-            "at the 4th marker, bomb deaths\n"
+            "at the 4th marker, bomb deaths, walks and tomb wear up to the 4th blast\n"
             "\n"
             "  0:50.000  held 0:42.000\n"
             "    beacons  Shiv 1, Arcane 2\n"
@@ -747,6 +747,64 @@ class Air(unittest.TestCase):
     def test_section_shows_the_bomb_deaths(self):
         self.assertIn("    bomb deaths  Mend 1:08.600 wait; Aegis 1:26.001 in tomb; "
                       "Shiv 1:31.000 M, freed 1.0s before\n", printed(sg.show_air, load(self.bombed_pull())))
+
+
+class AirWalks(unittest.TestCase):
+    """Tombs 951 and 952 stand 3 yd apart, 953 alone. Bulwark is a tank, Shiv sits in 951, Mend and Arcane hide: Arcane
+    at 951, at its partner, at 953 and there again, walking 1 s to it. The 4th blast comes at 1:26.500."""
+
+    @staticmethod
+    def pull(*extra: dict) -> list[dict]:
+        cells = {TOMB1: (4426.0, 2479.57), TOMB2: (4426.0, 2482.57), TOMB3: (4438.0, 2490.57)}
+
+        def tombs(when: int, *health: float) -> dict:
+            return snap(when, *(row(tomb, cell, hp=hp) for (tomb, cell), hp in zip(cells.items(), health) if hp))
+
+        def hides(guid: int, *picks: int) -> list[dict]:
+            return [rec for bomb, tomb in enumerate(picks) for rec in (
+                note(63100 + 6000 * bomb, guid, "sg.hide", f"bomb {counter(tomb)}"),
+                note(68500 + 6000 * bomb, guid, "sg.hide", "none"))]
+
+        return [
+            *opening(3, "bossstate"),
+            {"t": 1, "e": "unit", "g": SINDRAGOSA, "en": 36853, "n": "Sindragosa", "lvl": 83, "b": 1},
+            *({"t": 1, "e": "unit", "g": tomb, "en": 36980, "n": "Ice Tomb"} for tomb in cells),
+            note(100, BULWARK, "sg.phase", "ground"),
+            note(50000, BULWARK, "sg.phase", "air"),
+            note(92000, BULWARK, "sg.phase", "ground"),
+            aura(62900, SHIV, sg.ICE_TOMB),
+            aura(88000, SHIV, sg.ICE_TOMB, removed=1),
+            *(note(63000 + 6000 * bomb, MEND, "sg.bombs", str(bomb + 1)) for bomb in range(4)),
+            *hides(ARCANE, TOMB1, TOMB2, TOMB3, TOMB3),
+            *hides(MEND, TOMB1, TOMB3, TOMB1, TOMB3),
+            snap(62000, row(ARCANE, (4430.0, 2480.0)), row(MEND, (4430.0, 2480.0)), row(SHIV, cells[TOMB1])),
+            tombs(63000, 100, 100, 100),
+            snap(75000, row(ARCANE, (4430.0, 2480.0))),
+            snap(75500, row(ARCANE, (4433.0, 2483.0))),
+            snap(76000, row(ARCANE, (4436.0, 2486.0))),
+            snap(76500, row(ARCANE, (4436.0, 2486.0))),
+            tombs(86000, 12, 30, 11),
+            tombs(88500, 0, 8, 0),
+            *extra,
+            {"t": 100000, "e": "end", "out": "kill"},
+        ]
+
+    def test_walks_pairs_and_wear_up_to_the_4th_blast(self):
+        self.assertEqual(sg.air_walks(load(self.pull())), [sg.AirWalk(
+            start=50000, dealers=1, walked=1000, changes=1, tombs=3, worn=2, broken=0, last=2000, casters=2, backed=0,
+            bombed=0)])
+
+    def test_only_a_step_taken_off_a_tomb_after_the_blast_counts(self):
+        def flee(when: int, verdict: str) -> dict:
+            return {"t": when, "e": "act", "g": ARCANE, "a": "flee", "rel": 39.0, "vd": verdict}
+
+        self.assertEqual(sg.air_walks(load(self.pull(flee(87000, "IMPOSSIBLE"), flee(91000, "OK"))))[0].backed, 0)
+        self.assertEqual(sg.air_walks(load(self.pull(flee(87000, "OK"), flee(87500, "OK"))))[0].backed, 1)
+
+    def test_the_section_prints_them(self):
+        self.assertIn("    walks  walking 1.0 s and 1.00 pair change(s) a damage dealer to the 4th blast; 2 of 3 tomb(s) "
+                      "at their floor before it, 0 broken; the last one gone 2.0 s after it, 0 of 2 ranged and healers "
+                      "backing off; 0 bomb death(s)\n", printed(sg.show_air, load(self.pull())))
 
 
 class Model(unittest.TestCase):

@@ -371,6 +371,8 @@ bool StackOnEdge(LateState const& st) { return st.frameFor == FRAME_EDGE; }
 
 bool CampOnEdge(LateState const& st) { return st.homeFor == FRAME_EDGE; }
 
+Position FirstCamp() { return PolarSpot(CAMPS[0]); }
+
 Position WalkInSpot(LkState const& st, Player* bot, Creature* boss)
 {
     LateState ahead;

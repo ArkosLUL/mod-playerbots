@@ -52,6 +52,7 @@ struct VezaxState
 VezaxState const& StateOf(Player* bot);
 VezaxMine& Mine(Player* bot);
 void TickVezax(PlayerbotAI* botAI);
+std::optional<Position> VezaxWaitingSpot(PlayerbotAI* botAI, Creature* vezax);
 void ResetVezax(PlayerbotAI* botAI);
 
 void Hush(Creature* pet);

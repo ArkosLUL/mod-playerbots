@@ -191,10 +191,13 @@ void UpdatePhase(SgState& st, Creature* boss, uint32 now)
         st.lastMarkerMs = 0;
         st.lastBlastMs = 0;
         st.bombs = 0;
+        st.tombPairs.clear();
         for (auto& entry : st.bots)
         {
             entry.second.hidThisAir = false;
             entry.second.coverTomb.Clear();
+            entry.second.pair = 0;
+            entry.second.pairMoved = false;
         }
     }
 
@@ -334,6 +337,7 @@ void RefreshDuties(SgState& st, Player* bot, Creature* boss, uint32 now)
     UpdateAirHold(st);
     UpdateTombModel(st, members, now);
     CutFlooredTombCasts(st, members);
+    DealTombPairs(st, bot, members, now);
     UpdateGrip(st, boss, now);
     UpdateStands(st, bot, boss);
     AssignTanks(st, bot, members, tanks, boss);

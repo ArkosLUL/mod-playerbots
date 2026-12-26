@@ -399,6 +399,9 @@ For the same reason nobody can kick her Frostbolt.
     none is found. Blind to the bodies, steps stacked spots and 7 chain hops ran through them.
   - A bot inside 16 yd walks to within 0.5 yd of it: the net arrival test never walked a short step. The camp's Blizzard
     escape respects the 16 yd too.
+  - **A bot clear of her waits for the root if its walk would be within 15.5 yd as it lands** (`ThorimFrostNovaWalkHeld`,
+    read off her cast): an orb lit 0.7-1.8 s before it sent bots to their shelter through her, and 63 of 97 rooted had
+    stood clear. In the lit cone no cast starts meanwhile, a timed heal neither. The Blizzard escape doesn't wait.
   - Casts that would hold it are broken once per landing. **The walk back waits for Chain Lightning** (at most 3 s): 9
     died walking home at ~+42 s.
 
@@ -521,8 +524,8 @@ before +106 s loses the pull**: 3 kills in 26 against 56 in 95.
   a paladin's Divine Shield (~8-12 s); the holder leaving the Lightning Charge cone after that orb's Chain Lightning.
 - **Open**: whether one healer a hit and Lightning Charge in the forecast bring the spike deaths down, and what the
   heals ahead are worth, by `Playerbots.RaidPredictiveHealing` on against off on one build.
-- **Open**: `ThorimCampChainWait` stops a bot mid-walk even where its body already bridges two groups; and 7 of
-  24 lethal chains (30 pulls) fell at +117 s, while the raid moves for Sif's Frost Nova and Blizzard.
+- **Open**: 14 of 85 chain deaths (60 pulls) fell at +115-120 s, as the camp leaves Sif's landing: 239 of 2,152 steps
+  ended in another group's jump, most with no clear point in reach.
 
 ### Measured and backed out
 
@@ -554,25 +557,31 @@ bear. Only 25-man ran.
 | `0a1cfda74` | the six cooldowns back on both giants. Both drags stay (user, 2026-12-24) | 29 of 30 | 9 / 6 / 7 of 10 |
 | `24171ceaa` | heals timed to his swings: tanks dead within 4 s in 16 of 30, 33 of 60 before | 30 of 30 | 10 / 4 / 7 of 10 |
 | `eda8d51cc` | one healer a hit, Lightning Charge in the forecast: tanks dead within 4 s in 12 of 30 | 29 of 30 | 8 / 3 / 10 of 10 |
+| `60f627b19`, `aeb1f818d` | the tow without `tank face`, redirects to the holder, the camp out of the lit cone: he is home on time in 60 of 60 | 59 of 60 | 20 / 13 (9, then 4) / 17 of 20 |
 
 None of the rosters' gauntlet tanks has Nitro Boosts, and none gets them (user). **What still wipes it**: a late
 gauntlet; the bare tail of a late hold (B's first tank death past 12 s into it in 20 of 22 pulls); the end after the
 last tank, often with him under 3%; B's healers dry; holds from +186 s.
 
+**B has no Restoration druid, so its Balance druid is its battle rez**, and the class leaves a form for Rebirth only above
+65% mana ([druid](../../classes/druid.md#forms)): 3 casts in 20 pulls against A's 26 and C's 30. `thorim rebirth form`
+drops Moonkin or Cat Form and casts in one action, never for a tank; it asks for the chain, Frost Nova, smash and balcony
+holds itself, as a plain `Action` escapes the cast multipliers.
+
 ## Reading a trace
 
 `tools/botobs/bosses/thorim.py --help` lists the views; `--ahead`, `--doors`, `--opening` (his way to the tank spot,
-who he hits, Heroism, redirects) and `--campcone` (camp hits by Lightning Charge and the walk before each) with
-`--window <report.md>...` compare builds.
+who he hits, Heroism, redirects), `--campcone` (camp hits by Lightning Charge and the walk before each), `--novaroots`
+(camp bots rooted after they stood clear) and `--rebirths` with `--window <report.md>...` compare builds.
 
 | Topic | `thorim.` keys |
 |---|---|
 | Gauntlet | `leverpulled`, `packseek`, `smashside` (the hot lane; the blast has no world object), `smashbreak`, `petrecall`, `petunreach`, `gauntletunreach`, `giantclimb`, `burst`, `balconyrelease` |
 | Arena | `dpstarget` (what a bot was told to burn), `orbescape`, `chargedorb` |
 | Ring | `ringspot` (`slot N bearing B solved S`: the gap between two slots' `solved` is what Chain Lightning reads), `ringstep`, `ringconehold`, `ringchainwait` |
-| Camp | `rangedslot`, `shelter` (home, row, `step`, `exit`, `wait`), `campchainwait`, `castbreak`, `conestay`, `novastep`, `novabreak`, `lightningorb` (count where it turns from 0) |
+| Camp | `rangedslot`, `shelter` (home, row, `step`, `exit`, `wait`), `campchainwait`, `castbreak`, `conestay`, `novastep`, `novahold`, `novabreak`, `lightningorb` (count where it turns from 0) |
 | Phase | `p2start`, `sifjoined`, `openingreleased`, `followstripped` |
-| Tanks and heals | `anchortank`, `tankhold`, `swaphold` (`low` / `due`), `unreach`, `holdcd`, `holdextended`, `external`, `hand`, `handreserve`, `handreserve2`, `strikeheal`, `slowdispel`, `ahead`, `spike` |
+| Tanks and heals | `anchortank`, `tankhold`, `swaphold` (`low` / `due`), `unreach`, `holdcd`, `holdextended`, `external`, `hand`, `handreserve`, `handreserve2`, `strikeheal`, `slowdispel`, `ahead`, `spike`, `rebirthform` |
 
 - **Spell names come from `trace.spells`; `trace.of("spell")` is always empty.** Count burst cooldowns off the `act` and
   `veto` streams, never off aura names: Berserk and Killing Machine are procs sharing a name.

@@ -1067,10 +1067,43 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
       aim 15). Wipes at a median 23% (28%), five at 3% or less.
     - Algalon r54 met every aim: explosions nobody covered 15 (63), dead within 3 s of one 19 (49), a raised raider's health 90%, dead again 12
       of 47, the bear's damage on stars 11k (102k), stars over the band 2 (4), none paced off. All of it stays.
-  - **240b**, from 21:37 on the same build while 241's builds: Algalon and XT-002, 30 more each.
+  - **240b**, 21:37 to 21:58 on the same build: Algalon 57 of 60 with 240's (clean A 19, B 18, C 19 of 20) and XT-002 60 of 60 (19 of 20
+    each), so both meet the done bar. XT-002 stays open: melee behind the scrap pile lost sight of him and stood there, out of every
+    healer's reach, until a Tympanic Tantrum. Fixed in `4c7902cf5`: 30 of 30 in 242, Tantrum deaths in 4 pulls (20 of 30).
   - **241**, built on `7bb049ffc` beside 240, 240 pulls: Sindragosa 25H and 25N, Mimiron, Freya, the Assembly, Flame Leviathan, 30 each,
     and Naxxramas' Four Horsemen (`e61e051dd`) and Razuvious, 30 each. Merged for it: Sindragosa r43 with 448 `7bb049ffc`,
     `nx/razuvious` `e61e051dd`. Her aims are in [her log](polish/sindragosa.md). Flame Leviathan's 30 pulls are the ones 444 waits for.
+    - Sindragosa r43 met every aim: 28 kills (27 clean, 9 a design), median 6:15 (6:23); 25N 30 of 30, 7:24. Paladins dead within 13 s of a
+      last-phase Hand 1 of 37 (10 of 83, aim 2), the holy paladin gave 6 of the 37 (42 of 83), no holder dead within 5 s of a dropped
+      Hand, a tank dead before the 6th death in 2 of 30 (aim 6), no first swing on a non-tank in 58 landings. All of it stays.
+    - The other seven setups won every pull: Mimiron 8:16, Freya 5:40, the Assembly 4:15, Flame Leviathan (A 4:30, B 4:14, C 4:45, target
+      4:27), the Four Horsemen 25n 2:25 and 10n 2:54, Razuvious 25n 2:00 and 10n 2:55, medians. 444's round 10 started on it.
+  - **241b**, 22:33 to 22:56 on 241's build, 30 more pulls each for the done bar, which all four now meet: Sindragosa 25H 56 kills of 60 (53
+    clean, median 6:15), 25N 60 of 60 (7:22 to 7:27), Mimiron 60 of 60 (8:15 to 8:22), Freya 60 of 60 (59 clean, B 5:44). 451 keeps
+    Sindragosa open.
+  - **242**, from 22:56 on `3a9b15526`, 360 pulls: the Lich King 25H and 25N (r54, r55, 450), Halion 25H (449), XT-002, 30 each, and
+    `naxx-rebuild/final-1.jobs.json` (240). Merged for it: Lich King r54 `ba31b7d2e` and r55 `3a9b15526`, 449 and 450 `97ddb58ee`,
+    XT-002 `4c7902cf5`, `nx/razuvious` `9308d569e`. Aims are in the bosses' logs. `src/Ai/Raid/Naxx` is frozen until `final-4` has
+    played, 242 to 245.
+    - Halion 25H (449): 0 of 30, median wipe 18% (23% in 240), 28 of 30 ended by the Berserk. The kill would come at 8:11 to 8:32
+      against 8:00. Raids now live, the damage is short by 3 to 6%. Next is the board's `tactics` step; his 1.3 health modifier is the question
+      after that.
+    - Lich King 25H (r54, r55): 0 of 30, median wipe 54.5% (46.5%). r54's stuns work. r55's fewer steps meet three of their outs: 23 dead in
+      phase one (9), Shockwave killed 10 there (3), 42 leftover Shamblings (24) killed 27 more in the first winter. Round 56, `fix`, keeps the
+      steps and mends the Shamblings.
+    - Lich King 25N: 7 kills of 30 (7), 3 clean (3). r54's druids and healers win inside the sword more often (10 of 18 back,
+      5 of 19 before), but hunters and warlocks lost 9 of 16, so 24 of 75 Harvests are still lost and his tank died 39 times in phase three (44).
+      Val'kyr stuns and passengers met their aims, and so did r55 there (no traps, no steps).
+    - XT-002 30 of 30, 7:07 to 7:16. Naxxramas: its session reads `final-1`.
+  - **243**, on `b2819878e`, the last window of 2026-12-26 (the PC goes off at 00:30, no new pulls from 00:12): the second countdown round,
+    the Twins and Anub'arak 25H, 30 each, with both `raid-pre-pull` settings at 1 for that window only (the user's yes); Sindragosa r44
+    25H and 25N with a 25H recording, Flame Leviathan r10, Thorim r76, 30 each; `final-2` in the time left. Merged for it: `8394301c3`,
+    `aaa722b1b`, `990f8963d` (`raid-waiting-places`), `b2819878e`.
+  - **244**: what 243 did not finish, `final-3`, and 30 pulls each of Mimiron, Faction Champions 25H and Flame Leviathan for
+    `rr/old-mistakes`, once merged. Its restart puts both `raid-pre-pull` settings back.
+  - **A window after 244** tests the waiting places for the raid countdown session, with both `raid-pre-pull` settings at 1: `icc-festergut`
+    25H, `uld-vezax` 25N and `naxx-patchwerk-west` 25N, 30 each, and no other Festergut, Vezax, Patchwerk or ToC job. It needs `6a81ee242`
+    in this module and `6d81fff` in mod-dungeon-clear; a Patchwerk pull may wait 5 minutes for him to walk up.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
   constellation kite at (1602, -279), Halion's note `hal.burstlet` flipping every tick.
@@ -5092,6 +5125,18 @@ proposal of the study is agreed.
        breath, Blistering Cold and landing covers. Amends 399b and 432 a. A retribution one was ready at 32 of the holy paladin's 42
        last-phase Hands; 2 of 41 retribution Hands cost their paladin its life, 8 of 42 holy ones.
      - b) 443 c stays and is built, though it covers only 2.3% of the last phase.
+449. **Halion 25H: Heroism back in phase three** (2026-12-26, the user: "Yes to both"). At the pull (439's 6) 75% came 10 s sooner, but 50% at
+     3:59.5, over the 3:57 set for it. Built in `5c3dc5f7d`.
+450. **The Lich King's sword at normal: balance druids and holy paladins walk up to the Spirit Warden** (2026-12-26, the same answer), to 2.5
+     yd as restoration druids do, for Bash and the paladin's nukes. Amends r49's stand. Built in `d5877f01b`.
+451. **Sindragosa's air phase: one tomb pair a bot for all four bombs, nobody backs off a tomb** (2026-12-26, the user on the 22:02
+     recording: "I am not happy with bots moving back and forth between the 3 tombs, I think they spend more time walking and lose dps then
+     it help, if it is the opposite - tell me"; the affliction warlock ran from the tomb at 5:16, the survival hunter "wasted disengage
+     instead of attacking the other tomb he can shoot"). Amends 142's bomb hides over every held tomb: dealt once, not at each bomb.
+     - Window 241, 30 25H pulls: the changes cost 7% of the tombs' damage and bring nothing, but no kill time, since 302 of 360 tombs are at
+       10% before the 4th bomb all the same and she lands 5.4 s after it.
+     - The warlock and the hunter: the class rule "enemy too close", let loose as the tomb hold ends. 273 of 667 ranged and healer stays.
+     - Round 44, step `build`: plan `polish/plans/sindragosa-r44-build.md` on its branch. Told the user it starts as a lane ends.
 
 ## Facts
 

@@ -323,6 +323,7 @@ void ResetThorimEncounterState(PlayerbotAI* botAI)
     state.sifJoined = false;
     state.sifSpot = Position();
     state.sifLandedMs = 0;
+    state.sifNovaMs = 0;
     state.sifScanMs = 0;
     state.squadsNoted = false;
     state.humanSquadScanMs = 0;

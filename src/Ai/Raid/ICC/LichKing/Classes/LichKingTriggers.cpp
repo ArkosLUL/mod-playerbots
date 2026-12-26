@@ -108,8 +108,6 @@ bool IccLichKingInfestWardTrigger::IsActive() { return GetLkInfestWard(botAI) !=
 
 bool IccLichKingTranquilizeTrigger::IsActive() { return GetLkTranquilizeTarget(botAI) != nullptr; }
 
-bool IccLichKingCircleTrigger::IsActive() { return GetLkCircleCast(botAI) != 0; }
-
 bool IccLichKingStunTrigger::IsActive()
 {
     uint32 spellId = 0;

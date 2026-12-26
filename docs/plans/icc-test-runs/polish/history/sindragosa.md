@@ -3499,3 +3499,84 @@ breath and Cleave after a holder's death. `melee flank` counts hiders and tomb w
 25N stays 30 of 30 clean; 1-4 run there too.
 
 **Reader:** `healer loss` prints rows 1 and 2. **No new place, no tank place or run touched. Shared code:** none.
+
+## Round 43 (90de859d4 pulled: round 42 judged)
+
+**Read:** the 60 25H pulls of windows 235 and 237 through the pooled reader output and scripts over every last phase to
+its 6th death, all 180 landings, and window 237's 30 25N pulls. Each analyst claim a fix rests on was run again.
+
+**Verdict on round 42:** it holds, nothing goes out.
+
+| | Expected | Window 235 | Window 237 |
+|---|---|---|---|
+| Judgement of Light on her, last phase | 70% or more | 93% | 93% |
+| free healers' casts a second walking | 0.45 or more | 0.53 | 0.55 |
+| dips under 35% answered in 1.5 s, a healer ready / only a Hand | 9 in 10 | 30 of 32 / 5 of 5 | 24 of 28 / 12 of 13 |
+| `cold hits` / `366 cold runs` | 2 / 1 pulls | 3 / 2 | 2 / 2 |
+| healers among the first 6 dead (A/B/C) | under 30 | 15 (4/8/3) | 35 (10/19/6): missed |
+| a tank dead before the 6th death | 6 or fewer | 4 (1/3/0) | 11 (2/7/2): missed, back-out was over 12 |
+| healer mana at the end | 50% or more | 67% | 62% |
+| clean | 8/8/8 | 9/7/9 | 8/5/9: B missed |
+
+Per design: A and C reach 8 of 10 in both, B in neither. Kills 26 and 27, median 6:23. 25N 30 of 30, 7:33.
+
+**Why B loses more.** A tank falls before the 6th death in 10 of its 20 pulls (A 3, C 2), the holy paladin is among the
+first 5 dead in 9 (A 3, C 2), and 11 of those 14 pulls are not clean. The two belong together: with the paladin dead or
+tombed 19 of 46 dips under 35% end in the holder's death within 4 s, else 2 of 242. B holds her with a druid and a
+warrior, who dip more. Raid damage and healing are alike in all three.
+
+**Causes and fixes** (`Jobs/SindragosaSupport`, `Tanks`, `Walks`, `Classes/SindragosaActions`)
+
+1. *Tuned, Hand of Sacrifice from a carrier.* 7 of 15 the holy paladin cast under Unchained Magic cost it its life
+   within 13 s, 1 of 27 without. A carrier now needs 80% health, not 50%: that refuses 10 of the 15, 5 of the 7 deaths
+   among them. The cover then falls to a retribution paladin (432 a), ready at 7 of those 10. Two had nobody.
+2. *Tuned, the Hand is dropped sooner:* paladin under 50% (was 30%) and 20 points below the holder, who still needs 50%.
+   Replayed over 83 Hands it cuts 52, 5 of the 10 deaths 1.5-8.6 s early. No holder fell under 35% in the time cut, 3
+   did with those hits put back in the last 2 s, none died.
+3. *Bug, her first swing after an air phase kills a damage dealer:* 6 of 180 landings (A 2, B 1, C 3), 75-205k each. In
+   5 the holder had been tombed in that air phase (5 of 23 such landings, 1 of 157 others). The core suppresses the
+   threat of a tank it saw stunned until he makes threat again or taunts, and the taunt duty waited for a victim, which
+   she lacks in the air. The holder now taunts in the last 15 yd of the descent.
+4. *Bug, damage dealers cast nothing as they walk:* a walk under way took each tick. Ranged cast 24% of their walking
+   time, melee 19%, standing 74% and 66%. A stand, Buffet hide or Unchained walk under way now leaves the tick to their
+   rotation, whose cast times stay refused while moving. Walks out of a hazard keep every tick, carriers stay silent.
+
+No reason to walk is added, none removed.
+
+**Decision 448, built into this round:**
+
+5. *Who gives the Hand.* A retribution paladin was ready at 32 of the holy paladin's 42 last-phase Hands; 2 of 41
+   retribution Hands cost their paladin its life within 13 s, 8 of 42 holy ones. It now goes ahead of the holy paladin's
+   at the breath, Cold and landing covers and, under 35%, while that one carries Unchained Magic, a global cooldown
+   counted as ready. Priests stay first, a carrying retribution paladin last.
+6. *A stand-in for Judgement of Light* (443 c): in the last phase, one retribution paladin, its Wisdom held meanwhile.
+   One was up with the Light off her and the holy paladin dead or tombed for 168 s of 7,317 (A 46, B 100, C 22): 2.3%
+   of the phase, about 0.25% of its healing.
+
+**Left alone:** B's druid and warrior take 10 of the 15 first tank deaths at 3 or more Buffet stacks, mostly to a
+breath: open question 1. Paladins that died without a Hand were mostly silent carriers without a place, under Frost
+Aura.
+
+**Next window must show** (25H; `--window`, `--guide`):
+
+| | 90de859d4, 60 pulls | Expected in 30 | Back out |
+|---|---|---|---|
+| paladins dead within 13 s of a last-phase Hand | 10 of 83 | 2 or fewer | retribution ones over 4: 5 goes |
+| last-phase Hands from the holy paladin | 42 of 83 | under a third | - |
+| holders dead within 5 s of a dropped Hand | 0 replayed | 0 | over 3: 2 goes |
+| the holy paladin among the first 5 dead | 14 (3/9/2) | 4 or fewer | - |
+| a tank dead before the 6th death | 15 (3/10/2) | 6 or fewer | over 12: 1 goes |
+| her first swing on a non-tank as she lands | 6 of 180 | 1 or fewer of 90 | a tank dead within 10 s of a landing in over 2 pulls: 3 goes |
+| casting while walking, ranged / melee | 24% / 19% | 35% / 25% or more | - |
+| `cold hits` / `366 cold runs` | 5 / 4 pulls | 2 / 2 | over 4 of either: 4 goes |
+| ranged out of her sight at a covered Buffet cast | 83% | 83% | under 75%: 4 goes |
+| clean, A/B/C | 17/12/18 of 20 | 8/8/8 | - |
+| median kill | 6:23 | 6:23 or less | - |
+
+25N stays 30 of 30 clean; 2-4 run there too.
+
+**Reader:** `--window` counts her first swings on non-tanks as she lands. `399 low cover` and `432 sacrifice` hold a
+carrier's Hand to the 80% floor. `338 circle` graded grips whose warlock ran behind the last phase's tomb, as 385 asks:
+178 of the 183 others ported, so it no longer does.
+
+**No new place, no tank place or run touched. Shared code:** none.

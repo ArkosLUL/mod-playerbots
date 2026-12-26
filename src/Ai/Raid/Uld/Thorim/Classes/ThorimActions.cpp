@@ -738,6 +738,12 @@ bool ThorimInnervateAction::Execute(Event /*event*/)
     return healer && CastThorimInnervate(botAI, healer);
 }
 
+bool ThorimRebirthFormAction::Execute(Event /*event*/)
+{
+    Unit* corpse = ThorimFormBlockedRebirth(botAI, bot);
+    return corpse && CastThorimRebirth(botAI, corpse);
+}
+
 bool ThorimTankPickupAction::isUseful()
 {
     ThorimTankPickupTrigger thorimTankPickupTrigger(botAI);
