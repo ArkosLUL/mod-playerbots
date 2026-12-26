@@ -23,8 +23,6 @@ private:
     NaxxHeigan::RedirectWindow heigan;
 };
 
-// Holds the offensive burst cooldowns until the boss's actual DPS check. One multiplier for all these
-// bosses so the IsDpsCooldownAction early-out runs once per action, not once per boss.
 class NaxxBurstWindowMultiplier : public Multiplier
 {
 public:
