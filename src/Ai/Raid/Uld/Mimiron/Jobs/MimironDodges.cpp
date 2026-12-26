@@ -28,14 +28,20 @@ namespace
 bool FleeOrBurn(MimironMover& mover, Player* bot, std::string const& what, Point from, float escape)
 {
     float const gap = escape - Distance(from, At(bot));
-    return mover.Flee({.what = what, .from = from, .distance = gap, .clearRadius = escape, .interrupt = true}) ||
+    return mover.Flee({.what = what,
+                       .from = from,
+                       .distance = gap,
+                       .clearRadius = escape,
+                       .interrupt = true,
+                       .keepsLeg = true}) ||
            mover.Flee({.what = what + " fire",
                        .from = from,
                        .distance = gap,
                        .clearRadius = escape,
                        .interrupt = true,
                        .fallback = MimironFallback::OnFloor,
-                       .allowFire = true});
+                       .allowFire = true,
+                       .keepsLeg = true});
 }
 
 bool EscapeSpray(MimironMover& mover, Player* bot, Stance const& lane)

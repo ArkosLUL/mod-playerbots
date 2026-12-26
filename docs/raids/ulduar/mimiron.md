@@ -174,6 +174,9 @@ hazard.
 - **Aim past your own circle** (rocket 0.5 yd, Shock Blast 2), or float noise fails the hop that lands on it.
 - **Mine-clear walks first, then any walk**: endpoints alone ran Shock Blast escapes through ten mines. No escape ever
   waits on a mine.
+- **Shock Blast and Rocket Strike escapes keep their landing while the screens pass it** (`keepsLeg`). Picked anew each
+  update, the bearing swung across a mine's edge with every step, or the mover refused the same landing as a
+  `Duplicate`: bots turned round 10 times a second and died 10 yd off the MK II. The bomb flee still picks anew.
 - **A destination must be strictly further from the hazard** than the bot: past ~120° off the escape bearing the
   geometry turns back inward.
 - **Solve the hop per bearing** (`clearRadius`): a radial gap `SAFE - d` reaches the circle only straight away; 136 of
