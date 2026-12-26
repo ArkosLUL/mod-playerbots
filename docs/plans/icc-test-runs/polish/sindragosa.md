@@ -233,7 +233,9 @@ if the walk stays over 4.5 s.
 
 1. *One pair for all four bombs* (`DealTombPairs`, `UpdateBombHide`, `Jobs/SindragosaWalks.cpp`). It waits 0.25 s from the
    first tomb, so a scan between two landings deals no half set. The one walk left at a marker: to the side of its own
-   pair the bomb can't see. Tombs up to 6 yd apart make a pair (partners 3.0-4.9 yd, pairs 9.6 or more).
+   pair the bomb can't see. Tombs up to 6 yd apart make a pair (partners 3.0-4.9 yd, pairs 9.6 or more). Not in the plan:
+   of a pair's hides in time, one outside the partner's ice block goes before a nearer one inside it. With none in time
+   the nearest hide of any pair is taken, as before.
 2. *Ranged and healers stay after the 4th blast* until no air tomb stands or she lands (`UpdateWalks`). `owned` feeds only
    the two movement blocks, so no cast waits by it. The release pick now wants a tomb in sight, since they can't walk into
    it. Nor can healers step into reach of anyone for those 2-3 s, as before the blast.

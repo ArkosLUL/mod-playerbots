@@ -8,7 +8,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <limits>
 #include <string>
 #include <tuple>
 #include <unordered_map>
@@ -1062,8 +1061,9 @@ void UpdateBombHide(SgState& st, SgBotState& bs, Player* bot, Creature* boss, ui
     if (!pick)
         pick = NearestHide(hides, bot, left);
 
-    if (!pick)
-        pick = NearestHide(hides, bot, std::numeric_limits<int32>::max());
+    if (!pick && !hides.empty())
+        pick = &*std::min_element(hides.begin(), hides.end(), [bot](BombHide const& a, BombHide const& b)
+                                  { return bot->GetExactDist2d(a.spot) < bot->GetExactDist2d(b.spot); });
 
     if (!pick)
         return;
