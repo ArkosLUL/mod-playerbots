@@ -47,7 +47,7 @@ stand 64-68 yd out.
 | Soul Reaper 69409/73797/73798/73799 | after each Quake 40 s, then 30.5 s (1 s retry out of melee); instant on his victim: 50% weapon damage, 50k/60k/60k/70k shadow 5 s later, then +100% haste on him for 5 s (69410) | VG: an outside cooldown and the tank's own on each, the tanks taking turns | the free tank taunts at once; phase two: a save only where the delayed hit or a hasted swing would kill; phase three: the victim's button and one external, both kept for it, and no taunt while the free tank takes Vile Spirits |
 | Defile 72762, puddle 38757 | after each Quake 38 s, then 32.5 s (1 s retry), kept 4 s (10-man) or 5 s (25-man) off a Val'kyr summon; heroic: at once on the return from Frostmourne. 2 s cast at a random player within 100 yd in sight whom no Val'kyr has searched or carries. The puddle lands where the target stands at cast end and ticks every 1 s for 45 s on everyone within 10 × its scale (2D, not vehicle riders or Harvest Soul victims): 72754/73708/73709/73710 deal 3k/5k/6.5k/10k shadow × scale, and each hit adds 72756/74162/74163/74164, +10%/+5%/+10%/+5% scale | spread before it; the target runs out of the raid with Nitro Boosts; never stand in one | the target runs 12 yd off the stack, from 43% toward C, others within 13 yd of where it lands step away; all spread only from a target that does not run; everyone keeps 10 × scale + 2 yd off a puddle; walks never cross one |
 | Summon Val'kyr 69037 (25-man 74361) | after the first Quake 20 s, then 45 s; one (10-man) or three (25-man) 15 yd up by him. Each charges a random player 2.5 s later, not a tank, a searched or carried player or the Defile target, and carries it to the drop trigger nearest the grab at about 4.9 yd/s (3 slowed); Wings of the Damned 74352 floors slows at 50%. Stun lands, root doesn't, taunt not while carrying. Normal: drops it there to its death and despawns. Heroic: at 50% drops it where it is, flies 5-15 yd off C at Z 855-859, turns tauntable and casts Life Siphon 73488/73782/73783/73784 (2 s, every 2.5 s) on its last taunter, else a random non-tank, healing 10× | him in the centre, the raid stacked tight behind him; kill it (heroic: to 50%) before the edge, stuns and slows; heroic: kill siphoners before the next grab; VG: melee on the first, ranged on the second, all on the third; drag him to them to cleave; warlocks and hunters at the edge, back with Demonic Circle: Teleport or Disengage; near 40% ignore them and push him; AG: reach 40% with none up, as one still carrying then flies past its drop point | the raid packed at one spot for the grabs, so all three fly to one drop spot; every DPS on one carrier until she lets go, one with a healer first, then the next, but no wave grabbed after 41%, area spells while three fly within 8 yd; he, the tanks and melee follow her, ranged and healers stand, a ranged walks once she is 38 yd off; a stun rotation over the raid's kits, Inferno as a backup in waves 1-3, one slow; melee walk round a puddle; heroic: the free tank taunts siphoners, ranged shoot them only past 6 up or under 10% |
-| Vile Spirits 70498 (37799) | after the second Quake 20 s, then 30 s (heroic: delayed 52.5 s by Harvest Souls); 0.5 s cast, 10 (25-man) or 8 (10-man) spirits within 13 yd of him, 13 yd up. They wander 15 s, then each chases a random player, descending; a player within 5 yd (search 70534 takes players only, no pet or Army of the Dead ghoul) sets off Spirit Burst 70503/73806/73807/73808: 18.8-21.2k/23.6-26.4k/28.3-31.7k/35.1-36.9k shadow within 5 yd. Stun and snare land | the raid runs to the far side; a tank with cooldowns, Divine Shield or Dispersion pops them; Frost Trap between; VG: stuns, knockbacks and Army of the Dead on them; Divine Sacrifice when one reaches the raid | the holder drags him to the other side spot and the raid follows; the free tank stands between and walks into each; hunters trap; a paladin casts Divine Sacrifice |
+| Vile Spirits 70498 (37799) | after the second Quake 20 s, then 30 s (heroic: delayed 52.5 s by Harvest Souls); 0.5 s cast, 10 (25-man) or 8 (10-man) spirits within 13 yd of him, 13 yd up. They wander 15 s, then each chases a random player, descending; a player within 5 yd (search 70534 takes players only, no pet or Army of the Dead ghoul) sets off Spirit Burst 70503/73806/73807/73808: 18.8-21.2k/23.6-26.4k/28.3-31.7k/35.1-36.9k shadow within 5 yd. Stun and snare land | the raid runs to the far side; a tank with cooldowns, Divine Shield or Dispersion pops them; Frost Trap between; VG: stuns, knockbacks and Army of the Dead on them; Divine Sacrifice when one reaches the raid | the holder drags him to the other side spot and the raid follows; the free tank stands between, walks into each and taunts those flying past; hunters trap; a paladin casts Divine Sacrifice |
 | Harvest Soul, normal, 68980/74325 | after the second Quake 14 s, then 75 s (10 s retry); instant on a random non-tank within 55 yd in sight: 6 s stun, 7.5k/15k shadow per s. At 6.25 s the victim enters Frostmourne, the 40 yd round F (495.71, -2523.76, 1049.95). Terenas 36823 at half health (Light's Favor 69382: 5k per s, damage up by his health %) fights the Spirit Warden 36824 (taunt-immune, interruptible; Soul Rip 69397, an 8 s magic channel on its victim, 5k × tick number, 12-15 s then 23-27 s; Dark Hunger 69383 heals it for half its damage). The warden's death sends the victim back (Restore Soul 72595). At 60 s, or with Terenas dead, Destroy Soul 74086 kills the victim and gives him Harvested Soul 72679/74318 (+100%/+200% damage, 15 s) | heal the victim through the drain; inside, DPS kill the warden and kick Soul Rip, healers keep Terenas up and dispel it | priests shield before it, two raid healers and one outside cooldown stay on the victim; inside, DPS kill the warden and stop Soul Rip, healers dispel it, fill Terenas up and hit the warden |
 | Harvest Souls, heroic, 73654/74296/74297 | after the second Quake 14 s, then 100-110 s: the whole raid stunned 6 s for 2.5k/4k shadow per s (the aura has no duration and ends with his channel), then sent 2-20 yd off F at 6.25 s, taking 2k per s inside (73655). He stays passive until 1 s after the return; until then only attackers within 40 yd of F damage him, so the raid's DoTs on him tick in full (AG: he takes 99% less). Terenas 39217 (immune) channels Restore Souls 73650 for 40 s from 8 s. Spirit Bombs 39189: one a second within 25 yd of F, one every 2 s 30 yd above a random player, falling about 3.5 yd/s and exploding 1 s after landing (73804/73805: 18.8-21.2k/23.6-26.4k within 10 yd). 23 Wicked Spirits 39190 hang at Z 1069.6; one wakes every 3 s from 9 s, 13 in all, and chases a random player to Spirit Burst within 5 yd; immune to taunt, stun and snare. Each death inside gives him Harvested Soul 74319/74320 (+100%/+500%, 15 s) | group up and move together off the bombs; ranged kill the Wicked Spirits early; nobody dies in the last 15 s; spread at once on the return for Defile; VG: Divine Sacrifice on the return; AG: shields before the cast, a raid cooldown inside | priest bots shield before each cast; a raid cooldown on the landing; the raid stacks on one leader who steps off falling bombs, reach held; ranged kill the woken spirit nearest the group within 30 yd; Defile handling and a raid cooldown on the return |
 | Fury of Frostmourne 72350 | at 10%: combat is disallowed and a 2.6 s cast kills the raid; Terenas raises it about 2:40 later; he takes damage only while levitating, once Frostmourne breaks | finish him | the resolver hands everyone the levitating Lich King, out of combat, since he can't be pulled |
@@ -159,9 +159,9 @@ replaces any booked move. A query reads a state as missing 1 s after its last sc
 - **No damage dealer tanks** a Shambling, a Raging Spirit, the swap or a siphoner: their swings kill one,
   and Life Siphon heals the Val'kyr 10x whoever it hits.
 
-### Predicted hits, phases one and two
+### Predicted hits
 
-User calls (413, 414): healers cast ahead of the hit, all of them answer a hit that would kill a tank, and
+User calls (413, 414; 443 for phase three): healers cast ahead of the hit, all of them answer a hit that would kill a tank, and
 saves come one at a time and for a reason. Before, his tank died in phase one in 7 and 6 of 30 25H pulls,
 13 of 19 deaths to two of his hits in a row, with a heal under way at 43% of his hits; 105 of 400 saves
 went on top of another; and a dead tank's loose Shamblings killed 41 of phase one's 82. In phase two his
@@ -181,6 +181,12 @@ tank was dead with two thirds of the raid up in 12 of 28 pulls. The shared part 
 - A healer on a Shadow Trap or Defile run lets the walk win, or it would drop the heal every tick. A
   plague carrier gives only instants, so its walk goes on.
 - Nothing but a save presses a save spell (`save hold`), except the last resort under 25%.
+- **Phase three** has the heals and the spike answers but none of the predicted saves: externals and tank buttons wait
+  for Soul Reaper there. The forecast adds the Spirit Bursts due on a tank (25N a median 11.7k, up to 20.2k): the spirit
+  the soaker walks into and the woken ones chasing a tank, which close at about 4 yd/s and burst at 5. Harvest Soul's
+  victim and its two healers are left out. No healer is held for a tank: one with a crossing or puddle walk due gives
+  instants only, one casting ahead inside a puddle's reach breaks off. So a cast heal at about half of his hits is the
+  most to expect at 25N: a third land with no tank healer standing.
 
 ### Phase one: the ring walk
 
@@ -448,7 +454,10 @@ User call (405): no snap puts a bot back on the platform.
   within 25 yd of it and is down to 8 yd, 10 yd or more off the stack, a button of 12 s or longer once one is within
   10 yd. The immune damage dealer 10 yd ahead before it left 95 of 445 bursts on three or more and 219 dead in 80
   waves at 25N. Meanwhile the other tank keeps him through a Soul Reaper, its button kept for that, and one tank healer
-  goes with each. A player as the other tank does the same job, told to press a button once one is within 10 yd.
+  goes with each. From his place he taunts (user call, 443) the woken spirit nearest the stack that chases somebody else,
+  within 30 yd of him and 10 yd or more off the stack, after any Raging Spirit; he never attacks or follows it. The row
+  sits above his soak walk, which takes every tick while it runs. Army of the Dead, stuns and knockbacks on them stay
+  out (user call, 94). A player as the other tank does the same job, told to press a button once one is within 10 yd.
   Without a living second tank the raid stands 6 yd apart. Divine Sacrifice once a spirit reaches
   the stack (VG), Divine Guardian first since it covers the whole raid.
 - **Lust** on the pull, while Plague Siphon ramps, and again in phase three once every spirit is dead.
@@ -550,8 +559,6 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
   its bot until the pick moves 2 yd, the trap goes or the Val'kyr drops (`lk.trap` `reach`, `lk.valkyr`
   `round`).
 - Humans hold no duty.
-- Heals are cast ahead in phases one and two only. In phase three a cast heal is under way at 27% of his hits of 25k or
-  more on his tank, against 59% in both others, and with the raid up his tank died 36 times in 17 of 28 pulls (25N).
 - The second winter: the ring stays down until its cast, so bots wait on the spurs at 46 yd, 1 yd
   past its 45; at the old 42 yd hold its first ticks killed them on the way out (`f1cd37a61`, 25N:
   108 Remorseless Winter deaths, mostly there). They step onto the ring only once it is back, 1.5 s
@@ -567,7 +574,8 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
 ## Targets for the next pulls
 
 25N first: `--guide` every line PASS; `--phases` steps one, winter1, two, winter2, three, outro; `--ahead` a
-heal under way at 75% of his phase one hits and 60% of phase two's, no tank dead, saves singly; `--tanks` one
+heal under way at 75% of his phase one hits, 60% of phase two's and 50% of phase three's, no tank dead, saves
+singly, no healer caught casting ahead by a crossing or a puddle; `--tanks` one
 holder per phase, a ghoul holder (`3`) while a DPS death knight lives, a reaper swap on every Soul Reaper,
 each taker with a button at its taunt and none dying, `lk.brake` on the free tank; `--round` a step per trap
 at a place, the end by 70% and no holder death; `--life` the first two Shamblings dead before the first
@@ -585,8 +593,8 @@ phase two under 3 deaths and 3 Soul Shriek hits on non-tanks a pull, an Ice Burs
 healer-less second for the free tank; `--valkyrs` chained stuns, `inferno` in waves 1-3, no drop, `round` only
 beside a puddle, and in `--aims` 70% of full waves on one line, one freed in the first wave (every one at 25N)
 and no 2-3 min damage cooldown cast in the first winter; `--defile` runs with no puddle hits, a target caught
-casting off within 0.3 s, nobody else walking but a step off it; `--vile` one soaker, still there 5 s in, no burst on
-the stack;
+casting off within 0.3 s, nobody else walking but a step off it; `--vile` one soaker, still there 5 s in and
+alive, 85% of bursts on a tank before the next cast, none on the stack;
 `--frostmourne` 3 in 4 back from his sword and under 1 in 10 dead in the drain. 25H:
 the same plus `--traps` with no hit and `reach` over `hold`, Frenzy stuns and tank buttons, siphon taunts,
 bomb dodges with no death inside and no `winter2` after the return.
@@ -679,15 +687,15 @@ raid), Raging Spirit melee at both, the Val'kyr drag and drops.
 | `lk.external` | traced map, bot | the tank its external goes on: a save, Soul Reaper's victim or a low holder |
 | `lk.focus` | traced value, phase two | the Val'kyr every DPS bot is on, `0`; before plan decision 323 a Shambling |
 | `lk.healsahead` | traced set, healer bot | `1` it heals ahead of the hits |
-| `lk.ahead` | per healer in `lk.healsahead`, phases one and two | `cast <tank> by <attacker> size <hit> left <health % it would leave>`, then `through`, `let go` or `broken <tank>` |
-| `lk.spike` | per healer, phases one and two | `<tank> with <spell> in <ms to the killing hit> short <health it lacks>` |
+| `lk.ahead` | per healer in `lk.healsahead` | `cast <tank> by <attacker> size <hit> left <health % it would leave>`, then `through`, `let go` or `broken <tank>` |
+| `lk.spike` | per healer | `<tank> with <spell> in <ms to the killing hit> short <health it lacks>` |
 | `lk.burst` | per DPS bot | the cooldown its Val'kyr row cast |
 | `lk.save` | per tank, phases one and two | `death`, `frenzy` or `siphon` (phase two: only `death`), then `<spell> by <giver>` |
 | `lk.side` | traced value | `1` east, `2` west, `0` before phase three |
 | `lk.winterdeg` | traced value | the bearing the second winter's groups stand on |
 | `lk.stand` | per bot | `opening`, `circle` (a warlock at the end place before the pull), `melee opening`, `holder <n>` (its outer stop, `slid` off a trap), `holder return` (up again, at the outer place), `addtank`, `addtank face` (past its Shamblings along `away`), `addtank reach` (to taunt range, forced), `addtank fetch` (to its far Shambling), `addtank pickup` (into its pickup spell's reach of the ghouls), `middle <n>` (its middle stop; `engage` at M2 while he engages, `circle` a warlock at M9 already, `wait` behind a step, `slid` off a trap), `cover <shambling>`, `winter group <n>`, `winter guard <n>`, `winter sphere`, `gap` (a spirit tank facing its pile out), `gap lead` (leading it in), `gap fetch` (to a Shambling it doesn't hold), `gap reach` (to taunt range), `spirit` (melee by a held spirit or leftover), `quake` (standing, or the second winter's hold), `quake aside` (the free tank with the spirits), `quake in` (to the stack), `quake sphere` (stopped to shoot one), `none` |
 | `lk.stack` | per bot | `p2 holder`, `p2 holder leftover` (the holder while a spirit or Shambling is on it), `p2 free`, `p2 leftover` (the free tank while one lives), `p2 aside` (it still waits for the first shrieks), `p2 <n>`, `p2 spirit`, each `p2` but `spirit` also as `p2 drag …` (tanks and melee) or `p2 edge …`, `p3 east\|west holder\|holder leftover\|free\|leftover\|<n>\|loose <n>\|spirit`, `p3 aside` (the free tank with the spirits after the second Quake), `fm`, `none` (n from 1, nearest him); a free tank's spot pulled into taunt reach adds `reaper`, a walk detouring or held by a Soul Shriek cone ends `cone`, a healer's walk held to heal, in phase three only for a Harvest Soul's victim, ends `heal`, one stopped for an Ice Sphere `sphere` |
-| `lk.taunt` | per tank, DK, paladin | `reaper`, `back`, `return`, `spirit`, `add`, `emerge` with the unit, `none` |
+| `lk.taunt` | per tank, DK, paladin | `reaper`, `back`, `return`, `spirit`, `vile`, `add`, `emerge` with the unit, `none` |
 | `lk.pickup` | per tank, DPS DK | the ghoul holder's pickup: `dnd`, `boil`, `clap`, `swipe`, or `grip`, `shield`, `throw`, `faerie` with the ghoul, `defense` with the member; `walk <rule>` into its reach; `none` |
 | `lk.plague` | per bot | `walk <add>`, `delivered <add>`, `isolate`, a pile plague isolating: `far` (no run reaches the pile before the first tick), `stranded` (no walk found); `none` |
 | `lk.cure` | per priest, paladin, shaman | `delivered`, `addtank`, `isolated`, `emergency` with the carrier, `totem`, `none` |

@@ -50,6 +50,8 @@ bool IccLichKingTauntTrigger::IsActive()
 
 bool IccLichKingReaperTauntTrigger::IsActive() { return IsLkReaperTauntDue(botAI); }
 
+bool IccLichKingVileTauntTrigger::IsActive() { return IsLkVileTauntDue(botAI); }
+
 bool IccLichKingAsideTauntTrigger::IsActive()
 {
     uint32 aoeSpell = 0;

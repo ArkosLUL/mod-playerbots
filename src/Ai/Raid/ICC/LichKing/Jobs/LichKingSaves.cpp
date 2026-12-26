@@ -405,7 +405,7 @@ void AssignSaves(LkState& st, Player* bot, std::vector<Player*> const& members, 
 
 void AssignReaperExternal(LkState& st, Player* bot, std::vector<Player*> const& members, Creature* boss)
 {
-    if (PredictsHits(st.phase))
+    if (PredictsSaves(st.phase))
         return;
 
     st.saves.clear();
@@ -530,7 +530,7 @@ Unit* GetLkReaperExternal(PlayerbotAI* botAI, uint32& spellId)
     auto const itr = st->external.find(bot->GetGUID());
     Player* victim = itr != st->external.end() ? PlayerOf(bot, itr->second) : nullptr;
     bool self = false;
-    if (victim && PredictsHits(st->phase))
+    if (victim && PredictsSaves(st->phase))
     {
         auto const save = st->saves.find(victim->GetGUID());
         spellId = save != st->saves.end() && save->second.by == bot->GetGUID() ? save->second.spell : 0;
@@ -558,6 +558,6 @@ bool IsLkExternalHeld(PlayerbotAI* botAI)
 bool IsLkSaveHeld(PlayerbotAI* botAI)
 {
     LkState const* st = LiveStateOf(botAI);
-    return st && PredictsHits(st->phase);
+    return st && PredictsSaves(st->phase);
 }
 }

@@ -113,9 +113,15 @@ int8 TankHealRank(Player* member)
 
 void AssignAhead(LkState& st, std::vector<Player*> healers, size_t places)
 {
+    healers.erase(std::remove_if(healers.begin(), healers.end(),
+                                 [&st](Player* healer) {
+                                     return healer->GetGUID() == st.harvestVictim ||
+                                            st.drainHealers.count(healer->GetGUID());
+                                 }),
+                  healers.end());
     std::stable_partition(healers.begin(), healers.end(), [](Player* healer) { return !IsDiscipline(healer); });
     std::unordered_set<ObjectGuid> named;
-    for (size_t i = 0; i < places; ++i)
+    for (size_t i = 0; i < std::min(places, healers.size()); ++i)
         named.insert(healers[i]->GetGUID());
 
     std::vector<ObjectGuid> const before(st.healsAhead.begin(), st.healsAhead.end());
@@ -263,8 +269,8 @@ void AssignHealers(LkState& st, std::vector<Player*> const& members)
     for (auto const& entry : roles)
         st.healer.Set(entry.first, entry.second);
 
-    AssignAhead(st, healers, tanks);
     AssignDrainHealers(st, healers, members);
+    AssignAhead(st, healers, tanks);
     st.tankHealerOf.clear();
     Player* soaker = tanks == TANK_HEALERS && IsLkSoaking(st, members.front()) ? LkReaperTaker(st, members.front())
                                                                                : nullptr;

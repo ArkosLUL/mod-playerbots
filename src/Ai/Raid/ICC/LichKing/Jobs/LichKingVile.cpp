@@ -35,6 +35,8 @@ constexpr float SOAK_REACH = 25.0f;
 constexpr float SOAK_LOW = 8.0f;
 constexpr float SOAK_OFF_STACK = 10.0f;
 constexpr float SOAK_BUTTON_FROM = 10.0f;
+constexpr float BURST_FROM = 5.0f;
+constexpr float VILE_CLOSING_SPEED = 4.0f;
 constexpr uint32 SOAK_BUTTON_MS = 12000;
 constexpr float TRAP_DROP = 2.0f;
 constexpr uint32 VILE_WAVE_MIN_MS = 5000;
@@ -275,6 +277,47 @@ bool IsLkVileOn(LkState const& lk, Player* soaker)
     LateState const* st = IsLkSoaking(lk, soaker) ? LateStateIn(soaker->GetInstanceId()) : nullptr;
     float distance = 0.0f;
     return st && st->soaker == soaker->GetGUID() && LandingVile(*st, soaker, distance) && distance <= SOAK_BUTTON_FROM;
+}
+
+std::vector<VileContact> VilesComing(LkState const& lk, Player* tank)
+{
+    std::vector<VileContact> coming;
+    LateState const* st = lk.phase == IccLichKingPhaseId::Three ? LateStateIn(tank->GetInstanceId()) : nullptr;
+    if (!st)
+        return coming;
+
+    float apart = 0.0f;
+    LateSpiritInfo const* into = st->wave && st->soaker == tank->GetGUID() ? LandingVile(*st, tank, apart) : nullptr;
+    for (LateSpiritInfo const& vile : st->viles)
+        if (&vile == into || (vile.woken && vile.victim == tank->GetGUID()))
+        {
+            float const left = std::max(tank->GetExactDist(vile.pos) - BURST_FROM, 0.0f);
+            coming.push_back({vile.guid, static_cast<uint32>(left / VILE_CLOSING_SPEED * 1000.0f)});
+        }
+
+    return coming;
+}
+
+ObjectGuid PassingVile(LkState const& lk, Player* soaker)
+{
+    LateState const* st = IsLkSoaking(lk, soaker) ? LateStateIn(soaker->GetInstanceId()) : nullptr;
+    if (!st || st->soaker != soaker->GetGUID())
+        return ObjectGuid::Empty;
+
+    ObjectGuid passing;
+    float nearest = 0.0f;
+    for (LateSpiritInfo const& vile : st->viles)
+    {
+        float const apart = vile.pos.GetExactDist2d(st->stackCentre);
+        if (!vile.woken || vile.victim == st->soaker || apart < SOAK_OFF_STACK ||
+            soaker->GetExactDist(vile.pos) > TAUNT_RANGE || (passing && apart >= nearest))
+            continue;
+
+        passing = vile.guid;
+        nearest = apart;
+    }
+
+    return passing;
 }
 
 bool VileWalk(LateState const& st, LateBot& bs, PlayerbotAI* botAI, LateWalkKind& kind, Position& spot)
