@@ -22,7 +22,7 @@ The orchestrator alone edits this table.
 | 2 | first pulls of today's play, then one interview with the user | done 2026-12-26: pulls in window 228, interview answered | 13 of 15 bosses died in every pull, Sapphiron and Thaddius did not: [first-pulls.md](first-pulls.md) |
 | 3 | the three server fixes (decision 4) | committed 2026-12-26: core `34e8843f2`, mod-individual-progression `540126e`, `17703b1` | window 231: ice blocks and mark damage work, Sapphiron 12/15 at 25 and 3/15 at 10: [first-pulls.md](first-pulls.md#window-231-item-level-200). Faerlina's works in window 233 |
 | 3 | bots thrown to Maexxna's wall (shared code, user's yes 2026-12-26) | merged 2026-12-26: `f7be4cbe4`, `3fcca8e26` | works: 103 of 105 thrown in window 233 |
-| 3 | `b-spider` ([brief](b-boss.PLAN.md)) | merged 2026-12-26 (`11cf6b58e`), reviewed | 90 of 90 kills in window 233, no deaths: [Pulls of b-spider](#pulls-of-b-spider) |
+| 3 | `b-spider` ([brief](b-boss.PLAN.md)) | merged 2026-12-26 (`11cf6b58e`), reviewed | 90 of 90 kills in window 233, no deaths; Anub'Rekhan 45 of 45 in window 234, a minute faster: [Pulls of b-spider](#pulls-of-b-spider) |
 | 3 | `b-frostwyrm`: same brief | merged 2026-12-26 (`4a72ee0d8`), reviewed | 60 pulls wait for a window: [Pulls of b-frostwyrm](#pulls-of-b-frostwyrm) |
 | 3 | `b-construct`: same brief | merged 2026-12-26 (`62fd0e34d`), reviewed | 120 pulls wait for a window: [Pulls of b-construct](#pulls-of-b-construct) |
 | 3 | `b-military`, `b-plague`: same brief | started 2026-12-26 | |
@@ -209,7 +209,8 @@ row helpers offer a shorter form than a convention describes, the row helpers wi
    | `b-frostwyrm` | Sapphiron, Kel'Thuzad | about 1,730 |
 
 4. **Pulls and rounds** by [raid-test-runs.md](../../systems/raid-test-runs.md): 30 pulls a boss at 25N, the scoreboard's next
-   step, then the 10N check. Done: at least 8 of 10 clean kills in each roster design.
+   step, then the 10N check. Done: at least 8 of 10 clean kills in each roster design. A lane's first pulls are 15 a size; the bar is judged in
+   one final round on one build after the last lane's merge, 30 pulls a boss and size.
 5. **Closeout:** `docs/raids/naxxramas/` holds a README and one doc per boss, `docs/raids/naxxramas.md` is gone, the Naxx lines in
    `docs/raids/README.md` (layout, "Not migrated") are true again, this folder is deleted.
 
@@ -226,7 +227,11 @@ Readers in `tools/botobs/bosses/`.
 | Maexxna | 15/15, 1:28 | 15/15, 1:55 | 105 cocoons, none died, free after 5-8 s (longest 9.9); nobody below the floor; 3 of 65 sprays without cover on the tank; 103 of 105 thrown, about 23 yd up |
 
 **Open:** at 10 most of Faerlina's worshippers still die to splash before their Embrace is due (10 Embraces came that way). It costs nothing in
-fights of 1:26, but a slower raid would meet the Frenzy without one. Next round for her: 10 pulls a design on one build, and that.
+fights of 1:26, but a slower raid would meet the Frenzy without one. Look at that in the final round.
+
+**Window 234 (build `be4cc1a46`), Anub'Rekhan with the scarab fix: 45 of 45 kills**, 1:24 at 25 (30 pulls, 10 a design) and 1:31 at 10. "No target" costs
+the melee 1% now. One death: he hit a ranged at 0:04, before the tank had him. 32 pulls ended before the first swarm; in the other 13 the tank left within
+0.2 s and stayed 24 yd or more ahead. He meets the bar at 25.
 
 What the pulls had to show:
 
