@@ -25,9 +25,9 @@ The orchestrator alone edits this table.
 | 3 | `b-spider` ([brief](b-boss.PLAN.md)) | merged 2026-12-26 (`11cf6b58e`), reviewed | 90 of 90 kills in window 233, no deaths; Anub'Rekhan 45 of 45 in window 234, a minute faster: [Pulls of b-spider](#pulls-of-b-spider) |
 | 3 | `b-frostwyrm`: same brief | merged 2026-12-26 (`4a72ee0d8`), reviewed | window 235: 60 of 60 kills; Kel'Thuzad round 2 in window 237: 15 of 15: [Pulls of b-frostwyrm](#pulls-of-b-frostwyrm) |
 | 3 | `b-construct`: same brief | merged 2026-12-26 (`62fd0e34d`), reviewed | window 235: 114 of 120 kills; round 2 in window 237: 45 of 45: [Pulls of b-construct](#pulls-of-b-construct) |
-| 3 | `b-military`: same brief | merged 2026-12-26 (`fca3aa93d`), reviewed | window 238: Razuvious and Gothik 60 of 60 kills; Four Horsemen 30 of 30 in window 240, two more fixes since: [Pulls of b-military](#pulls-of-b-military) |
+| 3 | `b-military`: same brief | merged 2026-12-26 (`fca3aa93d`), reviewed | window 238: Razuvious and Gothik 60 of 60 kills; Four Horsemen 60 of 60 in windows 240 and 241, the walk to Sir fixed since (`9308d569e`): [Pulls of b-military](#pulls-of-b-military) |
 | 3 | `b-plague`: same brief | merged 2026-12-26 (`639831fe2`), reviewed; the raid-wide files are gone and the overview is `docs/raids/naxxramas/README.md` | window 240: 90 of 90 kills, Loatheb's spores fixed since: [Pulls of b-plague](#pulls-of-b-plague) |
-| 4 | test pulls and rounds, by the raid progression loop's rules | | |
+| 4 | test pulls and rounds, by the raid progression loop's rules | running | the final round on one build, `final-1..4.jobs.json`, windows 242 to 245, build with `9308d569e`; `src/Ai/Raid/Naxx` stays frozen until the fourth file has played |
 | 5 | closeout | | |
 
 ## What is there now
@@ -405,6 +405,16 @@ only the tank.
   Fixed in `5955fe3ed`: the walk starts right after a Holy Wrath, the two healers in the middle leave last. Not in window 241.
 - **Answered:** Lady dies 37-60 s after Baron, before her marks hurt; zones hit 4-39 times a pull and nobody died to one.
 - **At 10 the front pair falls at 1:19-1:25**, past the reader's 75 s, with five of Baron's marks on a healer once; nobody died of it.
+
+**Window 241** (`7bb049ffc`, without `9308d569e`): Four Horsemen and Razuvious 60 of 60, all clean.
+
+- **Four Horsemen**, 2:25 at 25, 2:54 at 10. 18 deaths in 7 pulls at 25: 17 to the one Holy Wrath at 1:47 as the raid reaches Sir
+  (what `9308d569e` answers), 1 baiter to a Holy Bolt. None at 10. With `c494fe11e` against circling behind Lady the
+  melee walk 28% of the fight at 25, 36% in window 240.
+- **Razuvious**, 2:00 at 25, 2:55 at 10. After the first taunt he was loose in 2 of 30 pulls, for 0.7 s at most. No death at 25.
+- **Razuvious at 10, open:** a healer dies in the first 8 s in 5 of 15 pulls, as in window 238. He is on the healers for most of the
+  9 s the two tanks need to the crystals. Idea for after the freeze: healers hold heals and totems until the first control.
+- **Harmless:** the report's "reach melee <-> reach spell" switches; in the pull read both send the bot the same way, to its target.
 
 ## Pulls of b-plague
 
