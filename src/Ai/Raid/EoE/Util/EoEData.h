@@ -36,6 +36,10 @@ enum EyeOfEternityIDs
     SPELL_CHAINS_OF_ICE                 = 45524,
     SPELL_LUST_EXHAUSTION               = 57723,
     SPELL_LUST_SATED                    = 57724,
+    SPELL_FELGUARD_INTERCEPT_RANK_1     = 30151,
+    SPELL_GHOUL_GNAW                    = 47481,
+    SPELL_HUNTER_PET_CHARGE             = 61685,
+    SPELL_HUNTER_PET_SWOOP              = 52825,
 
     SPELL_ARCANE_OVERLOAD_AURA          = 56432,
     SPELL_ARCANE_OVERLOAD_PROTECTION    = 56438,
@@ -134,7 +138,7 @@ inline constexpr float SPEED_KILL_POOL_TOLERANCE = 1.5f;
 inline constexpr float SPEED_KILL_KNIGHT_TOLERANCE = 0.5f;
 inline constexpr float SPEED_KILL_HEALER_TOLERANCE = 3.0f;
 inline constexpr float SPEED_KILL_MELEE_DISTANCE = 19.0f;
-inline constexpr float SPEED_KILL_MELEE_SLIDE = 7.0f;
+inline constexpr float SPEED_KILL_MELEE_SLIDE = 14.0f;
 inline constexpr float SPEED_KILL_MELEE_BURN_SLIDE = 4.0f;
 inline constexpr uint32 SPEED_KILL_STAND_LEAD_MS = 400;
 
@@ -162,6 +166,8 @@ inline constexpr float SPEED_KILL_WALK_BANISH_FAR = 30.0f;
 inline constexpr float SPEED_KILL_WALK_BANISH_LATEST = 12.8f;
 inline constexpr float SPEED_KILL_FORWARD_FROM = 70.0f;
 inline constexpr float SPEED_KILL_REGRIP_DISTANCE = 16.0f;
+inline constexpr float SPEED_KILL_LATE_REGRIP_DISTANCE = 14.0f;
+inline constexpr uint8 SPEED_KILL_LATE_REGRIP_LANDINGS = 2;
 inline constexpr float SPEED_KILL_RELEASE_GRIP_DISTANCE = 17.0f;
 inline constexpr float SPEED_KILL_GRIP_NEAREST = 14.0f;
 inline constexpr float SPEED_KILL_LEAK_DISTANCE = 17.0f;
@@ -187,6 +193,7 @@ inline constexpr uint32 SPEED_KILL_VORTEX_LATE_MS = 500;
 inline constexpr uint32 SPEED_KILL_VORTEX_GRIP_MS = 800;
 inline constexpr uint32 SPEED_KILL_VORTEX_LAND_MS = 400;
 inline constexpr uint32 SPEED_KILL_FETCH_VORTEX_MS = 6000;
+inline constexpr uint32 SPEED_KILL_BRING_VORTEX_MS = 10000;
 inline constexpr uint32 SPEED_KILL_FETCH_MIN_LEFT_MS = 3000;
 inline constexpr uint32 SPEED_KILL_RUNE_LEAD_MS = 10000;
 inline constexpr uint32 SPEED_KILL_CAST_MARGIN_MS = 200;

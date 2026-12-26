@@ -93,6 +93,7 @@ struct State
 
     uint32 landedAt = 0;
     uint32 nextVortexAt = 0;
+    uint8 landings = 0;
     bool vortex = false;
     bool waitedVortex = false;
 
