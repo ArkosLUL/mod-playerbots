@@ -738,13 +738,19 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
   - `pb-check` now limits itself (the user's yes in another session): beside a test window two checks at once with 4 cores
     each, else four with 8; one more waits 5 minutes, then reports busy (exit 4).
   - **Stopped for the night at 23:20 on the user's word** ("Let's do 40 minutes"); 426 goes on once the user says so.
-  - 228: `build-toc-wt/perf/_pmon/rebuild-pulls-2.json`
-    (Razorscale, Assembly of Iron, Auriaya, Kologarn), `docs/plans/naxx-rebuild/first-window.jobs.json` (30 jobs of 3 pulls on
-    `os1`-`os30`, no other `os` job beside it), Halion r4, Malygos' speed kill r5 (needs `AC_PLAYERBOTS_MALYGOS_SPEED_KILL:
-    "1"` in the compose file for that window only), Council 25N and Thorim, Lord Marrowgar's 10 more a design. 229:
-    `rebuild-pulls-3.json` (Ignis, Mimiron) and `rebuild-pulls-4.json` (Vezax, Flame Leviathan, Freya, Northrend Beasts).
+  - 228, 300 raids: Halion r4 at 25H and 25N, Malygos' speed kill r5 (needs `AC_PLAYERBOTS_MALYGOS_SPEED_KILL: "1"` in the
+    compose file for that window only), `docs/plans/naxx-rebuild/first-window.jobs.json` (30 jobs of 3 pulls on `os1`-`os30`, no
+    other `os` job beside it; tell its session when they are done) and `build-toc-wt/perf/_pmon/rebuild-pulls-2.json` (Razorscale,
+    Assembly of Iron, Auriaya, Kologarn).
+  - 229, 300 raids: Lord Marrowgar r14's 10 more a design at 25H and 25N, Council 25N, `rebuild-pulls-3.json` (Ignis, Mimiron),
+    `rebuild-pulls-4.json` (Vezax, Flame Leviathan, Freya, Northrend Beasts), Thorim.
   - Next lanes, two at once: the Lich King r48, Sindragosa r40, the Council r23, Blood-Queen normal (damage),
     Thorim's bursts, Algalon (B; mind his rewrite), Yogg-Saron (C), Mimiron's 438 after his test pulls.
+  - Behind those, bosses that already kill in every pull while the scoreboard asks for more (223b): Valithria 25H and 25N,
+    `positions` (walking 28 to 30%, up to 94 s of a kill), would be the first lane of `raid-positions`; Sartharion, `tactics` (381
+    wants a faster kill), once his rewrite's figures are the baseline; Lady Deathwhisper 25H, `positions` for the healers, to be
+    read again on r25. Not on the list on purpose: Malygos with the speed kill off, `tactics`, since the user is happy with him as
+    he is.
   - The 25H recordings of the Lich King, Putricide and Sindragosa (408) go beside them.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
