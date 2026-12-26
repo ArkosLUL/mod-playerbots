@@ -22,7 +22,7 @@
                                       neither, their damage on each, each tomb's life, players frozen without a beacon
     sindragosa.py <file> --light      the holy paladin's Beacon of Light: time on her tank by phase and what kept it
                                       off, the wait after a swap, its casts, where his heals' copies land, his mana
-    sindragosa.py --window <report>...  --aims, --cleave, --light, --ahead, threat in the opening, tank and healer
+    sindragosa.py --window <report>...  --aims, --cleave, --light, --ahead, threat in the opening and as she lands, tank and healer
                                       deaths in the last phase and the --guide fails over every pull a window
                                       report lists, by composition (--traces <dir> for another log dir,
                                       --jobs <n> to read that many traces at once)
@@ -261,6 +261,8 @@ LOW_HEALED_MS = 750
 SPEC_RETRIBUTION = 2
 SACRIFICE_REACH = 31.5
 SACRIFICE_MIN_PCT = 50.0
+SACRIFICE_CARRIER_MIN_PCT = 80.0
+LANDING_SWING_MS = (-1500, 6000)
 HIDE_UNDONE_YD = 1.2
 HIDE_STALE_YD = 0.5
 STALE_HIDES = 0.01
@@ -3606,6 +3608,7 @@ class HealSight:
         self.tanks = spans_of(trace, "sg.tank")
         self.rules = spans_of(trace, "sg.unchained")
         self.carried = aura_windows(trace, (UNCHAINED_MAGIC,))
+        self.charged = aura_windows(trace, (UNCHAINED_MAGIC, INSTABILITY))
         self.tombed = aura_windows(trace, (ICE_TOMB,))
         self.pos = Positions(trace, self.healers | set(self.tanks) | bots(trace, ("melee",)))
 
@@ -3651,7 +3654,8 @@ def ready_externals(trace: Trace, sight: HealSight, casts, when: int, holder: in
             continue
         out += [(guid, spell, state) for spell in EXTERNAL_CLASS.get(member.get("c"), ())
                 if EXTERNAL_SPEC.get(spell, spec) == spec
-                and (spell != HAND_OF_SACRIFICE or (off <= SACRIFICE_REACH and me[4] >= SACRIFICE_MIN_PCT))
+                and (spell != HAND_OF_SACRIFICE or (off <= SACRIFICE_REACH and me[4] >= (
+                    SACRIFICE_CARRIER_MIN_PCT if held_at(sight.charged, guid, when) else SACRIFICE_MIN_PCT)))
                 and not any(who == guid and used == spell and at <= when < at + EXTERNAL_COOLDOWN_MS[spell]
                             for at, who, used, _ in casts)]
     return out
@@ -4513,6 +4517,20 @@ def opening_threat(trace: Trace) -> OpeningThreat:
     return OpeningThreat(len(tricks), braked, int(turned))
 
 
+def landing_swings(trace: Trace) -> tuple[int, int]:
+    """Her landings after an air phase with a swing at a player in LANDING_SWING_MS, and those whose first hit a
+    non-tank."""
+    boss, roster = boss_guid(trace), roster_guids(trace)
+    steps = icc.phase_steps(trace)
+    lands = [start for (value, start, _), before in zip(steps[1:], steps) if before[0] == "air" != value]
+    swings = sorted((rec["t"], rec["d"]) for rec in trace.of("dmg")
+                    if boss and rec.get("s") == boss and not rec.get("sp") and rec.get("d") in roster)
+    firsts = [next((guid for at, guid in swings if LANDING_SWING_MS[0] <= at - land <= LANDING_SWING_MS[1]), None)
+              for land in lands]
+    struck = [guid for guid in firsts if guid is not None]
+    return len(struck), sum(trace.roles.get(guid) != "tank" for guid in struck)
+
+
 class TankLoss(NamedTuple):
     ready: dict[int, bool]
     fell: bool
@@ -4714,6 +4732,7 @@ class WindowRow(NamedTuple):
     swaps: SwapHealth | None
     hides: HideHits
     opening: OpeningThreat
+    landing: tuple[int, int]
     loss: TankLoss | None
     healers: HealerLoss | None
 
@@ -4722,8 +4741,8 @@ def window_row(path: pathlib.Path) -> WindowRow:
     trace = Trace(path)
     return WindowRow([(line.tactic, line.verdict) for line in guide_lines(trace)], aims_of(trace), ahead_row(trace),
                      cleave_row(trace), light_row(trace), swap_health(trace),
-                     hide_hits(trace, last_stop(trace, last_falls(trace))), opening_threat(trace), tank_loss(trace),
-                     healer_loss(trace))
+                     hide_hits(trace, last_stop(trace, last_falls(trace))), opening_threat(trace), landing_swings(trace),
+                     tank_loss(trace), healer_loss(trace))
 
 
 def show_window(arguments: list[str]) -> int:
@@ -4755,6 +4774,9 @@ def show_window(arguments: list[str]) -> int:
         hides = [pull.hides for pull in pulls.values() if pull.hides.hiding]
         if hides:
             print(f"  hide hits  {hide_hits_text(HideHits(*map(sum, zip(*hides))))}")
+        if pulls:
+            landed, stray = map(sum, zip(*(pull.landing for pull in pulls.values())))
+            print(f"  landings  her first swing on a non-tank after {stray} of {landed}")
         for comp in ("all", *sorted(set(comps.values()))):
             rows = [pull for name, pull in pulls.items() if comp in ("all", comps[name])]
             if rows:
@@ -4823,7 +4845,8 @@ def guide_low_cover(trace: Trace) -> GuideLine:
             f"{LOW_COVER_MS / 1000:g} s of its health falling under {COVER_LOW_PCT:g}%, from a carrier too; graded "
             f"where heals had not lifted it within {LOW_HEALED_MS / 1000:g} s, with none running on it and one ready "
             f"on a living, untombed healer within {HOLDER_REACH:g} yd, "
-            f"Hand of Sacrifice within {SACRIFICE_REACH:g} yd at {SACRIFICE_MIN_PCT:g}% health or more")
+            f"Hand of Sacrifice within {SACRIFICE_REACH:g} yd at {SACRIFICE_MIN_PCT:g}% health or more, under "
+            f"Unchained Magic {SACRIFICE_CARRIER_MIN_PCT:g}%")
     dips = low_covers(trace)
     if not dips:
         return GuideLine(tactic, "no such dip", NONE, rule)
@@ -5008,8 +5031,8 @@ def free_grips(trace: Trace, guids: set[int]) -> list[tuple[dict, int, int]]:
 def guide_circle(trace: Trace) -> GuideLine:
     tactic = "338 circle"
     rule = ("every warlock bot has a usable Demonic Circle (sg.circle 1) as the pull starts, and each one Icy Grip "
-            "pulls in on the ground carrying no Unchained Magic, Instability or beacon casts Demonic Circle: Teleport "
-            "before that Blistering Cold lands")
+            "pulls in on the ground carrying no Unchained Magic, Instability or beacon and running to no tomb's "
+            "shadow casts Demonic Circle: Teleport before that Blistering Cold lands")
     roster = roster_guids(trace) - trace.humans
     warlocks = {guid for guid, cls in classes(trace).items() if cls == CLASS_WARLOCK and guid in roster}
     if not warlocks:
@@ -5018,7 +5041,7 @@ def guide_circle(trace: Trace) -> GuideLine:
     ready = sum(1 for guid in warlocks if circles.get(guid) and circles[guid][0][0] == "1")
     ports = [(rec["t"], rec.get("s")) for rec in trace.of("cast")
              if rec.get("sp") == CIRCLE_TELEPORT and rec.get("s") in warlocks]
-    grips = free_grips(trace, warlocks)
+    grips = [grip for grip in free_grips(trace, warlocks) if "tomb" not in grip[0]["runs"].get(grip[1], [])]
     ported = sum(1 for row, guid, when in grips
                  if any(who == guid and when <= at <= row["land"] for at, who in ports))
     value = f"{ready} of {len(warlocks)} ready, {ported} of {len(grips)} grip(s) ported"

@@ -138,6 +138,10 @@ buffet or splash walk.
 - **The holder** is her victim when a group tank, else the last holder while alive and untombed, else the main tank,
   else the first untombed bot tank. It taunts her back off a non-tank and off a tombed tank: a taunt that skipped any
   tank victim left her swinging at a tombed holder in 15 of 60 pulls. Generic taunts stay blocked.
+- **The holder taunts her in the last 15 yd of each descent onto L**: the core suppresses the threat of a tank it saw
+  stunned in a tomb, and only that tank's own threat or a taunt lifts it. After 5 of 23 air phases that tombed the
+  holder her first swing went to a ranged damage dealer and killed it, against 1 of 157 others. She has no victim as
+  she descends, so a rule that waits for one never fires.
 - **Stance**: from her fly-in warriors take Defensive Stance and druids bear form, which Taunt and Growl need. Without
   it the design with both failed the opening in 18 of 20 pulls.
 - **HoTs and shields on both tanks through her fly-in**, every difficulty (**user call**): a 59k warrior took two 33-39k
@@ -197,9 +201,12 @@ buffet or splash walk.
 - **Under 35% with no healer able to press one, a retribution paladin's Hand of Sacrifice** (**user call**, 432), the
   paladin at 50% health or more: it takes 30% of the holder's damage for 12 s. In 13 25H pulls 35 of 65 dips under 35%
   found only its Hand ready.
-- **The holder drops a Hand of Sacrifice once its paladin is under 30% health** and he himself at 50% or more. Health at
-  the cast tells nothing, health under it does: of 119 Hands 13 cost the paladin, 9 of them in the 35 this cuts (5-6 s
-  early), and no tank died within 13 s of those cuts.
+- **A paladin under Unchained Magic needs 80% health for its Hand**: 7 of 15 cast there cost the holy paladin its life
+  within 13 s, 1 of 27 without. The floor refuses 10 of the 15, 5 of the 7 deaths among them, and a retribution paladin
+  was ready at 7 of those 10. At 85% hardly any is left, against 399.
+- **The holder drops a Hand of Sacrifice once its paladin is under 50% health and 20 points below him**, he himself at
+  50% or more. Replayed over 83 last-phase Hands it cuts 52, 5 of the 10 that cost the paladin 1.5-8.6 s early, and no
+  holder fell under 35% in the time cut. At 30% it cut 16 and 1 of the 10.
 - **One held back only by the global cooldown is owed too**, after any ready at once, and pressed as it ends: Hand of
   Sacrifice and Pain Suppression are on it, Guardian Spirit is not. A paladin striking every 1.5 s was seldom ready as
   the owner was picked: 6 of 11 dips under 35% with only its Hand left got it within 1.5 s, 2 never.
@@ -452,7 +459,9 @@ s a trip and still left 68% of ranged seen at a covered cast.
   danger, as a carrier too: it adds no Instability (none of 84). Up, it heals 5-7k a second of the 45k the last phase
   deals; the class's node at 27 lies under this boss's heal row, so it stood 43% of that phase.
 - **Healers cast instants as they walk**, the judgement first, carriers nothing else: a walk takes each tick, so free
-  healers cast 0.31 times a second on one, 0.76 standing.
+  healers cast 0.31 times a second on one, 0.76 standing. Damage dealers without Unchained Magic get the ticks of a
+  stand, Buffet hide or Unchained walk under way for their own rotation; Cold, splash, bomb, beacon and tail walks keep
+  theirs.
 
 ### Raid covers
 
@@ -513,8 +522,10 @@ Tanks:
   and health limits, nor a second button over a running one: a warrior at 68% with 2 stacks died to one, a druid under
   Barkskin with Survival Instincts ready. The read names all 7 tanks a last-phase breath killed in 30 25H pulls, and 44
   who lived.
-- A Hand of Sacrifice still kills its paladin when one blow takes over 30% of his health, or while the holder is under
-  50%; a human tank keeps it.
+- A Hand of Sacrifice still kills its paladin when one blow takes half his health, or while the holder is under 50% or
+  no healthier than he is; a human tank keeps it.
+- With the holy paladin dead or in a tomb the last-phase holder's dips under 35% end in his death within 4 s in 19 of 46,
+  else in 2 of 242.
 - Externals spent on a low holder are missing at the breath: replayed, hard last-phase breaths with none left rise from
   29 to 50 of 130 at 25H and from 111 to 156 of 341 at 25N. Class actions still spend Pain Suppressions off the holder,
   mostly a dying discipline priest's own.
@@ -526,6 +537,7 @@ Tanks:
 - Cleave and Frost Breath hit non-tanks mostly with no tank alive and untombed or within 6 s of a holder death.
 - The opening: her landing puts the whole raid on her threat list at once, so her first victim can be a non-tank before
   the holder's threat builds; one 25N pull had no tank on her for 34 s though the holder taunted.
+- A human holder tombed in the air phase must taunt her himself as she lands.
 - H stays while she drifts east, so the holder can leave its 38 yd: he was in them in 80 of 90 25H ground Colds.
 
 Tombs and hides:
@@ -566,7 +578,9 @@ Unchained Magic, heroic:
 - An external pressed by a silent carrier stacks one Instability among the raid.
 - Divine Shield or Ice Block on Unchained Magic leaves none for the caster's own emergencies for up to 5 minutes.
 - A paladin tombed or unchained-held as the holder changes leaves its Beacon of Light on the old one.
-- Judgement of Light lapses while the holy paladin is dead or out of her sight; the retribution paladins all judge Wisdom.
+- Judgement of Light lapses while the holy paladin is dead or out of her sight; the retribution paladins all judge
+  Wisdom. One judging Light for a dead or tombed one (**user call**, 443 c) isn't built: that covers 2.3% of the last
+  phase, about 0.25% of its healing.
 
 Elsewhere:
 
@@ -575,7 +589,6 @@ Elsewhere:
 - Unprobed: T, F and M at L, the air pairs, the stage detours (x 4453.0, y 2454.57-2472.57 and 2496.57-2514.57), places
   as they give way or drift, the turned Cold runs; the hides' sight only with her at L. A long last phase drifts her
   east, the tomb spot toward the lower step, where the floor checks bend it.
-- Damage dealers cast no instant on her walks: 19-24% of that time casting, 65-75% standing.
 - Humans hold no duty; bots still dodge a beaconed human.
 - Cleanup: unused `IccInstanceState` `sg*` members (`ICCScripts.h`) and `NPC_TOMB1-4`, `SPELL_FROST_BEACON`,
   `SPELL_ICE_TOMB`, `SPELL_FROST_BOMB_VISUAL`, `SPELL_BLISTERING_COLD1-4` in `ICCData.h`; one walk base for
@@ -610,30 +623,25 @@ before these:
 | `f8552ef2d` | Tricks held to 0:45, no Intervene, the later Colds' cooldowns saved, a new holder off the tomb | 30 | 19 |
 | `360f5758b` | place 1's self heal, the heal pick counts Backlash, a Hand that kills its paladin dropped, Guardian Spirit and Avenging Wrath held from 45% | - | 22 |
 | `e548a2feb` | carriers cast no totems, place 1 left when nothing heals from it, healthy carriers first onto it, the self heal from 60% | - | 18 |
+| `90de859d4` | Judgement of Light kept up, healers' instants on walks, externals owed through the global cooldown and over walks | 30 | 53 of 60 |
 
-**Now**: 25N all clean on `f8552ef2d`. 25H on `e548a2feb`: 18 of 30 clean (A 9 of 10, B 4, C 5), kills at a median
-6:19-6:24. The other 12 are lost in the last phase, B's and C's with her at 9-10%. Healers are 35 of the 91 among the
-phase's first 6 dead (A 10, B 14, C 11), and a stay on place 1 ends in a death in 6 of 57 in A, 17 of 97 in B and C. A
-tank died before the 6th death in 9 (B 5). A cast heal is under way at 39% of her swings and 51% of her breaths (aim 60
-of both), Backlash hits others 14.4 times a pull (aim 7-8).
+**Now**, on `90de859d4`: 25N all clean, 7:33. 25H 47 of 60 clean (A 17 of 20, B 12, C 18), 53 kills at a median 6:23.
+What B loses, the last phase loses: a tank dead before the 6th death in 10 of its 20 pulls (A 3, C 2), the holy paladin
+among the first 5 dead in 9 (A 3, C 2). Healers are 50 of the phase's first-six deaths in 60 pulls (A 14, B 27, C 9).
 
-**Built since, not pulled**: Judgement of Light kept up, healers' instants on walks, externals owed through the global
-cooldown and pressed over walks; healthy carriers no longer pick place 1 first.
+**Built since, not pulled**: the 80% floor and the 50% drop of Hand of Sacrifice, the holder's taunt as she lands,
+damage dealers' instants on walks.
 
-**Open**, ranked by 25H pulls missed on `e548a2feb` (of 30, or of those graded):
+**Open**, ranked by 25H pulls missed on `90de859d4` (of 60, or of those graded):
 
-1. The last phase: `buffet peak` 30, `407 ticks` 28, `buffet cover` 28, `swap rhythm` 21, `swap stacks` 20, `357 swap`
-   14, `last covers` 8, `384 moving` 7, `399 low cover` 5 of 20, `384 tomb spot` 5, `432 sacrifice` 4 of 9, `388 old
-   tomb` 3.
-2. `backlash` 30, `244 free cast` 13 of 22.
-3. Air tombs: `asphyxiation` 9, `359 hold` 2, `356 break` 1.
-4. `melee flank` 27 (1.7 s a kill), `338 circle` 26, `383 healer ground` 19 of 27, `cold healers` 18, `367 leap` 6,
-   `tank heal` 5, `front hits` 4, `131 tail smash` 2.
+1. The last phase: `buffet peak` 56, `407 ticks` 55, `buffet cover` 54, `swap stacks` 29, `swap rhythm` 29.
+2. `backlash` 56, `244 free cast` 34 of 54.
+3. `melee flank` 59 (2.6 s a kill, mostly the line's own rule), `383 healer ground` 36 of 59, `cold healers` 30.
 
 25N on `0cbe79887` misses the same lines, and `ice guard` before the prisoners kept their shield.
 
-`338 circle` misses are grips no warlock ported from; none was hit. Before S stood still they mostly read `sg.circle`
-`0`, the circle 12-24 yd off her, too near. `--aims`, `--cleave`, `--light` and `--ahead` print each measure's aim and
+`338 circle` grades no grip whose warlock runs behind the last phase's tomb (385); the other misses read `sg.circle`
+`0`. `--aims`, `--cleave`, `--light` and `--ahead` print each measure's aim and
 its back-out beside it.
 
 ## What a trace answers

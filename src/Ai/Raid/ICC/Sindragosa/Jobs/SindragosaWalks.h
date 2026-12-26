@@ -29,6 +29,7 @@ uint32 GetSgColdLeap(PlayerbotAI* botAI, float& facing);
 bool IsSgMovementOwned(PlayerbotAI* botAI);
 bool IsSgStandHalted(PlayerbotAI* botAI);
 bool IsSgTailDodge(PlayerbotAI* botAI);
+bool IsSgDealerStride(PlayerbotAI* botAI);
 bool IsSgNitroDue(PlayerbotAI* botAI);
 bool IsSgSpreeHeld(PlayerbotAI* botAI);
 }

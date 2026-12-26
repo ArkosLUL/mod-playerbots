@@ -1771,6 +1771,15 @@ bool IsSgTailDodge(PlayerbotAI* botAI)
     return bs && bs->tailDodge;
 }
 
+bool IsSgDealerStride(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    SgState const* st = LiveStateOf(botAI);
+    SgBotState const* bs = st ? BotOf(*st, bot) : nullptr;
+    return bs && !bs->tailDodge && IsRaidDpsBot(bot) && !CarriesUnchained(bot) &&
+           (bs->walk == WalkKind::Stand || bs->walk == WalkKind::BuffetHide || bs->walk == WalkKind::Unchained);
+}
+
 bool IsSgNitroDue(PlayerbotAI* botAI)
 {
     SgState const* st = LiveStateOf(botAI);
