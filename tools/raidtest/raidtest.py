@@ -51,6 +51,7 @@ from dataclasses import dataclass, replace
 from typing import Callable, TextIO
 
 import board
+import buildcap
 import dc
 import server
 import soap
@@ -755,9 +756,11 @@ def main(argv: list[str]) -> int:
     except soap.SoapError as exc:
         print(f"refused: {exc}", file=sys.stderr)
         return 2
-    if args.command == "window":
-        return run_window(args, Deps(call=client, board=board.BOARD))
-    return cycle(args, Deps(call=client))
+    lock = pathlib.Path(args.lock)
+    with buildcap.BuildCap(lock, lock.with_name("build"), lambda text: print(text, file=sys.stderr, flush=True)):
+        if args.command == "window":
+            return run_window(args, Deps(call=client, board=board.BOARD))
+        return cycle(args, Deps(call=client))
 
 
 if __name__ == "__main__":

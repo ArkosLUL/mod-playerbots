@@ -475,6 +475,11 @@ All under `tools/raidtest/`, run by the orchestrator only.
   three trees' commits to `<out>/build-<label>.head`, this repo's being the
   last one outside `docs/`, `tools/` and Markdown. Commit only those until it
   returns.
+- `buildcap.py` runs with every window and cycle and holds all compile work
+  beside the raids to 8 cores together, 4 per container; a `build.sh` build
+  counts as 4 and uses 4 jobs instead of 12 if raids run when it starts. It
+  finds containers by the image `acore/ac-wotlk-build:master`, so run your own
+  builds from that one.
 - `merge-lane.sh <branch> "<subject>" [repo]` merges `--no-ff` as
   `Merge <branch>: <subject>` (pass only the subject). It refuses during a
   rebuild or a build, and on no commits, a conflict, `src/` comment lines the
@@ -510,8 +515,9 @@ pass the head from `build-<label>.head`, never a newer docs commit.
   worse: on the same code Putricide 25N fell from 20 kills of 30 at 60 to 13
   at 90, Deathwhisper 25H from 27 to 23 at 120. Before `RefreshShare`, the
   refresh capped throughput at ~6 pulls a minute.
-- `build.sh` beside 30 raids: p95 449-775 ms, logins up to 88 s against the
-  90 s 10-man spawn limit.
+- `build.sh` with 12 jobs beside 30 raids: p95 449-775 ms, logins up to 88 s
+  against the 90 s 10-man spawn limit. Builds on 12 cores beside 120 25-man
+  raids: p95 1.1 s, and one freeze voided 36 pulls.
 - Traces run ~21 MB per 25-man pull, ~10 GB an hour at 60 raids.
 
 ## The loop
