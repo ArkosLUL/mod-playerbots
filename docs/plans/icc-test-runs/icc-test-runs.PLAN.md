@@ -1008,12 +1008,22 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
       (out at 3). His tank still died with the raid up 44 times in 19 of 29 pulls. The free tank died to a burst in 8 of 161 waves of
       spirits. Setup A loses raiders to a Val'kyr's drop in 7 of 10 pulls, 1.3 of its first six deaths against 0.4 in B and C.
   - Next lanes: Lich King r54 (446) and r55 (447), Council r23, Blood-Queen normal
-    faster, Valithria `positions`, Auriaya and Marrowgar faster; 443 c with Sindragosa's next change. The rewritten ToC bosses wait for the
+    faster, Valithria `positions`, Auriaya and Marrowgar faster. The rewritten ToC bosses wait for the
     timing run. No round on Hodir, XT-002, Kologarn, Razorscale, the Assembly, Mimiron, Freya, Flame Leviathan, the Beasts, Faction
     Champions or Anub'arak until "Raid strategy simplification" has merged its 30 old fixes (`rr/old-mistakes`); then 30 pulls of
-    each changed boss, and Flame Leviathan's four picks (444). The Beasts get no fix there, so theirs ends with the timing run. Running: Sindragosa r43, 25H, `fix`.
-  - **239** runs on 238's build without a restart, right after the timing run, so that the server is busy while 240 builds:
-    Valithria 25N and 25H, Vezax, Council 25N and 25H, Lady Deathwhisper 25H, Thorim, Rotface 25N, Auriaya, 30 each.
+    each changed boss, and Flame Leviathan's four picks (444). The Beasts get no fix there, so theirs ends with the timing run.
+  - **239**, 20:19 to 20:51 on 238's build without a restart, right after the timing run, 250 pulls, no freeze, no pull lost, 1.29% of the
+    snapshots late:
+
+    | Boss | Kills | Clean | Median (last window) | Next |
+    |---|---|---|---|---|
+    | Valithria 25N / 25H | 30 / 30 | 30 / 29 | 5:27 / 4:58 | `positions` |
+    | Council 25N / 25H | 30 / 30 | 30 / 29 | 3:19 (3:26) / 3:23 (3:31) | faster |
+    | Lady Deathwhisper 25H | 29 | 29 | 6:02 (6:01) | - |
+    | Vezax | 29 | 29 | 5:05 | - |
+    | Rotface 25N | 30 | 30 | 3:56 | `positions` |
+    | Auriaya | 30 | 30 | 3:10 | faster |
+    | Thorim | 23 (28) | 17 | 6:27 (6:14) | `fix`: B 4 of 10, Chain Lightning 15 of the first 36 deaths |
   - Merged for 240: Algalon r54 `f67d3abe6`, Halion r8 `115ffff12`, Lich King r53 `c144511db` (445), Naxxramas' plague wing
     `639831fe2` (90 pulls, `b-plague.jobs.json`), Four Horsemen `f9419357b` (30 pulls), the old fixes `28a7d8489`: Hodir, XT-002,
     Kologarn, Razorscale, the Champions and Anub'arak play here, Mimiron, Freya, the Assembly and Flame Leviathan in 241. Aims, the last
@@ -1029,6 +1039,10 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
       60); a raised raider's health 88% (80), dead again 1 in 4; the bear's damage on stars 15k (102k), out at 2 pulls lost to him
       loose off a bear; stars over the band at the second Big Bang's cast 3 (4); stars paced off in its cast 0 (out at 4); B and C 8
       kills each.
+  - **240** started 20:56 on `f9419357b`, 390 pulls, from the list above.
+  - **241**, built on `7bb049ffc` beside 240, 240 pulls: Sindragosa 25H and 25N, Mimiron, Freya, the Assembly, Flame Leviathan, 30 each,
+    and Naxxramas' Four Horsemen (`e61e051dd`) and Razuvious, 30 each. Merged for it: Sindragosa r43 with 448 `7bb049ffc`,
+    `nx/razuvious` `e61e051dd`. Her aims are in [her log](polish/sindragosa.md). Flame Leviathan's 30 pulls are the ones 444 waits for.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
   constellation kite at (1602, -279), Halion's note `hal.burstlet` flipping every tick.
@@ -5044,6 +5058,12 @@ proposal of the study is agreed.
        The second winter already picks its side this way (`WINTER_SIDES`, `SideFouls` in `Jobs/LichKingStands.cpp`), but only from 0
        to 90 and 270; the raid opens phase one at 139-175. The warlocks' circle, set at the end place before the pull, loses its place.
      - Round 55, step `positions`, replayed before it is built, every size.
+448. **Sindragosa's last phase: whose Hand of Sacrifice, and who judges Light** (2026-12-26, the user: "1. Yes 2. Keep it"). Both on
+     every size, built into round 43:
+     - a) A retribution paladin's Hand of Sacrifice goes ahead of the holy paladin's while that one carries Unchained Magic, and at the
+       breath, Blistering Cold and landing covers. Amends 399b and 432 a. A retribution one was ready at 32 of the holy paladin's 42
+       last-phase Hands; 2 of 41 retribution Hands cost their paladin its life, 8 of 42 holy ones.
+     - b) 443 c stays and is built, though it covers only 2.3% of the last phase.
 
 ## Facts
 
