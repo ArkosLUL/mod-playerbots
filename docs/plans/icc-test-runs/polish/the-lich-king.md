@@ -199,6 +199,7 @@ of round 51 alone are what to judge both rounds against.
    - The predicted saves stay with phases one and two: externals and tank buttons are kept for Soul Reaper.
    - The Harvest Soul's victim and its two healers never heal ahead; the shields before a landing rank above it.
    - No healer is held. With a crossing or puddle walk due it gives instants only; casting ahead where a puddle reaches, it breaks off.
+     The walk is looked at again as a heal ahead is cast: it does not update during a cast, so a second heal could follow before the crossing.
 2. *The free tank taunts the woken spirit nearest the stack that chases somebody else* (`Jobs/LichKingVile.cpp`), within 30 yd, 10 yd or
    more off the stack, after any Raging Spirit. He neither attacks nor follows it. Its row had to go above his soak walk, which takes every
    tick while it runs.

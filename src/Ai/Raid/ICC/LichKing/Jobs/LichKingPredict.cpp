@@ -221,6 +221,10 @@ Player* GetLkHealAhead(PlayerbotAI* botAI, PredictiveHealing::HealAhead& plan, b
     if (!st || !PredictsHits(st->phase) || UnableToAct(bot) || bot->isMoving())
         return nullptr;
 
+    // the plan can be older than the walk, which does not update while the bot casts
+    if (st->phase == IccLichKingPhaseId::Three && IsLkLateWalkDue(botAI))
+        return nullptr;
+
     PredictiveHealing::HealAhead const* due = PredictiveHealing::DueAhead(st->prediction, bot, hold);
     uint32 shield = 0;
     if (!due || GetLkBeaconTarget(botAI) || GetLkInfestShieldTarget(botAI, shield))
