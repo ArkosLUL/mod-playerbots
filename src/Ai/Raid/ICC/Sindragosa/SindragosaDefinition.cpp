@@ -82,6 +82,7 @@ bool OnSgPlatform(PlayerbotAI* botAI)
 void DefineSindragosa(EncounterBuilder& e)
 {
     e.Node<IccSindragosaRaidCoverTrigger, IccSindragosaRaidCoverAction>(ACTION_EMERGENCY + 7);
+    e.Node<IccSindragosaCoverTrigger, IccSindragosaCoverAction>(ACTION_EMERGENCY + 6.6f);
     e.Node<IccSindragosaCircleTeleportTrigger, IccSindragosaCircleTeleportAction>(ACTION_EMERGENCY + 6.5f);
     e.Node<IccSindragosaColdLeapTrigger, IccSindragosaColdLeapAction>(ACTION_EMERGENCY + 6.4f);
     e.Node<IccSindragosaColdTrigger, IccSindragosaColdAction>(ACTION_EMERGENCY + 6, EncounterRow::Mover);
@@ -89,7 +90,6 @@ void DefineSindragosa(EncounterBuilder& e)
     e.Node<IccSindragosaBombHideTrigger, IccSindragosaBombHideAction>(ACTION_EMERGENCY + 4, EncounterRow::Mover);
     e.Node<IccSindragosaBeaconTrigger, IccSindragosaBeaconAction>(ACTION_EMERGENCY + 3, EncounterRow::Mover);
     e.Node<IccSindragosaPurgeTrigger, IccSindragosaPurgeAction>(ACTION_RAID + 12);
-    e.Node<IccSindragosaCoverTrigger, IccSindragosaCoverAction>(ACTION_RAID + 11);
     e.Node<IccSindragosaTankDefensiveTrigger, IccSindragosaCastTankDefensiveAction>(ACTION_RAID + 10);
     e.Node<IccSindragosaTauntTrigger, IccSindragosaTauntAction>(ACTION_RAID + 9);
     e.Node<IccSindragosaBuffetHideTrigger, IccSindragosaBuffetHideAction>(ACTION_RAID + 8, EncounterRow::Mover);
@@ -99,6 +99,7 @@ void DefineSindragosa(EncounterBuilder& e)
     e.Node<IccSindragosaBeaconHealTrigger, IccSindragosaBeaconHealAction>(ACTION_RAID + 5);
     e.Node<IccSindragosaLightBeaconTrigger, IccSindragosaLightBeaconAction>(ACTION_RAID + 4.75f);
     e.Node<IccSindragosaHealAheadTrigger, IccSindragosaHealAheadAction>(ACTION_RAID + 4.5f);
+    e.Node<IccSindragosaLightJudgeTrigger, IccSindragosaLightJudgeAction>(ACTION_RAID + 4.25f);
     e.Node<IccSindragosaHoldTrigger, IccSindragosaHoldAction>(ACTION_RAID + 4);
     e.Node<IccSindragosaTargetTrigger, IccSindragosaTargetAction>(ACTION_RAID + 3);
     e.Node<IccSindragosaTombAoeTrigger, IccSindragosaTombAoeAction>(ACTION_RAID + 2.5f);

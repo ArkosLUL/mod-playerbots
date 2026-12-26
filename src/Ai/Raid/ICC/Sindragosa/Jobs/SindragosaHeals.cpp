@@ -7,6 +7,7 @@
 #include "SindragosaHeals.h"
 
 #include <algorithm>
+#include <string>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -16,8 +17,12 @@
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "PlayerbotAIConfig.h"
+#include "Playerbots.h"
+#include "RaidCombatHelpers.h"
+#include "SindragosaBuffet.h"
 #include "SindragosaUnchained.h"
 #include "SpellAuras.h"
+#include "SpellMgr.h"
 
 namespace IccSindragosa
 {
@@ -27,6 +32,9 @@ constexpr float HOLDER_FIRST_PCT = 60.0f;
 constexpr float PLACE_SELF_HEAL_PCT = 60.0f;
 constexpr uint32 SPELL_SG_BEACON_OF_LIGHT = 53563;
 constexpr int32 LIGHT_BEACON_LOW_MS = 5000;
+constexpr uint32 SPELL_SG_JUDGEMENT_OF_LIGHT = 20271;
+constexpr uint32 SPELL_SG_JUDGEMENT_OF_LIGHT_DEBUFF = 20185;
+constexpr int32 LIGHT_JUDGE_REFRESH_MS = 6000;
 
 uint8 HealerRank(Player* member)
 {
@@ -96,7 +104,7 @@ Player* TankInDanger(SgState const& st, Player* bot)
     return tank && tank->IsAlive() && !IsTombed(tank) ? tank : nullptr;
 }
 
-bool KeepsLightBeacon(Player* bot)
+bool IsHolyPaladinBot(Player* bot)
 {
     return bot->getClass() == CLASS_PALADIN && IsDutyBot(bot) && IsHealer(bot);
 }
@@ -244,7 +252,7 @@ Player* GetSgLightBeaconTarget(PlayerbotAI* botAI)
 {
     SgState const* st = LiveStateOf(botAI);
     Player* bot = botAI->GetBot();
-    if (!st || !KeepsLightBeacon(bot) || !CanHeal(*st, bot))
+    if (!st || !IsHolyPaladinBot(bot) || !CanHeal(*st, bot))
         return nullptr;
 
     Player* tank = LightBeaconTank(*st, bot);
@@ -260,5 +268,47 @@ Player* GetSgLightBeaconTarget(PlayerbotAI* botAI)
     return tank;
 }
 
-bool IsSgLightBeaconHeld(PlayerbotAI* botAI) { return KeepsLightBeacon(botAI->GetBot()) && IsSgLive(botAI); }
+bool IsSgLightBeaconHeld(PlayerbotAI* botAI) { return IsHolyPaladinBot(botAI->GetBot()) && IsSgLive(botAI); }
+
+Creature* GetSgLightJudgeTarget(PlayerbotAI* botAI)
+{
+    Creature* boss = nullptr;
+    SgState const* st = LiveStateOf(botAI, &boss);
+    Player* bot = botAI->GetBot();
+    if (!st || st->phase == IccSindragosaPhaseId::Air || !IsHolyPaladinBot(bot) || !bot->IsAlive() || IsTombed(bot))
+        return nullptr;
+
+    Unit const* victim = boss->GetVictim();
+    if (!victim || victim->GetGUID() != st->holder ||
+        (CanHeal(*st, bot) && (TankInDanger(*st, bot) || GetSgHealFirst(botAI))))
+        return nullptr;
+
+    Aura const* light = boss->GetAura(SPELL_SG_JUDGEMENT_OF_LIGHT_DEBUFF);
+    bool const due = !light || light->GetDuration() < LIGHT_JUDGE_REFRESH_MS;
+    return due && botAI->CanCastSpell(SPELL_SG_JUDGEMENT_OF_LIGHT, boss) ? boss : nullptr;
+}
+
+bool CastSgLightJudge(PlayerbotAI* botAI)
+{
+    Creature* boss = GetSgLightJudgeTarget(botAI);
+    return boss && botAI->CastSpell(SPELL_SG_JUDGEMENT_OF_LIGHT, boss);
+}
+
+bool CastSgHeal(PlayerbotAI* botAI)
+{
+    Player* target = GetSgHealTarget(botAI);
+    auto const late = [botAI](std::string const& heal)
+    {
+        uint32 const spellId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", heal)->Get();
+        return spellId && IsSgCastLate(botAI, sSpellMgr->GetSpellInfo(spellId));
+    };
+
+    return target && CastRaidThroughputHeal(botAI, target, late);
+}
+
+void CastSgInStride(PlayerbotAI* botAI)
+{
+    if (!CastSgLightJudge(botAI) && !CarriesUnchained(botAI->GetBot()))
+        CastSgHeal(botAI);
+}
 }
