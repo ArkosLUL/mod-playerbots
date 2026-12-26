@@ -1,9 +1,10 @@
 # Polish log: Mimiron (hard mode, Firefighter)
 
 Trace slug `mimiron`, raid `uld`, DC scenario `uld-mimiron`, pools `uld1`-`uld30` (design A/B/C by (n-1) mod 3), item
-level 226, 25-man. Reader `tools/botobs/bosses/mimiron.py` (`--help`; for this round `--sacrifice`), tests in
+level 226, 25-man. Reader `tools/botobs/bosses/mimiron.py` (`--help`; for this round `--pace`), tests in
 `tools/botobs/tests/test_mimiron.py`. Mechanics and decisions: `docs/raids/ulduar/mimiron.md`. Rounds 1-43: `git show
 0d6a8c262^:docs/plans/raid-test-runs/polish/mimiron.md` and `…/polish/history/mimiron.md` (Q numbers below are its).
+Rounds 44-45: [history](history/mimiron.md).
 
 ## State
 
@@ -21,22 +22,24 @@ Divine Guardian: A main tank and holy paladin, B holy paladin, C main tank.
 - Handover 48 s, a hold band ~40 yd out and a walk-in.
 - P2, VX-001, 84 s: Spinning Up at 30 s, beams off at 44.3 s, then everything overdue at once: Heat Wave at +0.3 and
   +12.7 s, Rapid Burst, Rocket Strike, the second Frost Bomb. This storm is what kills raids.
-- Handover 24 s in a wall pocket. P3, the Aerial Command Unit, 120 s, paced by Magnetic Core landings ~54 s apart.
+- Handover 24 s in a wall pocket. P3, the Aerial Command Unit, 114 s on `360f5758b`, paced by Magnetic Core landings at
+  ~46 and ~99 s.
 - Handover 32 s, fire bots culled. P4, all three parts at half health, 122 s, a mana race under Hand Pulse. It ends only
   if all three start Self Repair inside the first one's 15 s cast. First beams off at 44.5 s.
 
-**Status on `9aed8c1b4`** (60 pulls): 52 kills, median 8:47. Done by the kills rule on every design.
+**Status on `360f5758b`** (the rewrite, 30 pulls): 29 kills, median 8:54, 21 clean (5 deaths or fewer), 122 deaths. Done
+by the kills rule on every design, and the rewrite passed its test. Round 46 is built and not yet fought.
 
-| Design | Kills | Clean (5 deaths or fewer) | Wipes |
+| Design | `360f5758b`, 24 pulls that count | `f43c5bc90` | `9aed8c1b4` |
 |---|---|---|---|
-| A | 18 of 20 | 15 | uld25 twice, both in P4 |
-| B | 17 of 20 | 15 | uld2, uld20 (9 already dead in the P2 storm) and uld26, all in P4 |
-| C | 17 of 20 | 12 | uld6 in the P2 storm (24 dead there) and in P4, uld24 in P4 |
+| A | 7 of 7 | 10 of 10 | 18 of 20 |
+| B | 8 of 9 | 10 of 10 | 17 of 20 |
+| C | 8 of 8 | 9 of 10 | 17 of 20 |
 
-**Open failures, ranked** (deaths in those 60 pulls, 417 in all).
+**Open failures, ranked** (deaths in the 60 pulls of `9aed8c1b4`, 417 in all).
 
 1. P4 Hand Pulse 168: 132 in the 8 wipes, 36 in 52 kills; 100 after two healers were out. Stuck watch.
-2. The P2 storm, 95 dead 50-80 s in: Rapid Burst 54, Heat Wave 27, Flames 12. Stuck until this round's user pick.
+2. The P2 storm, 95 dead 50-80 s in: Rapid Burst 54, Heat Wave 27, Flames 12. Halved by r44's timed Divine Sacrifice.
 3. Plasma Ball 32, Flames 27, mines 24, Water Spray 15, Bomb Bots 9.
 4. Plasma Blast 6: a tank at 0:30 (`603_176`), 0:53 and 1:16 (`603_191`), 1:17 (`603_197`); a melee in `603_1214` and
    `603_1222`. Not looked into.
@@ -56,6 +59,7 @@ Divine Guardian: A main tank and holy paladin, B holy paladin, C main tank.
 | r43 | Mine step outside the barrage band, melee off a mine underfoot. Verdict in Round 44 |
 | r44 | Divine Sacrifice by the clock. P2: held, storm deaths halved. P4: out in r45 |
 | r45 | P4's Divine Sacrifice free again. Holds on `f43c5bc90` (window 214): 29 kills of 30 (26), 27 clean, A 10, B 10, C 7 of 10 (needs 8), median 9:06; Hand Pulse 1.1 dead a pull (2.8; aim 0.7) |
+| r46 | Phase 3 opens on the flying unit, melee leave Shock Blast later, spray lanes rest 3 s. Not yet fought |
 
 **Tried and rejected.**
 
@@ -85,91 +89,64 @@ Divine Guardian: A main tank and holy paladin, B holy paladin, C main tank.
 - Speedrun study, proposal 11 (2026-12-23): Divine Sacrifice after the first barrage of P2 and P4, even at full raid
   health, and the paladin must live through it. P4's half met its back-out (Round 45). 21 (P4 targets) is for a later round.
 - Video study (2026-12-25, plan decision 438): 1 (with 20, ranged stay on the flying unit in P3), 3 and 4 of
-  `docs/plans/mimiron-video-study/` in one round, once the rewrite `rr/mimiron` is merged and tested. **Never 2:** the P4
+  `docs/plans/mimiron-video-study/` in one round: round 46. **Never 2:** the P4
   tank keeps his 20 yd run from Shock Blast and his new spots away from fire, and the raid follows the boss.
 
-**Open questions.** None: round 44's, on the main tank's cast in P4, went out with it.
+**Open questions.** None.
 
 **Stuck watch.** P2 storm: no further code there without a user pick. Hand Pulse (r15, r21, r33): one more pick calls
 stuck, as does a third Self Repair pick, a fifth on Water Spray or a fourth on P4 mines.
 
-## Round 44 (base 9c5770c57)
+## Round 46 (video study, proposals 1, 3 and 4; [the plan](plans/mimiron-r46-build.md))
 
-**Data.** `w198-mimiron.md`, `w199-mimiron.md` and their 60 traces (`603_*_mimiron_17977*.ndjson`), all read by script,
-1197 and 1213 also singly. Only proposal 11 was built.
+**Read:** all 30 traces of window 229 (`360f5758b`) with the new `--pace`, `boss_mimiron.cpp`, the study.
 
-**Verdict on r43: held.** Per `--mines`, 90 pulls before it against these 60: ranged standing hits clear of the band 40 → 2,
-melee P4 77 → 22 and P1 111 → 6, P4 standing mine kills 13 → 2, P4 mine deaths 46 → 23 (0.51 → 0.38 a pull).
+**Verdict on round 45: held.** Phase 4's Divine Sacrifice stays free (State). **The rewrite passed its test**: 29 of 30,
+design A 7 of 7, B 8 of 9, C 8 of 8 over the 24 pulls that count per design, median 8:54 (9:06), 122 deaths.
 
-**The study's figures, checked.**
+**The study's figures, taken again on the rewrite.** It measured window 214, before it.
 
-- Hold: 95 of 119 P2 deaths fall 50-80 s in (1.6 a pull); Divine Sacrifice in P2 in 22 of 60 pulls, 25 casts at 50-84 s,
-  9 pulls within 17 s of the beams; Hand Pulse 0.69 a kill; no caster died within 15 s.
-- **Wrong: "nothing is given up" in P4.** 34 of 59 pulls that reached P4 spent one before its first beams ended. The job
-  now keeps it for the slots. Deaths in that stretch: 15 in those 34 pulls, 5 in the other 25, so the early casts did
-  not prevent much, but it is the cost to watch.
-- The transfer didn't endanger the caster: it moved at most 3.2k a cast, nothing in 83 of 95. After 8 casts he fell under
-  30% (`603_1197` 69 → 13, `603_1213` 58 → 8), to direct Hand Pulse, Heat Wave and Rapid Burst hits, the transfer long
-  off. The class path cancels it 100-550 ms later, once after 10 s; `FinishRaidCover` does within 1 ms in all 97
-  Blood-Queen casts checked, also when Divine Guardian's rows follow only 60-400 ms later.
-- A phase 1 class cast was still on cooldown as P2's beams ended in 7 of 305 pulls (`603_172`, `603_200` of these 60).
-  Of 52 handover casts after P2 and P3, one, in H3, was still on cooldown for P4's.
-
-**Why not +6 s.** Raid damage in P2 per 6 s, from the beams' end: 323k from −0.5 s, 133k from +6, 339k from +12. P2
-deaths peak at +12 to +18 s (43), and raid health goes 98 → 75 → 81 → 66% at 0, +6, +12, +18. A cast at −0.5 reaches 90%
-of the raid, at +12 about half: the bomb escape has spread it.
-
-**The fix** (Mimiron files only; `Jobs/MimironRaidCover.cpp`, node `mimiron raid cover trigger` at `ACTION_EMERGENCY + 8`,
-over critical heals). Rules in the raid doc, § Phase 2 is a healing race.
-
-| Slot, from the beams' end | Phase 2 | Phase 4 |
+| | Study | Now |
 |---|---|---|
-| 1 | −0.7 s, closes +3.4 | +0.5 s, closes +6.5 |
-| 2 | +11.7 s, closes +16.2 | +6.5 s, closes +13 |
+| Phase 3, median of the kills | 119 s | 114 s (mean 115, max 154) |
+| Kills with a third landing | 10 | 2 |
+| First landing | unit at 88% | unit at 87%, 46 s in |
+| Fire bot sidesteps in phase 3 | 1,440 yd | 1,224 yd median (raid walks 5,327 there) |
+| Water Spray hits a pull | 1.3 | 1.57, 1.37 of them in phase 3 |
+| Melee out of reach a Shock Blast, phase 4 | 6 s | 6.5 s mean, 5.5 median, 1 hit in 30 pulls |
 
-A slot closes unused if nobody can cast. With one paladin the first slot takes his cast; if he is under 50% health then,
-the second is still open to him. The class node is held from the pull on, all but the rest of P2 and P4 after the last
-slot. That gives up its rare phase 1 cast (13 in 305 pulls); a handover cast would find it on cooldown anyway. The
-low-health hold stays for Divine Hymn and Power Infusion, and for Divine Sacrifice after P2's last slot.
+- **Its line for 4 is already crossed** (over 1.3 a pull), so 4 is judged against 1.57. So is its "third landing in at
+  most 5 kills" for 1: that proves nothing now.
+- **2.7 s to leave a Shock Blast holds in phase 4 only.** In phase 1 the alcove and mines make the way out 3.4 s at 98%.
+  Replayed with a clear way, a flat 2.7 s is late 5 times in 139 there and 0 in 391 in phase 4; run time plus 1.2 s is
+  late once in each, and averages the same 2.7 s. Built that way.
+- **The beam's spell cannot be read safely**: 63292, 63294 and 63295 are auras no trace logs. Every Assault Bot in the
+  12 pulls read stood exactly on one of three pads, the first about 10 s into the phase, so the trigger's pad tells.
 
-**Next window should show** (`--sacrifice`; baseline is class casts only):
+**Built**, one commit each, so each comes out alone:
 
-| Measure | Baseline | Wanted | Back out |
+1. `eab98dfeb`, phase 3's opening. **a** Ranged DPS on the flying unit until its first landing, Bomb Bots first, back to
+   the adds if the first Assault Bot lives 40 s. **b** Melee walk in to the centre with the raid, then to the pad with
+   the Assault Bot's beam when no Assault or Junk Bot is alive. **c** The core goes once that beam is up, or at 40% (25).
+   **d** From its use melee leave their target and walk under the unit. The walks: the pad and the landing are where they
+   fight next; until now they walked there after the bot was up or the unit was down.
+2. `c3c27da43`, Shock Blast. Melee stop at 17 yd and start with their run plus 1.2 s left, at once if anything is in the
+   way. A melee's cast is cut when he must go, in normal mode too. The tank runs 20 yd at once, as before.
+3. `2158540f2`, Water Spray. A fire bot's lanes do not count for 3 s after its spray; its siren still does.
+
+At 10 man ranged stay on the Assault Bots while the main tank holds Junk Bots, as the boss doc says.
+
+**Must show** (`--pace`, 30 pulls):
+
+| | Works if | Now | Back out if |
 |---|---|---|---|
-| Pulls with a job cast 43-49 s into P2 | 0 | 8 of 10 | |
-| Dead 50-80 s into P2, a pull | 1.6 | under 0.8 | |
-| Caster dead within 15 s | 0 in 95 | 0 | any two in 60 pulls: raise the 50% floor to 70 |
-| Damage transfer off the caster | 0.1-0.6 s, once 10 s | 0.0 s on every job cast | |
-| Second P2 cast: bots with Divine Guardian | none | half the living | under a third: back to +6 s |
-| Hand Pulse deaths in P4, a kill | 0.69 | not above 0.7 | above 0.7: P4 slots off |
-| Dead in P4 before its first beams end | 20 in 59 | not above 20 | above 30 in 60: P4 hold off, slots stay |
+| 1 | phase 3 median 105 s or less, unit at 80% or less at its first landing | 114 s, 87% | over 106 s, or more than 9 dead in phase 3 in 30 pulls. If only the first Assault Bot dies late: 1a alone |
+| 2 | melee out of reach 5 s or less a blast in phase 4 | 6.5 s | more than 8 Shock Blast hits: the later start (`ShockWaits`), keep 17 yd |
+| 3 | sidesteps 920 yd or less in phase 3 | 1,224 yd | Water Spray over 1.57 hits a pull |
 
-**Question for the user.** On design A the holy paladin takes P4's first cast, and 6 s later his spell is on cooldown, so
-the main tank, who holds the MK II, takes the second. "Never by the tank holding a boss when another paladin has it" is
-read as "has it ready". Is that right, or should A use one cast in P4? *Recommended:* keep two. Until now A's main tank
-cast it in P4 in 15 of 20 pulls without dying within 15 s, and now the damage transfer comes off at once.
+A shorter phase 3 lowers the sidestep yards by itself: compare them a second too (10.7 yd now).
 
-**Shared code:** none changed; `RaidDefensive.cpp` is only called.
+**Places** (map 603), for a floor check: the pads (2715.5, 2569.34, 364.314), (2765.33, 2534.48, 364.314), (2765.11,
+2604.1, 364.314); melee walk in to the room centre (2744.65, 2569.46, 364.32), in use by the main tank.
 
-## Round 45 (window 213 on `d7cf9fb65`, 30 valid pulls)
-
-**Verdict on round 44.** 26 kills of 30 (52 of 60 before), A 9, B 8, C 9 of 10, clean 22, report median 9:07 (9:04), 203
-deaths (417 in 60). `--sacrifice`:
-
-| Measure | Now | Before | Line |
-|---|---|---|---|
-| P2 job cast, after the phase starts | 44.1 s, 30 of 30 pulls | none | 8 of 10: met |
-| Dead 50-80 s into P2, a pull | 0.8 | 1.8 (window 199) | under 0.8: at it |
-| Caster dead within 15 s | 0 in 77 job casts | 0 | held |
-| Second P2 cast: bots covered | 56% (10 casts, A) | none | over a third: held |
-| Hand Pulse deaths in P4, a kill | 1.31 | 0.59-0.69 | over 0.7: **back out the P4 slots** |
-| Dead in P4 before its first beams end | 15 in 30 | 20 in 59 | 30 in 60: at it |
-
-Three kills carry 24 of the 34 (7, 8 and 9 dead). In `603_139` 7 were dead before the first beams ended, with the spell
-kept for the slots; in `603_140` and `603_149` they fell within 15 s of the beams, under Divine Guardian. A pull, Hand
-Pulse killed 2.8 as before.
-
-**Done by it:** P4's slots, its caster rule for the tanks holding parts and its hold are out (`MimironRaidCover.cpp`); the
-class node casts freely in P4, as before round 44. P2 is unchanged.
-
-**Next window should show:** P2 as now, Hand Pulse back at 0.7 a kill or fewer.
+**Shared code:** one line in `Uld/Shared/UldBotScripts.cpp` registers the spray listener.
