@@ -80,3 +80,38 @@ test pulls must show**: the probe or reader line, the value that means it works,
   came from a fault in the shared knockback code: since the fix (`f7be4cbe4`, `nx/knockback`) a bot's cocoon hangs in the air about
   20 yd up, most of the way to the wall, a real player's at the wall at the same height. Until `nx/knockback` is in the build, three
   bots in four are not thrown and their cocoon stands at their own place. The cocoon crew must work with all three. No stop below 30%.
+
+### b-construct: Patchwerk, Grobbulus, Gluth, Thaddius
+
+- **Thaddius first: the raid loses phase 1.** At item level 213 he died in 2 of 6 pulls, both at 25, and 10N never left phase 1. Start with
+  finding 2 of the first pulls (why the split before the pull never fires) and prove its cause in a trace before you write the new phase 1.
+  Done means: each tank keeps his own add on its own platform, each half in range of its add, both adds down within 5 s.
+- **Thaddius' own phase:** nobody may flee once he is awake. Name in the report every shared row that could move a bot there and what
+  blocks it.
+- **Patchwerk** has only a definition file: all of his play is new. Off-tanks stand at him before the first melee does. His third tank
+  and fifth healer exist only if the raid brings them: with fewer, the play of row 15 runs from the start.
+- **Gluth:** no zombie kiter on 10, but the reader reports how much he healed from zombies, as a share of his health. That number decides
+  whether a kiter comes back.
+- **Grobbulus** died in every pull without a death: the smallest change that gives the tactic table's rows wins.
+
+### b-military: Instructor Razuvious, Gothik, Four Horsemen
+
+- **Four Horsemen first.** Pulls on the full marks: [window 231](first-pulls.md#window-231-item-level-200). At 25 the last two bosses are the
+  only problem (Holy Wrath, two chains among the melee at about 1:46 and 2:03). At 10 the rear is: a baiter dies to Holy Bolt or Shadow
+  Bolt at about 1:30, nobody replaces him, and the punishing spells (57377 Condemnation, 57381 Unyielding Pain) kill the raid from there; in one
+  wipe nobody stood at the rear bosses at 0:09. Rows 7 and 8 answer that, so they matter more at 10 than row 10.
+- **The progression play is the user's own word** (decision 7). Never pull three of them into one corner.
+- **The front stays Thane, then Baron.** The reader reports when each one dies, so that the 75 s limit in the plan can be judged.
+- **Razuvious:** no damage before an Understudy holds him; auto shots, pets and swings count as damage.
+- **Gothik:** the time is lost in phase 2. The gate opens at 2:00 by the server's state, never by the clock. A probe says which side
+  each bot stands on and which side he is on. Check in the first trace whether he stays where he lands; the tactic rests on it.
+
+### b-plague: Noth, Heigan, Loatheb
+
+- All three died in every pull without a death. What the user tuned at Noth stays. The gain is shorter code and the rows of the tactic
+  tables, so do not trade a working dance or balcony for a new one without a row that asks for it.
+- **Loatheb first.** His spores reach nobody at 10 and hardly anybody at 25: the reader reports, per spore, who hit it, where it died and
+  how many got the buff.
+- **Noth's balcony** was never seen in a pull. Pulls at item level 200 may reach it: probe the clock, the guardians' kicks and who
+  holds which add.
+- **Heigan:** today's places are 9.7 yd under the floor (z 264.0). Take them from the tactic's table.
