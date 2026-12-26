@@ -18,7 +18,7 @@ The user gave the go for "What the go covers" on 2026-12-25. Workflow scripts an
 | 2 to 4 shared parts, contract check, brief | merged (`c74c460fd`) |
 | 6 timing before | done in `rebuild-before-2/`: 160 pulls on mod-playerbots `b41aa01fd`, core `cf27b0149`, mod-dungeon-clear `d660699`. The run in `rebuild-before/` is void, its pmon made every map thread wait for one lock |
 | Lane 1, Hodir and XT-002 | merged (`65135a6dc`): 2,785 lines of code became 1,905 and 2,332 became 1,522. **Limits met** in window 227, 30 pulls each: Hodir 30 kills, 2:42; XT-002 29 kills, 7:07. All their rows still run as often as before. Open: server time (step 10) |
-| Lanes 2, 4 and 5 | reviewed, "plays the same", and merged (`040d98edf`, `18b9dd23e`, `3f9715bde`): Auriaya 1,325 lines of code to 769, Razorscale 1,589 to 780, Ignis 1,004 to 575, Kologarn 739 to 388, Assembly of Iron 4,817 to 3,112, Mimiron 6,598 to 4,402. Pulls: window 228 runs `rebuild-pulls-2.json` (Razorscale, Assembly of Iron, Auriaya, Kologarn), then Ignis and Mimiron |
+| Lanes 2, 4 and 5 | reviewed, "plays the same", and merged (`040d98edf`, `18b9dd23e`, `3f9715bde`): Auriaya 1,325 lines of code to 769, Razorscale 1,589 to 780, Ignis 1,004 to 575, Kologarn 739 to 388, Assembly of Iron 4,817 to 3,112, Mimiron 6,598 to 4,402. **Limits met** in window 228, 30 kills of 30 each: Razorscale 6:23, Assembly of Iron 4:18 (limit 4:20; 90 old pulls on the same item level had 4:13), Auriaya 3:07, Kologarn 2:20. Rows that ran less often were checked in the traces: Kologarn's "body uncovered" because the first tank reaches him sooner, Razorscale's "avoid whirlwind" because fewer Whirlwinds land near bots; three rows that ran in under 1 of 10 old pulls did not come up. Ignis and Mimiron: window 229, `rebuild-pulls-3.json`. Open: server time (step 10) |
 | Lanes 3, 7 and 9 | reviewed, "plays the same", and merged (`defce4696`, `794a3dec5`, `ce2cc5527`): General Vezax 2,589 to 1,718, Flame Leviathan 4,019 to 2,982, Northrend Beasts 7,005 to 4,549, Freya 4,715 to 2,685. Pulls: `rebuild-pulls-4.json`, no window yet. Freya's older references: `build-toc-wt/perf/_pmon/rebuild-refs/` |
 | Lane 10, Anub'arak | rewritten on `rr/anubarak` (`92337648e`, compiles, contract check clean), **not merged**: 15,338 lines of code became 13,148, 14% less, which is under the 15% limit of "A lane may stop". Reviewed, "plays the same". The user said yes on 2026-12-26: merge once the other bosses' pulls (windows 228 and 229) are good, then pull 30 at 25 heroic. `Custom` is merged into the branch with both conflicts resolved. Reference: `build-toc-wt/perf/_pmon/rebuild-refs/` |
 | Compile check of `Custom` with all merged bosses | done at `79cf53b7c`: the ten bosses merged after `f1275fc03` and every file that joins several bosses; Hodir and XT-002 are in the server build of `f1275fc03` |
@@ -98,13 +98,17 @@ changes nothing: several Ulduar bosses already have one-line triggers, so they m
    session holds the server, so each window is agreed with it.
 9. **Verdict** per boss against its limits. Missed: read the traces, fix the cause. No cause found after one round: ask the
    user about a revert, which is one commit.
-10. **Timing after** the last lane, on a server without the `MALLOC_CONF` line of `configurationOverrides/ServerPerformance.env`,
-    like the run before: write to the sessions "Raid strategy simulation bottlenecks" and "Raid progression loop" first. Then the lasting facts move to the docs and this plan goes.
+10. **Timing after** the last lane, on a server set as in the run before: `configurationOverrides/ServerPerformance.env` with
+    `AC_MIN_WORLD_UPDATE_TIME` at 10 (34 since window 229) and without the `MALLOC_CONF` line. Write to the sessions "Raid
+    strategy simulation bottlenecks", which does both edits, and "Raid progression loop" first. `984f04e1c`, merged after the
+    run before, makes aura and dispel checks about 3.5% of raid CPU cheaper: that gain is not the rewrite's. Then the lasting
+    facts move to the docs and this plan goes.
 
 ## Limits a boss must meet
 
 - Kills and clean kills: no roster design under 8 of 10, and no design more than one kill under its reference.
-- Median kill time at most 3% over the reference, on the same item level.
+- Median kill time at most 3% over the reference, on the same item level. From window 229 on the server does at most about 29
+  update rounds a second, the reference pulls had 47 to 72: rule that out before a slower kill counts against the rewrite.
 - Every row that ran in the reference pulls still runs: `python -I build-toc-wt/perf/_pmon/coverage_compare.py <old report> <new report> <row prefix>` prints runs a minute, old against new. Ten old pulls are few for a row that moves bots: before a difference counts as a loss, compare with more old pulls (`list_traces.py` beside it lists them).
 - The raid's share of bot time does not rise between the two timing windows.
 
