@@ -12,6 +12,7 @@
 #include "HalionClump.h"
 #include "HalionCovers.h"
 #include "HalionLust.h"
+#include "HalionMana.h"
 #include "HalionMultipliers.h"
 #include "HalionState.h"
 #include "HalionTanks.h"
@@ -58,6 +59,7 @@ void DefineHalion(EncounterBuilder& e)
     e.Node<RsHalionPreHealTrigger, RsHalionPreHealAction>(ACTION_RAID + 6);
     e.Node<RsHalionAuraTrigger, RsHalionAuraAction>(ACTION_RAID + 5);
     e.Node<RsHalionTankBuffTrigger, RsHalionTankBuffAction>(ACTION_RAID + 4.75f);
+    e.Node<RsHalionInnervateTrigger, RsHalionInnervateAction>(ACTION_RAID + 4.7f);
     e.Node<RsHalionGroupHealTrigger, RsHalionGroupHealAction>(ACTION_RAID + 4.6f);
     e.Node<RsHalionHealAheadTrigger, RsHalionHealAheadAction>(ACTION_RAID + 4.5f);
     e.Node<RsHalionHoldTrigger, RsHalionHoldAction>(ACTION_RAID + 4);
@@ -89,6 +91,7 @@ void DefineHalion(EncounterBuilder& e)
     e.Block("rs halion tank buffs", Role::Heal, &IsHalionTankBuffOwned, 0,
             {"beacon of light on tank", "beacon of light on main tank", "sacred shield on tank",
              "sacred shield on main tank", "earth shield on main tank"});
+    e.Block("rs halion innervate hold", Role::Heal, &IsHalionInnervateOwned, 0, {"innervate"});
     e.Block("rs halion tank form", Role::Tank, &IsHalionMovementOwned, 0, {"caster form"});
     e.Block("rs halion tank wrath hold", Role::Tank, &IsHalionMovementOwned, 0, {"avenging wrath"});
     e.Block("rs halion tank defensive hold", Role::Tank, &IsHalionTankDefensiveHeld, 0, HeldTankDefensiveNames());

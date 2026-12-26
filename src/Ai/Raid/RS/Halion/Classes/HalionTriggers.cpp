@@ -17,6 +17,7 @@
 #include "HalionGrips.h"
 #include "HalionHeals.h"
 #include "HalionLust.h"
+#include "HalionMana.h"
 #include "HalionPredict.h"
 #include "HalionSnare.h"
 #include "HalionTanks.h"
@@ -161,5 +162,7 @@ bool RsHalionGroupHealTrigger::IsActive()
 }
 
 bool RsHalionChainHealTrigger::IsActive() { return GetHalionChainHeal(botAI) != nullptr; }
+
+bool RsHalionInnervateTrigger::IsActive() { return GetHalionInnervateTarget(botAI) != nullptr; }
 
 bool RsHalionRealmHealTrigger::IsActive() { return GetHalionRealmHealTarget(botAI) != nullptr; }

@@ -262,6 +262,15 @@ public:
     bool IsActive() override;
 };
 
+class RsHalionInnervateTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "rs halion innervate";
+
+    RsHalionInnervateTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class RsHalionRealmHealTrigger : public Trigger
 {
 public:
