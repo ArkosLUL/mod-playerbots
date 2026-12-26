@@ -25,8 +25,8 @@ The orchestrator alone edits this table.
 | 3 | `b-spider` ([brief](b-boss.PLAN.md)) | merged 2026-12-26 (`11cf6b58e`), reviewed | 90 of 90 kills in window 233, no deaths; Anub'Rekhan 45 of 45 in window 234, a minute faster: [Pulls of b-spider](#pulls-of-b-spider) |
 | 3 | `b-frostwyrm`: same brief | merged 2026-12-26 (`4a72ee0d8`), reviewed | window 235: 60 of 60 kills; Kel'Thuzad round 2 in window 237: 15 of 15: [Pulls of b-frostwyrm](#pulls-of-b-frostwyrm) |
 | 3 | `b-construct`: same brief | merged 2026-12-26 (`62fd0e34d`), reviewed | window 235: 114 of 120 kills; round 2 in window 237: 45 of 45: [Pulls of b-construct](#pulls-of-b-construct) |
-| 3 | `b-military`: same brief | merged 2026-12-26 (`fca3aa93d`), reviewed | 90 pulls in window 238: [Pulls of b-military](#pulls-of-b-military) |
-| 3 | `b-plague`: same brief | merged 2026-12-26 (`639831fe2`), reviewed; the raid-wide files are gone and the overview is `docs/raids/naxxramas/README.md` | 90 pulls in window 239: [Pulls of b-plague](#pulls-of-b-plague) |
+| 3 | `b-military`: same brief | merged 2026-12-26 (`fca3aa93d`), reviewed | window 238: Razuvious and Gothik 60 of 60 kills, Four Horsemen 0 of 30, fixed (`f9419357b`), again in window 240: [Pulls of b-military](#pulls-of-b-military) |
+| 3 | `b-plague`: same brief | merged 2026-12-26 (`639831fe2`), reviewed; the raid-wide files are gone and the overview is `docs/raids/naxxramas/README.md` | 90 pulls in window 240: [Pulls of b-plague](#pulls-of-b-plague) |
 | 4 | test pulls and rounds, by the raid progression loop's rules | | |
 | 5 | closeout | | |
 
@@ -379,6 +379,20 @@ only the tank.
 - **Left by the reviewer:** with three tanks, if Thane's dies, Baron's swaps to Thane. No pull can show the branches for real players and for the
   40-player raid; they were only read.
 - **Not shared yet:** Faerlina and Razuvious each have their own Mind Control helpers.
+
+**Window 238** (`aeb1f818d`):
+
+- **Four Horsemen, 0 of 30.** Thane and Baron died on time (0:30 and 1:02 at 25), then nobody walked to Lady: she stayed at 86-90% at
+  25. The platform hides her from Baron's corner, `Attack()` refuses a target out of sight, and the old code's walk into
+  sight was lost in the rebuild. The first tank stopped at the platform's edge, 32 yd short. Fixed in `f9419357b`.
+- **Four Horsemen, window 240** (30 pulls, label `b-military-r2`): Lady dead within about 40 s of Baron, then Sir; few deaths to Holy Wrath.
+  The stages Lady and Sir have never been played, so read them in full.
+- **Razuvious, 30 of 30.** 1:56-2:07 at 25, 2:49-3:36 at 10. He was loose for 20 s in two of six sampled pulls at 10 and for 39 s in one
+  at 25. Causes and fix: the renewal and Force Obedience lines of the boss doc.
+- **Left as it is:** at 10 a healer died in the first 7 s in 5 of 15 pulls. The first control comes at about 9 s, since the crystals lie
+  behind him.
+- **Gothik, 30 of 30**, one death in all. In 12 sampled pulls the gate, sides and kicks were as wanted, no Shadow Bolt landed, and his
+  health fell on both sides wherever he lived to teleport: 4 of 6 pulls at 10, 1 of 6 at 25.
 
 ## Pulls of b-plague
 
