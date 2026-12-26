@@ -15,12 +15,14 @@
 #include "SindragosaCommon.h"
 #include "SindragosaHeals.h"
 #include "SindragosaSupport.h"
+#include "SindragosaUnchained.h"
 #include "PaladinActions.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "PriestActions.h"
 #include "RaidCombatHelpers.h"
 #include "RaidSplash.h"
+#include "ShamanActions.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "Timer.h"
@@ -111,7 +113,7 @@ float IccSindragosaHolderHealMultiplier::GetValue(Action* action)
     if (now != _checkedMs)
     {
         _checkedMs = now;
-        _low = GetSgLowHolder(botAI);
+        _first = GetSgHealFirst(botAI);
         _covered = GetSgCoveredHolder(botAI);
     }
 
@@ -124,7 +126,17 @@ float IccSindragosaHolderHealMultiplier::GetValue(Action* action)
     if (dynamic_cast<CastGuardianSpiritOnPartyAction*>(action) && IsSgSpiritSaved(botAI, action->GetTarget()))
         return 0.0f;
 
-    return _low && AidsMember(action) && action->GetTarget() != _low ? 0.0f : 1.0f;
+    return _first && AidsMember(action) && action->GetTarget() != _first ? 0.0f : 1.0f;
+}
+
+float IccSindragosaCarrierCastMultiplier::GetValue(Action* action)
+{
+    bool const totem = dynamic_cast<CastCallOfTheElementsAction*>(action) ||
+                       (dynamic_cast<CastTotemAction*>(action) && !dynamic_cast<CastManaTideTotemAction*>(action));
+    if (!totem && !dynamic_cast<CastDivineFavorAction*>(action))
+        return 1.0f;
+
+    return IsSgCarrierSparing(botAI, totem) ? 0.0f : 1.0f;
 }
 
 float IccSindragosaTickMultiplier::GetValue(Action* action)

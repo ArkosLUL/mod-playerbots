@@ -77,38 +77,33 @@ struct LaneObstacle
     Position pos;
     float clearance;
     bool tank = false;
-    bool gather = false;
-    bool player = false;
 };
+
+std::vector<Position> Bystanders(Player* kiter, Position const* gather)
+{
+    std::vector<Position> bystanders;
+    for (Player* member : MembersOf(kiter))
+        if (member != kiter && member->IsAlive() && member->GetPositionZ() < ANUBARAK_PIT_CEILING_Z &&
+            (!gather || Dist2d(*member, *gather) > ANUBARAK_KITE_GATHER_CLEARANCE))
+            bystanders.push_back(member->GetPosition());
+
+    return bystanders;
+}
 
 std::vector<LaneObstacle> LaneObstacles(Player* kiter, AnubarakState const& state)
 {
-    std::vector<Position> tanks;
-    for (uint8 side = 0; side < 2; ++side)
-        if (Creature* patch = LatchedTankPatch(kiter, state, side))
-            tanks.push_back(patch->GetPosition());
-
+    std::vector<Position> const tanks = LatchedTankSpots(kiter, state);
     std::vector<LaneObstacle> obstacles;
     for (Position const& patch : PatchPositions(kiter, state))
-    {
-        bool const tank = std::any_of(tanks.begin(), tanks.end(),
-                                      [&patch](Position const& held) { return Dist2d(held, patch) < 0.5f; });
-        obstacles.push_back({patch, ANUBARAK_SPIKE_ROUTE_CLEARANCE, tank, false});
-    }
+        obstacles.push_back({patch, ANUBARAK_SPIKE_ROUTE_CLEARANCE, AnyWithin(tanks, patch, 0.5f)});
 
     Position gather;
     bool const hasGather = GatherCentre(kiter, state, gather);
     if (hasGather)
-        obstacles.push_back({gather, ANUBARAK_KITE_GATHER_CLEARANCE, false, true});
+        obstacles.push_back({gather, ANUBARAK_KITE_GATHER_CLEARANCE});
 
-    ForEachGroupMember(kiter, [&](Player* member)
-    {
-        if (member != kiter && member->IsAlive() && member->GetPositionZ() < ANUBARAK_PIT_CEILING_Z &&
-            (!hasGather || Dist2d(member->GetPosition(), gather) > ANUBARAK_KITE_GATHER_CLEARANCE))
-            obstacles.push_back({member->GetPosition(), ANUBARAK_KITE_PLAYER_CLEARANCE, false, false, true});
-
-        return false;
-    });
+    for (Position const& member : Bystanders(kiter, hasGather ? &gather : nullptr))
+        obstacles.push_back({member, ANUBARAK_KITE_PLAYER_CLEARANCE});
 
     return obstacles;
 }
@@ -135,19 +130,16 @@ bool InsideTriangle(Position const& a, Position const& b, Position const& c, Pos
 
 bool LegClears(Position const& from, Position const& to, LaneObstacle const& obstacle)
 {
-    float const need =
-        std::min(obstacle.clearance, Dist2d(from, obstacle.pos) - ANUBARAK_KITE_LANE_START_SLACK);
+    float const need = std::min(obstacle.clearance, Dist2d(from, obstacle.pos) - ANUBARAK_KITE_LANE_START_SLACK);
     return SegmentDistance2d(from, to, obstacle.pos) >= need;
 }
 
 bool LaneClears(Position const& spike, Position const& kiter, Position const& step,
-                std::vector<LaneObstacle> const& obstacles, bool walked)
+                std::vector<LaneObstacle> const& obstacles)
 {
-    return std::none_of(obstacles.begin(), obstacles.end(), [&](LaneObstacle const& obstacle)
-                        {
-                            return InsideTriangle(spike, kiter, step, obstacle.pos) ||
-                                   !LegClears(spike, step, obstacle) || (walked && !LegClears(kiter, step, obstacle));
-                        });
+    return std::none_of(
+        obstacles.begin(), obstacles.end(), [&](LaneObstacle const& obstacle)
+        { return InsideTriangle(spike, kiter, step, obstacle.pos) || !LegClears(spike, step, obstacle); });
 }
 
 constexpr uint32 SPRINT_RANKS[] = {11305, 8696, 2983};
@@ -217,21 +209,20 @@ GameObject* TeleportCircle(Player* kiter)
 bool KiteCatchDue(Player* kiter, Creature* spike)
 {
     float const closing = std::max(spike->GetSpeed(MOVE_RUN) - KiterRunSpeed(kiter), 0.0f);
-    return Dist2d(kiter->GetPosition(), spike->GetPosition()) <=
-           ANUBARAK_IMPALE_REACH + closing * ANUBARAK_KITE_OWN_LEAD_S;
+    return Dist2d(*kiter, *spike) <= ANUBARAK_IMPALE_REACH + closing * ANUBARAK_KITE_OWN_LEAD_S;
 }
 
 bool FeralChargeBoost(Player* kiter, Creature* spike, AnubarakState const& state,
                       std::vector<LaneObstacle> const& obstacles, AnubarakKiteBoost& out)
 {
     ShapeshiftForm const form = kiter->GetShapeshiftForm();
-    uint32 const spell = form == FORM_CAT                              ? SPELL_FERAL_CHARGE_CAT
+    uint32 const spell = form == FORM_CAT                             ? SPELL_FERAL_CHARGE_CAT
                          : form == FORM_BEAR || form == FORM_DIREBEAR ? SPELL_FERAL_CHARGE_BEAR
-                                                                       : 0;
+                                                                      : 0;
     if (!spell || !ReadyInstant(kiter, spell) || !KiteCatchDue(kiter, spike))
         return false;
 
-    float const fromSpike = Dist2d(kiter->GetPosition(), spike->GetPosition());
+    float const fromSpike = Dist2d(*kiter, *spike);
     std::vector<Position> const tanks = LatchedTankSpots(kiter, state);
     Creature* best = nullptr;
     float bestGain = 0.0f;
@@ -240,12 +231,11 @@ bool FeralChargeBoost(Player* kiter, Creature* spike, AnubarakState const& state
         {
             Position const& at = bug->GetPosition();
             float const reach = kiter->GetDistance(bug);
-            float const gain = Dist2d(at, spike->GetPosition()) - fromSpike;
+            float const gain = Dist2d(at, *spike) - fromSpike;
             if (reach < ANUBARAK_FERAL_CHARGE_MIN || reach > ANUBARAK_FERAL_CHARGE_MAX ||
                 gain < ANUBARAK_FERAL_CHARGE_GAIN || (best && gain <= bestGain) ||
                 Dist2d(at, ANUBARAK_ROOM_CENTER) > ANUBARAK_FERAL_CHARGE_FLOOR || NearTankPatch(at, tanks) ||
-                !kiter->IsWithinLOSInMap(bug) ||
-                !LaneClears(spike->GetPosition(), kiter->GetPosition(), at, obstacles, false))
+                !kiter->IsWithinLOSInMap(bug) || !LaneClears(*spike, *kiter, at, obstacles))
                 continue;
 
             best = bug;
@@ -262,14 +252,13 @@ bool FeralChargeBoost(Player* kiter, Creature* spike, AnubarakState const& state
 
 bool TeleportCovers(Player* kiter, Creature* spike, std::vector<LaneObstacle> const& obstacles)
 {
-    GameObject* circle = GET_PLAYERBOT_AI(kiter) ? TeleportCircle(kiter) : nullptr;
+    GameObject* circle = AiOf(kiter) ? TeleportCircle(kiter) : nullptr;
     if (!circle || SpeedBoostRunning(kiter) ||
-        Dist2d(circle->GetPosition(), spike->GetPosition()) <
-            Dist2d(kiter->GetPosition(), spike->GetPosition()) + ANUBARAK_CIRCLE_TELEPORT_GAIN)
+        Dist2d(*circle, *spike) < Dist2d(*kiter, *spike) + ANUBARAK_CIRCLE_TELEPORT_GAIN)
         return false;
 
     return std::none_of(obstacles.begin(), obstacles.end(), [&](LaneObstacle const& obstacle)
-                        { return obstacle.tank && !LegClears(spike->GetPosition(), circle->GetPosition(), obstacle); });
+                        { return obstacle.tank && !LegClears(*spike, *circle, obstacle); });
 }
 
 bool NextKiteBoost(Player* kiter, Creature* spike, AnubarakState const& state,
@@ -278,15 +267,12 @@ bool NextKiteBoost(Player* kiter, Creature* spike, AnubarakState const& state,
     if (ReadySpeedBoost(kiter, out))
         return true;
 
-    bool const heroic = AnubarakHeroic(kiter);
     if (kiter->getClass() == CLASS_MAGE && ReadyInstant(kiter, SPELL_BLINK))
     {
         float const facing = kiter->GetOrientation();
-        Position const landing =
-            Offset(kiter->GetPosition(), {std::cos(facing), std::sin(facing)}, ANUBARAK_BLINK_DISTANCE);
+        Position const landing = Offset(kiter->GetPosition(), Heading(facing), ANUBARAK_BLINK_DISTANCE);
         if (Dist2d(landing, ANUBARAK_ROOM_CENTER) <= ANUBARAK_PIT_RADIUS - ANUBARAK_BLINK_DISTANCE / 2.0f &&
-            Dist2d(landing, spike->GetPosition()) > Dist2d(kiter->GetPosition(), spike->GetPosition()) &&
-            LaneClears(spike->GetPosition(), kiter->GetPosition(), landing, obstacles, false))
+            Dist2d(landing, *spike) > Dist2d(*kiter, *spike) && LaneClears(*spike, *kiter, landing, obstacles))
         {
             out.spellId = SPELL_BLINK;
             out.face = true;
@@ -304,7 +290,8 @@ bool NextKiteBoost(Player* kiter, Creature* spike, AnubarakState const& state,
         return true;
     }
 
-    return heroic && kiter->getClass() == CLASS_DRUID && FeralChargeBoost(kiter, spike, state, obstacles, out);
+    return kiter->getClass() == CLASS_DRUID && AnubarakHeroic(kiter) &&
+           FeralChargeBoost(kiter, spike, state, obstacles, out);
 }
 
 float BoostRunSpeed(Player* kiter, AnubarakKiteBoost const& boost)
@@ -349,36 +336,33 @@ float BoostHandLeadS(Player* kiter, Creature* spike, AnubarakKiteBoost const& bo
     if (speed <= 0.0f)
         return ANUBARAK_KITE_BOOST_HAND_S;
 
-    return std::max(ANUBARAK_KITE_BOOST_HAND_S,
-                    AnubarakPursuit::BoostLeadS(Dist2d(spike->GetPosition(), kiter->GetPosition()), speed,
-                                                spike->GetSpeed(MOVE_RUN), ANUBARAK_IMPALE_REACH,
-                                                ANUBARAK_KITE_BOOST_MARGIN, ANUBARAK_KITE_BOOST_HAND_MAX_S));
+    return std::max(
+        ANUBARAK_KITE_BOOST_HAND_S,
+        AnubarakPursuit::BoostLeadS(Dist2d(*spike, *kiter), speed, spike->GetSpeed(MOVE_RUN), ANUBARAK_IMPALE_REACH,
+                                    ANUBARAK_KITE_BOOST_MARGIN, ANUBARAK_KITE_BOOST_HAND_MAX_S));
 }
 
-bool KitePatchUsable(Player* kiter, AnubarakState const& state, Creature* sphere, bool heroic)
+struct TankPatches
 {
-    if (!IsPermafrostPatch(sphere))
-        return false;
-
-    std::vector<Position> tankSpots;
-    for (uint8 s = 0; s < 2; ++s)
+    TankPatches(Player* kiter, AnubarakState const& state)
+        : heroic(AnubarakHeroic(kiter)),
+          held{LatchedTankPatch(kiter, state, 0), LatchedTankPatch(kiter, state, 1)},
+          spots(LatchedTankSpots(kiter, state))
     {
-        Creature* patch = LatchedTankPatch(kiter, state, s);
-        if (patch == sphere)
-            return false;
-
-        if (patch)
-            tankSpots.push_back(patch->GetPosition());
     }
 
-    return !heroic || !NearTankPatch(sphere->GetPosition(), tankSpots);
-}
+    bool Holds(Creature* sphere) const { return sphere == held[0] || sphere == held[1]; }
+    bool Bars(Creature* sphere) const { return heroic && NearTankPatch(*sphere, spots); }
+
+    bool heroic;
+    Creature* held[2];
+    std::vector<Position> spots;
+};
 
 float BaseTestGraceS(AnubarakPursuit::Spike const& chase, AnubarakPursuit::Pace const& pace, Player* kiter,
                      Creature* spike)
 {
-    return chase.step == 0 && pace.SpeedAt(0.0f) > chase.speed &&
-                   Dist2d(spike->GetPosition(), kiter->GetPosition()) <= ANUBARAK_IMPALE_REACH
+    return chase.step == 0 && pace.SpeedAt(0.0f) > chase.speed && Dist2d(*spike, *kiter) <= ANUBARAK_IMPALE_REACH
                ? ANUBARAK_SPIKE_BASE_TEST_S
                : 0.0f;
 }
@@ -405,11 +389,11 @@ std::vector<Player*> ReadyHands(Player* kiter)
     if (kiter->HasAura(SPELL_FORBEARANCE))
         return hands;
 
-    if (GET_PLAYERBOT_AI(kiter) && HandReady(kiter))
+    if (AiOf(kiter) && HandReady(kiter))
         hands.push_back(kiter);
 
     for (Player* paladin : ProtectorOrder(kiter))
-        if (HandReady(paladin) && !HoldsSideBurrower(paladin))
+        if (HandReady(paladin) && !AnubarakSideTankBusy(paladin))
             hands.push_back(paladin);
 
     return hands;
@@ -429,7 +413,7 @@ void NoteHands(Player* kiter)
 
         text += std::to_string(paladin->GetGUID().GetCounter()) + ':' +
                 std::to_string((paladin->GetSpellHistory()->GetRemainingCooldown(rank) + 500) / IN_MILLISECONDS) + ':' +
-                std::to_string(static_cast<int32>(std::lround(paladin->GetExactDist2d(kiter))));
+                std::to_string(static_cast<int32>(std::lround(Dist2d(*paladin, *kiter))));
     }
 
     RaidObs::NoteDerived(kiter, "anub.hands", text.empty() ? "none" : text);
@@ -508,15 +492,9 @@ bool HandSpare(Player* paladin, AnubarakState const& state, uint32 now)
     if (state.submerges >= ANUBARAK_HAND_KEEP_SUBMERGE || HandBackInTime(paladin, state, now))
         return true;
 
-    bool other = false;
-    ForEachGroupMember(paladin, [&](Player* member)
-    {
-        other = member != paladin && member->IsAlive() && GET_PLAYERBOT_AI(member) && HandReady(member) &&
-                !HandBackInTime(member, state, now);
-        return other;
-    });
-
-    return other;
+    Members const bots = BotsOf(paladin);
+    return std::any_of(bots.begin(), bots.end(), [&](Player* member)
+                       { return member != paladin && HandReady(member) && !HandBackInTime(member, state, now); });
 }
 
 AnubarakKitePlanner::KiteWorld KiteWorldFor(Player* kiter, Creature* spike, AnubarakState const& state,
@@ -524,7 +502,7 @@ AnubarakKitePlanner::KiteWorld KiteWorldFor(Player* kiter, Creature* spike, Anub
 {
     AnubarakKitePlanner::KiteWorld w;
     bool const heroic = AnubarakHeroic(kiter);
-    bool const bot = GET_PLAYERBOT_AI(kiter) != nullptr;
+    bool const bot = AiOf(kiter) != nullptr;
     w.heroic = heroic;
     w.kiter = ToPoint(kiter->GetPosition());
     w.pace = KiterPace(kiter);
@@ -541,13 +519,12 @@ AnubarakKitePlanner::KiteWorld KiteWorldFor(Player* kiter, Creature* spike, Anub
                  static_cast<float>(static_cast<int32>(state.submergedMs + ANUBARAK_SPIKE_LIFE_MS - getMSTime())) /
                      IN_MILLISECONDS);
 
-    Creature* tanks[2] = {LatchedTankPatch(kiter, state, 0), LatchedTankPatch(kiter, state, 1)};
-    std::vector<Position> const tankSpots = LatchedTankSpots(kiter, state);
+    TankPatches const tanks(kiter, state);
     for (Creature* sphere : ResolveAlive(kiter, state.spheres))
     {
         bool const landed = IsPermafrostPatch(sphere);
         bool const falling = IsFrostSphereFalling(sphere);
-        if (Dist2d(sphere->GetPosition(), spike->GetPosition()) < 0.5f)
+        if (Dist2d(*sphere, *spike) < 0.5f)
             continue;
 
         if (!landed && !falling)
@@ -559,12 +536,12 @@ AnubarakKitePlanner::KiteWorld KiteWorldFor(Player* kiter, Creature* spike, Anub
         AnubarakKitePlanner::Patch patch;
         patch.pos = ToPoint(sphere->GetPosition());
         patch.falling = falling;
-        patch.tank = landed && (sphere == tanks[0] || sphere == tanks[1]);
-        patch.usable = landed && KitePatchUsable(kiter, state, sphere, heroic);
+        patch.tank = landed && tanks.Holds(sphere);
+        bool const open = !patch.tank && !tanks.Bars(sphere);
+        patch.usable = landed && open;
         patch.id = sphere->GetGUID().GetRawValue();
         w.patches.push_back(patch);
-        if (patch.usable || (falling && !(heroic && NearTankPatch(sphere->GetPosition(), tankSpots))))
-            ++w.patchBudget;
+        w.patchBudget += open ? 1 : 0;
     }
 
     Position gather;
@@ -572,14 +549,7 @@ AnubarakKitePlanner::KiteWorld KiteWorldFor(Player* kiter, Creature* spike, Anub
     if (w.gather)
         w.gatherPos = ToPoint(gather);
 
-    ForEachGroupMember(kiter, [&](Player* member)
-    {
-        if (member != kiter && member->IsAlive() && member->GetPositionZ() < ANUBARAK_PIT_CEILING_Z &&
-            (!w.gather || Dist2d(member->GetPosition(), gather) > ANUBARAK_KITE_GATHER_CLEARANCE))
-            w.bystanders.push_back(ToPoint(member->GetPosition()));
-
-        return false;
-    });
+    w.bystanders = ToPoints(Bystanders(kiter, w.gather ? &gather : nullptr));
 
     w.slowFactor = kiter->HasAura(ai::paladin::SPELL_HAND_OF_FREEDOM) ? 1.0f
                    : heroic                                           ? ANUBARAK_PERMAFROST_HEROIC_SLOW
@@ -631,12 +601,20 @@ AnubarakPursuit::Point HumanVelocity(Player* kiter, KitePlan& plan, uint32 now)
     else if (kiter->isMoving())
     {
         float const speed = KiterRunSpeed(kiter);
-        velocity = {std::cos(kiter->GetOrientation()) * speed, std::sin(kiter->GetOrientation()) * speed};
+        Vec2 const facing = Heading(kiter->GetOrientation());
+        velocity = {facing.x * speed, facing.y * speed};
     }
 
     plan.lastPos = kiter->GetPosition();
     plan.lastPosMs = now;
     return velocity;
+}
+
+std::string SecondsText(int tick)
+{
+    char text[16];
+    std::snprintf(text, sizeof(text), "%.1f", static_cast<float>(tick) * AnubarakPursuit::TICK_S);
+    return text;
 }
 
 std::string KitePathText(KitePlan const& plan)
@@ -662,11 +640,8 @@ std::string KitePathText(KitePlan const& plan)
     }
 
     if (c.patch >= 0)
-    {
-        char turn[16];
-        std::snprintf(turn, sizeof(turn), "%.1f", static_cast<float>(c.turnTick) * AnubarakPursuit::TICK_S);
-        text += ">patch:" + std::to_string(plan.patchGuid.GetCounter()) + '@' + turn + ':' + PatchMoveName(c.move);
-    }
+        text += ">patch:" + std::to_string(plan.patchGuid.GetCounter()) + '@' + SecondsText(c.turnTick) + ':' +
+                PatchMoveName(c.move);
 
     if (c.hand)
         text += "+hand";
@@ -675,67 +650,139 @@ std::string KitePathText(KitePlan const& plan)
         text += "+own";
 
     if (c.boostTick >= 0)
-    {
-        char boost[16];
-        std::snprintf(boost, sizeof(boost), "%.1f", static_cast<float>(c.boostTick) * AnubarakPursuit::TICK_S);
-        text += std::string("+boost@") + boost;
-    }
+        text += "+boost@" + SecondsText(c.boostTick);
 
     if (c.teleportTick >= 0)
-    {
-        char teleport[16];
-        std::snprintf(teleport, sizeof(teleport), "%.1f", static_cast<float>(c.teleportTick) * AnubarakPursuit::TICK_S);
-        text += std::string("+tp@") + teleport;
-    }
+        text += "+tp@" + SecondsText(c.teleportTick);
 
     return text;
 }
 
 std::string KitePredText(AnubarakKitePlanner::Outcome const& out)
 {
-    char const* what = out.caught ? "catch" : EndingName(out.ending);
-    float s = out.endS;
-    if (out.tankS >= 0.0f)
-    {
-        what = "tank";
-        s = out.tankS;
-    }
-    else if (out.kiteS >= 0.0f)
-    {
-        what = "kite";
-        s = out.kiteS;
-    }
-    else if (out.raidS >= 0.0f)
-    {
-        what = "raid";
-        s = out.raidS;
-    }
-    else if (out.tankNearS >= 0.0f)
-    {
-        what = "near";
-        s = out.tankNearS;
-    }
-
+    std::pair<char const*, float> const reads[] = {
+        {"tank", out.tankS}, {"kite", out.kiteS}, {"raid", out.raidS}, {"near", out.tankNearS}};
+    auto const read = std::find_if(std::begin(reads), std::end(reads), [](auto const& r) { return r.second >= 0.0f; });
+    auto const [what, s] =
+        read != std::end(reads) ? *read : std::pair(out.caught ? "catch" : EndingName(out.ending), out.endS);
     char text[32];
     std::snprintf(text, sizeof(text), "%s:%.1f", what, s);
     return text;
 }
 
-KiteStageRead const& ReadKiteStage(Player* kiter, Creature* spike, AnubarakState& state)
+template <size_t N>
+bool HasAnyRank(Unit* unit, uint32 const (&ranks)[N])
+{
+    return std::any_of(std::begin(ranks), std::end(ranks), [unit](uint32 rank) { return unit->HasAura(rank); });
+}
+
+bool FireKiteBoost(Player* bot)
+{
+    AnubarakState const* state = AnubarakHeroic(bot) && bot->HasAura(SPELL_MARK) ? StateOf(bot) : nullptr;
+    if (!state || !GetPursuingSpike(bot) || !state->kiteStage.valid || state->kiteStage.kiter != bot->GetGUID())
+        return false;
+
+    AnubarakKiteBoost const boost = state->kiteStage.boost;
+    if (boost.nitro)
+        return UseNitroBoosts(bot);
+
+    if (!boost.spellId)
+        return false;
+
+    PlayerbotAI* botAI = AiOf(bot);
+    if (boost.face)
+        bot->SetOrientation(boost.facing);
+
+    bool shifted = false;
+    if (boost.catForm && botAI->CanCastSpell(SPELL_CAT_FORM, bot))
+    {
+        bot->RemoveAurasByType(SPELL_AURA_MOD_SHAPESHIFT);
+        shifted = botAI->CastSpell(SPELL_CAT_FORM, bot);
+    }
+
+    Unit* target = boost.target.IsEmpty() ? bot : botAI->GetUnit(boost.target);
+    return ((!boost.catForm || shifted) && target && botAI->CastSpell(boost.spellId, target)) || shifted;
+}
+
+bool NextKiteStep(Player* bot, Position& out)
+{
+    AnubarakState const* state = StateOf(bot);
+    if (!state || !GetPursuingSpike(bot))
+    {
+        RaidObs::NoteDerived(bot, "anub.kite", "none");
+        return false;
+    }
+
+    KitePlan const& plan = state->kitePlan;
+    std::vector<AnubarakPursuit::Point> const& track = plan.candidate.track;
+    if (track.empty() || plan.kiter != bot->GetGUID())
+        return false;
+
+    int const at = PlanTick(plan, bot);
+    int const ahead = AnubarakKitePlanner::AheadTick(
+        track, at, static_cast<int>(std::lround(ANUBARAK_KITE_AHEAD_S / AnubarakPursuit::TICK_S)),
+        ANUBARAK_KITE_AHEAD_YD);
+    AnubarakPursuit::Point const target = track[static_cast<size_t>(ahead)];
+    out = ValidateFloorPoint(bot, Position(target.x, target.y, bot->GetPositionZ()));
+
+    bool const walking = plan.candidate.patch >= 0 && at >= plan.candidate.turnTick;
+    AnubarakPursuit::Point const end = track.back();
+    bool const arrived =
+        walking && target.x == end.x && target.y == end.y && bot->GetExactDist2d(end.x, end.y) <= ANUBARAK_KITE_ARRIVE;
+    RaidObs::NoteDerived(bot, "anub.kite", arrived ? "hold" : walking ? "patch" : "ring");
+    return !arrived;
+}
+
+bool DashRunningOrReady(Player* bot)
+{
+    uint32 const rank = KnownRank(bot, DASH_RANKS);
+    return HasAnyRank(bot, DASH_RANKS) || (rank && ReadyInstant(bot, rank));
+}
+
+bool KiterKeepsMark(Player* bot)
+{
+    AnubarakState const* state = StateOf(bot);
+    if (!state || !GetPursuingSpike(bot))
+        return false;
+
+    KitePlan const& plan = state->kitePlan;
+    if (bot->HasAura(SPELL_MARK) && plan.kiter == bot->GetGUID())
+    {
+        if (plan.candidate.own)
+            return false;
+
+        if ((HandKite(plan) && plan.hand == bot->GetGUID()) || plan.candidate.patch >= 0)
+            return true;
+    }
+
+    if (KitePatchAvailable(bot, *state))
+        return true;
+
+    int32 const toEmerge = static_cast<int32>(state->submergedMs + ANUBARAK_SPIKE_LIFE_MS - getMSTime());
+    return state->phaseValue == AnubarakPhase::Submerged && toEmerge <= static_cast<int32>(ANUBARAK_KITE_HOP_EMERGE_MS);
+}
+
+constexpr std::pair<uint8, char const*> KITER_IMMUNITIES[] = {
+    {CLASS_PALADIN, "divine shield"}, {CLASS_PALADIN, "hand of protection"}, {CLASS_MAGE, "ice block"},
+    {CLASS_ROGUE, "vanish"},          {CLASS_HUNTER, "feign death"},
+};
+}
+
+void RefreshKiteStage(Player* kiter, Creature* spike, AnubarakState& state)
 {
     KiteStageRead& read = state.kiteStage;
     uint32 const now = getMSTime();
     if (read.valid && read.ms == now && read.kiter == kiter->GetGUID())
-        return read;
+        return;
 
     read = KiteStageRead();
     read.valid = true;
     read.ms = now;
     read.kiter = kiter->GetGUID();
 
-    bool const bot = GET_PLAYERBOT_AI(kiter) != nullptr;
+    bool const bot = AiOf(kiter) != nullptr;
     KitePlan const& plan = PlanKite(kiter, spike, state);
-    float const dist = Dist2d(spike->GetPosition(), kiter->GetPosition());
+    float const dist = Dist2d(*spike, *kiter);
     float const handLeft = HandLeftS(kiter);
     AnubarakKiteBoost boost;
     bool const hasBoost = bot && handLeft <= ANUBARAK_KITE_BOOST_HAND_MAX_S &&
@@ -745,12 +792,9 @@ KiteStageRead const& ReadKiteStage(Player* kiter, Creature* spike, AnubarakState
     bool const patch = plan.candidate.patch >= 0;
     int const tick = PlanTick(plan, kiter);
     bool const walking = patch && tick >= plan.candidate.turnTick;
-    if (patch && (walking || state.kitePatchKiter == kiter->GetGUID()))
-        read.stage = AnubarakKiteStage::Patch;
-    else if (AnubarakKiterImmune(kiter))
-        read.stage = AnubarakKiteStage::Immune;
-    else
-        read.stage = AnubarakKiteStage::Run;
+    read.stage = patch && (walking || state.kitePatchKiter == kiter->GetGUID()) ? AnubarakKiteStage::Patch
+                 : AnubarakKiterImmune(kiter)                                   ? AnubarakKiteStage::Immune
+                                                                                : AnubarakKiteStage::Run;
 
     bool const faster = spike->GetSpeed(MOVE_RUN) > KiterRunSpeed(kiter);
     bool const speedBoost = boost.nitro || IsSpeedBoostSpell(boost.spellId);
@@ -761,17 +805,15 @@ KiteStageRead const& ReadKiteStage(Player* kiter, Creature* spike, AnubarakState
     else if (speedBoost)
         fire = fire && faster;
 
-    bool const teleport = bot && plan.candidate.teleportTick >= 0 && tick >= plan.candidate.teleportTick &&
-                          TeleportCircle(kiter);
+    bool const teleport =
+        bot && plan.candidate.teleportTick >= 0 && tick >= plan.candidate.teleportTick && TeleportCircle(kiter);
+    bool const boosts = teleport || (hasBoost && fire);
     if (teleport)
-    {
-        read.boost = AnubarakKiteBoost();
         read.boost.spellId = SPELL_CIRCLE_TELEPORT;
-    }
-    else if (hasBoost && fire)
+    else if (boosts)
         read.boost = boost;
 
-    if ((teleport || (hasBoost && fire)) && read.stage == AnubarakKiteStage::Run)
+    if (boosts && read.stage == AnubarakKiteStage::Run)
         read.stage = AnubarakKiteStage::Boost;
 
     if (walking)
@@ -786,24 +828,6 @@ KiteStageRead const& ReadKiteStage(Player* kiter, Creature* spike, AnubarakState
                                  ? "boost:" + std::to_string(boostId)
                                  : std::string(names[static_cast<uint8>(read.stage)]));
     }
-
-    return read;
-}
-
-char const* KiteBranchName(AnubarakKiteBranch branch)
-{
-    switch (branch)
-    {
-        case AnubarakKiteBranch::Patch:
-            return "patch";
-        case AnubarakKiteBranch::Ring:
-            return "ring";
-        case AnubarakKiteBranch::Hold:
-            return "hold";
-        default:
-            return "none";
-    }
-}
 }
 
 float KiterRunSpeed(Player* kiter)
@@ -863,11 +887,7 @@ bool ReadySpeedBoost(Player* kiter, AnubarakKiteBoost& out)
     return out.nitro;
 }
 
-bool UnderHandOfProtection(Unit* unit)
-{
-    return std::any_of(std::begin(HAND_OF_PROTECTION_RANKS), std::end(HAND_OF_PROTECTION_RANKS),
-                       [unit](uint32 rank) { return unit->HasAura(rank); });
-}
+bool UnderHandOfProtection(Unit* unit) { return HasAnyRank(unit, HAND_OF_PROTECTION_RANKS); }
 
 float HandLeftS(Unit* kiter)
 {
@@ -905,13 +925,7 @@ uint32 OwnImmunitySpell(Player* kiter)
             break;
     }
 
-    return spell && GET_PLAYERBOT_AI(kiter) && ReadyInstant(kiter, spell) ? spell : 0;
-}
-
-bool HoldsSideBurrower(Player* player)
-{
-    PlayerbotAI* playerAI = GET_PLAYERBOT_AI(player);
-    return playerAI && GetAnubarakBurrowerTankSide(player) >= 0 && GetAnubarakBurrowerPick(playerAI);
+    return spell && AiOf(kiter) && ReadyInstant(kiter, spell) ? spell : 0;
 }
 
 bool HandKite(KitePlan const& plan)
@@ -934,12 +948,10 @@ PlanPath PathFrom(KitePlan const& plan, Player* kiter)
 
 bool KitePatchAvailable(Player* kiter, AnubarakState const& state)
 {
-    bool const heroic = AnubarakHeroic(kiter);
-    for (Creature* sphere : ResolveAlive(kiter, state.spheres))
-        if (KitePatchUsable(kiter, state, sphere, heroic))
-            return true;
-
-    return false;
+    TankPatches const tanks(kiter, state);
+    AliveCreatures const spheres = ResolveAlive(kiter, state.spheres);
+    return std::any_of(spheres.begin(), spheres.end(), [&tanks](Creature* sphere)
+                       { return IsPermafrostPatch(sphere) && !tanks.Holds(sphere) && !tanks.Bars(sphere); });
 }
 
 KitePlan& PlanKite(Player* kiter, Creature* spike, AnubarakState& state)
@@ -958,7 +970,7 @@ KitePlan& PlanKite(Player* kiter, Creature* spike, AnubarakState& state)
 
     plan.handLanded = plan.handLanded || (HandKite(plan) && UnderHandOfProtection(kiter));
     AnubarakKitePlanner::KiteWorld const w = KiteWorldFor(kiter, spike, state, plan);
-    bool const bot = GET_PLAYERBOT_AI(kiter) != nullptr;
+    bool const bot = AiOf(kiter) != nullptr;
     AnubarakKitePlanner::Plan next;
     if (!bot)
         next = AnubarakKitePlanner::PlanMotion(w, HumanVelocity(kiter, plan, now), KiteRules());
@@ -1007,162 +1019,135 @@ KitePlan& PlanKite(Player* kiter, Creature* spike, AnubarakState& state)
     return plan;
 }
 
-bool GetAnubarakKiteStand(Player* bot, AnubarakKiteStand& out)
+bool AnubarakPursuedBySpike(Player* bot) { return AnubarakEngaged(bot) && bot->HasAura(SPELL_MARK); }
+
+bool KiteAnubarakSpike(RaidWalkAction& legs, Player* bot)
 {
-    out = AnubarakKiteStand();
-    AnubarakState const* state = bot ? StateOf(GET_PLAYERBOT_AI(bot)) : nullptr;
-    Creature* spike = state ? GetPursuingSpike(bot) : nullptr;
-    if (!spike)
-    {
-        RaidObs::NoteDerived(bot, "anub.kite", "none");
-        return false;
-    }
+    if (FireKiteBoost(bot))
+        return true;
 
-    KitePlan const& plan = state->kitePlan;
-    std::vector<AnubarakPursuit::Point> const& track = plan.candidate.track;
-    if (track.empty() || plan.kiter != bot->GetGUID())
+    Position step;
+    if (!NextKiteStep(bot, step))
         return false;
 
-    int const at = PlanTick(plan, bot);
-    int const ahead = AnubarakKitePlanner::AheadTick(
-        track, at, static_cast<int>(std::lround(ANUBARAK_KITE_AHEAD_S / AnubarakPursuit::TICK_S)),
-        ANUBARAK_KITE_AHEAD_YD);
-    AnubarakPursuit::Point const target = track[static_cast<size_t>(ahead)];
-    out.stand = ValidateFloorPoint(bot, Position(target.x, target.y, bot->GetPositionZ()));
+    BreakCastPinningTheFeet(bot);
+    ReleaseStalledWalk(bot);
+    bool const off = BookedWalk(bot).lastMoveShort.GetExactDist(step.GetPositionX(), step.GetPositionY(),
+                                                                step.GetPositionZ()) > 0.01f;
+    return ForceGo(legs, bot, step, !off);
+}
 
-    bool const walking = plan.candidate.patch >= 0 && at >= plan.candidate.turnTick;
-    AnubarakPursuit::Point const end = track.back();
-    bool const arrived = walking && target.x == end.x && target.y == end.y &&
-                         bot->GetExactDist2d(end.x, end.y) <= ANUBARAK_KITE_ARRIVE;
-    out.patch = walking ? plan.patchGuid : ObjectGuid::Empty;
-    out.branch = arrived ? AnubarakKiteBranch::Hold : walking ? AnubarakKiteBranch::Patch : AnubarakKiteBranch::Ring;
-    RaidObs::NoteDerived(bot, "anub.kite", KiteBranchName(out.branch));
+bool CastAnubarakKiterImmunity(Player* bot)
+{
+    PlayerbotAI* botAI = AiOf(bot);
+    char const* pick = nullptr;
+    if (bot->getClass() == CLASS_PALADIN && KiterKeepsMark(bot) && botAI->CanCastSpell("hand of protection", bot))
+        pick = "hand of protection";
+
+    for (auto const& [playerClass, immunity] : KITER_IMMUNITIES)
+        if (!pick && playerClass == bot->getClass() && botAI->CanCastSpell(immunity, bot))
+            pick = immunity;
+
+    if (!pick)
+        return false;
+
+    if (bot->getClass() == CLASS_HUNTER && bot->isMoving())
+        bot->StopMoving();
+
+    return botAI->CastSpell(pick, bot);
+}
+
+bool AnubarakKiteImmunitiesKept(Player* bot)
+{
+    return PhaseOf(bot) == AnubarakPhase::Submerged && AnubarakHeroic(bot) && !bot->HasAura(SPELL_MARK);
+}
+
+bool AnubarakKiteSprintKept(Player* bot)
+{
+    return AnubarakEngaged(bot) && AnubarakHeroic(bot) && !bot->HasAura(SPELL_MARK) &&
+           PhaseOf(bot) != AnubarakPhase::Swarm;
+}
+
+bool AnubarakKiteCatHeld(Player* bot)
+{
+    return bot->getClass() == CLASS_DRUID && AnubarakEngaged(bot) && AnubarakHeroic(bot) && bot->HasAura(SPELL_MARK) &&
+           bot->GetShapeshiftForm() == FORM_CAT && DashRunningOrReady(bot);
+}
+
+bool AnubarakKiteCatDropDue(Player* bot)
+{
+    return bot->IsAlive() && bot->getClass() == CLASS_DRUID && bot->GetShapeshiftForm() == FORM_CAT &&
+           (PlayerbotAI::IsTank(bot) || PlayerbotAI::IsHeal(bot) || PlayerbotAI::IsRangedDps(bot)) &&
+           AnubarakEngaged(bot) && !AnubarakKiteCatHeld(bot);
+}
+
+bool DropAnubarakKiteCat(Player* bot)
+{
+    if (!AnubarakKiteCatDropDue(bot))
+        return false;
+
+    AiOf(bot)->RemoveShapeshift();
     return true;
 }
 
-AnubarakKiteStage GetAnubarakKiteStage(Player* kiter, AnubarakKiteBoost* boost)
+bool AnubarakMainTankKeepsBear(Player* bot)
 {
-    if (!kiter || !kiter->HasAura(SPELL_MARK) || !AnubarakHeroic(kiter))
-        return AnubarakKiteStage::None;
-
-    AnubarakState const* state = LatchesOf(kiter);
-    Creature* spike = state ? GetPursuingSpike(kiter) : nullptr;
-    if (!spike)
-        return AnubarakKiteStage::None;
-
-    KiteStageRead const& read = state->kiteStage;
-    if (!read.valid || read.kiter != kiter->GetGUID())
-        return AnubarakKiteStage::None;
-
-    if (boost)
-        *boost = read.boost;
-
-    return read.stage;
-}
-
-void RefreshKiteStage(Player* kiter, Creature* spike, AnubarakState& state) { ReadKiteStage(kiter, spike, state); }
-
-bool AnubarakDashRunningOrReady(Player* bot)
-{
-    for (uint32 rank : DASH_RANKS)
-        if (bot->HasAura(rank))
-            return true;
-
-    uint32 const rank = KnownRank(bot, DASH_RANKS);
-    return rank && ReadyInstant(bot, rank);
-}
-
-bool AnubarakKiteCatHeld(PlayerbotAI* botAI)
-{
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    return bot && AnubarakEngaged(botAI) && bot->GetMap()->IsHeroic() && bot->getClass() == CLASS_DRUID &&
-           bot->HasAura(SPELL_MARK) && bot->GetShapeshiftForm() == FORM_CAT && AnubarakDashRunningOrReady(bot);
-}
-
-bool AnubarakKiteCatDropDue(PlayerbotAI* botAI)
-{
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    return bot && bot->IsAlive() && bot->getClass() == CLASS_DRUID && bot->GetShapeshiftForm() == FORM_CAT &&
-           (PlayerbotAI::IsTank(bot) || PlayerbotAI::IsHeal(bot) || PlayerbotAI::IsRangedDps(bot)) &&
-           AnubarakEngaged(botAI) && !AnubarakKiteCatHeld(botAI);
-}
-
-bool AnubarakMainTankKeepsBear(PlayerbotAI* botAI)
-{
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    AnubarakState const* state =
-        bot && bot->getClass() == CLASS_DRUID && AnubarakEngaged(botAI) ? StateOf(botAI) : nullptr;
+    AnubarakState const* state = bot->getClass() == CLASS_DRUID ? StateOf(bot) : nullptr;
     return state && state->phaseValue != AnubarakPhase::None && bot->GetGUID() == state->mainTank &&
-           !GetAnubarakBattleResTarget(botAI);
+           !GetAnubarakBattleResTarget(bot);
 }
 
-bool AnubarakMainTankBearDue(PlayerbotAI* botAI)
+bool AnubarakMainTankBearDue(Player* bot)
 {
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!bot || !bot->IsAlive() || bot->HasAura(SPELL_MARK) || !AnubarakMainTankKeepsBear(botAI))
+    if (!bot->IsAlive() || bot->HasAura(SPELL_MARK) || !AnubarakMainTankKeepsBear(bot))
         return false;
 
     ShapeshiftForm const form = bot->GetShapeshiftForm();
-    if (form == FORM_BEAR || form == FORM_DIREBEAR)
-        return false;
-
-    return botAI->CanCastSpell("dire bear form", bot) || botAI->CanCastSpell("bear form", bot);
+    PlayerbotAI* botAI = AiOf(bot);
+    return form != FORM_BEAR && form != FORM_DIREBEAR &&
+           (botAI->CanCastSpell("dire bear form", bot) || botAI->CanCastSpell("bear form", bot));
 }
 
-bool AnubarakDemonicCircleDue(PlayerbotAI* botAI)
+bool CastAnubarakBearForm(Player* bot)
 {
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!bot || bot->getClass() != CLASS_WARLOCK || !bot->IsAlive() || !bot->HasSpell(SPELL_CIRCLE_SUMMON) ||
+    PlayerbotAI* botAI = AiOf(bot);
+    auto const shifts = [&](char const* form) { return botAI->CanCastSpell(form, bot) && botAI->CastSpell(form, bot); };
+    return AnubarakMainTankBearDue(bot) && (shifts("dire bear form") || shifts("bear form"));
+}
+
+bool AnubarakDemonicCircleDue(Player* bot)
+{
+    if (bot->getClass() != CLASS_WARLOCK || !bot->IsAlive() || !bot->HasSpell(SPELL_CIRCLE_SUMMON) ||
         bot->HasAura(SPELL_MARK) || !AnubarakHeroic(bot))
         return false;
 
     Aura const* circle = bot->GetAura(SPELL_CIRCLE_SUMMON, bot->GetGUID());
     int32 const left = circle ? circle->GetDuration() : 0;
-    if (AnubarakEngaged(botAI))
-    {
-        AnubarakPhase const phase = GetAnubarakPhase(botAI);
-        return !bot->isMoving() && (phase == AnubarakPhase::Surface || phase == AnubarakPhase::Swarm) &&
+    if (AnubarakEngaged(bot))
+        return !bot->isMoving() && IsAnubarakSurfaced(PhaseOf(bot)) &&
                (!circle || (left >= 0 && left < ANUBARAK_CIRCLE_REFRESH_MS));
-    }
 
-    if (GetToCStagingBoss(botAI) != ToCStagingBoss::Anubarak || !IsToCStagingHeld(botAI))
+    if (GetToCStagingBoss(AiOf(bot)) != ToCStagingBoss::Anubarak || !IsToCStagingHeld(AiOf(bot)))
         return false;
 
     GameObject* placed = WarlockCircle(bot);
-    return !circle || !placed || Dist2d(placed->GetPosition(), ANUBARAK_ROOM_CENTER) > ANUBARAK_CIRCLE_CENTRE_SLACK ||
+    return !circle || !placed || Dist2d(*placed, ANUBARAK_ROOM_CENTER) > ANUBARAK_CIRCLE_CENTRE_SLACK ||
            (left >= 0 && left < ANUBARAK_CIRCLE_PREPULL_MS);
 }
 
-bool GetAnubarakCircleSpot(PlayerbotAI* botAI, Position& spot)
+bool PlaceAnubarakCircle(RaidWalkAction& legs, Player* bot)
 {
-    if (!botAI || AnubarakEngaged(botAI))
+    if (!AnubarakDemonicCircleDue(bot))
         return false;
 
-    spot = ANUBARAK_ROOM_CENTER;
-    return true;
-}
+    Position const& centre = ANUBARAK_ROOM_CENTER;
+    if (!AnubarakEngaged(bot) && Dist2d(*bot, centre) > ANUBARAK_CIRCLE_CENTRE_SLACK / 2.0f)
+        return legs.MoveTo(bot->GetMapId(), centre.GetPositionX(), centre.GetPositionY(), centre.GetPositionZ(), false,
+                           false, false, true, MovementPriority::MOVEMENT_NORMAL, true);
 
-bool AnubarakKiterKeepsMark(Player* bot)
-{
-    AnubarakState const* state = bot ? StateOf(GET_PLAYERBOT_AI(bot)) : nullptr;
-    Creature* spike = state ? GetPursuingSpike(bot) : nullptr;
-    if (!spike)
-        return false;
+    if (bot->isMoving())
+        bot->StopMoving();
 
-    if (bot->HasAura(SPELL_MARK) && state->kitePlan.kiter == bot->GetGUID())
-    {
-        KitePlan const& plan = state->kitePlan;
-        if (plan.candidate.own)
-            return false;
-
-        if ((HandKite(plan) && plan.hand == bot->GetGUID()) || plan.candidate.patch >= 0)
-            return true;
-    }
-
-    if (KitePatchAvailable(bot, *state))
-        return true;
-
-    int32 const toEmerge = static_cast<int32>(state->submergedMs + ANUBARAK_SPIKE_LIFE_MS - getMSTime());
-    return state->phaseValue == AnubarakPhase::Submerged && toEmerge <= static_cast<int32>(ANUBARAK_KITE_HOP_EMERGE_MS);
+    return AiOf(bot)->CastSpell(SPELL_CIRCLE_SUMMON, bot);
 }
 }

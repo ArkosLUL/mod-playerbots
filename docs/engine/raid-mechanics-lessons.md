@@ -542,7 +542,7 @@ Cheap per bot, ruinous per raid — and invisible in single-bot testing.
   a constant). Not the spell: `PullAction::InitPullAction` reassigns `CastSpellAction::spell` in
   `isPossible` and `Execute`, so `RaidSpellIdRef` holds the `Value<uint32>*`, fetched at the old
   first-call point, and re-compares `getSpell()` on every read, never caching the id; FC's
-  `FactionChampionsDispelGuardMultiplier` caches a `getSpell()` compare, safe only while no cure class
+  `MagicDispelKind` caches a `getSpell()` compare, safe only while no cure class
   reassigns it. Holding a `Value*` or keying on `Action*` is safe for a multiplier's life: an `AiObjectContext`'s values and
   actions outlive its engines until the `PlayerbotAI` dies. Tools: `RaidActionCache<Facts>`,
   `RaidSpellIdRef` (`RaidCombatHelpers.h`), the `RaidSplashCache&` overloads of `IsRaidAreaDamage`

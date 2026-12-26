@@ -9,17 +9,15 @@
 
 #include "ObjectGuid.h"
 
+class Player;
 class PlayerbotAI;
 class Unit;
 
 namespace ToCFactionChampionsFight
 {
-bool FactionChampionsDotTarget(PlayerbotAI* botAI, Unit* unit);
-
-bool FactionChampionsCarriesSpreadDot(Unit* unit);
-
-bool FactionChampionsSwarmDue(PlayerbotAI* botAI);
-
+bool MayDot(Player* bot, Unit* unit);
+bool CarriesSpreadDot(Unit* unit);
+bool SwarmDue(Player* bot);
 void FactionChampionsDotExclusions(PlayerbotAI* botAI, GuidSet& exclusions, GuidVector const& candidates);
 }
 

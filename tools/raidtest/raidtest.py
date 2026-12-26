@@ -330,6 +330,7 @@ def rerun_command(args) -> str:
                f"--pools {','.join(args.pools)} --diff {args.diff} --pulls {args.pulls} --head {args.head}")
     command += f" --scenario {args.scenario}" if args.scenario else ""
     command += f" --per-design {args.per_design}" if args.per_design else ""
+    command += " --trial" if args.trial else ""
     return command + (f" --runs {','.join(args.runs)}" if args.runs else "")
 
 
@@ -391,7 +392,7 @@ def build_report(args, deps: Deps, out: TextIO) -> int:
                 state.rows.append(row)
     finish(state, corpus, ledger, records)
     render(state, deps.run, out, full=args.full)
-    if args.out and deps.board:
+    if args.out and deps.board and not args.trial and board.on_own_rosters(args.scenario, args.raid):
         on_board(deps, board.record, state, args.scenario, args.out, deps.board, right_now(deps))
     return 0
 
@@ -446,6 +447,8 @@ class JobReports:
                    "--out", str(target)]
         if job.quota:
             command += ["--per-design", str(job.quota)]
+        if job.trial:
+            command.append("--trial")
         runs = [run.run_id for _, run in job.state.runs if run.run_id]
         if runs:
             command += ["--runs", ",".join(runs)]
@@ -719,6 +722,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     rep.add_argument("--out", help="write the report to this file, all at once, instead of stdout")
     rep.add_argument("--label", default="", help="text for the report's title")
     rep.add_argument("--note", action="append", default=[], help="a line to put under the title")
+    rep.add_argument("--trial", action="store_true", help="keep the report off the board")
     rep.add_argument("--per-design", type=int,
                      help="count this many pools of each roster design, whichever have pulls (default "
                           f"{POOLS_PER_DESIGN} without --pools, else every pool)")

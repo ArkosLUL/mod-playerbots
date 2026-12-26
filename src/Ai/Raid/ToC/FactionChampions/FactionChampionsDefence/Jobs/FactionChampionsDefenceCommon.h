@@ -7,16 +7,13 @@
 #ifndef PLAYERBOTS_TOCFACTIONCHAMPIONSDEFENCECOMMON_H
 #define PLAYERBOTS_TOCFACTIONCHAMPIONSDEFENCECOMMON_H
 
-#include <unordered_map>
+#include <algorithm>
 #include <vector>
 
 #include "FactionChampionsDefenceState.h"
-#include "ObjectGuid.h"
-#include "Position.h"
+#include "ObjectAccessor.h"
 
 class Aura;
-class Player;
-class Unit;
 
 namespace ToCFactionChampionsFight
 {
@@ -38,28 +35,59 @@ constexpr uint32 FOCUS_PREEMPT_CHAMPIONS = 4;
 
 struct Member
 {
-    Player* player;
-    bool healer;
+    Player* player = nullptr;
+    bool healer = false;
+
+    explicit operator bool() const { return player != nullptr; }
+    Player* operator->() const { return player; }
 };
 
-std::vector<Member> MembersOnMap(Player* bot);
+std::vector<Member> Members(Player* bot);
 void SortByRole(std::vector<Member>& members, bool healersFirst);
+void SortByNeed(std::vector<Member>& members);
+Member const* FindMember(std::vector<Member> const& members, ObjectGuid guid);
+Member const* VictimIn(std::vector<Member> const& members, Unit* champion);
+
 bool LastsAtLeast(Aura const* aura, int32 ms);
 bool MidCast(Player* player);
-bool CanPayFor(Player* player, uint32 spellId);
-bool IsWarrior(uint32 entry);
-bool IsHunter(uint32 entry);
-bool SpellReady(Player* player, uint32 spellId);
 bool FreeToAct(Player* player);
 bool IsTankMember(Player* player);
-std::vector<Member>::const_iterator FindMember(std::vector<Member> const& members, ObjectGuid guid);
+bool HasIceDuty(Player* player);
+bool IceAssigned(std::vector<Member> const& members, Unit* champion);
+
+Position RingSpot(Unit* centre, float distance, uint32 bearing);
+bool ClearOfHazards(FactionChampionsDefenceState const& state, Position const& spot);
+bool Guarded(FactionChampionsDefenceState const& state, Unit* champion);
+
 bool GripLands(Unit* target);
-uint32 WalkMs(Player* player, Position const& spot);
-bool GripReadyInTime(Player* dk, Position const& stand, bool walk);
-bool FrostRuneReady(Player* player);
+bool GripReadyIn(Player* dk, uint32 walkMs = 0);
 bool SnareImmune(Unit* champion);
 bool OwnChainsHold(Player* dk, Unit* champion, uint32 spareMs = 0);
-Unit* DutyTarget(std::unordered_map<ObjectGuid, SpellDuty> const& duties, Player* bot, uint32& spellId);
+bool FrostRuneReady(Player* dk);
+bool ChainsReach(Player* dk, Unit* champion);
+bool CanChain(Player* dk, Unit* champion);
+
+template <class Take>
+void NearestTakes(std::vector<Player*>& pool, Unit* target, Take const& take)
+{
+    std::ranges::stable_sort(pool, {}, [target](Player* player) { return player->GetExactDist2d(target); });
+    auto const taker = std::ranges::find_if(pool, take);
+    if (taker != pool.end())
+        pool.erase(taker);
+}
+
+template <class Spell>
+SpellAt<Spell> LiveDuty(Player* bot, Duties<Spell> FactionChampionsDefenceState::*duties, bool alive = true)
+{
+    FactionChampionsDefenceState const* state = DefenceOf(bot);
+    if (!state)
+        return {};
+
+    auto const duty = (state->*duties).find(bot->GetGUID());
+    Unit* target =
+        duty != (state->*duties).end() ? ObjectAccessor::GetUnit(*bot, duty->second.target) : nullptr;
+    return target && target->IsAlive() == alive ? SpellAt<Spell>{target, duty->second.spell} : SpellAt<Spell>{};
+}
 }
 
 #endif

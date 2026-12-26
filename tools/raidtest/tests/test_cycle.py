@@ -528,6 +528,15 @@ class ReportOnlyTest(unittest.TestCase):
             self.assertEqual(record.call_args.args[1:4], ("uld-xt002", str(target), self.board))
             self.assertTrue(target.exists())
 
+    def test_a_trial_and_a_gear_test_stay_off_the_board(self):
+        self.dc.write_run("uld1", 1, AFTER)
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(raidtest.board, "record") as record:
+            self.board = pathlib.Path(folder) / "board"
+            target = str(pathlib.Path(folder) / "w-xt-002.md")
+            self.assertEqual(self.report("--out", target, "--scenario", "uld-xt002", "--trial"), 0)
+            self.assertEqual(self.report("--out", target, "--scenario", "icc-festergut"), 0)
+            record.assert_not_called()
+
     def test_out_leaves_a_stub_naming_the_failure(self):
         raidtest.render.side_effect = RuntimeError("reader blew up")
         with tempfile.TemporaryDirectory() as folder:

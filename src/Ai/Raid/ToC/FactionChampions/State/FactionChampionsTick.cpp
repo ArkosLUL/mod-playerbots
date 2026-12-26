@@ -6,6 +6,7 @@
 
 #include "FactionChampionsState.h"
 
+#include <optional>
 #include <vector>
 
 #include "Creature.h"
@@ -14,36 +15,21 @@
 #include "FactionChampionsIce.h"
 #include "FactionChampionsStateWrite.h"
 #include "FactionChampionsTargets.h"
-#include "Group.h"
-#include "Map.h"
 #include "Pet.h"
 #include "Player.h"
 #include "Playerbots.h"
 #include "PositionValue.h"
 #include "PullStrategy.h"
 #include "RaidDirectTargeting.h"
-#include "RaidObs.h"
 #include "RaidPrePull.h"
 #include "Timer.h"
-#include "ToCEncounterGate.h"
 #include "ToCRaidWide.h"
-
-using namespace TrialOfTheCrusaderHelpers;
 
 namespace ToCFactionChampionsFight
 {
 namespace
 {
-template <typename V>
-void EraseAll(RaidObs::ObsGuidMap<V>& map)
-{
-    std::vector<ObjectGuid> keys;
-    for (auto const& held : map.Raw())
-        keys.push_back(held.first);
-
-    for (ObjectGuid const& key : keys)
-        map.erase(key);
-}
+constexpr int32 COUNT_CALL_MS = 500;
 
 void EndPull(FactionChampionsState& state, Player* bot)
 {
@@ -53,6 +39,7 @@ void EndPull(FactionChampionsState& state, Player* bot)
     state.outOnce.Clear();
     state.tracks.clear();
     state.gripped.clear();
+    state.ccDuties.clear();
 
     if (!state.killTarget.Get().IsEmpty())
     {
@@ -63,102 +50,70 @@ void EndPull(FactionChampionsState& state, Player* bot)
     if (!state.danger.Get().IsEmpty())
         state.danger = ObjectGuid::Empty;
 
-    EraseAll(state.ccTargets);
-    EraseAll(state.ccAuras);
-    state.ccDuties.clear();
-    EraseAll(state.ice);
+    auto const all = [](auto const&...) { return true; };
+    Release(state.ccTargets, all);
+    Release(state.ccAuras, all);
+    Release(state.ice, all);
 }
 
-bool IsChampionUnit(Unit* unit) { return unit->IsCreature() && IsFactionChampion(unit->GetEntry()); }
-
-constexpr int32 COUNT_CALL_MS = 500;
-
-std::vector<Player*> GroupMembers(Player* bot)
+void Refresh(PlayerbotAI* botAI)
 {
-    Map* map = bot->FindMap();
-    std::vector<Player*> members;
-    if (Group* group = bot->GetGroup())
-    {
-        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-        {
-            Player* member = ref->GetSource();
-            if (member && member->IsInWorld() && member->IsAlive() && member->FindMap() == map)
-                members.push_back(member);
-        }
-    }
-
-    return members;
-}
-
-FactionChampionsState* Refresh(PlayerbotAI* botAI)
-{
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    Player* bot = botAI->GetBot();
     FactionChampionsState* state = StateFor(bot);
-    if (!state)
-        return nullptr;
-
     uint32 const now = getMSTime();
-    if (state->memoValid && state->memoMs == now)
-        return state;
+    if (!state || (state->memoValid && state->memoMs == now))
+        return;
 
     state->memoMs = now;
     state->memoValid = true;
     bool const wasLive = state->live;
-    state->live = ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions);
+    state->live = IsLive(bot);
     if (!state->live)
     {
         EndPull(*state, bot);
-        return state;
+        return;
     }
 
     if (!wasLive)
     {
         state->liveSinceMs = now;
-        state->packAnchor = GetFactionChampionsLandingCentre(bot);
-        state->packCentre = state->packAnchor;
+        state->packCentre = GetFactionChampionsLandingCentre(bot);
     }
 
     ScanChampions(*state, bot);
     UpdatePack(*state, now);
     UpdateCcAuras(*state);
-    Unit* skull = GetRaidHumanSkull(botAI, &IsChampionUnit);
+    Unit* skull = GetRaidHumanSkull(botAI, [](Unit* unit) { return IsChampion(unit); });
     state->skulled = skull ? skull->GetGUID() : ObjectGuid::Empty;
     UpdateKillLatch(*state, bot);
-    std::vector<Player*> const members = GroupMembers(bot);
+    std::vector<Player*> const members = LivingRaiders(bot);
     UpdateIce(*state, members);
     UpdateDanger(*state);
     UpdateCcDuties(*state, bot, members, now);
-    return state;
 }
 
-Creature* OpenChain(Player* bot, GripChainState*& chain)
+GripChainState* OpenChain(Player* bot)
 {
-    chain = ChainFor(bot);
+    GripChainState* chain = ChainFor(bot);
     if (!chain || chain->target.Get().IsEmpty())
-        return nullptr;
+        return chain;
 
-    Map* map = bot->FindMap();
-    Creature* target = map ? map->GetCreature(chain->target.Get()) : nullptr;
-    if (target && target->IsAlive())
+    Creature* target = AliveCreature(bot, chain->target.Get());
+    if (target)
         AdvanceChain(bot, *chain, getMSTime());
 
-    if (!target || !target->IsAlive() || FactionChampionsGripChain::Closed(chain->turns))
-    {
+    if (!target || FactionChampionsGripChain::Closed(chain->turns))
         CloseChain(*chain);
-        return nullptr;
-    }
+    else
+        chain->target = chain->target.Get();
 
-    chain->target = chain->target.Get();
-    return target;
+    return chain;
 }
 }
 
 void TickFactionChampions(PlayerbotAI* botAI)
 {
-    Player* bot = botAI->GetBot();
-    GripChainState* chain = nullptr;
-    OpenChain(bot, chain);
-    if (chain)
+    if (GripChainState* chain = OpenChain(botAI->GetBot()))
     {
         chain->tickMs = getMSTime();
         chain->ticked = true;
@@ -175,10 +130,9 @@ void FactionChampionsTakePullCount(PlayerbotAI* botAI)
         return;
 
     Unit* target = botAI->GetUnit(clock->selected);
-    GripChainState* chain = nullptr;
-    OpenChain(bot, chain);
-    if (chain && target && target->IsAlive() && IsChampionUnit(target) &&
-        chain->target.Get() != target->GetGUID() && FactionChampionsChainReady(bot))
+    GripChainState* chain = OpenChain(bot);
+    if (chain && IsChampion(target) && target->IsAlive() && chain->target.Get() != target->GetGUID() &&
+        FactionChampionsChainReady(bot))
         StartChain(bot, *chain, target);
 }
 
@@ -190,9 +144,8 @@ void FactionChampionsTakePullRequest(PlayerbotAI* botAI)
         return;
 
     Unit* target = strategy->GetTarget();
-    GripChainState* chain = nullptr;
-    OpenChain(bot, chain);
-    if (!chain || !target || !target->IsCreature() || !IsFactionChampion(target->GetEntry()))
+    GripChainState* chain = OpenChain(bot);
+    if (!chain || !IsChampion(target))
         return;
 
     if (chain->target.Get() != target->GetGUID())

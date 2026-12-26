@@ -229,6 +229,7 @@ from concurrent.futures import ProcessPoolExecutor
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from raidobs.cli import run_sections  # noqa: E402
+from raidobs.corpus import low_priority, readers  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
 from raidobs.geometry import NEAREST, NUMBER, anchor, at, dist2, frames, radius, track  # noqa: E402
 from raidobs.healing import (  # noqa: E402
@@ -4536,7 +4537,7 @@ def show_window(arguments: list[str]) -> int:
     comps = {found[2]: found[1] for report in args.reports
              for found in WINDOW_PULL.finditer(report.read_text(encoding="utf-8"))}
     names = sorted(name for name in comps if (args.traces / name).is_file())
-    with ProcessPoolExecutor() as pool:
+    with ProcessPoolExecutor(readers(), initializer=low_priority) as pool:
         read = pool.map(functools.partial(window_row, args.section), [args.traces / name for name in names])
         pulls = {name: row for name, row in zip(names, read) if row is not None}
     title, _, text, by_comp = WINDOWS[args.section]

@@ -11,6 +11,7 @@ is docs/engine/pitfalls.md.
     pblint.py --warnings         also print the advisory findings
     pblint.py --only CHECK       run one check by name
     pblint.py --base REV         revision a change is compared with (default: HEAD)
+    pblint.py --repo DIR         check another checkout, such as an upstream branch without pblint
     pblint.py --spell-difficulty also sweep raid spell ids against the world DB plus the client
                                  SpellDifficulty CSV in mod-spell-tweaks (needs the DB)
 
@@ -18,8 +19,8 @@ Exit status is 1 if any error-level finding is reported; warnings alone exit 0.
 
 **The whole tree is not clean.** Dead nodes older than the checks that find them still count as errors,
 so this gates a commit only when pointed at the paths that commit touches - which is what a path
-argument is for. The checks in silent.py go further: they fail only on what --base did not have, and
-print the rest as warnings.
+argument is for. The checks in silent.py and includes.py go further: they fail only on what --base did
+not have, and print the rest as warnings.
 
 Parsing is over comment-stripped source, in the style of apps/codestyle/codestyle-cpp.py. That is
 enough because every pattern here is a literal in a registration table, but it does mean a name built
@@ -41,6 +42,7 @@ from collections import Counter, defaultdict
 from typing import NamedTuple
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import includes  # noqa: E402
 import silent  # noqa: E402
 import spelldata  # noqa: E402
 from cpptext import RE_STRING, Finding, call_arguments, literal, strip_comments  # noqa: E402
@@ -1143,6 +1145,7 @@ NEW_ONLY = {
     "spell-const": silent.check_spell_const,
     "config-option": silent.check_config,
     "bot-text": silent.check_bot_text,
+    "include-order": includes.check_include_order,
 }
 NEEDS_SPELLS = {"instant-cast-read", "aura-without-effect", "has-spell-talent", "spell-name", "spell-const"}
 
@@ -1205,13 +1208,14 @@ def check_new_only(world, scope, only: str | None = None) -> list[Finding]:
     old = {rel: Source(REPO / rel, texts[was_at.get(rel, rel)]) for rel in rels if was_at.get(rel, rel) in texts}
     out = []
     for name, findings in found.items():
-        before = Counter()
+        before, known = Counter(), set()
         if findings:
             sources = [old[rel] for rel in sorted({finding.rel for finding in findings}) if rel in old]
-            before.update((finding.rel, finding.message) for finding in
-                          run(name, sources, (old_dist,) if name == "config-option" else ()))
-        for finding in findings:
-            key = (finding.rel, finding.message)
+            had = run(name, sources, (old_dist,) if name == "config-option" else ())
+            before.update((finding.rel, finding.key) for finding in had)
+            known.update((finding.rel, finding.message) for finding in had)
+        for finding in sorted(findings, key=lambda f: (f.rel, f.message) not in known):
+            key = (finding.rel, finding.key)
             finding.error = before[key] <= 0
             before[key] -= 1
             out.append(finding)
@@ -1232,10 +1236,15 @@ def main() -> int:
     parser.add_argument("--base", default="HEAD", metavar="REV",
                         help="revision a change is compared with: a file over the size limit may not have grown since, "
                              "and the checks for silent mistakes fail only on what it did not have (default: HEAD)")
+    parser.add_argument("--repo", type=pathlib.Path, metavar="DIR",
+                        help="the mod-playerbots checkout to check (default: the one this file is in)")
     args = parser.parse_args()
 
-    global BASE_REV
+    global BASE_REV, REPO, SRC
     BASE_REV = args.base
+    if args.repo:
+        REPO = args.repo.resolve()
+        SRC = REPO / "src"
 
     if args.only and args.only not in known:
         print(f"unknown check {args.only}; known: {', '.join(known)}", file=sys.stderr)

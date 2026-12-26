@@ -11,23 +11,19 @@
 
 namespace ToCAnubarak
 {
+bool LatchThreatCap(Player* bot, Unit* foe, Unit* victim, bool& capped, float cap, float release);
+void UpdateThreatCap(Player* bot, AnubarakState* state);
 bool AnubarakThreatCapped(Player* bot);
-
-char const* GetAnubarakCleaveBuffToDrop(PlayerbotAI* botAI);
 bool AnubarakBurrowerThreatCapped(Player* bot, Unit* burrower);
 bool AnubarakBurrowerThreatCappedNear(Player* bot, Position const& at, float range);
-bool AnubarakBurrowerAreaCapped(Player* bot, Unit* burrower);
 bool AnubarakBurrowerAreaCappedNear(Player* bot, Position const& at, float range);
 
-struct AnubarakRedirect
-{
-    Player* tank = nullptr;
-    Unit* dump = nullptr;
-};
-bool GetAnubarakRedirect(Player* bot, AnubarakRedirect& out);
+char const* GetAnubarakCleaveBuffToDrop(Player* bot);
+bool DropAnubarakCleaveBuff(Player* bot);
 
-bool AnubarakRedirectDue(PlayerbotAI* botAI, Player* bot);
-void UpdateThreatCap(Player* bot, AnubarakState* state);
+bool AnubarakRedirectDue(Player* bot);
+Player* AnubarakRedirectTank(Player* bot);
+Unit* AnubarakRedirectDump(Player* bot);
 }
 
 #endif

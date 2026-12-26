@@ -6,8 +6,6 @@
 
 #include "LichKingLateActions.h"
 
-#include <string>
-
 #include "ICCSharedHelpers.h"
 #include "LastMovementValue.h"
 #include "LichKingControl.h"
@@ -84,14 +82,28 @@ bool IccLichKingValkyrControlAction::Execute(Event /*event*/)
 bool IccLichKingHarvestSoulAction::Execute(Event /*event*/)
 {
     Unit* target = nullptr;
-    std::string spell;
-    switch (GetLkHarvestDuty(botAI, target, spell))
+    LateBot const* bs = GetLkHarvestDuty(botAI, target);
+    if (!bs || !target)
+        return false;
+
+    switch (bs->harvest)
     {
         case LkHarvestDuty::Kick:
         case LkHarvestDuty::Dispel:
-            return target && botAI->CastSpell(spell, target);
+            return botAI->CastSpell(bs->harvestSpell, target);
+        case LkHarvestDuty::Stun:
+            return LkCastControl(botAI, target, bs->harvestStun);
+        case LkHarvestDuty::Form:
+            bot->RemoveAurasDueToSpell(SPELL_LK_TREE_OF_LIFE);
+            if (!bs->harvestSpell.empty())
+                return botAI->CastSpell(bs->harvestSpell, target);
+
+            botAI->RemoveShapeshift();
+            return true;
         case LkHarvestDuty::Heal:
-            return target && CastRaidThroughputHeal(botAI, target);
+            return CastRaidThroughputHeal(botAI, target);
+        case LkHarvestDuty::Nuke:
+            return CastLkWardenNuke(botAI, target);
         default:
             return false;
     }

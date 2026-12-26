@@ -11,12 +11,9 @@
 #include "InstanceScript.h"
 #include "Map.h"
 #include "Player.h"
-#include "PlayerbotAI.h"
 #include "Timer.h"
 #include "ToCData.h"
 #include "ToCEncounterGate.h"
-
-using namespace TrialOfTheCrusaderHelpers;
 
 namespace ToCFactionChampionsFight
 {
@@ -25,18 +22,15 @@ namespace
 constexpr uint32 CHAMPIONS_STALE_MS = 1000;
 constexpr uint32 CHAIN_STALE_MS = 1000;
 
-uint32 ToCInstanceId(Player* bot)
+bool InTrial(Player* bot)
 {
     Map* map = bot ? bot->FindMap() : nullptr;
-    return map && map->GetId() == TRIAL_OF_THE_CRUSADER_MAP_ID ? bot->GetInstanceId() : 0;
+    return map && map->GetId() == TRIAL_OF_THE_CRUSADER_MAP_ID && bot->GetInstanceId();
 }
 
 bool AtChampionsStage(Player* bot)
 {
-    if (!bot || !bot->GetInstanceId() || bot->GetMapId() != TRIAL_OF_THE_CRUSADER_MAP_ID)
-        return false;
-
-    InstanceScript* instance = bot->GetInstanceScript();
+    InstanceScript* instance = InTrial(bot) ? bot->GetInstanceScript() : nullptr;
     return instance &&
            ToCEncounterOfStage(instance->GetData(TOC_DATA_INSTANCE_PROGRESS)) == ToCEncounter::FactionChampions;
 }
@@ -48,8 +42,7 @@ RaidInstanceState<GripChainState> chainStates;
 
 FactionChampionsState* StateFor(Player* bot)
 {
-    uint32 const instanceId = ToCInstanceId(bot);
-    return instanceId ? &championStates.For(instanceId) : nullptr;
+    return InTrial(bot) ? &championStates.For(bot->GetInstanceId()) : nullptr;
 }
 
 GripChainState* ChainFor(Player* bot)
@@ -57,31 +50,28 @@ GripChainState* ChainFor(Player* bot)
     return AtChampionsStage(bot) ? &chainStates.For(bot->GetInstanceId()) : nullptr;
 }
 
+bool IsLive(Player* bot) { return ToCEncounterIsLive(AiOf(bot), ToCEncounter::FactionChampions); }
+
 FactionChampionsState const* ChampionsOf(Player* bot)
 {
-    uint32 const instanceId = ToCInstanceId(bot);
-    FactionChampionsState const* state = instanceId ? championStates.Find(instanceId) : nullptr;
-    if (!state || !state->memoValid || !state->live || getMSTimeDiff(state->memoMs, getMSTime()) > CHAMPIONS_STALE_MS)
-        return nullptr;
-
-    return state;
+    FactionChampionsState const* state = InTrial(bot) ? championStates.Find(bot->GetInstanceId()) : nullptr;
+    bool const fresh = state && state->memoValid && getMSTimeDiff(state->memoMs, getMSTime()) <= CHAMPIONS_STALE_MS;
+    return fresh && state->live ? state : nullptr;
 }
+
+FactionChampionsState const* LiveChampions(Player* bot) { return IsLive(bot) ? ChampionsOf(bot) : nullptr; }
 
 GripChainState const* ChainOf(Player* bot)
 {
     GripChainState const* chain = AtChampionsStage(bot) ? chainStates.Find(bot->GetInstanceId()) : nullptr;
-    if (!chain || !chain->ticked || getMSTimeDiff(chain->tickMs, getMSTime()) > CHAIN_STALE_MS)
-        return nullptr;
-
-    return chain;
+    return chain && chain->ticked && getMSTimeDiff(chain->tickMs, getMSTime()) <= CHAIN_STALE_MS ? chain : nullptr;
 }
 
-bool FactionChampionsRequestChain(PlayerbotAI* botAI, Player* requester)
+bool RequestChain(Player* bot, Player* requester)
 {
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
     Unit* target = requester ? requester->GetSelectedUnit() : nullptr;
-    if (!bot || bot->getClass() != CLASS_DEATH_KNIGHT || !bot->HasSpell(SPELL_DEATH_GRIP) || !target ||
-        !target->IsCreature() || !target->IsAlive() || !IsFactionChampion(target->GetEntry()))
+    if (bot->getClass() != CLASS_DEATH_KNIGHT || !bot->HasSpell(SPELL_DEATH_GRIP) || !IsChampion(target) ||
+        !target->IsAlive())
         return false;
 
     GripChainState* chain = ChainFor(bot);
@@ -92,12 +82,11 @@ bool FactionChampionsRequestChain(PlayerbotAI* botAI, Player* requester)
     return true;
 }
 
-void FactionChampionsTrackChainGrip(PlayerbotAI* botAI, Unit* target)
+void TrackChainGrip(Player* bot, Unit* target)
 {
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
     // not OpenChain: its advance would read the cooldown this grip just started and skip the link
-    GripChainState* chain = bot ? ChainFor(bot) : nullptr;
-    if (!target || !target->IsAlive() || !chain || chain->target.Get() != target->GetGUID())
+    GripChainState* chain = ChainFor(bot);
+    if (!target->IsAlive() || !chain || chain->target.Get() != target->GetGUID())
         return;
 
     uint64 const self = bot->GetGUID().GetRawValue();

@@ -7,58 +7,31 @@
 #ifndef PLAYERBOTS_TOCANUBARAKSIDETANKS_H
 #define PLAYERBOTS_TOCANUBARAKSIDETANKS_H
 
-#include "AnubarakCommon.h"
+#include "AnubarakWalks.h"
 
 namespace ToCAnubarak
 {
-struct AnubarakBurrowerPick
-{
-    Creature* held = nullptr;
-    bool heldTaunted = false;
-    Creature* loose = nullptr;
-    Position hold;
-    uint8 side = 0;
-    uint8 looseNear = 0;
-    bool otherNear = false;
-    Player* rescue = nullptr;
-    float rescueFar = 0.0f;
-
-    explicit operator bool() const { return held || loose; }
-};
-
-struct AnubarakSideTankAoe
-{
-    char const* spell = nullptr;
-    Unit* target = nullptr;
-    bool point = false;
-    Position pos;
-};
-
 void TrackNearHolds(Player* bot, AnubarakState& state, uint32 now);
-bool AnubarakSideTankWaitsIn(PlayerbotAI* botAI);
 Position GetAnubarakSideTankHold(Player* bot, uint8 side);
 Position GetAnubarakSideTankRest(Player* bot, uint8 side);
-bool AnubarakSideTankBacksUp(Player* bot, Position const& hold);
 
-bool AnubarakSideTankBossCapped(Player* bot);
-bool GetAnubarakSideTankAoe(PlayerbotAI* botAI, AnubarakSideTankAoe& out);
-bool AnubarakSideTankAreaAllowed(PlayerbotAI* botAI, std::string const& spell, Unit* target, bool area);
+bool AnubarakSideTankAoeDue(Player* bot);
+bool CastAnubarakSideTankAoe(Player* bot);
+bool AnubarakSideTankAreaAllowed(Player* bot, std::string const& spell, Unit* target, bool area);
 
-bool AnubarakSideTankNeedsDefensive(Player* bot);
-bool AnubarakSideTankKeepsLongDefensives(PlayerbotAI* botAI);
-bool AnubarakSideTankKeepsDefensive(PlayerbotAI* botAI, uint32 spellId);
-bool AnubarakSideTankDefensiveKept(PlayerbotAI* botAI, uint32 spellId);
-bool AnubarakBurrowerStillRuns(Creature* burrower);
-bool AnubarakSideTankSwarmLeash(PlayerbotAI* botAI);
+bool AnubarakSideTankHolds(Player* bot);
+bool AnubarakSideTankDefensiveDue(Player* bot);
+bool AnubarakSideTankKeepsLongDefensives(Player* bot);
+bool AnubarakSideTankKeepsDefensive(Player* bot, uint32 spellId);
+bool AnubarakSideTankBusy(Player* player);
+bool AnubarakSideTankSwarmLeash(Player* bot);
 
-AnubarakBurrowerPick GetAnubarakBurrowerPick(PlayerbotAI* botAI);
-
-Creature* GetAnubarakScarabToPickUp(Player* bot);
-
-bool AnubarakBurrowerPickupDue(PlayerbotAI* botAI, Player* bot);
-bool AnubarakSideTankReadyDue(PlayerbotAI* botAI, Player* bot);
-bool AnubarakSideTankDefensiveDue(PlayerbotAI* botAI, Player* bot);
-bool AnubarakScarabPickupDue(PlayerbotAI* botAI, Player* bot);
+bool AnubarakBurrowerPickupDue(Player* bot);
+bool HoldAnubarakBurrowers(AnubarakHoldAction& act, Player* bot);
+bool AnubarakSideTankReadyDue(Player* bot);
+bool ReadyAnubarakSideTank(AnubarakHoldAction& act, Player* bot);
+bool AnubarakScarabPickupDue(Player* bot);
+bool PickUpAnubarakScarab(RaidRows::RaidTankAction& act, Player* bot);
 }
 
 #endif

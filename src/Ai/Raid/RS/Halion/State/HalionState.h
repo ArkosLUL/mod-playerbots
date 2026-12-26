@@ -177,6 +177,7 @@ struct HalionCarrier
 {
     HalionRealm realm = HalionRealm::Physical;
     uint32 sinceMs = 0;
+    uint32 fitMs = 0;
     Point slot;
     HalionFlank flank = HalionFlank::None;
     bool ready = false;
@@ -246,6 +247,7 @@ struct HalionState
     RaidObs::ObsValue<HalionMark> meteorOn{"hal.meteor"};
     RaidObs::ObsValue<uint32> embers{"hal.embers"};
     RaidObs::ObsValue<uint32> infernos{"hal.infernos"};
+    bool dragonFirst = false;
     RaidObs::ObsGuidMap<ObjectGuid> grip{"hal.grip"};
     uint32 gripMs = 0;
     uint32 gripRestMs = 0;

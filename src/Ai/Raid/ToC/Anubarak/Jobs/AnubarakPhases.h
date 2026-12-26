@@ -12,16 +12,17 @@
 namespace ToCAnubarak
 {
 AnubarakPhase GetAnubarakPhase(PlayerbotAI* botAI);
-bool AnubarakLeechingSwarmActive(PlayerbotAI* botAI);
 bool AnubarakSwarmHealing(PlayerbotAI* botAI);
-bool AnubarakBurstHeld(PlayerbotAI* botAI);
-bool AnubarakLustOpen(PlayerbotAI* botAI);
+bool AnubarakLeechingSwarmActive(Player* bot);
+bool SwarmHealing(Player* bot);
+bool AnubarakBurstHeld(Player* bot);
+bool AnubarakLustOpen(Player* bot);
 
 int32 AnubarakMsUntilWave(AnubarakState const& state, uint32 now);
-bool AnubarakWaveImminent(PlayerbotAI* botAI);
+bool AnubarakWaveImminent(Player* bot);
 
-bool AnubarakChamberTriggerDue(PlayerbotAI* botAI);
-bool SendAnubarakChamberTrigger(PlayerbotAI* botAI);
+bool AnubarakChamberTriggerDue(Player* bot);
+bool SendAnubarakChamberTrigger(Player* bot);
 }
 
 #endif

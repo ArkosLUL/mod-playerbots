@@ -5,7 +5,6 @@
  */
 
 #include "RitualOfSoulsActions.h"
-
 #include "GameObject.h"
 #include "Group.h"
 #include "MotionMaster.h"
@@ -15,7 +14,6 @@
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "Timer.h"
-
 #include <algorithm>
 #include <mutex>
 #include <vector>
@@ -124,7 +122,7 @@ bool JoinRitualOfSoulsAction::Execute(Event /*event*/)
 bool UseSoulwellAction::isUseful()
 {
     GameObject* soulwell = botAI->GetGameObject(AI_VALUE(ObjectGuid, "ritual of souls soulwell"));
-    if (!soulwell)
+    if (!soulwell || soulwell->GetGUID() == _refusedSoulwell)
         return false;
 
     // Raid test bots have a master outside their group who never comes near the soulwell
@@ -154,5 +152,12 @@ bool UseSoulwellAction::Execute(Event /*event*/)
         return true;
     }
 
-    return UseGameObject(bot, soulwell);
+    ObjectGuid const soulwellGuid = soulwell->GetGUID();
+    UseGameObject(bot, soulwell);
+
+    // A soulwell gives its stone at once. If the bot got none, do not try this soulwell again.
+    if (AI_VALUE2(std::vector<Item*>, "inventory items", "healthstone").empty())
+        _refusedSoulwell = soulwellGuid;
+
+    return true;
 }

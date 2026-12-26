@@ -14,16 +14,12 @@
 #include "FactionChampionsCrowdControl.h"
 #include "FactionChampionsState.h"
 #include "FactionChampionsTargets.h"
-#include "Group.h"
 #include "Player.h"
 #include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
 #include "SpellAuraEffects.h"
 #include "SpellInfo.h"
-#include "ToCEncounterGate.h"
 #include "WarlockValues.h"
-
-using namespace TrialOfTheCrusaderHelpers;
 
 namespace ToCFactionChampionsFight
 {
@@ -33,29 +29,14 @@ constexpr float DOT_MIN_LIFE_SECONDS = 8.0f;
 
 bool SpreadsDots(Player* bot)
 {
-    switch (bot->getClass())
-    {
-        case CLASS_WARLOCK:
-        {
-            uint8 const tab = AiFactory::GetPlayerSpecTab(bot);
-            return tab == WARLOCK_TAB_AFFLICTION || tab == WARLOCK_TAB_DEMONOLOGY;
-        }
-        case CLASS_PRIEST:
-            return AiFactory::GetPlayerSpecTab(bot) == PRIEST_TAB_SHADOW;
-        case CLASS_DRUID:
-            return AiFactory::GetPlayerSpecTab(bot) == DRUID_TAB_BALANCE;
-        default:
-            return false;
-    }
-}
+    uint8 const cls = bot->getClass();
+    if (cls != CLASS_WARLOCK && cls != CLASS_PRIEST && cls != CLASS_DRUID)
+        return false;
 
-FactionChampionsState const* LiveState(PlayerbotAI* botAI)
-{
-    if (!ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
-        return nullptr;
-
-    FactionChampionsState const* state = ChampionsOf(botAI->GetBot());
-    return state && state->live ? state : nullptr;
+    uint8 const tab = AiFactory::GetPlayerSpecTab(bot);
+    return cls == CLASS_WARLOCK  ? tab == WARLOCK_TAB_AFFLICTION || tab == WARLOCK_TAB_DEMONOLOGY
+           : cls == CLASS_PRIEST ? tab == PRIEST_TAB_SHADOW
+                                 : tab == DRUID_TAB_BALANCE;
 }
 
 bool IceNamed(FactionChampionsState const& state, ObjectGuid guid)
@@ -64,37 +45,32 @@ bool IceNamed(FactionChampionsState const& state, ObjectGuid guid)
         std::none_of(state.ice.begin(), state.ice.end(), [guid](auto const& duty) { return duty.second == guid; }))
         return false;
 
-    return std::any_of(state.champions.begin(), state.champions.end(), [guid](Champion const& champion)
-                       { return champion.guid == guid && champion.inCombat && champion.touchable; });
+    Champion const* champion = state.Fighting(guid);
+    return champion && champion->touchable;
 }
 
-bool HoldBreaksOnDot(PlayerbotAI* botAI, Unit* unit)
+bool HoldBreaksOnDot(Player* bot, Unit* unit)
 {
-    if (FactionChampionsCcProtected(botAI, unit))
+    if (IsCcProtected(bot, unit))
         return true;
 
     for (AuraType type : {SPELL_AURA_MOD_FEAR, SPELL_AURA_MOD_STUN, SPELL_AURA_MOD_CONFUSE, SPELL_AURA_MOD_ROOT,
                           SPELL_AURA_TRANSFORM})
         for (AuraEffect const* effect : unit->GetAuraEffectsByType(type))
-            if (effect->GetCasterGUID().IsPlayer() && FactionChampionsBreaksOnDamage(effect->GetId()))
+            if (effect->GetCasterGUID().IsPlayer() && BreaksOnDamage(effect->GetId()))
                 return true;
 
-    Group* group = botAI->GetBot()->GetGroup();
-    for (GroupReference* ref = group ? group->GetFirstMember() : nullptr; ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        SpellInfo const* cast =
-            member && member->IsInMap(unit) ? FactionChampionsCastAt(member, unit->GetGUID()) : nullptr;
-        if (cast && FactionChampionsBreaksOnDamage(cast->Id))
-            return true;
-    }
-
-    return false;
+    return std::ranges::any_of(Raiders(bot),
+                               [unit](Player* member)
+                               {
+                                   SpellInfo const* cast =
+                                       member->IsInMap(unit) ? CastAt(member, unit->GetGUID()) : nullptr;
+                                   return cast && BreaksOnDamage(cast->Id);
+                               });
 }
 
-bool WarlockOwesKillTarget(PlayerbotAI* botAI, Unit* killTarget)
+bool WarlockOwesKillTarget(PlayerbotAI* botAI, Player* bot, Unit* killTarget)
 {
-    Player* bot = botAI->GetBot();
     if (!killTarget || bot->getClass() != CLASS_WARLOCK ||
         !bot->IsWithinCombatRange(killTarget, botAI->GetRange("spell")))
         return false;
@@ -123,60 +99,49 @@ bool WarlockOwesKillTarget(PlayerbotAI* botAI, Unit* killTarget)
 }
 }
 
-bool FactionChampionsDotTarget(PlayerbotAI* botAI, Unit* unit)
+bool MayDot(Player* bot, Unit* unit)
 {
-    if (!unit || !SpreadsDots(botAI->GetBot()))
-        return false;
-
-    FactionChampionsState const* state = LiveState(botAI);
-    return state && IceNamed(*state, unit->GetGUID()) && !HoldBreaksOnDot(botAI, unit);
+    FactionChampionsState const* state = unit && SpreadsDots(bot) ? LiveChampions(bot) : nullptr;
+    return state && IceNamed(*state, unit->GetGUID()) && !HoldBreaksOnDot(bot, unit);
 }
 
-bool FactionChampionsCarriesSpreadDot(Unit* unit)
+bool CarriesSpreadDot(Unit* unit)
 {
     for (AuraType type : {SPELL_AURA_PERIODIC_DAMAGE, SPELL_AURA_PERIODIC_LEECH})
-    {
         for (AuraEffect const* effect : unit->GetAuraEffectsByType(type))
-        {
-            Unit* caster = effect->GetCaster();
-            if (caster && caster->IsPlayer() && SpreadsDots(caster->ToPlayer()))
-                return true;
-        }
-    }
+            if (Player* caster = effect->GetCaster() ? effect->GetCaster()->ToPlayer() : nullptr)
+                if (SpreadsDots(caster))
+                    return true;
 
     return false;
 }
 
-bool FactionChampionsSwarmDue(PlayerbotAI* botAI)
+bool SwarmDue(Player* bot)
 {
-    Player* bot = botAI->GetBot();
-    if (bot->getClass() != CLASS_DRUID || !SpreadsDots(bot) || !LiveState(botAI))
+    if (bot->getClass() != CLASS_DRUID || !SpreadsDots(bot) || !LiveChampions(bot))
         return false;
 
-    AiObjectContext* context = botAI->GetAiObjectContext();
-    return FactionChampionsDotTarget(botAI, AI_VALUE2(Unit*, "attacker without aura", "insect swarm"));
+    AiObjectContext* context = AiOf(bot)->GetAiObjectContext();
+    return MayDot(bot, AI_VALUE2(Unit*, "attacker without aura", "insect swarm"));
 }
 
 void FactionChampionsDotExclusions(PlayerbotAI* botAI, GuidSet& exclusions, GuidVector const& candidates)
 {
     Player* bot = botAI->GetBot();
-    if (!SpreadsDots(bot))
-        return;
-
-    FactionChampionsState const* state = LiveState(botAI);
+    FactionChampionsState const* state = SpreadsDots(bot) ? LiveChampions(bot) : nullptr;
     if (!state)
         return;
 
     Unit* killTarget = AliveCreature(bot, state->killTarget.Get());
     bool const killTargetOnly =
-        bot->GetPowerPct(POWER_MANA) < sPlayerbotAIConfig.LowMana || WarlockOwesKillTarget(botAI, killTarget);
+        bot->GetPowerPct(POWER_MANA) < sPlayerbotAIConfig.LowMana || WarlockOwesKillTarget(botAI, bot, killTarget);
     for (ObjectGuid const guid : candidates)
     {
         if (killTarget && guid == killTarget->GetGUID())
             continue;
 
         Creature* champion = !killTargetOnly && IceNamed(*state, guid) ? AliveCreature(bot, guid) : nullptr;
-        if (!champion || HoldBreaksOnDot(botAI, champion))
+        if (!champion || HoldBreaksOnDot(bot, champion))
             exclusions.insert(guid);
     }
 }

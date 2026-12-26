@@ -27,6 +27,7 @@ std::vector<Position> BacklashHazards(SgState const& st, Player* bot);
 
 bool IsSgUnchainedHeld(PlayerbotAI* botAI);
 bool IsSgWrathHeld(PlayerbotAI* botAI);
+bool IsSgCarrierSparing(PlayerbotAI* botAI, bool totem);
 uint32 GetSgPurge(PlayerbotAI* botAI, bool& drop);
 }
 

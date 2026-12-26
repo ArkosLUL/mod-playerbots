@@ -11,15 +11,12 @@
 
 #include "FactionChampionsBallState.h"
 
-class Player;
-class PlayerbotAI;
-class Unit;
-
 namespace ToCFactionChampionsFight
 {
-void UpdateOpener(BallState& state, PlayerbotAI* botAI, std::vector<Player*> const& members);
+void UpdateOpener(BallState& state, Player* bot, std::vector<Player*> const& members,
+                  std::vector<Unit*> const& champions);
 
-Unit* FactionChampionsOpener(PlayerbotAI* botAI, uint32& spellId);
+SpellAt<uint32> OpenerOrder(Player* bot);
 }
 
 #endif

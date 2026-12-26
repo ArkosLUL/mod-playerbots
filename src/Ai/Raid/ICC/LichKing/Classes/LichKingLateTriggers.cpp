@@ -6,10 +6,9 @@
 
 #include "LichKingLateTriggers.h"
 
-#include <string>
-
 #include "LichKingCooldowns.h"
 #include "LichKingFrostmourne.h"
+#include "LichKingState.h"
 #include "LichKingValkyrs.h"
 #include "LichKingVile.h"
 #include "LichKingWalks.h"
@@ -48,9 +47,8 @@ bool IccLichKingValkyrControlTrigger::IsActive()
 bool IccLichKingHarvestSoulTrigger::IsActive()
 {
     Unit* target = nullptr;
-    std::string spell;
-    LkHarvestDuty const duty = GetLkHarvestDuty(botAI, target, spell);
-    return target && (duty == LkHarvestDuty::Kick || duty == LkHarvestDuty::Heal || duty == LkHarvestDuty::Dispel);
+    LateBot const* bs = GetLkHarvestDuty(botAI, target);
+    return bs && target && bs->harvest != LkHarvestDuty::Warden;
 }
 
 bool IccLichKingStackTrigger::IsActive()

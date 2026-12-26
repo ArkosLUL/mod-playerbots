@@ -116,6 +116,7 @@ void DefineSindragosa(EncounterBuilder& e)
     e.LiveMultiplier<IccSindragosaBrakeMultiplier>(Family::Spell | Family::Melee);
     e.LiveMultiplier<IccSindragosaTombMultiplier>(Family::Spell | Family::Melee);
     e.LiveMultiplier<IccSindragosaHolderHealMultiplier>(Family::Spell);
+    e.LiveMultiplier<IccSindragosaCarrierCastMultiplier>(Family::Spell);
     e.LiveMultiplier<IccSindragosaTickMultiplier>(Family::Spell);
 
     e.OwnTargeting("icc sindragosa targeting", Role::Any, &IccResolverPicks<&GetSgTarget>,

@@ -7,16 +7,15 @@
 #include "AnubarakHands.h"
 
 #include <algorithm>
-#include <cmath>
-#include <cstring>
+#include <string>
 #include <utility>
 #include <vector>
 
-#include "AnubarakCommon.h"
 #include "AnubarakDodge.h"
 #include "AnubarakKite.h"
 #include "AnubarakPhases.h"
 #include "AnubarakSideTanks.h"
+#include "AnubarakStands.h"
 #include "Creature.h"
 #include "ObjectAccessor.h"
 #include "PaladinHelper.h"
@@ -42,18 +41,301 @@ constexpr float ANUBARAK_KITE_OWN_LOW_HEALTH_PCT = 50.0f;
 
 constexpr uint32 ANUBARAK_PROTECT_CLAIM_MS = 1500;
 
-ProtectClaim const* DeriveProtection(Player* bot, AnubarakState* state)
+constexpr float ANUBARAK_ESCORT_SHORT = 20.0f;
+constexpr float ANUBARAK_ESCORT_SPIKE_CLEARANCE = 15.0f;
+constexpr float ANUBARAK_ESCORT_SPIKE_CLEARANCE_FAST = ANUBARAK_SPIKE_CLEARANCE_FAST;
+constexpr float ANUBARAK_ESCORT_RINGS[] = {15.0f, 20.0f, 25.0f};
+constexpr float ANUBARAK_ESCORT_PATCH_RINGS[] = {15.0f, 17.5f, 20.0f};
+constexpr float ANUBARAK_ESCORT_COMMIT_S = 4.0f;
+constexpr float ANUBARAK_ESCORT_REAIM = 6.0f;
+constexpr float ANUBARAK_ESCORT_CENTRE_REACH = 45.0f;
+constexpr int ANUBARAK_ESCORT_TRACK_TICKS = 5;
+constexpr float ANUBARAK_FREEDOM_HAND_DUE_S = 3.0f;
+
+constexpr float ANUBARAK_SHADOW_TURNS_DEG[] = {0.0f, 15.0f, -15.0f, 30.0f, -30.0f};
+
+std::string ProtectRole(Player* bot, ProtectClaim const& claim)
 {
-    if (!state)
-        return nullptr;
+    std::string const role = claim.need && claim.protector == bot->GetGUID()  ? "hop"
+                             : claim.kiter == bot->GetGUID() && claim.selfDue ? "self"
+                                                                              : "none";
+    RaidObs::NoteDerived(bot, "anub.protect", role);
+    return role;
+}
 
-    ProtectClaim& claim = state->protect;
+struct EscortCase
+{
+    Player* paladin;
+    Player* kiter;
+    Creature* spike;
+    std::vector<Position> patches;
+    float spikeClearance;
+    float laneClearance;
+};
+
+EscortCase CaseOf(Player* paladin, Player* kiter, Creature* spike, AnubarakState const& state)
+{
+    bool const fast = spike->GetSpeed(MOVE_RUN) > paladin->GetSpeed(MOVE_RUN);
+    return {paladin,
+            kiter,
+            spike,
+            PatchPositions(kiter, state),
+            fast ? ANUBARAK_ESCORT_SPIKE_CLEARANCE_FAST : ANUBARAK_ESCORT_SPIKE_CLEARANCE,
+            DodgeReach(paladin, spike).laneClearance};
+}
+
+template <class Clear>
+bool NearestOnRings(Player* paladin, Position const& centre, float const (&rings)[3], Clear const& clear, Position& out)
+{
+    std::vector<Position> ring;
+    for (float radius : rings)
+        for (uint32 i = 0; i < ANUBARAK_RING_BEARINGS; ++i)
+            if (Position const raw = Offset(centre, RingBearing(i), radius); clear(raw))
+                ring.push_back(raw);
+
+    std::sort(ring.begin(), ring.end(),
+              [paladin](Position const& a, Position const& b) { return Dist2d(*paladin, a) < Dist2d(*paladin, b); });
+    for (Position const& raw : ring)
+        if (Position valid; OnFloor(paladin, raw, valid))
+        {
+            out = valid;
+            return true;
+        }
+
+    return false;
+}
+
+bool ShadowSpot(EscortCase const& c, Position& out)
+{
+    Position const base = Dist2d(*c.kiter, ANUBARAK_ROOM_CENTER) > ANUBARAK_ESCORT_SHORT
+                              ? StepToward(*c.kiter, ANUBARAK_ROOM_CENTER, ANUBARAK_ESCORT_SHORT)
+                              : ANUBARAK_ROOM_CENTER;
+    auto const clear = [&c](Position const& raw)
+    {
+        return Dist2d(raw, *c.spike) >= c.spikeClearance &&
+               SegmentDistance2d(*c.spike, *c.kiter, raw) >= c.laneClearance &&
+               Dist2d(raw, *c.kiter) <= ANUBARAK_HOP_RANGE - 1.0f &&
+               !AnyWithin(c.patches, raw, ANUBARAK_HEALER_PATCH_CLEARANCE);
+    };
+
+    for (float degrees : ANUBARAK_SHADOW_TURNS_DEG)
+    {
+        Vec2 const arm = Rotate(Delta(ANUBARAK_ROOM_CENTER, base), degrees * ANUBARAK_DEG_TO_RAD);
+        Position const raw = Offset(ANUBARAK_ROOM_CENTER, arm, 1.0f);
+        Position valid;
+        if (clear(raw) && OnFloor(c.paladin, raw, valid))
+        {
+            out = valid;
+            return true;
+        }
+    }
+
+    return NearestOnRings(c.paladin, *c.kiter, ANUBARAK_ESCORT_RINGS, clear, out);
+}
+
+bool CatchPost(EscortCase const& c, AnubarakState& state, KitePlan const& plan, float catchS, Position& out)
+{
+    AnubarakPursuit::Point const catchPoint = plan.outcome.catchPoint;
+    Position const catchPos(catchPoint.x, catchPoint.y, c.kiter->GetPositionZ());
+    EscortPostLatch& latch = state.escortPost;
+    if (latch.valid && latch.kiter == c.kiter->GetGUID() &&
+        Dist2d(latch.catchPoint, catchPos) <= ANUBARAK_ESCORT_REAIM &&
+        Dist2d(latch.post, *c.spike) >= c.spikeClearance &&
+        SegmentDistance2d(*c.spike, catchPos, latch.post) >= c.laneClearance)
+    {
+        out = latch.post;
+        return true;
+    }
+
+    latch = EscortPostLatch();
+    AnubarakPursuit::EscortRules rules;
+    rules.centre = ToPoint(ANUBARAK_ROOM_CENTER);
+    rules.centreReach = ANUBARAK_ESCORT_CENTRE_REACH;
+    rules.patchClearance = ANUBARAK_HEALER_PATCH_CLEARANCE;
+    rules.trackClearance = c.spikeClearance;
+    rules.laneClearance = c.laneClearance;
+    std::vector<AnubarakPursuit::Point> const track = AnubarakPursuit::SpikeTrack(
+        PursuitSpike(c.spike), PathFrom(plan, c.kiter), catchS, ANUBARAK_ESCORT_TRACK_TICKS);
+    for (AnubarakPursuit::Point const& post : AnubarakPursuit::EscortPosts(
+             catchPoint, ToPoint(*c.spike), ToPoint(*c.kiter), ToPoint(*c.paladin), track, ToPoints(c.patches), rules))
+    {
+        Position valid;
+        if (OnFloor(c.paladin, Position(post.x, post.y, c.paladin->GetPositionZ()), valid))
+        {
+            latch = {true, c.kiter->GetGUID(), catchPos, valid};
+            out = valid;
+            return true;
+        }
+    }
+
+    return false;
+}
+
+bool PatchPost(EscortCase const& c, AnubarakState& state, KitePlan const& plan, Position& out)
+{
+    Position const& centre = plan.patchPos;
+    auto const clear = [&](Position const& raw)
+    {
+        return Dist2d(raw, *c.spike) >= c.spikeClearance &&
+               SegmentDistance2d(*c.spike, centre, raw) >= c.laneClearance &&
+               SegmentDistance2d(*c.kiter, centre, raw) >= c.laneClearance &&
+               Dist2d(raw, ANUBARAK_ROOM_CENTER) <= ANUBARAK_ESCORT_CENTRE_REACH &&
+               !AnyWithin(c.patches, raw, ANUBARAK_HEALER_PATCH_CLEARANCE);
+    };
+
+    EscortPatchLatch& latch = state.escortPatch;
+    if (latch.valid && latch.kiter == c.kiter->GetGUID() && latch.patch == plan.patchGuid &&
+        Dist2d(latch.post, *c.spike) >= c.spikeClearance)
+    {
+        out = latch.post;
+        return true;
+    }
+
+    if (!NearestOnRings(c.paladin, centre, ANUBARAK_ESCORT_PATCH_RINGS, clear, out))
+        return false;
+
+    latch = {true, c.kiter->GetGUID(), plan.patchGuid, out};
+    return true;
+}
+
+bool EscortSpot(EscortCase const& c, AnubarakState& state, KitePlan const& plan, EscortRead& escort)
+{
+    EscortPatchLatch const& latched = state.escortPatch;
+    AnubarakKiteBoost boost;
+    bool const waits = plan.candidate.patch >= 0 && AiOf(c.kiter) &&
+                       ((latched.valid && latched.kiter == c.kiter->GetGUID() && latched.patch == plan.patchGuid) ||
+                        SpeedBoostRunning(c.kiter) || ReadySpeedBoost(c.kiter, boost));
+    if (!waits)
+        state.escortPatch = EscortPatchLatch();
+
+    escort.patchPost = waits && PatchPost(c, state, plan, escort.spot);
+    escort.post = escort.patchPost;
+    if (escort.patchPost)
+        return true;
+
+    float const catchS = CatchLeftS(plan);
+    bool const commit = catchS >= 0.0f && catchS <= ANUBARAK_ESCORT_COMMIT_S;
+    if (!commit)
+        state.escortPost = EscortPostLatch();
+
+    escort.post = commit && CatchPost(c, state, plan, catchS, escort.spot);
+    return escort.post || ShadowSpot(c, escort.spot);
+}
+
+Player* StandbyEscort(Player* kiter, AnubarakState& state)
+{
+    auto const qualifies = [kiter](Player* paladin)
+    {
+        return paladin && paladin != kiter && paladin->IsAlive() && AiOf(paladin) && !paladin->HasAura(SPELL_MARK) &&
+               HandReady(paladin) && !AnubarakSideTankBusy(paladin);
+    };
+
+    Player* kept = state.standbyKiter == kiter->GetGUID() ? ObjectAccessor::GetPlayer(*kiter, state.standby) : nullptr;
+    if (qualifies(kept))
+        return kept;
+
+    Player* best =
+        Lowest(ProtectorOrder(kiter), qualifies, [kiter](Player* paladin) { return Dist2d(*kiter, *paladin); });
+    state.standbyKiter = kiter->GetGUID();
+    state.standby = best ? best->GetGUID() : ObjectGuid::Empty;
+    return best;
+}
+
+void RefreshEscort(Player* bot, AnubarakState& state)
+{
+    EscortRead& escort = state.escort;
     uint32 const now = getMSTime();
-    if (claim.memoValid && claim.memoMs == now)
-        return &claim;
+    if (escort.memo.Holds(now))
+        return;
 
-    claim.memoValid = true;
-    claim.memoMs = now;
+    escort = EscortRead();
+    escort.memo.Begin(now);
+
+    Creature* spike = AnubarakHeroic(bot) ? GetPursuingSpike(bot) : nullptr;
+    Player* kiter = spike ? GetSpikeTarget(bot) : nullptr;
+    if (!kiter || AnubarakKiterImmune(kiter))
+        return;
+
+    KitePlan const& plan = PlanKite(kiter, spike, state);
+    if (HandKite(plan) && plan.hand != kiter->GetGUID())
+    {
+        if (Player* paladin = LivingPlayer(bot, plan.hand))
+        {
+            escort.paladin = plan.hand;
+            escort.spotValid = EscortSpot(CaseOf(paladin, kiter, spike, state), state, plan, escort);
+        }
+
+        return;
+    }
+
+    Player* standby = AiOf(kiter) && !kiter->HasAura(SPELL_FORBEARANCE) ? StandbyEscort(kiter, state) : nullptr;
+    if (!standby)
+        return;
+
+    escort.paladin = standby->GetGUID();
+    escort.standby = true;
+    escort.spotValid = ShadowSpot(CaseOf(standby, kiter, spike, state), escort.spot);
+}
+
+void RefreshFreedom(Player* bot, AnubarakState& state)
+{
+    FreedomRead& freedom = state.freedom;
+    uint32 const now = getMSTime();
+    if (freedom.memo.Holds(now))
+        return;
+
+    freedom = FreedomRead();
+    freedom.memo.Begin(now);
+
+    Player* kiter = GetSpikeTarget(bot);
+    if (!kiter || !UnitOnPermafrost(kiter) || kiter->HasAura(ai::paladin::SPELL_HAND_OF_FREEDOM))
+        return;
+
+    RefreshProtection(bot, state);
+    ObjectGuid const protector = state.protect.protector;
+    ObjectGuid handDue;
+    if (Creature* spike = AnubarakHeroic(bot) ? GetPursuingSpike(bot) : nullptr)
+    {
+        KitePlan const& plan = PlanKite(kiter, spike, state);
+        float const left = CatchLeftS(plan);
+        if (HandKite(plan) && left >= 0.0f && left <= ANUBARAK_FREEDOM_HAND_DUE_S)
+            handDue = plan.hand;
+    }
+
+    auto const frees = [&](Player* paladin)
+    {
+        PlayerbotAI* paladinAI = paladin->getClass() == CLASS_PALADIN && paladin->IsAlive() ? AiOf(paladin) : nullptr;
+        return paladinAI && paladin->GetGUID() != protector && paladin->GetGUID() != handDue &&
+               !ai::paladin::HasAnyPaladinHandFromCaster(kiter, paladin) &&
+               (paladin == kiter ||
+                (paladin->IsWithinDistInMap(kiter, ANUBARAK_HOP_RANGE) && paladin->IsWithinLOSInMap(kiter))) &&
+               paladinAI->CanCastSpell("hand of freedom", kiter);
+    };
+
+    freedom.kiter = kiter->GetGUID();
+    std::vector<Player*> order = {kiter};
+    if (!frees(kiter))
+        order = ProtectorOrder(bot);
+
+    auto const freer = std::find_if(order.begin(), order.end(), frees);
+    if (freer != order.end())
+        freedom.paladin = (*freer)->GetGUID();
+}
+
+EscortRead const* EscortDutyOf(Player* bot)
+{
+    AnubarakState const* state = bot->getClass() == CLASS_PALADIN ? StateOf(bot) : nullptr;
+    return state && state->escort.paladin == bot->GetGUID() && state->escort.spotValid ? &state->escort : nullptr;
+}
+}
+
+void RefreshProtection(Player* bot, AnubarakState& state)
+{
+    ProtectClaim& claim = state.protect;
+    uint32 const now = getMSTime();
+    if (!claim.memo.Begin(now))
+        return;
+
     claim.need = false;
     claim.spikeInImmunityRange = false;
     claim.spikeFaster = false;
@@ -72,22 +354,22 @@ ProtectClaim const* DeriveProtection(Player* bot, AnubarakState* state)
     }
 
     if (!kiter)
-        return &claim;
+        return;
 
-    float const spikeDist = Dist2d(spike->GetPosition(), kiter->GetPosition());
+    float const spikeDist = Dist2d(*spike, *kiter);
     bool const immune = AnubarakKiterImmune(kiter);
     bool const forbearance = kiter->HasAura(SPELL_FORBEARANCE);
-    KitePlan const* plan = &PlanKite(kiter, spike, *state);
-    float const catchLeft = CatchLeftS(*plan);
+    KitePlan const& plan = PlanKite(kiter, spike, state);
+    float const catchLeft = CatchLeftS(plan);
     bool const caught = catchLeft >= 0.0f;
     float const impaleMs = (caught ? catchLeft : ANUBARAK_KITE_CATCH_HORIZON_S) * IN_MILLISECONDS;
 
     AnubarakKiteBoost boost;
-    int const boostTick = plan->candidate.boostTick;
-    bool const boostFirst = GET_PLAYERBOT_AI(kiter) && claim.heroic && boostTick >= 0 &&
-                            (plan->outcome.handS < 0.0f ||
-                             static_cast<float>(boostTick) * AnubarakPursuit::TICK_S <= plan->outcome.handS) &&
-                            ReadySpeedBoost(kiter, boost);
+    int const boostTick = plan.candidate.boostTick;
+    bool const boostFirst =
+        AiOf(kiter) && claim.heroic && boostTick >= 0 &&
+        (plan.outcome.handS < 0.0f || static_cast<float>(boostTick) * AnubarakPursuit::TICK_S <= plan.outcome.handS) &&
+        ReadySpeedBoost(kiter, boost);
     bool const handDue =
         caught && impaleMs <= ANUBARAK_KITE_HAND_LEAD_S * IN_MILLISECONDS &&
         spikeDist <= ANUBARAK_IMPALE_REACH + std::max(0.0f, spike->GetSpeed(MOVE_RUN) - KiterRunSpeed(kiter)) *
@@ -97,23 +379,20 @@ ProtectClaim const* DeriveProtection(Player* bot, AnubarakState* state)
     claim.spikeFaster = caught;
 
     using AnubarakKitePlanner::Ending;
-    bool const handKite = HandKite(*plan);
-    bool const selfHand = handKite && plan->hand == kiterGuid;
-    bool const ownPlanned = plan->outcome.ownS >= 0.0f;
-    claim.standReachable = (plan->outcome.ending == Ending::Patch || plan->outcome.ending == Ending::PatchHand) &&
+    bool const handKite = HandKite(plan);
+    bool const selfHand = handKite && plan.hand == kiterGuid;
+    bool const ownPlanned = plan.outcome.ownS >= 0.0f;
+    claim.standReachable = (plan.outcome.ending == Ending::Patch || plan.outcome.ending == Ending::PatchHand) &&
                            !claim.spikeInImmunityRange;
-    bool const teleportPlanned = plan->outcome.teleportS >= 0.0f;
+    bool const teleportPlanned = plan.outcome.teleportS >= 0.0f;
     claim.need = !immune && !forbearance && !selfHand && handDue &&
                  (handKite || (!claim.standReachable && !ownPlanned && !teleportPlanned));
-    ObjectGuid const planned = handKite && !selfHand ? plan->hand : ObjectGuid::Empty;
 
     if (!claim.protector.IsEmpty() && !immune)
     {
-        Player* protector = ObjectAccessor::GetPlayer(*bot, claim.protector);
         if (!claim.need)
             claim.protector.Clear();
-        else if (!protector || !protector->IsAlive() ||
-                 getMSTimeDiff(claim.claimMs, now) >= ANUBARAK_PROTECT_CLAIM_MS)
+        else if (!LivingPlayer(bot, claim.protector) || getMSTimeDiff(claim.claimMs, now) >= ANUBARAK_PROTECT_CLAIM_MS)
         {
             claim.passed.push_back(claim.protector);
             claim.protector.Clear();
@@ -124,25 +403,21 @@ ProtectClaim const* DeriveProtection(Player* bot, AnubarakState* state)
     {
         auto const serves = [&](Player* paladin)
         {
-            return paladin && paladin != kiter && paladin->IsAlive() && GET_PLAYERBOT_AI(paladin) &&
+            return paladin && paladin != kiter && paladin->IsAlive() && AiOf(paladin) &&
                    std::find(claim.passed.begin(), claim.passed.end(), paladin->GetGUID()) == claim.passed.end() &&
                    paladin->IsWithinDistInMap(kiter, ANUBARAK_HOP_RANGE) && paladin->IsWithinLOSInMap(kiter) &&
                    HandReady(paladin);
         };
 
-        Player* pick = planned.IsEmpty() ? nullptr : ObjectAccessor::GetPlayer(*bot, planned);
-        if (!serves(pick) && state->standbyKiter == kiterGuid && !state->standby.IsEmpty())
-            pick = ObjectAccessor::GetPlayer(*bot, state->standby);
+        Player* pick = handKite && !selfHand ? ObjectAccessor::GetPlayer(*bot, plan.hand) : nullptr;
+        if (!serves(pick) && state.standbyKiter == kiterGuid && !state.standby.IsEmpty())
+            pick = ObjectAccessor::GetPlayer(*bot, state.standby);
 
         if (!serves(pick))
         {
-            pick = nullptr;
-            for (Player* paladin : ProtectorOrder(bot))
-                if (serves(paladin))
-                {
-                    pick = paladin;
-                    break;
-                }
+            std::vector<Player*> const order = ProtectorOrder(bot);
+            auto const first = std::find_if(order.begin(), order.end(), serves);
+            pick = first != order.end() ? *first : nullptr;
         }
 
         if (pick)
@@ -161,395 +436,33 @@ ProtectClaim const* DeriveProtection(Player* bot, AnubarakState* state)
                                (low || KiterRunSpeed(kiter) <= spike->GetSpeed(MOVE_RUN));
         claim.selfDue = (selfHand && handDue && !forbearance) || ownNow || (ownDue && (ownPlanned || ownForced));
     }
-    else if (plan->handLanded && plan->candidate.own && kiter->getClass() != CLASS_PALADIN && OwnImmunitySpell(kiter))
+    else if (plan.handLanded && plan.candidate.own && kiter->getClass() != CLASS_PALADIN && OwnImmunitySpell(kiter))
     {
         float const left = HandLeftS(kiter);
         claim.selfDue = left > 0.0f && left <= ANUBARAK_KITE_OWN_AFTER_HAND_S;
     }
-
-    return &claim;
 }
 
-char const* ProtectRole(Player* bot, ProtectClaim const& claim)
+void RefreshPaladinDuties(Player* bot, AnubarakState& state)
 {
-    if (claim.need && claim.protector == bot->GetGUID())
-        return "hop";
-
-    if (claim.kiter != bot->GetGUID())
-        return "none";
-
-    return claim.selfDue ? "self" : "none";
-}
-
-constexpr float ANUBARAK_ESCORT_SHORT = 20.0f;
-constexpr float ANUBARAK_ESCORT_SPIKE_CLEARANCE = 15.0f;
-constexpr float ANUBARAK_ESCORT_SPIKE_CLEARANCE_FAST = ANUBARAK_SPIKE_CLEARANCE_FAST;
-constexpr float ANUBARAK_ESCORT_RINGS[] = {15.0f, 20.0f, 25.0f};
-constexpr float ANUBARAK_ESCORT_COMMIT_S = 4.0f;
-constexpr float ANUBARAK_ESCORT_REAIM = 6.0f;
-constexpr float ANUBARAK_ESCORT_CENTRE_REACH = 45.0f;
-constexpr int ANUBARAK_ESCORT_TRACK_TICKS = 5;
-constexpr float ANUBARAK_FREEDOM_HAND_DUE_S = 3.0f;
-
-constexpr float ANUBARAK_SHADOW_TURNS_DEG[] = {0.0f, 15.0f, -15.0f, 30.0f, -30.0f};
-
-static bool ShadowSpot(Player* paladin, Player* kiter, Creature* spike, std::vector<Position> const& patches,
-                       float spikeClearance, float laneClearance, Position& out)
-{
-    Vec2 const toCenter = Delta(kiter->GetPosition(), ANUBARAK_ROOM_CENTER);
-    float const length = Length(toCenter);
-    Position const base =
-        length > ANUBARAK_ESCORT_SHORT
-            ? Offset(kiter->GetPosition(), {toCenter.x / length, toCenter.y / length}, ANUBARAK_ESCORT_SHORT)
-            : ANUBARAK_ROOM_CENTER;
-    auto const clear = [&](Position const& raw)
-    {
-        return Dist2d(raw, spike->GetPosition()) >= spikeClearance &&
-               SegmentDistance2d(spike->GetPosition(), kiter->GetPosition(), raw) >= laneClearance &&
-               Dist2d(raw, kiter->GetPosition()) <= ANUBARAK_HOP_RANGE - 1.0f &&
-               std::none_of(patches.begin(), patches.end(), [&raw](Position const& patch)
-                            { return Dist2d(raw, patch) < ANUBARAK_HEALER_PATCH_CLEARANCE; });
-    };
-
-    for (float degrees : ANUBARAK_SHADOW_TURNS_DEG)
-    {
-        Vec2 const arm = Rotate(Delta(ANUBARAK_ROOM_CENTER, base), degrees * ANUBARAK_DEG_TO_RAD);
-        Position const raw = Offset(ANUBARAK_ROOM_CENTER, arm, 1.0f);
-        Position valid;
-        if (clear(raw) && OnFloor(paladin, raw, valid))
-        {
-            out = valid;
-            return true;
-        }
-    }
-
-    std::vector<Position> ring;
-    for (float radius : ANUBARAK_ESCORT_RINGS)
-        for (uint32 i = 0; i < ANUBARAK_RING_BEARINGS; ++i)
-        {
-            float const angle = static_cast<float>(i) * ANUBARAK_RING_BEARING_STEP_DEG * ANUBARAK_DEG_TO_RAD;
-            Position const raw = Offset(kiter->GetPosition(), {std::cos(angle), std::sin(angle)}, radius);
-            if (clear(raw))
-                ring.push_back(raw);
-        }
-
-    std::sort(ring.begin(), ring.end(), [paladin](Position const& a, Position const& b)
-              { return Dist2d(paladin->GetPosition(), a) < Dist2d(paladin->GetPosition(), b); });
-    for (Position const& raw : ring)
-    {
-        Position valid;
-        if (OnFloor(paladin, raw, valid))
-        {
-            out = valid;
-            return true;
-        }
-    }
-
-    return false;
-}
-
-static bool CatchPost(Player* paladin, Player* kiter, Creature* spike, AnubarakState& state, KitePlan const& plan,
-                      float catchS, std::vector<Position> const& patches, float spikeClearance, float laneClearance,
-                      Position& out)
-{
-    PlanPath const run = PathFrom(plan, kiter);
-    AnubarakPursuit::Point const catchPoint = plan.outcome.catchPoint;
-    Position const catchPos(catchPoint.x, catchPoint.y, kiter->GetPositionZ());
-    EscortPostLatch& latch = state.escortPost;
-    if (latch.valid && latch.kiter == kiter->GetGUID() && Dist2d(latch.catchPoint, catchPos) <= ANUBARAK_ESCORT_REAIM &&
-        Dist2d(latch.post, spike->GetPosition()) >= spikeClearance &&
-        SegmentDistance2d(spike->GetPosition(), catchPos, latch.post) >= laneClearance)
-    {
-        out = latch.post;
-        return true;
-    }
-
-    latch = EscortPostLatch();
-    AnubarakPursuit::EscortRules rules;
-    rules.centre = ToPoint(ANUBARAK_ROOM_CENTER);
-    rules.centreReach = ANUBARAK_ESCORT_CENTRE_REACH;
-    rules.patchClearance = ANUBARAK_HEALER_PATCH_CLEARANCE;
-    rules.trackClearance = spikeClearance;
-    rules.laneClearance = laneClearance;
-    std::vector<AnubarakPursuit::Point> points;
-    for (Position const& patch : patches)
-        points.push_back(ToPoint(patch));
-
-    std::vector<AnubarakPursuit::Point> const track =
-        AnubarakPursuit::SpikeTrack(PursuitSpike(spike), run, catchS, ANUBARAK_ESCORT_TRACK_TICKS);
-    for (AnubarakPursuit::Point const& post :
-         AnubarakPursuit::EscortPosts(catchPoint, ToPoint(spike->GetPosition()), ToPoint(kiter->GetPosition()),
-                                      ToPoint(paladin->GetPosition()), track, points, rules))
-    {
-        Position valid;
-        if (OnFloor(paladin, Position(post.x, post.y, paladin->GetPositionZ()), valid))
-        {
-            latch = {true, kiter->GetGUID(), catchPos, valid};
-            out = valid;
-            return true;
-        }
-    }
-
-    return false;
-}
-
-constexpr float ANUBARAK_ESCORT_PATCH_RINGS[] = {15.0f, 17.5f, 20.0f};
-
-static bool PatchPost(Player* paladin, Player* kiter, Creature* spike, AnubarakState& state, KitePlan const& plan,
-                      std::vector<Position> const& patches, float spikeClearance, float laneClearance, Position& out)
-{
-    Position const& centre = plan.patchPos;
-    auto const clear = [&](Position const& raw)
-    {
-        return Dist2d(raw, spike->GetPosition()) >= spikeClearance &&
-               SegmentDistance2d(spike->GetPosition(), centre, raw) >= laneClearance &&
-               SegmentDistance2d(kiter->GetPosition(), centre, raw) >= laneClearance &&
-               Dist2d(raw, ANUBARAK_ROOM_CENTER) <= ANUBARAK_ESCORT_CENTRE_REACH &&
-               std::none_of(patches.begin(), patches.end(), [&raw](Position const& patch)
-                            { return Dist2d(raw, patch) < ANUBARAK_HEALER_PATCH_CLEARANCE; });
-    };
-
-    EscortPatchLatch& latch = state.escortPatch;
-    if (latch.valid && latch.kiter == kiter->GetGUID() && latch.patch == plan.patchGuid &&
-        Dist2d(latch.post, spike->GetPosition()) >= spikeClearance)
-    {
-        out = latch.post;
-        return true;
-    }
-
-    std::vector<Position> ring;
-    for (float radius : ANUBARAK_ESCORT_PATCH_RINGS)
-        for (uint32 i = 0; i < ANUBARAK_RING_BEARINGS; ++i)
-        {
-            float const angle = static_cast<float>(i) * ANUBARAK_RING_BEARING_STEP_DEG * ANUBARAK_DEG_TO_RAD;
-            Position const raw = Offset(centre, {std::cos(angle), std::sin(angle)}, radius);
-            if (clear(raw))
-                ring.push_back(raw);
-        }
-
-    std::sort(ring.begin(), ring.end(), [paladin](Position const& a, Position const& b)
-              { return Dist2d(paladin->GetPosition(), a) < Dist2d(paladin->GetPosition(), b); });
-    for (Position const& raw : ring)
-    {
-        Position valid;
-        if (OnFloor(paladin, raw, valid))
-        {
-            latch = {true, kiter->GetGUID(), plan.patchGuid, valid};
-            out = valid;
-            return true;
-        }
-    }
-
-    return false;
-}
-
-static bool EscortSpot(Player* paladin, Player* kiter, Creature* spike, AnubarakState& state, KitePlan const& plan,
-                       Position& out, bool& post, bool& patchPost)
-{
-    std::vector<Position> const patches = PatchPositions(kiter, state);
-    SpikeDodgeReach const reach = DodgeReach(paladin, spike);
-    float const spikeClearance = spike->GetSpeed(MOVE_RUN) > paladin->GetSpeed(MOVE_RUN)
-                                     ? ANUBARAK_ESCORT_SPIKE_CLEARANCE_FAST
-                                     : ANUBARAK_ESCORT_SPIKE_CLEARANCE;
-    EscortPatchLatch const& latched = state.escortPatch;
-    AnubarakKiteBoost boost;
-    bool const waits = plan.candidate.patch >= 0 && GET_PLAYERBOT_AI(kiter) &&
-                       ((latched.valid && latched.kiter == kiter->GetGUID() && latched.patch == plan.patchGuid) ||
-                        SpeedBoostRunning(kiter) || ReadySpeedBoost(kiter, boost));
-    if (!waits)
-        state.escortPatch = EscortPatchLatch();
-
-    patchPost =
-        waits && PatchPost(paladin, kiter, spike, state, plan, patches, spikeClearance, reach.laneClearance, out);
-    if (patchPost)
-    {
-        post = true;
-        return true;
-    }
-
-    float const catchS = CatchLeftS(plan);
-    bool const commit = catchS >= 0.0f && catchS <= ANUBARAK_ESCORT_COMMIT_S;
-    if (!commit)
-        state.escortPost = EscortPostLatch();
-
-    post = commit && CatchPost(paladin, kiter, spike, state, plan, catchS, patches, spikeClearance,
-                               reach.laneClearance, out);
-    return post || ShadowSpot(paladin, kiter, spike, patches, spikeClearance, reach.laneClearance, out);
-}
-
-static Player* StandbyEscort(Player* kiter, AnubarakState& state)
-{
-    auto const qualifies = [kiter](Player* paladin)
-    {
-        PlayerbotAI* paladinAI =
-            paladin && paladin != kiter && paladin->IsAlive() ? GET_PLAYERBOT_AI(paladin) : nullptr;
-        return paladinAI && !paladin->HasAura(SPELL_MARK) && HandReady(paladin) && !HoldsSideBurrower(paladin);
-    };
-
-    if (state.standbyKiter == kiter->GetGUID() && !state.standby.IsEmpty())
-    {
-        Player* kept = ObjectAccessor::GetPlayer(*kiter, state.standby);
-        if (qualifies(kept))
-            return kept;
-    }
-
-    Player* best = nullptr;
-    for (Player* paladin : ProtectorOrder(kiter))
-        if (qualifies(paladin) && (!best || kiter->GetExactDist2d(paladin) < kiter->GetExactDist2d(best)))
-            best = paladin;
-
-    state.standbyKiter = kiter->GetGUID();
-    state.standby = best ? best->GetGUID() : ObjectGuid::Empty;
-    return best;
-}
-
-static EscortRead const* DeriveEscort(Player* bot, AnubarakState* state)
-{
-    if (!state)
-        return nullptr;
-
-    EscortRead& escort = state->escort;
-    uint32 const now = getMSTime();
-    if (escort.memoValid && escort.memoMs == now)
-        return &escort;
-
-    escort = EscortRead();
-    escort.memoValid = true;
-    escort.memoMs = now;
-
-    Creature* spike = AnubarakHeroic(bot) ? GetPursuingSpike(bot) : nullptr;
-    Player* kiter = spike ? GetSpikeTarget(bot) : nullptr;
-    if (!kiter || AnubarakKiterImmune(kiter))
-        return &escort;
-
-    KitePlan const& plan = PlanKite(kiter, spike, *state);
-    if (HandKite(plan) && plan.hand != kiter->GetGUID())
-    {
-        Player* paladin = ObjectAccessor::GetPlayer(*bot, plan.hand);
-        if (!paladin || !paladin->IsAlive())
-            return &escort;
-
-        escort.paladin = plan.hand;
-        escort.spotValid = EscortSpot(paladin, kiter, spike, *state, plan, escort.spot, escort.post, escort.patchPost);
-        return &escort;
-    }
-
-    Player* standby = GET_PLAYERBOT_AI(kiter) && !kiter->HasAura(SPELL_FORBEARANCE) ? StandbyEscort(kiter, *state)
-                                                                                    : nullptr;
-    if (!standby)
-        return &escort;
-
-    SpikeDodgeReach const reach = DodgeReach(standby, spike);
-    float const spikeClearance = spike->GetSpeed(MOVE_RUN) > standby->GetSpeed(MOVE_RUN)
-                                     ? ANUBARAK_ESCORT_SPIKE_CLEARANCE_FAST
-                                     : ANUBARAK_ESCORT_SPIKE_CLEARANCE;
-    escort.paladin = standby->GetGUID();
-    escort.standby = true;
-    escort.spotValid = ShadowSpot(standby, kiter, spike, PatchPositions(kiter, *state), spikeClearance,
-                                  reach.laneClearance, escort.spot);
-    return &escort;
-}
-
-static FreedomRead const* DeriveFreedom(Player* bot, AnubarakState* state)
-{
-    if (!state)
-        return nullptr;
-
-    FreedomRead& freedom = state->freedom;
-    uint32 const now = getMSTime();
-    if (freedom.memoValid && freedom.memoMs == now)
-        return &freedom;
-
-    freedom = FreedomRead();
-    freedom.memoValid = true;
-    freedom.memoMs = now;
-
-    Player* kiter = GetSpikeTarget(bot);
-    if (!kiter || !UnitOnPermafrost(kiter) || kiter->HasAura(ai::paladin::SPELL_HAND_OF_FREEDOM))
-        return &freedom;
-
-    ProtectClaim const* claim = DeriveProtection(bot, state);
-    ObjectGuid const protector = claim ? claim->protector : ObjectGuid::Empty;
-    ObjectGuid handDue;
-    Creature* spike = AnubarakHeroic(bot) ? GetPursuingSpike(bot) : nullptr;
-    if (spike)
-    {
-        KitePlan const& plan = PlanKite(kiter, spike, *state);
-        float const left = CatchLeftS(plan);
-        if (HandKite(plan) && left >= 0.0f && left <= ANUBARAK_FREEDOM_HAND_DUE_S)
-            handDue = plan.hand;
-    }
-
-    auto const frees = [&](Player* paladin)
-    {
-        PlayerbotAI* paladinAI =
-            paladin->getClass() == CLASS_PALADIN && paladin->IsAlive() ? GET_PLAYERBOT_AI(paladin) : nullptr;
-        return paladinAI && paladin->GetGUID() != protector && paladin->GetGUID() != handDue &&
-               !ai::paladin::HasAnyPaladinHandFromCaster(kiter, paladin) &&
-               (paladin == kiter ||
-                (paladin->IsWithinDistInMap(kiter, ANUBARAK_HOP_RANGE) && paladin->IsWithinLOSInMap(kiter))) &&
-               paladinAI->CanCastSpell("hand of freedom", kiter);
-    };
-
-    freedom.kiter = kiter->GetGUID();
-    if (frees(kiter))
-    {
-        freedom.paladin = kiter->GetGUID();
-        return &freedom;
-    }
-
-    for (Player* paladin : ProtectorOrder(bot))
-    {
-        if (frees(paladin))
-        {
-            freedom.paladin = paladin->GetGUID();
-            break;
-        }
-    }
-
-    return &freedom;
-}
-
-AnubarakState const* PaladinStateOf(Player* bot)
-{
-    return bot && bot->getClass() == CLASS_PALADIN ? StateOf(GET_PLAYERBOT_AI(bot)) : nullptr;
-}
-
-ProtectClaim const* ProtectionOf(Player* bot)
-{
-    AnubarakState const* state = bot ? StateOf(GET_PLAYERBOT_AI(bot)) : nullptr;
-    return state ? &state->protect : nullptr;
-}
-}
-
-void RefreshProtection(Player* bot, AnubarakState* state) { DeriveProtection(bot, state); }
-
-void RefreshPaladinDuties(Player* bot, AnubarakState* state)
-{
-    DeriveEscort(bot, state);
-    DeriveFreedom(bot, state);
+    RefreshEscort(bot, state);
+    RefreshFreedom(bot, state);
 }
 
 std::vector<Player*> ProtectorOrder(Player* bot)
 {
     std::vector<std::pair<uint8, Player*>> ranked;
-    ForEachGroupMember(bot, [&](Player* member)
+    for (Player* member : BotsOf(bot))
     {
-        PlayerbotAI* paladinAI =
-            member->IsAlive() && member->getClass() == CLASS_PALADIN ? GET_PLAYERBOT_AI(member) : nullptr;
-        if (!paladinAI || member->HasAura(SPELL_MARK))
-            return false;
+        if (member->getClass() != CLASS_PALADIN || member->HasAura(SPELL_MARK))
+            continue;
 
-        bool const tank = IsAnubarakTankPlayer(member);
-        uint8 rank = 3;
-        if (!tank)
-            rank = PlayerbotAI::IsHeal(member) ? 2 : 0;
-        else if (GetAnubarakBurrowerTankSide(member) >= 0 && !GetAnubarakBurrowerPick(paladinAI))
-            rank = 1;
+        uint8 rank = PlayerbotAI::IsHeal(member) ? 2 : 0;
+        if (IsAnubarakTankPlayer(member))
+            rank = GetAnubarakBurrowerTankSide(member) >= 0 && !AnubarakSideTankBusy(member) ? 1 : 3;
 
         ranked.emplace_back(rank, member);
-        return false;
-    });
+    }
 
     std::sort(ranked.begin(), ranked.end(), [](auto const& a, auto const& b)
               { return a.first != b.first ? a.first < b.first : a.second->GetGUID() < b.second->GetGUID(); });
@@ -561,33 +474,9 @@ std::vector<Player*> ProtectorOrder(Player* bot)
     return order;
 }
 
-bool GetAnubarakEscortSpot(Player* bot, Position& out, bool* post, bool* patchPost, bool* standby)
+bool AnubarakHandReserved(Player* bot)
 {
-    AnubarakState const* state = PaladinStateOf(bot);
-    EscortRead const* escort = state ? &state->escort : nullptr;
-    if (!escort || escort->paladin != bot->GetGUID() || !escort->spotValid)
-        return false;
-
-    out = escort->spot;
-    if (post)
-        *post = escort->post;
-
-    if (patchPost)
-        *patchPost = escort->patchPost;
-
-    if (standby)
-        *standby = escort->standby;
-
-    return true;
-}
-
-bool AnubarakHandReserved(PlayerbotAI* botAI)
-{
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!bot || bot->getClass() != CLASS_PALADIN || !AnubarakHeroic(bot))
-        return false;
-
-    AnubarakState const* state = StateOf(botAI);
+    AnubarakState const* state = bot->getClass() == CLASS_PALADIN && AnubarakHeroic(bot) ? StateOf(bot) : nullptr;
     if (!state)
         return false;
 
@@ -606,12 +495,12 @@ bool AnubarakHandReserved(PlayerbotAI* botAI)
     return kiter && kiter->HasAura(SPELL_MARK) && !UnderHandOfProtection(kiter);
 }
 
-bool AnubarakSwarmFreedomHeld(PlayerbotAI* botAI)
+bool AnubarakSwarmFreedomHeld(Player* bot)
 {
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!bot || bot->getClass() != CLASS_PALADIN || !AnubarakLeechingSwarmActive(botAI))
+    if (bot->getClass() != CLASS_PALADIN || !AnubarakLeechingSwarmActive(bot))
         return false;
 
+    PlayerbotAI* botAI = AiOf(bot);
     Unit* target = botAI->IsMovementImpaired(bot) && !ai::paladin::HasAnyPaladinHandFromCaster(bot, bot)
                        ? bot
                        : botAI->GetAiObjectContext()->GetValue<Unit*>("party member snared target")->Get();
@@ -619,65 +508,51 @@ bool AnubarakSwarmFreedomHeld(PlayerbotAI* botAI)
     return player && IsAnubarakTankPlayer(player) && !player->isMoving();
 }
 
-bool IsAnubarakEscort(PlayerbotAI* botAI)
-{
-    Position spot;
-    return botAI && GetAnubarakEscortSpot(botAI->GetBot(), spot);
-}
-
 Player* GetAnubarakKiterToFree(Player* bot)
 {
-    AnubarakState const* state = PaladinStateOf(bot);
-    FreedomRead const* freedom = state ? &state->freedom : nullptr;
-    bool const duty = freedom && freedom->paladin == bot->GetGUID();
+    if (bot->getClass() != CLASS_PALADIN || !AnubarakEngaged(bot))
+        return nullptr;
+
+    AnubarakState const* state = StateOf(bot);
+    bool const duty = state && state->freedom.paladin == bot->GetGUID();
     RaidObs::NoteDerived(bot, "anub.freedom", duty ? "cast" : "none");
-    return duty ? ObjectAccessor::GetPlayer(*bot, freedom->kiter) : nullptr;
+    return duty ? ObjectAccessor::GetPlayer(*bot, state->freedom.kiter) : nullptr;
 }
 
 Player* GetAnubarakKiterToProtect(Player* bot)
 {
-    ProtectClaim const* claim = ProtectionOf(bot);
-    if (!claim)
-        return nullptr;
-
-    char const* role = ProtectRole(bot, *claim);
-    RaidObs::NoteDerived(bot, "anub.protect", role);
-    if (std::strcmp(role, "hop") != 0)
-        return nullptr;
-
-    Player* kiter = ObjectAccessor::GetPlayer(*bot, claim->kiter);
-    return kiter && kiter->IsAlive() ? kiter : nullptr;
+    AnubarakState const* state = bot->getClass() == CLASS_PALADIN ? StateOf(bot) : nullptr;
+    return state && ProtectRole(bot, state->protect) == "hop" ? LivingPlayer(bot, state->protect.kiter) : nullptr;
 }
 
 bool AnubarakKiterNeedsImmunity(Player* bot)
 {
-    ProtectClaim const* claim = ProtectionOf(bot);
-    if (!claim)
-        return false;
-
-    char const* role = ProtectRole(bot, *claim);
-    RaidObs::NoteDerived(bot, "anub.protect", role);
-    return std::strcmp(role, "self") == 0;
+    AnubarakState const* state = StateOf(bot);
+    return state && ProtectRole(bot, state->protect) == "self";
 }
 
-bool AnubarakHopEscortDue(PlayerbotAI* botAI, Player* bot)
+bool IsAnubarakEscort(Player* bot) { return EscortDutyOf(bot) != nullptr; }
+
+bool AnubarakHopEscortDue(Player* bot)
 {
-    Position spot;
-    if (bot->getClass() != CLASS_PALADIN || !AnubarakEngaged(botAI))
+    if (bot->getClass() != CLASS_PALADIN || !AnubarakEngaged(bot))
         return false;
 
-    bool post = false;
-    bool patchPost = false;
-    bool standby = false;
-    if (!GetAnubarakEscortSpot(bot, spot, &post, &patchPost, &standby))
-    {
-        RaidObs::NoteDerived(bot, "anub.escort", "none");
-        return false;
-    }
-
-    bool const off = bot->GetExactDist2d(spot.GetPositionX(), spot.GetPositionY()) > ANUBARAK_ESCORT_HOLD;
+    EscortRead const* escort = EscortDutyOf(bot);
+    bool const off = escort && Dist2d(*bot, escort->spot) > ANUBARAK_ESCORT_HOLD;
     RaidObs::NoteDerived(bot, "anub.escort",
-                         standby ? "standby" : patchPost ? "patch" : post ? "post" : off ? "walk" : "hold");
+                         !escort             ? "none"
+                         : escort->standby   ? "standby"
+                         : escort->patchPost ? "patch"
+                         : escort->post      ? "post"
+                         : off               ? "walk"
+                                             : "hold");
     return off;
+}
+
+bool WalkAnubarakEscort(RaidWalkAction& legs, Player* bot)
+{
+    EscortRead const* escort = EscortDutyOf(bot);
+    return escort && GoReaiming(legs, bot, GetAnubarakPatchSafeLeg(bot, escort->spot));
 }
 }
