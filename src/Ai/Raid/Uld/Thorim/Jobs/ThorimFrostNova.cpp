@@ -148,6 +148,30 @@ bool ThorimFrostNovaClearSpot(PlayerbotAI* botAI, Player* bot, Unit* boss, Thori
     return false;
 }
 
+bool ThorimFrostNovaStepClearsCone(PlayerbotAI* botAI, Player* bot, ThorimEncounterState const& state,
+                                   Position const& destination)
+{
+    ThorimMine const* mine = MineOf(bot);
+    if (!mine || !mine->novaStep.stepped || mine->novaStep.landedMs != state.sifLandedMs ||
+        bot->HasUnitState(UNIT_STATE_ROOT) || !ThorimChargedThunderOrb(botAI, SPELL_THORIM_LIGHTNING_ORB_VISUAL) ||
+        ThorimCampWaitingOnChain(botAI, bot))
+        return false;
+
+    bool const litDuringStep =
+        getMSTimeDiff(state.sifLandedMs, state.lightningOrbLitMs) < ULDUAR_THORIM_FROST_NOVA_WINDOW_MS;
+    if (!litDuringStep && !ThorimFrostNovaPending(bot))
+        return false;
+
+    Position const& step = mine->novaStep.step;
+    bool const inCone = ThorimCampSpotInLitCone(botAI, *bot);
+    if ((!inCone && !ThorimCampWalkEntersLitCone(botAI, bot, destination)) || ThorimCampSpotInLitCone(botAI, step) ||
+        ThorimCampWalkEntersLitCone(botAI, bot, step) || ThorimSpotUnderBlizzard(bot, step))
+        return false;
+
+    return !inCone || ThorimCampSpotInLitCone(botAI, destination) ||
+           bot->GetExactDist2d(&step) <= bot->GetExactDist2d(&destination);
+}
+
 bool ThorimFrostNovaWalkBackHeld(PlayerbotAI* botAI, Player* bot, Unit* boss, ThorimEncounterState const& state,
                                  Position const& destination)
 {
@@ -227,6 +251,13 @@ bool ThorimFrostNovaStep(PlayerbotAI* botAI, Player* bot, Unit* boss, Position& 
                       state->sifSpot.GetExactDist2d(&spot) < ULDUAR_THORIM_FROST_NOVA_STEP_RADIUS);
     if (!due)
     {
+        if (state && boss && ThorimFrostNovaStepClearsCone(botAI, bot, *state, spot))
+        {
+            spot = MineOf(bot)->novaStep.step;
+            RaidObs::NoteDerived(bot, "thorim.novastep", "step");
+            return true;
+        }
+
         if (state && boss && ThorimFrostNovaWalkBackHeld(botAI, bot, boss, *state, spot))
         {
             spot = bot->GetPosition();

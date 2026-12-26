@@ -499,8 +499,13 @@ Player* ThorimRedirectTank(PlayerbotAI* botAI, Player* bot)
         return holder;
 
     ThorimEncounterState const* state = ThorimStateOf(bot);
-    Player* anchor = state ? ObjectAccessor::GetPlayer(*bot, state->anchorTank.Get()) : nullptr;
-    return anchor && anchor->IsAlive() ? anchor : nullptr;
+    ObjectGuid tankGuid = state ? state->anchorTank.Get() : ObjectGuid::Empty;
+    Group* group = bot->GetGroup();
+    if (tankGuid.IsEmpty() && group)
+        tankGuid = PlayerbotAI::GetMainTankGuid(group);
+
+    Player* tank = ObjectAccessor::GetPlayer(*bot, tankGuid);
+    return tank && tank->IsAlive() ? tank : nullptr;
 }
 
 bool IsThorimRedirectDue(PlayerbotAI* botAI, Player* bot)

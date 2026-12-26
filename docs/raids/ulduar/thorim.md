@@ -258,9 +258,11 @@ tank died from full in one hit.
 - **A cast in progress or the bot's own walk holds the shelter walk, so both are released** (`ThorimTickCampCastBreaks`:
   once per lit stamp, a cast over 0.5 s from its end; `ThorimReleaseRetargetedCampWalk`): the cone hit 27% of late
   callers against 12%. A player's cast is left alone.
-- **Under a lit orb nothing sends a standing camp bot across the cone**: from outside it holds where it is
-  (`thorim.conestay`), and `avoid aoe`, `flee` and, from inside it, the reach walks are blocked. Sif's Frost Nova step
-  crosses only when it beats the cone. Before, of 27 camp hits 13 followed a class walk and 11 the end of that step.
+- **Under a lit orb a standing camp bot isn't sent home across the cone**: from outside it holds where it is
+  (`thorim.conestay`), and `avoid aoe`, `flee` and, from inside it, the reach walks are blocked; a reach walk from
+  outside isn't (5 of 138 ended in it). Sif's Frost Nova step crosses only when it beats the cone, and one under way as
+  her 6 s window ends is walked on if it's the nearer way out: three turned back halfway died in it. Before, of 27 camp
+  hits 13 followed a class walk and 11 the end of that step.
 - `…_LIGHTNING_CHARGE_RANGED_MARGIN` (2.5°) stays: any wider leaves no shelter set that fits the room. **Rejected**:
   pushing camp spots out from the live boss, which brings pairs inside the jump.
 - **`thorim personal defensive` answers the tell for non-tanks** (`ACTION_RAID + 4`), since survival cooldowns are spent
@@ -285,9 +287,10 @@ rather than re-taunting.
 - **A tank's `tank face` is blocked all phase 2, and its reach and charge while he hits it off the spot**: the generic
   walks took back each step of the tow, up to 48 orders in 23 s with him 45 yd out. Worst with a tank that taunts from
   melee range.
-- **Rogues and hunters redirect threat to the holder** (`thorim threat redirect action`) from the balcony release to
-  +40 s, else to the anchor tank: melee took him back as the 3 s taunt ran out. The class redirects are off here, Tricks
-  by `thorim tricks hold`, Misdirection by the raid's `UldThreatRedirectMultiplier`.
+- **Rogues and hunters redirect threat to the holder** (`thorim threat redirect action`) from his landing to +40 s, else
+  to the anchor tank, or the main tank when no bot tank can be one: melee took him back as the 3 s taunt ran out. The
+  class redirects are off here, Tricks by `thorim tricks hold` (from the balcony release to +40 s), Misdirection by the
+  raid's `UldThreatRedirectMultiplier`.
 - **Only while its class taunt is ready does the anchor go to its spot on a loose Thorim**: the anchor spends it on
   adds, and in 37 of 43 landings it was cooling. With it cooling it closes on him and builds threat.
 - **The tank he hits has arrived only within 1 yd exact**: the net test passed at 2.5-2.95 yd and left it standing on

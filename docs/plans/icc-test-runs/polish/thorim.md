@@ -229,12 +229,17 @@ the bot home across the cone (three at once in 230).
 
 - Tanks: `tank face` blocked in phase 2, reach and charge blocked while he hits the
   bot off the spot.
-- Rogues and hunters redirect to the holder, or the anchor tank, from the balcony
-  release to +40 s; the class Tricks held meanwhile.
+- Rogues and hunters redirect to the holder, or the anchor tank (the main tank
+  without one), from his landing to +40 s; the class Tricks held from the balcony
+  release on.
 - The ranged's opening ends with him within 10 yd of the spot (8).
 - Under a lit orb: no `avoid aoe` or `flee` for the camp, no reach walk from inside
   the cone, no walk home across it (`thorim.conestay`), and a Frost Nova step
   crosses it only if it beats it. Bots stand and cast more, walk less.
+- Review: a step still under way as its 6 s window ends is walked on, if it's the
+  nearer way out of the cone. 230's three were 16-33° off the orb on their way out,
+  still moving, when it turned them back through it; `conestay` holds only a bot
+  that stands outside.
 
 **Next window must show** (30 pulls, `--opening` and `--campcone`):
 
@@ -246,7 +251,7 @@ the bot home across the cone (three at once in 230).
 | His swings on a non-tank to +45 s | 55 (0 / 25 / 30) | ≤ 25 | ≥ 55 |
 | Heroism after +20 s, pulls | 7 | ≤ 2 | |
 | Lightning Charge hits / deaths in the camp | 27 / 22 (B 19 / 15) | ≤ 12 / 8 | deaths ≥ 22 |
-| Class walks of the camp under a lit orb | 289 | ~0 | |
+| Class walks of the camp under a lit orb | 289, 138 of them reach walks from outside the cone, not blocked | ≤ 140 | |
 | Hard kills | 21 (8 / 3 / 10) | B ≥ 6, all ≥ 24 | |
 
 - **Way out:** off the spot or non-tank swings at the out line: the redirect node
