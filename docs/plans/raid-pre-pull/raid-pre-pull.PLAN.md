@@ -33,7 +33,7 @@ without the countdown:
   1's first burrowers for 77 s. The countdown is not needed for it: the same failure is in two older pulls (`649_109`,
   `649_104`). A Frost Sphere that a death knight grips and that dies near the ground can fly off its ice patch, and the bots
   hold the burrowers at the sphere. Likely core bug: `npc_frost_sphere` (`boss_anubarak_trial.cpp:487`) calls `MoveIdle()`,
-  which does not stop a wander path already under way. `me->StopMoving()` there should fix it, not built or tested.
+  which does not stop a wander path already under way. `me->StopMoving()` there should fix it; the user declined that fix on 2026-12-26.
 
 Not yet run in game: the fixed cast timing and hunters' Steady Shot (`9793e7a6c`), and the bots' own buffs (`2b09631d4`).
 
