@@ -225,8 +225,8 @@ in a bubble.
   nearest Scion. Without that walk 10 to 14 of 30 replayed pulls missed the cliff. The Scions circle
   at 7.8° a second, 30 yd out and 20 yd up; about three of eight are in reach from the burn spot.
 - **Under 50% health a ranged bot takes a bubble** and stays on that rule until 80%, or it would
-  walk back and forth. With unsheltered hits about 4 of 10 get there by T0+50, most from Arcane
-  Barrage, which starts at T0+20.
+  walk back and forth. While no bubble is up it keeps its place. With unsheltered hits about 4 of 10
+  get there by T0+50, most from Arcane Barrage, which starts at T0+20.
 - **Healers keep the bubbles**, but only one within 36 yd of the burn spot; else they hold their
   speed kill place. They are the ones an unsheltered Arcane Barrage could kill.
 - **Every second ranged in group order takes a Scion first**, the rest a Lord, each the other kind
@@ -256,7 +256,8 @@ cache.
 - **Targets**: a Nexus Lord or Scion only inside `spellDistance` by **`IsWithinCombatRange`**, as
   the Scions hover 20–30 yd up. A held add is kept **by GUID**: matching on entry welded bots to an
   add they could never reach, and re-picking flipped two equidistant Scions forever. Lords come
-  first for everyone.
+  first for everyone, except for half the ranged [after a speed kill's
+  burn](#after-the-burn-the-adds-from-the-pools).
 - `MalygosScionTankAssistMultiplier` zeroes `tank assist` onto a Scion: that tank ends up standing
   under it. A `Block` on `Flee` keeps bots off the edge.
 - **Mages steal the Nexus Lords' Haste** (57060) with `malygos spellsteal`, off the nearest Lord in

@@ -744,7 +744,7 @@ MalygosAddsHold ResolveMalygosSpeedKillAddsHold(Player* bot, bool following)
     if (!PlayerbotAI::IsRangedDps(bot))
         return {};
 
-    if (!MalygosSpeedKillStaysUnsheltered(bot))
+    if (!MalygosSpeedKillStaysUnsheltered(bot) && AnyOpenBubble(bot))
     {
         RaidObs::NoteDerived(bot, "malygos.sk.out", "low");
         return {};

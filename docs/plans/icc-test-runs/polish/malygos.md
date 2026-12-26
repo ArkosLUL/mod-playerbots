@@ -188,7 +188,7 @@ T0+15. Two causes, both in the traces and the code:
    starts, only Flame Spike.
 
 Two things the plan did not have: a ranged bot that went under 50% stays on
-the bubble rule until 80%, and a druid or shadow priest with its summon ready
+the bubble rule until 80% (while no bubble is up it keeps its place), and a druid or shadow priest with its summon ready
 takes a Lord first, or 414 f's summons would go on a Scion they cannot reach.
 
 Replayed again with the 50% rule in: 115 of 290 ranged get there by T0+50 (62
