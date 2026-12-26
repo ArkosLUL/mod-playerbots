@@ -128,7 +128,7 @@ externals at an Inferno would save.
 | 2 | loose one lives | 38 s | 20, out over 30 | 35 s | the reader's fault: it counted those that outlived the raid. Killed ones 25 s (23) |
 | 2, 3 | waves that killed three | 11 | 3 | 15, 9 of them before the Berserk | reader mended |
 | 3 | healers by Embers | 0 | 0 | 1 | back-out met by one death; stays, its waves cost 12 to 36 |
-| 4 | shaman's mana; druid dry | 15%; 3 | 30%; out over 3 | 35%; 4 | back-out met by one pull; stays, no druid's raid broke first by it |
+| 4 | shaman's mana; druid dry | 15%; 3 | 30%; out over 3 | 35%; 4 | back-out met by one pull; stays for the shaman's mana, whether a dry druid cost a raid isn't traced |
 | 5 | carriers dead; held | 10; 7% | 6%; out over 12 | 6; 9% | stays |
 | 6 Heroism | 75% | 2:04.5 | 1:55, out under 5 s | 1:54.9 | **stays for one more window**, below |
 
@@ -137,7 +137,7 @@ externals at an Inferno would save.
 goes by 12 s or after 30. The rule is as in round 6. Worse, in 6 the meteor was still falling: two raids walked into it (41, 51), three
 left its wave alive outside (33, 45, 50: 6 Embers and the Inferno at 50%, 13 to 17 dead in the next minute), one was lost before (60).
 
-**Heroism at the pull is worth about 3 s once the raid is inside, not 10.** 75% is 10 s earlier, but half the damage dealers go in 16.0 s after
+**Heroism at the pull is worth 1 to 2 s once the raid is inside, not 10.** 75% is 10 s earlier, but half the damage dealers go in 16.0 s after
 it, 7.8 before. 50% comes at 4:08 (3:57). Without late or falling waves it is still 3:58 against 3:50: phase two deals 187k a second (209k), not
 all traced: the damage dealers have no target 8.9% of the time (5.6), the threat brake 5.3% (3.5). Phase three without it
 loses 16 and 25k in its first two 40 s.
