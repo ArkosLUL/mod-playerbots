@@ -14,14 +14,16 @@ unmodified 3.3.5a client. The user plans to propose it upstream, so it must not 
 
 2026-12-26: steps 0 to 5 are in `Custom` (`f3310cbc2`, mod-dungeon-clear `58b4115`), switched off.
 
-Step 8 is in `Custom` (`990f8963d`), switched off and not run in game: the shared part (`RaidWaitingPlaces.*`,
+Step 8 is in `Custom` (`990f8963d`, `740519929`), switched off and not run in game: the shared part (`RaidWaitingPlaces.*`,
 `RaidWaitingGeometry.h` with its native test), Festergut, General Vezax and Patchwerk (`NaxxWaitingBosses.cpp`, places approved
 by the user on 2026-12-26). A fresh reviewer read all but Patchwerk, findings fixed. Further work goes on in branch
 `raid-waiting-places` (worktree `build-toc-wt/raid-waiting-places`).
 
-Its test pulls need mod-dungeon-clear branch `feat/pull-places` (worktree `build-toc-wt/dc-pull-places`), not merged: the raid
-gathers before its count, `icc-festergut` and `uld-vezax` count down, and the new row `naxx-patchwerk-west` lands the raid at the
-west end and waits up to 300 s for Patchwerk. `naxx-patchwerk` lands it in the pocket east of him and stays without a count.
+Its test pulls are in mod-dungeon-clear `Custom` (`afaec99`): the raid gathers before its count, `icc-festergut` and `uld-vezax`
+count down, and the new row `naxx-patchwerk-west` lands the raid at the west end and waits up to 300 s for Patchwerk.
+`naxx-patchwerk` lands it in the pocket east of him and stays without a count. The user approved 30 pulls each at Festergut (25
+heroic), Vezax (25) and `naxx-patchwerk-west` (25 normal), with both settings at 1; the "Raid progression loop" session plans them
+for 2026-12-27 and sends start, end and report folder.
 
 Round 1 (step 6) ran in window 238 on build `aeb1f818d`, 25 heroic, countdown on in every second raid. Each cell is with /
 without the countdown:
@@ -43,7 +45,22 @@ without the countdown:
   hold the burrowers at the sphere. Likely core bug: `npc_frost_sphere` (`boss_anubarak_trial.cpp:487`) calls `MoveIdle()`,
   which does not stop a wander path already under way. `me->StopMoving()` there should fix it; the user declined that fix on 2026-12-26.
 
-Not yet run in game: the fixed cast timing and hunters' Steady Shot (`9793e7a6c`), and the bots' own buffs (`2b09631d4`).
+The fixed cast timing with hunters' Steady Shot (`9793e7a6c`) and the bots' own buffs (`2b09631d4`) ran in window 243 on build
+`b2819878e`, 25 heroic, 15 pulls with and 15 without the countdown at each boss (traces `649_*` from epoch 1798321842 on):
+
+| Boss | Kills | Deaths per pull | Median kill time | Raid damage a second, first 15 s |
+|---|---|---|---|---|
+| Twins | 15/15, 15/15 | 0.6 / 0.1 | 207 / 196 s | 163k / 137k |
+| Anub'arak | 13/15, 14/15 | 5.6 / 4.1 | 468 / 442 s | 136k / 128k |
+
+- All of it works: no fight started before zero (0.0 to 0.2 s after it at Anub'arak, 0.3 to 1.4 s at the Twins), none of the 146
+  early casts at Anub'arak was cancelled and 1 of 11 at the Twins, and every own buff went off in its time.
+- **Open: the Twins die slower with the countdown**, over both rounds (30 pulls each way) by 10 s, standard error 3.5. The raid is
+  ahead for 20 s, level at 60 s, and every class is 3 to 14% behind by 160 s. Part of it is luck: the random order of their
+  specials decides how long the raid fights in the south (y < 140), and the countdown pulls drew that more often in this round.
+  Corrected for it, 8 s are left, standard error 3.6. Cause unknown. Not the raids' classes (spread evenly) nor Heroism's time.
+  Not yet looked at: Army and the first potion spent before the pull instead of in the burst, and the bots' burst cooldowns
+  after 60 s.
 
 ## Decided by the user
 
