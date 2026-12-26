@@ -55,6 +55,7 @@ constexpr float AIR_TOMB_FLOOR_PCT_10 = 15.0f;
 constexpr float AIR_BURST_SPARE_PCT = 15.0f;
 constexpr float AIR_REACH = 30.0f;
 constexpr float AIR_PICK_KEEP = 0.75f;
+constexpr uint32 SPELL_SG_AUTO_SHOT = 75;
 constexpr float SPLASH_RADIUS_FALLBACK = 8.0f;
 constexpr size_t TOMB_AOE_MIN = 2;
 constexpr float TOMB_AOE_CLEAR = 3.0f;
@@ -341,7 +342,14 @@ bool Breakable(SgState const& st, TombInfo const& tomb)
     return Pressing(st, tomb) || st.tombBreak.count(tomb.guid);
 }
 
-bool LeadReach(Player* bot, Unit* unit) { return bot->IsWithinLOSInMap(unit) && !bot->IsWithinMeleeRange(unit); }
+bool InShotRange(Player* bot, Unit* unit)
+{
+    SpellInfo const* shot = bot->getClass() == CLASS_HUNTER ? sSpellMgr->GetSpellInfo(SPELL_SG_AUTO_SHOT) : nullptr;
+    return !shot || !bot->IsWithinRange(unit, bot->GetSpellMinRangeForTarget(unit, shot) + bot->GetMeleeRange(unit));
+}
+
+bool ReleaseReach(Player* bot, Unit* unit) { return InShotRange(bot, unit) && bot->IsWithinLOSInMap(unit); }
+bool LeadReach(Player* bot, Unit* unit) { return ReleaseReach(bot, unit) && !bot->IsWithinMeleeRange(unit); }
 
 Unit* SpreadTombPick(SgState const& st, SgBotState const* bs, Player* bot,
                      bool (*wanted)(SgState const&, TombInfo const&), bool (*usable)(Player*, Unit*) = nullptr)
@@ -479,13 +487,19 @@ Unit* AirTombPick(PlayerbotAI* botAI, SgState const& st, SgBotState const* bs, s
 {
     Player* bot = botAI->GetBot();
     bool const ranged = IsRaidDpsBot(bot) && PlayerbotAI::IsRanged(bot);
+    ObjectGuid const cover = bs ? bs->coverTomb : ObjectGuid::Empty;
     if (st.released)
     {
         rule = "release";
-        return SpreadTombPick(st, bs, bot, &AirTomb);
+        TombInfo const* own = ranged && cover ? FindTomb(st, cover) : nullptr;
+        Unit* unit = own ? TombUnit(bot, *own) : nullptr;
+        if (unit && InShotRange(bot, unit))
+            return unit;
+
+        unit = ranged ? SpreadTombPick(st, bs, bot, &AirTomb, &ReleaseReach) : nullptr;
+        return unit ? unit : SpreadTombPick(st, bs, bot, &AirTomb);
     }
 
-    ObjectGuid const cover = bs ? bs->coverTomb : ObjectGuid::Empty;
     if (!ranged)
     {
         if (TombInfo const* tomb = cover ? FindTomb(st, cover) : nullptr)
@@ -524,6 +538,14 @@ Unit* AirTombPick(PlayerbotAI* botAI, SgState const& st, SgBotState const* bs, s
         rule = tomb.guid == cover ? "hide" : "tomb";
         return unit;
     };
+
+    auto const pointBlank = [&](auto const& entry)
+    {
+        Unit* unit = seen(*entry.second);
+        return !unit || !InShotRange(bot, unit);
+    };
+    if (bot->getClass() == CLASS_HUNTER && !std::all_of(held.begin(), held.end(), pointBlank))
+        held.erase(std::remove_if(held.begin(), held.end(), pointBlank), held.end());
 
     ObjectGuid const current = bot->GetTarget();
     for (auto const& entry : held)

@@ -104,8 +104,9 @@ constexpr float RAID_COLD_TURNS[] = {0.0f, 15.0f, -15.0f, 30.0f, -30.0f, 45.0f, 
 constexpr float RAID_COLD_WIDE_TURNS[] = {75.0f, -75.0f, 90.0f, -90.0f, 105.0f, -105.0f, 120.0f, -120.0f};
 constexpr float LEAP_TURNS[] = {0.0f, 10.0f, -10.0f, 15.0f, -15.0f, 20.0f, -20.0f, 25.0f, -25.0f, 30.0f, -30.0f};
 constexpr float LEAP_TOMB_KEEP = 5.0f;
-constexpr float BOMB_HIDE_MARGIN_MS = 1000.0f;
-constexpr float BOMB_HIDE_KEEP = 0.75f;
+constexpr int32 BOMB_HIDE_MARGIN_MS = 1000;
+constexpr uint32 TOMBS_LAND_MS = 250;
+constexpr float TOMB_PAIR_NEAR = 6.0f;
 constexpr int32 HIDE_WALK_LEAD_MS = 2000;
 constexpr float HIDE_REPICK = 0.5f;
 constexpr float HIDE_REPICK_MOVING = 2.0f;
@@ -924,6 +925,110 @@ MarkerInfo const* OldestMarker(SgState const& st)
     return oldest;
 }
 
+struct BombHide
+{
+    ObjectGuid tomb;
+    uint8 pair = 0;
+    Position spot;
+    bool clear = false;
+};
+
+uint8 PairOf(SgState const& st, ObjectGuid const& tomb)
+{
+    auto const itr = st.tombPairs.find(tomb);
+    return itr == st.tombPairs.end() ? 0 : itr->second;
+}
+
+std::vector<BombHide> BombHides(SgState const& st, Player* bot, Position const& marker)
+{
+    std::vector<BombHide> hides;
+    for (TombInfo const& tomb : st.tombs)
+    {
+        Position spot;
+        if (tomb.pos.GetExactDist2d(marker) < BOMB_TOMB_MIN ||
+            !HideSpot(bot, marker, tomb.pos, BOMB_HIDE_BEHIND, spot))
+            continue;
+
+        bool const clear = std::none_of(st.tombs.begin(), st.tombs.end(),
+                                        [&](TombInfo const& other)
+                                        {
+                                            return other.guid != tomb.guid &&
+                                                   other.pos.GetExactDist2d(spot) < BLOCK_KEEP;
+                                        });
+        hides.push_back({tomb.guid, PairOf(st, tomb.guid), spot, clear});
+    }
+
+    return hides;
+}
+
+BombHide const* NearestHide(std::vector<BombHide> const& hides, Player* bot, int32 withinMs, uint8 pair = 0)
+{
+    BombHide const* nearest = nullptr;
+    std::pair<bool, float> best;
+    for (BombHide const& hide : hides)
+    {
+        float const distance = bot->GetExactDist2d(hide.spot);
+        if ((pair && hide.pair != pair) || WalkMs(bot, distance) + BOMB_HIDE_MARGIN_MS > withinMs)
+            continue;
+
+        std::pair<bool, float> const rank(!hide.clear, distance);
+        if (!nearest || rank < best)
+        {
+            nearest = &hide;
+            best = rank;
+        }
+    }
+
+    return nearest;
+}
+
+bool IsMeleeDealer(Player* member) { return IsRaidDpsBot(member) && !PlayerbotAI::IsRanged(member); }
+
+uint8 NextPair(SgState const& st, SgBotState const& bs, Player* bot, std::vector<BombHide> const& hides, int32 left)
+{
+    if (!IsMeleeDealer(bot))
+        return 0;
+
+    std::unordered_map<uint8, float> open;
+    for (TombInfo const& tomb : st.tombs)
+        if (SgTombOpen(st, tomb))
+            open[PairOf(st, tomb.guid)] += SgTombSparePct(st, tomb);
+
+    if (open.count(bs.pair))
+        return 0;
+
+    std::unordered_map<uint8, uint32> melee;
+    for (auto const& entry : st.bots)
+        if (Player* member = entry.second.pair ? PlayerOf(bot, entry.first) : nullptr)
+            if (IsMeleeDealer(member))
+                ++melee[entry.second.pair];
+
+    uint8 next = 0;
+    float most = 0.0f;
+    for (auto const& [pair, spare] : open)
+    {
+        float const share = spare / static_cast<float>(melee[pair] + 1);
+        if (pair && share > most && NearestHide(hides, bot, left, pair))
+        {
+            next = pair;
+            most = share;
+        }
+    }
+
+    return next;
+}
+
+uint8 DealRank(Player* member)
+{
+    if (IsTankPlayer(member))
+        return 0;
+
+    if (IsHealer(member))
+        return 3;
+
+    return PlayerbotAI::IsRanged(member) ? 2 : 1;
+}
+
 void UpdateBombHide(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint32 now)
 {
     MarkerInfo const* marker = OldestMarker(st);
@@ -938,72 +1043,34 @@ void UpdateBombHide(SgState& st, SgBotState& bs, Player* bot, Creature* boss, ui
     if (bs.hideMarker == marker->guid && (!bs.hideTomb || FindTomb(st, bs.hideTomb)))
         return;
 
+    if (st.tombPairs.empty())
+        return;
+
     bs.hideMarker = marker->guid;
     bs.hideTomb.Clear();
 
-    struct Hide
+    int32 const left = static_cast<int32>(marker->seenMs + BOMB_LANDS_MS - now);
+    std::vector<BombHide> const hides = BombHides(st, bot, marker->pos);
+    BombHide const* pick = bs.pair ? NearestHide(hides, bot, left, bs.pair) : nullptr;
+    if (uint8 const next = pick && !bs.pairMoved ? NextPair(st, bs, bot, hides, left) : 0)
     {
-        TombInfo const* tomb;
-        Position spot;
-        float distance;
-        bool reached;
-    };
-
-    float const speed = bot->GetSpeed(MOVE_RUN);
-    float const left = static_cast<float>(static_cast<int32>(marker->seenMs + BOMB_LANDS_MS - now));
-    std::vector<Hide> hides;
-    for (TombInfo const& tomb : st.tombs)
-    {
-        Position spot;
-        if (tomb.pos.GetExactDist2d(marker->pos) < BOMB_TOMB_MIN ||
-            !HideSpot(bot, marker->pos, tomb.pos, BOMB_HIDE_BEHIND, spot))
-            continue;
-
-        float const distance = bot->GetExactDist2d(spot);
-        bool const reached = speed > 0.0f && distance / speed * 1000.0f + BOMB_HIDE_MARGIN_MS <= left;
-        hides.push_back({&tomb, spot, distance, reached});
+        pick = NearestHide(hides, bot, left, next);
+        bs.pairMoved = true;
     }
 
-    if (hides.empty())
+    if (!pick)
+        pick = NearestHide(hides, bot, left);
+
+    if (!pick && !hides.empty())
+        pick = &*std::min_element(hides.begin(), hides.end(), [bot](BombHide const& a, BombHide const& b)
+                                  { return bot->GetExactDist2d(a.spot) < bot->GetExactDist2d(b.spot); });
+
+    if (!pick)
         return;
 
-    std::unordered_map<ObjectGuid, uint32> takers;
-    for (auto const& entry : st.bots)
-        if (entry.first != bot->GetGUID() && entry.second.hideMarker == marker->guid && entry.second.hideTomb)
-            if (Player* member = PlayerOf(bot, entry.first))
-                if (IsRaidDpsBot(member) || IsTankPlayer(member))
-                    ++takers[entry.second.hideTomb];
-
-    auto const share = [&](Hide const& hide)
-    {
-        auto const itr = takers.find(hide.tomb->guid);
-        float const taken = itr == takers.end() ? 0.0f : static_cast<float>(itr->second);
-        return (std::max(SgTombSparePct(st, *hide.tomb), 0.0f) + 1.0f) / (taken + 1.0f);
-    };
-
-    bool const anyReached = std::any_of(hides.begin(), hides.end(), [](Hide const& hide) { return hide.reached; });
-    auto const rank = [&](Hide const& hide)
-    { return std::make_pair(anyReached ? -share(hide) : 0.0f, hide.distance); };
-
-    Hide const* pick = nullptr;
-    Hide const* kept = nullptr;
-    for (Hide const& hide : hides)
-    {
-        if (anyReached && !hide.reached)
-            continue;
-
-        if (!pick || rank(hide) < rank(*pick))
-            pick = &hide;
-
-        if (anyReached && hide.tomb->guid == bs.coverTomb)
-            kept = &hide;
-    }
-
-    if (kept && share(*kept) >= share(*pick) * BOMB_HIDE_KEEP)
-        pick = kept;
-
-    bs.hideTomb = pick->tomb->guid;
-    bs.coverTomb = pick->tomb->guid;
+    bs.pair = pick->pair;
+    bs.hideTomb = pick->tomb;
+    bs.coverTomb = pick->tomb;
     bs.hideSpot = pick->spot;
     bs.hidThisAir = true;
 }
@@ -1556,6 +1623,72 @@ void UpdateCleaveStand(SgState& st, Player* bot, Creature* boss)
                         boss->GetExactDist2d(stands.lastCleave) <= (open ? LAST_CLEAVE_KEEP : LAST_MELEE_REACH);
 }
 
+void DealTombPairs(SgState& st, Player* bot, std::vector<Player*> const& members, uint32 now)
+{
+    MarkerInfo const* marker = OldestMarker(st);
+    if (st.phase != IccSindragosaPhaseId::Air || !st.tombPairs.empty() || !marker || st.tombs.empty())
+        return;
+
+    if (std::none_of(st.tombs.begin(), st.tombs.end(),
+                     [&](TombInfo const& tomb) { return getMSTimeDiff(tomb.seenMs, now) >= TOMBS_LAND_MS; }))
+        return;
+
+    std::vector<uint32> tombs(1);
+    for (TombInfo const& tomb : st.tombs)
+    {
+        uint8 pair = 0;
+        for (TombInfo const& other : st.tombs)
+            if (!pair && other.pos.GetExactDist2d(tomb.pos) <= TOMB_PAIR_NEAR)
+                pair = PairOf(st, other.guid);
+
+        if (!pair)
+        {
+            pair = static_cast<uint8>(tombs.size());
+            tombs.push_back(0);
+        }
+
+        st.tombPairs[tomb.guid] = pair;
+        ++tombs[pair];
+    }
+
+    std::vector<Player*> order;
+    for (Player* member : members)
+        if (member->IsAlive() && !IsBeaconed(member) && !IsTombed(member) && st.bots.count(member->GetGUID()))
+            order.push_back(member);
+
+    std::sort(order.begin(), order.end(),
+              [](Player* a, Player* b)
+              { return std::make_pair(DealRank(a), a->GetGUID()) < std::make_pair(DealRank(b), b->GetGUID()); });
+
+    int32 const left = static_cast<int32>(marker->seenMs + BOMB_LANDS_MS - now);
+    std::vector<BombHide> const hides = BombHides(st, bot, marker->pos);
+    std::vector<uint32> dealt(tombs.size());
+    for (Player* member : order)
+    {
+        bool const heals = IsHealer(member);
+        uint8 pick = 0;
+        std::pair<float, float> best;
+        for (uint8 pair = 1; pair < tombs.size(); ++pair)
+        {
+            BombHide const* hide = NearestHide(hides, member, left, pair);
+            if (!hide)
+                continue;
+
+            float const load = heals ? 0.0f : static_cast<float>(dealt[pair]) / static_cast<float>(tombs[pair]);
+            std::pair<float, float> const rank(load, member->GetExactDist2d(hide->spot));
+            if (!pick || rank < best)
+            {
+                pick = pair;
+                best = rank;
+            }
+        }
+
+        st.bots[member->GetGUID()].pair = pick;
+        if (pick && !heals)
+            ++dealt[pick];
+    }
+}
+
 void UpdateAirHold(SgState& st)
 {
     st.lastBlastMs = 0;
@@ -1694,8 +1827,11 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
     else
         SetWalk(bs, bot, WalkKind::None, Position());
 
-    bool const airHold = live && st.phase == IccSindragosaPhaseId::Air && !st.released && bs.hidThisAir &&
-                         !IsTombed(bot);
+    bool const breaksInPlace = !IsTankPlayer(bot) && (IsHealer(bot) || PlayerbotAI::IsRanged(bot)) &&
+                               std::any_of(st.tombs.begin(), st.tombs.end(),
+                                           [](TombInfo const& tomb) { return tomb.air; });
+    bool const airHold = live && st.phase == IccSindragosaPhaseId::Air && (!st.released || breaksInPlace) &&
+                         bs.hidThisAir && !IsTombed(bot);
     bool const holds = bs.walk == WalkKind::None && waits;
     bool const healStop = bs.walk == WalkKind::None && bs.tankHeal;
     bs.owned = bs.walk != WalkKind::None || bs.coldHold || standYields || walkYields || airHold || holds ||

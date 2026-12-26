@@ -125,6 +125,8 @@ struct SgBotState
     bool hideWait = false;
     bool hidThisAir = false;
     ObjectGuid coverTomb;
+    uint8 pair = 0;
+    bool pairMoved = false;
 
     ObjectGuid buffetTomb;
     Position buffetSpot;
@@ -258,6 +260,7 @@ struct SgState
     std::vector<TombLedger> ledgers;
     std::unordered_map<ObjectGuid, TombTrack> tracks;
     std::unordered_set<ObjectGuid> meleeTombs;
+    std::unordered_map<ObjectGuid, uint8> tombPairs;
 
     RaidObs::ObsGuidMap<uint8> beacon{"sg.beacon"};
     std::unordered_map<ObjectGuid, Position> beaconSpots;
