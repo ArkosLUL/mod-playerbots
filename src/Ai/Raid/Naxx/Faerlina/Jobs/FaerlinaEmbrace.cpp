@@ -17,6 +17,8 @@
 #include "RaidHumanTankCall.h"
 #include "RaidTankDefensive.h"
 #include "Spell.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
 #include "Timer.h"
 
 #include <algorithm>
@@ -35,7 +37,6 @@ constexpr uint32 PRIEST_LEAD_MS = 3000;
 constexpr uint32 SAME_EMBRACE_MS = 2000;
 
 constexpr Point PRIEST_PLACE = {3344.0f, -3634.0f};
-constexpr float PRIEST_FLOOR_Z = 260.5f;
 constexpr float CONTROL_YARDS = 19.0f;
 constexpr float DEATH_EMBRACE_YARDS = 14.0f;
 constexpr float CHARM_EMBRACE_YARDS = 16.0f;
@@ -62,8 +63,12 @@ bool CastsControl(Player* priest)
 
 bool CanControl(Player* member)
 {
-    return IsDutyBot(member) && member->getClass() == CLASS_PRIEST && member->HasSpell(SPELL_MIND_CONTROL) &&
-           !member->HasUnitFlag(UNIT_FLAG_SILENCED);
+    if (!IsDutyBot(member) || member->getClass() != CLASS_PRIEST || !member->HasSpell(SPELL_MIND_CONTROL) ||
+        member->HasUnitFlag(UNIT_FLAG_SILENCED))
+        return false;
+
+    SpellInfo const* control = sSpellMgr->AssertSpellInfo(SPELL_MIND_CONTROL);
+    return static_cast<int32>(member->GetPower(POWER_MANA)) >= control->CalcPowerCost(member, control->GetSchoolMask());
 }
 
 Player* NextPriest(FaerlinaEncounterState const& state, Player* bot)
@@ -148,7 +153,12 @@ std::optional<Stand> ControlStand(Player* bot)
     if (!IsControlPriest(bot) || ControlsWorshipper(bot) || CastsControl(bot))
         return std::nullopt;
 
-    return Stand{PRIEST_PLACE, STAND_TOLERANCE, true, PRIEST_FLOOR_Z};
+    Creature* nearest = Lowest(ViewOf(bot).worshippers, [](Creature*) { return true; },
+                               [](Creature* worshipper) { return Distance(PRIEST_PLACE, At(worshipper)); });
+    float const yards = CONTROL_YARDS - STAND_TOLERANCE;
+    bool const tooFar = nearest && Distance(PRIEST_PLACE, At(nearest)) > yards;
+    Point const at = tooFar ? Ahead(At(nearest), Bearing(At(nearest), PRIEST_PLACE), yards) : PRIEST_PLACE;
+    return Stand{at, STAND_TOLERANCE, true, FLOOR_Z};
 }
 
 Unit* ControlTarget(Player* bot)

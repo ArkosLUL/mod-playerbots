@@ -18,7 +18,6 @@ using namespace Naxxramas;
 
 inline constexpr Point SPAWN = {3353.25f, -3620.1f};
 inline constexpr float FLOOR_Z = 261.0f;
-inline constexpr float RANGED_FLOOR_Z = 259.1f;
 
 struct FightView
 {

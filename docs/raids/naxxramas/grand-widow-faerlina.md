@@ -31,7 +31,8 @@ Boss 15953 (40-player raid 351007), one phase, no berserk. Health 2.90M (10) / 8
 - **Second tank** (`worshippers`): at (3341.5, -3618), 12 yd west of her: inside the Embrace, outside most cleaves. He
   hits the healthiest one, and may use area damage only while one is loose.
 - **Third tank** (`followers`): at (3361, -3617). Without one the boss tank takes them.
-- **Ranged and healers** (`slot`): two rows south of her, 20.5 and 24.5 yd out, 4 yd apart.
+- **Ranged and healers** (`slot`): two rows south of her, 20.5 and 24.5 yd out, 4 yd apart. Every slot has z 261.0: from
+  25 of them on, the outer ones stand on the round floor, where z 259.1 would send a bot below the map.
 - **Targets**: a player's skull, the raid's sacrifice, followers, then her; never another worshipper. Tricks and
   Misdirection follow that pick to the tank who has it.
 - **Splash hold**: an area spell waits while a worshipper stands within its own radius + 2 yd (10 yd for a chain) of
@@ -42,9 +43,10 @@ Boss 15953 (40-player raid 351007), one phase, no berserk. Health 2.90M (10) / 8
 Counted from the pull, then from the last Embrace; a Frenzy that got through makes it due at once.
 
 - **10 players, 45 s**: every damage dealer kills the worshipper with the lowest guid that stands within 14 yd of her.
-- **25 players, 48 s**: a priest (`control`), damage dealers before healers, walks 3 s ahead to (3344, -3634), casts Mind
-  Control and gives the Embrace with the charmed one's spell as soon as he has it. The next priest follows if he
-  dies, is silenced, or his cast fails. Rain doesn't move him. While a **player** controls a worshipper no bot does.
+- **25 players, 48 s**: a priest (`control`), damage dealers before healers, walks 3 s ahead to (3344, -3634), or on to
+  17 yd from the nearest worshipper, casts Mind Control and gives the Embrace with the charmed one's spell as soon as
+  he has it. The next priest follows if he dies, is silenced or out of mana, or his cast fails. Rain doesn't move him.
+  While a **player** controls a worshipper no bot does.
 
 ## Tank, poison, Rain
 

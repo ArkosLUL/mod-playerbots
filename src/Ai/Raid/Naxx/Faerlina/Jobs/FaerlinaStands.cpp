@@ -40,8 +40,7 @@ Stand Slot(Player* bot)
 
     float const column = static_cast<float>(index / ROWS) - static_cast<float>(columns - 1) / 2.0f;
     float const yards = RANGED_YARDS + ROW_YARDS * static_cast<float>(index % ROWS);
-    return {Ahead(SPAWN, Radians(RANGED_BEARING + column * COLUMN_DEGREES), yards), STAND_TOLERANCE, false,
-            RANGED_FLOOR_Z};
+    return {Ahead(SPAWN, Radians(RANGED_BEARING + column * COLUMN_DEGREES), yards), STAND_TOLERANCE, false, FLOOR_Z};
 }
 
 std::optional<Stand> DutyPlace(Player* bot)
