@@ -20,7 +20,7 @@ namespace NaxxMaexxna
 namespace
 {
 constexpr uint32 COVER_LEAD_MS = 2000;
-constexpr uint32 SPRAY_LASTS_MS = 5000;
+constexpr uint32 SPRAY_LASTS_MS = 6000;
 constexpr uint32 HEAL_LEAD_MS = 5000;
 constexpr float TANK_FULL_PCT = 95.0f;
 constexpr float KEEP_BUTTONS_PCT = 35.0f;
@@ -54,9 +54,9 @@ uint32 MissingHeal(Player* bot, Player* tank)
     return 0;
 }
 
-bool CoversHimself(Player* tank, uint32 sprayInMs)
+bool CoversHimself(Player* tank, uint32 coverMs)
 {
-    return RunningTankDefensive(tank, true, sprayInMs + SPRAY_LASTS_MS) || ReadyTankDefensiveSpell(tank, true, 0, 0);
+    return RunningTankDefensive(tank, true, coverMs) || ReadyTankDefensiveSpell(tank, true, 0, coverMs);
 }
 }
 
@@ -68,10 +68,11 @@ bool SprayWithin(Player* bot, uint32 ms)
 
 uint32 TankButton(Player* bot, char const* note)
 {
-    std::optional<uint32> const sprayIn = SprayInMs(bot);
-    bool const due = sprayIn && *sprayIn <= COVER_LEAD_MS && HoldingTank(bot) == bot &&
-                     !RunningTankDefensive(bot, true, *sprayIn + SPRAY_LASTS_MS);
-    return due ? NextTankDefensive(AiOf(bot), bot, note, true) : 0;
+    if (!SprayWithin(bot, COVER_LEAD_MS) || HoldingTank(bot) != bot)
+        return 0;
+
+    uint32 const coverMs = *SprayInMs(bot) + SPRAY_LASTS_MS;
+    return RunningTankDefensive(bot, true, coverMs) ? 0 : NextPhysicalDefensive(AiOf(bot), bot, note, coverMs);
 }
 
 bool SavesTankButtons(Player* bot) { return HoldingTank(bot) == bot && bot->GetHealthPct() > KEEP_BUTTONS_PCT; }
@@ -80,16 +81,16 @@ void CallHumanTank(Player* bot)
 {
     Player* tank = SprayWithin(bot, COVER_LEAD_MS) ? HoldingTank(bot) : nullptr;
     if (tank && !IsDutyBot(tank))
-        CallHumanTankDefensive(bot, tank, ReadyTankDefensiveSpell(tank, true, 0, 0), *SprayInMs(bot), "Web Spray",
-                               "maexxna.humancall");
+        CallHumanTankDefensive(bot, tank, ReadyTankDefensiveSpell(tank, true, 0, SPRAY_LASTS_MS), *SprayInMs(bot),
+                               "Web Spray", "maexxna.humancall");
 }
 
 uint32 TankSaveDue(Player* bot)
 {
     std::optional<uint32> const sprayIn = SprayInMs(bot);
     Player* tank = sprayIn && *sprayIn <= COVER_LEAD_MS ? HoldingTank(bot) : nullptr;
-    bool const wanted =
-        tank && (MaexxnaStateOf(bot).phase.Get() == MaexxnaPhase::Frenzy || !CoversHimself(tank, *sprayIn));
+    bool const wanted = tank && (MaexxnaStateOf(bot).phase.Get() == MaexxnaPhase::Frenzy ||
+                                 !CoversHimself(tank, *sprayIn + SPRAY_LASTS_MS));
     return wanted ? TankSaveBy(bot, tank) : 0;
 }
 
