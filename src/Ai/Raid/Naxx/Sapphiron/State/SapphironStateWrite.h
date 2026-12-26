@@ -4,16 +4,15 @@
  * or (at your option) any later version.
  */
 
-#include "SapphironWindows.h"
+#ifndef _PLAYERBOT_SAPPHIRONSTATEWRITE_H
+#define _PLAYERBOT_SAPPHIRONSTATEWRITE_H
+
+#include "RaidInstanceState.h"
+#include "SapphironState.h"
 
 namespace NaxxSapphiron
 {
-std::optional<float> BurstWindow::Value()
-{
-    if (!helper.UpdateBossAI())
-    {
-        return std::nullopt;
-    }
-    return helper.IsPhaseFlight() ? 0.0f : 1.0f;
+extern RaidInstanceState<SapphironEncounterState> sapphironStates;
 }
-}  // namespace NaxxSapphiron
+
+#endif

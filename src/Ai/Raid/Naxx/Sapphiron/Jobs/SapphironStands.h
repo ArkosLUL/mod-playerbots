@@ -4,14 +4,18 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_SAPPHIRONPROBES_H
-#define PLAYERBOTS_SAPPHIRONPROBES_H
+#ifndef _PLAYERBOT_SAPPHIRONSTANDS_H
+#define _PLAYERBOT_SAPPHIRONSTANDS_H
 
-class SapphironBossHelper;
+#include "SapphironFight.h"
 
 namespace NaxxSapphiron
 {
-void NoteBoss(SapphironBossHelper& helper);
-}  // namespace NaxxSapphiron
+bool HoldsHim(Player* bot);
+bool TakesHim(Player* bot);
+bool HoldsPlace(Player* bot);
+std::optional<Stand> Place(Player* bot);
+void NoteDuty(Player* bot);
+}
 
 #endif

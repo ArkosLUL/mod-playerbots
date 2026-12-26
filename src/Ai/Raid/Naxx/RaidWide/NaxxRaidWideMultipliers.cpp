@@ -65,10 +65,6 @@ float NaxxBurstWindowMultiplier::EvaluateWindow()
     {
         return *window;
     }
-    if (std::optional<float> const window = sapphiron.Value())
-    {
-        return *window;
-    }
     if (std::optional<float> const window = thaddius.Value())
     {
         return *window;

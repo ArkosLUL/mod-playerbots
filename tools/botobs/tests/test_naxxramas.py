@@ -282,6 +282,53 @@ class FaerlinaEmbraces(unittest.TestCase):
         self.assertIn("nobody stood in one", self.section("show_rain", []))
 
 
+class SapphironFlights(unittest.TestCase):
+    def section(self, show: str, extra: list[dict]) -> str:
+        module = READERS["sapphiron"]
+        return printed(getattr(module, show), pull("sapphiron", module.TITLE, extra))
+
+    def test_a_flight_names_who_the_breath_found_and_who_it_killed(self):
+        text = self.section("show_flights", [
+            note(0, "sapphiron.phase", 1), note(45000, "sapphiron.phase", 2), note(49000, "sapphiron.phase", 3),
+            note(54000, "sapphiron.blocks", 1), note(56000, "sapphiron.blocks", 2), note(56000, "sapphiron.phase", 4),
+            note(56100, "sapphiron.cover", 1, TANK), note(56100, "sapphiron.cover", 1, OFFTANK),
+            note(56100, "sapphiron.cover", 4, MAGE), note(56100, "sapphiron.cover", 1, PRIEST),
+            note(59000, "sapphiron.cover", 3, TANK), note(60000, "sapphiron.cover", 2, OFFTANK),
+            snap(65000, (TANK, 0), (OFFTANK, 0), (MAGE, 0), (PRIEST, 0)),
+            note(65500, "sapphiron.phase", 5), note(65500, "sapphiron.blocks", 0),
+            death(65600, TANK, 28524), death(65700, PRIEST, 28524), death(80000, MAGE, DECIMATE),
+            note(69000, "sapphiron.phase", 1)])
+        self.assertIn("flights: 1; 2 not covered at a breath, 2 died to one", text)
+        self.assertIn("1: from 0:45.000, blocks 1 at 0:54.000, 2 at 0:56.000", text)
+        self.assertIn("hide 0:56.000, breath 1:05.500; in cover after 4.0 s at the median, 4.0 s the last", text)
+        self.assertIn("not covered at the breath: Bulwark (tank) attacking, Mend (heal) in his sight", text)
+        self.assertIn("died to the breath: Bulwark (tank), Mend (heal)", text)
+
+    def test_a_clean_flight_and_none_at_all(self):
+        text = self.section("show_flights", [
+            note(0, "sapphiron.phase", 1), note(45000, "sapphiron.phase", 2), note(56000, "sapphiron.phase", 4),
+            note(56100, "sapphiron.cover", 2, TANK), snap(65000, (TANK, 0)), note(65500, "sapphiron.phase", 5)])
+        self.assertIn("flights: 1; 0 not covered at a breath, 0 died to one", text)
+        self.assertIn("not covered at the breath: nobody", text)
+        self.assertEqual(self.section("show_flights", [note(0, "sapphiron.phase", 1)]), "flights: none\n")
+
+    def test_drains_and_chill(self):
+        text = self.section("show_drains", [
+            aura(17000, MAGE, 55665), aura(18500, MAGE, 55665, gone=True),
+            aura(17000, TANK, 55665), aura(29000, TANK, 55665, gone=True)])
+        self.assertEqual(text, "Life Drain: 2, 6.8 s on a player at the median, 1 ran to the end\n")
+        self.assertIn("Chill: 1 stood in one, 1.5 s in all; longest Frost (ranged) 1.5 s", self.section(
+            "show_chill", [aura(17000, MAGE, 55699), aura(18500, MAGE, 55699, gone=True)]))
+
+    def test_support_names_the_aura_and_the_raid_cooldown(self):
+        text = self.section("show_support", [
+            note(1000, "sapphiron.aura", "frost", OFFTANK), note(55000, "sapphiron.raidsaver", OFFTANK),
+            note(65000, "sapphiron.raidsaver", 0)])
+        self.assertIn("Frost Resistance Aura: Aegis (tank) from 0:01.000", text)
+        self.assertIn("raid cooldown in a flight: Aegis (tank) at 0:55.000", text)
+        self.assertIn("no paladin", self.section("show_support", []))
+
+
 class MaexxnaRounds(unittest.TestCase):
     COCOON = 4294968703
     SPIDERLING = 4294968704

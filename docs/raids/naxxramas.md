@@ -7,7 +7,7 @@ they stay raid-wide.
 
 Rebuilt bosses have their own doc, and their burst holds are rules in their own definition:
 [Anub'Rekhan](naxxramas/anub-rekhan.md), [Grand Widow Faerlina](naxxramas/grand-widow-faerlina.md),
-[Maexxna](naxxramas/maexxna.md).
+[Maexxna](naxxramas/maexxna.md), [Sapphiron](naxxramas/sapphiron.md).
 
 Noth, Heigan and Gothik were once fully commented out and were rebuilt rather than un-commented: the
 disabled code of each held a fatal detection bug. Patchwerk has no nodes.
@@ -28,7 +28,6 @@ Per-boss verdicts, against the rubric in [README.md](README.md#threat-redirect--
 | **Loatheb** | Generic node is enough — single tank, no threat reset, no add wave, and `"neglect threat"` is already forced. |
 | **Heigan** | Generic node. The multiplier zeroes both generic redirects while Heigan is `REACT_PASSIVE` on his ledge, so the charges are available for the arena return — the moment the tank has to rebuild through. |
 | Grobbulus | Tier 2, unimplemented. The value is redirecting the **add** waves at the assist tank that picks them up, not the boss. `GetRedirectTank()` wants `GetTankHolding()` on the add rather than a tank index. |
-| Sapphiron | Lowest value in the instance — threat survives the air phase, so only the pull matters. |
 
 Once Thaddius is up there is **no dump shot**: Polarity Shift can land at any moment and a bot
 standing still to finish a Steady Shot dies to it, so the action only applies the buff and lets the
@@ -43,7 +42,6 @@ result is cached per millisecond so a tick with several queued cooldowns sweeps 
 | Boss | Suppress while | Release when |
 |---|---|---|
 | Kel'Thuzad | phase 1, or phase 2 above 45% HP | `IsPhaseTwo() && HealthPct <= 45` — where the Guardians start spawning |
-| Sapphiron | flight phase | ground phase — never burn burst while the boss is untargetable |
 | Thaddius | pet phase or transition | Thaddius phase — saved for the 5-minute enrage race |
 | Loatheb | no Fungal Creep on the bot **and** < 45s into the fight | spore buff, or the 45s fallback |
 | Noth | balcony (`UNIT_FLAG_NOT_SELECTABLE`) | ground phase |
@@ -348,18 +346,3 @@ Pet resolution caches each add's `ObjectGuid` (revalidated through `botAI->GetUn
 `sightDistance` is 100 yd while the coils are ~120 yd apart — a bot on its own staging spot loses the
 grid search on the far add. Residual risk: a heavily lowered `Playerbots.SightDistance` leaves a
 non-tank idle rather than falling back.
-
-## Sapphiron
-
-The air-phase healer starvation is the canonical cast-while-moving case
-([../engine/pitfalls.md](../engine/pitfalls.md#a-moving-bot-cannot-cast)). `WaitForExplosion()` is
-true for essentially the whole phase because Icebolts persist, so the shelter action reaches then
-holds: it owns the tick while moving, yields to heals once a healer is sheltered, and drops its latch
-when the bot itself becomes an ice block.
-
-`SapphironGroundPositionAction` tests `isInFront` / `isInBack` with an `M_PI / 2` arc: the default
-`M_PI` makes their union the whole circle
-([../engine/pitfalls.md](../engine/pitfalls.md#arc-and-geometry-defaults)), which once commanded
-every melee to one point 5 yd from the boss centre for the whole ground phase. Bots in his front or
-rear wedge, or carrying Life Drain, move to his side (orientation + π/2): ranged, healers and Life
-Drain carriers at 30 yd, melee at 5 yd.

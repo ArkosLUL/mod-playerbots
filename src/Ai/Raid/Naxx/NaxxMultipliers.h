@@ -16,7 +16,6 @@
 #include "NaxxRaidWideMultipliers.h"
 #include "NothMultipliers.h"
 #include "RazuviousMultipliers.h"
-#include "SapphironMultipliers.h"
 #include "ThaddiusMultipliers.h"
 
 #endif
