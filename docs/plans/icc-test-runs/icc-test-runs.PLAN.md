@@ -804,12 +804,34 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
       Deathwhisper `lady-deathwhisper-25h-20261226-1211-overhead` (kill), Valithria `valithria-dreamwalker-25h-20261226-1223-overhead` (kill).
       Yogg-Saron with no Keeper from a melee bot is filmed on 230's build, pool `uld31`.
   - **230**, from 12:41 on `eda8d51cc`, 270 raids, 30 each: Malygos' speed kill r6, Yogg-Saron r5 with no Keeper and with Freya, Putricide
-    and Festergut 25N in the usual gear, Council 25H, Thorim before r75, Flame Leviathan and Northrend Beasts 25H again.
+    and Festergut 25N in the usual gear, Council 25H, Thorim before r75, Flame Leviathan and Northrend Beasts 25H again. Over
+    at 13:32, up to 120 raids at once, no freeze, no pull lost:
+
+    | Boss | Kills | Median | Before | Next step |
+    |---|---|---|---|---|
+    | Malygos, speed kill r6 | 30 | 4:38 | 5:07 | `tactics`: faster still |
+    | Yogg-Saron r5, no Keeper | 29 (A 10, B 10, C 9) | 10:17 | 22 | over the bar (428) |
+    | Yogg-Saron r5, Freya | 29 (10, 10, 9) | 9:46 | 29, 9:42 | over the bar (428) |
+    | Putricide 25N, usual gear | 28 (9, 10, 9), wipes at 0.2 and 2.3% | 7:12 | 30, 7:31 | r41 in 231 |
+    | Festergut 25N, usual gear | 30 | 4:15 | 30, 4:15 | - |
+    | Council 25H | 30 | 3:31 | 26 of 28, 3:25 | - |
+    | Thorim, before r75 | 22 (A 9, B 3, C 10) | 6:19 | 6:25 | `fix`: B |
+    | Flame Leviathan rewrite, hard | 30 | 4:22 | limit 4:42 | passed |
+    | Northrend Beasts rewrite 25H | 30 | 7:31 | limit 7:37 | passed |
+
+    - Malygos r6, all aims met, everything stays: last add dead at T0+40 (71, aim 50), ranged in three pools 98% (26%, aim 70),
+      no ranged or healer dead by T0+50, dead 0.4-1.6 s after phase three opens at 1 health (17 pulls). The 11 burns after
+      the third Vortex kill at 5:44, the 19 before it at 4:19; the five pulls with two or three pools at 5:29 to 8:04.
+    - Yogg-Saron r5, all aims met, everything stays: raiders killed by a Guardian before the first
+      tank 0.63; 0.47 (1.73; 0.63), Righteous Defense from over 45 yd 0.1; 0 (3.0; 2.1), a tank lost in 8; 2 pulls (14; 1), first at
+      +197 s, saves beside a health button 1.2 of 3.1 (440 a holds), no pull over 10 repeated totem calls, Heroism in the third trip
+      16 of 17. Recorded with no Keeper from a melee bot: `yogg-saron-25n-20261226-1246-melee` (kill).
   - Merged for 231: Halion r5 25H `c71ec1328` (without Heroism at the pull: 439 lets it in only once clean pulls run out of
     time; its code is `95040290c`), Putricide r41 `506dd79cc` (ranged up to 36 yd from him), Yogg-Saron's totem check out of the shaman
     class into his own strategy `1af8f8df4` (442).
-  - 231 also takes 60 Naxxramas pulls (`docs/plans/naxx-rebuild/server-fixes.jobs.json`) on new pools `naxx1`-`naxx30`, item level 200.
-  - Next lanes: Mimiron r46 (438; notes and plan ready), Council r23, Blood-Queen normal, Thorim r75 after 230, Algalon, Valithria
+  - **231**, built 13:32: Halion 25H and 25N, Putricide 25H (r41), Algalon, Lady Deathwhisper 25H and 25N, Blood-Queen 25H, 30 each.
+  - 231 also takes 72 Naxxramas pulls (`docs/plans/naxx-rebuild/server-fixes.jobs.json`) on new pools `naxx1`-`naxx30`, item level 200.
+  - Next lanes: Mimiron r46 (438; notes and plan ready), Thorim r75 (B), Council r23, Blood-Queen normal, Algalon, Valithria
     `positions`, Razorscale, Auriaya, Marrowgar and Hodir faster. No Trial of the Crusader round until its rewrites are merged.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
