@@ -77,14 +77,19 @@ LkBotState const* BotOf(LkState const& st, Player* bot)
     return itr != st.bots.end() ? &itr->second : nullptr;
 }
 
+LateState const* LateStateIn(uint32 instanceId)
+{
+    LateState const* st = instanceId ? lateStates.Find(instanceId) : nullptr;
+    return st && Fresh(*st, getMSTime()) ? st : nullptr;
+}
+
 LateState const* LateStateOf(PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
     if (!bot || !bot->GetInstanceId() || !GetLkBoss(botAI))
         return nullptr;
 
-    LateState const* st = lateStates.Find(bot->GetInstanceId());
-    return st && Fresh(*st, getMSTime()) ? st : nullptr;
+    return LateStateIn(bot->GetInstanceId());
 }
 
 LateState const* LiveLateStateOf(PlayerbotAI* botAI, Creature** boss)
@@ -100,8 +105,7 @@ LateState const* LiveLateStateOf(PlayerbotAI* botAI, Creature** boss)
     if (!unit || !IsLkLive(botAI))
         return nullptr;
 
-    LateState const* st = lateStates.Find(bot->GetInstanceId());
-    return st && Fresh(*st, getMSTime()) ? st : nullptr;
+    return LateStateIn(bot->GetInstanceId());
 }
 
 LateBot const* BotOf(LateState const& st, Player* bot)

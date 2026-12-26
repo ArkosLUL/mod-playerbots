@@ -342,6 +342,7 @@ void RefreshDuties(SgState& st, Player* bot, Creature* boss, uint32 now)
     AssignUnchained(st, bot, members, boss, now);
     CutStoppedCasts(st, members, boss, now);
     AssignFreedom(st, bot, members, boss, now);
+    DropCostlyHand(st, bot);
     AssignCover(st, bot, members, boss, now);
     AssignRaidCover(st, members, boss, now);
     AssignSpareMastery(st, members, boss, now);

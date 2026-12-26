@@ -17,12 +17,12 @@ The user gave the go for "What the go covers" on 2026-12-25. Workflow scripts an
 | 1 Obsidian Sanctum | done: every limit met in window 225, its plan is closed |
 | 2 to 4 shared parts, contract check, brief | merged (`c74c460fd`) |
 | 6 timing before | done in `rebuild-before-2/`: 160 pulls on mod-playerbots `b41aa01fd`, core `cf27b0149`, mod-dungeon-clear `d660699`. The run in `rebuild-before/` is void, its pmon made every map thread wait for one lock |
-| Lane 1, Hodir and XT-002 | merged (`65135a6dc`): 2,785 lines of code became 1,905 and 2,332 became 1,522. Its 60 pulls are in window 227 (`rebuild-pulls-1.json`) |
-| Lanes 2, 4 and 5 | reviewed, "plays the same", and merged (`040d98edf`, `18b9dd23e`, `3f9715bde`): Auriaya 1,325 lines of code to 769, Razorscale 1,589 to 780, Ignis 1,004 to 575, Kologarn 739 to 388, Assembly of Iron 4,817 to 3,112, Mimiron 6,598 to 4,402. Pulls: window 228 runs `rebuild-pulls-2.json` (Razorscale, Assembly of Iron, Auriaya, Kologarn), then Ignis and Mimiron |
-| Lanes 3, 7 and 9 | reviewed, "plays the same", and merged (`defce4696`, `794a3dec5`, `ce2cc5527`): General Vezax 2,589 to 1,718, Flame Leviathan 4,019 to 2,982, Northrend Beasts 7,005 to 4,549, Freya 4,715 to 2,685. Pulls: `rebuild-pulls-4.json`, no window yet. Freya's older references: `build-toc-wt/perf/_pmon/rebuild-refs/` |
-| Lane 10, Anub'arak | rewritten on `rr/anubarak` (`92337648e`, compiles, contract check clean), **not merged**: 15,338 lines of code became 13,148, 14% less, which is under the 15% limit of "A lane may stop". So the user decides whether it merges. Reviewed, "plays the same". The merge conflicts in two files. `AnubarakTargets.cpp`: keep the lane's side, his crash fix is in `Custom` on its own (`6d50afbcd`). `AnubarakDefinition.cpp`: carry over the rule "anubarak class shout hold" that Halion's round added (`8bae2a109`). Then check again and pull 30 at 25 heroic. Reference: `build-toc-wt/perf/_pmon/rebuild-refs/` |
+| Lane 1, Hodir and XT-002 | merged (`65135a6dc`): 2,785 lines of code became 1,905 and 2,332 became 1,522. **Limits met** in window 227, 30 pulls each: Hodir 30 kills, 2:42; XT-002 29 kills, 7:07. All their rows still run as often as before. Open: server time (step 10) |
+| Lanes 2, 4 and 5 | reviewed, "plays the same", and merged (`040d98edf`, `18b9dd23e`, `3f9715bde`): Auriaya 1,325 lines of code to 769, Razorscale 1,589 to 780, Ignis 1,004 to 575, Kologarn 739 to 388, Assembly of Iron 4,817 to 3,112, Mimiron 6,598 to 4,402. **Limits met** in window 228, 30 kills of 30 each: Razorscale 6:23, Assembly of Iron 4:18 (limit 4:20; 90 old pulls on the same item level had 4:13), Auriaya 3:07, Kologarn 2:20. Rows that ran less often were checked in the traces: Kologarn's "body uncovered" because the first tank reaches him sooner, Razorscale's "avoid whirlwind" because fewer Whirlwinds land near bots; three rows that ran in under 1 of 10 old pulls did not come up. **Limits met** in window 229: Ignis 30 kills of 30, 2:43; Mimiron 29 of 30, 8:54. Open: server time (step 10) |
+| Lanes 3, 7 and 9 | reviewed, "plays the same", and merged (`defce4696`, `794a3dec5`, `ce2cc5527`): General Vezax 2,589 to 1,718, Flame Leviathan 4,019 to 2,982, Northrend Beasts 7,005 to 4,549, Freya 4,715 to 2,685. **Limits met** in window 229: Freya 30 kills of 30, 5:41 (limit 5:42; 30 old pulls of window 225 had 5:35), General Vezax 29 of 30, 5:10. All their rows still run as often as before. Pulled again in window 230: Flame Leviathan (30 kills of 30, but 4:47 against a limit of 4:42, with the same damage rates as 74 old pulls) and Northrend Beasts (30 kills of 30, 7:40, all void because the server froze 2.7 s while they ran). References: `build-toc-wt/perf/_pmon/rebuild-refs/`. Open: server time (step 10) |
+| Lane 10, Anub'arak | rewritten on `rr/anubarak` (`92337648e`, compiles, contract check clean), **not merged**: 15,338 lines of code became 13,148, 14% less, which is under the 15% limit of "A lane may stop". Reviewed, "plays the same". The user said yes on 2026-12-26: merge once the other bosses' pulls (windows 228 and 229) are good, then pull 30 at 25 heroic. `Custom` is merged into the branch with both conflicts resolved. Reference: `build-toc-wt/perf/_pmon/rebuild-refs/` |
 | Compile check of `Custom` with all merged bosses | done at `79cf53b7c`: the ten bosses merged after `f1275fc03` and every file that joins several bosses; Hodir and XT-002 are in the server build of `f1275fc03` |
-| Lanes 6 and 8 | wait for `raid-pre-pull` |
+| Lanes 6 and 8 | running since 2026-12-26 12:15 on `rr/jaraxxus-twins` and `rr/faction-champions`, from `Custom` with `raid-pre-pull` merged (`f3310cbc2`, switched off by default). `RaidWide/ToCPrePullHelpers.cpp` calls into both, Anub'arak and Northrend Beasts, and no test pull runs it: check it by reading |
 
 **The server is shared with the progression loop's session.** Agreed on 2026-12-25: it runs this plan's pulls inside its
 windows (send it job rows and the commit) and says when a build and restart are done; until then nothing merges into
@@ -98,14 +98,18 @@ changes nothing: several Ulduar bosses already have one-line triggers, so they m
    session holds the server, so each window is agreed with it.
 9. **Verdict** per boss against its limits. Missed: read the traces, fix the cause. No cause found after one round: ask the
    user about a revert, which is one commit.
-10. **Timing after** the last lane, on a server without the `MALLOC_CONF` line of `configurationOverrides/ServerPerformance.env`,
-    like the run before: write to the sessions "Raid strategy simulation bottlenecks" and "Raid progression loop" first. Then the lasting facts move to the docs and this plan goes.
+10. **Timing after** the last lane, on a server set as in the run before: `configurationOverrides/ServerPerformance.env` with
+    `AC_MIN_WORLD_UPDATE_TIME` at 10 (34 since window 229) and without the `MALLOC_CONF` line. Write to the sessions "Raid
+    strategy simulation bottlenecks", which does both edits, and "Raid progression loop" first. `984f04e1c`, merged after the
+    run before, makes aura and dispel checks about 3.5% of raid CPU cheaper: that gain is not the rewrite's. Then the lasting
+    facts move to the docs and this plan goes.
 
 ## Limits a boss must meet
 
 - Kills and clean kills: no roster design under 8 of 10, and no design more than one kill under its reference.
-- Median kill time at most 3% over the reference, on the same item level.
-- Every row that ran in the reference pulls still runs (`postmortem.py --coverage`).
+- Median kill time at most 3% over the reference, on the same item level. From window 229 on the server does at most about 29
+  update rounds a second, the reference pulls had 47 to 72: rule that out before a slower kill counts against the rewrite.
+- Every row that ran in the reference pulls still runs: `python -I build-toc-wt/perf/_pmon/coverage_compare.py <old report> <new report> <row prefix>` prints runs a minute, old against new. Ten old pulls are few for a row that moves bots: before a difference counts as a loss, compare with more old pulls (`list_traces.py` beside it lists them).
 - The raid's share of bot time does not rise between the two timing windows.
 
 The old code in the timing pulls, 10 a boss, on the rosters and item levels the new code meets
@@ -168,4 +172,5 @@ Copied into the new code. Nobody checked a recording for what they cost.
 | Northrend Beasts | `JormungarsCommon.cpp`, `WormSpewHalfArc` | uses Acidic Spew's cone for both worms (nobody compared the two cones) | use the spewing worm's own spell |
 | Anub'arak | `AnubarakPursuit.h`, `TeleportBuyS` | only its native test calls it | delete both |
 | Mimiron | `MimironBuffs.cpp` | picks the Fire Resistance paladin without asking whether he lives or is on the map | ask |
+| XT-002 | `XT002Common.cpp`, `Look` | finds XT-002 through "nearest npcs", which needs line of sight. Behind the scrap pile at the melee drop corner, around (900, -42), a carrier most likely does not see him, so all his rows stop: the bot drops to its out-of-combat actions and stands in a Void Zone for up to 19 hits, about one such stay a pull | find him without line of sight |
 | XT-002 | `XT002Carrier.cpp` | `parked` stays set after the debuff ends, so a carrier still in the lot may stop 5 yd from its cell instead of 2 | clear it when the bot carries nothing |

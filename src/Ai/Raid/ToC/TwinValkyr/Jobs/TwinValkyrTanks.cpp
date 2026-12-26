@@ -6,6 +6,8 @@
 
 #include "TwinValkyrTanks.h"
 
+#include <algorithm>
+#include <optional>
 #include <vector>
 
 #include "Group.h"
@@ -14,6 +16,7 @@
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RaidObs.h"
+#include "RaidPrePull.h"
 #include "Timer.h"
 #include "TwinValkyrCamp.h"
 #include "TwinValkyrState.h"
@@ -49,8 +52,34 @@ void NoteTankRole(Player* bot, TwinTankRole role)
         RaidObs::NoteDerived(bot, "tv.tank", TankRoleName(role));
 }
 
+bool CountCalled(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    std::optional<RaidPrePullClock> const clock = GetRaidPrePullClock(bot);
+    if (!clock)
+        return false;
+
+    std::optional<int32> leadMs;
+    for (Unit* twin : {GetFjola(botAI), GetEydis(botAI)})
+    {
+        Player* tank = twin ? GetTwinTank(bot, twin) : nullptr;
+        if (!tank || !GET_PLAYERBOT_AI(tank))
+            continue;
+
+        float const reach = TWIN_TAUNT_RANGE + twin->GetCombatReach() + tank->GetCombatReach();
+        int32 const departMs =
+            RaidPrePullSchedule::DepartMs(tank->GetExactDist2d(twin), reach, tank->GetSpeed(MOVE_RUN));
+        leadMs = leadMs ? std::min(*leadMs, departMs) : departMs;
+    }
+
+    return leadMs && clock->untilZeroMs <= *leadMs;
+}
+
 bool PullCalled(PlayerbotAI* botAI, TwinValkyrState const& state)
 {
+    if (CountCalled(botAI))
+        return true;
+
     Player* bot = botAI->GetBot();
     for (ObjectGuid const& guid : TwinTankGuids(bot))
     {
@@ -195,28 +224,5 @@ bool TwinValkyrStepOpen(PlayerbotAI* botAI, Unit* twin)
 
     return state->vortex == TwinColour::None ||
            (state->tanks.size() > 1 && state->vortex != TwinColourOf(twin));
-}
-
-char const* TwinTankFormSpell(PlayerbotAI* botAI)
-{
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!bot)
-        return nullptr;
-
-    ShapeshiftForm const form = bot->GetShapeshiftForm();
-    if (bot->getClass() == CLASS_WARRIOR)
-    {
-        bool const due = form != FORM_DEFENSIVESTANCE && botAI->CanCastSpell("defensive stance", bot);
-        return due ? "defensive stance" : nullptr;
-    }
-
-    if (bot->getClass() != CLASS_DRUID || form == FORM_BEAR || form == FORM_DIREBEAR)
-        return nullptr;
-
-    for (char const* spell : {"dire bear form", "bear form"})
-        if (botAI->CanCastSpell(spell, bot))
-            return spell;
-
-    return nullptr;
 }
 }

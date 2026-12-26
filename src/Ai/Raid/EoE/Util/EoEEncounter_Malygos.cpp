@@ -222,6 +222,14 @@ char const* MalygosP1JobName(MalygosP1Job job)
     return "stack";
 }
 
+char const* LordSummon(Player* bot)
+{
+    return bot->IsClass(CLASS_DRUID)          ? "force of nature"
+           : bot->IsClass(CLASS_DEATH_KNIGHT) ? "army of the dead"
+           : bot->IsClass(CLASS_PRIEST)       ? "shadowfiend"
+                                              : nullptr;
+}
+
 bool IsGroundedNexusLord(Unit* unit)
 {
     return unit && unit->IsAlive() && unit->GetEntry() == NPC_NEXUS_LORD &&
@@ -559,15 +567,20 @@ char const* GetMalygosSummon(PlayerbotAI* botAI)
     if (bot->GetVehicle() || !PlayerbotAI::IsDps(bot) || GetMalygosPhase(bot) != MalygosPhase::P2)
         return nullptr;
 
-    char const* summon = bot->IsClass(CLASS_DRUID)          ? "force of nature"
-                         : bot->IsClass(CLASS_DEATH_KNIGHT) ? "army of the dead"
-                         : bot->IsClass(CLASS_PRIEST)       ? "shadowfiend"
-                                                            : nullptr;
+    char const* summon = LordSummon(bot);
     Unit* lord = summon ? botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get() : nullptr;
     if (!IsGroundedNexusLord(lord) || !bot->IsWithinCombatRange(lord, sPlayerbotAIConfig.SpellDistance))
         return nullptr;
 
     return botAI->CanCastSpell(summon, bot->IsClass(CLASS_DEATH_KNIGHT) ? bot : lord) ? summon : nullptr;
+}
+
+bool MalygosOwesSummon(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    char const* summon = LordSummon(bot);
+    uint32 const spellId = summon ? botAI->GetAiObjectContext()->GetValue<uint32>("spell id", summon)->Get() : 0;
+    return spellId && bot->HasSpell(spellId) && !bot->GetSpellHistory()->HasCooldown(spellId);
 }
 
 void GetLivePowerSparks(Player* bot, std::vector<Unit*>& out)
@@ -730,6 +743,16 @@ bool IsSafelySheltered(Player* bot)
 
     Unit* current = GetNearestEoECreature(bot, NPC_ARCANE_OVERLOAD, BUBBLE_SEARCH_RADIUS);
     return current && GetBubbleShrinkFactor(current) >= BUBBLE_MIN_USABLE_FACTOR;
+}
+
+bool AnyOpenBubble(Player* bot)
+{
+    std::vector<Unit*> bubbles;
+    GetEoECreatures(bot, NPC_ARCANE_OVERLOAD, bubbles);
+    return std::any_of(bubbles.begin(), bubbles.end(), [bot](Unit* bubble)
+    {
+        return bot->GetExactDist2d(bubble) <= BUBBLE_SEARCH_RADIUS && MalygosSpeedKillAllowsBubble(bot, bubble);
+    });
 }
 
 Unit* FindFreeHoverDisk(Player* bot)

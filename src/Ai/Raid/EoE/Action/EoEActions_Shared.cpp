@@ -13,6 +13,7 @@
 #include "ServerFacade.h"
 #include "Vehicle.h"
 
+#include <cmath>
 #include <limits>
 #include <utility>
 
@@ -27,8 +28,44 @@ bool MalygosPositionAction::isUseful()
     return phase == MalygosPhase::P1 || phase == MalygosPhase::P2 || phase == MalygosPhase::Transition;
 }
 
+bool MalygosPositionAction::TakeAddsHold(MalygosAddsHold const& hold)
+{
+    if (hold.step == MalygosAddsStep::Hold)
+    {
+        _following = false;
+        return bot->GetExactDist2d(hold.x, hold.y) > SPEED_KILL_ADDS_TOLERANCE &&
+               MoveTo(EOE_MAP_ID, hold.x, hold.y, bot->GetPositionZ(), false, false, false, false,
+                      MovementPriority::MOVEMENT_COMBAT);
+    }
+
+    if (hold.step == MalygosAddsStep::Stand)
+    {
+        if (_following)
+        {
+            bot->StopMoving();
+            AI_VALUE(LastMovement&, "last movement").clear();
+        }
+        _following = false;
+        return false;
+    }
+
+    if (!_following || std::hypot(hold.x - _followX, hold.y - _followY) > SPEED_KILL_ADDS_REAIM)
+    {
+        _following = true;
+        _followX = hold.x;
+        _followY = hold.y;
+    }
+    return MoveTo(EOE_MAP_ID, _followX, _followY, bot->GetPositionZ(), false, false, false, false,
+                  MovementPriority::MOVEMENT_COMBAT);
+}
+
 bool MalygosPositionAction::Execute(Event /*event*/)
 {
+    MalygosAddsHold const adds = ResolveMalygosSpeedKillAddsHold(bot, _following);
+    if (adds.step != MalygosAddsStep::None)
+        return TakeAddsHold(adds);
+    _following = false;
+
     MalygosPhase const phase = GetMalygosPhase(bot);
     Unit* boss = GetMalygos(bot);
 
@@ -196,7 +233,9 @@ bool MalygosTargetAction::Execute(Event /*event*/)
         }
 
         Unit* newTarget = nexusLord;
-        if (!newTarget && PlayerbotAI::IsRangedDps(bot))
+        bool const scionFirst =
+            scionOfEternity && MalygosSpeedKillTakesScionFirst(bot) && !(nexusLord && MalygosOwesSummon(botAI));
+        if (scionFirst || (!newTarget && PlayerbotAI::IsRangedDps(bot)))
             newTarget = scionOfEternity;
         if (!newTarget)
             return false;

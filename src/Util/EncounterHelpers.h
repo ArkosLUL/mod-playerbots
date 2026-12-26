@@ -511,6 +511,7 @@ uint32 GetSelfImmunitySpell(Player* bot);
 bool CastClassTaunt(PlayerbotAI* botAI, Unit* target);
 // The class taunt is known and off cooldown.
 bool ClassTauntReady(PlayerbotAI* botAI);
+char const* TankFormSpell(PlayerbotAI* botAI);
 uint32 ReadyAreaShout(Player* bot);
 bool CastAreaShout(PlayerbotAI* botAI);
 // The cooldown casting it now would start, talents and glyphs included.

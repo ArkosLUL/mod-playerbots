@@ -66,8 +66,8 @@ class Stage(unittest.TestCase):
     def stage(self, pulls: score.Pulls) -> str:
         return score.stage(score.designs_of("sindragosa", pulls))
 
-    def test_every_design_at_eight_asks_for_ten_more_on_the_same_build(self):
-        self.assertIn("Every design is at 8 of 10. Next: 10 more pulls a design on this same build",
+    def test_every_design_at_eight_goes_on_to_kill_time(self):
+        self.assertIn("Every design is at 8 of 10. Next: kill time, and once that is done 10 more pulls a design",
                       self.stage(tens(8, 9, 10)))
 
     def test_one_design_at_seven_gets_them_too_but_two_or_a_six_do_not(self):
@@ -223,8 +223,26 @@ class NextStep(unittest.TestCase):
 
     def test_more_pulls_until_they_settle_it(self):
         self.assertEqual(self.names(tens(10, 9, 10)[:25]), ["pull"])
-        self.assertEqual(self.names(tens(8, 9, 10)), ["pull"])
         self.assertEqual(self.names(tens(8, 7, 9)), ["pull"])
+        self.assertEqual(self.names(raid([pull("wipe", 280, fell(250))] * 2, [], [])), ["pull"])
+        self.assertEqual(self.names(tens(4, 4, 5, pulls=5)), ["pull"])
+
+    def test_a_bar_already_out_of_reach_is_not_pulled_to_the_end(self):
+        lost = [pull("wipe", 280, fell(250))]
+        early = self.steps(raid(lost * 2, lost * 2, lost))
+        self.assertEqual([step.name for step in early], ["fix"])
+        one = raid([pull()] * 8, lost * 3, [pull()] * 7)
+        self.assertEqual([step.name for step in self.steps(one)], ["fix"])
+        self.assertTrue(self.steps(one)[0].why.startswith("B: "))
+        self.assertIn("Below 8 of 10 before 10 pulls a design: A 8 of 8, B 0 of 3, C 7 of 7",
+                      score.stage(score.designs_of("sindragosa", one)))
+
+    def test_eight_of_ten_goes_on_to_kill_time_and_ten_more_pulls_come_before_done(self):
+        self.assertEqual(self.names(tens(8, 9, 10)), ["tactics"])
+        quick = raid(*([pull(seconds=190) for _ in range(10)] for _ in range(3)))
+        self.assertEqual(self.names(quick, boss="val-kyr-twins"), ["pull"])
+        ready = tens(10, 10, 10)
+        self.assertEqual(self.names(ready, self.older(ready, 1) + self.older(ready, 2)), ["pull"])
 
     def test_a_design_clearly_short_is_fixed_by_its_own_problem(self):
         steps = self.steps(tens(9, 5, 9))

@@ -72,6 +72,7 @@ constexpr float FAR_CROWD = 20.1f;
 constexpr float BODY_KEEP = 4.5f;
 constexpr float FLOOR_TOLERANCE = 1.5f;
 constexpr float FLOOR_LEVEL_SLACK = 1.5f;
+constexpr float LAST_PHASE_SAVE_PCT = 45.0f;
 
 struct Polar
 {

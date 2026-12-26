@@ -48,6 +48,8 @@ constexpr int32 RAID_COVER_SAME_MS = 2000;
 constexpr uint8 LAST_TOMBS_COVERED = 1;
 constexpr uint8 LAST_TOMBS_HYMNED = 2;
 constexpr float SACRIFICE_MIN_PCT = 50.0f;
+constexpr float SACRIFICE_DROP_PCT = 30.0f;
+constexpr float SACRIFICE_DROP_HOLDER_PCT = 50.0f;
 constexpr float SPARE_MASTERY_PCT = 55.0f;
 constexpr uint32 SPARE_MASTERY_MS = 3000;
 
@@ -316,6 +318,18 @@ void AssignCover(SgState& st, Player* bot, std::vector<Player*> const& members, 
         st.coverBy = best->GetGUID();
 }
 
+void DropCostlyHand(SgState const& st, Player* bot)
+{
+    Player* holder = PlayerOf(bot, st.holder);
+    if (!holder || !IsDutyBot(holder) || holder->GetHealthPct() < SACRIFICE_DROP_HOLDER_PCT)
+        return;
+
+    Aura const* hand = holder->GetAura(SPELL_SG_HAND_OF_SACRIFICE);
+    Player* paladin = hand ? PlayerOf(bot, hand->GetCasterGUID()) : nullptr;
+    if (paladin && IsDutyBot(paladin) && paladin->IsAlive() && paladin->GetHealthPct() < SACRIFICE_DROP_PCT)
+        holder->RemoveAurasDueToSpell(SPELL_SG_HAND_OF_SACRIFICE, paladin->GetGUID());
+}
+
 void AssignRaidCover(SgState& st, std::vector<Player*> const& members, Creature* boss, uint32 now)
 {
     uint32 landMs = 0;
@@ -451,8 +465,10 @@ Player* GetSgCoveredHolder(PlayerbotAI* botAI)
 
 bool IsSgSpiritSaved(PlayerbotAI* botAI, Unit* target)
 {
-    SgState const* st = LiveStateOf(botAI);
-    return st && st->phase == IccSindragosaPhaseId::Last && st->holder && target && target->GetGUID() != st->holder;
+    Creature* boss = nullptr;
+    SgState const* st = LiveStateOf(botAI, &boss);
+    return st && (st->phase == IccSindragosaPhaseId::Last || boss->GetHealthPct() <= LAST_PHASE_SAVE_PCT) &&
+           st->holder && target && target->GetGUID() != st->holder;
 }
 
 Unit* GetSgFreedomTarget(PlayerbotAI* botAI)

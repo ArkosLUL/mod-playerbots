@@ -374,6 +374,11 @@ bool InReach(Player* bot, Unit* unit)
     return PlayerbotAI::IsRanged(bot) ? bot->IsWithinCombatRange(unit, RANGED_REACH) : bot->IsWithinMeleeRange(unit);
 }
 
+bool FloorSeen(Player* bot, Position const& p)
+{
+    return FloorReads(bot, p.GetPositionX(), p.GetPositionY(), FLOOR_Z);
+}
+
 bool PlatformAccepts(Player* bot, Position const& p)
 {
     return p.GetExactDist2d(LK_CENTER) <= FLOOR_MAX_R && LkFloorAccepts(bot, p.GetPositionX(), p.GetPositionY());

@@ -197,8 +197,12 @@ buffet or splash walk.
 - **Under 35% with no healer able to press one, a retribution paladin's Hand of Sacrifice** (**user call**, 432), the
   paladin at 50% health or more: it takes 30% of the holder's damage for 12 s. In 13 25H pulls 35 of 65 dips under 35%
   found only its Hand ready.
-- **Last-phase Guardian Spirits are the holder's alone** (**user call**): class actions put 11 of 23 25H ones on damage
-  dealers and healers.
+- **The holder drops a Hand of Sacrifice once its paladin is under 30% health** and he himself at 50% or more. Health at
+  the cast tells nothing, health under it does: of 119 Hands 13 cost the paladin, 9 of them in the 35 this cuts (5-6 s
+  early), and no tank died within 13 s of those cuts.
+- **Last-phase Guardian Spirits are the holder's alone** (**user call**), and from her 45% on: class actions put 11 of
+  23 25H ones on damage dealers and healers, and 7 in 60 pulls at 35-40%, away for the whole phase. A discipline
+  priest's Pain Suppression on itself stays: 11 of 12 priests lived on by 30 s or more.
 - **Tank buttons from 3 Buffet stacks** (animated, over the video's 5-6): breaths at 3-4 stacks killed their tank 7 of
   24 times, at 0-2 8 of 47. Magic buttons such as Anti-Magic Shell count on a breath, physical ones only as a ground
   Cold lands and her swings resume. The holder's button is saved for the Cold, not her first swings: no tank died in the
@@ -281,6 +285,14 @@ before it: 22 of 51 hits followed such a dodge. **User call**: 25H hits are a bo
   with another within 20.5 yd to 2. In a shared far shadow they were silent 82% of the time at 3.1k healing a second,
   alone on 2 45% at 6.4k. Sharing still beats silence once none is free: Backlash is about 1.7k a stack and player hit,
   a heal 13k.
+- **No other healer has line of sight to place 1**: of 826 heals cast past a carrier there under 65% health none went to
+  it, elsewhere 1 in 6 did. Silent there, healers died 15-17 times per 1000 s, silent elsewhere 4. So a carrier on it
+  heals itself before the tank when the next Backlash would leave it under 45%, as every fourth time 25-30% more goes
+  until Instability drops; a holder under 60% still comes first. A stop at 3 Instability by health instead saved 2-4 of
+  31 in replay. Moved into sight, the place would be within Backlash of T.
+- **Healers pick by the health left after Backlash**, not by health: they healed players at 50-65% beside a carrier at
+  40% about to lose 30%. At 85% health or more Backlash is left out, here and for place 1's self heal: at 4 or more
+  Instability a full carrier would otherwise come before hurt players.
 - **From 3 Buffet stacks a carrier in her sight gives its place up** and sheds, once a tomb is up and nobody beaconed:
   30 s out is 5 stacks. The far shadow is hidden, so nobody leaves it for stacks.
 - Places on the holder's far side (195°/30, 234°/39, 252°/44) are clear too, but 7-9 s across her breath line from the
@@ -292,7 +304,9 @@ before it: 22 of 51 hits followed such a dodge. **User call**: 25H hits are a bo
   stand 20.0-20.3 off and silenced it 39 s a pull. The hides keep 21 off it, because Backlash still hits at 20.0 and
   with her 6 yd east they lay 19.4-20.0 off (84 of `0cbe79887`'s 173 hits from there above her 5%).
 - **Divine Shield or Ice Block once in the last phase** (**user call**, 244), as a purge casts no Backlash; Ice Block is
-  cancelled at once. Not while beaconed, tombed or under her Cold cast.
+  cancelled at once. Not while beaconed, tombed or under her Cold cast. A holy paladin holds Avenging Wrath from her 45%
+  until then, at the latest to her 5%: it locks Divine Shield for 30 s, and cast 5-20 s before the phase it delayed 14 of 29 purges
+  by 11-52 s.
 - **Free casting starts under 5%, not earlier**: from 8% to the kill took a median 42 s, and 49 carriers died to their
   own Backlash there in 30 pulls.
 - **Stopped casts are cut from the duty pass, every 50 ms in the last phase**: a bot mid-cast runs no tick, and a cast
@@ -482,7 +496,8 @@ Tanks:
   and health limits, nor a second button over a running one: a warrior at 68% with 2 stacks died to one, a druid under
   Barkskin with Survival Instincts ready. The read names all 7 tanks a last-phase breath killed in 30 25H pulls, and 44
   who lived.
-- A healer paladin's own Hand of Sacrifice killed him in 3 of 46 casts, at 60-95% health as he cast it.
+- A Hand of Sacrifice still kills its paladin when one blow takes over 30% of his health, or while the holder is under
+  50%; a human tank keeps it.
 - Externals spent on a low holder are missing at the breath: replayed, hard last-phase breaths with none left rise from
   29 to 50 of 130 at 25H and from 111 to 156 of 341 at 25N. Class actions still spend Pain Suppressions off the holder,
   mostly a dying discipline priest's own.
@@ -518,6 +533,7 @@ Tombs and hides:
 
 Unchained Magic, heroic:
 
+- A carrier on place 1 silenced for a grip, a beacon or its stacks gets no heal at all there: 7 of 24 deaths on it.
 - A carrier beaconed with Instability on it, or on a Cold run, drops it among the raid, up to 19 hit at once in few
   pulls: 2.7 of 11.4 hits on others a 25H pull. The beacon's 7 s leave no wait.
 - A damage dealer whose cast ended just as Unchained Magic landed has 5 s to leave the ranged; with a beacon up it may
@@ -570,23 +586,25 @@ before these:
 | `0cbe79887` | the cleaved tomb, Beacon of Light on the holder (420, 423) | 30 | 15 |
 | `9e5afc2f4` | the prisoners' ice shield kept, no Tricks onto melee at the pull | - | 5 of 13 |
 | `f31924e91` | the hides' clock and re-pick, paladins' Hand of Sacrifice, carriers silent for the last grip (432) | - | 22 |
+| `f8552ef2d` | Tricks held to 0:45, no Intervene, the later Colds' cooldowns saved, a new holder off the tomb | 30 | 19 |
 
-**Now**: 25N all clean on `0cbe79887`, 10 deaths in all. 25H on `f31924e91`: 20 of 30 clean (A 9 of 10, B 4, C 7), kills
-at a median 6:16-6:22. Of the 8 wipes one comes from the opening, 8 dead to one Cleave; the others from the holder's
-death in the last phase. 11% of the bots hiding at a Buffet cast a tomb covers are hit, 6% still walking. A cast heal is
-under way at 40% of her swings and 55% of her breaths (aim 60 of both), Backlash hits others 15.8 times a pull (aim
-7-8).
+**Now**: 25N all clean on `f8552ef2d`. 25H there: 11 of 30 clean (A 4 of 10, B 4, C 3), kills at a median 6:19-6:25; the
+drop from 20 may be chance. All 11 wipes come from the last phase. Healers are 51 of the 122 among the phase's first 6
+dead (C 25 in 10 pulls), 16 to their own Backlash, 14 on place 1, and 8 paladins died under 31 Hands of Sacrifice. A
+tank died before the 6th death in 12. A cast heal is under way at 34% of her swings and 50% of her breaths (aim 60 of
+both), Backlash hits others 12.7 times a pull (aim 7-8).
 
-**Built since, not pulled**: Tricks of the Trade held to 0:45, no Intervene, the later Colds' cooldowns saved for the
-last phase, a new holder walking out from behind an ice block.
+**Built since, not pulled**: place 1's carrier heals itself, the heal pick counts Backlash, the holder drops a Hand that
+kills its paladin, Guardian Spirit and a holy paladin's Avenging Wrath held from her 45%.
 
-**Open**, ranked by 25H pulls missed on `f31924e91` (of 30, or of those graded):
+**Open**, ranked by 25H pulls missed on `f8552ef2d` (of 30, or of those graded):
 
-1. The last phase: `buffet peak` 29, `407 ticks` 28, `buffet cover` 26, `swap stacks`, `swap rhythm` 20, `357 swap` 15,
-   `last covers` 8, `384 moving`, `384 tomb spot`, `388 old tomb`, `407 stale hides` 7.
-2. `backlash` 28, `244 free cast` 15 of 23, `244 purge` 11.
-3. Air tombs: `asphyxiation` 11, `359 hold` 6, `356 break` 3.
-4. `melee flank` 26, `383 healer ground` 25, `338 circle` 23, `front hits`, `tank heal` 7, `131 tail smash` 6.
+1. The last phase: `407 ticks`, `buffet peak` 28, `buffet cover` 27, `swap rhythm` 22, `swap stacks` 21, `388 old tomb`
+   12 of 29, `last covers`, `357 swap` 11, `384 moving`, `384 tomb spot` 6.
+2. `backlash` 28, `244 purge` 14, `244 free cast` 7 of 22.
+3. Air tombs: `asphyxiation` 5, `359 hold` 3.
+4. `melee flank` 28 (2.3 s a kill), `338 circle` 25, `383 healer ground` 23 of 29, `tank heal` 7, `front hits` 6, `131
+   tail smash` 4.
 
 25N on `0cbe79887` misses the same lines, and `ice guard` before the prisoners kept their shield.
 
@@ -627,7 +645,7 @@ Change-only per bot; per-bot keys read `none` when their duty ends. The docstrin
 explains each key at length, and what older builds wrote. Its `--help` lists the views, and `--guide` prints each
 tactic's threshold beside its result, `n/a` where the pull never met the condition; a number in a line's name is the
 plan decision it grades. `--window <report>...` pools `--aims`, `--cleave`, `--light`, `--ahead`, the opening's threat,
-the last phase's tank deaths and the `--guide` fails over a window report's pulls.
+the last phase's tank and healer deaths and the `--guide` fails over a window report's pulls.
 
 What the rows don't say:
 

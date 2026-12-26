@@ -2137,7 +2137,8 @@ bool YoggSaronGuardianControlAction::Defend(Unit* guardian)
         return false;
 
     Player* victim = guardian->GetVictim() ? guardian->GetVictim()->ToPlayer() : nullptr;
-    if (!victim || victim == bot || !victim->IsAlive() || YoggSaronAreaTauntHolder(victim))
+    if (!victim || victim == bot || !victim->IsAlive() || YoggSaronAreaTauntHolder(victim) ||
+        !YoggSaronDefenseInTime(bot, guardian))
         return false;
 
     return botAI->CastSpell("righteous defense", victim);

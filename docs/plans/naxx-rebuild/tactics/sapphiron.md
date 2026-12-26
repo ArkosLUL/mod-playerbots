@@ -11,7 +11,7 @@ Aura hits everyone for 1600 (10: 1200) every 2 s all the time.
 |---|---|---|---|---|---|
 | 1 | Tank and place | One tank, turn him away from the entrance or to Kel'Thuzad's door, don't move him (all) | He comes 17.7 yd off his spawn; faces 256° | Tank at (3512.1, -5274.1) | Keep. The other tanks are damage dealers here |
 | 2 | Cleave, Tail Sweep | Everyone on one side of him (all) | Cleave in front, every 10 s; tail cone 82° behind him to 30 yd, 2.5k and a throw | Two sides, some in front (after each landing) | One side for the whole fight: his right (heading 165°) |
-| 3 | Where the raid stands on the ground | `wt25`: stacked for healing. `wtbc25`: spread on one side. `almar`: melee at the hind leg | Nothing on the ground hits a group except Chill patches | Two points, 5 and 30 yd | Ranged and healers on 17 places, each 10.5 yd from the next (**question 1**). Melee together at his hind leg, 8 yd out, 20° behind his flank and 28° clear of the tail cone |
+| 3 | Where the raid stands on the ground | `wt25`: stacked for healing. `wtbc25`: spread on one side. `almar`: melee at the hind leg | Nothing on the ground hits a group except Chill patches | Two points, 5 and 30 yd | Ranged and healers on 17 places, each 10.5 yd from the next (settled below). Melee together at his hind leg, 8 yd out, 20° behind his flank and 28° clear of the tail cone |
 | 4 | Life Drain | Decurse at once (all) | 5 players (10: 2) every 24 s, 5k per 3 s for 12 s, heals him double | Decurse below every walk; the victim walks away | Nobody walks. Mage, druid, resto shaman decurse above all other rows; two on the same victim never |
 | 5 | Chill (Blizzard) | Step out; a tank may stay (`wtbc25`) | 3 yd patch for 10 s, 6k per 2 s, half speed; 2-3 blizzards at once walk at random | Random side steps | Shortest way out, 5 yd, once; back when the patch is gone. The step costs under a second of casting, the patch 6k. Tank stays |
 | 6 | Before the bolts | Top everyone up, stay loosely spread (`wt25`, `wtbc25`) | 8 s from his walk home to the first hit | Nothing | The 17 places are already spread. Melee and tanks take their 8 places when he walks home; five of those lie in melee range, so they go on hitting him |
@@ -26,15 +26,12 @@ Aura hits everyone for 1600 (10: 1200) every 2 s all the time.
 | 15 | Interrupts, soaks, dispels besides row 4 | None | None | None | None |
 | 16 | After a wipe | - | He goes home and drops everything | Per-bot state, reset out of combat | Per-instance state, cleared by the reset |
 
-## Questions for the user
+## Settled with the user (2026-12-26)
 
-**1. How does the raid stand while he is on the ground?** The guides disagree, and both ways work here.
-- **A. Ranged and healers stand 10 yards apart the whole time, all on his right side (my recommendation).** When he flies up,
-  he throws three ice bolts, and each one hits everybody within 10 yards for 7,500 damage. If they already stand apart, nobody has
-  to walk for that. A Blizzard then also hits one player instead of a group. The price: healing spells that
-  reach several players close together, such as Circle of Healing, Wild Growth and Chain Heal, may reach fewer of them.
-- **B. The raid stands close together and spreads out each time he flies up.** Group healing is stronger on the ground. But
-  everybody walks and stops casting twice per flight, and whoever arrives late takes extra ice bolt damage.
+**On the ground (row 3):** ranged and healers stand 10 yd apart the whole time, on his right side, on the 17 places below.
+
+**What the first pulls add** ([first-pulls.md](../first-pulls.md#sapphiron)): the ice blocks gave no cover at all, a server bug that decision 4 of the plan
+fixes. Hide behind game object 181247, never behind the frozen player, who may lie up to 6.5 yd from it.
 
 ## Assumptions
 

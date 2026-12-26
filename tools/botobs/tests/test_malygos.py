@@ -37,6 +37,7 @@ BOSS = (1 << 32) | 1
 SPARK = (1 << 32) | 2
 TREANT = (1 << 32) | 3
 LORD = (1 << 32) | 4
+SCION = (1 << 32) | 5
 
 ANGLE = 0.8117
 UX, UY = math.cos(ANGLE), math.sin(ANGLE)
@@ -333,6 +334,42 @@ class SpeedKill(unittest.TestCase):
         chained = records + [{"t": 18010, "e": "cast", "s": MELEE, "sp": mg.CHAINS_OF_ICE, "tgt": SPARK}]
         self.assertIn("1 with a new Chains of Ice",
                       printed(mg.show_speed, load(sorted(chained, key=lambda rec: rec.get("t", -1)))))
+
+    def adds_pull(self, scion_until: int = 60000, in_pools: int = 50000, extra: tuple = ()) -> Trace:
+        records = [rec for rec in speed_pull() if rec["e"] != "end"]
+        records += [{"t": 0, "e": "unit", "g": LORD, "en": mg.NPC_NEXUS_LORD, "n": "Nexus Lord"},
+                    {"t": 0, "e": "unit", "g": SCION, "en": mg.NPC_SCION, "n": "Scion of Eternity"}]
+        pools = [(1 << 32) | (20 + index) for index in range(3)]
+        records += [{"t": 30000, "e": "aura", "d": CASTER, "s": pool, "sp": mg.POOL_PULSE} for pool in pools]
+        records += [{"t": 29000, "e": "aura", "d": CASTER, "s": SPARK, "sp": mg.POOL_PULSE, "r": 1},
+                    {"t": in_pools, "e": "aura", "d": CASTER, "s": pools[0], "sp": mg.POOL_PULSE, "r": 1}]
+        for t in range(38000, 92000, 1000):
+            him = row(BOSS, mg.CENTRE, 0, 1.0)
+            him[3] = 261.1 if t >= 80000 else 336.1
+            units = [him, row(CASTER, STACK), row(HEALER, STACK)]
+            units += [row(LORD, STACK)] if t <= 48000 else []
+            units += [row(SCION, STACK)] if t <= scion_until else []
+            records.append({"t": t, "e": "snap", "u": units})
+        records += list(extra) + [{"t": 90000, "e": "end", "out": "kill"}]
+        return load(sorted(records, key=lambda rec: rec.get("t", -1)))
+
+    def test_the_adds_are_read_from_the_moment_he_turns_untouchable(self):
+        found = mg.adds_fight(self.adds_pull())
+        self.assertEqual((found["lord"], found["add"], found["dead"]), (10000, 22000, []))
+        self.assertAlmostEqual(found["pools"], 10 / 27)
+        self.assertEqual((found["p3"], found["p3_hp"], found["p3_ms"]), (86000, 1.0, 4000))
+        out = printed(mg.show_speed, self.adds_pull())
+        self.assertIn("last Nexus Lord +10.0 s, last add +22.0 s; ranged in 3+ pools 37% of +2 to +28 s; 0 ranged", out)
+        self.assertIn("phase three 1:26.000 at 1.00%, killed 4.0 s later", out)
+
+    def test_an_add_that_never_died_is_still_up(self):
+        self.assertIsNone(mg.adds_fight(self.adds_pull(scion_until=92000))["add"])
+
+    def test_only_ranged_and_healers_lost_early_count(self):
+        extra = tuple({"t": t, "e": "death", "g": guid, "killer": SCION, "x": 0, "y": 0, "z": Z,
+                       "rewind": [[t, SCION, 63934, 20000]]}
+                      for t, guid in ((60000, HEALER), (61000, OT), (89000, CASTER)))
+        self.assertEqual([death["g"] for death in mg.adds_fight(self.adds_pull(extra=extra))["dead"]], [HEALER])
 
     def test_the_section_follows_each_spark(self):
         out = printed(mg.show_speed, load(speed_pull()))

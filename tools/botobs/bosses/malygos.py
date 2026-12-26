@@ -22,8 +22,10 @@ What the generic views miss here:
   flew) and Banishes and names the release, the burn and his health when the adds come. It also names the
   held sparks spent to free a warlock (`swap`) and the ground sparks lost while a Banish was renewed ahead
   of a Vortex, with and without a new Chains of Ice; `--guide` adds its rules and reads the flank from its
-  own places. A pull that fell back to the normal phase one says why
-  and is read by the normal rules.
+  own places. After the burn the ranged fight the adds from the pools: `--speed` ends with when the last
+  Nexus Lord and the last add died, the ranged's time in three pools or more, who died meanwhile, and how
+  long he lived in phase three. A pull that fell back to the normal phase one says why and is read by the
+  normal rules.
 - **Treants, Army of the Dead and Shadowfiend wait for the Nexus Lords.** One that stands in his breath
   blows up on the raid, so `--guide` fails any cast before the Lords are there.
 - Phase one runs from his first lost health point to 50%. Samples above Z 270 are the Vortex.
@@ -52,7 +54,7 @@ SPOT_KEY = "malygos.spot"
 SPEED_PREFIX = "malygos.sk."
 SPEED_KEYS = tuple(SPEED_PREFIX + key for key in (
     "step", "hold", "free", "grip", "miss", "kill", "leak", "lost", "release", "spent", "cd", "burn", "half", "adds",
-    "back", "told"))
+    "out", "back", "told"))
 PROBE_KEYS = (BRAKE_KEY, SPOT_KEY) + SPEED_KEYS
 SPEED_SETTING = "malygos-speed-kill"
 
@@ -99,6 +101,11 @@ LUST_MS = 3000
 FULL_WARLOCKS = 3
 FULL_POOLS = 4
 NEVER_RAN_MS = 2000
+ADDS_POOLS_MS = (2000, 28000)
+ADDS_POOLS = 3
+ADDS_OPEN_MS = 50000
+P3_LANDED_Z = 262.0
+P3_START_MS = 6000
 SPARK_BUFF = 12.0
 TANK_SETTLED_MS = 8000
 
@@ -655,6 +662,71 @@ def renewals(trace: Trace) -> list[dict]:
     return rows
 
 
+def adds_fight(trace: Trace) -> dict | None:
+    """From the moment he turns untouchable (`t`): ms until the last Lord and the last add died, None while one
+    lives; the ranged's share of samples in three pools or more; ranged and healer deaths; phase three's start,
+    his health there and the ms he then lived."""
+    notes_adds = speed_notes(trace, "adds")
+    if not notes_adds:
+        return None
+    begin = notes_adds[0]["t"]
+    lords, scions = guids_of_entry(trace, NPC_NEXUS_LORD), guids_of_entry(trace, NPC_SCION)
+    pulses = sorted((rec for rec in trace.of("aura") if rec.get("sp") == POOL_PULSE), key=lambda rec: rec["t"])
+    ranged = {guid for guid in players(trace) if trace.role(guid) == "ranged"}
+    held: dict[int, set] = collections.defaultdict(set)
+    seen, stamps, standing, inside, samples = {}, [], 0, 0, 0
+    for snap in frames(trace):
+        while standing < len(pulses) and pulses[standing]["t"] <= snap["t"]:
+            rec = pulses[standing]
+            (held[rec["d"]].discard if rec.get("r") else held[rec["d"]].add)(rec.get("s"))
+            standing += 1
+        since = snap["t"] - begin
+        if since < 0:
+            continue
+        stamps.append(since)
+        for unit in snap.get("u", []):
+            if unit[5] <= 0:
+                continue
+            if unit[0] in lords or unit[0] in scions:
+                seen[unit[0]] = since
+            elif unit[0] in ranged and ADDS_POOLS_MS[0] <= since <= ADDS_POOLS_MS[1]:
+                samples += 1
+                inside += len(held[unit[0]]) >= ADDS_POOLS
+
+    def last(guids) -> int | None:
+        when = max((seen[guid] for guid in guids if guid in seen), default=None)
+        return when if when is not None and any(stamp > when for stamp in stamps) else None
+    landed = next((row for row in boss_track(trace) if row[0] > begin and row[3] < P3_LANDED_Z), None)
+    start = landed[0] + P3_START_MS if landed else None
+    ends = trace.of("end")
+    killed = ends[-1]["t"] if ends and ends[-1].get("out") == "kill" else None
+    at_start = boss_at(trace, start) if start else None
+    return {"t": begin, "lord": last(lords), "add": last(lords | scions),
+            "pools": inside / samples if samples else None,
+            "dead": [death for death in combat_deaths(trace)
+                     if begin <= death["t"] < begin + ADDS_OPEN_MS and trace.role(death["g"]) in ("ranged", "heal")],
+            "p3": start, "p3_hp": at_start[6] if at_start else None,
+            "p3_ms": killed - start if killed is not None and start else None}
+
+
+def show_adds(trace: Trace) -> None:
+    row = adds_fight(trace)
+    if not row:
+        return
+
+    def after(ms: int | None) -> str:
+        return "still up" if ms is None else f"+{ms / 1000:.1f} s"
+    share = "n/a" if row["pools"] is None else f"{100 * row['pools']:.0f}%"
+    print(f"  adds: last Nexus Lord {after(row['lord'])}, last add {after(row['add'])}; ranged in {ADDS_POOLS}+ pools "
+          f"{share} of +{ADDS_POOLS_MS[0] // 1000} to +{ADDS_POOLS_MS[1] // 1000} s; {len(row['dead'])} ranged or "
+          f"healer death(s) by +{ADDS_OPEN_MS // 1000} s"
+          + (": " + ", ".join(f"{clock(death['t'])} {who(trace, death['g'])}" for death in row["dead"])
+             if row["dead"] else ""))
+    if row["p3"]:
+        print(f"  phase three {clock(row['p3'])} at {row['p3_hp']:.2f}%"
+              + (f", killed {row['p3_ms'] / 1000:.1f} s later" if row["p3_ms"] is not None else ""))
+
+
 def speed_health(row: dict) -> str:
     return f"{clock(row['t'])} at {row.get('hp', '?')}%"
 
@@ -707,6 +779,7 @@ def show_speed(trace: Trace) -> None:
               + ("" if row.get("burning") == "1" else ", BEFORE the burn"))
     for row in speed_notes(trace, "adds"):
         print(f"  untouchable {speed_health(row)}, {row.get('health')} health, {row.get('pools')} pool(s) left")
+    show_adds(trace)
     used = collections.Counter(row["txt"] for row in speed_notes(trace, "cd"))
     if used:
         print("  burn cooldowns: " + ", ".join(f"{name} x{n}" for name, n in used.most_common()))
@@ -1049,7 +1122,8 @@ SECTIONS = (
     ("brake", "malygos.brake latches and malygos.spot jobs", show_brake),
     ("ahead", "phase one's breaths on the tank as heals ahead would be judged: tank deaths to them, the health one left; "
      "with --window <reports or traces> the same over a set of pulls", show_ahead),
-    ("speed", "the speed kill: steps, each spark's grips and Banishes, release, burn, health left", show_speed),
+    ("speed", "the speed kill: steps, each spark's grips and Banishes, release, burn, health left, the adds",
+     show_speed),
     ("tricks", "Tricks of the Trade before phase two, by target", show_tricks),
     ("deaths", "deaths by mechanic", show_deaths),
     ("guide", "one line per settled phase-one tactic, pass or fail against its rule", show_guide),

@@ -235,6 +235,8 @@ enum ManaOilId
     SUPERIOR_MANA_OIL     = 22521
 };
 
+constexpr uint32 ITEM_INDESTRUCTIBLE_POTION = 40093;
+
 enum OffensivePotionId
 {
     ITEM_HASTE_POTION            = 22838,

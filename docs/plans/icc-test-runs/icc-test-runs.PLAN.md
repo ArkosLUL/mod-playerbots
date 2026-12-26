@@ -691,13 +691,8 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
       Spirit Burst 7.3, Defile 6.4.
   - **r48 of the Lich King takes 433's 16 and 17 first**, with the cause of 25H's Val'kyrs; 8 and 9 come later, since Infest
     and tank deaths cost little now.
-  - To ask the user: may Yogg-Saron's raid saves run beside Last Stand and the druid's two health buttons under 13% of him
-    (recommended); does Heroism stay in the third Brain trip; does the Lich King's edge stand from 43% to 40% move 9 yd to
-    345° (recommended); do the Val'kyrs keep their 1.3 health modifier now that 433's 4 is tested; may an external go on
-    Sindragosa's last tank when the breath being cast would kill him, at any Buffet stacks (r39's builder yes, its reviewer
-    no, which is 246 today); Malygos' speed kill, both built in r5: may a held spark be spent early to hold the fourth, and
-    may the burn wait up to 45 s after the third Vortex for four. After r5's pulls: may design A's off-tank Death Knight grip
-    sparks.
+  - To ask the user: may an external go on Sindragosa's last tank when the breath being cast would kill him, at any Buffet
+    stacks (r39's builder yes, its reviewer no, which is 246 today; r40 says first whether one would be ready).
   - **227**, 22:35 to 23:04 on `f1275fc03`, 90 raids at once, no freeze, no pull lost; ended early for the night:
 
     | Boss | Kills (clean) | Median | Before | Next step |
@@ -723,29 +718,57 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
       1:00, both after a tank's death at 0:46.
     - Recorded: `D:/OBSRecordings/raid-pov/sindragosa-25h-20261225-2239-overhead` (a kill).
   - Merged for 227: Halion r3 `d7d266eda`, Sindragosa r39 `f1275fc03`.
-  - **Merged for 228, not yet pulled:** Malygos' speed kill r5 `dda78e56e` (a swap for the fourth spark, new Chains of Ice
-    before a Vortex, a tighter threat brake for 20 s), Halion r4 `79cf53b7c` (all five of 439), both with their aims in the
-    polish logs, `pb-check` over both green. Halion r4 also lets **every** warrior tank keep Demoralizing Shout on a boss
-    (439's 3), held back on Anub'arak only: watch adds pulled off other tanks. By other sessions: the rewrites of Assembly
-    of Iron, Auriaya, Razorscale, Ignis, Kologarn, Mimiron, Freya, Northrend Beasts, General Vezax and Flame Leviathan
-    (`rr/*`), Naxxramas (`nx/*`), compile checked on `79cf53b7c` and `89444f7a6`. Anub'arak's rewrite waits for the user.
-  - Halion r3 was judged after r4 was built: r4's log says its round 3 values are missing. `halion.py --ahead --window
-    <w227-halion-25h-job2.md>` gives them.
+  - Merged for 228: Malygos' speed kill r5 `dda78e56e`, Halion r4 `79cf53b7c` (all five of 439). Halion r4 also lets **every**
+    warrior tank keep Demoralizing Shout on a boss (439's 3), held back on Anub'arak only: watch adds pulled off other tanks.
+    By other sessions: the rewrites of Assembly of Iron, Auriaya, Razorscale, Ignis, Kologarn, Mimiron, Freya, Northrend
+    Beasts, General Vezax and Flame Leviathan (`rr/*`), Naxxramas (`nx/*`). Anub'arak's rewrite waits for the user.
   - The server ran 54 to 60 update rounds a second with 90 raids in 227, 2 to 8 in 226. 227 has large memory pages on
     (`MALLOC_CONF`), but the PC was also quieter and the bosses others, so the cause is not separated.
   - **228 runs 120 raids at once** (2026-12-25, the user in the session "Raid strategy simulation bottlenecks"), large pages on,
     pmon off, no build beside it; tell that session when it starts. Back to 90 if the server slows down and pulls are lost.
   - `pb-check` now limits itself (the user's yes in another session): beside a test window two checks at once with 4 cores
     each, else four with 8; one more waits 5 minutes, then reports busy (exit 4).
-  - **Stopped for the night at 23:20 on the user's word** ("Let's do 40 minutes"); 426 goes on once the user says so.
-  - 228, 300 raids: Halion r4 at 25H and 25N, Malygos' speed kill r5 (needs `AC_PLAYERBOTS_MALYGOS_SPEED_KILL: "1"` in the
-    compose file for that window only), `docs/plans/naxx-rebuild/first-window.jobs.json` (30 jobs of 3 pulls on `os1`-`os30`, no
-    other `os` job beside it; tell its session when they are done) and `build-toc-wt/perf/_pmon/rebuild-pulls-2.json` (Razorscale,
-    Assembly of Iron, Auriaya, Kologarn).
-  - 229, 300 raids: Lord Marrowgar r14's 10 more a design at 25H and 25N, Council 25N, `rebuild-pulls-3.json` (Ignis, Mimiron),
-    `rebuild-pulls-4.json` (Vezax, Flame Leviathan, Freya, Northrend Beasts), Thorim.
-  - Next lanes, two at once: the Lich King r48, Sindragosa r40, the Council r23, Blood-Queen normal (damage),
-    Thorim's bursts, Algalon (B; mind his rewrite), Yogg-Saron (C), Mimiron's 438 after his test pulls.
+  - Stopped for the night at 23:20 on the user's word, resumed 2026-12-26 at 10:35 on their "Yes" to windows 228 and 229.
+  - **228**, from 10:45 on `984f04e1c`, up to 125 raids at once, no freeze, no pull lost, 299 of the 300 pulls in 33 minutes:
+
+    | Boss | Kills (clean) | Median | Before | Next step |
+    |---|---|---|---|---|
+    | Halion r4 25H | 0 of 30, 20 of them past 7:55 | - | 0 of 30 | `tactics`: the kill would come at 7:49 to 8:29, Berserk at 8:00 |
+    | Halion r4 25N | 30 (30) | 4:42 | 30, 4:40 | - |
+    | Malygos, speed kill r5 | 30 (30) | 5:07 | 5:33 with four pools, 7:49 with three | `tactics`: kill time, decision 441 |
+    | Razorscale rewrite | 30 (30) | 6:23.5, limit 6:32 | 6:21 | passed |
+    | Assembly of Iron rewrite, hard | 30 (30) | 4:18.5, limit 4:20.6 | 4:13 | passed |
+    | Auriaya rewrite | 30 (30) | 3:07.5, limit 3:20 | 3:15 | passed |
+    | Kologarn rewrite | 30 (30) | 2:20.5, limit 2:23 | 2:19 | passed |
+    | Naxxramas, first pulls, 3 a boss at 10N and 25N | all but Sapphiron and Thaddius | - | - | its own session |
+
+    - Sapphiron 0 of 6, Thaddius 2 of 3 at 25N and 0 of 3 at 10N.
+    - Halion r4 at 25H, all changes stay (r4; r3; `halion.py --ahead`): a tank dead within 4 s from 60% or more in 5 of 30;
+      20 of 29 pulls, first inside tank dead before 50% in 4; 12 pulls (aim 3), next big hit finds him under 80% 4 and 10%; 22
+      and 23% (aim 10), paladin casts in phase two 42; 8 a minute (aim 25), Beacon inside 95; 36%, Earth Shield 93; 0%, melee in
+      front 30; 68% (aim 20), the boss weakened under a warrior 91 to 96; 0 to 73%, beams 0.03, Tail Lash 0.13 a minute.
+      Its back-out "other raid deaths" fires, 7.8 a pull (2.1): 26 pulls now reach phase three, where Living Infernos and
+      Embers kill the outside group (Blazing Aura 160, Ember melee 92, Inferno melee 66). Not backed out: read in r5.
+      Damage a second 227k in phase one, 158k in phase two, 108k in phase three (outside 84k, inside 27k).
+    - Malygos' speed kill r5 (r3 in brackets): 1 health before phase two in 14 of 30 (A 7, B 7, C 0), four pools in 26 (aim 8 of
+      10), burn before the third Vortex in 21 (aim half), sparks reaching him 18 of 145 (46 of 233), renewals that lost ground 2 of
+      71 (aim under 5%), no fall back. C has four pools in 8 of 10 and still keeps 0.3 to 5.5%: its burn is too weak. The swap
+      ran in 5 pulls, 1 of them reached 1 health; 8 of the 9 burns after the third Vortex had four pools.
+    - What his kill time is made of, medians: 171 s from the landing to the release, 43 of them waiting at 55%; 29 s to
+      untouchable, fixed by the fight; 97 s of phase two to the kill (113 with 2 to 6% left, 180 with more). Released before the third
+      Vortex 298 s, after it 355; three pools at the burn 378. Best 276, slowest 451.
+  - Merged or about to be for 229: the Lich King r48 (433's 16 and 17, 440 c; heroic frees one Val'kyr a wave because she
+    has 3.89M health and 15 dealers need 11 s for one, the wave is over the edge at 21), Sindragosa r40 (healers' deaths, Hand
+    of Sacrifice, Guardian Spirit kept). All their places are floor checked on the broken and the whole platform.
+  - Running: Malygos' speed kill r6 (441).
+  - 229, 300 raids, on a new build: the Lich King r48 at 25N and 25H, Sindragosa r40 at 25H, Council 25N,
+    `rebuild-pulls-3.json` (Ignis, Mimiron), `rebuild-pulls-4.json` (Vezax, Flame Leviathan, Freya, Northrend Beasts). It starts
+    after the board merge, and with `AC_MIN_WORLD_UPDATE_TIME` 34 instead of 10 (the user's order in the session "Raid strategy
+    simulation bottlenecks"). Lord Marrowgar r14's 10 more a design wait: the new board rule asks for them only before `done`.
+    Thorim (30, before round 75) goes into 230.
+  - Next lanes, two at once: Yogg-Saron r5 (C, and 440 a), Halion r5 at 25H (`tactics`), the Council r23, Blood-Queen normal
+    (damage),
+    Thorim's bursts, Algalon (B; mind his rewrite), Mimiron's 438 after his test pulls.
   - Behind those, bosses that already kill in every pull while the scoreboard asks for more (223b): Valithria 25H and 25N,
     `positions` (walking 28 to 30%, up to 94 s of a kill), would be the first lane of `raid-positions`; Sartharion, `tactics` (381
     wants a faster kill), once his rewrite's figures are the baseline; Lady Deathwhisper 25H, `positions` for the healers, to be
@@ -4698,6 +4721,16 @@ proposal of the study is agreed.
     is a no go"). 6 (Heroism early in phase one) waits until clean pulls run out of time and comes before his health; 7 (the
     Ember tank goes in for phase two) until the first tank inside still dies there with 1 to 5 built. Lay on Hands stays as it
     is, out of the predictive healing too ("Let's wait for now, I don't think Lay on Hands is a make or break change").
+440. **Four answers after windows 226 and 227** (2026-12-26, the user: "Yes to all recommendations"):
+    - a) Yogg-Saron: under 13% of his health Pain Suppression, Guardian Spirit and Hand of Sacrifice may go on a tank under
+      Last Stand, Survival Instincts or Frenzied Regeneration: those only add health and no longer count as cover there.
+    - b) Yogg-Saron: Heroism stays in the third Brain trip (436).
+    - c) The Lich King: the raid's stand on the edge from 43% to 40% moves from (0, 34) to (345, 34), 9 yd.
+    - d) The Val'kyrs keep their 1.3 health modifier for now; asked again once round 48 says why 25H frees so few.
+441. **Malygos' speed kill is judged by kill time** (2026-12-26, the user: "I am mostly happy with Malygos speed kill but I want to
+    change priority - now the goal is to improve the kill time, not necessarily bring him to 1 HP in one burn"). 1 health before
+    phase two is only a means. Whether a held spark is spent early and how long the burn waits for a fourth pool after the
+    third Vortex (both built in r5) follow from kill time. The strategy itself and the setting stay.
 
 ## Facts
 

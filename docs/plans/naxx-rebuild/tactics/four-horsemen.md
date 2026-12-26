@@ -14,40 +14,36 @@ Zeliek; a baiter is the bot nearest to a rear boss, so that he shoots only it. "
 | 3 | Meteor | One stack within 8 yd of Thane, tank included (all) | Shared within 8 yd exactly, 47.5-52.5k on 25 | Ranged stay out | Everyone who hits Thane stands in one 5 yd stack at his feet |
 | 4 | Front healing | One healer for each front tank (`wt25`) | Tanks are 73 yd apart | 25: one healer for both. 10: the same | One healer halfway between them reaches both. On 25 a second one stands in the stack |
 | 5 | Baiters | 10: a ranged and a healer. 25: two ranged or a third tank (`wt10, wt25`) | Rear bosses shoot the nearest player: 2.5k / 9k per 2 s | 10: ranged and healer. 25: ranged and three healers | 10: as today. 25: two ranged damage dealers (shadow priest, balance druid, warlock first) |
-| 6 | Rear healers | "Avoid marks entirely": in reach of friends, out of the boss's (`wt25`) | Marks 45 yd, exact | Stand in the marks and swap along | **Question 1.** 25: two healers in the middle, never moving |
+| 6 | Rear healers | "Avoid marks entirely": in reach of friends, out of the boss's (`wt25`) | Marks 45 yd, exact | Stand in the marks and swap along | 25: two healers in the middle, never moving |
 | 7 | Baiter swap | At 3 marks (`bc25`), 3 to 4 (`wt25`) | Mark every 15 s | At 4 and 5 in turn | Both go right after the third mark: 45 s here, 45 s away, so every turn starts at zero |
 | 8 | A baiter dies | - | The boss punishes the whole raid, 6k every 2 s | Nobody goes | The next living ranged takes the place in the same tick; until then the other baiter stands between both places, in reach of both |
 | 9 | Void Zones | Step out (all) | 2 yd, 90 s, on Lady's victim | Baiters only | Everyone in the rear. Shortest step out that keeps the bot in its job |
-| 10 | Rear, last two bosses | All on one, or half on each and swap at 3 (`wt25, bc25`). Rough for melee on both (`wt25`) | Holy Wrath jumps 13 yd and grows 1.5 times per jump | Everyone on both in a heap | **Question 2** |
+| 10 | Rear, last two bosses | All on one, or half on each and swap at 3 (`wt25, bc25`). Rough for melee on both (`wt25`) | Holy Wrath jumps 13 yd and grows 1.5 times per jump | Everyone on both in a heap | Settled below |
 | 11 | Damage race in the front | Kill Thane before his marks hurt (`wt25`) | - | - | Heroism and all cooldowns at the pull, once both tanks hold; personal cooldowns again at Lady |
 | 12 | Tank cooldowns | - | Baron: 5k and 1.5k a second for 8 s, every 15 s | None | Off-tank: one button from the third mark on. Main tank: one for his third mark at Baron |
 | 13 | Dispels, interrupts | None | Nothing to dispel or kick | None | None |
 | 14 | After a wipe | - | They return to the platform | Own clock per bot | Marks, turns and baiters in the raid state, dropped on reset |
 
-## Questions for the user
+## Settled with the user (2026-12-26)
 
-You tuned this fight in August, so I ask before I change it.
+**Rear healers (row 6):** in the middle of the room on the platform, out of both marks; the baiters at the new places below. On 25 two
+healers there, on 10 only the places change.
 
-**1. Where should the healers of the two rear bosses stand?**
-Lady Blaumeux and Sir Zeliek shoot the nearest player and put marks on everyone within 45 yards. Today the healers stand in the corners
-together with the bots that bait the shots. So the healers collect marks too, and have to run across the room with every swap. On 25
-players that uses three of the four healers.
+**The last two on 25 (row 10):** everyone on Lady Blaumeux, stepping out of her Void Zones, while the two or three ranged who hold Zeliek stay on
+him and shoot, 13 yd apart. Then Zeliek: ranged spread at 13 yd or more, at most four melee at him, the other melee outside his marks; they take over after
+three marks. Nobody walks to him in a bunch: each goes to a place of its own, assigned before Lady dies.
 
-- **A. In the middle of the room, on the raised platform (recommended).** I found a place there that is more than 45 yards from both
-  bosses. The healers get no marks and never move. The two baiters stand at new places that the healers can see, and walk 30 yards per swap
-  instead of 39. On 25 players two healers are enough there, so the front has two instead of one. On 10 players nothing changes for the
-  healer who baits, only his places.
-- **B. In the corners, as today.** We only repair the swaps, the replacement of a dead baiter and the swap of the front tanks.
+Why: today's heap cost 6-7 deaths a pull ([first-pulls.md](../first-pulls.md#four-horsemen-25n)). Evidence from WotLK 25-player kills, videos in
+`D:/OBSRecordings/horsemen-study/`:
 
-**2. How should 25 players kill the last two, Lady Blaumeux and Sir Zeliek?**
-Zeliek's Holy Wrath jumps from player to player and gets stronger with every jump. The fifth player takes about 15,000 damage, the
-eighth more than 50,000. Today all melee bots stand close together at his feet.
+| Source | Play |
+|---|---|
+| World record run, all four dead in 62 s (rogue, YouTube `lF_y-Poylxk`); "Rank 9 World" (hunter, `wNFT5thGqJU`); "3-Cleave" (tank, `kY7ox0Qd_lc`); 2:25 kill (shadow priest, `G5g8idqpVRo`); holy paladin (`QuEIoSUvp3E`) | Both tanks drag Thane and Baron to Lady's corner, all three die to area damage. Zeliek alone, before or after, ranged wide apart. **Ruled out by the user: needs an overgeared raid** |
+| Guild kill in about 4 minutes (retribution paladin, `hDqqxd9YUGo`) | Thane and Baron together, then all on Lady, then all on Zeliek |
+| Guide for progression (`NV4d5XsQKoM`) | Thane and Baron pulled together, Thane first; then Lady, "a few ranged" on Zeliek, spread; then Zeliek |
+| Guide (`1GLrOMNrEHo`) | Thane and Baron together; then half the raid on each of the last two; "not more than three to four melee" on Zeliek, ranged 10 yd apart |
 
-- **A. Everyone on Lady Blaumeux, then Zeliek with few melee (recommended).** At Lady Blaumeux everybody steps out of her Void Zones. At
-  Zeliek the ranged spread out, and at most four melee hit him. The other melee wait outside his marks and take over after three marks.
-- **B. Melee on Lady Blaumeux and ranged on Zeliek at the same time.** Nobody is idle and Holy Wrath finds no crowd. But she lives
-  twice as long, so the melee reach marks that hit for 12,500 and 20,000, and have to leave her for 25 seconds.
-- **C. As today:** everyone on both, one after the other. By my calculation this kills melee in the first 30 seconds at Zeliek.
+Marks hurt as in the table's row 2 only after the server fix of decision 4; the first pulls ran with weaker ones.
 
 ## Assumptions
 

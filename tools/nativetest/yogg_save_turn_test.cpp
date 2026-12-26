@@ -81,6 +81,24 @@ void AnUnpressedOwnButtonDoesNotHoldTheRaidsBack()
     CHECK(ExternalDue(Need::Line, Cover{0, 0, true, 2000}, 90.0f));
 }
 
+void UnderTheLineAHealthButtonDoesNotHoldTheRaidsBack()
+{
+    CHECK(ExternalDue(Need::Line, Cover{0, 0, false, 0, 15000, false}, 90.0f));
+    CHECK(ExternalDue(Need::Line, Cover{0, 0, true, 0, 15000, false}, 90.0f));
+    CHECK(ExternalDue(Need::Healed, Cover{0, 0, true, 0, 15000, false}, 49.0f));
+    CHECK(!ExternalDue(Need::Line, Cover{4000, 0, true, 0, 15000, false}, 90.0f));
+    CHECK(!ExternalDue(Need::Line, Cover{0, 4000, true, 0, 15000, false}, 90.0f));
+    CHECK(!ExternalDue(Need::Line, Cover{1000, 0, true, 0, 0, false}, 90.0f));
+    CHECK(!OwnDue(Need::Line, Cover{0, 0, true, 0, 15000, false}));
+    CHECK(!OwnDue(Need::Low, Cover{0, 0, true, 0, 15000, false}));
+    CHECK(ButtonsHeld(Pile{60.0f, 3, 1, 0, true}, Cover{0, 0, true, 0, 15000, false}));
+}
+
+void AboveTheLineAHealthButtonStillCovers()
+{
+    CHECK(!ExternalDue(Need::Healed, Cover{0, 0, false, 0, 6000, true}, 49.0f));
+}
+
 void UnderTheLineClassRulesOnlyWaitForARunningOne()
 {
     Pile const light = {60.0f, 3, 1, 0, true};
@@ -97,6 +115,8 @@ int main()
     ALowTankTakesBothKinds();
     UnderTheLineOneRunsAtATimeOwnFirst();
     AnUnpressedOwnButtonDoesNotHoldTheRaidsBack();
+    UnderTheLineAHealthButtonDoesNotHoldTheRaidsBack();
+    AboveTheLineAHealthButtonStillCovers();
     UnderTheLineClassRulesOnlyWaitForARunningOne();
     std::printf("yogg_save_turn_test: ok\n");
     return 0;

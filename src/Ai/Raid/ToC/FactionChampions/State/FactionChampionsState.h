@@ -98,6 +98,7 @@ bool FactionChampionsRequestChain(PlayerbotAI* botAI, Player* requester);
 void FactionChampionsTrackChainGrip(PlayerbotAI* botAI, Unit* target);
 void TickFactionChampions(PlayerbotAI* botAI);
 void FactionChampionsTakePullRequest(PlayerbotAI* botAI);
+void FactionChampionsTakePullCount(PlayerbotAI* botAI);
 }
 
 #endif

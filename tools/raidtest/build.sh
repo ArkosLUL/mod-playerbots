@@ -3,12 +3,14 @@
 set -u
 OUT=$1 LABEL=$2
 ROOT=${RT_ROOT:-/g/DevStuff/GitHub/azerothcore-wotlk-pb}
-BUILD=${RT_LOCKS:-G:/DevStuff/GitHub/.wave-loop/locks}/build
+LOCKS=${RT_LOCKS:-G:/DevStuff/GitHub/.wave-loop/locks}
+BUILD=$LOCKS/build
 mkdir "$BUILD" || { echo "build lock held by: $(cat "$BUILD/owner")"; exit 1; }
 echo "raid polish loop orchestrator: build ahead for $LABEL" > "$BUILD/owner"
 . "$(dirname "$0")/heads.sh"
 cd "$ROOT" || exit 1
 BEFORE=$(heads)
+[ -d "$LOCKS/server" ] && export BUILD_JOBS=4
 F="-f docker-compose.yml -f docker-compose.override.yml -f .agents/plans/worldserver-build/compose.build.yml"
 docker compose $F build --progress plain ac-worldserver > "$OUT/build-$LABEL.log" 2>&1
 CODE=$?

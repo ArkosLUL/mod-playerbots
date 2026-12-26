@@ -19,7 +19,7 @@ The orchestrator alone edits this table.
 | 1 | `s-split`: boss folders, same play ([brief](s-split.PLAN.md)) | merged 2026-12-25 (`89444f7a6`) | one folder per boss, the contract check finds the same rows as before; old bugs it met: [Bugs the split left alone](#bugs-the-split-left-alone) |
 | 1 | `t-tests`: test rows, `naxx` in the runner ([brief](t-tests.PLAN.md)) | merged 2026-12-25 (DC `4982dcf`, here `nx/t-tests`) | 15 rows, 10N and 25N, on the `os` pools; job file [first-window.jobs.json](first-window.jobs.json), 90 pulls. Needs `s-split` merged and a build |
 | 1 | `r-spider-plague`, `r-military-construct`, `r-thaddius-frostwyrm`: audit and tactic tables ([brief](g-research.PLAN.md)) | done 2026-12-25 | `audit/<slug>.md`, `tactics/<slug>.md` for all 15 bosses, ten open questions for the interview |
-| 2 | first pulls of today's play, then one interview with the user | pulls planned for window 228, 2026-12-26 | merged code passed the compile check at `89444f7a6`; job file [first-window.jobs.json](first-window.jobs.json) |
+| 2 | first pulls of today's play, then one interview with the user | done 2026-12-26: pulls in window 228, interview answered | 13 of 15 bosses died in every pull, Sapphiron and Thaddius did not: [first-pulls.md](first-pulls.md) |
 | 3 | `b-spider`, `b-plague`, `b-military`, `b-construct`, `b-frostwyrm`: rebuild to the answers | | |
 | 4 | test pulls and rounds, by the raid progression loop's rules | | |
 | 5 | closeout | | |
@@ -88,8 +88,9 @@ All 15 readers share `tools/botobs/bosses/naxxramas.py`.
   values back. If an upstream merge changes `vanilla_creatures.sql`, the next import runs it again and undoes the repair.
 - **25-player test groups need a third tank** for Patchwerk and Gluth and a fifth healer for Patchwerk. Grobbulus' pull brings
   every living Stitched Giant within 300 yd, so all six have to be dead before it.
-- **Rosters:** the pools `os1`-`os30` and `eoe1`-`eoe30` are geared at item level 213 and stand at progression tier 13, the
-  tier mod-individual-progression names "WotLK Naxx, EoE, OS".
+- **Module scripts replace the core's.** mod-individual-progression registers Naxxramas spell scripts under the core's names, and the later one
+  wins: read the module's copy ([list](first-pulls.md#the-server-not-the-bots)).
+- **Rosters:** progression tier 13, the tier mod-individual-progression names "WotLK Naxx, EoE, OS"; item level by decision 5.
 
 ## Decisions
 
@@ -122,12 +123,33 @@ The user's answers:
 3. **Naxxramas at 40 players** (2026-12-25): what works there today keeps working, so new code finds the bosses of both
    versions. No tactics for the 40-player abilities, no test pulls there.
 
+4. **Three server bugs get fixed and committed, no push** (2026-12-26): cover behind Sapphiron's ice blocks and the original damage of
+   the Four Horsemen's marks, both in mod-individual-progression with the 40-player raid unchanged; Widow's Embrace on 25 players in
+   the core's `boss_faerlina.cpp`.
+5. **Test gear is item level 200** (2026-12-26), a raid that enters Naxxramas for the first time: 30 pools of its own, `naxx1`-`naxx30`.
+   The `os` pools stay as they are. A short check at 213 closes the effort.
+6. **Four Horsemen, rear healers in the middle of the room**, on the platform, out of both marks.
+7. **Four Horsemen, the last two:** the user asked what real speed kills do and then ruled their play out ("I think this strategy is
+   for speedruns with overgeared characters, not for progression"). The progression play it is: Lady first with everyone but the
+   few ranged who hold Zeliek, then Zeliek with at most four melee and the ranged spread ([evidence](tactics/four-horsemen.md)).
+8. **Thaddius, places:** casters and healers stand with the melee of their charge, hunters further out.
+9. **Thaddius, Heroism and cooldowns** after the first charges, once both groups stand together.
+10. **Sapphiron on the ground:** ranged and healers 10 yd apart the whole time, on his right side.
+11. **Anub'Rekhan's Locust Swarm:** the full guide play. The main tank leaves on the cast, a hunter's Aspect of the Pack, the guard and
+    everyone else at the opposite wall.
+
+Decided by the first pulls, told to the user, open to a veto:
+
+- **Maexxna below 30%:** nobody waits for a Web Spray (option B of her table). No tank died in any pull.
+- **Gothik:** everyone stays on the living side in phase 1 (option A). No deaths in 6 pulls.
+- **Gluth on 10:** nobody kites the zombies (option C). He ate two at most. With the weaker gear this may change: a kiter comes back once pulls
+  show him healing more than a tenth of his health.
+- **Four Horsemen in front:** Thane, then Baron, as today. Both guides pull the two together; that is the next step if the front takes
+  over 75 s at item level 200.
+
 Assumed, told to the user or in the plan, open to a veto:
 
 - Bosses only, no trash packs.
-- The first pulls use the `os` or `eoe` rosters as they are, item level 213. The gear for the final tests is a question of
-  the interview: Naxxramas 25 itself drops 213, so these rosters are stronger than a raid that enters for the first time.
-
 ## Naming contract
 
 C++ emits and the Python readers accept exactly these. Row names stay as they are today; a new row takes the prefix.

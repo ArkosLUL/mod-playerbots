@@ -8,6 +8,7 @@
 #define PLAYERBOTS_EOEACTIONS_SHARED_H
 
 #include "AttackAction.h"
+#include "EoEEncounter_SpeedKill.h"
 #include "MovementActions.h"
 #include "PlayerbotAI.h"
 
@@ -20,6 +21,13 @@ public:
 
     bool Execute(Event event) override;
     bool isUseful() override;
+
+private:
+    bool TakeAddsHold(MalygosAddsHold const& hold);
+
+    bool _following = false;
+    float _followX = 0.0f;
+    float _followY = 0.0f;
 };
 
 class MalygosTargetAction : public AttackAction

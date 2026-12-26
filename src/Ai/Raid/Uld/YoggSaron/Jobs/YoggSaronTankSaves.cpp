@@ -175,19 +175,22 @@ unsigned RaidSaveMs(Player* member)
     return left;
 }
 
-unsigned OwnButtonMs(Player* tank)
+unsigned OwnButtonMs(Player* tank, bool cutsDamage)
 {
     unsigned left = 0;
     for (TankButton const& row : TANK_BUTTONS)
-        left = std::max(left, LeftMs(tank, row.auraId));
+        if (row.cutsDamage == cutsDamage)
+            left = std::max(left, LeftMs(tank, row.auraId));
 
     return left;
 }
 
-Cover CoverOf(Player* tank, uint32 bareSinceMs)
+Cover CoverOf(Player* tank, uint32 bareSinceMs, bool underLine)
 {
     Cover cover;
-    cover.ownMs = OwnButtonMs(tank);
+    cover.ownMs = OwnButtonMs(tank, true);
+    cover.healthMs = OwnButtonMs(tank, false);
+    cover.healthCovers = !underLine;
     cover.externalMs = RaidSaveMs(tank);
     if (YoggSaronAreaTauntStarting(tank))
         cover.externalMs = std::max(cover.externalMs, YoggSaronShoutTurn::RUN_MS);
@@ -199,8 +202,12 @@ Cover CoverOf(Player* tank, uint32 bareSinceMs)
 
 bool ButtonsHeldOn(PlayerbotAI* botAI, Player* tank)
 {
-    return YoggSaronSavesOwned(botAI) &&
-           YoggSaronSaveTurn::ButtonsHeld(PileOf(tank, UnderSaveLine(botAI)), CoverOf(tank, 0));
+    if (!YoggSaronSavesOwned(botAI))
+        return false;
+
+    bool const underLine = UnderSaveLine(botAI);
+
+    return YoggSaronSaveTurn::ButtonsHeld(PileOf(tank, underLine), CoverOf(tank, 0, underLine));
 }
 
 uint32 SaveSpellId(PlayerbotAI* casterAI, RaidSave const& row)
@@ -320,12 +327,7 @@ int32 ManaCost(Player* caster, uint32 spellId)
 
 unsigned YoggSaronTankCutMs(Player* tank)
 {
-    unsigned left = RaidSaveMs(tank);
-    for (TankButton const& row : TANK_BUTTONS)
-        if (row.cutsDamage)
-            left = std::max(left, LeftMs(tank, row.auraId));
-
-    return left;
+    return std::max(RaidSaveMs(tank), OwnButtonMs(tank, true));
 }
 
 void YoggSaronTickTankSaves(YoggSaronEncounterState& state, PlayerbotAI* botAI)
@@ -372,7 +374,7 @@ void YoggSaronTickTankSaves(YoggSaronEncounterState& state, PlayerbotAI* botAI)
     for (TankRow const& row : rows)
     {
         YoggSaronEncounterState::TankSave& save = state.tankSaves[row.tank->GetGUID()];
-        Cover cover = CoverOf(row.tank, save.bareSinceMs);
+        Cover cover = CoverOf(row.tank, save.bareSinceMs, underLine);
         if (row.need == Need::None || YoggSaronSaveTurn::RunningMs(cover))
             save.bareSinceMs = 0;
         else if (!save.bareSinceMs)
@@ -454,8 +456,9 @@ std::vector<uint32> YoggSaronTankSaveButtons(PlayerbotAI* botAI)
     if (!PlayerbotAI::IsTank(bot) || !OnPlatform(bot) || bot->getAttackers().empty() || !YoggSaronSavesOwned(botAI))
         return ready;
 
-    Need const need = YoggSaronSaveTurn::NeedOf(PileOf(bot, UnderSaveLine(botAI)));
-    if (need == Need::None || !YoggSaronSaveTurn::OwnDue(need, CoverOf(bot, 0)))
+    bool const underLine = UnderSaveLine(botAI);
+    Need const need = YoggSaronSaveTurn::NeedOf(PileOf(bot, underLine));
+    if (need == Need::None || !YoggSaronSaveTurn::OwnDue(need, CoverOf(bot, 0, underLine)))
         return ready;
 
     for (TankButton const& row : TANK_BUTTONS)
@@ -502,8 +505,10 @@ Player* YoggSaronRaidSaveTarget(PlayerbotAI* botAI, char const*& spell)
             return nullptr;
 
         RaidSave const& row = RAID_SAVES[save.external];
-        Need const need = YoggSaronSaveTurn::NeedOf(PileOf(tank, UnderSaveLine(botAI)));
-        if (!YoggSaronSaveTurn::ExternalDue(need, CoverOf(tank, save.bareSinceMs), tank->GetHealthPct()) ||
+        bool const underLine = UnderSaveLine(botAI);
+        Need const need = YoggSaronSaveTurn::NeedOf(PileOf(tank, underLine));
+        if (!YoggSaronSaveTurn::ExternalDue(need, CoverOf(tank, save.bareSinceMs, underLine),
+                                            tank->GetHealthPct()) ||
             !botAI->CanCastSpell(SaveSpellId(botAI, row), tank))
             return nullptr;
 
@@ -533,7 +538,9 @@ uint32 YoggSaronHumanSaveButton(PlayerbotAI* botAI, Player* human)
     if (!PlayerbotAI::IsTank(human) || !YoggSaronSavesOwned(botAI))
         return 0;
 
-    Need const need = YoggSaronSaveTurn::NeedOf(PileOf(human, UnderSaveLine(botAI)));
-    return need == Need::Line && YoggSaronSaveTurn::OwnDue(need, CoverOf(human, 0)) ? ReadyButton(human) : 0;
+    bool const underLine = UnderSaveLine(botAI);
+    Need const need = YoggSaronSaveTurn::NeedOf(PileOf(human, underLine));
+    return need == Need::Line && YoggSaronSaveTurn::OwnDue(need, CoverOf(human, 0, underLine)) ? ReadyButton(human)
+                                                                                                : 0;
 }
 }

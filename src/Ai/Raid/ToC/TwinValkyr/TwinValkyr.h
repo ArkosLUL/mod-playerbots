@@ -9,12 +9,19 @@
 
 #include "TwinValkyrCamp.h"
 #include "TwinValkyrEssence.h"
+#include "TwinValkyrTanks.h"
+#include "TwinValkyrTargets.h"
 
 namespace TrialOfTheCrusaderHelpers
 {
 using ToCTwinValkyr::GetEssencePortal;
+using ToCTwinValkyr::GetEydis;
+using ToCTwinValkyr::GetFjola;
 using ToCTwinValkyr::GetTwinCampStand;
+using ToCTwinValkyr::GetTwinDpsTarget;
+using ToCTwinValkyr::GetTwinTank;
 using ToCTwinValkyr::GetWantedEssence;
+using ToCTwinValkyr::IsTwinAttackable;
 using ToCTwinValkyr::TwinStand;
 using ToCTwinValkyr::TwinStandRole;
 using ToCTwinValkyr::TwinValkyrArrived;

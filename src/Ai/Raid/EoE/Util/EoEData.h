@@ -219,6 +219,17 @@ inline constexpr uint32 SPEED_KILL_SHORT_COOLDOWN_MS = 90000;
 inline constexpr uint32 SPEED_KILL_SHORT_COOLDOWN_UNTIL_MS = 60000;
 inline constexpr uint32 SPEED_KILL_BURST_RETRY_MS = 1000;
 
+inline constexpr uint32 SPEED_KILL_ADDS_OPEN_MS = 50000;
+inline constexpr uint32 SPEED_KILL_ADDS_POOL_LEFT_MS = 1000;
+inline constexpr float SPEED_KILL_ADDS_TOLERANCE = 3.0f;
+inline constexpr float SPEED_KILL_ADDS_RING = 20.0f;
+inline constexpr float SPEED_KILL_ADDS_REACH_MARGIN = 4.0f;
+inline constexpr float SPEED_KILL_ADDS_REAIM = 4.0f;
+inline constexpr float SPEED_KILL_SHELTER_HEALTH_PCT = 50.0f;
+inline constexpr float SPEED_KILL_UNSHELTER_HEALTH_PCT = 80.0f;
+inline constexpr float SPEED_KILL_HEALER_BUBBLE_REACH = 36.0f;
+inline constexpr float SPEED_KILL_FINISH_HEALTH_PCT = 1.0f;
+
 inline constexpr float SPEED_KILL_NOTICE_RADIUS = 60.0f;
 inline constexpr uint32 SPEED_KILL_NOTICE_STABLE_MS = 8000;
 

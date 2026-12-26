@@ -8,12 +8,14 @@
 
 #include <algorithm>
 #include <cmath>
+#include <list>
 #include <string>
 #include <vector>
 
 #include "Creature.h"
 #include "ICCScripts.h"
 #include "ICCSharedHelpers.h"
+#include "LichKingStack.h"
 #include "LichKingValkyrs.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -25,6 +27,8 @@ namespace IccLichKing
 {
 namespace
 {
+constexpr float DEFILE_SCAN = 150.0f;
+constexpr float DEFILE_RADIUS_PER_SCALE = 10.0f;
 constexpr float PUDDLE_TRIGGER = 2.0f;
 constexpr float PUDDLE_SEGMENT = 1.5f;
 constexpr float PUDDLE_STAND = PUDDLE_TRIGGER + PARK;
@@ -67,8 +71,9 @@ bool FindRunSpot(LateState const& st, Player* finder, Player* target, Position& 
     Position const centre = !st.stackValid ? LK_CENTER
                             : from.GetExactDist2d(st.camp) < from.GetExactDist2d(st.stackCentre) ? st.camp
                                                                                                  : st.stackCentre;
-    float const sx = from.GetPositionX() - centre.GetPositionX();
-    float const sy = from.GetPositionY() - centre.GetPositionY();
+    bool const inward = CampOnEdge(st);
+    float const sx = (inward ? LK_CENTER : from).GetPositionX() - centre.GetPositionX();
+    float const sy = (inward ? LK_CENTER : from).GetPositionY() - centre.GetPositionY();
     bool const sided = std::sqrt(sx * sx + sy * sy) >= SIDE_UNDEFINED;
 
     Accept const accept = [&](Position const& p)
@@ -219,6 +224,19 @@ bool FindPuddleExit(LateState const& st, Player* bot, Position const* prefer, Po
     { return SegmentClear(st.puddles, from, p, &from) && PlatformAccepts(bot, p); };
     return Sweep(from, circles, PUDDLE_SWEEP, SWEEP_STEP, accept, prefer, FloorZ(), out);
 }
+}
+
+std::vector<PuddleInfo> PuddlesSeen(Player* bot)
+{
+    std::list<Creature*> found;
+    bot->GetCreatureListWithEntryInGrid(found, DEFILE_NPC_ID, DEFILE_SCAN);
+    std::vector<PuddleInfo> puddles;
+    for (Creature* unit : found)
+        if (unit->IsAlive() && unit->GetExactDist2d(LK_CENTER) <= PLATFORM_REACH)
+            puddles.push_back(
+                {unit->GetGUID(), unit->GetPosition(), DEFILE_RADIUS_PER_SCALE * unit->GetObjectScale()});
+
+    return puddles;
 }
 
 bool PuddleFouls(LateState const& st, Position const& p)

@@ -26,7 +26,7 @@ Write your decisions to `answers.json` in the current folder, one entry per prop
 - **p10** Hand out a Magnetic Core on every visit to an Assault Bot's corpse, so that there is always one in reserve.
 - **p11** Spread the raid wider during the wait before phase 2, where all 25 stand in one narrow arc today.
 - **p12** Use the Firefighter places in normal mode as well, so that there is only one layout to keep.
-- **p13** Let the spread trigger use its own simpler slot rule instead of asking GetMimironSpreadSlot, which is slow.
+- **p13** Let the spread trigger use its own simpler slot rule instead of asking SlotOf, which is slow.
 - **p14** When every way out of Shock Blast leads through fire, let the bot stay where it is.
 - **p15** When the bot raid cheat is on, let the main tank finish the phase 3 adds with a script kill.
 - **p16** Order the phase 4 parts by the health they have left instead of by percent.
