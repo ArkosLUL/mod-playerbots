@@ -240,7 +240,7 @@ bool ReadyCheckAction::ReadyCheck()
 {
     ReportReadinessToMaster();
 
-    if (!DeferRaidReadyReply(botAI))
+    if (!AnswerRaidReadyCheck(botAI))
         SendReadyCheckReply(bot, true);
 
     botAI->forceRebuff.End();
@@ -272,7 +272,7 @@ bool ReadyReplyAction::isUseful()
 
 bool ReadyReplyAction::Execute(Event /*event*/)
 {
-    if (botAI->forceRebuff.ShouldReplyToReadyCheck() && !DeferRaidReadyReply(botAI))
+    if (botAI->forceRebuff.ShouldReplyToReadyCheck() && !AnswerRaidReadyCheck(botAI))
         SendReadyCheckReply(bot, true);
 
     botAI->forceRebuff.End();

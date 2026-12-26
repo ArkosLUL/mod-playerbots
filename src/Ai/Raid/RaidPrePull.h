@@ -31,6 +31,7 @@ struct RaidPrePullJob
 {
     bool ready = false;
     bool takesBoss = false;
+    bool runsAlong = false;
     bool leavesAtZero = false;
     uint8 stepsOff = 0;
     ObjectGuid boss;
@@ -62,6 +63,7 @@ struct RaidPrePullBot
     bool taunted = false;
     bool running = false;
     std::string trace;
+    std::string place;
 };
 
 struct RaidPrePullState

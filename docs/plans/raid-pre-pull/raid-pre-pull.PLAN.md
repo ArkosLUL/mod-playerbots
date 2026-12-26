@@ -16,7 +16,7 @@ unmodified 3.3.5a client. The user plans to propose it upstream, so it must not 
 
 Step 8, on branch `raid-waiting-places` (worktree `build-toc-wt/raid-waiting-places`), not merged and not run in
 game: the shared part (`RaidWaitingPlaces.*`, `RaidWaitingGeometry.h` with its native test), Festergut and General Vezax.
-Patchwerk's places are measured (table under "Bosses on a route"), not built, and wait for the user's yes. Test raids need
+Reviewed once, findings fixed. Patchwerk's places are measured (table under "Bosses on a route"), not built, and wait for the user's yes. Test raids need
 mod-dungeon-clear to call `RaidPrePullGather` before its count.
 
 Round 1 (step 6) ran in window 238 on build `aeb1f818d`, 25 heroic, countdown on in every second raid. Each cell is with /
@@ -141,7 +141,8 @@ still explains the fight or clears trash, and XT-002's walk before the pull was 
 
 - `MSG_RAID_READY_CHECK` from the leader or an assistant reaches every bot (`ReadyCheckAction.cpp`). In a raid instance with a
   boss waiting it also opens the gathering. Which boss: the leader's selected enemy, else the one in whose area the leader
-  stands. None: the ready check does what it does today.
+  stands. None, or a living enemy within 50 yd of him: the ready check does what it does today. A bot that eats or drinks
+  reads the check up to 20 s late, so each bot remembers which check it has answered.
 - A bot rebuffs first if `Playerbots.ForceRebuffOnReadyCheck` (off by default) is on, walks to its place, and answers ready
   once it stands there. `SendReadyConfirm` always answers yes today: a bot that can't get there has to answer no before the
   client closes the check (its duration is unchecked).

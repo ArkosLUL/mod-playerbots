@@ -9,9 +9,13 @@
 
 RaidWaitingBosses const& IccWaitingBosses()
 {
+    using RaidPrePullSchedule::Step;
+    using RaidPrePullSchedule::StepBit;
+
     static RaidWaitingBosses const bosses = {
         {.entry = IccFestergut::NPC_FG_FESTERGUT,
          .leaderRange = 60.0f,
+         .stepsOff = StepBit(Step::Army),
          .ownPlaceReady = &IccFestergut::IsFgOpeningPlaced},
     };
     return bosses;

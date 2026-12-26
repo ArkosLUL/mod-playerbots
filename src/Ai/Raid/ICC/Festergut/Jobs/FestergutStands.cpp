@@ -190,21 +190,28 @@ bool DesiredStand(FgState const& state, Player* bot, Creature* boss, uint8& id, 
     return true;
 }
 
+Position const* OpeningSlot(FgState const& state, Player* bot, Creature* boss)
+{
+    auto const held = state.slot.find(bot->GetGUID());
+    if (held == state.slot.end() || held->second < 1 || held->second > FG_SLOT_COUNT)
+        return nullptr;
+
+    Position const* slot = &ICC_FG_SLOTS[held->second - 1];
+    return boss->GetExactDist2d(*slot) >= RaidWaitingClearance(boss, bot) ? slot : nullptr;
+}
+
 bool OpeningStand(FgState const& state, PlayerbotAI* botAI, Creature* boss, Position& spot)
 {
     Player* bot = botAI->GetBot();
     if (!state.openingReady || !bot->IsAlive() || !IsDutyBot(bot) || !FgLeaderInRoom(botAI))
         return false;
 
-    auto const held = state.slot.find(bot->GetGUID());
-    if (held == state.slot.end() || held->second < 1 || held->second > FG_SLOT_COUNT)
+    Position const* own = OpeningSlot(state, bot, boss);
+    if (!own)
         return false;
 
-    Position const& slot = ICC_FG_SLOTS[held->second - 1];
+    Position const& slot = *own;
     Position const from = bot->GetPosition();
-    if (boss->GetExactDist2d(slot) < RaidWaitingClearance(boss, bot))
-        return false;
-
     float const clearance = RaidWaitingPathClearance(boss, bot);
     if (IsRaidWaitingLegClear(boss, from, slot, clearance))
     {
@@ -399,8 +406,13 @@ bool IsFgOpeningReady(PlayerbotAI* botAI)
 
 bool IsFgOpeningPlaced(PlayerbotAI* botAI)
 {
-    Stand const* stand = HeldStand(botAI);
-    return IsFgOpeningReady(botAI) && (!stand || stand->parked);
+    FgState const* state = OpeningState(botAI);
+    Creature* boss = GetFgIdleBoss(botAI);
+    if (!state || !state->openingReady || !boss)
+        return false;
+
+    Position const* slot = OpeningSlot(*state, botAI->GetBot(), boss);
+    return !slot || botAI->GetBot()->GetExactDist2d(*slot) <= FG_STAND_UNPARK;
 }
 
 bool IsFgOpeningStill(PlayerbotAI* botAI)

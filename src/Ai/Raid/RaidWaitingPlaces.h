@@ -41,7 +41,7 @@ void OpenRaidWaitingForCount(Player* leader);
 bool CloseRaidWaiting(Player* leader);
 
 void OnRaidReadyCheck(Player* bot, Player* caller);
-bool DeferRaidReadyReply(PlayerbotAI* botAI);
+bool AnswerRaidReadyCheck(PlayerbotAI* botAI);
 
 void TickRaidWaiting(PlayerbotAI* botAI);
 std::optional<Position> GetRaidWaitingWalk(PlayerbotAI* botAI);

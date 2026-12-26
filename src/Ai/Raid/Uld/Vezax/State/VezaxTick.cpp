@@ -38,11 +38,16 @@ std::optional<Position> VezaxWaitingSpot(PlayerbotAI* botAI, Creature* vezax)
     if (!TakesSlot(bot))
         return std::nullopt;
 
-    if (!SlotOf(bot))
-        AssignSlots(vezaxStates.For(bot->GetInstanceId()), bot);
+    // SlotOf only answers during the fight, read the slots themselves here
+    VezaxState& state = vezaxStates.For(bot->GetInstanceId());
+    auto slot = state.slotAssignments.find(bot->GetGUID());
+    if (slot == state.slotAssignments.end())
+    {
+        AssignSlots(state, bot);
+        slot = state.slotAssignments.find(bot->GetGUID());
+    }
 
-    std::optional<uint8> const slot = SlotOf(bot);
-    return slot ? std::optional(SlotSpot(vezax, *slot)) : std::nullopt;
+    return slot != state.slotAssignments.end() ? std::optional(SlotSpot(vezax, slot->second)) : std::nullopt;
 }
 
 void TickVezax(PlayerbotAI* botAI)

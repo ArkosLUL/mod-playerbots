@@ -201,6 +201,16 @@ void Engage(RaidPrePullState& state, uint32 now)
                        std::to_string(UntilZeroMs(state.startMs, state.zeroMs) / IN_MILLISECONDS) + " engaged " + late;
 }
 
+void RememberPlaces(Player* bot, RaidPrePullConfig const& config, RaidPrePullState& state)
+{
+    if (!config.placeNote || !RaidObs::Active())
+        return;
+
+    for (auto& [guid, record] : state.bots)
+        if (Player* member = ObjectAccessor::GetPlayer(*bot, guid))
+            record.place = config.placeNote(member);
+}
+
 void NoteEngaged(Player* bot, RaidPrePullState const& state)
 {
     if (!RaidObs::Active())
@@ -214,8 +224,8 @@ void NoteEngaged(Player* bot, RaidPrePullState const& state)
 
         RaidObs::NoteDerived(member, "prepull.clock", state.engageNote);
         RaidObs::NoteDerived(member, "prepull.step", record.trace.empty() ? "none" : record.trace);
-        if (RaidPrePullConfig const* config = ConfigFor(bot->GetMapId()); config && config->placeNote)
-            RaidObs::NoteDerived(member, "prepull.place", config->placeNote(member));
+        if (!record.place.empty())
+            RaidObs::NoteDerived(member, "prepull.place", record.place);
     }
 }
 
@@ -235,6 +245,7 @@ void Advance(PlayerbotAI* botAI, RaidPrePullConfig const& config, RaidPrePullSta
             if (arrival.id != state.arrival)
             {
                 Engage(state, now);
+                RememberPlaces(bot, config, state);
                 NoteEngaged(bot, state);
                 return;
             }
@@ -396,8 +407,8 @@ std::string RaidPrePullStart(Player* leader, uint32 seconds, bool force)
     if (!arrival.id)
         return HasRaidWaitingBosses(leader->GetMapId())
                    ? Text("raid_prepull_no_places",
-                          "No boss is waiting for a pull. Do a ready check near him first, so the bots take their "
-                          "places")
+                          "No boss is waiting for a pull. Clear the other enemies around him and do a ready check "
+                          "near him, so the bots take their places")
                    : Text("raid_prepull_no_boss", "No boss is waiting for a pull");
 
     if (arrival.scriptStarts)
