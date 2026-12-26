@@ -44,6 +44,8 @@ void DefineGrobbulus(EncounterBuilder& e)
 
     e.OwnTargeting("grobbulus targeting", Role::Any, Rule<&PicksTarget>);
     e.LiveMultiplier<RaidVeto>(Family::AnyAction, "grobbulus burst hold", &VetoEarlyBurst);
+    e.LiveMultiplier<RaidVeto>(Family::Spell | Family::Melee | Family::DebuffOnAttacker, "grobbulus threat brake",
+                               &VetoThreat);
     e.Block("grobbulus taunts", Role::Tank, Rule<&LeavesTaunts>, Family::Taunt);
 
     e.OwnMovement("grobbulus place movement", Role::Any, Rule<&HoldsPlace>, Family::Attack);

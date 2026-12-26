@@ -55,19 +55,7 @@ bool HoldsFire(Player* bot)
 
 bool Braked(Player* bot) { return Fighting(bot) && PatchwerkStateOf(bot).braked.count(bot->GetGUID()); }
 
-void UpdateBrake(PatchwerkEncounterState& state, Player* bot)
-{
-    Player* rival = LowerSoaker(bot);
-    for (Player* member : LivingRaiders(bot))
-    {
-        ObjectGuid const guid = member->GetGUID();
-        bool const dealer = IsRaidDpsBot(member) && !StandsOff(member) && !IsSoaker(member);
-        if (rival && dealer && OverThreat(member, ViewOf(bot).boss, rival, state.braked.count(guid)))
-            state.braked.insert(guid);
-        else
-            state.braked.erase(guid);
-    }
-}
+bool Brakes(Player* member) { return IsRaidDpsBot(member) && !StandsOff(member) && !IsSoaker(member); }
 }
 
 Unit* PatchwerkTarget(Player* bot)
@@ -132,7 +120,7 @@ void UpdateThreat(PatchwerkEncounterState& state, Player* bot)
 
     bool const tanksReady = state.tanksOnMs && getMSTimeDiff(state.tanksOnMs, now) >= OPENER_MS;
     state.opened = state.opened.Get() || tanksReady || fightMs >= OPENER_LATEST_MS;
-    UpdateBrake(state, bot);
+    UpdateBraked(state.braked, bot, ViewOf(bot).boss, LowerSoaker(bot), &Brakes);
     state.burst = state.burst.Get() || fightMs >= BURST_LATEST_MS ||
                   (state.opened.Get() && fightMs >= BURST_FROM_MS && state.braked.empty());
 }
