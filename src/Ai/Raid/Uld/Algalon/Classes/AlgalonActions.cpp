@@ -46,11 +46,14 @@ LastMovement& Booking(PlayerbotAI* botAI)
     return botAI->GetAiObjectContext()->GetValue<LastMovement&>("last movement")->Get();
 }
 
-void ReleaseStalledWalk(PlayerbotAI* botAI, Player* bot)
+bool ReleaseStalledWalk(PlayerbotAI* botAI, Player* bot)
 {
     LastMovement& last = Booking(botAI);
-    if (!bot->isMoving() && last.msTime && getMSTimeDiff(last.msTime, getMSTime()) > ULDUAR_ALGALON_STALL_MS)
-        last.clear();
+    if (bot->isMoving() || !last.msTime || getMSTimeDiff(last.msTime, getMSTime()) <= ULDUAR_ALGALON_STALL_MS)
+        return false;
+
+    last.clear();
+    return true;
 }
 
 void DropForeignBooking(PlayerbotAI* botAI, Position const& own, MovementPriority upTo)
@@ -282,13 +285,15 @@ bool AlgalonBigBangHideAction::Execute(Event /*event*/)
 
 bool AlgalonCosmicSmashAction::Execute(Event /*event*/)
 {
+    if (ReleaseStalledWalk(botAI, bot))
+        DropAlgalonDodge(bot);
+
     Position const clear = FindAlgalonSmashDodge(bot);
 
     if (clear == Position())
         return false;
 
     BreakCastPinningTheFeet(botAI, bot);
-    ReleaseStalledWalk(botAI, bot);
     LastMovement const& last = Booking(botAI);
     if (last.msTime && AlgalonHiderInCast(bot) && !AlgalonShouldRunForShelter(bot) &&
         AlgalonWalkMeetsSmash(bot, Position(last.lastMoveShort.GetPositionX(), last.lastMoveShort.GetPositionY(), last.lastMoveShort.GetPositionZ())))
@@ -296,7 +301,7 @@ bool AlgalonCosmicSmashAction::Execute(Event /*event*/)
 
     if (!MoveTo(bot->GetMapId(), clear.GetPositionX(), clear.GetPositionY(), clear.GetPositionZ(), false, false,
                 false, false, MovementPriority::MOVEMENT_FORCED, true))
-        return false;
+        return clear == _walk && bot->isMoving();
 
     _walk = clear;
     return true;
