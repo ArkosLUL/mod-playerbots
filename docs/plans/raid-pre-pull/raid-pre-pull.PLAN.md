@@ -14,11 +14,14 @@ unmodified 3.3.5a client. The user plans to propose it upstream, so it must not 
 
 2026-12-26: steps 0 to 5 are in `Custom` (`f3310cbc2`, mod-dungeon-clear `58b4115`), switched off.
 
-Step 8, on branch `raid-waiting-places` (worktree `build-toc-wt/raid-waiting-places`), not merged and not run in
-game: the shared part (`RaidWaitingPlaces.*`, `RaidWaitingGeometry.h` with its native test), Festergut, General Vezax and
-Patchwerk (`NaxxWaitingBosses.cpp`, places approved by the user on 2026-12-26). A fresh reviewer read all but Patchwerk, findings
-fixed. Before test pulls, mod-dungeon-clear has to call `RaidPrePullGather` before its count, count at Festergut, Vezax and
-Patchwerk, and start `naxx-patchwerk` at the west end: its row lands the raid in the pocket east of him, and he blocks the way.
+Step 8 is in `Custom` (`990f8963d`), switched off and not run in game: the shared part (`RaidWaitingPlaces.*`,
+`RaidWaitingGeometry.h` with its native test), Festergut, General Vezax and Patchwerk (`NaxxWaitingBosses.cpp`, places approved
+by the user on 2026-12-26). A fresh reviewer read all but Patchwerk, findings fixed. Further work goes on in branch
+`raid-waiting-places` (worktree `build-toc-wt/raid-waiting-places`).
+
+Its test pulls need mod-dungeon-clear branch `feat/pull-places` (worktree `build-toc-wt/dc-pull-places`), not merged: the raid
+gathers before its count, `icc-festergut` and `uld-vezax` count down, and the new row `naxx-patchwerk-west` lands the raid at the
+west end and waits up to 300 s for Patchwerk. `naxx-patchwerk` lands it in the pocket east of him and stays without a count.
 
 Round 1 (step 6) ran in window 238 on build `aeb1f818d`, 25 heroic, countdown on in every second raid. Each cell is with /
 without the countdown:
@@ -142,8 +145,8 @@ still explains the fight or clears trash, and XT-002's walk before the pull was 
 
 - `MSG_RAID_READY_CHECK` from the leader or an assistant reaches every bot (`ReadyCheckAction.cpp`). In a raid instance with a
   boss waiting it also opens the gathering. Which boss: the leader's selected enemy, else the one in whose area the leader
-  stands. None, or a living enemy within 50 yd of him: the ready check does what it does today. A bot that eats or drinks
-  reads the check up to 20 s late, so each bot remembers which check it has answered.
+  stands. None, or a living enemy within 25 yd of him or of the casters' places: the ready check does what it does today. A
+  bot that eats or drinks reads the check up to 20 s late, so each bot remembers which check it has answered.
 - A bot rebuffs first if `Playerbots.ForceRebuffOnReadyCheck` (off by default) is on, walks to its place, and answers ready
   once it stands there. `SendReadyConfirm` always answers yes today: a bot that can't get there has to answer no before the
   client closes the check (its duration is unchecked).
