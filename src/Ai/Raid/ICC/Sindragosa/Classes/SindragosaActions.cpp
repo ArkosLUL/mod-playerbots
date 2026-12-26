@@ -13,8 +13,6 @@
 #include "EncounterHelpers.h"
 #include "ICCSharedHelpers.h"
 #include "Pet.h"
-#include "RaidCombatHelpers.h"
-#include "SindragosaBuffet.h"
 #include "SindragosaCommon.h"
 #include "SindragosaHeals.h"
 #include "SindragosaPredict.h"
@@ -25,7 +23,6 @@
 #include "SindragosaWalks.h"
 #include "Playerbots.h"
 #include "Spell.h"
-#include "SpellMgr.h"
 #include "Timer.h"
 
 using namespace IccSindragosa;
@@ -56,6 +53,7 @@ bool IccSindragosaBossWalkAction::WalkFor(bool (*getter)(PlayerbotAI*, Position&
         if (inFlight->GetExactDist2d(spot) <= WALK_SPOT_TOLERANCE)
         {
             boost();
+            CastSgInStride(botAI);
             return true;
         }
 
@@ -247,6 +245,8 @@ bool IccSindragosaLightBeaconAction::Execute(Event /*event*/)
     return tank && botAI->CastSpell("beacon of light", tank);
 }
 
+bool IccSindragosaLightJudgeAction::Execute(Event /*event*/) { return CastSgLightJudge(botAI); }
+
 bool IccSindragosaFlyInShieldAction::Execute(Event /*event*/)
 {
     std::string spell;
@@ -320,17 +320,7 @@ bool IccSindragosaHealAheadAction::Execute(Event /*event*/)
     return true;
 }
 
-bool IccSindragosaHealAction::Execute(Event /*event*/)
-{
-    Player* target = GetSgHealTarget(botAI);
-    auto const late = [this](std::string const& heal)
-    {
-        uint32 const spellId = AI_VALUE2(uint32, "spell id", heal);
-        return spellId && IsSgCastLate(botAI, sSpellMgr->GetSpellInfo(spellId));
-    };
-
-    return target && CastRaidThroughputHeal(botAI, target, late);
-}
+bool IccSindragosaHealAction::Execute(Event /*event*/) { return CastSgHeal(botAI); }
 
 bool IccSindragosaHoldAction::Execute(Event /*event*/)
 {

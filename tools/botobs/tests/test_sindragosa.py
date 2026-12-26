@@ -964,7 +964,8 @@ class LastHealing(unittest.TestCase):
             dmg(231950, MEND, 71046))))
         self.assertEqual(loss, sg.HealerLoss(fell=2, burst=1, place_fell=1, place_ms=12000, self_heals=1, tank_casts=1,
                                              hands=1, hand_deaths=1, spirits=1, visits=2, visit_deaths=1, hurt_visits=0,
-                                             hurt_deaths=0, idle_ms=2000, wasted=0))
+                                             hurt_deaths=0, idle_ms=2000, wasted=0, phase_ms=loss.phase_ms,
+                                             light_ms=0, stride_ms=0, stride_casts=0))
         self.assertIn("1 on spot 1, 83.3 per 1000 s there", sg.healer_loss_text([loss]))
 
     def test_totems_and_divine_favor_under_unchained_magic_are_wasted_but_mana_tide(self):
@@ -976,6 +977,22 @@ class LastHealing(unittest.TestCase):
             aura(218000, GROVE, sg.UNCHAINED_MAGIC, removed=1),
             cast(219000, GROVE, 2894))))
         self.assertEqual(loss.wasted, 2)
+
+    def test_judgements_of_light_overlap_and_only_count_inside_the_phase(self):
+        trace = load([*opening(3, "bossstate"), *(cast(when, GROVE, sg.JUDGEMENT_OF_LIGHT, target=SINDRAGOSA)
+                                                   for when in (95000, 105000, 140000))])
+        self.assertEqual(sg.light_time(trace, 100000, 150000), 35000)
+
+    def test_a_healers_walk_counts_with_its_casts_unless_it_carries(self):
+        def moving(guid: int) -> list:
+            return [*row(guid, spot(286, 41))[:8], 1, 0, 0, 0, 0, 100]
+
+        trace = load([*opening(3, "bossstate"), aura(1000, GROVE, sg.UNCHAINED_MAGIC),
+                      *(snap(when, moving(MEND), moving(GROVE)) for when in (1200, 1700, 2200)),
+                      snap(2700, row(MEND, spot(286, 41)), row(GROVE, spot(286, 41))),
+                      cast(1500, MEND, 139, target=SHIV), cast(1500, GROVE, 139, target=SHIV),
+                      cast(2800, MEND, 139, target=SHIV)])
+        self.assertEqual(sg.healer_strides(trace, {MEND, GROVE}, 1000, 9000), (1500, 1))
 
     def test_a_stay_on_the_tank_healers_place_begun_hurt(self):
         loss = sg.healer_loss(load(self.pull(snap(229500, row(MEND, spot(286, 41), hp=60)),

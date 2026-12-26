@@ -21,6 +21,10 @@ Player* GetSgHealFirst(PlayerbotAI* botAI);
 Player* LightBeaconFeed(std::vector<Player*> const& members, Player* healer, Player* holder);
 Player* GetSgLightBeaconTarget(PlayerbotAI* botAI);
 bool IsSgLightBeaconHeld(PlayerbotAI* botAI);
+Creature* GetSgLightJudgeTarget(PlayerbotAI* botAI);
+bool CastSgLightJudge(PlayerbotAI* botAI);
+bool CastSgHeal(PlayerbotAI* botAI);
+void CastSgInStride(PlayerbotAI* botAI);
 }
 
 #endif

@@ -146,6 +146,15 @@ public:
     bool IsActive() override;
 };
 
+class IccSindragosaLightJudgeTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc sindragosa light judge";
+
+    IccSindragosaLightJudgeTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccSindragosaFlyInShieldTrigger : public Trigger
 {
 public:
