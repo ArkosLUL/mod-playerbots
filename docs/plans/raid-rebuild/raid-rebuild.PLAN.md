@@ -22,7 +22,7 @@ The user gave the go for "What the go covers" on 2026-12-25. Workflow scripts an
 | Lanes 3, 7 and 9 | reviewed, "plays the same", and merged (`defce4696`, `794a3dec5`, `ce2cc5527`): General Vezax 2,589 to 1,718, Flame Leviathan 4,019 to 2,982, Northrend Beasts 7,005 to 4,549, Freya 4,715 to 2,685. **Limits met** in window 229: Freya 30 kills of 30, 5:41 (limit 5:42; 30 old pulls of window 225 had 5:35), General Vezax 29 of 30, 5:10. All their rows still run as often as before. **Limits met** in window 230: Northrend Beasts 30 kills of 30, 7:31 (limit 7:37; their pulls in window 229 were void, the server froze 2.7 s); Flame Leviathan 60 of 60 over both windows, 4:33 (4:47 with 4.4% of the updates over 400 ms late, then 4:22 with 0.9%, so probably server lag; the Beasts' 7:31 came with 9.8% late). References: `build-toc-wt/perf/_pmon/rebuild-refs/`. Open: server time (step 10) |
 | Lane 10, Anub'arak | reviewed, "plays the same", and merged (`4bea94eca`) with the user's yes of 2026-12-26: 15,338 lines of code became 13,148, 14% less, just under the 15% limit of "A lane may stop". **Passes** on window 232, 27 kills of 30, 7:27. The limit is 7:26, but 21 of the raids had no healthstones, which is the server build's fault, not the rewrite's (below). The 9 raids with stones: 9 kills, median 440 s; the old code on 37 kills of 2026-12-25: 441 s |
 | Compile check of `Custom` with all merged bosses | done at `79cf53b7c`: the ten bosses merged after `f1275fc03` and every file that joins several bosses; Hodir and XT-002 are in the server build of `f1275fc03` |
-| Lane 8, Faction Champions | reviewed, "plays the same", and merged (`e548a2feb`): 8,177 lines of code became 6,074. Window 232: 30 kills of 30, 5:48 (limit 5:44). **Kill time open:** 1% slower than 30 old pulls of 2026-12-22 (chance), 6% slower than the 10 reference pulls (not chance, also after correcting for the champions' line-up, `fc_roster.py`). Every row runs, spells cast match the 30 old pulls one by one (`cast_diff.py`), the opener's code is the same. Decide on their 10 pulls of the timing run, on the reference's server settings. Still about 6% slower there: look for the cause |
+| Lane 8, Faction Champions | reviewed, "plays the same", and merged (`e548a2feb`): 8,177 lines of code became 6,074. Window 232: 30 kills of 30, 5:48 (limit 5:44). **Kill time open:** 1% slower than 30 old pulls of 2026-12-22 (chance), 6% slower than the 10 reference pulls (not chance, also after correcting for the champions' line-up, `fc_roster.py`). Every row runs, spells cast match the 30 old pulls one by one (`cast_diff.py`), the opener's code is the same. Decide on their 10 pulls of the timing run and the ones of window 238 without a countdown. Still about 6% slower there: look for the cause |
 | Healthstones | most raids of window 232 had none, on every boss, rewritten or not (`stones.py`, `stone_effect.py` in `build-toc-wt/perf/_pmon/`). It costs kills and time, so split a boss's pulls by it before judging. Cause: raids of one boss that run side by side share one list of ritual helpers and take each other's places, so no soulwell appears. The session "Ritual of Souls PR" has it; its fix stays out of the timing run's build. In the timing runs compare kills and times only between raids with stones |
 | Lane 6, Lord Jaraxxus, Twin Val'kyr, ToC shared code | reviewed, "plays the same", and merged (`9c4cd7ab6`): Lord Jaraxxus 1,954 lines of code to 1,145, Twin Val'kyr 3,364 to 2,391, `ToC/RaidWide` 1,434 to 1,186, `ToC/Shared` 502 to 562. **Limits met** in window 233, 30 kills of 30 each at 25 heroic: Lord Jaraxxus 4:39 (limit 4:45), Twin Val'kyr 3:48 (limit 3:49; no slower than all 39 old pulls). All their rows still do the same work (`boss_casts.py` in `build-toc-wt/perf/_pmon/`) |
 | Raid countdown | `RaidWide/ToCPrePullHelpers.cpp` (merged as `f3310cbc2`, switched off by default) calls into every ToC boss, and no test pull runs it. The reviewers of lanes 6 and 8 read its path line by line: same results |
@@ -101,18 +101,21 @@ changes nothing: several Ulduar bosses already have one-line triggers, so they m
    session holds the server, so each window is agreed with it.
 9. **Verdict** per boss against its limits. Missed: read the traces, fix the cause. No cause found after one round: ask the
    user about a revert, which is one commit.
-10. **Timing after** the last lane, on a server set as in the run before: `configurationOverrides/ServerPerformance.env` with
-    `AC_MIN_WORLD_UPDATE_TIME` at 10 (34 since window 229) and without the `MALLOC_CONF` line. Write to the sessions "Raid
-    strategy simulation bottlenecks", which does both edits, and "Raid progression loop" first. Waits for
-    the user's yes to those two settings (asked in "Raid strategy simulation bottlenecks"), then takes the next window,
-    90 raids at once. Job rows: `build-toc-wt/perf/_pmon/rebuild-timing-after.json`, the same as in the run
-    before; the progression loop has them. Three changes since the run before make rows cheaper, and that gain is not the
-    rewrite's: `045405bef` (value lookups by name, measured about 4%; rows that mostly read values gain up to 15%, rows on the
-    shared view of the fight least, so it favours the old form slightly), `984f04e1c` (aura and dispel checks, about 3.5% of the map threads'
-    CPU) and core `fb271727f` (finding a player by GUID without the global lock, 3.5 to 5.4%, more with more raids at
-    once). So compare the rewritten rows' change with that of rows nobody rewrote (class and general rows, same bosses).
-    Then the lasting
-    facts move to the docs and this plan goes.
+10. **Timing after** the last lane, on the server's settings as they are. The user kept them on 2026-12-26, so they differ
+    from the run before: `AC_MIN_WORLD_UPDATE_TIME` is 34 (was 10) and the `MALLOC_CONF` line is on. So compare only what
+    `compare_dumps.py` prints: a row's cost per bot pass, corrected by the rows nobody rewrote. Never compare totals per
+    second. At 34 ms more bots share a view of the fight, which makes rows on a shared view a little cheaper in the run after only, so
+    a small gain there proves nothing.
+    The progression loop runs it right after window 237, or after 238 if a lane still reads traces, with 90 raids at once
+    and nothing beside it. Job rows: `build-toc-wt/perf/_pmon/rebuild-timing-after.json`. Nothing merges under `src/`
+    until its dump is in `build-toc-wt/perf/_pmon/rebuild-timing-after/`.
+    Three changes since the run before make rows cheaper, and that gain is not the rewrite's: `045405bef` (value lookups
+    by name, about 4%; rows that mostly read values gain up to 15%, rows on the shared view of the fight least, so it
+    favours the old form slightly), `984f04e1c` (aura and dispel checks, about 3.5% of the map threads' CPU) and core
+    `fb271727f` (finding a player by GUID without the global lock, 3.5 to 5.4%, more with more raids at once).
+11. **Old mistakes**: merge `rr/old-mistakes` once the timing dump is in, then 30 pulls of each changed boss: Hodir, XT-002,
+    Kologarn, Razorscale, Assembly of Iron, Mimiron, Freya, Flame Leviathan, Faction Champions and Anub'arak. Then the
+    lasting facts move to the docs and this plan goes.
 
 ## Limits a boss must meet
 
@@ -149,12 +152,17 @@ Docker, but for navprobe's throwaway container.
 
 Everything above without asking again for each step: the merges into `Custom` of `rt/os-rebuild`, `rr/shared` and every lane
 that passed its review and checks, and the server builds, restarts and test windows for their pulls. Not covered: a push,
-a revert, a tactic change, fixing an old mistake, and the three bosses under "later". Those come back as questions, one
+a revert, a tactic change, and the three bosses under "later". Those come back as questions, one
 message per test window.
 
 ## Old mistakes found
 
-Copied into the new code. Nobody checked a recording for what they cost.
+Copied into the new code. Nobody checked a recording for what they cost. On 2026-12-26 the user ordered all of them fixed,
+one commit each: branch `rr/old-mistakes`, worktree `build-toc-wt/rr-mistakes`, 28 commits, checks green, reviewed by a
+fresh agent before the merge. Two rows have no commit:
+
+- `HeldRuneSpot`: the user wants the Assembly of Iron unchanged (decision 434), so ask before fixing it.
+- `WormSpewHalfArc`: no mistake. Both worms spew the same cone in every difficulty (`spell_cone` and the DBC target type).
 
 | Boss | Where | What | Fix |
 |---|---|---|---|
