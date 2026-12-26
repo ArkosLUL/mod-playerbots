@@ -93,7 +93,7 @@ and takes 5.3k at most.
 
 ## Window 231, item level 200
 
-2026-12-26, build `f7be4cbe4` with the three server fixes, still today's play, pools `naxx1`-`naxx30`.
+2026-12-26, build `f7be4cbe4` with the three server fixes (Faerlina, whose fix is one of them, was not pulled), still today's play, pools `naxx1`-`naxx30`.
 
 | Boss | 25N kills, times | 10N kills, times | What kills |
 |---|---|---|---|
@@ -102,6 +102,7 @@ and takes 5.3k at most.
 | Four Horsemen | 15/15, 2:03-2:17, 3 clean | 12/15, 2:29-3:07 | at 25 Holy Wrath, 90 of 92; at 10 Condemnation 21, Unyielding Pain 12, Holy Bolt 9, two wipes on Lady |
 
 - **Sapphiron's ice blocks give cover now:** the `540126e` fix works, before it he won 6 of 6.
+- **The Horsemen's marks have their full damage** (`17703b1`): 2 to 5 stacks hit for about 430, 1450, 3900 and 11600 before resists.
 - **Maexxna's tanks die in Frenzy** within seconds of a Web Spray: 4 of 6 pulls at 25, 1 of 6 at 10, with no tank cooldown in the
   play yet.
 - **Maexxna's throw moves one bot in four.** The throw aims about 1.9 times as far as the wall. For wall points 2-6 that spot lies
