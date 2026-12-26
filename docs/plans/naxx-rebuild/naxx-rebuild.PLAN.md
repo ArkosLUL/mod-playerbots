@@ -24,8 +24,8 @@ The orchestrator alone edits this table.
 | 3 | bots thrown to Maexxna's wall (shared code, user's yes 2026-12-26) | merged 2026-12-26: `f7be4cbe4`, `3fcca8e26` | works: 103 of 105 thrown in window 233 |
 | 3 | `b-spider` ([brief](b-boss.PLAN.md)) | merged 2026-12-26 (`11cf6b58e`), reviewed | 90 of 90 kills in window 233, no deaths: [Pulls of b-spider](#pulls-of-b-spider) |
 | 3 | `b-frostwyrm`: same brief | merged 2026-12-26 (`4a72ee0d8`), reviewed | 60 pulls wait for a window: [Pulls of b-frostwyrm](#pulls-of-b-frostwyrm) |
-| 3 | `b-construct`, `b-military`: same brief | started 2026-12-26 | |
-| 3 | `b-plague`: same brief | waits for a free lane | |
+| 3 | `b-construct`: same brief | merged 2026-12-26 (`62fd0e34d`), reviewed | 120 pulls wait for a window: [Pulls of b-construct](#pulls-of-b-construct) |
+| 3 | `b-military`, `b-plague`: same brief | started 2026-12-26 | |
 | 4 | test pulls and rounds, by the raid progression loop's rules | | |
 | 5 | closeout | | |
 
@@ -148,8 +148,9 @@ Decided by the first pulls, told to the user, open to a veto:
 
 - **Maexxna below 30%:** nobody waits for a Web Spray (option B of her table). No tank died in any pull.
 - **Gothik:** everyone stays on the living side in phase 1 (option A). No deaths in 6 pulls.
-- **Gluth on 10:** nobody kites the zombies (option C). He ate two at most. With the weaker gear this may change: a kiter comes back once pulls
-  show him healing more than a tenth of his health.
+- **Gluth on 10:** a third tank kites, as today, without slows; without a third tank nobody does. Changed 2026-12-26: the user was told
+  "nobody, he ate two at most", but in those pulls a third tank held 69-86% of the zombies and he ate 0, 0 and 3. A damage dealer kites
+  once pulls without a third tank show him healing more than a tenth of his health.
 - **Four Horsemen in front:** Thane, then Baron, as today. Both guides pull the two together; that is the next step if the front takes
   over 75 s at item level 200.
 
@@ -266,6 +267,33 @@ Kel'Thuzad 3/3 each, 6:26-6:46 at 25 and 9:03-9:32 at 10 (window 228, other gear
   or Hex on a chained friend at all.
 - **Left by the reviewer:** a Sapphiron raid-cooldown caster who gets frozen is not replaced; a Kel'Thuzad volley counts as answered even
   if the caster never casts; Strangulate is in the interrupt order, but he is immune to it.
+
+## Pulls of b-construct
+
+120 pulls at item level 200: [b-construct.jobs.json](b-construct.jobs.json), Thaddius first. Before (window 228, other gear, 3 pulls each):
+
+| Boss | 25N | 10N |
+|---|---|---|
+| Thaddius | 2/3, 9:09 and 23:44 | 0/3, all in phase 1 |
+| Patchwerk | 3/3, 1:47-1:53 | 3/3, 2:16-2:22 |
+| Gluth | 3/3, 1:13-1:52 | 3/3, 1:34-2:18 |
+| Grobbulus | 3/3, 1:32-1:42 | 3/3, 1:53-2:09 |
+
+| Boss | Reader | Works | Doesn't |
+|---|---|---|---|
+| Thaddius | `thaddius.py` | everybody waits at its half before the pull; the last add falls within 5 s of the first; no late walk or cast at a shift | adds get up again, charge deaths, both adds on one platform |
+| Patchwerk | `patchwerk.py` | Hateful Strikes only on soakers; soakers at him before the melee; `patchwerk.camp` set | strays; camp all zeros; names "under the floor" |
+| Gluth | `--swaps`, `--enrage` | most wounds 3 to 4; Enrage off in about 1.5 s by one shot | 5 or more; nobody removed it |
+| Gluth | `--zombies` | 25: ate 0 to 1; 10: healed 10% or less | above |
+| Gluth | `--decimate`, `--burst` | tank over 60% in 3 to 5 s; no cooldown in the hold | low zombies eaten |
+| Grobbulus | `--injections` | cured at the spot, 0 hit | ran out, "never at the spot", others hit |
+| Grobbulus | `--stops`, `--clouds` | 12 yd off a cloud in about 2 s; ranged take far below the old 478k (25) | "never left it" |
+| Grobbulus | `--spray`, `--slimes`, `--burst` | tank hits only; dead in about 6 s; free by 0:15 | "no tank"; "never free" |
+
+- **Look first** at the first seconds of Thaddius: the test starts with both adds on the main tank.
+- **Cause of the missing split** in window 228: the old rule asked for the bot's master, whom the test runner parks outside the instance.
+- **Unproven:** whether Patchwerk's ranged camp stands clear of the slime (navprobe knows no slime).
+- **Left for the closeout:** `RotateAroundTheCenterPointAction` (`MovementActions.h:504`) has no user any more.
 
 ## Lane rules
 

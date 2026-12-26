@@ -28,8 +28,9 @@ by 5%. Decimate at 1:50 on 10 and 1:30 on 25 takes everyone to 5% health. Model:
 
 ## Settled by the first pulls (2026-12-26), open to the user's veto
 
-**Zombies on 10 (row 7):** nobody kites them. He ate two at most in 3 pulls. If pulls at item level 200 show him healing more than a tenth of his health,
-one ranged damage dealer kites them in circles, a hunter first.
+**Zombies on 10 (row 7):** a third tank kites them, without slows (6.0 yd/s is slower than a player). He held 69-86% of them in the 3 pulls, and
+Gluth ate 0, 0 and 3. Without a third tank nobody kites; if such pulls at item level 200 show Gluth healing more than a tenth of his health, one
+ranged damage dealer does, a hunter first.
 
 ## Assumptions
 
