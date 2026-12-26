@@ -22,7 +22,6 @@ namespace
 constexpr uint32 SPELL_EXHAUSTION = 57723;
 constexpr uint32 SPELL_SATED = 57724;
 
-// Call of the Elements is free, but each totem costs mana and the core skips those the caster cannot pay.
 bool CanPayTotemBar(Player* bot)
 {
     int32 cost = 0;
