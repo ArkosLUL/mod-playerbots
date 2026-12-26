@@ -37,7 +37,6 @@ public:
     RazorscaleHold(PlayerbotAI* botAI, std::string const& name, Act act) : AttackAction(botAI, name), _act(act) {}
     bool Execute(Event /*event*/) override { return _act(*this, bot); }
 
-    using MovementAction::MoveInside;
     using MovementAction::MoveNear;
     using MovementAction::MoveTo;
 

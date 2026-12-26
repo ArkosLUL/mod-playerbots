@@ -11,6 +11,7 @@
 
 namespace UldRazorscale
 {
+float FlameClearRadius(Player* bot);
 std::vector<Creature*> FlamesAround(Player* bot, float radius);
 Unit* FlameToLeave(Player* bot);
 bool LeaveFlame(RazorscaleMove& act, Player* bot);

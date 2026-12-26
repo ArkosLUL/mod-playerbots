@@ -105,9 +105,10 @@ generic tank pick. That one, and a bot who cannot see its target, must never cho
 `AppendRazorscaleTargetExclusions` takes her out of both generic picks while she flies.
 
 While she flies and no add is up, a bot more than `RAZORSCALE_ARENA_LEASH_MARGIN` (25 yd) past the arena
-edge (30 yd round (587.54, -175.04)) walks back to 10 yd inside it before anything else. The main tank
-bot, or under a human main tank a bot assist tank of index 0-2 (`RAZORSCALE_ASSIST_TANK_SLOTS`), does so
-from anywhere further out, to be there when the adds come.
+edge (30 yd round (587.54, -175.04)) walks straight back to 10 yd inside it before anything else. The
+main tank bot, or under a human main tank a bot assist tank of index 0-2 (`RAZORSCALE_ASSIST_TANK_SLOTS`),
+does so from anywhere further out, to be there when the adds come, but waits while a Devouring Flame's
+clear radius lies across his way: the flame dodge would send him straight out again.
 
 **Flame Breath** is a grounded-only frontal cone, 75° in `spell_cone` and dodged
 as 90° (`FLAME_BREATH_CONE_DEG`) out to 40 yd. The main tank and assist tank 0 hold

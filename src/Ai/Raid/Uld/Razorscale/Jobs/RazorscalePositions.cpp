@@ -61,6 +61,23 @@ bool OutsideArena(Player* bot, float margin)
     return bot->GetDistance2d(RAZORSCALE_ARENA_CENTER.x, RAZORSCALE_ARENA_CENTER.y) > RAZORSCALE_ARENA_RADIUS + margin;
 }
 
+Point InsideArena(Player* bot)
+{
+    return Ahead(RAZORSCALE_ARENA_CENTER, Bearing(RAZORSCALE_ARENA_CENTER, At(bot)),
+                 RAZORSCALE_ARENA_RADIUS - RAZORSCALE_ARENA_RETURN_INSET);
+}
+
+bool FlameOnTheWay(Player* bot, Point to)
+{
+    float const clear = FlameClearRadius(bot) + bot->GetObjectSize();
+    return std::ranges::any_of(FlamesAround(bot, Distance(At(bot), to) + clear),
+                               [&](Creature* flame)
+                               {
+                                   return SegmentCrossesCircle(bot->GetPosition(), Position(to.x, to.y),
+                                                               {flame->GetPosition(), clear + flame->GetObjectSize()});
+                               });
+}
+
 std::optional<Stance> LandingStance(Unit* boss)
 {
     if (!RazorscaleBossHelper::IsGroundPhaseFor(boss))
@@ -137,18 +154,21 @@ bool ArenaHoldDue(Player* bot)
     if (!boss || !IsAirborne(boss) || !bot->GetGroup())
         return false;
 
-    bool const strayed =
-        OutsideArena(bot, RAZORSCALE_ARENA_LEASH_MARGIN) ||
-        (OutsideArena(bot, -RAZORSCALE_ARENA_RETURN_INSET) && PlayerbotAI::IsTank(bot) && LeadsTanks(bot));
-    return strayed && FliesAlone(bot);
+    if (OutsideArena(bot, RAZORSCALE_ARENA_LEASH_MARGIN))
+        return FliesAlone(bot);
+
+    return OutsideArena(bot, -RAZORSCALE_ARENA_RETURN_INSET) && PlayerbotAI::IsTank(bot) && LeadsTanks(bot) &&
+           FliesAlone(bot) && !FlameOnTheWay(bot, InsideArena(bot));
 }
 
 bool HoldArena(RazorscaleHold& act, Player* bot)
 {
-    return ArenaHoldDue(bot) && act.MoveInside(ULDUAR_MAP_ID, RAZORSCALE_ARENA_CENTER.x, RAZORSCALE_ARENA_CENTER.y,
-                                               bot->GetPositionZ(),
-                                               RAZORSCALE_ARENA_RADIUS - RAZORSCALE_ARENA_RETURN_INSET,
-                                               MovementPriority::MOVEMENT_NORMAL);
+    if (!ArenaHoldDue(bot))
+        return false;
+
+    Point const to = InsideArena(bot);
+    return act.MoveTo(ULDUAR_MAP_ID, to.x, to.y, bot->GetPositionZ(), false, false, false, false,
+                      MovementPriority::MOVEMENT_NORMAL);
 }
 
 bool GroundedMoveDue(Player* bot)
