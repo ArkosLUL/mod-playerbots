@@ -491,6 +491,21 @@ progression loop's session; copies lie in `build-toc-wt/_naxx-final/w<window>/`.
   `ba1b32118`) and 155 of 170 at 10 (152 of 180). At 25 the second spore (0:50) is the worst: in 4 of 6 pulls it died 7-12 yd from its
   place, before it was free, with all five healers named as its killers. Find what healers do to it.
 
+**Window 243** (`b2819878e`, part of `final-2`): 116 of 117 valid pulls clean. Grobbulus and Sapphiron did not play.
+
+| Boss | 25 | 10 |
+|---|---|---|
+| Instructor Razuvious | 30/30, 2:02, 2 deaths | 30/30, 2:56, 10 deaths in 8 pulls, all to his melee |
+| Gluth | 30/30, 1:54, 8 deaths | 26/27, 1:40, 21 deaths; 3 pulls to come |
+
+- **Razuvious at 10** keeps the open point of window 241: the median first death is at 0:05, before the first control.
+- **Gluth at 10, the one wipe** (`533_287_gluth_1798323008.ndjson`, naxx3, design C, 6:21 with 1.2% left): he hit a ranged player dead at
+  0:02, and a Zombie Chow killed the kiting tank at 1:48, 2 s before the Decimate. Nobody took over the kiting, he ate 32 zombies and healed
+  160% of his health, and the Berserk at 6:00 ended it. A second pull lost a ranged player at 0:02 too. Look at both: who draws him
+  at the pull, and whether somebody should kite once the kiter is dead.
+
+**Left to play**, first window of 2026-12-27: 22 pulls of Kel'Thuzad at 10, 3 of Gluth at 10, Grobbulus, Sapphiron, `final-3`; then `final-4`.
+
 ## Lane rules
 
 - **Paths.** Core `G:/DevStuff/GitHub/azerothcore-wotlk-pb`; core Naxx scripts
