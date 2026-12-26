@@ -1053,7 +1053,7 @@ or hard mode**: hard mode means fewer Keepers.
   the holder's range (`YoggSaronTauntFadesShort`). Never Righteous Defense, which takes his pile, and never a dragger.
 - **Righteous Defense waits until the Guardian is within 35 yd of the paladin or 15 of its victim**
   (`YoggSaronDefenseInTime`): it reaches any distance, and from over 45 yd the taunt ended on the way, 41 of 90 onto a
-  raider within 4 s against 49 of 217 from nearer.
+  raider within 4 s against 49 of 217 from nearer. Until then he isn't the lighter pile the other tank waits for.
 - **Lay on Hands is kept for the tanks. User call**: pulls spent all four on dps in phase 1. In phase 3 it goes on the
   lowest tank under 20%. A tank keeps Avenging Wrath while Divine Protection is ready within 30 s.
 

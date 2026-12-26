@@ -282,7 +282,7 @@ bool YoggSaronDefenseInTime(Player* tank, Unit* guardian)
 
 bool YoggSaronTankTauntReady(Player* tank, Unit* guardian)
 {
-    if (YoggSaronHelpless(tank))
+    if (YoggSaronHelpless(tank) || (tank->getClass() == CLASS_PALADIN && !YoggSaronDefenseInTime(tank, guardian)))
         return false;
 
     uint32 const taunt = YoggSaronTauntSpellId(tank);
@@ -293,8 +293,7 @@ bool YoggSaronTankTauntReady(Player* tank, Unit* guardian)
     return tank->getClass() == CLASS_PALADIN && victim && victim != tank &&
            tank->HasSpell(SPELL_PALADIN_RIGHTEOUS_DEFENSE) &&
            !tank->GetSpellHistory()->HasCooldown(SPELL_PALADIN_RIGHTEOUS_DEFENSE) &&
-           tank->IsWithinDistInMap(victim, ULDUAR_YOGG_SARON_RIGHTEOUS_DEFENSE_RANGE) &&
-           YoggSaronDefenseInTime(tank, guardian);
+           tank->IsWithinDistInMap(victim, ULDUAR_YOGG_SARON_RIGHTEOUS_DEFENSE_RANGE);
 }
 
 Player* YoggSaronLighterPile(Player* bot, Unit* guardian)
