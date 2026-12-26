@@ -949,6 +949,23 @@ class LastHealing(unittest.TestCase):
         self.assertFalse(any(loss.ready.values()))
         self.assertEqual((loss.fell, loss.covered), (True, False))
 
+    def test_healers_lost_on_the_tank_healers_place_and_under_their_own_hand(self):
+        loss = sg.healer_loss(load(self.pull(
+            snap(199200, row(SINDRAGOSA, LAND, EAST, hp=40)),
+            cast(150000, MEND, sg.GUARDIAN_SPIRIT, target=SHIV),
+            cast(199400, MEND, sg.GUARDIAN_SPIRIT, target=BULWARK),
+            cast(199500, MEND, sg.GUARDIAN_SPIRIT, target=SHIV),
+            cast(208000, MEND, 48071, target=MEND),
+            cast(219000, GROVE, sg.HAND_OF_SACRIFICE, target=BULWARK),
+            aura(219000, BULWARK, sg.HAND_OF_SACRIFICE),
+            {"t": 224000, "e": "death", "g": GROVE, "killer": SINDRAGOSA},
+            aura(224000, BULWARK, sg.HAND_OF_SACRIFICE, removed=1),
+            note(230000, MEND, "sg.unchained", "spot 1 hold"),
+            dmg(231950, MEND, 71046))))
+        self.assertEqual(loss, sg.HealerLoss(fell=2, burst=1, place_fell=1, place_ms=12000, self_heals=1, tank_casts=1,
+                                             hands=1, hand_deaths=1, spirits=1))
+        self.assertIn("1 on spot 1, 83.3 per 1000 s there", sg.healer_loss_text([loss]))
+
     def test_a_low_holder_with_every_external_cooling_down_is_not_graded(self):
         self.assertEqual(self.low_cover(cast(150000, GROVE, sg.HAND_OF_SACRIFICE, target=BULWARK),
                                         cast(150000, MEND, sg.PAIN_SUPPRESSION, target=BULWARK)),
@@ -1154,6 +1171,7 @@ class LastAims(unittest.TestCase):
         self.assertIn("  cleave: 2 last phase(s)\n    melee time  on her ", out)
         self.assertIn("  swap health  ", out)
         self.assertIn("  hide hits  0 of 2 hiding at a covered cast hit: 0 still walking,", out)
+        self.assertIn("  healer loss, all  ", out)
         self.assertIn("  heals ahead: 2 pull(s)\n    a tank dead within 4 s from 60% or more, the raid up  0 of 2 pulls",
                       out)
 
