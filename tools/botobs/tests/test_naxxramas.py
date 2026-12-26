@@ -333,5 +333,85 @@ class MaexxnaRounds(unittest.TestCase):
         self.assertIn("below the floor: nobody", self.section("show_floor", [height(1000, 294.0)]))
 
 
+def standing(when: int, *rows: tuple) -> dict:
+    """One snapshot from (guid, x, y, z, health, target) rows."""
+    return {"t": when, "e": "snap", "hz": [], "u": [
+        [guid, x, y, z, 0.0, health, 0, target, 0, 0, 0, 0, 0, 0] for guid, x, y, z, health, target in rows]}
+
+
+class ThaddiusPull(unittest.TestCase):
+    STALAGG = 4294968711
+    FEUGEN = 4294968712
+    UNITS = [unit(STALAGG, 15929, "Stalagg"), unit(FEUGEN, 15930, "Feugen")]
+    ROLES = [note(-20000, "thaddius.stalaggtank", TANK), note(-20000, "thaddius.feugentank", OFFTANK),
+             note(-20000, "thaddius.side", 1, MAGE), note(-20000, "thaddius.side", 2, PRIEST)]
+
+    def section(self, show: str, extra: list[dict]) -> str:
+        module = READERS["thaddius"]
+        return printed(getattr(module, show), pull("thaddius", module.TITLE, extra))
+
+    def fight(self, when: int, stalagg: float, feugen: float, feugen_on: int = OFFTANK) -> dict:
+        return standing(when, (self.STALAGG, 3434.0, -2923.0, 312.0, stalagg, TANK),
+                        (self.FEUGEN, 3522.0, -3000.0, 312.0, feugen, feugen_on),
+                        (TANK, 3436.0, -2920.0, 312.0, 90.0, 0), (OFFTANK, 3523.0, -3002.0, 312.0, 90.0, 0),
+                        (MAGE, 3441.0, -2942.0, 312.0, 90.0, 0), (PRIEST, 3441.0, -2942.0, 312.0, 90.0, 0))
+
+    def test_the_split_counts_who_waited_and_who_strayed(self):
+        text = self.section("show_split", [
+            *self.UNITS, *self.ROLES, note(0, "thaddius.phase", 1),
+            standing(0, (TANK, 3423.0, -2959.0, 307.4, 100.0, 0), (MAGE, 3424.0, -2960.0, 307.4, 100.0, 0),
+                     (OFFTANK, 3480.0, -3017.0, 306.9, 100.0, 0), (PRIEST, 3434.0, -3005.0, 295.6, 100.0, 0)),
+            self.fight(5000, 90.0, 90.0), self.fight(5250, 90.0, 90.0, TANK)])
+        self.assertIn("staged at the pull: Stalagg 2 of 2, Feugen 1 of 2", text)
+        self.assertIn("  Mend (heal) 48 yd off", text)
+        self.assertIn("Stalagg: on his platform 100%, on his own tank 100%, his half within 40 yd 100%", text)
+        self.assertIn("Feugen: on his platform 100%, on his own tank 50%, his half within 40 yd 50%", text)
+        self.assertEqual(self.section("show_split", []), "split: no thaddius.side note\n")
+
+    def test_a_fall_a_rise_and_a_hold(self):
+        text = self.section("show_adds", [
+            *self.UNITS, self.fight(40000, 29.0, 36.0), note(40000, "thaddius.held", 1),
+            self.fight(50000, 28.5, 30.0), note(50000, "thaddius.held", 0), self.fight(60000, 0.0, 4.0),
+            self.fight(66000, 100.0, 1.0), self.fight(70000, 0.0, 1.0), self.fight(73000, 0.0, 0.0)])
+        self.assertIn("Stalagg: fell 1:00.000, 1:10.000; got up again 1x", text)
+        self.assertIn("Feugen: fell 1:13.000; got up again 0x", text)
+        self.assertIn("last falls 3.0 s apart, 5 s are allowed", text)
+        self.assertIn("holds: 1\n  0:40.000  on Stalagg for 10.0 s, 29.0% to 28.5%", text)
+
+    def test_the_crossing_names_who_was_late(self):
+        ground = [(guid, 3512.0, -2928.0, 303.0, 90.0, 0) for guid in (TANK, OFFTANK, MAGE)]
+        text = self.section("show_crossing", [
+            note(0, "thaddius.phase", 1), note(20000, "thaddius.phase", 2), note(32800, "thaddius.phase", 3),
+            self.fight(20000, 0.0, 0.0), standing(24000, ground[0]), standing(26500, *ground),
+            standing(34000, *ground, (PRIEST, 3505.0, -2936.0, 303.0, 90.0, 0))])
+        self.assertIn("crossing: 3 of 4 on his ground in time, he woke 12.8 s after the second fall", text)
+        self.assertIn("first Bulwark (tank) after 4.0 s, last Mend (heal) after 14.0 s", text)
+        self.assertIn("late: Mend (heal)", text)
+        self.assertIn("both adds never fell", self.section("show_crossing", [note(0, "thaddius.phase", 1)]))
+
+    def test_a_shift_with_a_late_walk_a_late_cast_and_a_flight(self):
+        minus, plus = (3508.3, -2920.1, 303.0, 90.0, 0), (3519.7, -2931.7, 303.0, 90.0, 0)
+        text = self.section("show_charges", [
+            note(10000, "thaddius.phase", 3), note(30100, "thaddius.camp", "minus", TANK),
+            note(30100, "thaddius.camp", "plus", MAGE), {"t": 27000, "e": "cast", "s": BOSS, "sp": 28089, "ct": 3000},
+            {"t": 29000, "e": "cast", "s": MAGE, "sp": 42842, "ct": 2500}, standing(30000, (TANK, *plus), (MAGE, *minus)),
+            standing(32000, (TANK, *minus), (MAGE, *minus)), standing(36000, (TANK, *minus), (MAGE, *plus)),
+            {"t": 33000, "e": "act", "g": MAGE, "a": "flee", "rel": 1.0, "vd": "OK"}])
+        self.assertIn("Polarity Shifts: 1, 1 walk(s) over 5 s", text)
+        self.assertIn("0:30.000  2 charged, at their camp after 4.0 s at the median, 6.0 s at most, "
+                      "1 cast(s) ran over, late: Frost", text)
+        self.assertIn("flights in his phase: flee x1", text)
+        self.assertIn("Polarity Shifts: none", self.section("show_charges", []))
+
+    def test_cooldowns_before_and_after_the_hold(self):
+        text = self.section("show_cooldowns", [
+            {"t": 8000, "e": "cast", "s": MAGE, "sp": 12472}, note(35000, "thaddius.burst", 1),
+            {"t": 35500, "e": "cast", "s": MAGE, "sp": 32182}])
+        self.assertIn("burst: free at 0:35.000, first cooldown 0:08.000 (", text)
+        self.assertIn("Heroism 0:35.500 (", text)
+        self.assertIn("never free (thaddius.burst), first cooldown none, Heroism none",
+                      self.section("show_cooldowns", []))
+
+
 if __name__ == "__main__":
     unittest.main()

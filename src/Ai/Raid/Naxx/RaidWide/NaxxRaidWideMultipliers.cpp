@@ -27,7 +27,7 @@ float NaxxThreatRedirectMultiplier::GetValue(Action* action)
     // Encounters where the main tank is not the right threat sink: tank swaps on a debuff stack,
     // mind-controlled tanks, or one tank per boss.
     if (NaxxGluth::HoldsRedirect(botAI) || NaxxRazuvious::HoldsRedirect(botAI) || NaxxGothik::HoldsRedirect(botAI) ||
-        NaxxFourHorsemen::HoldsRedirect(botAI) || NaxxThaddius::HoldsRedirect(botAI) || heigan.HoldsRedirect())
+        NaxxFourHorsemen::HoldsRedirect(botAI) || heigan.HoldsRedirect())
     {
         return 0.0f;
     }
@@ -66,10 +66,6 @@ float NaxxBurstWindowMultiplier::EvaluateWindow()
         return *window;
     }
     if (std::optional<float> const window = sapphiron.Value())
-    {
-        return *window;
-    }
-    if (std::optional<float> const window = thaddius.Value())
     {
         return *window;
     }

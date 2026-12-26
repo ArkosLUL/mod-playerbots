@@ -17,6 +17,5 @@
 #include "NothTriggers.h"
 #include "RazuviousTriggers.h"
 #include "SapphironTriggers.h"
-#include "ThaddiusTriggers.h"
 
 #endif

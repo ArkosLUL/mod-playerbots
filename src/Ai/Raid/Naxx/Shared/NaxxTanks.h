@@ -4,14 +4,19 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_THADDIUSPROBES_H
-#define PLAYERBOTS_THADDIUSPROBES_H
+#ifndef _PLAYERBOT_NAXXTANKS_H
+#define _PLAYERBOT_NAXXTANKS_H
 
-class ThaddiusBossHelper;
+#include "Define.h"
+#include <vector>
 
-namespace NaxxThaddius
+class Player;
+class Unit;
+
+namespace Naxxramas
 {
-void NoteBoss(ThaddiusBossHelper& helper);
-}  // namespace NaxxThaddius
+uint32 ReadyTaunt(Player* bot, Unit* target);
+Player* StandInTank(std::vector<Player*> const& group);
+}
 
 #endif

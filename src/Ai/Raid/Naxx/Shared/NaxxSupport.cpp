@@ -48,6 +48,9 @@ constexpr uint32 SPELL_HAND_OF_SACRIFICE = 6940;
 constexpr uint32 SPELL_GUARDIAN_SPIRIT = 47788;
 constexpr float SACRIFICE_MIN_PCT = 60.0f;
 
+constexpr float RAID_LOW_PCT = 40.0f;
+constexpr std::ptrdiff_t RAID_LOW_MEMBERS = 3;
+
 constexpr float NOVA_REACH = 9.0f;
 constexpr std::ptrdiff_t NOVA_ADDS = 3;
 
@@ -109,6 +112,29 @@ uint32 SaveOf(Player* helper, Player* tank)
                                                AiOf(helper)->CanCastSpell(spellId, tank);
                                     });
     return ready == saves.end() ? 0 : *ready;
+}
+
+RaidCover CoverOf(Player* helper)
+{
+    for (RaidCover const cover :
+         {RaidCover::DivineHymn, RaidCover::Tranquility, RaidCover::DivineSacrifice, RaidCover::AuraMastery})
+    {
+        uint32 const spellId = RaidCoverSpellId(AiOf(helper), cover);
+        bool const helps = cover != RaidCover::DivineSacrifice || RaidHasDivineGuardian(helper);
+        if (spellId && helps && AiOf(helper)->CanCastSpell(spellId, helper))
+            return cover;
+    }
+    return RaidCover::None;
+}
+
+bool RaidCoverRuns(Player* member)
+{
+    for (RaidCover const cover :
+         {RaidCover::DivineHymn, RaidCover::Tranquility, RaidCover::DivineSacrifice, RaidCover::AuraMastery})
+        if (uint32 const spellId = RaidCoverSpellId(AiOf(member), cover); spellId && member->HasAura(spellId))
+            return true;
+
+    return false;
 }
 }
 
@@ -193,6 +219,33 @@ uint32 TankSaveBy(Player* bot, Player* tank)
             return member == bot ? save : 0;
 
     return 0;
+}
+
+RaidCover LowRaidCover(Player* bot)
+{
+    std::vector<Player*> const raid = LivingRaiders(bot);
+    auto const low = [](Player* member) { return member->GetHealthPct() < RAID_LOW_PCT; };
+    if (std::count_if(raid.begin(), raid.end(), low) < RAID_LOW_MEMBERS)
+        return RaidCover::None;
+
+    std::vector<Player*> helpers = raid;
+    std::erase_if(helpers, [](Player* member) { return !IsDutyBot(member) || PlayerbotAI::IsTank(member); });
+    if (std::any_of(helpers.begin(), helpers.end(), &RaidCoverRuns))
+        return RaidCover::None;
+
+    auto const owner = std::find_if(helpers.begin(), helpers.end(),
+                                    [](Player* member) { return CoverOf(member) != RaidCover::None; });
+    return owner != helpers.end() && *owner == bot ? CoverOf(bot) : RaidCover::None;
+}
+
+bool CastLowRaidCover(Player* bot)
+{
+    RaidCover const cover = LowRaidCover(bot);
+    if (cover == RaidCover::None || !AiOf(bot)->CastSpell(RaidCoverSpellId(AiOf(bot), cover), bot))
+        return false;
+
+    FinishRaidCover(AiOf(bot), cover);
+    return true;
 }
 
 Unit* NovaTarget(Player* bot, std::vector<Creature*> const& adds)

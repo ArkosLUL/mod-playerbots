@@ -8,6 +8,7 @@
 #define _PLAYERBOT_NAXXSUPPORT_H
 
 #include "NaxxFight.h"
+#include "RaidDefensive.h"
 
 #include <string>
 #include <vector>
@@ -23,6 +24,9 @@ bool CurePoison(Player* bot, Unit* patient);
 bool HasOutsideSave(Player* tank);
 bool TankCovered(Player* tank);
 uint32 TankSaveBy(Player* bot, Player* tank);
+
+RaidCover LowRaidCover(Player* bot);
+bool CastLowRaidCover(Player* bot);
 
 Unit* NovaTarget(Player* bot, std::vector<Creature*> const& adds);
 

@@ -14,10 +14,15 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from bosses import ruby_sanctum as rs  # noqa: E402
+from raidobs.geometry import frames  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, roster_guids  # noqa: E402
 
 SUMMARY = ("phases", "deaths")
 ONE_PHASE = "one, the fight has no other"
+
+HEROISM = frozenset({2825, 32182})
+DAMAGE_COOLDOWNS = HEROISM | {1719, 3045, 12042, 12043, 12292, 12472, 13750, 13877, 19574, 28682, 31884, 47241, 49016,
+                              49028, 49206, 51271, 51533, 51690}
 
 
 @dataclasses.dataclass(frozen=True)
@@ -84,6 +89,36 @@ def aura_spans(trace: Trace, spells: tuple[int, ...]) -> list[tuple[int, int, in
         if not rec.get("r"):
             open_since[guid] = rec["t"]
     return spans + [(guid, start, rs.pull_end(trace)) for guid, start in open_since.items()]
+
+
+def sightings(trace: Trace, entries) -> list[tuple[int, dict[int, list]]]:
+    """Per snapshot of the fight that shows one of these creatures: its time and every full row by guid."""
+    seen = []
+    for snap in frames(trace):
+        rows = {row[0]: row for row in snap.get("u", []) if len(row) > rs.SNAP_TARGET}
+        if snap["t"] >= 0 and any(trace.entries.get(guid) in entries for guid in rows):
+            seen.append((snap["t"], rows))
+    return seen
+
+
+def creature_row(trace: Trace, rows: dict[int, list], entries) -> list | None:
+    return next((row for guid, row in rows.items() if trace.entries.get(guid) in entries), None)
+
+
+def first_use(trace: Trace, spells, start: int = 0) -> dict | None:
+    raid = roster_guids(trace)
+    return next((rec for rec in trace.of("cast")
+                 if rec["t"] >= start and rec.get("sp") in spells and rec.get("s") in raid), None)
+
+
+def show_burst(trace: Trace, key: str) -> None:
+    """When the hold on damage cooldowns ended, and the first one and the first Heroism after the pull."""
+    free = next((start for value, start, _ in rs.steps(trace, key) if value == "1"), None)
+    uses = [(label, first_use(trace, spells)) for label, spells in (("first cooldown", DAMAGE_COOLDOWNS),
+                                                                    ("Heroism", HEROISM))]
+    print("burst: " + (f"free at {clock(free)}" if free is not None else f"never free ({key})") + "".join(
+        f", {label} " + (f"{clock(rec['t'])} ({trace.spell(rec['sp'])}, {trace.name(rec['s'])})" if rec else "none")
+        for label, rec in uses))
 
 
 def show_holder(trace: Trace, key: str, name: str) -> None:
