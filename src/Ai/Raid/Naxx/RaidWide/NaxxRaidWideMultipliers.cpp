@@ -61,14 +61,6 @@ float NaxxBurstWindowMultiplier::EvaluateWindow()
     // earlier boss's branch takes the return.
     loatheb.Refresh();
 
-    if (std::optional<float> const window = kelthuzad.Value())
-    {
-        return *window;
-    }
-    if (std::optional<float> const window = sapphiron.Value())
-    {
-        return *window;
-    }
     if (std::optional<float> const window = thaddius.Value())
     {
         return *window;

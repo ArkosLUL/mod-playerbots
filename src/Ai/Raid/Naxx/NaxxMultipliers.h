@@ -11,12 +11,10 @@
 #include "GluthMultipliers.h"
 #include "GothikMultipliers.h"
 #include "HeiganMultipliers.h"
-#include "KelthuzadMultipliers.h"
 #include "LoathebMultipliers.h"
 #include "NaxxRaidWideMultipliers.h"
 #include "NothMultipliers.h"
 #include "RazuviousMultipliers.h"
-#include "SapphironMultipliers.h"
 #include "ThaddiusMultipliers.h"
 
 #endif

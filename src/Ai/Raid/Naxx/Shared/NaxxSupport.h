@@ -8,26 +8,33 @@
 #define _PLAYERBOT_NAXXSUPPORT_H
 
 #include "NaxxFight.h"
+#include "RaidDefensive.h"
 
 #include <string>
 #include <vector>
 
 namespace Naxxramas
 {
+bool KeepsTotem(Player* shaman, uint8 summonSlot, uint32 spellId, Unit* patient);
+bool DropTotem(Player* bot, uint8 barSlot, uint32 spellId);
 bool CleansingTotemDue(Player* bot, Unit* patient);
 bool DropCleansingTotem(Player* bot);
 
 Player* PoisonedFor(Player* bot, std::vector<uint32> const& poisons, bool healLowTankFirst);
 bool CurePoison(Player* bot, Unit* patient);
+Player* CursedFor(Player* bot, std::vector<uint32> const& curses);
+bool CureCurse(Player* bot, Unit* patient);
 
 bool HasOutsideSave(Player* tank);
 bool TankCovered(Player* tank);
 uint32 TankSaveBy(Player* bot, Player* tank);
+uint32 ReadyRaidCover(Player* member, RaidCover cover);
 
 Unit* NovaTarget(Player* bot, std::vector<Creature*> const& adds);
 
 extern std::vector<std::string> const OTHER_WATER_TOTEMS;
 extern std::vector<std::string> const CLASS_POISON_CURES;
+extern std::vector<std::string> const CLASS_CURSE_CURES;
 }
 
 #endif

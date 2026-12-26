@@ -8,11 +8,9 @@
 #define PLAYERBOTS_NAXXRAIDWIDEMULTIPLIERS_H
 
 #include "HeiganWindows.h"
-#include "KelthuzadWindows.h"
 #include "LoathebWindows.h"
 #include "Multiplier.h"
 #include "NothWindows.h"
-#include "SapphironWindows.h"
 #include "ThaddiusWindows.h"
 
 class NaxxThreatRedirectMultiplier : public Multiplier
@@ -25,13 +23,11 @@ private:
     NaxxHeigan::RedirectWindow heigan;
 };
 
-// Holds the offensive burst cooldowns until the boss's actual DPS check. One multiplier for all six
-// bosses so the IsDpsCooldownAction early-out runs once per action instead of six times.
 class NaxxBurstWindowMultiplier : public Multiplier
 {
 public:
     NaxxBurstWindowMultiplier(PlayerbotAI* botAI)
-        : Multiplier(botAI, "naxx burst window"), kelthuzad(botAI), sapphiron(botAI), thaddius(botAI), loatheb(botAI), noth(botAI)
+        : Multiplier(botAI, "naxx burst window"), thaddius(botAI), loatheb(botAI), noth(botAI)
     {
     }
     float GetValue(Action* action) override;
@@ -42,8 +38,6 @@ private:
     // list on a 1 ms cache.
     float EvaluateWindow();
 
-    NaxxKelthuzad::BurstWindow kelthuzad;
-    NaxxSapphiron::BurstWindow sapphiron;
     NaxxThaddius::BurstWindow thaddius;
     NaxxLoatheb::BurstWindow loatheb;
     NaxxNoth::BurstWindow noth;
