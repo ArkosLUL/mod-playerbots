@@ -1,16 +1,15 @@
 # Naxxramas (map 533)
 
 Cross-raid conventions are in [README.md](README.md). Strategy key `naxx`, auto-applied by map id.
-Every boss is declared in `<Boss>/<Boss>Definition.cpp` (Patchwerk's has no rows), behind its
-encounter gate; `NaxxThreatRedirectMultiplier` and `NaxxBurstWindowMultiplier` span bosses, so
-they stay raid-wide.
+Every boss is declared in `<Boss>/<Boss>Definition.cpp`, behind its encounter gate;
+`NaxxThreatRedirectMultiplier` and `NaxxBurstWindowMultiplier` span bosses, so they stay raid-wide.
 
 Rebuilt bosses have their own doc, and their burst holds are rules in their own definition:
 [Anub'Rekhan](naxxramas/anub-rekhan.md), [Grand Widow Faerlina](naxxramas/grand-widow-faerlina.md),
-[Maexxna](naxxramas/maexxna.md), [Thaddius](naxxramas/thaddius.md).
+[Maexxna](naxxramas/maexxna.md), [Patchwerk](naxxramas/patchwerk.md), [Thaddius](naxxramas/thaddius.md).
 
 Noth, Heigan and Gothik were once fully commented out and were rebuilt rather than un-commented: the
-disabled code of each held a fatal detection bug. Patchwerk has no nodes.
+disabled code of each held a fatal detection bug.
 
 ## Threat redirect
 
@@ -20,7 +19,6 @@ Per-boss verdicts, against the rubric in [README.md](README.md#threat-redirect--
 |---|---|
 | **Four Horsemen** | Dedicated action, **pull-only** — the attractor rotation afterwards makes every later redirect land on the wrong player. Index → (horseman, tank) mapping; only the two melee horsemen get one, since Zeliek and Blaumeux belong to the rotation. |
 | **Gluth** | Dedicated action. A redirect at whoever *currently* holds Gluth beats vetoing it over the MT/OT Mortal Wound swap, and the Decimate zombie wave wants a redirect at the zombie off-tank. |
-| **Patchwerk** | **No** boss-scoped node, deliberately. One tank, no swap, no reset — the generic main-tank node is already right, and *every second* of the fight wants it, not just the pull. A boss-scoped window would take it away for most of the fight. |
 | **Kel'Thuzad** | Dedicated phase-aware action (phase 2 dumps into the boss, phase 1 into the current add). |
 | **Instructor Razuvious** | **Keep the veto.** Mind-controlled Understudies tank him; any player-targeted redirect rips him off the Understudy and wipes the raid. |
 | **Gothik** | Keeps the blanket veto. |
@@ -43,8 +41,8 @@ result is cached per millisecond so a tick with several queued cooldowns sweeps 
 | Noth | balcony (`UNIT_FLAG_NOT_SELECTABLE`) | ground phase |
 | Gothik | balcony / add waves (`UNIT_FLAG_DISABLE_MOVE`) | phase 2, boss landed |
 
-Patchwerk and Four Horsemen deliberately get nothing — they are pure enrage races, so "burst once the
-MT has hold" is already correct. Grobbulus, Gluth, Heigan and Razuvious have no
+Four Horsemen deliberately get nothing — a pure enrage race, so "burst once the MT has hold" is
+already correct. Grobbulus, Gluth, Heigan and Razuvious have no
 meaningful DPS check.
 
 **The Loatheb fallback is load-bearing**: Fungal Creep (29232) is *not referenced anywhere* in this

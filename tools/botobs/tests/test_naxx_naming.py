@@ -90,7 +90,7 @@ class NodeOwners(unittest.TestCase):
             rows = ROW_TRIGGER_NAME.findall(text)
             for name in NAME_CONSTANT.findall(headers) + rows:
                 self.assertEqual(node_encounter(name), slug, name)
-            self.assertEqual(bool(ROW_TRIGGER_CLASS.findall(text) or rows), folder != "Patchwerk", folder)
+            self.assertTrue(ROW_TRIGGER_CLASS.findall(text) or rows, folder)
 
     def test_every_registered_trigger_has_an_owner(self):
         keys = registered_triggers()

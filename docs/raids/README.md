@@ -495,7 +495,8 @@ Sindragosa on the ground and in her last phase (`SindragosaPredict.cpp`), Thorim
 (`ThorimPredict.cpp`), Algalon (`AlgalonPredict.cpp`), Yogg-Saron's phase 3 (`YoggSaronPredict.cpp`),
 Anub'arak's phase 3 (`AnubarakPredict.cpp`), Sartharion (`SartharionHealing.cpp`), Putricide's phase 3
 (`PutricidePredict.cpp`), the Assembly of Iron's Fusion Punch, spikes only (`IronAssemblyPunch.cpp`),
-heroic Halion from 75% on (`HalionPredict.cpp`; two realms at the same coordinates, so one `Prediction` each).
+heroic Halion from 75% on (`HalionPredict.cpp`; two realms at the same coordinates, so one `Prediction` each),
+Patchwerk (`PatchwerkHealing.cpp`).
 
 What the shared part does, every 50 ms:
 

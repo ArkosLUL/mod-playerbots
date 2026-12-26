@@ -195,11 +195,8 @@ class Holders(unittest.TestCase):
         self.assertIn("Stalagg, off the snapshots: Bulwark (tank) 6 s, Aegis (tank) 4 s", text)
         self.assertIn("Feugen, off the snapshots: Aegis (tank) 10 s", text)
 
-    def test_patchwerk_comes_off_the_snapshots(self):
-        self.assertIn("Patchwerk, off the snapshots: never seen", self.tanks("patchwerk", []))
-        text = self.tanks("patchwerk", [unit(BOSS, 16028, "Patchwerk"),
-                                        *(snap(at, (BOSS, TANK)) for at in range(0, 10001, 250))])
-        self.assertIn("Patchwerk, off the snapshots: Bulwark (tank) 10 s", text)
+    def test_a_boss_no_probe_named(self):
+        self.assertIn("held Patchwerk: no patchwerk.holder note", self.tanks("patchwerk", []))
 
 
 class AnubRekhanSwarms(unittest.TestCase):
@@ -411,6 +408,61 @@ class ThaddiusPull(unittest.TestCase):
         self.assertIn("Heroism 0:35.500 (", text)
         self.assertIn("never free (thaddius.burst), first cooldown none, Heroism none",
                       self.section("show_cooldowns", []))
+
+
+class PatchwerkPull(unittest.TestCase):
+    DUTIES = [note(100, "patchwerk.duty", "main tank", TANK), note(100, "patchwerk.duty", "soaker", OFFTANK),
+              note(100, "patchwerk.duty", "ranged", MAGE), note(100, "patchwerk.duty", "healer", PRIEST)]
+
+    def section(self, show: str, extra: list[dict]) -> str:
+        module = READERS["patchwerk"]
+        return printed(getattr(module, show), pull("patchwerk", module.TITLE, [unit(BOSS, 16028, "Patchwerk"), *extra]))
+
+    def test_a_strike_on_a_soaker_and_a_stray(self):
+        def strike(when, guid):
+            return {"t": when, "e": "dmg", "s": BOSS, "d": guid, "sp": 28308, "a": 9000, "ok": 0, "sc": 1}
+
+        text = self.section("show_strikes", [*self.DUTIES, strike(1500, OFFTANK), strike(2600, OFFTANK), strike(3700, MAGE)])
+        self.assertIn("Hateful Strikes that hit: 3, 1 on somebody who does not soak", text)
+        self.assertIn("  Aegis (tank) as soaker: 2", text)
+        self.assertIn("strays:\n  0:03.700  Frost (ranged) as ranged: 9.0k", text)
+        self.assertEqual(self.section("show_strikes", []), "Hateful Strikes that hit: none\n")
+
+    def test_the_opener_and_the_brake(self):
+        text = self.section("show_opener", [
+            *self.DUTIES, note(7000, "patchwerk.opened", 1), note(20000, "patchwerk.brake", 1, MAGE),
+            note(26000, "patchwerk.brake", 0, MAGE),
+            standing(2000, (BOSS, 0.0, 0.0, 294.0, 100.0, TANK), (TANK, 5.0, 0.0, 294.0, 100.0, 0),
+                     (OFFTANK, 20.0, 0.0, 294.0, 100.0, 0)),
+            standing(4000, (BOSS, 0.0, 0.0, 294.0, 99.0, TANK), (TANK, 5.0, 0.0, 294.0, 100.0, 0),
+                     (OFFTANK, 0.0, 7.0, 294.0, 100.0, 0))])
+        self.assertIn("opened: at 0:07.000", text)
+        self.assertIn("main tank at him: Bulwark 0:02.000", text)
+        self.assertIn("soaker at him: Aegis 0:04.000", text)
+        self.assertIn("melee at him: nobody", text)
+        self.assertIn("braked: Frost 6 s", text)
+
+    def test_places_name_the_drift_and_who_fell_into_the_slime(self):
+        text = self.section("show_places", [
+            note(4000, "patchwerk.camp", "(3330.0, -3231.0, 294.1)"),
+            standing(10000, (BOSS, 3310.0, -3231.0, 294.0, 90.0, TANK), (MAGE, 3330.0, -3231.0, 293.7, 100.0, 0)),
+            standing(20000, (BOSS, 3310.0, -3235.0, 294.0, 80.0, TANK), (MAGE, 3330.0, -3210.0, 290.0, 80.0, 0))])
+        self.assertIn("held at (3310, -3231), 4 yd of drift from then on; ranged camp (3330.0, -3231.0, 294.1)", text)
+        self.assertIn("under the floor he stands on: Frost from 0:20.000", text)
+
+    def test_buttons_and_the_saves_in_the_frenzy(self):
+        text = self.section("show_buttons", [
+            note(21000, "patchwerk.defensive", "barkskin", OFFTANK), standing(80000, (BOSS, 0.0, 0.0, 294.0, 4.9, TANK)),
+            {"t": 60000, "e": "cast", "s": PRIEST, "sp": 33206, "tgt": OFFTANK},
+            {"t": 80500, "e": "cast", "s": PRIEST, "sp": 33206, "tgt": OFFTANK}])
+        self.assertIn("soakers' buttons: 1\n  0:21.000  Aegis (tank): barkskin", text)
+        self.assertIn("Frenzy from 1:20.000: Pain Suppression on Aegis 1:20.500", text)
+        self.assertIn("Frenzy: never", self.section("show_buttons", []))
+
+    def test_heals_count_the_ones_cast_ahead(self):
+        text = self.section("show_heals", [note(9000, "patchwerk.ahead", "cast 48782 on 8102 left 20", PRIEST)])
+        self.assertIn("heals ahead: 1 cast", text)
+        self.assertIn("spike answers: -", text)
 
 
 if __name__ == "__main__":
