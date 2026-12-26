@@ -4341,3 +4341,95 @@ of C.
 Recommended only if under 70% of waves fly on one line. (2) Should the edge stand, 43% to 40%, move from (0, 34) to
 (345, 34), 9 yd? At 0° the camp lies halfway between the drop spots at 343 and 15, so a wave grabbed there splits, and in
 28 of 59 pulls at 25N one was. Recommended. **Shared code:** none.
+
+## Round 48 (decision 433, 16 and 17, and heroic's Val'kyrs)
+
+**Read:** the plan `plans/the-lich-king-r48-build.md`, the study's `kills-phase3.md`, `--window` and the reader's new
+lines over 30 pulls a size of `b41aa01fd`, whose figures these are, 25H; 25N.
+
+**Round 47, settled: all of it stays.**
+
+| Line | Before | Now | Verdict |
+|---|---|---|---|
+| full waves on one line | 15; 13% | 77% of 153; 47% of 90 | aim 70, **missed at 25N** |
+| freed a wave | 0.66; 2.29 | 0.64; 2.73 | aim 1.3, **missed at 25H** |
+| over the edge a pull | 10.8; 3.3 | 16.3; 0.6 | aim 5, **missed at 25H** |
+| yards a member at a Defile | 37; 40 | 17; 14 | aim 15 |
+| others hit as it lands, puddle hits | 0.07; 0.11, 1.0; 1.3 | 0.07; 0.37, 0.9; 2.2 | under the back-out of 1.0 |
+| damage a second on him, phase two | 48k; 76k | 73k; 109k | aim 60k, works |
+| tank deaths a minute there | 0.11; 0.02 | 0.07; 0.01 | works |
+| Infest deaths a minute, over 6 siphoners | 2.99; 0.12, 4.75 | 0.90; 0.40, 1.84 | works at 25H |
+| raiders killed by a first swing | 14; 33 | 4 of 93; 10 of 173 | aim 5, **missed at 25N** |
+| early taunts lost | 3; 23 | 5 of 70; 5 of 116 | works |
+| pulls with an Ice Burst into phase two | 41 of 54; 17 of 59 | 10; 3 of 30 | works |
+
+**Root causes:**
+
+- *Second winter, 25N.* The plan names spirits (29) and his strip (22); the last Defile kills 150 of the 219. It lay 20-30° off
+  his bearing at 32-40 yd, where the target had run sideways off the edge camp, on the north places in 7 of 27 winters: 21
+  or more dead in 6. Everything else kills 69.
+- *Spirits there.* 11 of the 29 with two thirds of the raid up, 13 by Soul Shriek; the rest in raids the puddle had
+  broken. The tanks walked theirs in to 38 yd among everybody: from the second Quake to 40 s after it 75 shrieks hit 307
+  and killed 46 in 22 pulls. First swings: spirits were dealt by count, to a tank 20-38 yd off with the other at 3-16,
+  so the taunt ended on the way.
+- *Vile Spirits.* The free tank soaked 9 of 80 waves, a damage dealer 68: 95 of 445 bursts on three or more, 219 dead.
+- *Val'kyrs, 25H.* Not enough damage. She has 3.89M and lets go at 1.945M; the called one loses 165-190k a second with 15
+  dealers on foot, about 96k with 10. The first goes at 11 s, a second needs 20-22 s, and the unfreed are over the edge at
+  21.2. Freed a wave: 14 or more dealers alive 1.15 (71 waves), 10 to 13 0.43 (37), fewer 0 of 135 passengers; alive by
+  wave 17.6, 16.9, 15.8, 14.6, 12.8, 11.0, 9.4. Area damage takes none from
+  the called one; start and change cost 1-2 s each; three grabbed within 9 yd free 1.89, 9-13 yd 1.1. **With her 1.3 modifier 1.3 a wave is out of reach; expect 0.7-0.8.**
+
+**Built:**
+
+1. *Second winter's side* (`PickWinterSide`, `lk.winterdeg`). In its first second: the side with the fewest places and ways
+   out fouled by a puddle, then the nearest to his bearing, 0 to 90 and 270 every 15°. All but north only where the floor
+   reads at 46 yd over ±30°. Groups, gaps and radii turn with it; phase three starts on that half. From 43% a Defile's target runs
+   toward C. Reason to walk: the winter's own walk out, no longer than before when north is clear.
+2. *Free tank on the Vile Spirits* (`LichKingVile.cpp`). 20-25 yd ahead of the stack, into each woken spirit within 25 yd and
+   under 8 yd up, a 12 s button from 10 yd on; the holder keeps him and its own button for that Soul Reaper; a
+   tank healer each; priests shield everybody for 20 s from the cast. A player as the other tank has the same job. No
+   living second tank: 6 yd nodes. Reason to walk: his
+   bursts happen off the raid.
+3. *Raging Spirits.* The free tank takes them aside at the second Quake too, 80° off the raid's way, at most 30 yd from
+   phase three's stack, and holds a leftover beside him there. Spirits go to the nearest tank, each held one counting
+   10 yd, a Shambling 40.
+4. *Val'kyrs.* The camp at (240, 8), 2 yd on: 57 yd to the drop spot for 55.
+
+**Next pulls must show** (30 a size, `--window`):
+
+| Change | Before 25H; 25N | Aim | Out |
+|---|---|---|---|
+| 1 second winter deaths, a puddle's | 8.5; 8.1 a winter, 150 at 25N | none by one lying as it starts | over 8.5; 8.1 a winter |
+| 1 his strip's | 0; 22 | under 11 | |
+| 1 the sixth death after the second winter | 0; 18 of 30 | 24 at 25N | |
+| 2 bursts on three or more | 95 of 445 | none | |
+| 2 Spirit Burst deaths a pull, 25N | 7.3 | under 3 | |
+| 2 free tank dead in a wave | 2 of 80 | - | over 1 in 4 |
+| 2 his tank dead in a covered Soul Reaper | 1 of 9 | - | over 1 in 5 |
+| 3 killed by a spirit there, 25N | 29 | under 10 in 27 | |
+| 3 Soul Shriek deaths, 40 s from the second Quake | 46 in 22 | under 10 | |
+| 3 killed by a first swing | 4; 10 | under 5 | |
+| 4 freed a wave; over the edge a pull, 25H | 0.64; 16.3 | 0.75; 15 (plan: 1.3; 8) | fewer than 0.64 |
+
+The plan's aim for the sixth death, half the pulls, was met already (18 of 30).
+
+**If it fails:** `lk.winterdeg` always 0 with a puddle there: the broken floor does not read at 46 yd over ±30° on any other side, so
+narrow the check to the five places. The free tank out of its healer's reach: 20 yd first.
+
+**Places** for the floor check, map 631, z 840.86: camp (499.63, -2131.59), him (504.63, -2131.59). The second winter's, on the
+**broken** platform (display 9257) at 46 yd, on the whole one at 54 and 57, every 5° over 0-120° and 240-360°: (549.63, -2124.66)
+at 0°, (526.63, -2084.82) 60°, (503.63, -2078.66) 90°, (480.63, -2084.82) 120°, (526.63, -2164.50) 300°, (503.63, -2170.66) 270°,
+(480.63, -2164.50) 240°. Aside at the second Quake (510.23, -2087.24), (510.23, -2162.08) north, else 80° off the side at 38 yd; in phase three 30 yd
+from the stack, (506.69, -2121.82) and (506.69, -2127.50). The soak spot (503.63, -2119.66) with the stack in the west,
+(503.63, -2129.66) in the east, up to 13 yd round it off a puddle.
+
+**Questions:**
+
+1. The Val'kyrs' 1.3 health modifier (433 left it to this test). With it 15 living dealers free one a wave, without it (2.99M)
+   all three in 19-23 s. Recommended: take it off if 25H should get past phase two at this gear.
+2. The first camp at (150, 8): 5.0 yd to spare for 4.6, 58 yd of flight, 11 yd from today's. Recommended only if 25N stays
+   under 70% on one line.
+
+The edge stand moved from 0° to 345° (440, answered after the round began): him (536.47, -2133.46), camp (531.64, -2132.17), floor checked.
+
+**Shared code:** none.

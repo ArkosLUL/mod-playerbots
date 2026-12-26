@@ -265,7 +265,8 @@ scheduling.
   her barrier holds, the council's shared pool.
 - **Death mechanic:** the last blow, unless the boss reader's
   `death_mechanics(trace)` names the death by `(guid, t)`: a member a Val'kyr
-  drops off the Lich King's platform.
+  drops off the Lich King's platform. One named None isn't counted: his script
+  kills everyone once he is beaten.
 - **Pools and pulls:** a job without `pools` takes `POOLS_PER_DESIGN` (10)
   free pools of each design; raising `POOLS_PER_RAID` lets jobs of one raid
   run side by side. `pulls` counts valid pulls per pool since the head; `cap`

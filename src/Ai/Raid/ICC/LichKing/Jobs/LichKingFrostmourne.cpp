@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "Creature.h"
+#include "LichKingControl.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -29,7 +30,29 @@ constexpr float BOMB_SOON = 14.0f;
 constexpr float LEADER_RELATCH = 2.0f;
 constexpr uint8 WARDEN_KICK_SCANS = 2;
 constexpr float TERENAS_HEAL_PCT = 80.0f;
+constexpr float TERENAS_FULL_PCT = 98.0f;
+constexpr float OWN_HEAL_PCT = 50.0f;
+constexpr float WARDEN_STAND = 2.5f;
+constexpr uint32 BEAR_BASH_RAGE = 100;
 char const* const KICKS[] = {"kick", "pummel", "shield bash", "mind freeze", "counterspell", "wind shear"};
+
+struct WardenNuke
+{
+    uint8 cls;
+    char const* spell;
+    bool dot;
+};
+
+constexpr WardenNuke WARDEN_NUKES[] = {
+    {CLASS_PRIEST, "shadow word: pain", true}, {CLASS_PRIEST, "devouring plague", true},
+    {CLASS_PRIEST, "holy fire", false},        {CLASS_PRIEST, "mind blast", false},
+    {CLASS_PRIEST, "smite", false},            {CLASS_PALADIN, "hammer of wrath", false},
+    {CLASS_PALADIN, "exorcism", false},        {CLASS_PALADIN, "holy shock", false},
+    {CLASS_PALADIN, "judgement of light", false}, {CLASS_SHAMAN, "flame shock", true},
+    {CLASS_SHAMAN, "lava burst", false},       {CLASS_SHAMAN, "lightning bolt", false},
+    {CLASS_DRUID, "insect swarm", true},       {CLASS_DRUID, "moonfire", true},
+    {CLASS_DRUID, "wrath", false},
+};
 
 float FmZ() { return LK_FROSTMOURNE.GetPositionZ(); }
 
@@ -130,6 +153,136 @@ void LeaderDodge(LateState& st, Player* leader, std::string& note)
 
     note = "stuck";
 }
+
+bool Ripping(Creature* warden) { return warden && warden->FindCurrentSpellBySpellId(LATE_SPELL_SOUL_RIP); }
+
+bool InSpellRange(Player* bot, Unit* target, uint32 spellId)
+{
+    SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId);
+    return info && bot->IsWithinCombatRange(target, bot->GetSpellMaxRangeForTarget(target, info));
+}
+
+bool IsBear(Player* bot)
+{
+    ShapeshiftForm const form = bot->GetShapeshiftForm();
+    return form == FORM_BEAR || form == FORM_DIREBEAR;
+}
+
+bool BashReady(PlayerbotAI* botAI, Unit* warden)
+{
+    Player* bot = botAI->GetBot();
+    uint32 const bash = bot->getClass() == CLASS_DRUID ? SpellIdOf(botAI, "bash") : 0;
+    return bash && !bot->GetSpellHistory()->HasCooldown(bash) && bot->IsWithinMeleeRange(warden);
+}
+
+bool StopKnown(PlayerbotAI* botAI, Unit* warden)
+{
+    Player* bot = botAI->GetBot();
+    if (char const* dispel = IsLkHealer(bot) ? DispelName(bot) : nullptr)
+        return KnownReady(bot, SpellIdOf(botAI, dispel)) != nullptr;
+
+    for (char const* kick : KICKS)
+        if (uint32 const spellId = SpellIdOf(botAI, kick);
+            KnownReady(bot, spellId) && InSpellRange(bot, warden, spellId))
+            return true;
+
+    return LkReadyStun(bot, warden, false) || BashReady(botAI, warden);
+}
+
+void Give(LateBot& bs, std::string& note, LkHarvestDuty duty, char const* text, Unit* target, char const* spell = "")
+{
+    bs.harvest = duty;
+    bs.harvestTarget = target->GetGUID();
+    bs.harvestSpell = spell;
+    note = text;
+}
+
+bool StopRip(LateState const& st, LateBot& bs, PlayerbotAI* botAI, Creature* warden, std::string& note)
+{
+    Player* bot = botAI->GetBot();
+    if (st.ripScans < WARDEN_KICK_SCANS || !Ripping(warden) || bot->HasUnitState(UNIT_STATE_CASTING))
+        return false;
+
+    if (char const* kick = ReadyKick(botAI, warden))
+    {
+        Give(bs, note, LkHarvestDuty::Kick, "kick", warden, kick);
+        return true;
+    }
+
+    if (uint32 const stun = LkReadyStun(bot, warden))
+    {
+        Give(bs, note, LkHarvestDuty::Stun, "stun", warden);
+        bs.harvestStun = stun;
+        return true;
+    }
+
+    if (!BashReady(botAI, warden))
+        return false;
+
+    if (!IsBear(bot))
+    {
+        Give(bs, note, LkHarvestDuty::Form, "bear", bot,
+             SpellIdOf(botAI, "dire bear form") ? "dire bear form" : "bear form");
+        return true;
+    }
+
+    if (bot->GetPower(POWER_RAGE) >= BEAR_BASH_RAGE || !botAI->CanCastSpell("enrage", bot))
+        return false;
+
+    Give(bs, note, LkHarvestDuty::Form, "rage", bot, "enrage");
+    return true;
+}
+
+bool NeedsBerserker(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    return bot->getClass() == CLASS_WARRIOR && !IsLkTankPlayer(bot) &&
+           bot->GetShapeshiftForm() != FORM_BERSERKERSTANCE && SpellIdOf(botAI, "pummel") &&
+           botAI->CanCastSpell("berserker stance", bot);
+}
+
+void HealerDuty(LateState const& st, LateBot& bs, PlayerbotAI* botAI, Creature* warden, std::string& note)
+{
+    Player* bot = botAI->GetBot();
+    Creature* terenas = CreatureOf(bot, st.terenas);
+    Unit* ripped = nullptr;
+    if (terenas && terenas->HasAura(LATE_SPELL_SOUL_RIP))
+        ripped = terenas;
+    else if (bot->HasAura(LATE_SPELL_SOUL_RIP))
+        ripped = bot;
+
+    if (char const* dispel = DispelName(bot))
+    {
+        if (ripped && botAI->CanCastSpell(dispel, ripped))
+        {
+            Give(bs, note, LkHarvestDuty::Dispel, "dispel", ripped, dispel);
+            return;
+        }
+    }
+    else if (StopRip(st, bs, botAI, warden, note))
+        return;
+
+    bool const bashNext = IsBear(bot) && Ripping(warden) && BashReady(botAI, warden);
+    if (warden && !bashNext && (IsBear(bot) || bot->HasAura(SPELL_LK_TREE_OF_LIFE)))
+    {
+        Give(bs, note, LkHarvestDuty::Form, "caster", bot);
+        return;
+    }
+
+    if (bot->GetHealthPct() < OWN_HEAL_PCT)
+    {
+        Give(bs, note, LkHarvestDuty::Heal, "self", bot);
+        return;
+    }
+
+    if (terenas)
+        bs.terenasLow = terenas->GetHealthPct() < (bs.terenasLow ? TERENAS_FULL_PCT : TERENAS_HEAL_PCT);
+
+    if (terenas && bs.terenasLow)
+        Give(bs, note, LkHarvestDuty::Heal, "heal", terenas);
+    else if (warden && warden->IsInCombat() && bot->IsValidAttackTarget(warden))
+        Give(bs, note, LkHarvestDuty::Nuke, "nuke", warden);
+}
 }
 
 void FrostmourneWalk(LateState& st, Player* bot, LateWalkKind& kind, Position& spot, float& unpark, std::string& bombNote)
@@ -164,69 +317,90 @@ void HarvestDuty(LateState const& st, LateBot& bs, PlayerbotAI* botAI, std::stri
 {
     Player* bot = botAI->GetBot();
     Creature* warden = CreatureOf(bot, st.warden);
-    if (!IsLkHealer(bot))
+    if (IsLkHealer(bot))
     {
-        if (warden && st.ripScans >= WARDEN_KICK_SCANS && warden->FindCurrentSpellBySpellId(LATE_SPELL_SOUL_RIP))
-            if (char const* kick = ReadyKick(botAI, warden))
-            {
-                bs.harvest = LkHarvestDuty::Kick;
-                bs.harvestTarget = warden->GetGUID();
-                bs.harvestSpell = kick;
-                note = "kick";
-                return;
-            }
-
-        if (warden)
-        {
-            bs.harvest = LkHarvestDuty::Warden;
-            note = "warden";
-        }
-
+        HealerDuty(st, bs, botAI, warden, note);
         return;
     }
 
-    Creature* terenas = CreatureOf(bot, st.terenas);
-    Unit* ripped = nullptr;
-    if (terenas && terenas->HasAura(LATE_SPELL_SOUL_RIP))
-        ripped = terenas;
-    else if (bot->HasAura(LATE_SPELL_SOUL_RIP))
-        ripped = bot;
+    if (!warden)
+        return;
 
-    if (ripped)
-        if (char const* dispel = DispelName(bot))
-            if (botAI->CanCastSpell(dispel, ripped))
-            {
-                bs.harvest = LkHarvestDuty::Dispel;
-                bs.harvestTarget = ripped->GetGUID();
-                bs.harvestSpell = dispel;
-                note = "dispel";
-                return;
-            }
-
-    if (terenas && terenas->GetHealthPct() < TERENAS_HEAL_PCT)
+    if (NeedsBerserker(botAI))
+        Give(bs, note, LkHarvestDuty::Form, "stance", bot, "berserker stance");
+    else if (!StopRip(st, bs, botAI, warden, note))
     {
-        bs.harvest = LkHarvestDuty::Heal;
-        bs.harvestTarget = terenas->GetGUID();
-        note = "heal";
+        bs.harvest = LkHarvestDuty::Warden;
+        note = "warden";
     }
 }
 
-LkHarvestDuty GetLkHarvestDuty(PlayerbotAI* botAI, Unit*& target, std::string& spell)
+void WardenWalk(LateState const& st, Player* bot, LateWalkKind& kind, Position& spot)
+{
+    Creature* warden = CreatureOf(bot, st.warden);
+    if (!warden || !IsLkHealer(bot) || bot->getClass() != CLASS_DRUID || bot->IsWithinMeleeRange(warden))
+        return;
+
+    Position beside = Toward(warden->GetPosition(), bot->GetPosition(), WARDEN_STAND);
+    beside.m_positionZ = FmZ();
+    if (!LkFloorAccepts(bot, beside.GetPositionX(), beside.GetPositionY()))
+        return;
+
+    kind = LateWalkKind::FrostmourneFollow;
+    spot = beside;
+}
+
+void BreakForRip(LateState const& st, Player* bot, std::vector<Player*> const& members)
+{
+    Creature* warden = IsHeroic(bot) ? nullptr : CreatureOf(bot, st.warden);
+    if (!Ripping(warden))
+        return;
+
+    for (Player* member : members)
+        if (IsLkDutyBot(member) && InFrostmourne(member) && member->HasUnitState(UNIT_STATE_CASTING))
+            if (PlayerbotAI* ai = GET_PLAYERBOT_AI(member); StopKnown(ai, warden))
+                ai->RequestSpellInterrupt();
+}
+
+LateBot const* GetLkHarvestDuty(PlayerbotAI* botAI, Unit*& target)
 {
     target = nullptr;
-    spell.clear();
     LateState const* st = LiveLateStateOf(botAI);
     Player* bot = botAI->GetBot();
     LateBot const* bs = st ? BotOf(*st, bot) : nullptr;
     if (!bs || bs->harvest == LkHarvestDuty::None)
-        return LkHarvestDuty::None;
+        return nullptr;
 
     if (bs->harvestTarget == bot->GetGUID())
         target = bot;
     else
         target = CreatureOf(bot, bs->harvestTarget);
 
-    spell = bs->harvestSpell;
-    return bs->harvest;
+    return bs;
+}
+
+bool CastLkWardenNuke(PlayerbotAI* botAI, Unit* warden)
+{
+    Player* bot = botAI->GetBot();
+    for (WardenNuke const& nuke : WARDEN_NUKES)
+    {
+        uint32 const spellId = nuke.cls == bot->getClass() ? SpellIdOf(botAI, nuke.spell) : 0;
+        if (spellId && InSpellRange(bot, warden, spellId) &&
+            !(nuke.dot && warden->HasAura(spellId, bot->GetGUID())) && botAI->CanCastSpell(spellId, warden) &&
+            botAI->CastSpell(spellId, warden))
+            return true;
+    }
+
+    return false;
+}
+
+bool IsLkFormHeld(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (!InFrostmourne(bot) || IsHeroic(bot))
+        return false;
+
+    LateState const* st = LiveLateStateOf(botAI);
+    return st && CreatureOf(bot, st->warden);
 }
 }

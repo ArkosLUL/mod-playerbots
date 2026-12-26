@@ -28,6 +28,7 @@ std::vector<Player*> LkHealerOrder(std::vector<Player*> const& members);
 Player* LkBeaconFeed(LkState const& st, Player* bot);
 
 Player* GetLkSplitHealTarget(PlayerbotAI* botAI);
+Player* GetLkDrainHealTarget(PlayerbotAI* botAI);
 bool IsLkTankHealDue(PlayerbotAI* botAI);
 Player* GetLkBeaconTarget(PlayerbotAI* botAI);
 bool IsLkBeaconHeld(PlayerbotAI* botAI);

@@ -123,6 +123,29 @@ bool SideStands(Player* bot, float side)
     return true;
 }
 
+Position RaidMiddle(std::vector<Player*> const& members, Position const& otherwise)
+{
+    std::vector<float> xs;
+    std::vector<float> ys;
+    for (Player* member : members)
+        if (!IsLkTankPlayer(member) && !member->GetVehicle())
+        {
+            xs.push_back(member->GetPositionX());
+            ys.push_back(member->GetPositionY());
+        }
+
+    if (xs.empty())
+        return otherwise;
+
+    auto const middle = [](std::vector<float>& values)
+    {
+        auto const half = values.begin() + values.size() / 2;
+        std::nth_element(values.begin(), half, values.end());
+        return *half;
+    };
+    return Position(middle(xs), middle(ys), FLOOR_Z);
+}
+
 uint32 SideFouls(std::vector<PuddleInfo> const& puddles, Position const& from, float side)
 {
     uint32 fouls = 0;
@@ -739,9 +762,9 @@ bool TauntTurnsOnCamp(LkState const& st, Player* bot, AddInfo const& add, Positi
            TurnHits(bot, add, from) >= CAMP_IN_CONE;
 }
 
-void PickWinterSide(LkState& st, Player* bot, Creature* boss)
+void PickWinterSide(LkState& st, Player* bot, Creature* boss, std::vector<Player*> const& members, bool first)
 {
-    Position const from = boss->GetPosition();
+    Position const from = RaidMiddle(members, boss->GetPosition());
     float const held = from.GetExactDist2d(LK_CENTER) >= HELD_BEARING_MIN
                            ? LK_CENTER.GetAbsoluteAngle(from) * 180.0f / static_cast<float>(M_PI)
                            : 0.0f;
@@ -749,6 +772,13 @@ void PickWinterSide(LkState& st, Player* bot, Creature* boss)
     float best = WINTER_SIDES[0];
     std::pair<uint32, float> bestRank;
     bool found = false;
+    if (!first)
+    {
+        best = static_cast<float>(st.winterDeg.Get());
+        bestRank = {SideFouls(puddles, from, best), 0.0f};
+        found = true;
+    }
+
     for (float const side : WINTER_SIDES)
     {
         if (side != WINTER_SIDES[0] && !SideStands(bot, side))

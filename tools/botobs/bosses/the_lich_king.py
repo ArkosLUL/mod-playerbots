@@ -33,7 +33,9 @@ What the generic views miss here:
 
 - **`lk.phase` is his script's own state**, per bot: `winter1` and `winter2` from his turn to passive
   at 70% and 40% until he turns aggressive after the Quake, `frostmourne` for a bot in heroic's
-  Harvest Souls, `outro` once combat is disallowed at 10%. The banner names silent keys only for the
+  Harvest Souls, `outro` once combat is disallowed at 10%: he is beaten there, so a pull that reached it is a kill
+  whatever its end record says, and the deaths from then on, Fury of Frostmourne's, aren't counted by the window
+  report. The banner names silent keys only for the
   phases the pull reached, spares `lk.trap`, `lk.siphon` and `lk.bombdodge` off heroic and
   `lk.harvest` on it, and never names `lk.winterinbound`, `lk.mtinbound`, `lk.rangedinbound` or
   `lk.sharedslot`, which no code writes.
@@ -80,8 +82,14 @@ What the generic views miss here:
   its ticks left out by their size) and its deaths; the deaths to Shamblings, each by the unit `lk.target` had the
   free tank on then, or `dead`; the deaths to Raging Spirits and to Ice Burst; and the spheres that burst against
   those killed, with how far those were off their target in their last snapshot. The second winter has a line of its own:
-  all its deaths, a puddle's, the Raging Spirits' with two thirds of the raid up and by Soul Shriek, and the groups'
+  all its deaths, those in its first 12 s, on the way out, a puddle's, the Raging Spirits' with two thirds of the raid up and by Soul Shriek, and the groups'
   bearings; then the pulls whose sixth death came after it, and Soul Shrieks up to 40 s from the second Quake.
+- **Harvest Soul on normal** (`--frostmourne`, `--aims`): each victim dead in the 6 s drain (a priest that turns into a
+  Spirit of Redemption there too), dead in his sword or back, and the tank deaths within 20 s of a lost one, while he
+  carries Harvested Soul; the summed line takes those with 18 in 25 alive. `lk.harvest` is the duty inside: `warden`,
+  `kick`, `stun`, `dispel`, `bear` and `rage` on the way to Bash, `caster` back out of a form, `stance` for Pummel,
+  `heal` Terenas, `self`, `nuke` a healer on the warden. `lk.drainheal` is the healer kept on the victim, `lk.drainsave`
+  the outside cooldown it gets, and `lk.defensive` `strong N` a tank's strongest button against his harder hits.
 - **A Vile Spirits wave** (`--vile`, `--aims`) runs from its cast to the next, 45 s at most: who noted `soak`, the members
   each burst hit (one spirit's hits within 0.3 s), the deaths by one, the free tank dead in it, and of the Soul Reapers
   on his tank while the free tank soaks, which `reaper swap` leaves out, those it died within 10 s of.
@@ -203,7 +211,7 @@ What the generic views miss here:
   off, so its carriers are not among those hit), how long each held
   it before a heal past 90% cleared it, who died with it on, and the lowest and highest mana among the
   living healers at the cast; the casts everyone cleared fold into one line. Then `lk.infest` `1`, the
-  shield window before each phase one or two Infest, and `2`, the one before each heroic Harvest Souls,
+  shield window before each phase one or two Infest, and `2`, the one before each Harvest Souls or Harvest Soul,
   with the shields priests cast on members inside each. `--summary` prints it.
 - **`--guide` measures each video guide tactic off casts, auras and snapshots**, never off the probes
   that order it: each Enrage cut short in its 1 s cast (a Shambling snapshot without the cast before
@@ -274,7 +282,7 @@ What the generic views miss here:
   it; and his dips under the floor in phase two, with a member let go past the edge up to 20 s before as his
   victim or without. Then decisions 414 and 416 as `--ahead` and `--aims` read them: phase two's tank deaths, the heals
   under way at his hits and members killed by a leftover Shambling; the damage dealers on one Val'kyr, the first wave's
-  let go in time and those carried over the edge. Not in `--summary`.
+  let go in time and those dropped past the edge. Not in `--summary`.
 - **`lk.drop` is what became of a carried bot**: `carried`, then `floor` or `fall` as she lets go, by the
   floor's collision under it, or `body` for one that died in her arms. A death within 16 s of `fall` is the drop's whatever landed the last blow: the
   window report names it so, and the Infest, Soul Shriek, spirit and winter counts leave it out. Without the
@@ -321,7 +329,7 @@ HEROIC = (2, 3)
 # IccInstanceState members that no code writes
 UNUSED_KEYS = frozenset({"lk.winterinbound", "lk.mtinbound", "lk.rangedinbound", "lk.sharedslot"})
 HEROIC_ONLY = frozenset({"lk.trap", "lk.siphon", "lk.bombdodge"})
-NORMAL_ONLY = frozenset({"lk.harvest"})
+NORMAL_ONLY = frozenset({"lk.harvest", "lk.drainheal", "lk.drainsave"})
 # the phases a key's duty runs in; a key missing here runs in all of them
 KEY_PHASES = {
     "lk.brake": frozenset({"one", "two", "three"}),
@@ -350,6 +358,8 @@ KEY_PHASES = {
     "lk.side": frozenset({"three"}),
     "lk.vile": frozenset({"three"}),
     "lk.harvest": frozenset({"three"}),
+    "lk.drainheal": frozenset({"three"}),
+    "lk.drainsave": frozenset({"three"}),
     "lk.bombdodge": frozenset({"frostmourne"}),
     "lk.healer": frozenset({"one"}),
     "lk.step": frozenset({"one"}),
@@ -460,6 +470,11 @@ BURST_MANY = 3
 SPIRIT_BURST = (70503, 73806, 73807, 73808)
 SPIRIT_BOMB = (73576, 73803, 73804, 73805)
 HARVEST_SOUL = (68980, 74325)
+HARVEST_BACK_MS = 75000
+HARVEST_INSIDE_MS = 1500
+HARVEST_TANK_MS = 20000
+HARVEST_UP = (18, 25)
+WINTER_RUN_MS = 12000
 THE_LICH_KING = 36597
 MISDIRECTION = 34477
 REDIRECT_PROCS = {35079: ("Misdirection", 4000), 57933: ("Tricks of the Trade", 6000)}
@@ -513,8 +528,6 @@ VALKYR_SHADOWGUARD = 36609
 DRAG_YD = 10.0
 CARRY = 68985
 FREED_PCT = 51.0
-OVER_EDGE_YD = 38.0
-OVER_EDGE_PCT = 50.0
 OVER_EDGE = 5
 # npc_valkyr_shadowguard's EVENT_CHARGE sends her to the World Trigger nearest the grab
 DROP_SPOTS = ((466.25, -2071.3), (470.72, -2183.84), (486.092, -2061.76), (500.323, -2188.93), (515.104, -2058.46),
@@ -708,6 +721,21 @@ def reached(trace: Trace) -> set[str]:
     return {value for value, _, _ in latch_spans(trace, PHASE)}
 
 
+def outro_deaths(trace: Trace) -> set[tuple[int, int]]:
+    """`(guid, t)` of each death from his outro on, Fury of Frostmourne's: he is beaten and the script kills everyone."""
+    began = next((start for value, start, _ in icc.phase_steps(trace) if value == "outro"), None)
+    return set() if began is None else {(rec["g"], rec["t"]) for rec in combat_deaths(trace) if rec["t"] >= began}
+
+
+def pull_outcome(trace: Trace) -> tuple[str, str | None]:
+    """A kill once his outro was reached, whatever ended the trace during it, and the end record it overrules."""
+    ends = trace.of("end")
+    recorded = ends[-1].get("out", "?") if ends else "?"
+    if "outro" in reached(trace) and recorded != "kill":
+        return "kill", recorded
+    return recorded, None
+
+
 def spared(trace: Trace, key: str, phases: set[str]) -> bool:
     """Whether the banner leaves a silent key unnamed: no code writes it, this difficulty has no such
     duty, or it runs only in phases the pull never reached."""
@@ -729,6 +757,10 @@ def show_banner(trace: Trace) -> None:
     if not mine(trace):
         print(f"  not a {TITLE} pull, every section below reads empty")
         return
+    out, recorded = pull_outcome(trace)
+    if recorded:
+        print(f"  outcome {out}: his outro was reached, which overrules the end record's {recorded};"
+              f" {len(outro_deaths(trace))} of the deaths are the outro's")
     phases = reached(trace)
     if not phases:
         print(f"{PHASE} never written, so no probe is called absent")
@@ -1881,7 +1913,8 @@ def show_infest(trace: Trace) -> None:
 def show_shield_windows(trace: Trace) -> None:
     spans = latch_spans(trace, "lk.infest", icc.pull_end(trace))
     roster = roster_guids(trace)
-    for wanted, what in (("1", "Infest"), ("2", "heroic Harvest Souls"), ("3", "landing of the Vile Spirits")):
+    harvest = "heroic Harvest Souls" if heroic(trace) else "Harvest Soul"
+    for wanted, what in (("1", "Infest"), ("2", harvest), ("3", "landing of the Vile Spirits")):
         windows = [(start, stop) for value, start, stop in spans if value == wanted]
         if not windows:
             if wanted == "1":
@@ -2011,8 +2044,8 @@ def sphere_ends(trace: Trace) -> list[tuple[int, bool, float | None]]:
 
 def winter_tolls(trace: Trace) -> list[dict]:
     """What decision 410 is judged by, per winter: `strips` (members hit per Pain and Suffering), `strip` (its deaths),
-    `shambling` (deaths to one by free_tank_on), `spirit`, `burst`, `puddle` and `all` (deaths), `shriek` and `up` (the
-    spirit deaths by Soul Shriek and those by raid_up), `side` (its `lk.winterdeg`), `burst_spheres` and `killed` (how
+    `shambling` (deaths to one by free_tank_on), `spirit`, `burst`, `puddle` and `all` (deaths), `run` (those within
+    WINTER_RUN_MS of its start), `shriek` and `up` (the spirit deaths by Soul Shriek and those by raid_up), `side` (its `lk.winterdeg`), `burst_spheres` and `killed` (how
     far off its target each other sphere was in its last snapshot)."""
     rows = []
     strips = None
@@ -2024,7 +2057,7 @@ def winter_tolls(trace: Trace) -> list[dict]:
         if strips is None:
             strips, spheres = strip_casts(trace), sphere_ends(trace)
         row = {"phase": phase, "strips": [hit for when, hit in strips if start <= when < stop], "strip": 0,
-               "shambling": collections.Counter(), "spirit": 0, "shriek": 0, "up": 0, "burst": 0, "puddle": 0, "all": 0,
+               "shambling": collections.Counter(), "spirit": 0, "shriek": 0, "up": 0, "burst": 0, "puddle": 0, "all": 0, "run": 0,
                "side": next((value for at, value in reversed(sides) if at < stop), None) if phase == "winter2" else None,
                "burst_spheres": sum(burst for born, burst, _ in spheres if start <= born < stop),
                "killed": [gap for born, burst, gap in spheres if start <= born < stop and not burst]}
@@ -2035,6 +2068,7 @@ def winter_tolls(trace: Trace) -> list[dict]:
             rewind = sorted(death.get("rewind") or [], key=lambda blow: blow[0])
             last = rewind[-1][2] if rewind and len(rewind[-1]) > 2 else None
             row["all"] += 1
+            row["run"] += death["t"] <= start + WINTER_RUN_MS
             if killer == SHAMBLING_HORROR:
                 row["shambling"][free_tank_on(trace, death["t"])] += 1
             elif killer == RAGING_SPIRIT:
@@ -2070,8 +2104,8 @@ def second_winter_text(rows: list[dict]) -> str:
     """Round 48's figures over the second winters' tolls."""
     sides = collections.Counter(row["side"] for row in rows if row["side"] is not None)
     told = ", ".join(f"{side} deg {count}" for side, count in sorted(sides.items(), key=lambda item: int(item[0])))
-    return (f"second winter deaths {sum(row['all'] for row in rows) / len(rows):.1f} each, a puddle's"
-            f" {sum(row['puddle'] for row in rows)}; Raging Spirits killed {sum(row['spirit'] for row in rows)},"
+    return (f"second winter deaths {sum(row['all'] for row in rows) / len(rows):.1f} each, {sum(row['run'] for row in rows)} in its"
+            f" first {WINTER_RUN_MS // 1000} s, a puddle's {sum(row['puddle'] for row in rows)}; Raging Spirits killed {sum(row['spirit'] for row in rows)},"
             f" {sum(row['up'] for row in rows)} with two thirds of the raid up, {sum(row['shriek'] for row in rows)} by"
             f" Soul Shriek; groups at {told or 'no lk.winterdeg'}")
 
@@ -2511,11 +2545,74 @@ def show_vile(trace: Trace) -> None:
         print(f"  {vile_text([waves])}")
 
 
+def harvest_rows(trace: Trace) -> list[dict]:
+    """Per Harvest Soul on a member, normal only: `t`, `g`, `role`, `up`, HARVEST_UP of the raid alive then, `end`, `drain`
+    for a victim dead before it entered his sword, `inside`, `back`, or None with the pull over first, `lost`, when a
+    dead one died, and `tank`, a tank dead within HARVEST_TANK_MS of that."""
+    roster = roster_guids(trace)
+    taken: dict[int, int] = {}
+    begun = []
+    for rec in trace.of("aura"):
+        if rec.get("sp") in HARVEST_SOUL and not rec.get("r") and rec.get("d") in roster:
+            if rec["t"] - taken.get(rec["d"], -HARVEST_BACK_MS) > HARVEST_LAND_MS:
+                begun.append((rec["t"], rec["d"]))
+            taken[rec["d"]] = rec["t"]
+    if not begun:
+        return []
+    tanks, steps = tank_guids(trace), floor_rows(trace)
+    gone = outro_deaths(trace)
+    deaths = [(rec["t"], rec["g"]) for rec in combat_deaths(trace) if (rec["g"], rec["t"]) not in gone]
+    redeemed = [(rec["t"], rec["d"]) for rec in trace.of("aura")
+                if rec.get("sp") == SPIRIT_OF_REDEMPTION and not rec.get("r")]
+    part, whole = HARVEST_UP
+    out = []
+    for when, guid in begun:
+        until = when + HARVEST_BACK_MS
+        lost = min((at for at, who in deaths + redeemed if who == guid and when <= at <= until), default=None)
+        rows = [(at, in_frostmourne(row)) for at, row in steps.get(guid, [])
+                if when < at <= (until if lost is None else lost) and row[SNAP_HEALTH] > 0]
+        inside = [at for at, sword in rows if sword]
+        if lost is not None and not inside:
+            end = "drain"
+        elif lost is not None and lost - inside[-1] <= HARVEST_INSIDE_MS:
+            end = "inside"
+        elif inside and (lost is not None or any(at > inside[-1] for at, _ in rows)):
+            end, lost = "back", None
+        else:
+            end, lost = None, None
+        alive = len(roster) - len({who for at, who in deaths if at < when})
+        out.append({"t": when, "g": guid, "role": trace.role(guid), "up": alive * whole >= len(roster) * part,
+                    "end": end, "lost": lost,
+                    "tank": lost is not None and any(who in tanks and lost <= at <= lost + HARVEST_TANK_MS
+                                                     for at, who in deaths)})
+    return out
+
+
+def harvest_text(rows: list[dict]) -> str:
+    ended = [row for row in rows if row["up"] and row["end"]]
+    entered = [row for row in ended if row["end"] != "drain"]
+    lost = [row for row in ended if row["end"] != "back"]
+    roles = {role: [row["end"] == "back" for row in entered if row["role"] == role]
+             for role in sorted({row["role"] for row in entered})}
+    told = ", ".join(f"{role} {sum(back)} of {len(back)}" for role, back in roles.items())
+    part, whole = HARVEST_UP
+    return (f"Harvest Souls with {part} in {whole} of the raid alive: {len(ended) - len(entered)} of {len(ended)} dead in"
+            f" the drain; back out of his sword {sum(row['end'] == 'back' for row in entered)} of {len(entered)}"
+            f" ({told or 'nobody entered'}); a tank dead within {HARVEST_TANK_MS // 1000} s of"
+            f" {sum(row['tank'] for row in lost)} of {len(lost)} lost ones")
+
+
 def show_frostmourne(trace: Trace) -> None:
     if refuse(trace, "FROSTMOURNE"):
         return
     if not heroic(trace):
-        print(f"  Harvest Soul victims: {icc.ranked(trace, applied(trace, HARVEST_SOUL, True)) or 'none'}")
+        rows = harvest_rows(trace)
+        for row in rows:
+            how = {"drain": "dead in the drain", "inside": "dead in his sword", "back": "back"}.get(row["end"], "open")
+            print(f"    {clock(row['t'])}  {icc.who(trace, row['g'])}: {how}"
+                  + (f" {(row['lost'] - row['t']) / 1000:.1f} s in" if row["lost"] is not None else "")
+                  + (", a tank dead after it" if row["tank"] else ""))
+        print(f"  {harvest_text(rows)}" if rows else "  nobody was taken")
         show_duty(trace, "lk.harvest", "duties by rule")
         return
     trips = [(start, stop) for phase, start, stop in icc.phase_steps(trace) if phase == "frostmourne"]
@@ -2859,8 +2956,8 @@ def valkyr_waves(trace: Trace) -> list[list[tuple[int, int, str, int, object]]]:
 def carry_rows(trace: Trace) -> list[dict]:
     """Per Val'kyr with a passenger, first seen first: `wave`, from first sightings VALKYR_WAVE_MS apart, its first
     passenger `g`, the carry's `t` and `stop`, her health `hp` and yards `r` from C at the let-go, `freed`, let go at
-    half her health, `over`, past OVER_EDGE_YD with more, `lived`, no death of the passenger's round the let-go, and
-    `dealers`, the damage dealers alive as it began."""
+    half her health, `lived`, no death of the passenger's round the let-go, and `dealers`, the damage dealers alive as
+    it began."""
     seen: dict[int, list[tuple[int, list]]] = {}
     for when, row in samples_of(trace, VALKYR_SHADOWGUARD):
         if len(row) > SNAP_HEALTH:
@@ -2889,7 +2986,6 @@ def carry_rows(trace: Trace) -> list[dict]:
         far, health = dist2((row[1], row[2]), LK_CENTRE), row[SNAP_HEALTH]
         out.append({"valkyr": valkyr, "wave": wave, "g": guid, "role": trace.role(guid), "t": start, "stop": stop,
                     "hp": health, "r": far, "freed": health < FREED_PCT,
-                    "over": far > OVER_EDGE_YD and health >= OVER_EDGE_PCT,
                     "dealers": sum(alive(dealer, start) for dealer in dealers),
                     "lived": not any(who == guid and stop - RIDER_LEAD_MS <= when <= stop + RIDER_DEATH_MS
                                      for when, who in deaths)})
@@ -2929,7 +3025,8 @@ def carry_row(trace: Trace) -> dict | None:
     bursts = [rec["t"] for rec in trace.of("cast") if rec.get("sp") in BURST_SPELLS and rec.get("s") in roster
               and any(start <= rec["t"] < stop for start, stop in twos)]
     held = sum(any(row["t"] <= when < row["stop"] for row in carries) for when in bursts)
-    return {"carries": carries, "aims": carry_aims(trace, carries), "bursts": (held, len(bursts) - held)}
+    return {"carries": carries, "aims": carry_aims(trace, carries), "bursts": (held, len(bursts) - held),
+            "past": [trace.role(drop["g"]) for drop in valkyr_drops(trace) if drop["past"]]}
 
 
 def dealers_text(rows: list[dict]) -> str:
@@ -2958,15 +3055,15 @@ def carry_text(rows: list[dict]) -> list[str]:
     waves = [[carry["freed"] for carry in row["carries"] if carry["wave"] == 1] for row in rows]
     first = [freed for wave in waves for freed in wave]
     by_pull = collections.Counter(sum(wave) for wave in waves if wave)
-    over = [carry for carry in carries if carry["over"]]
+    past = [role for row in rows for role in row["past"]]
     aims = sum((row["aims"] for row in rows), collections.Counter())
     inside, outside = (sum(row["bursts"][index] for row in rows) for index in (0, 1))
     walking = ", ".join(f"{role} {share(aims[f'{role} walk'], aims[role])}" for role in ("melee", "ranged"))
     return [
         f"Val'kyrs, first wave: {sum(first)} of {len(first)} let go at half her health; by pull "
         + ", ".join(f"{freed} in {pulls}" for freed, pulls in sorted(by_pull.items())),
-        f"Val'kyrs, every wave: {len(over) / len(rows):.1f} a pull over the edge"
-        f" ({counted(collections.Counter(carry['role'] for carry in over))}), {sum(carry['lived'] for carry in carries)}"
+        f"Val'kyrs, every wave: {len(past) / len(rows):.1f} a pull dropped past the edge"
+        f" ({counted(collections.Counter(past))}), {sum(carry['lived'] for carry in carries)}"
         f" of {len(carries)} passengers lived; a median {median([(row['stop'] - row['t']) / 1000 for row in carries]):.1f}"
         f" s carried, she at a median {median([carry['hp'] for carry in carries]):.0f}% as she lets go",
         f"damage dealers while one is carried: {share(aims['valkyr'], aims['all'])} on a Val'kyr,"
@@ -3131,7 +3228,8 @@ def guide_over_edge(trace: Trace) -> tuple[str, bool | None]:
     rows = carry_rows(trace)
     if not rows:
         return "nobody carried", None
-    return f"{sum(row['over'] for row in rows)} of {len(rows)} carried over the edge", sum(row["over"] for row in rows) <= OVER_EDGE
+    past = sum(drop["past"] for drop in valkyr_drops(trace))
+    return f"{past} dropped past the edge, {len(rows)} carried", past <= OVER_EDGE
 
 
 def guide_valkyr_drops(trace: Trace) -> tuple[str, bool | None]:
@@ -4324,9 +4422,10 @@ def falls(trace: Trace) -> set[tuple[int, int]]:
             and any(start <= rec["t"] <= start + FALL_MS for start in began.get(rec.get("g"), []))}
 
 
-def death_mechanics(trace: Trace) -> dict[tuple[int, int], str]:
-    """The window report's name for the deaths it can't tell from their records, by `(guid, t)`."""
-    return {death: DROP_MECHANIC for death in falls(trace)}
+def death_mechanics(trace: Trace) -> dict[tuple[int, int], str | None]:
+    """The window report's name for the deaths it can't tell from their records, by `(guid, t)`; None for the outro's,
+    which it doesn't count."""
+    return {**{death: DROP_MECHANIC for death in falls(trace)}, **dict.fromkeys(outro_deaths(trace))}
 
 
 def valkyr_releases(trace: Trace) -> list[dict]:
@@ -5439,7 +5538,7 @@ def sixth_after_winter(trace: Trace) -> bool | None:
 
 
 def aims_row(trace: Trace) -> dict:
-    """What decisions 402, 403, 410, 413, 414, 416, 423 and 433 and round 48 are judged by, one pull."""
+    """What decisions 402, 403, 410, 413, 414, 416, 423 and 433 and rounds 48 and 49 are judged by, one pull."""
     first = first_winter(trace)
     end = icc.pull_end(trace)
     born = [row for row in life_rows(trace) if first is None or row["born"] <= first]
@@ -5452,7 +5551,8 @@ def aims_row(trace: Trace) -> dict:
             "two": two_row(trace), "carry": carry_row(trace), "still": still_row(trace), "moves": move_shockwaves(trace),
             "cooldowns": cooldown_row(trace), "spent": spent_row(trace), "entrance": entrance_row(trace),
             "swings": first_swings(trace), "unhealed": unhealed_row(trace), "vile": vile_waves(trace),
-            "shrieks": late_shrieks(trace), "sixth": sixth_after_winter(trace)}
+            "shrieks": late_shrieks(trace), "sixth": sixth_after_winter(trace),
+            "harvests": [] if heroic(trace) else harvest_rows(trace)}
 
 
 def share(part: int, whole: int) -> str:
@@ -5508,6 +5608,9 @@ def aims_text(rows: list[dict]) -> list[str]:
                      f" victim, {sum(row['died'] for row in shrieks)} died")
     if any(row["vile"] for row in rows):
         lines.append(vile_text([row["vile"] for row in rows]))
+    harvests = [harvest for row in rows for harvest in row["harvests"]]
+    if harvests:
+        lines.append(harvest_text(harvests))
     lines.append(f"Ice Burst deaths {sum(row['burst'] for row in rows)}")
     lines.append(move_text([move for row in rows for move in row["moves"]]))
     if winters:

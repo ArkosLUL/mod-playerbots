@@ -1201,8 +1201,13 @@ class SecondWinter(unittest.TestCase):
             blow(64000, ARCANE, PUDDLE, 72754), blow(75000, ARKOS, PUDDLE))))
         self.assertEqual([toll[key] for key in ("all", "puddle", "spirit", "shriek", "up", "side")], [3, 1, 2, 1, 2, "90"])
         self.assertEqual(lk.second_winter_text([toll]),
-                         "second winter deaths 3.0 each, a puddle's 1; Raging Spirits killed 2, 2 with two thirds of the"
-                         " raid up, 1 by Soul Shriek; groups at 90 deg 1")
+                         "second winter deaths 3.0 each, 3 in its first 12 s, a puddle's 1; Raging Spirits killed 2, 2 with"
+                         " two thirds of the raid up, 1 by Soul Shriek; groups at 90 deg 1")
+
+    def test_only_the_first_seconds_deaths_are_the_way_outs(self):
+        toll, = lk.winter_tolls(load(late_pull(
+            note(52000, BULWARK, "lk.phase", "winter2"), blow(64000, MEND, PUDDLE), blow(64100, SHIV, PUDDLE))))
+        self.assertEqual((toll["run"], toll["all"]), (1, 2))
 
     def test_shrieks_from_the_second_quake_on(self):
         self.assertIsNone(lk.late_shrieks(load(late_pull())))
@@ -1302,7 +1307,10 @@ class Frostmourne(unittest.TestCase):
     def test_normal(self):
         self.assertEqual(printed(lk.show_frostmourne, load(pull(diff=1))), (
             "FROSTMOURNE\n"
-            "  Harvest Soul victims: Mend 1, Shiv 1\n"
+            "    6:20.000  Shiv: open\n"
+            "    7:35.000  Mend: open\n"
+            "  Harvest Souls with 18 in 25 of the raid alive: 0 of 0 dead in the drain; back out of his sword 0 of 0"
+            " (nobody entered); a tank dead within 20 s of 0 of 0 lost ones\n"
             "  lk.harvest per bot: duties by rule\n"
             "    Mend  dispel 1, heal 2\n"
             "    Shiv  kick 1, warden 2\n"))
@@ -2272,6 +2280,71 @@ FALLEN = [*carry(ARCANE), note(150000, ARCANE, "lk.drop", "fall"),
           aloft(156300, (ARCANE, 640.0), health=0.0)]
 
 
+SWORD = (495.7, -2523.8)
+
+
+def taken(guid: int, *rows: tuple[int, tuple[float, float], float]) -> list[dict]:
+    """Harvest Soul on the member at 1:15, then its `(when, place, health)` snapshots."""
+    return [aura(75000, guid, 68980), *(frame(when, ((guid, place, 0, health),)) for when, place, health in rows)]
+
+
+def sword_pull(*records: dict) -> list[dict]:
+    pull = late_pull(*records)
+    return [{**pull[0], "diff": 1}, *pull[1:-1], {**pull[-1], "t": 200000}]
+
+
+class HarvestSoul(unittest.TestCase):
+    def rows(self, *records: dict) -> list[tuple]:
+        return [(row["end"], row["lost"], row["tank"]) for row in lk.harvest_rows(load(sword_pull(*records)))]
+
+    def test_dead_in_the_drain_and_his_tank_after_it(self):
+        self.assertEqual(self.rows(*taken(SHIV, (77000, CENTRE, 40.0)), blow(80000, SHIV, LICH_KING, 68980),
+                                   blow(99000, BULWARK, LICH_KING)), [("drain", 80000, True)])
+        self.assertEqual(self.rows(*taken(SHIV, (77000, CENTRE, 40.0)), blow(80000, SHIV, LICH_KING, 68980),
+                                   blow(101000, BULWARK, LICH_KING)), [("drain", 80000, False)])
+
+    def test_a_spirit_of_redemption_died_in_the_drain(self):
+        self.assertEqual(self.rows(*taken(MEND, (77000, CENTRE, 40.0), (84000, SWORD, 100.0)), aura(80000, MEND, 27827),
+                                   blow(95000, MEND, LICH_KING)), [("drain", 80000, False)])
+
+    def test_dead_in_his_sword_or_back(self):
+        inside = taken(ARCANE, (84000, SWORD, 100.0), (100000, SWORD, 60.0))
+        self.assertEqual(self.rows(*inside, blow(101000, ARCANE, LICH_KING)), [("inside", 101000, False)])
+        self.assertEqual(self.rows(*inside, frame(102000, ((ARCANE, CENTRE, 0, 90.0),))), [("back", None, False)])
+        self.assertEqual(self.rows(*inside, frame(102000, ((ARCANE, CENTRE, 0, 90.0),)), blow(110000, ARCANE, LICH_KING)),
+                         [("back", None, False)])
+        self.assertEqual(self.rows(*inside), [(None, None, False)])
+
+    def test_the_line_counts_the_ended_with_the_raid_up(self):
+        row = {"t": 0, "g": MEND, "role": "heal", "up": True, "end": "back", "lost": None, "tank": False}
+        rows = [row, {**row, "end": "inside", "tank": True}, {**row, "role": "melee"}, {**row, "end": "drain"},
+                {**row, "up": False}, {**row, "end": None}]
+        self.assertEqual(lk.harvest_text(rows),
+                         "Harvest Souls with 18 in 25 of the raid alive: 1 of 4 dead in the drain; back out of his sword"
+                         " 2 of 3 (heal 1 of 2, melee 1 of 1); a tank dead within 20 s of 1 of 2 lost ones")
+
+    def test_the_aims_carry_it_on_normal(self):
+        told = sword_pull(*taken(SHIV, (77000, CENTRE, 40.0)), blow(80000, SHIV, LICH_KING, 68980))
+        self.assertTrue(any(line.startswith("Harvest Souls with 18 in 25 of the raid alive: 1 of 1 dead")
+                            for line in lk.aims_text([lk.aims_row(load(told))])))
+        told[0] = {**told[0], "diff": 3}
+        self.assertFalse(any(line.startswith("Harvest Souls") for line in lk.aims_text([lk.aims_row(load(told))])))
+
+
+class Outro(unittest.TestCase):
+    def test_his_outro_is_a_kill_and_its_deaths_do_not_count(self):
+        trace = load(floor_pull(blow(340000, MEND, LICH_KING), note(350000, BULWARK, "lk.phase", "outro"),
+                                fallen(353000, SHIV), fallen(353000, BULWARK)))
+        self.assertEqual(lk.pull_outcome(trace), ("kill", "wipe"))
+        self.assertEqual(lk.death_mechanics(trace), {(SHIV, 353000): None, (BULWARK, 353000): None})
+        self.assertIn("outcome kill: his outro was reached, which overrules the end record's wipe; 2 of the deaths are"
+                      " the outro's", printed(lk.show_banner, trace))
+
+    def test_a_pull_short_of_it_keeps_its_end_record(self):
+        trace = load(floor_pull(blow(340000, MEND, LICH_KING)))
+        self.assertEqual((lk.pull_outcome(trace), lk.death_mechanics(trace)), (("wipe", None), {}))
+
+
 class GuideDrops(unittest.TestCase):
     def test_a_drop_past_the_edge_that_kills_passes(self):
         records = floor_pull(*FALLEN)
@@ -2813,7 +2886,7 @@ def wave_pull() -> list[dict]:
         aimed(46000, (ARCANE, VALKYR_A, 0), (ARKOS, VALKYR_B, 0)),
         aimed(47000, (ARCANE, VALKYR_A, 0), (ARKOS, LICH_KING, 0)),
         frame(49500, ((VALKYR_A, spot(0, 40), 0, 45.0), (VALKYR_B, spot(120, 20), 0, 90.0))),
-        frame(61500, ((VALKYR_B, spot(120, 58), 0, 80.0),)),
+        frame(61500, ((VALKYR_B, spot(120, 58), 0, 80.0),)), note(62000, SHIV, "lk.drop", "fall"),
         blow(64000, SHIV, VALKYR_B), cast(48000, ARCANE, 12042), cast(70000, ARCANE, 12472))
 
 
@@ -2821,7 +2894,7 @@ class Carries(unittest.TestCase):
     def test_the_figures(self):
         self.assertEqual(lk.carry_text([lk.carry_row(load(wave_pull()))]), [
             "Val'kyrs, first wave: 1 of 2 let go at half her health; by pull 1 in 1",
-            "Val'kyrs, every wave: 1.0 a pull over the edge (melee 1), 1 of 2 passengers lived; a median 19.0 s carried,"
+            "Val'kyrs, every wave: 1.0 a pull dropped past the edge (melee 1), 1 of 2 passengers lived; a median 19.0 s carried,"
             " she at a median 80% as she lets go",
             "damage dealers while one is carried: 83% on a Val'kyr, 80% of them on the same one, 17% on him; walking"
             " melee 0%, ranged 33%; damage cooldowns 1.0 a pull then, 1.0 else in phase two",
