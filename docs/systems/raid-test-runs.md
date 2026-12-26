@@ -265,7 +265,8 @@ scheduling.
   her barrier holds, the council's shared pool.
 - **Death mechanic:** the last blow, unless the boss reader's
   `death_mechanics(trace)` names the death by `(guid, t)`: a member a Val'kyr
-  drops off the Lich King's platform.
+  drops off the Lich King's platform. One named None isn't counted: his script
+  kills everyone once he is beaten.
 - **Pools and pulls:** a job without `pools` takes `POOLS_PER_DESIGN` (10)
   free pools of each design; raising `POOLS_PER_RAID` lets jobs of one raid
   run side by side. `pulls` counts valid pulls per pool since the head; `cap`
@@ -395,6 +396,9 @@ writes updates its row, and the window's output ends with the list. Choose
 from it, never from memory or a plan's list: lanes from the top of "A lane
 can start", the next window's jobs from "New code" and "More pulls".
 
+- Pulls that compare something else stay off it: a boss on another raid's
+  rosters (a gear test) by itself, a changed setting only when its job says
+  `"trial": true`.
 - `board.py note <boss> <diff> "<text>"` names the lane that runs or why the
   row waits, until a newer build is judged. A row waiting over a day without
   one is called out: do it or note it.

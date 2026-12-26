@@ -8,7 +8,8 @@ A pull's progress is how far the boss's health got toward the kill, as (percent 
 health of the boss-flagged units named after the encounter (several units: their mean), unless its boss
 reader reads it with pull_progress(trace), as Valithria's does with her peak.
 A death's mechanic is its last blow, unless its boss reader names it in death_mechanics(trace), keyed by the
-death's (guid, t), as the Lich King's does for a member a Val'kyr drops off the platform.
+death's (guid, t), as the Lich King's does for a member a Val'kyr drops off the platform. A death it names None
+isn't counted, as his script's killing of everyone at 10% isn't.
 Which pool a trace belongs to is pools.py's business, and so is a pull DC started without its pre-pull
 refresh, since only DC's record says so.
 """
@@ -251,9 +252,9 @@ def read_facts(path: pathlib.Path) -> TraceFacts:
     start = header.get("ts")
     ends = trace.of("end")
     last_t = ends[-1]["t"] if ends else (trace.records[-1].get("t", 0) if trace.records else 0)
-    fought = combat_deaths(trace)
     name_deaths = reader_hook(facts["encounter"], "death_mechanics")
     named = name_deaths(trace) if name_deaths else {}
+    fought = [d for d in combat_deaths(trace) if named.get((d["g"], d["t"]), "") is not None]
     deaths = [
         f"{trace.name(d['g'])} ({trace.role(d['g'])}) at {clock(d['t'])}:"
         f" {named.get((d['g'], d['t'])) or death_cause(trace, d)}"

@@ -68,7 +68,8 @@ and takes 5.3k at most.
 ## Maexxna
 
 - **Wrapped players hang about 18 yd straight above their place**, not at the wall (39 of 39). The core pulls with a negative
-  horizontal speed (`boss_maexxna.cpp:191`), `src/Bot/PlayerbotAI.cpp:1484` raises every speed under 0.1 to 0.11.
+  horizontal speed (`boss_maexxna.cpp:191`), `src/Bot/PlayerbotAI.cpp:1484` raises every speed under 0.1 to 0.11. Fixed in two
+  steps, see [window 231](#window-231-item-level-200).
 - **Ranged flip between cocoon and boss and shoot neither:** `maexxna attack web wrap` returns false once the cocoon is the target
   (`MaexxnaActions.cpp:50`), then `dps assist` takes the boss again. 23 of 38 cocoons never had a spell cast at them. Without the flip
   a cocoon dies in 2.6-5.5 s.
@@ -89,3 +90,39 @@ and takes 5.3k at most.
 - **Loatheb 10N:** the spore was cast 7 times a pull and its buff reached nobody; at 25N 6, 6 and 0 players got it.
 - **Gothik:** the gate opened at 2:00 as computed (from the positions; nothing logs the gate). No player ever crossed it: the raid
   stands idle for half the last phase.
+
+## Window 231, item level 200
+
+2026-12-26, build `f7be4cbe4` with the three server fixes (Faerlina, whose fix is one of them, was not pulled), still today's play, pools `naxx1`-`naxx30`.
+
+| Boss | 25N kills, times | 10N kills, times | What kills |
+|---|---|---|---|
+| Sapphiron | 12/15, about 3:00, 2 clean | **3/15**, 4:38, only design C | Frost Breath, 171 deaths at 25 and 82 at 10, from the first flight (1:06) on; at 10 also Frost Aura 22, his melee 21, Cleave 18 |
+| Maexxna | 4/6, 1:44-1:55, design C wiped twice | 6/6, 2:30-2:59 | at 25 Web Wrap 27, her melee 27, Web Spray 8 |
+| Four Horsemen | 15/15, 2:03-2:17, 3 clean | 12/15, 2:29-3:07 | at 25 Holy Wrath, 90 of 92; at 10 Condemnation 21, Unyielding Pain 12, Holy Bolt 9, two wipes on Lady |
+
+- **Sapphiron's ice blocks give cover now:** the `540126e` fix works, before it he won 6 of 6.
+- **Why Frost Breath still kills** (all 253 deaths of the 30 pulls sorted by an analyst; line numbers in `Sapphiron/`):
+  - 125 stood in a block's shadow but in his melee range (26 yd): the server hits whoever is still in the melee attack state there, cover or not
+    (`boss_sapphiron_40.cpp:455`), and hiding never stops the attack. Tanks and melee in the shadow: hit 105 of 125 within 26 yd, 0 of
+    151 beyond.
+  - 124 stood still beside the shadow, 2.8 yd off the line (median). The code took them as hidden: `SapphironBossHelper.cpp:288` measures the
+    **frozen player's** distance to the line from the boss to the bot, `:289` measures from edge to edge (1.5 yd too generous), `:254-259` adds
+    1.5 yd to the side. Cover holds up to 1.75 yd off the line and at any distance behind the block (seen up to 19 yd).
+  - 4 were late; three were warlocks who went on channelling Drain Soul for 10-12 s. The breath lands 9.5-10.3 s after the last block stands.
+- **At 10 the bots interrupt the Icebolts:** 21 of 71 never landed, each with a Kick or the like during its 2 s cast, so 20 of 46 flights had
+  too few blocks or none. 10N Sapphiron (15989) can be interrupted, 25N (29991) can't.
+- **The rest at 10 follows from the breath** (likely): no other death came while all three healers and both tanks lived. In phases on the
+  ground without a death the healers had a third of their healing to spare.
+- **`sapphiron ground position` makes 88-98% of the walking on the ground** and fights `reach melee`, `avoid aoe` (it ignores Chill) and
+  `reach party member to heal`: 150-560 changes of mind within 3 s per role over the 15 pulls.
+- **The Horsemen's marks have their full damage** (`17703b1`): 2 to 5 stacks hit for about 430, 1450, 3900 and 11600 before resists.
+- **Maexxna's tanks die in Frenzy** within seconds of a Web Spray: 4 of 6 pulls at 25, 1 of 6 at 10, with no tank cooldown in the
+  play yet.
+- **Maexxna's throw moves one bot in four.** The throw aims about 1.9 times as far as the wall. For wall points 2-6 that spot lies
+  outside the building, without navmesh or floor, and the bot stays where it stands: 41 of 41 such throws, against 13 of 13 thrown
+  where the spot has a floor. `nx/knockback` halves a throw that goes nowhere; at half the distance all 54 spots have a floor. The
+  thrown bots hang 14-30 yd above their place when the stun catches them at 2 s, not at the foot of the wall as assumed before.
+- **Bots still fall below Maexxna's floor:** first falls in groups near (3507, -3924) and (3515, -3915), on the steep rim by her spawn,
+  not after a wrap. Cause, found by `b-spider`: row `rear flank` sends them to a point at her height, not the floor's. All 53 falls of the
+  first pulls came 1.3-2.9 s after such a move; the new play has none.

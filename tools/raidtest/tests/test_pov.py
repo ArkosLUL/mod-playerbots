@@ -44,7 +44,7 @@ class WatchCommand(unittest.TestCase):
         self.assertEqual(pov.overhead_point("halion", "1,2.5,-3", 20.0), ((1.0, 2.5, -3.0), 20.0))
 
     def test_the_recorder_always_names_the_height_it_draws_the_marks_for(self):
-        self.assertEqual(pov.overhead_point("halion", None, None), (None, pov.OVERHEAD_HEIGHT))
+        self.assertEqual(pov.overhead_point("hodir", None, None), (None, pov.OVERHEAD_HEIGHT))
 
     def test_a_boss_with_a_checked_frame_brings_its_point_and_height(self):
         self.assertEqual(pov.overhead_point("sartharion", None, None), ((3249.0, 528.5, 59.0, 0.0), 55.0))

@@ -6,61 +6,51 @@
 
 #include "FactionChampionsDefenceTargets.h"
 
-#include "FactionChampionsCommon.h"
+#include "Creature.h"
+#include "FactionChampionsCrowdControl.h"
 #include "FactionChampionsIce.h"
 #include "FactionChampionsTargets.h"
-#include "Player.h"
-#include "Playerbots.h"
-
-using namespace TrialOfTheCrusaderHelpers;
 
 namespace ToCFactionChampionsFight
 {
 namespace
 {
 bool PhysicallyImmune(Unit* unit) { return unit->IsImmunedToDamage(SPELL_SCHOOL_MASK_NORMAL); }
-
-bool IsPhysicalAttacker(Player* bot)
-{
-    return !PlayerbotAI::IsHeal(bot) && (PlayerbotAI::IsMelee(bot) || bot->getClass() == CLASS_HUNTER);
-}
 }
 
-void UpdatePhysicalLatch(FactionChampionsDefenceState& state, PlayerbotAI* botAI, Unit* killTarget)
+void UpdatePhysicalLatch(FactionChampionsDefenceState& state, Player* bot, std::vector<Unit*> const& champions,
+                         Unit* killTarget)
 {
-    ObjectGuid next;
+    Unit* next = nullptr;
     if (killTarget && PhysicallyImmune(killTarget) && !killTarget->IsImmunedToDamage(SPELL_SCHOOL_MASK_MAGIC))
     {
+        Unit* suspended = SuspendedTarget(bot);
         ObjectGuid const latched = state.physical.Get();
-        Unit* pick = nullptr;
-        auto const isLatched = [botAI, latched](Unit* champion)
-        {
-            return champion->GetGUID() == latched && !PhysicallyImmune(champion) &&
-                   FactionChampionsIsPulled(botAI, champion);
-        };
-        if (!latched.IsEmpty())
-            pick = FactionChampionsNextTarget(botAI, isLatched);
-
-        if (!pick)
-        {
-            auto const isOut = [botAI](Unit* champion)
-            { return !PhysicallyImmune(champion) && FactionChampionsIsPulled(botAI, champion); };
-            pick = FactionChampionsNextTarget(botAI, isOut);
-        }
-
-        if (pick)
-            next = pick->GetGUID();
+        next = Lowest(
+            champions,
+            [&](Unit* champion)
+            {
+                return champion != killTarget && champion != suspended && !PhysicallyImmune(champion) &&
+                       ChampionIs(bot, champion, &Champion::pulled) && !IsCcProtected(bot, champion);
+            },
+            [latched](Unit* champion) { return champion->GetGUID() != latched; });
     }
 
-    state.physical = next;
+    state.physical = next ? next->GetGUID() : ObjectGuid::Empty;
 }
 
-Unit* FactionChampionsPhysicalSwitchTarget(PlayerbotAI* botAI)
+Unit* PhysicalPick(Player* bot)
 {
-    if (!botAI || !IsPhysicalAttacker(botAI->GetBot()) || !FactionChampionsIceDutyOf(botAI->GetBot()).IsEmpty())
-        return nullptr;
+    bool const physical =
+        !PlayerbotAI::IsHeal(bot) && (PlayerbotAI::IsMelee(bot) || bot->getClass() == CLASS_HUNTER);
+    FactionChampionsDefenceState const* state =
+        physical && IceDutyOf(bot).IsEmpty() ? DefenceOf(bot) : nullptr;
+    return state ? AliveCreature(bot, state->physical.Get()) : nullptr;
+}
 
-    FactionChampionsDefenceState const* state = DefenceOf(botAI);
-    return state ? AliveCreature(botAI->GetBot(), state->physical.Get()) : nullptr;
+bool PhysicalSwitchDue(Player* bot)
+{
+    Unit* target = PhysicalPick(bot);
+    return target && CurrentTargetOf(bot) != target;
 }
 }

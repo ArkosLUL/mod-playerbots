@@ -6,25 +6,15 @@
 
 #include "FactionChampionsDefenceGrip.h"
 
-#include <algorithm>
-#include <cmath>
-#include <vector>
-
 #include "Creature.h"
-#include "FactionChampionsChain.h"
-#include "FactionChampionsCommon.h"
-#include "FactionChampionsIce.h"
 #include "FactionChampionsTargets.h"
+#include "LastMovementValue.h"
 #include "Map.h"
 #include "Pet.h"
-#include "Player.h"
-#include "Playerbots.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "Timer.h"
 #include "ToCData.h"
-
-using namespace TrialOfTheCrusaderHelpers;
 
 namespace ToCFactionChampionsFight
 {
@@ -32,32 +22,18 @@ namespace
 {
 constexpr float GRIP_GOAL = 45.0f;
 constexpr float CHAMPION_HEAL_REACH = 40.0f;
+constexpr float GRIP_ARRIVE = 2.0f;
+constexpr float GRIP_SAME_STAND = 0.5f;
 
 bool WantsPull(Unit* target, std::vector<Unit*> const& champions, Position const& packCentre)
 {
-    if (target->GetExactDist2d(&packCentre) < GRIP_GOAL)
-        return true;
-
-    return std::any_of(champions.begin(), champions.end(),
-                       [target](Unit* champion)
-                       {
-                           return champion != target && IsFactionChampionHealer(champion->GetEntry()) &&
-                                  champion->GetExactDist2d(target) <= CHAMPION_HEAL_REACH;
-                       });
-}
-
-Unit* GripCandidate(PlayerbotAI* botAI, std::vector<Unit*> const& champions, Unit* killTarget,
-                    Position const& packCentre)
-{
-    GripChainState const* chain = nullptr;
-    if (OpenChainOf(botAI->GetBot(), chain))
-        return nullptr;
-
-    if (killTarget && !MidJump(killTarget) && FactionChampionsIsPulled(botAI, killTarget) && GripLands(killTarget) &&
-        WantsPull(killTarget, champions, packCentre))
-        return killTarget;
-
-    return nullptr;
+    return target->GetExactDist2d(&packCentre) < GRIP_GOAL ||
+           std::ranges::any_of(champions,
+                               [target](Unit* champion)
+                               {
+                                   return champion != target && IsHealer(KindOf(champion)) &&
+                                          champion->GetExactDist2d(target) <= CHAMPION_HEAL_REACH;
+                               });
 }
 
 bool GripsFromHere(Player* dk, Unit* target, Position const& packCentre)
@@ -66,38 +42,23 @@ bool GripsFromHere(Player* dk, Unit* target, Position const& packCentre)
            dk->IsWithinCombatRange(target, GRIP_RANGE) && dk->IsWithinLOSInMap(target);
 }
 
-Player* ElectGripper(std::vector<Member> const& members, Unit* target, Position const& stand, bool fromHere,
-                     Position const& packCentre)
+template <class InPlace>
+Player* ElectGripper(std::vector<Member> const& members, InPlace const& inPlace)
 {
-    Player* chosen = nullptr;
-    bool chosenIce = false;
-    for (Member const& member : members)
-    {
-        Player* player = member.player;
-        if (player->getClass() != CLASS_DEATH_KNIGHT || !GET_PLAYERBOT_AI(player) || !InControl(player) ||
-            !player->HasSpell(SPELL_DEATH_GRIP) ||
-            !GripReadyInTime(player, fromHere ? player->GetPosition() : stand, false))
-            continue;
-
-        if (fromHere ? !GripsFromHere(player, target, packCentre) : player->GetExactDist2d(target) > GRIP_ELECT_REACH)
-            continue;
-
-        bool const ice = !FactionChampionsIceDutyOf(player).IsEmpty();
-        if (!chosen || (ice != chosenIce ? !ice : player->GetGUID() < chosen->GetGUID()))
-        {
-            chosen = player;
-            chosenIce = ice;
-        }
-    }
-
-    return chosen;
+    return Lowest(
+               members, [&inPlace](Member const& member)
+               { return CanGrip(member.player) && GripReadyIn(member.player) && inPlace(member.player); },
+               [](Member const& member)
+               { return std::pair(HasIceDuty(member.player), member->GetGUID().GetRawValue()); })
+        .player;
 }
 
-bool HoldsDirectly(SpellInfo const* info)
+bool HoldsDirectly(uint32 spellId)
 {
-    return info->HasAura(SPELL_AURA_MOD_ROOT) || info->HasAura(SPELL_AURA_MOD_STUN) ||
-           info->HasAura(SPELL_AURA_MOD_FEAR) || info->HasAura(SPELL_AURA_MOD_CONFUSE) ||
-           info->HasEffect(SPELL_EFFECT_CHARGE) || info->HasEffect(SPELL_EFFECT_KNOCK_BACK);
+    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+    return info && (info->HasAura(SPELL_AURA_MOD_ROOT) || info->HasAura(SPELL_AURA_MOD_STUN) ||
+                    info->HasAura(SPELL_AURA_MOD_FEAR) || info->HasAura(SPELL_AURA_MOD_CONFUSE) ||
+                    info->HasEffect(SPELL_EFFECT_CHARGE) || info->HasEffect(SPELL_EFFECT_KNOCK_BACK));
 }
 
 bool TauntsOrThreatens(SpellInfo const* info)
@@ -106,61 +67,57 @@ bool TauntsOrThreatens(SpellInfo const* info)
            info->HasEffect(SPELL_EFFECT_THREAT);
 }
 
-bool IsAutocast(Pet* pet, uint32 spellId)
+std::vector<uint32> AutocastSpells(Pet* pet)
 {
+    std::vector<uint32> spells;
     for (uint8 pos = 0; pos < pet->GetPetAutoSpellSize(); ++pos)
-        if (pet->GetPetAutoSpellOnPos(pos) == spellId)
-            return true;
+        spells.push_back(pet->GetPetAutoSpellOnPos(pos));
 
-    return false;
-}
+    return spells;
 }
 
-bool DeriveGripStand(Unit* target, Position const& packCentre, Position& stand)
+std::optional<bool> StillWalking(ChampionsWalk& walk, Player* bot, Position const& stand)
 {
-    bool found = false;
-    float best = 0.0f;
-    for (uint32 bearing = 0; bearing < GRIP_BEARINGS; ++bearing)
+    if (bot->GetExactDist2d(&stand) <= GRIP_ARRIVE)
     {
-        float const angle = 2.0f * static_cast<float>(M_PI) * bearing / GRIP_BEARINGS;
-        Position const spot(target->GetPositionX() + GRIP_STAND_DIST * std::cos(angle),
-                            target->GetPositionY() + GRIP_STAND_DIST * std::sin(angle), target->GetPositionZ());
-        if (ARENA_CENTER.GetExactDist2d(spot) > ARENA_FLOOR_RADIUS)
-            continue;
-
-        float const away = packCentre.GetExactDist2d(spot);
-        if (!found || away > best)
-        {
-            stand = spot;
-            best = away;
-            found = true;
-        }
+        walk.Stop();
+        return std::nullopt;
     }
 
-    return found;
+    if (walk.HeadsFor(stand, GRIP_SAME_STAND))
+        return true;
+
+    AiObjectContext* context = AiOf(bot)->GetAiObjectContext();
+    LastMovement& last = AI_VALUE(LastMovement&, "last movement");
+    if (last.priority != MovementPriority::MOVEMENT_FORCED &&
+        stand.GetExactDist2d(last.lastMoveShort.GetPositionX(), last.lastMoveShort.GetPositionY()) >= GRIP_SAME_STAND)
+        last.clear();
+
+    return walk.WalkTo(stand);
+}
 }
 
-void UpdateGrip(FactionChampionsDefenceState& state, PlayerbotAI* botAI, std::vector<Member> const& members,
+void UpdateGrip(FactionChampionsDefenceState& state, Player* bot, std::vector<Member> const& members,
                 std::vector<Unit*> const& champions, Unit* killTarget, uint32 now)
 {
     GripDuty& duty = state.grip;
-    Position anchor;
-    Position centre;
-    Unit* target = nullptr;
-    if (FactionChampionsPack(botAI, anchor, centre))
-        target = GripCandidate(botAI, champions, killTarget, centre);
+    std::optional<Position> const centre = PackCentre(bot);
+    Unit* target = centre && killTarget && !ChainTarget(bot) && !MidJump(killTarget) &&
+                           ChampionIs(bot, killTarget, &Champion::pulled) && GripLands(killTarget) &&
+                           WantsPull(killTarget, champions, *centre)
+                       ? killTarget
+                       : nullptr;
 
     ObjectGuid const heldBy = duty.dk;
     ObjectGuid const heldOn = duty.target;
-    if (!duty.dk.IsEmpty())
+    if (!heldBy.IsEmpty())
     {
-        auto const holder = FindMember(members, duty.dk);
-        Player* dk = holder != members.end() ? holder->player : nullptr;
-        bool const holds = dk && InControl(dk) && target && target->GetGUID() == duty.target &&
-                           GripReadyInTime(dk, duty.stand, false) && getMSTimeDiff(duty.sinceMs, now) < GRIP_DUTY_MS &&
-                           (duty.fromHere ? GripsFromHere(dk, target, centre)
-                                          : target->GetExactDist2d(&duty.stand) <= GRIP_KEEP_RANGE);
-        if (holds)
+        Member const* holder = FindMember(members, heldBy);
+        Player* dk = holder ? holder->player : nullptr;
+        if (dk && target && target->GetGUID() == heldOn && InControl(dk) && GripReadyIn(dk) &&
+            getMSTimeDiff(duty.sinceMs, now) < GRIP_DUTY_MS &&
+            (duty.fromHere ? GripsFromHere(dk, target, *centre)
+                           : target->GetExactDist2d(&duty.stand) <= GRIP_KEEP_RANGE))
         {
             if (duty.fromHere)
                 duty.stand = dk->GetPosition();
@@ -171,46 +128,30 @@ void UpdateGrip(FactionChampionsDefenceState& state, PlayerbotAI* botAI, std::ve
         duty = GripDuty();
     }
 
+    std::optional<Position> stand;
     Player* dk = nullptr;
-    Position stand;
-    bool fromHere = false;
     if (target)
-    {
-        dk = ElectGripper(members, target, stand, true, centre);
-        fromHere = dk != nullptr;
-        if (!dk && DeriveGripStand(target, centre, stand))
-            dk = ElectGripper(members, target, stand, false, centre);
-    }
+        dk = ElectGripper(members, [&](Player* player) { return GripsFromHere(player, target, *centre); });
 
-    if (!dk)
-    {
-        if (!heldBy.IsEmpty())
-            state.grips.erase(heldBy);
+    bool const fromHere = dk;
+    if (target && !dk)
+        if (stand = GripStand(target, *centre); stand)
+            dk = ElectGripper(members,
+                              [target](Player* player) { return player->GetExactDist2d(target) <= GRIP_ELECT_REACH; });
 
-        return;
-    }
-
-    duty.fromHere = fromHere;
-    duty.dk = dk->GetGUID();
-    duty.target = target->GetGUID();
-    duty.stand = fromHere ? dk->GetPosition() : stand;
-    duty.sinceMs = now;
-    if (!heldBy.IsEmpty() && (heldBy != duty.dk || heldOn != duty.target))
+    if (!heldBy.IsEmpty() && (!dk || dk->GetGUID() != heldBy || target->GetGUID() != heldOn))
         state.grips.erase(heldBy);
 
+    if (!dk)
+        return;
+
+    duty = {dk->GetGUID(), target->GetGUID(), fromHere ? dk->GetPosition() : *stand, now, fromHere};
     state.grips.Set(duty.dk, duty.target);
 }
 
-void UpdateGuard(FactionChampionsDefenceState& state, Player* bot, std::vector<Unit*> const& champions, uint32 now)
+void UpdateGuard(FactionChampionsDefenceState& state, Player* bot, std::vector<Unit*> const& champions)
 {
-    state.guarded.clear();
-    GripChainState const* chain = nullptr;
-    if (Creature* chained = OpenChainOf(bot, chain))
-        state.guarded.push_back(chained->GetGUID());
-
-    if (chain && !chain->lastTarget.IsEmpty() && getMSTimeDiff(chain->lastLinkMs, now) < GRIP_GUARD_TAIL_MS)
-        state.guarded.push_back(chain->lastTarget);
-
+    state.guarded = ChainGuards(bot);
     if (!state.grip.dk.IsEmpty())
         state.guarded.push_back(state.grip.target);
 
@@ -219,111 +160,126 @@ void UpdateGuard(FactionChampionsDefenceState& state, Player* bot, std::vector<U
             state.guarded.push_back(champion->GetGUID());
 }
 
-bool FactionChampionsSpellHoldsTarget(uint32 spellId)
+std::optional<Position> GripStand(Unit* target, Position const& packCentre)
+{
+    std::optional<Position> stand;
+    for (uint32 bearing = 0; bearing < GRIP_BEARINGS; ++bearing)
+    {
+        Position const spot = RingSpot(target, GRIP_STAND_DIST, bearing);
+        if (ARENA_CENTER.GetExactDist2d(spot) <= ARENA_FLOOR_RADIUS &&
+            (!stand || packCentre.GetExactDist2d(spot) > packCentre.GetExactDist2d(*stand)))
+            stand = spot;
+    }
+
+    return stand;
+}
+
+GripOrder DeathGripOrder(Player* bot)
+{
+    FactionChampionsDefenceState const* state = bot->getClass() == CLASS_DEATH_KNIGHT ? DefenceOf(bot) : nullptr;
+    if (!state || state->grip.dk != bot->GetGUID())
+        return {};
+
+    return {AliveCreature(bot, state->grip.target), state->grip.stand};
+}
+
+bool GripPending(Player* bot)
+{
+    FactionChampionsDefenceState const* state = DefenceOf(bot);
+    Unit* killTarget = state ? KillTarget(bot) : nullptr;
+    return killTarget && !state->grip.dk.IsEmpty() && state->grip.target == killTarget->GetGUID() &&
+           !ChampionIs(bot, killTarget, &Champion::pulled);
+}
+
+bool GripHeld(Player* bot) { return DeathGripOrder(bot) || HasChainLink(bot); }
+
+bool WalkToDeathGrip(ChampionsWalk& walk, Player* bot)
+{
+    GripOrder const grip = DeathGripOrder(bot);
+    if (!grip)
+        return walk.Stop();
+
+    if (std::optional<bool> const walked = StillWalking(walk, bot, grip.stand))
+        return *walked;
+
+    return AiOf(bot)->CastSpell("death grip", grip.target);
+}
+
+bool WalkToChainGrip(ChampionsWalk& walk, Player* bot)
+{
+    GripOrder const grip = ChainGripOrder(bot);
+    if (!grip)
+        return walk.Stop();
+
+    if (std::optional<bool> const walked = StillWalking(walk, bot, grip.stand))
+        return *walked;
+
+    if (grip.walkOnly || !AiOf(bot)->CastSpell("death grip", grip.target))
+        return false;
+
+    TrackChainGrip(bot, grip.target);
+    return true;
+}
+
+bool SpellHolds(uint32 spellId)
 {
     SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
     if (!info)
         return false;
 
-    if (HoldsDirectly(info))
+    if (HoldsDirectly(spellId) || std::ranges::any_of(info->Effects, [](SpellEffectInfo const& effect)
+                                                      { return HoldsDirectly(effect.TriggerSpell); }))
         return true;
-
-    for (uint8 i = 0; i < MAX_SPELL_EFFECTS; ++i)
-        if (SpellInfo const* triggered = sSpellMgr->GetSpellInfo(info->Effects[i].TriggerSpell))
-            if (HoldsDirectly(triggered))
-                return true;
 
     for (int32 key : {static_cast<int32>(spellId), static_cast<int32>(spellId) + SPELL_LINK_HIT})
         if (std::vector<int32> const* linked = sSpellMgr->GetSpellLinked(key))
-            for (int32 next : *linked)
-                if (SpellInfo const* triggered = next > 0 ? sSpellMgr->GetSpellInfo(next) : nullptr)
-                    if (HoldsDirectly(triggered))
-                        return true;
+            if (std::ranges::any_of(*linked, [](int32 next) { return next > 0 && HoldsDirectly(next); }))
+                return true;
 
     return false;
 }
 
-bool FactionChampionsGripGuarded(PlayerbotAI* botAI, Unit* champion)
+std::optional<std::pair<uint32, bool>> PetAutocastSwitch(Player* bot)
 {
-    FactionChampionsDefenceState const* state = champion ? DefenceOf(botAI) : nullptr;
-    return state &&
-           std::find(state->guarded.begin(), state->guarded.end(), champion->GetGUID()) != state->guarded.end();
-}
+    Pet* pet = bot->GetPet();
+    FactionChampionsDefenceState const* state = pet && pet->IsAlive() ? DefenceOf(bot) : nullptr;
+    std::vector<uint32>* held = state ? PetHoldsOf(bot) : nullptr;
+    if (!held)
+        return std::nullopt;
 
-bool FactionChampionsGripGuardActive(PlayerbotAI* botAI)
-{
-    FactionChampionsDefenceState const* state = DefenceOf(botAI);
-    return state && !state->guarded.empty();
-}
-
-uint32 FactionChampionsPetAutocastToggle(PlayerbotAI* botAI, bool& enable)
-{
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    Pet* pet = bot ? bot->GetPet() : nullptr;
-    FactionChampionsDefenceState const* state = pet && pet->IsAlive() ? DefenceOf(botAI) : nullptr;
-    FactionChampionsDefenceMine* mine = state ? DefenceMineFor(bot) : nullptr;
-    if (!mine)
-        return 0;
-
-    std::vector<uint32>& held = mine->petHolds;
-    held.erase(std::remove_if(held.begin(), held.end(), [pet](uint32 spellId)
-                              { return !pet->HasSpell(spellId) || IsAutocast(pet, spellId); }),
-               held.end());
+    std::vector<uint32> const autocast = AutocastSpells(pet);
+    std::erase_if(*held, [&](uint32 spellId)
+                  { return !pet->HasSpell(spellId) || std::ranges::find(autocast, spellId) != autocast.end(); });
 
     Map* map = bot->FindMap();
     bool const heroic = map && map->IsHeroic();
     bool const guard = !state->guarded.empty();
-    for (uint8 pos = 0; pos < pet->GetPetAutoSpellSize(); ++pos)
+    for (uint32 spellId : autocast)
     {
-        uint32 const spellId = pet->GetPetAutoSpellOnPos(pos);
         SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId);
         if (!info)
             continue;
 
         if (heroic && TauntsOrThreatens(info))
-        {
-            enable = false;
-            return spellId;
-        }
+            return std::pair(spellId, false);
 
-        if (guard && FactionChampionsSpellHoldsTarget(spellId))
+        if (guard && SpellHolds(spellId))
         {
-            if (std::find(held.begin(), held.end(), spellId) == held.end())
-                held.push_back(spellId);
-
-            enable = false;
-            return spellId;
+            held->push_back(spellId);
+            return std::pair(spellId, false);
         }
     }
 
-    if (guard || held.empty())
-        return 0;
-
-    enable = true;
-    return held.front();
+    return guard || held->empty() ? std::nullopt : std::optional(std::pair(held->front(), true));
 }
 
-bool FactionChampionsGripPending(PlayerbotAI* botAI)
+bool TogglePetAutocast(Player* bot)
 {
-    FactionChampionsDefenceState const* state = DefenceOf(botAI);
-    Unit* killTarget = state ? FactionChampionsKillTarget(botAI) : nullptr;
-    return killTarget && !state->grip.dk.IsEmpty() && state->grip.target == killTarget->GetGUID() &&
-           !FactionChampionsIsPulled(botAI, killTarget);
-}
+    auto const change = PetAutocastSwitch(bot);
+    SpellInfo const* info = change ? sSpellMgr->GetSpellInfo(change->first) : nullptr;
+    if (info)
+        bot->GetPet()->ToggleAutocast(info, change->second);
 
-Unit* FactionChampionsGripTarget(PlayerbotAI* botAI, Position& stand)
-{
-    if (!botAI || botAI->GetBot()->getClass() != CLASS_DEATH_KNIGHT)
-        return nullptr;
-
-    FactionChampionsDefenceState const* state = DefenceOf(botAI);
-    if (!state || state->grip.dk != botAI->GetBot()->GetGUID())
-        return nullptr;
-
-    Creature* target = AliveCreature(botAI->GetBot(), state->grip.target);
-    if (target)
-        stand = state->grip.stand;
-
-    return target;
+    return false;
 }
 }

@@ -7,49 +7,31 @@
 #ifndef PLAYERBOTS_TOCFACTIONCHAMPIONSTARGETS_H
 #define PLAYERBOTS_TOCFACTIONCHAMPIONSTARGETS_H
 
-#include <functional>
+#include <optional>
 #include <vector>
 
 #include "FactionChampionsState.h"
 #include "Position.h"
 
 class Player;
-class PlayerbotAI;
 class Unit;
 
 namespace ToCFactionChampionsFight
 {
 void ScanChampions(FactionChampionsState& state, Player* bot);
 void UpdatePack(FactionChampionsState& state, uint32 now);
-Champion const* BlobHealer(FactionChampionsState const& state);
 void UpdateDanger(FactionChampionsState& state);
 void UpdateKillLatch(FactionChampionsState& state, Player* bot);
+Champion const* PackHealer(FactionChampionsState const& state);
 
-Unit* FactionChampionsKillTarget(PlayerbotAI* botAI);
-
-Unit* FactionChampionsSuspendedTarget(PlayerbotAI* botAI);
-
-Unit* FactionChampionsNextTarget(PlayerbotAI* botAI, std::function<bool(Unit*)> const& accept);
-
-std::vector<Unit*> FactionChampionsInCombat(PlayerbotAI* botAI);
-
-bool FactionChampionsFocusBot(PlayerbotAI* botAI);
-
-bool FactionChampionsIced(PlayerbotAI* botAI, Unit* champion);
-
-bool FactionChampionsPack(PlayerbotAI* botAI, Position& anchor, Position& centre);
-
-bool FactionChampionsIsPulled(PlayerbotAI* botAI, Unit* champion);
-
-bool FactionChampionsKillTargetOut(PlayerbotAI* botAI);
-
-bool FactionChampionsIsEscapee(PlayerbotAI* botAI, Unit* champion);
-
-bool FactionChampionsFearWindowActive(PlayerbotAI* botAI);
-
-Unit* FactionChampionsBlobHealer(PlayerbotAI* botAI);
-
-Unit* FactionChampionsDangerTarget(PlayerbotAI* botAI);
+Unit* KillTarget(Player* bot);
+Unit* SuspendedTarget(Player* bot);
+Unit* DangerTarget(Player* bot);
+Unit* FocusPick(Player* bot);
+std::vector<Unit*> ChampionsInCombat(Player* bot);
+bool ChampionIs(Player* bot, Unit* champion, bool Champion::*what);
+std::optional<Position> PackCentre(Player* bot);
+bool FearCasterUp(Player* bot);
 }
 
 #endif

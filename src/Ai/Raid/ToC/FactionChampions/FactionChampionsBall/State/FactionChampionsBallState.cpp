@@ -4,13 +4,9 @@
  * or (at your option) any later version.
  */
 
-#include "FactionChampionsBallState.h"
-
 #include "FactionChampionsBallStateWrite.h"
-#include "Player.h"
-#include "PlayerbotAI.h"
+#include "FactionChampionsState.h"
 #include "Timer.h"
-#include "ToCEncounterGate.h"
 
 namespace ToCFactionChampionsFight
 {
@@ -20,37 +16,21 @@ constexpr uint32 BALL_STALE_MS = 1000;
 
 BallState* FindBall(Player* bot)
 {
-    return bot && bot->GetInstanceId() ? ballStates.Find(bot->GetInstanceId()) : nullptr;
+    return bot->GetInstanceId() ? ballStates.Find(bot->GetInstanceId()) : nullptr;
 }
 }
 
 RaidInstanceState<BallState> ballStates;
 
-BallState const* BallOf(PlayerbotAI* botAI)
+BallState const* BallOf(Player* bot)
 {
-    if (!botAI || !ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
-        return nullptr;
-
-    BallState const* state = FindBall(botAI->GetBot());
-    if (!state || !state->memoValid || getMSTimeDiff(state->memoMs, getMSTime()) > BALL_STALE_MS)
-        return nullptr;
-
-    return state;
+    BallState const* state = IsLive(bot) ? FindBall(bot) : nullptr;
+    return state && state->memoValid && getMSTimeDiff(state->memoMs, getMSTime()) <= BALL_STALE_MS ? state : nullptr;
 }
 
-BallMine* BallMineFor(Player* self)
+BallMine* BallMineOf(Player* self)
 {
     BallState* state = FindBall(self);
     return state ? &state->mine[self->GetGUID()] : nullptr;
-}
-
-BallMine const* BallMineOf(Player* self)
-{
-    BallState const* state = FindBall(self);
-    if (!state)
-        return nullptr;
-
-    auto const mine = state->mine.find(self->GetGUID());
-    return mine != state->mine.end() ? &mine->second : nullptr;
 }
 }

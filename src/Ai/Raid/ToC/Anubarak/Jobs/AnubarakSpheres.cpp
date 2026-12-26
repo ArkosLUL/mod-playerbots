@@ -9,12 +9,14 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <optional>
 #include <utility>
 #include <vector>
 
 #include "AnubarakCommon.h"
 #include "AnubarakDodge.h"
 #include "AnubarakKite.h"
+#include "AnubarakWalks.h"
 #include "Creature.h"
 #include "EncounterHelpers.h"
 #include "Group.h"
@@ -40,14 +42,17 @@ constexpr float ANUBARAK_KITE_SPHERE_FLOOR = 50.0f;
 constexpr float ANUBARAK_KITE_SPHERE_TANK_CLEARANCE = ANUBARAK_SUBMERGE_PATCH_CLEARANCE_MIN + 14.0f;
 constexpr float ANUBARAK_SPHERE_STAND_SLACK = 1.0f;
 
+char const* const SIDE_LABELS[2] = {"0", "1"};
+char const* const GRIP_LABELS[2] = {"grip0", "grip1"};
+char const* const STOCK_LABEL = "stock";
+
+float CentreDist(Creature* sphere) { return Dist2d(sphere->GetPosition(), ANUBARAK_ROOM_CENTER); }
+
 bool FallingNear(std::vector<Creature*> const& spheres, Position const& point)
 {
-    for (Creature* sphere : spheres)
-        if (IsFrostSphereFalling(sphere) &&
-            sphere->GetExactDist2d(point.GetPositionX(), point.GetPositionY()) <= ANUBARAK_TANK_PATCH_LATCH)
-            return true;
-
-    return false;
+    return std::any_of(
+        spheres.begin(), spheres.end(), [&point](Creature* sphere)
+        { return IsFrostSphereFalling(sphere) && Dist2d(sphere->GetPosition(), point) <= ANUBARAK_TANK_PATCH_LATCH; });
 }
 
 bool InAnubarakPit(Player* player)
@@ -56,10 +61,13 @@ bool InAnubarakPit(Player* player)
            Dist2d(player->GetPosition(), ANUBARAK_ROOM_CENTER) <= ANUBARAK_PIT_RADIUS;
 }
 
-bool SpikeBehind(Player* kiter, Creature* spike, Position const& stand)
+bool FastSpikeNear(Player* dk, Position const& at)
 {
-    return spike->GetExactDist2d(stand.GetPositionX(), stand.GetPositionY()) >
-           kiter->GetExactDist2d(stand.GetPositionX(), stand.GetPositionY());
+    Creature* spike = GetPursuingSpike(dk);
+    Player* kiter = spike ? GetSpikeTarget(dk) : nullptr;
+    return spike && (Dist2d(at, spike->GetPosition()) < ANUBARAK_SPIKE_DANGER_RADIUS_FAST ||
+                     (kiter && SegmentDistance2d(spike->GetPosition(), kiter->GetPosition(), at) <
+                                   ANUBARAK_SPIKE_LANE_CLEARANCE_FAST));
 }
 
 Creature* KiteSphere(std::vector<Creature*> const& flying, Player* target, Creature* spike)
@@ -69,16 +77,12 @@ Creature* KiteSphere(std::vector<Creature*> const& flying, Player* target, Creat
     float bestDist = 0.0f;
     for (Creature* sphere : flying)
     {
-        Vec2 away = Delta(spike->GetPosition(), sphere->GetPosition());
-        float const length = Length(away);
-        bool ahead = false;
-        if (length > 0.5f)
-        {
-            away = {away.x / length, away.y / length};
-            ahead = SpikeBehind(target, spike, Offset(sphere->GetPosition(), away, ANUBARAK_KITE_STAND_OFFSET));
-        }
-
-        float const dist = target->GetExactDist2d(sphere->GetPositionX(), sphere->GetPositionY());
+        Position const at = sphere->GetPosition();
+        Position const stand =
+            Offset(at, Toward(spike->GetPosition(), at, {0.0f, 0.0f}, 0.5f), ANUBARAK_KITE_STAND_OFFSET);
+        bool const ahead = Dist2d(spike->GetPosition(), at) > 0.5f &&
+                           Dist2d(spike->GetPosition(), stand) > Dist2d(target->GetPosition(), stand);
+        float const dist = Dist2d(target->GetPosition(), at);
         if (!best || (ahead && !bestAhead) || (ahead == bestAhead && dist < bestDist))
         {
             best = sphere;
@@ -92,9 +96,8 @@ Creature* KiteSphere(std::vector<Creature*> const& flying, Player* target, Creat
 
 bool TankPairSphere(AnubarakState const& state, Creature* sphere)
 {
-    auto const home = state.sphereHomes.find(sphere->GetGUID());
-    return home != state.sphereHomes.end() &&
-           (home->second == ANUBARAK_TANK_HOME_NORTH || home->second == ANUBARAK_TANK_HOME_SOUTH);
+    uint8 const* home = Known(state.sphereHomes, sphere->GetGUID());
+    return home && (*home == ANUBARAK_TANK_HOME_NORTH || *home == ANUBARAK_TANK_HOME_SOUTH);
 }
 
 std::vector<Creature*> SideCandidates(AnubarakState const& state, std::vector<Creature*> const& flying, bool heroic)
@@ -139,33 +142,25 @@ uint32 KiteSpheresDowned(AnubarakState const& state, uint32 flying)
     return shot + state.kiteLeftover;
 }
 
-Creature* NearestCenterSphere(std::vector<Creature*> const& spheres)
+template <typename Fits>
+Creature* HeldBefore(std::vector<Creature*> const& flying, std::vector<SphereDuty> const& previous, char const* label,
+                     Fits const& fits)
 {
-    Creature* best = nullptr;
-    float bestDist = 0.0f;
-    for (Creature* sphere : spheres)
-    {
-        float const dist = Dist2d(sphere->GetPosition(), ANUBARAK_ROOM_CENTER);
-        if (!best || dist < bestDist)
-        {
-            best = sphere;
-            bestDist = dist;
-        }
-    }
+    for (SphereDuty const& duty : previous)
+        if (std::strcmp(duty.label, label) == 0)
+            if (Creature* held = FindSphere(flying, duty.sphere); held && fits(held))
+                return held;
 
-    return best;
+    return nullptr;
 }
 
-template <typename Qualifies, typename Prefers>
+template <typename Qualifies>
 Creature* HeldOrPick(std::vector<Creature*> const& flying, std::vector<SphereDuty> const& previous,
-                     Qualifies const& qualifies, Prefers const& prefers, Player* target, Creature* spike)
+                     Qualifies const& qualifies, std::vector<Position> const& tanks, Player* target, Creature* spike)
 {
-    Creature* held = nullptr;
-    for (SphereDuty const& duty : previous)
-        if (std::strcmp(duty.label, "stock") == 0)
-            if (Creature* sphere = FindSphere(flying, duty.sphere); !held && sphere && qualifies(sphere))
-                held = sphere;
-
+    auto const prefers = [&tanks](Creature* sphere)
+    { return !AnyWithin(tanks, sphere->GetPosition(), ANUBARAK_KITE_SPHERE_TANK_CLEARANCE); };
+    Creature* held = HeldBefore(flying, previous, STOCK_LABEL, qualifies);
     if (held && prefers(held))
         return held;
 
@@ -186,16 +181,7 @@ Creature* HeldOrPick(std::vector<Creature*> const& flying, std::vector<SphereDut
     else if (held)
         return held;
 
-    if (open.empty())
-        return nullptr;
-
-    return target && spike ? KiteSphere(open, target, spike) : NearestCenterSphere(open);
-}
-
-bool ClearOfTankPatches(Position const& at, std::vector<Position> const& tanks)
-{
-    return std::none_of(tanks.begin(), tanks.end(), [&at](Position const& tank)
-                        { return Dist2d(at, tank) < ANUBARAK_KITE_SPHERE_TANK_CLEARANCE; });
+    return target && spike ? KiteSphere(open, target, spike) : Lowest(open, [](Creature*) { return true; }, CentreDist);
 }
 
 template <typename Taken>
@@ -207,27 +193,24 @@ Creature* PreSubmergeKiteSphere(Player* bot, AnubarakState const& state, std::ve
         return nullptr;
 
     Position const spot = state.submergeSpotValid ? state.submergeSpot : boss->GetPosition();
-    float const clearance = std::max(state.submergeSpotValid ? state.submergeSpotClearance : 0.0f,
-                                     ANUBARAK_STOCK_SPIKE_CLEARANCE);
+    float const clearance =
+        std::max(state.submergeSpotValid ? state.submergeSpotClearance : 0.0f, ANUBARAK_STOCK_SPIKE_CLEARANCE);
     std::vector<Position> const tanks = LatchedTankSpots(bot, state);
     auto const qualifies = [&](Creature* sphere)
     {
         Position const& at = sphere->GetPosition();
-        return !taken(sphere) && Dist2d(at, ANUBARAK_ROOM_CENTER) <= ANUBARAK_KITE_SPHERE_FLOOR &&
-               Dist2d(at, spot) >= clearance &&
+        return !taken(sphere) && CentreDist(sphere) <= ANUBARAK_KITE_SPHERE_FLOOR && Dist2d(at, spot) >= clearance &&
                (!state.raidPointValid ||
                 SegmentDistance2d(spot, state.raidPoint, at) > ANUBARAK_SPIKE_ROUTE_CLEARANCE) &&
                !NearTankPatch(at, tanks);
     };
 
-    auto const prefers = [&tanks](Creature* sphere) { return ClearOfTankPatches(sphere->GetPosition(), tanks); };
-    return HeldOrPick(flying, previous, qualifies, prefers, nullptr, nullptr);
+    return HeldOrPick(flying, previous, qualifies, tanks, nullptr, nullptr);
 }
 
 template <typename Taken>
 Creature* HeroicKiteSphere(Player* bot, AnubarakState const& state, std::vector<Creature*> const& flying,
-                           std::vector<SphereDuty> const& previous, Creature* spike, Player* target,
-                           Taken const& taken)
+                           std::vector<SphereDuty> const& previous, Creature* spike, Player* target, Taken const& taken)
 {
     bool const spikeUp = spike && spike->IsAlive();
     if (!spikeUp && !state.submergePosValid)
@@ -239,15 +222,13 @@ Creature* HeroicKiteSphere(Player* bot, AnubarakState const& state, std::vector<
     {
         Position const& at = sphere->GetPosition();
         return !taken(sphere) && (state.firstPairDone || !TankPairSphere(state, sphere)) &&
-               Dist2d(at, ANUBARAK_ROOM_CENTER) <= ANUBARAK_KITE_SPHERE_FLOOR &&
-               Dist2d(at, from) > ANUBARAK_STOCK_SPIKE_CLEARANCE &&
+               CentreDist(sphere) <= ANUBARAK_KITE_SPHERE_FLOOR && Dist2d(at, from) > ANUBARAK_STOCK_SPIKE_CLEARANCE &&
                (!spikeUp || !target ||
                 SegmentDistance2d(spike->GetPosition(), target->GetPosition(), at) > ANUBARAK_SPIKE_LANE_CLEARANCE) &&
                !NearTankPatch(at, tanks);
     };
 
-    auto const prefers = [&tanks](Creature* sphere) { return ClearOfTankPatches(sphere->GetPosition(), tanks); };
-    return HeldOrPick(flying, previous, qualifies, prefers, spikeUp ? target : nullptr, spikeUp ? spike : nullptr);
+    return HeldOrPick(flying, previous, qualifies, tanks, spikeUp ? target : nullptr, spikeUp ? spike : nullptr);
 }
 
 struct SphereShooter
@@ -262,132 +243,92 @@ Creature* StockSphere(std::vector<Creature*> const& flying, std::vector<SphereDu
 {
     auto const qualifies = [&](Creature* sphere)
     {
-        if (taken(sphere) || Dist2d(sphere->GetPosition(), spikeFrom) <= ANUBARAK_STOCK_SPIKE_CLEARANCE)
-            return false;
-
-        return !spike || !target ||
-               SegmentDistance2d(spike->GetPosition(), target->GetPosition(), sphere->GetPosition()) >
-                   ANUBARAK_SPIKE_LANE_CLEARANCE;
+        return !taken(sphere) && Dist2d(sphere->GetPosition(), spikeFrom) > ANUBARAK_STOCK_SPIKE_CLEARANCE &&
+               (!spike || !target ||
+                SegmentDistance2d(spike->GetPosition(), target->GetPosition(), sphere->GetPosition()) >
+                    ANUBARAK_SPIKE_LANE_CLEARANCE);
     };
 
-    for (SphereDuty const& duty : previous)
-        if (std::strcmp(duty.label, "stock") == 0)
-            if (Creature* held = FindSphere(flying, duty.sphere))
-                if (qualifies(held))
-                    return held;
-
-    Creature* best = nullptr;
-    float bestDist = 0.0f;
-    for (Creature* sphere : flying)
-    {
-        if (!qualifies(sphere))
-            continue;
-
-        float const dist = Dist2d(sphere->GetPosition(), ANUBARAK_ROOM_CENTER);
-        if (!best || dist < bestDist)
-        {
-            best = sphere;
-            bestDist = dist;
-        }
-    }
-
-    return best;
+    Creature* held = HeldBefore(flying, previous, STOCK_LABEL, qualifies);
+    return held ? held : Lowest(flying, qualifies, CentreDist);
 }
 
-char const* const SIDE_LABELS[2] = {"0", "1"};
-char const* const GRIP_LABELS[2] = {"grip0", "grip1"};
-char const* const KITE_LABEL = "kite";
-
-bool GripperReady(Player* member, ObjectGuid const& pickup, std::vector<ObjectGuid> const& busy)
+bool GripperReady(Player* bot, AnubarakState const& state, Player* member, std::vector<ObjectGuid> const& busy)
 {
-    return member && member->IsAlive() && GET_PLAYERBOT_AI(member) && member->getClass() == CLASS_DEATH_KNIGHT &&
+    return member && member->IsAlive() && AiOf(member) && member->getClass() == CLASS_DEATH_KNIGHT &&
            member->HasSpell(SPELL_DEATH_GRIP) && !member->HasAura(SPELL_MARK) && InAnubarakPit(member) &&
-           member->GetGUID() != pickup && std::find(busy.begin(), busy.end(), member->GetGUID()) == busy.end() &&
+           member->GetGUID() != PickupGuid(bot, state) &&
+           std::find(busy.begin(), busy.end(), member->GetGUID()) == busy.end() &&
            member->GetSpellHistory()->GetRemainingCooldown(SPELL_DEATH_GRIP) <= ANUBARAK_GRIP_COOLDOWN_WAIT_MS;
 }
 
-Player* PickGripper(Player* bot, AnubarakState const& state, uint8 side, std::vector<ObjectGuid> const& busy,
-                    bool farGrip = false)
+Player* SideGripper(Player* bot, AnubarakState const& state, uint8 side, std::vector<ObjectGuid> const& busy)
 {
-    ObjectGuid const pickup = PickupGuid(bot, state);
-    auto const eligible = [&](Player* member) { return GripperReady(member, pickup, busy); };
+    Player* tank = ObjectAccessor::GetPlayer(*bot, state.sideTanks[side]);
+    return GripperReady(bot, state, tank, busy) ? tank : nullptr;
+}
 
-    Player* own = state.sideTanks[side].IsEmpty() ? nullptr : ObjectAccessor::GetPlayer(*bot, state.sideTanks[side]);
-    if (eligible(own) && !farGrip)
-        return own;
-
-    Player* best = nullptr;
-    ForEachGroupMember(bot, [&](Player* member)
+Player* SpareGripper(Player* bot, AnubarakState const& state, std::vector<ObjectGuid> const& busy)
+{
+    auto const spare = [&](Player* member)
     {
-        if (eligible(member) && member->GetGUID() != state.sideTanks[0] && member->GetGUID() != state.sideTanks[1] &&
-            (!best || member->GetGUID() < best->GetGUID()))
-            best = member;
+        return member->GetGUID() != state.sideTanks[0] && member->GetGUID() != state.sideTanks[1] &&
+               GripperReady(bot, state, member, busy);
+    };
+    return Lowest(MembersOf(bot), spare, [](Player* member) { return member->GetGUID(); });
+}
 
-        return false;
-    });
+Player* RelayGripper(Player* bot, AnubarakState const& state, uint8 side, std::vector<ObjectGuid> const& busy)
+{
+    Player* own = SideGripper(bot, state, side, busy);
+    return own ? own : SpareGripper(bot, state, busy);
+}
 
-    if (best)
-        return best;
+Player* NearGripper(Player* bot, AnubarakState const& state, uint8 side, std::vector<ObjectGuid> const& busy)
+{
+    if (Player* dk = RelayGripper(bot, state, side, busy))
+        return dk;
 
-    if (farGrip)
-        return eligible(own) ? own : nullptr;
+    return AnyBurrower(bot, state) ? nullptr : SideGripper(bot, state, 1 - side, busy);
+}
 
-    uint8 const otherSide = 1 - side;
-    Player* other =
-        state.sideTanks[otherSide].IsEmpty() ? nullptr : ObjectAccessor::GetPlayer(*bot, state.sideTanks[otherSide]);
-    return eligible(other) && !AnyBurrower(bot, state) ? other : nullptr;
+Player* FarGripper(Player* bot, AnubarakState const& state, uint8 side, std::vector<ObjectGuid> const& busy)
+{
+    Player* spare = SpareGripper(bot, state, busy);
+    return spare ? spare : SideGripper(bot, state, side, busy);
 }
 
 template <typename Taken>
 Creature* GripSphere(std::vector<GripDuty> const& previous, std::vector<Creature*> const& flying, Position const& spot,
                      uint8 side, float within, Taken const& taken)
 {
-    auto const reach = [&](Creature* sphere)
-    {
-        return !taken(sphere) &&
-               sphere->GetExactDist(spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ()) <= within;
-    };
+    auto const gap = [&spot](Creature* sphere) { return sphere->GetExactDist(&spot); };
+    auto const reach = [&](Creature* sphere) { return !taken(sphere) && gap(sphere) <= within; };
 
     for (GripDuty const& duty : previous)
         if (duty.side == side)
-            if (Creature* held = FindSphere(flying, duty.sphere))
-                if (reach(held))
-                    return held;
+            if (Creature* held = FindSphere(flying, duty.sphere); held && reach(held))
+                return held;
 
-    Creature* best = nullptr;
-    float bestDist = 0.0f;
-    for (Creature* sphere : flying)
-    {
-        if (!reach(sphere))
-            continue;
+    return Lowest(flying, reach, gap);
+}
 
-        float const dist = sphere->GetExactDist(spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ());
-        if (!best || dist < bestDist)
-        {
-            best = sphere;
-            bestDist = dist;
-        }
-    }
-
-    return best;
+float FlatGripReach(Creature* sphere, Position const& spot)
+{
+    float const height = sphere->GetPositionZ() - spot.GetPositionZ();
+    return std::sqrt(std::max(ANUBARAK_GRIP_RANGE * ANUBARAK_GRIP_RANGE - height * height, 0.0f));
 }
 
 Position GripStand(Player* bot, Position const& spot, Position const& otherSpot, Creature* sphere)
 {
-    if (sphere->GetExactDist(spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ()) <= ANUBARAK_GRIP_RANGE)
+    float const length = Dist2d(spot, sphere->GetPosition());
+    if (sphere->GetExactDist(&spot) <= ANUBARAK_GRIP_RANGE || length < 1.0f)
         return spot;
 
-    Vec2 toward = Delta(spot, sphere->GetPosition());
-    float const length = Length(toward);
-    if (length < 1.0f)
-        return spot;
-
-    toward = {toward.x / length, toward.y / length};
-    Vec2 away = Delta(otherSpot, spot);
-    float const awayLength = Length(away);
-    if (awayLength >= 1.0f)
+    Vec2 toward = Toward(spot, sphere->GetPosition());
+    if (Dist2d(otherSpot, spot) >= 1.0f)
     {
-        away = {away.x / awayLength, away.y / awayLength};
+        Vec2 const away = Toward(otherSpot, spot);
         float const along = toward.x * away.x + toward.y * away.y;
         if (along < 0.0f)
         {
@@ -400,9 +341,8 @@ Position GripStand(Player* bot, Position const& spot, Position const& otherSpot,
         }
     }
 
-    float const height = sphere->GetPositionZ() - spot.GetPositionZ();
-    float const flat = std::sqrt(std::max(ANUBARAK_GRIP_RANGE * ANUBARAK_GRIP_RANGE - height * height, 0.0f));
-    float const step = std::clamp(length - flat + ANUBARAK_GRIP_REACH_MARGIN, 0.0f, ANUBARAK_GRIP_STEP_OUT);
+    float const step =
+        std::clamp(length - FlatGripReach(sphere, spot) + ANUBARAK_GRIP_REACH_MARGIN, 0.0f, ANUBARAK_GRIP_STEP_OUT);
     return ValidateFloorPoint(bot, Offset(spot, toward, step));
 }
 
@@ -410,33 +350,17 @@ constexpr float ANUBARAK_FAR_GRIP_TURNS_DEG[] = {0.0f, 20.0f, -20.0f, 40.0f, -40
 
 bool FarGripStand(Player* dk, Creature* sphere, Position const& spot, Position& out)
 {
-    Vec2 toward = Delta(sphere->GetPosition(), spot);
-    float const length = Length(toward);
-    float const height = sphere->GetPositionZ() - spot.GetPositionZ();
-    float const flat = std::sqrt(std::max(ANUBARAK_GRIP_RANGE * ANUBARAK_GRIP_RANGE - height * height, 0.0f)) -
-                       ANUBARAK_GRIP_REACH_MARGIN;
-    if (length < 1.0f || flat < 1.0f)
+    float const flat = FlatGripReach(sphere, spot) - ANUBARAK_GRIP_REACH_MARGIN;
+    if (Dist2d(sphere->GetPosition(), spot) < 1.0f || flat < 1.0f)
         return false;
 
-    toward = {toward.x / length, toward.y / length};
-    Creature* spike = GetPursuingSpike(dk);
-    Player* kiter = spike ? GetSpikeTarget(dk) : nullptr;
+    Vec2 const toward = Toward(sphere->GetPosition(), spot);
     Position const base(sphere->GetPositionX(), sphere->GetPositionY(), spot.GetPositionZ());
     for (float degrees : ANUBARAK_FAR_GRIP_TURNS_DEG)
     {
         Position const raw = Offset(base, Rotate(toward, degrees * ANUBARAK_DEG_TO_RAD), flat);
-        if (spike && (Dist2d(raw, spike->GetPosition()) < ANUBARAK_SPIKE_DANGER_RADIUS_FAST ||
-                      (kiter && SegmentDistance2d(spike->GetPosition(), kiter->GetPosition(), raw) <
-                                    ANUBARAK_SPIKE_LANE_CLEARANCE_FAST)))
-            continue;
-
-        Position valid;
-        if (OnFloor(dk, raw, valid) && sphere->GetExactDist(valid.GetPositionX(), valid.GetPositionY(),
-                                                            valid.GetPositionZ()) <= ANUBARAK_GRIP_RANGE)
-        {
-            out = valid;
+        if (!FastSpikeNear(dk, raw) && OnFloor(dk, raw, out) && sphere->GetExactDist(&out) <= ANUBARAK_GRIP_RANGE)
             return true;
-        }
     }
 
     return false;
@@ -456,11 +380,9 @@ Position GripStandClear(Player* bot, Position const& stand, Creature* otherPatch
     if (dist >= want || dist < 1.0f)
         return stand;
 
-    Vec2 const away = Delta(otherPatch->GetPosition(), stand);
-    Position const moved = ValidateFloorPoint(bot, Offset(stand, {away.x / dist, away.y / dist}, want - dist));
-    return sphere->GetExactDist(moved.GetPositionX(), moved.GetPositionY(), moved.GetPositionZ()) <= ANUBARAK_GRIP_RANGE
-               ? moved
-               : stand;
+    Position const moved =
+        ValidateFloorPoint(bot, Offset(stand, Toward(otherPatch->GetPosition(), stand), want - dist));
+    return sphere->GetExactDist(&moved) <= ANUBARAK_GRIP_RANGE ? moved : stand;
 }
 
 constexpr float ANUBARAK_GRIP_RELAY_FROM = ANUBARAK_SIDE_SHOOT_FAR;
@@ -473,28 +395,7 @@ constexpr float ANUBARAK_GRIP_PULL_GAIN = 3.0f;
 bool GripTookNoPull(Creature* sphere, GripCast const& cast, uint32 now)
 {
     return getMSTimeDiff(cast.castMs, now) >= ANUBARAK_GRIP_PULL_MS &&
-           sphere->GetExactDist(cast.from.GetPositionX(), cast.from.GetPositionY(), cast.from.GetPositionZ()) >
-               cast.startDist - ANUBARAK_GRIP_PULL_GAIN;
-}
-
-Player* PickRelayLink(Player* bot, AnubarakState const& state, uint8 side, std::vector<ObjectGuid> const& busy)
-{
-    ObjectGuid const pickup = PickupGuid(bot, state);
-    Player* own = state.sideTanks[side].IsEmpty() ? nullptr : ObjectAccessor::GetPlayer(*bot, state.sideTanks[side]);
-    if (GripperReady(own, pickup, busy))
-        return own;
-
-    Player* best = nullptr;
-    ForEachGroupMember(bot, [&](Player* member)
-    {
-        if (GripperReady(member, pickup, busy) && member->GetGUID() != state.sideTanks[0] &&
-            member->GetGUID() != state.sideTanks[1] && (!best || member->GetGUID() < best->GetGUID()))
-            best = member;
-
-        return false;
-    });
-
-    return best;
+           sphere->GetExactDist(&cast.from) > cast.startDist - ANUBARAK_GRIP_PULL_GAIN;
 }
 
 void PlanRelay(Player* bot, AnubarakState const& state, uint8 side, Position const& from, Position const& spot,
@@ -503,28 +404,17 @@ void PlanRelay(Player* bot, AnubarakState const& state, uint8 side, Position con
     relay.dk.Clear();
     relay.from = from;
     relay.closed = true;
-    Player* dk = PickRelayLink(bot, state, side, busy);
+    Player* dk = RelayGripper(bot, state, side, busy);
     if (!dk)
         return;
 
     std::vector<Position> const patches = PatchPositions(bot, state);
-    Creature* spike = GetPursuingSpike(dk);
-    Player* kiter = spike ? GetSpikeTarget(dk) : nullptr;
     for (AnubarakPursuit::Point const& point :
          AnubarakPursuit::RelayPosts(ToPoint(from), ToPoint(spot), ANUBARAK_GRIP_RELAY_REACH))
     {
         Position const raw(point.x, point.y, spot.GetPositionZ());
-        if (std::any_of(patches.begin(), patches.end(),
-                        [&raw](Position const& patch) { return Dist2d(raw, patch) < ANUBARAK_TANK_KEEPOUT; }))
-            continue;
-
-        if (spike && (Dist2d(raw, spike->GetPosition()) < ANUBARAK_SPIKE_DANGER_RADIUS_FAST ||
-                      (kiter && SegmentDistance2d(spike->GetPosition(), kiter->GetPosition(), raw) <
-                                    ANUBARAK_SPIKE_LANE_CLEARANCE_FAST)))
-            continue;
-
         Position valid;
-        if (OnFloor(dk, raw, valid))
+        if (!AnyWithin(patches, raw, ANUBARAK_TANK_KEEPOUT) && !FastSpikeNear(dk, raw) && OnFloor(dk, raw, valid))
         {
             relay.dk = dk->GetGUID();
             relay.post = valid;
@@ -588,8 +478,8 @@ bool ServeSideByGrip(Player* bot, AnubarakState& state, uint8 side, Position con
                 if (cast.landed && !relay.landedMs)
                     relay.landedMs = now;
 
-                Player* next = relay.dk.IsEmpty() ? nullptr : ObjectAccessor::GetPlayer(*bot, relay.dk);
-                if (next && GripperReady(next, PickupGuid(bot, state), busy) &&
+                Player* next = ObjectAccessor::GetPlayer(*bot, relay.dk);
+                if (GripperReady(bot, state, next, busy) &&
                     (!relay.landedMs || getMSTimeDiff(relay.landedMs, now) < ANUBARAK_GRIP_RELAY_WAIT_MS))
                 {
                     state.gripDuties.push_back({cast.dk, sphere->GetGUID(), side, cast.from});
@@ -632,15 +522,15 @@ bool ServeSideByGrip(Player* bot, AnubarakState& state, uint8 side, Position con
     }
 
     relay = GripRelay();
-    Player* dk = PickGripper(bot, state, side, busy);
+    Player* dk = NearGripper(bot, state, side, busy);
     if (!dk)
         return false;
 
     auto const blocked = [&](Creature* sphere)
     {
         return taken(sphere) || Dist2d(sphere->GetPosition(), otherSpot) <= ANUBARAK_SIDE_SHOOT_NEAR ||
-               std::any_of(previousGrips.begin(), previousGrips.end(), [&](GripDuty const& duty)
-                           { return duty.side != side && duty.sphere == sphere->GetGUID(); });
+               std::any_of(previousGrips.begin(), previousGrips.end(),
+                           [&](GripDuty const& duty) { return duty.side != side && duty.sphere == sphere->GetGUID(); });
     };
 
     Position stand = spot;
@@ -658,7 +548,7 @@ bool ServeSideByGrip(Player* bot, AnubarakState& state, uint8 side, Position con
     if (!sphere)
     {
         Creature* distant = GripSphere(previousGrips, flying, spot, side, ANUBARAK_ROOM_RADIUS, blocked);
-        Player* farDk = distant ? PickGripper(bot, state, side, busy, true) : nullptr;
+        Player* farDk = distant ? FarGripper(bot, state, side, busy) : nullptr;
         Position farStand;
         if (farDk && FarGripStand(farDk, distant, spot, farStand))
         {
@@ -677,7 +567,7 @@ bool ServeSideByGrip(Player* bot, AnubarakState& state, uint8 side, Position con
     {
         busy.push_back(dk->GetGUID());
         PlanRelay(bot, state, side, stand, spot, busy, relay);
-        if (Player* next = relay.dk.IsEmpty() ? nullptr : ObjectAccessor::GetPlayer(*bot, relay.dk))
+        if (Player* next = ObjectAccessor::GetPlayer(*bot, relay.dk))
         {
             state.gripDuties.push_back({relay.dk, sphere->GetGUID(), side, relay.post, true});
             RaidObs::NoteDerived(next, "anub.relay", "wait");
@@ -691,7 +581,7 @@ bool ServeSideByGrip(Player* bot, AnubarakState& state, uint8 side, Position con
 }
 
 template <typename Taken>
-Creature* SideSphere(AnubarakState const& state, uint8 side, Position const& spot, Position const* other,
+Creature* SideSphere(AnubarakState const& state, uint8 side, Position const& spot, std::optional<Position> const& other,
                      std::vector<Creature*> const& flying, std::vector<SphereDuty> const& previous, Taken const& taken,
                      uint32 now, bool nearOnly)
 {
@@ -702,31 +592,35 @@ Creature* SideSphere(AnubarakState const& state, uint8 side, Position const& spo
     };
 
     float const keep = nearOnly ? ANUBARAK_SIDE_SHOOT_NEAR : ANUBARAK_SIDE_SHOOT_FAR;
-    for (SphereDuty const& duty : previous)
-        if (std::strcmp(duty.label, SIDE_LABELS[side]) == 0)
-            if (Creature* held = FindSphere(flying, duty.sphere))
-                if (fits(held, keep))
-                    return held;
+    if (Creature* held =
+            HeldBefore(flying, previous, SIDE_LABELS[side], [&](Creature* sphere) { return fits(sphere, keep); }))
+        return held;
 
     float const within = !nearOnly && getMSTimeDiff(state.needs[side].sinceMs, now) >= ANUBARAK_SIDE_SHOOT_WAIT_MS
                              ? ANUBARAK_SIDE_SHOOT_FAR
                              : ANUBARAK_SIDE_SHOOT_NEAR;
-    Creature* best = nullptr;
-    float bestDist = 0.0f;
-    for (Creature* sphere : flying)
+    return Lowest(
+        flying, [&](Creature* sphere) { return fits(sphere, within); },
+        [&spot](Creature* sphere) { return Dist2d(sphere->GetPosition(), spot); });
+}
+
+std::vector<SphereShooter> SphereShooters(Player* bot)
+{
+    Members ranged = BotsOf(bot);
+    SortByGuid(ranged);
+    std::vector<SphereShooter> shooters;
+    for (Player* member : ranged)
     {
-        if (!fits(sphere, within))
+        if (!PlayerbotAI::IsRangedDps(member) || member->getClass() == CLASS_WARLOCK || member->HasAura(SPELL_MARK) ||
+            !InAnubarakPit(member))
             continue;
 
-        float const dist = Dist2d(sphere->GetPosition(), spot);
-        if (!best || dist < bestDist)
-        {
-            best = sphere;
-            bestDist = dist;
-        }
+        DodgeHold const* hold = GetAnubarakDodgeHold(member);
+        if (!hold || Dist2d(*member, hold->spot) <= ANUBARAK_DODGE_HOLD_TRIGGER)
+            shooters.push_back({member, hold != nullptr});
     }
 
-    return best;
+    return shooters;
 }
 
 void ComputeDuties(Player* bot, AnubarakState& state)
@@ -736,27 +630,7 @@ void ComputeDuties(Player* bot, AnubarakState& state)
     std::vector<GripDuty> const previousGrips = std::move(state.gripDuties);
     state.gripDuties.clear();
 
-    std::vector<SphereShooter> shooters;
-    ForEachGroupMember(bot, [&](Player* member)
-    {
-        if (!member->IsAlive() || !GET_PLAYERBOT_AI(member) || !PlayerbotAI::IsRangedDps(member) ||
-            member->getClass() == CLASS_WARLOCK || member->HasAura(SPELL_MARK) || !InAnubarakPit(member))
-            return false;
-
-        Position spot;
-        auto const mine = state.mine.find(member->GetGUID());
-        bool const held =
-            mine != state.mine.end() && mine->second.dodgeHold && GetAnubarakDodgeHold(member, spot);
-        if (held && Dist2d(member->GetPosition(), spot) > ANUBARAK_DODGE_HOLD_TRIGGER)
-            return false;
-
-        shooters.push_back({member, held});
-        return false;
-    });
-
-    std::sort(shooters.begin(), shooters.end(), [](SphereShooter const& a, SphereShooter const& b)
-              { return a.player->GetGUID() < b.player->GetGUID(); });
-
+    std::vector<SphereShooter> const shooters = SphereShooters(bot);
     std::vector<Creature*> const spheres = ResolveSpheres(bot, state);
     std::vector<Creature*> flying;
     for (Creature* sphere : spheres)
@@ -776,7 +650,7 @@ void ComputeDuties(Player* bot, AnubarakState& state)
     ObjectGuid const tankPatches[2] = {state.patch0.Get(), state.patch1.Get()};
     uint32 const now = getMSTime();
 
-    if (state.phaseValue == AnubarakPhase::Surface || state.phaseValue == AnubarakPhase::Swarm)
+    if (IsAnubarakSurfaced(state.phaseValue))
     {
         bool const tenManHeroic = heroic && !bot->GetMap()->Is25ManRaid();
 
@@ -785,8 +659,7 @@ void ComputeDuties(Player* bot, AnubarakState& state)
                 if (Creature* sphere = FindSphere(flying, cast.sphere))
                     reserved.push_back(sphere);
 
-        Position const spots[2] = {SideSpot(state, spheres, tankPatches, 0),
-                                   SideSpot(state, spheres, tankPatches, 1)};
+        Position const spots[2] = {SideSpot(state, spheres, tankPatches, 0), SideSpot(state, spheres, tankPatches, 1)};
         std::vector<Creature*> const sideFlying = SideCandidates(state, flying, heroic);
         bool open[2] = {false, false};
         for (uint8 side = 0; side < 2; ++side)
@@ -808,49 +681,35 @@ void ComputeDuties(Player* bot, AnubarakState& state)
             open[side] = true;
         }
 
-        auto const otherOf = [&](uint8 side, Position& other)
+        auto const otherOf = [&](uint8 side) -> std::optional<Position>
         {
             if (Creature* patch = PatchToBe(state, spheres, tankPatches, 1 - side))
-            {
-                other = patch->GetPosition();
-                return true;
-            }
+                return patch->GetPosition();
 
             if (std::any_of(state.gripDuties.begin(), state.gripDuties.end(),
                             [side](GripDuty const& duty) { return duty.side != side; }))
-            {
-                other = spots[1 - side];
-                return true;
-            }
+                return spots[1 - side];
 
-            bool found = false;
+            std::optional<Position> other;
             for (auto const& [label, sphere] : needs)
-            {
                 if (std::strcmp(label, SIDE_LABELS[1 - side]) == 0)
-                {
                     other = sphere->GetPosition();
-                    found = true;
-                }
-            }
 
-            return found;
+            return other;
+        };
+        auto const shoot = [&](uint8 side, bool nearOnly)
+        {
+            Creature* sphere =
+                SideSphere(state, side, spots[side], otherOf(side), sideFlying, previous, taken, now, nearOnly);
+            if (sphere)
+                needs.emplace_back(SIDE_LABELS[side], sphere);
+
+            return sphere != nullptr;
         };
 
         bool served[2] = {false, false};
         for (uint8 side = 0; side < 2; ++side)
-        {
-            if (!open[side] || state.grips[side].valid)
-                continue;
-
-            Position other;
-            bool const hasOther = otherOf(side, other);
-            if (Creature* sphere = SideSphere(state, side, spots[side], hasOther ? &other : nullptr, sideFlying,
-                                              previous, taken, now, true))
-            {
-                needs.emplace_back(SIDE_LABELS[side], sphere);
-                served[side] = true;
-            }
-        }
+            served[side] = open[side] && !state.grips[side].valid && shoot(side, true);
 
         for (uint8 side = 0; side < 2; ++side)
         {
@@ -859,32 +718,22 @@ void ComputeDuties(Player* bot, AnubarakState& state)
 
             // keep this read in the loop, side 0's grip may have just failed
             Creature* const otherPatch = PatchToBe(state, spheres, tankPatches, 1 - side);
-            if (ServeSideByGrip(bot, state, side, spots[side], otherPatch ? otherPatch->GetPosition() : spots[1 - side],
-                                otherPatch, spheres, sideFlying, previousGrips, taken, needs, reserved, now))
-                continue;
-
-            Position other;
-            bool const hasOther = otherOf(side, other);
-            if (Creature* sphere = SideSphere(state, side, spots[side], hasOther ? &other : nullptr, sideFlying,
-                                              previous, taken, now, false))
-                needs.emplace_back(SIDE_LABELS[side], sphere);
+            if (!ServeSideByGrip(bot, state, side, spots[side],
+                                 otherPatch ? otherPatch->GetPosition() : spots[1 - side], otherPatch, spheres,
+                                 sideFlying, previousGrips, taken, needs, reserved, now))
+                shoot(side, false);
         }
-
     }
     else
-    {
-        state.needs[0] = SideNeed();
-        state.needs[1] = SideNeed();
-        state.grips[0] = GripCast();
-        state.grips[1] = GripCast();
-        state.relays[0] = GripRelay();
-        state.relays[1] = GripRelay();
-    }
+        for (uint8 side = 0; side < 2; ++side)
+        {
+            state.needs[side] = SideNeed();
+            state.grips[side] = GripCast();
+            state.relays[side] = GripRelay();
+        }
 
     bool const gripWaits = state.needs[0].gripFailed || state.needs[1].gripFailed;
-    state.grip = static_cast<uint32>(gripWaits        ? GripMode::Failed
-                                     : state.gripUsed ? GripMode::Active
-                                                      : GripMode::None);
+    state.grip = static_cast<uint32>(gripWaits ? GripMode::Failed : state.gripUsed ? GripMode::Active : GripMode::None);
 
     Player* target = GetSpikeTarget(bot);
     Creature* spike = ResolveCreature(bot, state.spikeGuid);
@@ -897,7 +746,7 @@ void ComputeDuties(Player* bot, AnubarakState& state)
                 open.push_back(sphere);
 
         if (Creature* sphere = KiteSphere(open, target, spike))
-            needs.emplace_back(KITE_LABEL, sphere);
+            needs.emplace_back("kite", sphere);
     }
 
     bool const surfaced = state.phaseValue == AnubarakPhase::Surface;
@@ -930,7 +779,7 @@ void ComputeDuties(Player* bot, AnubarakState& state)
                 if (!sphere)
                     break;
 
-                needs.emplace_back("stock", sphere);
+                needs.emplace_back(STOCK_LABEL, sphere);
             }
         }
         else
@@ -941,7 +790,7 @@ void ComputeDuties(Player* bot, AnubarakState& state)
             {
                 Position const from = spikeUp ? spike->GetPosition() : boss->GetPosition();
                 if (Creature* sphere = StockSphere(flying, previous, from, spikeUp ? spike : nullptr, target, taken))
-                    needs.emplace_back("stock", sphere);
+                    needs.emplace_back(STOCK_LABEL, sphere);
             }
         }
     }
@@ -963,8 +812,8 @@ void ComputeDuties(Player* bot, AnubarakState& state)
     };
     auto const wanted = [surfaced](char const* label)
     {
-        return surfaced && std::strcmp(label, "stock") == 0 ? ANUBARAK_SHOOTERS_PER_STOCK_UP
-                                                            : ANUBARAK_SHOOTERS_PER_NEED;
+        return surfaced && std::strcmp(label, STOCK_LABEL) == 0 ? ANUBARAK_SHOOTERS_PER_STOCK_UP
+                                                                : ANUBARAK_SHOOTERS_PER_NEED;
     };
 
     for (auto const& [label, sphere] : needs)
@@ -997,7 +846,7 @@ void ComputeDuties(Player* bot, AnubarakState& state)
                 if (assigned(shooter.player->GetGUID()) || !eligible(shooter, sphere))
                     continue;
 
-                float const dist = shooter.player->GetExactDist2d(sphere->GetPositionX(), sphere->GetPositionY());
+                float const dist = shooter.player->GetExactDist2d(sphere);
                 if (!nearest || dist < nearestDist)
                 {
                     nearest = &shooter;
@@ -1019,22 +868,16 @@ void RefreshDuties(Player* bot, AnubarakState* state)
 {
     Group* group = bot->GetGroup();
     ObjectGuid const groupGuid = group ? group->GetGUID() : bot->GetGUID();
-    uint32 const now = getMSTime();
-    if (!state->dutyMemoValid || state->dutyMemoMs != now || state->dutyGroup != groupGuid)
-    {
-        state->dutyMemoValid = true;
-        state->dutyMemoMs = now;
-        state->dutyGroup = groupGuid;
-        ComputeDuties(bot, *state);
-    }
+    if (!state->dutyMemo.Begin(getMSTime()) && state->dutyGroup == groupGuid)
+        return;
+
+    state->dutyGroup = groupGuid;
+    ComputeDuties(bot, *state);
 }
 
 Creature* GetAnubarakSphereToShoot(Player* bot)
 {
-    if (!bot || !PlayerbotAI::IsRangedDps(bot))
-        return nullptr;
-
-    AnubarakState const* state = StateOf(GET_PLAYERBOT_AI(bot));
+    AnubarakState const* state = PlayerbotAI::IsRangedDps(bot) ? StateOf(bot) : nullptr;
     if (!state)
         return nullptr;
 
@@ -1055,13 +898,13 @@ Creature* GetAnubarakSphereToShoot(Player* bot)
     return nullptr;
 }
 
-bool GetAnubarakGripDuty(Player* bot, AnubarakGripDuty& out)
+AnubarakGripDuty GetAnubarakGripDuty(Player* bot)
 {
-    out = AnubarakGripDuty();
-    if (!bot || bot->getClass() != CLASS_DEATH_KNIGHT)
-        return false;
+    AnubarakGripDuty out;
+    if (bot->getClass() != CLASS_DEATH_KNIGHT)
+        return out;
 
-    AnubarakState const* state = StateOf(GET_PLAYERBOT_AI(bot));
+    AnubarakState const* state = StateOf(bot);
     GripDuty const* duty = nullptr;
     if (state)
         for (GripDuty const& candidate : state->gripDuties)
@@ -1073,7 +916,7 @@ bool GetAnubarakGripDuty(Player* bot, AnubarakGripDuty& out)
         RaidObs::NoteDerived(bot, "anub.gripstep", "none");
         RaidObs::NoteDerived(bot, "anub.sphere", "none");
         RaidObs::NoteDerived(bot, "anub.relay", "none");
-        return false;
+        return out;
     }
 
     out.side = duty->side;
@@ -1088,58 +931,40 @@ bool GetAnubarakGripDuty(Player* bot, AnubarakGripDuty& out)
     Position const sideSpot = SideSpot(*state, spheres, held, duty->side);
     Creature* otherPatch = PatchToBe(*state, spheres, held, 1 - duty->side);
     Position const otherSpot = otherPatch ? otherPatch->GetPosition() : SideSpot(*state, spheres, held, 1 - duty->side);
-    bool const offOther =
-        Dist2d(bot->GetPosition(), otherSpot) + ANUBARAK_TANK_PATCH_ARRIVE >= Dist2d(sideSpot, otherSpot) &&
-        (!otherPatch || Dist2d(bot->GetPosition(), otherSpot) >= ANUBARAK_GRIP_CLEAR);
+    Position const at = bot->GetPosition();
+    bool const offOther = Dist2d(at, otherSpot) + ANUBARAK_TANK_PATCH_ARRIVE >= Dist2d(sideSpot, otherSpot) &&
+                          (!otherPatch || Dist2d(at, otherSpot) >= ANUBARAK_GRIP_CLEAR);
     bool const reachesFromHere =
-        inReach && offOther &&
-        Dist2d(bot->GetPosition(), sideSpot) <= ANUBARAK_GRIP_STEP_OUT + ANUBARAK_TANK_PATCH_ARRIVE;
-    bool const reachesEarly = inReach && Dist2d(bot->GetPosition(), sideSpot) <=
-                                             Dist2d(out.spot, sideSpot) + ANUBARAK_TANK_PATCH_ARRIVE;
+        inReach && offOther && Dist2d(at, sideSpot) <= ANUBARAK_GRIP_STEP_OUT + ANUBARAK_TANK_PATCH_ARRIVE;
+    bool const reachesEarly =
+        inReach && Dist2d(at, sideSpot) <= Dist2d(out.spot, sideSpot) + ANUBARAK_TANK_PATCH_ARRIVE;
+    bool const away = Dist2d(at, out.spot) > ANUBARAK_TANK_PATCH_ARRIVE;
 
     GripCast const& cast = state->grips[duty->side];
     GripRelay const& relay = state->relays[duty->side];
-    char const* name = "hold";
+    auto const take = [&out](AnubarakGripStep step, char const* name)
+    {
+        out.step = step;
+        return name;
+    };
+    char const* name = nullptr;
     if (duty->relay)
-    {
-        bool const grips = relay.landedMs && reachesEarly;
-        if (grips)
-            out.step = AnubarakGripStep::Cast;
-        else if (Dist2d(bot->GetPosition(), out.spot) > ANUBARAK_TANK_PATCH_ARRIVE)
-            out.step = AnubarakGripStep::Walk;
-        else
-            out.step = AnubarakGripStep::Hold;
-
-        name = grips ? "cast" : "post";
-    }
+        name = relay.landedMs && reachesEarly ? take(AnubarakGripStep::Cast, "cast")
+                                              : take(away ? AnubarakGripStep::Walk : AnubarakGripStep::Hold, "post");
     else if (cast.valid && cast.dk == bot->GetGUID())
-    {
-        bool const kill = cast.landed && relay.dk.IsEmpty();
-        out.step = kill ? AnubarakGripStep::Kill : AnubarakGripStep::Hold;
-        name = kill ? "kill" : "wait";
-    }
+        name = cast.landed && relay.dk.IsEmpty() ? take(AnubarakGripStep::Kill, "kill")
+                                                 : take(AnubarakGripStep::Hold, "wait");
     else if (reachesFromHere || (reachesEarly && offOther))
-    {
-        out.step = AnubarakGripStep::Cast;
-        name = "cast";
-    }
-    else if (Dist2d(bot->GetPosition(), out.spot) > ANUBARAK_TANK_PATCH_ARRIVE)
-    {
-        out.step = AnubarakGripStep::Walk;
-        name = "walk";
-    }
-    else if (ready)
-    {
-        out.step = AnubarakGripStep::Cast;
-        name = "cast";
-    }
+        name = take(AnubarakGripStep::Cast, "cast");
+    else if (away)
+        name = take(AnubarakGripStep::Walk, "walk");
     else
-        out.step = AnubarakGripStep::Hold;
+        name = ready ? take(AnubarakGripStep::Cast, "cast") : take(AnubarakGripStep::Hold, "hold");
 
     RaidObs::NoteDerived(bot, "anub.gripstep", name);
-    RaidObs::NoteDerived(bot, "anub.sphere", out.step == AnubarakGripStep::Kill ? SIDE_LABELS[duty->side]
-                                                                               : GRIP_LABELS[duty->side]);
-    return true;
+    RaidObs::NoteDerived(bot, "anub.sphere",
+                         out.step == AnubarakGripStep::Kill ? SIDE_LABELS[duty->side] : GRIP_LABELS[duty->side]);
+    return out;
 }
 
 Creature* GetAnubarakDutySphere(Player* bot)
@@ -1147,61 +972,104 @@ Creature* GetAnubarakDutySphere(Player* bot)
     if (Creature* sphere = GetAnubarakSphereToShoot(bot))
         return sphere;
 
-    AnubarakGripDuty grip;
-    return GetAnubarakGripDuty(bot, grip) &&
-                   (grip.step == AnubarakGripStep::Kill || grip.step == AnubarakGripStep::Cast)
-               ? grip.sphere
-               : nullptr;
+    AnubarakGripDuty const grip = GetAnubarakGripDuty(bot);
+    return grip.step == AnubarakGripStep::Kill || grip.step == AnubarakGripStep::Cast ? grip.sphere : nullptr;
+}
+
+bool AnubarakSphereShooterHolds(Player* bot)
+{
+    if (!AnubarakEngaged(bot))
+        return false;
+
+    if (GetAnubarakSphereToShoot(bot))
+        return true;
+
+    AnubarakGripDuty const grip = GetAnubarakGripDuty(bot);
+    return grip && grip.step != AnubarakGripStep::Hold;
+}
+
+bool AnubarakGripOwed(Player* bot) { return AnubarakEngaged(bot) && GetAnubarakGripDuty(bot); }
+
+bool AnubarakGripHolds(Player* bot)
+{
+    AnubarakGripDuty const grip = AnubarakEngaged(bot) ? GetAnubarakGripDuty(bot) : AnubarakGripDuty();
+    return grip && grip.step != AnubarakGripStep::Kill;
+}
+
+bool AnubarakShooterOnDutySphere(Player* bot)
+{
+    Creature* sphere = AnubarakEngaged(bot) ? GetAnubarakDutySphere(bot) : nullptr;
+    return sphere && IsFrostSphereFlying(sphere) && CurrentTargetOf(bot) == sphere;
 }
 
 bool AnubarakSphereInReach(Player* bot, Unit* sphere)
 {
-    PlayerbotAI* botAI = bot ? GET_PLAYERBOT_AI(bot) : nullptr;
-    if (!botAI || !sphere)
-        return false;
-
-    float const reach = botAI->GetRange("spell") - ANUBARAK_SHOOT_MARGIN;
+    float const reach = AiOf(bot)->GetRange("spell") - ANUBARAK_SHOOT_MARGIN;
     return bot->IsWithinDist3d(sphere->GetPositionX(), sphere->GetPositionY(), sphere->GetPositionZ(), reach) &&
            bot->IsWithinLOSInMap(sphere);
 }
 
-bool GetAnubarakSphereStand(Player* bot, Unit* sphere, Position& out)
+namespace
 {
-    PlayerbotAI* botAI = bot ? GET_PLAYERBOT_AI(bot) : nullptr;
-    if (!botAI || !sphere)
-        return false;
-
-    float const reach = botAI->GetRange("spell") - ANUBARAK_SHOOT_MARGIN - ANUBARAK_SPHERE_STAND_SLACK;
+bool SphereStand(Player* bot, Unit* sphere, Position& out)
+{
+    float const reach = AiOf(bot)->GetRange("spell") - ANUBARAK_SHOOT_MARGIN - ANUBARAK_SPHERE_STAND_SLACK;
     float const height = sphere->GetPositionZ() - bot->GetPositionZ();
     if (reach <= std::fabs(height))
         return false;
 
     float const across = std::sqrt(reach * reach - height * height);
     Position const ground(sphere->GetPositionX(), sphere->GetPositionY(), bot->GetPositionZ());
-    Vec2 dir = Delta(ground, bot->GetPosition());
-    float const length = Length(dir);
-    if (length < ANUBARAK_SPHERE_STAND_SLACK)
-        return false;
-
-    dir = {dir.x / length, dir.y / length};
-    float const offset = length > across ? across : length / 2.0f;
-
-    Position stand;
-    if (!OnFloor(bot, Offset(ground, dir, offset), stand))
+    float const length = Dist2d(ground, bot->GetPosition());
+    if (length < ANUBARAK_SPHERE_STAND_SLACK ||
+        !OnFloor(bot, StepToward(ground, bot->GetPosition(), length > across ? across : length / 2.0f), out))
         return false;
 
     Creature* spike = GetPursuingSpike(bot);
-    if (spike && Dist2d(spike->GetPosition(), stand) < ANUBARAK_SPIKE_DANGER_RADIUS)
+    return (!spike || Dist2d(spike->GetPosition(), out) >= ANUBARAK_SPIKE_DANGER_RADIUS) &&
+           !AnubarakSpikeLaneCrosses(bot, out) && !AnyWithin(PatchPositions(bot), out, ANUBARAK_PERMAFROST_SLOW_REACH);
+}
+}
+
+bool ShootAnubarakSphere(AnubarakHoldAction& act, Player* bot)
+{
+    Creature* sphere = GetAnubarakSphereToShoot(bot);
+    if (!sphere)
         return false;
 
-    if (AnubarakSpikeLaneCrosses(bot, stand))
+    if (act.Attack(sphere))
+        return true;
+
+    Position stand;
+    if (AnubarakSphereInReach(bot, sphere) || bot->IsMovementPreventedByCasting() || IsAnubarakDodgeHeld(bot) ||
+        !SphereStand(bot, sphere, stand))
         return false;
 
-    for (Creature* patch : GetFrostSpheres(bot))
-        if (IsPermafrostPatch(patch) && Dist2d(patch->GetPosition(), stand) < ANUBARAK_PERMAFROST_SLOW_REACH)
-            return false;
+    ReleaseStalledWalk(bot);
+    return Go(act, bot, stand);
+}
 
-    out = stand;
+bool DoAnubarakGripDuty(AnubarakHoldAction& act, Player* bot)
+{
+    AnubarakGripDuty const duty = GetAnubarakGripDuty(bot);
+    Creature* sphere = duty.sphere;
+    if (duty.step == AnubarakGripStep::Kill)
+        return sphere && act.Attack(sphere);
+
+    if (duty.step == AnubarakGripStep::Walk)
+        return GoUnlessUnderWay(act, bot, duty.spot);
+
+    if (duty.step != AnubarakGripStep::Cast || bot->GetExactDist(sphere) > ANUBARAK_GRIP_RANGE ||
+        !bot->IsWithinLOSInMap(sphere) || !AiOf(bot)->CanCastSpell("death grip", sphere))
+        return false;
+
+    if (bot->isMoving())
+        bot->StopMoving();
+
+    if (!AiOf(bot)->CastSpell("death grip", sphere))
+        return false;
+
+    TrackAnubarakGripCast(bot, sphere, duty.side);
     return true;
 }
 }

@@ -17,21 +17,27 @@ class Unit;
 
 namespace ToCFactionChampionsFight
 {
+struct GripOrder
+{
+    Unit* target = nullptr;
+    Position stand;
+    bool walkOnly = false;
+
+    explicit operator bool() const { return target != nullptr; }
+};
+
 void CloseChain(GripChainState& chain);
 void AdvanceChain(Player* bot, GripChainState& chain, uint32 now);
 void StartChain(Player* bot, GripChainState& chain, Unit* target);
+
+Creature* ChainTarget(Player* bot);
+std::vector<ObjectGuid> ChainGuards(Player* bot);
+bool ChainGuarded(Player* bot, Unit* champion);
+bool HasChainLink(Player* bot);
+GripOrder ChainGripOrder(Player* bot);
+
 bool FactionChampionsChainReady(Player* bot);
-Creature* OpenChainOf(Player* bot, GripChainState const*& chain);
-
-bool FactionChampionsChainLink(PlayerbotAI* botAI);
-
 bool FactionChampionsChainGripDue(PlayerbotAI* botAI);
-
-Unit* FactionChampionsChainGripTarget(PlayerbotAI* botAI, Position& stand, bool& walkOnly);
-
-ObjectGuid FactionChampionsChainTarget(Player* bot);
-
-bool FactionChampionsChainGuarded(Player* bot, Unit* champion);
 }
 
 #endif

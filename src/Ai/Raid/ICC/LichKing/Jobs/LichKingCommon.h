@@ -50,6 +50,8 @@ constexpr uint32 SPELL_LK_SHAMBLING_SHOCKWAVE = 72149;
 constexpr uint32 SPELL_LK_PLAGUE_SIPHON = 74074;
 constexpr uint32 SPELL_LK_SHAMBLING_FRENZY = 28747;
 constexpr uint32 SPELL_LK_SIT = 73220;
+constexpr uint32 SPELL_LK_HARVEST_TELEPORT = 72546;
+constexpr uint32 SPELL_LK_TREE_OF_LIFE = 33891;
 constexpr uint32 SPELL_LK_INFERNO = 1122;
 constexpr uint32 SPELL_DEMONIC_CIRCLE_SUMMON = 48018;
 constexpr uint32 SPELL_DEMONIC_CIRCLE_TELEPORT = 48020;
@@ -61,6 +63,7 @@ inline constexpr uint32 ICC_LK_FIRST_WINTER[]  = {68981, 74270, 74271, 74272};
 inline constexpr uint32 ICC_LK_SECOND_WINTER[] = {72259, 74273, 74274, 74275};
 inline constexpr uint32 ICC_LK_HARVEST_SOUL[]  = {68980, 74325, 74326, 74327};
 inline constexpr uint32 ICC_LK_HARVEST_SOULS[] = {73654, 74295, 74296, 74297};
+inline constexpr uint32 ICC_LK_HARVESTED_SOUL[] = {72679, 74318, 74319, 74320};
 
 enum class IccLichKingPhaseId : uint8
 {
@@ -78,8 +81,11 @@ enum class LkHarvestDuty : uint8
     None,
     Warden,
     Kick,
+    Stun,
+    Form,
     Heal,
     Dispel,
+    Nuke,
 };
 
 constexpr float GATE_RANGE = 120.0f;

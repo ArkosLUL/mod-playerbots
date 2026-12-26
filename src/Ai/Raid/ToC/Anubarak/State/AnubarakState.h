@@ -29,6 +29,23 @@ class PlayerbotAI;
 
 namespace ToCAnubarak
 {
+struct MsMemo
+{
+    bool valid = false;
+    uint32 ms = 0;
+
+    bool Holds(uint32 now) const { return valid && ms == now; }
+    bool Begin(uint32 now)
+    {
+        if (Holds(now))
+            return false;
+
+        valid = true;
+        ms = now;
+        return true;
+    }
+};
+
 enum class AnubarakPhase : uint8
 {
     None = 0,
@@ -104,15 +121,13 @@ struct DodgeHold
 struct ThreatCapLatch
 {
     bool capped = false;
-    bool memoValid = false;
-    uint32 memoMs = 0;
+    MsMemo memo;
     bool value = false;
 };
 
 struct ProtectClaim
 {
-    bool memoValid = false;
-    uint32 memoMs = 0;
+    MsMemo memo;
     ObjectGuid kiter;
     ObjectGuid protector;
     uint32 claimMs = 0;
@@ -127,8 +142,7 @@ struct ProtectClaim
 
 struct EscortRead
 {
-    bool memoValid = false;
-    uint32 memoMs = 0;
+    MsMemo memo;
     ObjectGuid paladin;
     bool spotValid = false;
     Position spot;
@@ -139,8 +153,7 @@ struct EscortRead
 
 struct FreedomRead
 {
-    bool memoValid = false;
-    uint32 memoMs = 0;
+    MsMemo memo;
     ObjectGuid kiter;
     ObjectGuid paladin;
 };
@@ -324,9 +337,105 @@ struct AnubarakMine
     bool behindGone = false;
     bool stopFailed = false;
     uint32 stopFailedMs = 0;
+    uint32 bubbleSpell = 0;
+    uint32 bubbleMs = 0;
 };
 
-struct AnubarakState
+struct AnubarakPull
+{
+    bool dpsSideValid = false;
+    bool sideMeleeOn[2] = {false, false};
+    MsMemo sideMeleeMemo;
+
+    bool swarm = false;
+    std::unordered_set<ObjectGuid> swarmBurrowers;
+    std::deque<std::pair<uint32, uint32>> swarmHealth;
+    bool waveLeave = false;
+    uint32 waveReadMs = 0;
+    size_t waveAlive = 0;
+    std::deque<PushSample> pushSamples;
+    bool push = false;
+    uint32 submerges = 0;
+    bool submergeSpotValid = false;
+    bool submergeDragStarted = false;
+    bool submergePosValid = false;
+    ObjectGuid mainTank;
+    ObjectGuid sideTanks[2];
+    bool humanSwapValid = false;
+    std::vector<ObjectGuid> deadSideTanks;
+
+    std::unordered_map<ObjectGuid, BurrowerExit> exits;
+    bool waveSeen = false;
+    uint32 waveCount[2] = {0, 0};
+    std::unordered_map<ObjectGuid, SettleWatch> settles;
+
+    bool nearValid = false;
+    ObjectGuid nearPatches[2];
+    uint32 nearTouchMs[2] = {0, 0};
+    std::vector<AnubarakPursuit::AreaAim> waveAims;
+
+    uint32 sendTrackMs = 0;
+    std::unordered_set<ObjectGuid> sendMet;
+    std::unordered_map<ObjectGuid, uint32> sendUnder;
+    std::unordered_map<ObjectGuid, uint32> sendBelow;
+    std::unordered_map<ObjectGuid, SendStandWatch> sendStands;
+    SendCall sendCalls[2];
+    SendSide sendSides[2];
+    std::vector<ObjectGuid> sendOrder;
+    std::vector<ObjectGuid> sendShooters;
+    bool sendHoldValid[2] = {false, false};
+    bool sendHoldTried = false;
+    bool sendMeetValid[2] = {false, false};
+
+    bool kiteBudgetSet = false;
+    uint32 kiteBudgetFlying = 0;
+    uint32 kiteLeftover = 0;
+    std::unordered_set<ObjectGuid> kitePatchesSeen;
+    uint32 kitePatchesSpent = 0;
+    bool tankPatchSeen[2] = {false, false};
+    ObjectGuid kitePatchKiter;
+    KiteStageRead kiteStage;
+    KitePlan kitePlan;
+    EscortPostLatch escortPost;
+    EscortPatchLatch escortPatch;
+    ObjectGuid standby;
+    ObjectGuid standbyKiter;
+    ProtectClaim protect;
+    EscortRead escort;
+    FreedomRead freedom;
+
+    SideNeed needs[2];
+    bool gripUsed = false;
+    GripCast grips[2];
+    std::vector<GripDuty> gripDuties;
+    std::unordered_map<ObjectGuid, uint8> grippedFor;
+    std::unordered_set<ObjectGuid> farGripped;
+    std::unordered_map<ObjectGuid, uint8> sphereHomes;
+    bool firstPairDone = false;
+    bool refillKeyValid = false;
+    bool refillValid[2] = {false, false};
+    MsMemo dutyMemo;
+    std::vector<SphereDuty> duties;
+    MsMemo strikeMemo;
+
+    bool raidPointValid = false;
+    bool raidPointHeld = false;
+    MsMemo phaseMemo;
+    AnubarakPhase phaseValue = AnubarakPhase::None;
+    bool bossStillValid = false;
+
+    std::unordered_map<ObjectGuid, AnubarakMine> mine;
+    bool behindSet = false;
+    std::map<ObjectGuid, Position> behindStands;
+    std::vector<ObjectGuid> coldAtRisk;
+    bool healDutySet = false;
+    MsMemo coldMemo;
+    ObjectGuid lightJudge;
+    bool lightDue = false;
+    MsMemo lightMemo;
+};
+
+struct AnubarakState : AnubarakPull
 {
     RaidObs::ObsValue<uint32> phase{"anub.phase"};
     RaidObs::ObsValue<uint32> patches{"anub.patches"};
@@ -342,178 +451,92 @@ struct AnubarakState
     RaidObs::ObsValue<uint32> grip{"anub.grip"};
     RaidObs::ObsGuidMap<uint32> burrowerSide{"anub.bside"};
     RaidObs::ObsGuidMap<uint32> dpsSide{"anub.dside"};
-    bool dpsSideValid = false;
     uint32 dpsSideWave = 0;
     RaidObs::ObsGuidSet sideMelee{"anub.sidemelee"};
-    bool sideMeleeOn[2] = {false, false};
-    bool sideMeleeMemoValid = false;
-    uint32 sideMeleeMemoMs = 0;
 
     bool engagedSeen = false;
     uint32 lastEngagedMs = 0;
     uint32 pullMs = 0;
     bool chamberTriggerSent = false;
     uint32 chamberTriggerMs = 0;
-    bool swarm = false;
     uint32 swarmMs = 0;
     float swarmHpPct = 30.0f;
-    std::unordered_set<ObjectGuid> swarmBurrowers;
-    std::deque<std::pair<uint32, uint32>> swarmHealth;
-    bool waveLeave = false;
-    uint32 waveReadMs = 0;
-    size_t waveAlive = 0;
     uint32 surfacedMs = 0;
     float surfacedHpPct = 100.0f;
-    std::deque<PushSample> pushSamples;
-    bool push = false;
     uint32 pushMs = 0;
     float pushHpPct = 100.0f;
     float pushPerS = 0.0f;
     uint32 submergedMs = 0;
-    uint32 submerges = 0;
-    bool submergeSpotValid = false;
     Position submergeSpot;
-    bool submergeDragStarted = false;
-    ObjectGuid mainTank;
-    ObjectGuid sideTanks[2];
-    bool humanSwapValid = false;
     uint32 humanSwapMs = 0;
-    std::vector<ObjectGuid> deadSideTanks;
     ObjectGuid kiter;
-    ObjectGuid kitePatchKiter;
 
-    std::unordered_map<ObjectGuid, BurrowerExit> exits;
-    bool waveSeen = false;
     uint32 lastWaveMs = 0;
     RaidObs::ObsGuidSet lateLeft{"anub.lateleft"};
 
-    std::unordered_map<ObjectGuid, SettleWatch> settles;
-
-    bool nearValid = false;
-    ObjectGuid nearPatches[2];
     Position nearMeet[2];
     Position nearBack[2];
-    uint32 nearTouchMs[2] = {0, 0};
     RaidObs::ObsValue<uint32> near0{"anub.near0"};
     RaidObs::ObsValue<uint32> near1{"anub.near1"};
     RaidObs::ObsValue<uint32> together{"anub.together"};
-    std::vector<AnubarakPursuit::AreaAim> waveAims;
 
     RaidObs::ObsValue<uint32> sending{"anub.sending"};
     uint32 sendFromMs = 0;
-    uint32 sendTrackMs = 0;
     RaidObs::ObsGuidSet sent{"anub.sent"};
-    std::unordered_set<ObjectGuid> sendMet;
-    std::unordered_map<ObjectGuid, uint32> sendUnder;
-    std::unordered_map<ObjectGuid, uint32> sendBelow;
-    std::unordered_map<ObjectGuid, SendStandWatch> sendStands;
     RaidObs::ObsGuidSet sendFrost{"anub.sendfrost"};
-    SendCall sendCalls[2];
-    uint32 waveCount[2] = {0, 0};
-    SendSide sendSides[2];
     RaidObs::ObsValue<ObjectGuid> send0{"anub.send0"};
     RaidObs::ObsValue<ObjectGuid> send1{"anub.send1"};
-    std::vector<ObjectGuid> sendOrder;
-    std::vector<ObjectGuid> sendShooters;
-    bool sendHoldValid[2] = {false, false};
-    bool sendHoldTried = false;
     uint32 sendHoldMs = 0;
     Position sendHoldPatch[2];
     RaidObs::ObsValue<Position> sendHold0{"anub.sendhold0"};
     RaidObs::ObsValue<Position> sendHold1{"anub.sendhold1"};
-    bool sendMeetValid[2] = {false, false};
     RaidObs::ObsValue<Position> sendMeet0{"anub.sendmeet0"};
     RaidObs::ObsValue<Position> sendMeet1{"anub.sendmeet1"};
 
-    bool kiteBudgetSet = false;
-    uint32 kiteBudgetFlying = 0;
-    uint32 kiteLeftover = 0;
-    std::unordered_set<ObjectGuid> kitePatchesSeen;
     std::unordered_set<ObjectGuid> kitePatchesLanded;
-    uint32 kitePatchesSpent = 0;
-    bool tankPatchSeen[2] = {false, false};
     Position tankPatchPos[2];
-    KiteStageRead kiteStage;
-    KitePlan kitePlan;
-    EscortPostLatch escortPost;
-    EscortPatchLatch escortPatch;
-    ObjectGuid standby;
-    ObjectGuid standbyKiter;
-    bool submergePosValid = false;
     Position submergePos;
 
-    SideNeed needs[2];
-    bool gripUsed = false;
-    GripCast grips[2];
     GripRelay relays[2];
-    std::vector<GripDuty> gripDuties;
-    std::unordered_map<ObjectGuid, uint8> grippedFor;
-    std::unordered_set<ObjectGuid> farGripped;
 
-    std::unordered_map<ObjectGuid, uint8> sphereHomes;
-    bool firstPairDone = false;
-    bool refillKeyValid = false;
     RefillKey refillKey;
-    bool refillValid[2] = {false, false};
     Position refill[2];
     RaidObs::ObsValue<Position> spot0{"anub.spot0"};
     RaidObs::ObsValue<Position> spot1{"anub.spot1"};
 
-    bool raidPointValid = false;
     Position raidPointAnchor;
     Position raidPoint;
-    bool raidPointHeld = false;
     uint32 raidPointHeldMs = 0;
 
-    bool phaseMemoValid = false;
-    uint32 phaseMemoMs = 0;
-    AnubarakPhase phaseValue = AnubarakPhase::None;
-
-    bool sweepMemoValid = false;
-    uint32 sweepMemoMs = 0;
+    MsMemo sweepMemo;
     std::vector<ObjectGuid> spheres;
     std::vector<ObjectGuid> burrowers;
     std::vector<ObjectGuid> scarabs;
     ObjectGuid spikeGuid;
 
-    bool dutyMemoValid = false;
-    uint32 dutyMemoMs = 0;
     ObjectGuid dutyGroup;
-    std::vector<SphereDuty> duties;
-
-    bool strikeMemoValid = false;
-    uint32 strikeMemoMs = 0;
     ObjectGuid strikeGroup;
     std::vector<StrikeDuty> strikes;
 
-    bool bossStillValid = false;
     uint32 bossStillMs = 0;
     Position bossStillPos;
     float submergeSpotClearance = 0.0f;
 
-    std::unordered_map<ObjectGuid, AnubarakMine> mine;
-    bool behindSet = false;
     uint32 behindTriedMs = 0;
-    std::map<ObjectGuid, Position> behindStands;
     RaidObs::ObsGuidMap<AnubarakHealDuty> healDuty{"anub.healduty"};
     RaidObs::ObsGuidMap<ObjectGuid> coldOf{"anub.coldheal"};
-    std::vector<ObjectGuid> coldAtRisk;
-    bool healDutySet = false;
-    bool coldMemoValid = false;
-    uint32 coldMemoMs = 0;
     uint32 coldHealersAlive = 0;
     uint32 tankHealersAlive = 0;
-    ProtectClaim protect;
-    EscortRead escort;
-    FreedomRead freedom;
-    ObjectGuid lightJudge;
-    bool lightDue = false;
-    bool lightMemoValid = false;
-    uint32 lightMemoMs = 0;
     PredictiveHealing::Prediction prediction{"anub.ahead", "anub.spike"};
+
+    ObjectGuid const& Patch(uint8 side) const { return (side == 0 ? patch0 : patch1).Get(); }
+    ObjectGuid const& Focus(uint8 side) const { return (side == 0 ? focus0 : focus1).Get(); }
+    Position const& Spot(uint8 side) const { return (side == 0 ? spot0 : spot1).Get(); }
+    Position const& SendHold(uint8 side) const { return (side == 0 ? sendHold0 : sendHold1).Get(); }
+    Position const& SendMeet(uint8 side) const { return (side == 0 ? sendMeet0 : sendMeet1).Get(); }
 };
 
-AnubarakState const* StateOf(PlayerbotAI* botAI);
+AnubarakState const* StateOf(Player* bot);
 AnubarakState const* LatchesOf(Player* player);
 AnubarakState const* SweepOf(Player* bot);
 AnubarakMine* Mine(Player* self);

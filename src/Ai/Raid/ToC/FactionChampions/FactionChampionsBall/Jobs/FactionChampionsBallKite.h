@@ -7,32 +7,28 @@
 #ifndef PLAYERBOTS_TOCFACTIONCHAMPIONSBALLKITE_H
 #define PLAYERBOTS_TOCFACTIONCHAMPIONSBALLKITE_H
 
+#include <optional>
 #include <vector>
 
 #include "FactionChampionsBallState.h"
-#include "Position.h"
-
-class Player;
-class PlayerbotAI;
-class Unit;
+#include "FactionChampionsWalk.h"
 
 namespace ToCFactionChampionsFight
 {
-void BreakChasedCasts(BallState& state, PlayerbotAI* botAI, std::vector<Player*> const& members, uint32 now);
+void BreakChasedCasts(BallState& state, std::vector<Player*> const& members, std::vector<Unit*> const& champions,
+                      uint32 now);
 
-bool FactionChampionsStaysPut(PlayerbotAI* botAI);
+bool StaysPut(Player* bot);
+bool KitesFrom(Player* member, Unit* champion);
+bool KiteHeld(Player* bot);
 
-bool FactionChampionsKitesFrom(Player* member, Unit* champion);
-
-bool FactionChampionsStepOff(PlayerbotAI* botAI, Position& spot);
-
-bool FactionChampionsChased(PlayerbotAI* botAI, Position& spot);
-
-bool FactionChampionsKite(PlayerbotAI* botAI, Position& spot);
-
-bool FactionChampionsKiteHold(PlayerbotAI* botAI);
-
-uint32 FactionChampionsSpeedBoost(PlayerbotAI* botAI);
+std::optional<Position> StepOffSpot(Player* bot);
+std::optional<Position> NitroSpot(Player* bot);
+std::optional<Position> KiteSpot(Player* bot);
+bool WalkStepOff(ChampionsWalk& walk, Player* bot);
+bool RunFromChasers(ChampionsWalk& walk, Player* bot);
+bool WalkKite(ChampionsWalk& walk, Player* bot);
+SpellAt<uint32> SpeedBoostOrder(Player* bot);
 }
 
 #endif

@@ -4,48 +4,36 @@
  * or (at your option) any later version.
  */
 
-#include "FactionChampionsBallState.h"
+#include <algorithm>
 
-#include <vector>
-
-#include "FactionChampionsBallCommon.h"
 #include "FactionChampionsBallCyclone.h"
 #include "FactionChampionsBallKite.h"
 #include "FactionChampionsBallOpener.h"
 #include "FactionChampionsBallStateWrite.h"
-#include "Player.h"
-#include "PlayerbotAI.h"
+#include "FactionChampionsTargets.h"
 #include "Timer.h"
-#include "ToCEncounterGate.h"
 
 namespace ToCFactionChampionsFight
 {
-namespace
+void TickFactionChampionsBall(PlayerbotAI* botAI)
 {
-BallState* RefreshBall(PlayerbotAI* botAI)
-{
-    if (!botAI || !ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
-        return nullptr;
-
     Player* bot = botAI->GetBot();
-    if (!bot->GetInstanceId())
-        return nullptr;
+    if (!IsLive(bot) || !bot->GetInstanceId())
+        return;
 
     BallState& state = ballStates.For(bot->GetInstanceId());
     uint32 const now = getMSTime();
     if (state.memoValid && state.memoMs == now)
-        return &state;
+        return;
 
     state.memoMs = now;
     state.memoValid = true;
 
-    std::vector<Player*> const members = GroupOnMap(bot);
-    UpdateOpener(state, botAI, members);
-    UpdateCycloneStands(state, botAI, members);
-    BreakChasedCasts(state, botAI, members, now);
-    return &state;
+    std::vector<Player*> members = Fighters(bot);
+    std::ranges::sort(members, {}, [](Player* member) { return member->GetGUID().GetRawValue(); });
+    std::vector<Unit*> const champions = ChampionsInCombat(bot);
+    UpdateOpener(state, bot, members, champions);
+    UpdateCycloneStands(state, bot, members);
+    BreakChasedCasts(state, members, champions, now);
 }
-}
-
-void TickFactionChampionsBall(PlayerbotAI* botAI) { RefreshBall(botAI); }
 }

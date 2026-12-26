@@ -8,6 +8,7 @@
 #define PLAYERBOTS_ICCLICHKINGFROSTMOURNE_H
 
 #include <string>
+#include <vector>
 
 #include "LichKingState.h"
 
@@ -19,7 +20,12 @@ void FrostmourneWalk(LateState& st, Player* bot, LateWalkKind& kind, Position& s
                      std::string& bombNote);
 void HarvestDuty(LateState const& st, LateBot& bs, PlayerbotAI* botAI, std::string& note);
 
-LkHarvestDuty GetLkHarvestDuty(PlayerbotAI* botAI, Unit*& target, std::string& spell);
+void WardenWalk(LateState const& st, Player* bot, LateWalkKind& kind, Position& spot);
+void BreakForRip(LateState const& st, Player* bot, std::vector<Player*> const& members);
+
+LateBot const* GetLkHarvestDuty(PlayerbotAI* botAI, Unit*& target);
+bool CastLkWardenNuke(PlayerbotAI* botAI, Unit* warden);
+bool IsLkFormHeld(PlayerbotAI* botAI);
 }
 
 #endif

@@ -10,11 +10,7 @@
 #include <vector>
 
 #include "FactionChampionsDefenceCommon.h"
-
-class Player;
-class PlayerbotAI;
-class Unit;
-struct RaidPredictedHit;
+#include "RaidDefensive.h"
 
 namespace ToCFactionChampionsFight
 {
@@ -22,9 +18,9 @@ void UpdateFocusClock(FactionChampionsDefenceState& state, Player* bot, std::vec
                       uint32 now);
 void UpdateHealthLog(FactionChampionsDefenceState& state, std::vector<Member> const& members, uint32 now);
 
-bool FactionChampionsPersonalHit(PlayerbotAI* botAI, RaidPredictedHit& hit);
-
-ObjectGuid FactionChampionsNextFocus(PlayerbotAI* botAI);
+RaidPersonalPick PersonalPick(Player* bot);
+bool UsePersonal(Player* bot);
+ObjectGuid NextFocus(Player* bot);
 }
 
 #endif

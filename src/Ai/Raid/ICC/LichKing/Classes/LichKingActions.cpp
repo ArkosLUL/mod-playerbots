@@ -365,7 +365,13 @@ bool IccLichKingSplitHealAction::Execute(Event /*event*/)
         return false;
 
     StopToHeal();
-    return CastRaidThroughputHeal(botAI, target);
+    if (!CastRaidThroughputHeal(botAI, target))
+        return false;
+
+    if (target == GetLkDrainHealTarget(botAI))
+        botAI->MarkHealAhead();
+
+    return true;
 }
 
 bool IccLichKingSpikeHealAction::Execute(Event /*event*/)

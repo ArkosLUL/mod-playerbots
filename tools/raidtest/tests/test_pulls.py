@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import os
 import pathlib
 import sys
 import tempfile
@@ -48,6 +49,7 @@ def write_trace(folder: pathlib.Path, pulled: datetime.datetime, built: datetime
         lines.append({"e": "end", "t": length_ms, "out": out})
     path = folder / f"{map_id}_{inst}_{boss}_{int(pulled.timestamp())}.ndjson"
     path.write_text("\n".join(json.dumps(line) for line in lines) + "\n", encoding="utf-8")
+    os.utime(path, (pulled.timestamp(), pulled.timestamp()))
     return path
 
 
@@ -322,6 +324,16 @@ class ProgressTest(unittest.TestCase):
         self.assertEqual([row.mechanic for row in facts.death_rows],
                          ["dropped", "killed by XT-002 Deconstructor"])
         self.assertEqual(facts.deaths[0], "Tanky (tank) at 0:02.000: dropped")
+
+    def test_a_death_the_reader_names_none_does_not_count(self):
+        reader = mock.Mock(spec=["death_mechanics"],
+                           death_mechanics=mock.Mock(return_value={(TANK, 2000): None}))
+        blow = {"e": "death", "killer": self.XT, "blow": [self.XT, 500]}
+        with mock.patch.object(pulls, "hook_reader", return_value=reader):
+            facts = self.facts("xt-002-deconstructor", [
+                boss_unit(self.XT, "XT-002 Deconstructor"), {**blow, "t": 2000, "g": TANK},
+                {**blow, "t": 3000, "g": HEALER}])
+        self.assertEqual(([row.t_ms for row in facts.death_rows], len(facts.deaths), facts.wipe_commands), ([3000], 1, 0))
 
     def test_percent_keeps_a_decimal_near_both_ends(self):
         self.assertEqual([pulls.percent(value) for value in (0.0, 4.26, 37.4, 99.54, 100.0)],

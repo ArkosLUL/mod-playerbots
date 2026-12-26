@@ -11,7 +11,7 @@ Reader `tools/botobs/bosses/the_lich_king.py` (sections in its docstring;
 `--summary` prints `--shamblings`, `--shockwave`, `--spirits`, `--shriek`
 and `--infest`; `--guide` judges the guides' tactics and the user's by plan
 decision number; `--ahead` lists 413's and 414's casts, spikes and saves; `--aims`
-measures 402, 403, 410, 413, 414, 416, 423, 433 and round 48, then what the heals ahead cost (424); `--window
+measures 402, 403, 410, 413, 414, 416, 423, 433 and rounds 48 and 49, then what the heals ahead cost (424); `--window
 <report>` sums both over a window),
 tests in `tools/botobs/tests/test_the_lich_king.py`.
 Mechanics and decisions: `docs/raids/icecrown-citadel/the-lich-king.md`.
@@ -24,10 +24,10 @@ and at 25h on one build, then the 10n and 10h checks. No done call yet.
 
 **Polishing** (decision 287): the stuck rule is waived (decision 177's form: rounds go on while each fix
 holds for its own cause) for `winter adds`, `308 plague`, `add tank` and `enrage`, and 323's per-difficulty
-back-out (332); 405 and 409g have none. The newest results are `b41aa01fd`'s (round 47); rounds 43 to
-47 are settled by them.
+back-out (332); 405 and 409g have none. The newest results are `360f5758b`'s (round 48); rounds 43 to
+48 are settled.
 
-**Fight model** (builds `71cd04ca2` to `b41aa01fd`):
+**Fight model** (builds `71cd04ca2` to `360f5758b`):
 
 - He chases once his victim is past 8.3 yd and stops 7.5 yd from it, at about
   12 yd/s; nearer, he stays.
@@ -59,8 +59,8 @@ back-out (332); 405 and 409g have none. The newest results are `b41aa01fd`'s (ro
 - Infest's ticks kill cloth in about 5 s unless healed past 90%.
 - Winters: Pain and Suffering is a strip 7 yd to each side of the line from him
   through a random target, every 1.25-2.25 s, hitting a median 5-6. Ice Spheres walk to a random player from
-  10 yd round him at about 3 yd/s, first shot at a median 5 s before one bursts
-  (`d0bdaba21`). A Raging Spirit every 20 s, rooted 3 s; its first Soul Shriek
+  10 yd round him at about 3 yd/s, first shot at a median 5 s before one bursts.
+  A Raging Spirit every 20 s, rooted 3 s; its first Soul Shriek
   (17 yd, ±52°, ±30° at 10n, from the spirit at its victim) comes 12-15 s after
   it appears. A spirit stops 5 yd from its tank, a Shambling 3.
 - Soul Reaper comes 7-12 s after a heroic Frostmourne return. A taker past 30 yd
@@ -74,6 +74,10 @@ back-out (332); 405 and 409g have none. The newest results are `b41aa01fd`'s (ro
   the target running sideways, and lies there for all of the walk out.
 - Vile Spirits come 20 s after the second Quake, then every 30 s, and land 15 s later; a Soul Reaper 40 s after it,
   then every 30.5 s, so one falls in nearly every landing.
+- Phase three at 25n starts at a median 8:11 with 39% left: 10% before the Berserk needs 57k damage a second, 20 or more alive
+  do 65k. Harvest Soul comes 14 s after the second Quake, then every 75 s: six ticks of 11.6k on 27k health, then up to 60 s
+  inside. A lost one triples his swings for 15 s: 15.8 deaths a minute, else 2.0, 3.3 with one tank.
+- A Vile Spirits wave costs the raid 175k damage, 73k of it the soaker's; killing one spirit takes 2.6M.
 - A carrying Val'kyr flies at Z 845-846, a median 57 yd out: ranged reach her
   from 39.5 yd (3D), melee from the edge until she is about 51 yd out. She flies to the drop
   spot nearest the grab (1,527 of 1,531 flights; the ten are in the doc's Duties). At the edge
@@ -86,25 +90,31 @@ back-out (332); 405 and 409g have none. The newest results are `b41aa01fd`'s (ro
 - A bot walk's booked move refuses a re-aim at the same priority until its
   lock runs out (up to 5 s): the `wait` refusals in trace `move` records.
 
-**Compositions on `b41aa01fd`** (30 pulls a size, 10 a design, all wipes, 0 clean): 25n A, B, C lose the sixth raider at
-8:36, 8:34, 8:37 with him at 39%, best 25, 24, 26%; 27 reach the second winter, 19 the Vile Spirits; the kill would
-come at 13:27-14:04. 25h 7:17-7:50 at 55-59%, best 40% in each; all reach phase two, 2 the second winter; the kill
-would come at 16:26-16:46, past the Berserk at 15:00.
+**Compositions on `360f5758b`** (30 pulls at 25n, 10 a design; 0 clean):
 
-**Open failures**, ranked by what they cost, pulls missed on `b41aa01fd` (25h; 25n of 30):
+| 25n | Sixth death, his health then | Best, median | Second winter; phase three |
+|---|---|---|---|
+| A | 8:02, 40% | 26, 37% | 9; 8 of 10 |
+| B | 10:02, 32% | 10 (a kill, 13 alive), 28% | 10; 10 |
+| C | 8:49, 38% | 20, 32% | 10; 10 |
 
-1. Val'kyrs at 25h: 13.8 deaths a pull over the edge, `valkyr drops` 30; 10, `416 edge` 28; 0. Damage, not play (r48): her
-   health modifier is the user's.
-2. Vile Spirits, 25n (r48): Spirit Burst 7.3 deaths a pull.
-3. The last Defile on the second winter's places, 25n (r48): 150 dead in 7 of 27 winters.
-4. His melee, 25n: 7.7 deaths a pull, most after the raid has broken; `reaper swap` 9; 1, `414 tanks` 10; 1.
-5. Raging Spirits (r48): Soul Shriek from the second Quake on 46 deaths in 22 pulls at 25n, first swings 4; 10.
-6. Damage at 25h: 73k a second on him in phase two; `323 dps` 20; 13.
-7. Infest at 25h: 3.8 deaths a pull, late in phase two, 1.84 a minute with over 6 siphoners up.
-8. Shamblings and ghouls: `386 ghouls` 30; 30, `386 two dead` 3; 21, `386 front` 9; 13.
-9. Heals ahead: `413 ahead` 20; 25, `414 ahead` 5; 22.
-10. `233a frenzy` 29 at 25h; `233c shriek` 11; 5; `valkyr drag` 0; 11, `edge casters` 3 of 24; 9 of 13, `push` 1 of 4; 8,
-    `healer split` 2; 7, `edge walk` 2 of 2; 6 of 27, `lust` 0; 5.
+A's first deaths are Val'kyr drops, 23 of the 32 falls. 25h: best 40%, median 53% (49% in round 47); it waits for the
+answer on the Val'kyrs' health.
+
+**Open failures**, ranked by what they cost (25n on `360f5758b`; `--guide` misses are `b41aa01fd`'s, 25h; 25n of 30):
+
+1. Lost Harvests, 25n (r49): 27 of 44, and most of his 14.8 kills a pull follow one or a dead tank.
+2. Val'kyrs at 25h: 0.74 freed a wave. Damage, not play (r48): her health modifier is the user's.
+3. Vile Spirits, 25n: Spirit Burst 7.7 deaths a pull, 96 of 1032 bursts on three or more. Next: `raid-positions`.
+4. Raging Spirits, 25n: 6.8 deaths a pull, most in broken raids; first swings 17 of 180.
+5. Val'kyr drops in design A, 25n.
+6. The second winter's way out, 25n (r49): 32 dead in two pulls.
+7. Damage at 25h: 73k a second on him in phase two; `323 dps` 20; 13.
+8. Infest at 25h, phase two: 1.24 deaths a minute.
+9. Shamblings and ghouls: `386 ghouls` 30; 30, `386 two dead` 3; 21, `386 front` 9; 13.
+10. Heals ahead: `413 ahead` 20; 25, `414 ahead` 5; 22.
+11. `233a frenzy` 29 at 25h; `233c shriek` 11; 5; `valkyr drag` 0; 11, `edge casters` 3 of 24; 9 of 13, `push` 1 of 4; 8,
+    `healer split` 2; 7.
 
 **Fixes in place** (what each does: the boss doc's Duties):
 
@@ -115,22 +125,22 @@ would come at 16:26-16:46, past the Berserk at 15:00.
   Shockwave, cooldowns for the first wave: works. r45 (424), Shockwaves in the forecast: works.
 - r46 (433), the spirits aside at the Quake, the raid straight in, taunts before the root ends: works.
 - r47 (433), one camp for phase two's grabs, ranged and healers standing in a carry, only a Defile's target runs,
-  siphoners after him, no ghoul taunts in a winter: works. Missed: one line at 25n (47%), freed a wave at 25h
-  (0.64), first swings at 25n (10).
+  siphoners after him, no ghoul taunts in a winter: works. Missed: one line at 25n (47%), first swings.
 - r48 (433), the second winter on his side off the puddle, the free tank on the Vile Spirits, the spirits aside at
-  the second Quake too: no result yet.
+  the second Quake too: works. Missed: Spirit Burst deaths, bursts on three or more, first swings.
+- r49 (433's 9), the Harvest Soul won inside, its victim kept through the drain, a strong save after a lost one, the
+  second winter's side measured from the raid: no result yet.
 
-**Ideas tried and rejected:**
+**Ideas tried and rejected** (more in the boss doc's Duties):
 
 - Taunting 2.5 s before the emerge (r2): the 3 s aura fades first.
 - A threat brake alone against spirit flips (r5): spells in flight, procs and DoTs carry a braked DPS past it.
-- Dragging him out at 70% (r10): more walk-back damage than melee chase saved.
+- Dragging him out at 70% (r10): the walk back cost more.
 - A cure slack past jump reach (r27): the core's player reach is exactly 10 yd 3D.
 - The heal hold in phase three (r28, reasoned): its stack walk is the side flip away from Vile Spirits.
 - Trap squares (229, 308, 371; r23-r35): melee crossed traps (386).
 - The free tank picking up every ghoul wave with a DPS death knight alive (372, r35): the plague sat on ghouls.
 - Guards alone on the spheres (to r40): under one bot on each.
-- The rest: the boss doc's Duties.
 - Melee on one Val'kyr, ranged on the next (VG, to r42): 33 of 142 freed in the first
   wave at 25h (416).
 - An external and a button on every Soul Reaper in phase two (174, 190, to r42): spent on
@@ -141,6 +151,7 @@ would come at 16:26-16:46, past the Berserk at 15:00.
 - An immune damage dealer 10 yd ahead for the Vile Spirits (to r47): 95 of 445 bursts on three or more (433).
 - The second winter always north (to r47): 433.
 - Spirits dealt to the tank holding fewest (to r47): it stood 20-38 yd off, the other 3-16.
+- The second winter's side only kept as first picked (replayed, r49): its way out fouled in one more pull.
 - Freeing the called Val'kyr faster by stopping area spells (measured, r48): their casters do no less to her.
 - The camp at C behind him (to r46): 15; 13% of full waves flew on one line, 0.66; 2.29 freed (433).
 - The spread 3 s before each Defile, ranged and healers walking after a carrier, siphoners first (to r46): 433.
@@ -165,101 +176,96 @@ health lane may tune), a leftover Shambling before any spirit; spheres from 28 y
 damage dealer on one Val'kyr, a healer's first, damage cooldowns kept for the waves (when in one lane may tune).
 423: one melee keeps a stun for a Shockwave while the raid runs past. 424: the shared prediction fixed. 433: the
 study's picks 1 to 13 and 15 to 17, of which 1, 2, 3 and 10 are r46's, 4 to 7 r47's (5 replaces 86, 146
-and 173, 7 replaces 416's follow for ranged and healers), 16 and 17 r48's and 8, 9, 11 to 13 and 15 later rounds';
+and 173, 7 replaces 416's follow for ranged and healers), 16 and 17 r48's, 9 r49's and 8, 11, 13 and 15 later rounds';
+12 is left out for the brake;
 the Val'kyrs keep their 1.3 health modifier until the user decides;
 25h judged by how far it gets, 25n by kills. The 90% threat brake stays.
 Every mechanic is polished until bots do it in every pull.
 
-**Open questions:** the Val'kyrs' 1.3 health modifier; (150, 8) as the first camp (both with round 48).
+**Open questions:** the Val'kyrs' 1.3 health modifier and (150, 8) as the first camp (both with round 48); the test harness waiting
+during his outro, a video of a healer inside the sword (round 49).
 
-## Round 48 (decision 433, 16 and 17, and heroic's Val'kyrs)
+## Round 49 (phase three: the Harvest Soul, and 433's pick 9)
 
-**Read:** the plan `plans/the-lich-king-r48-build.md`, the study's `kills-phase3.md`, `--window` and the reader's new
-lines over 30 pulls a size of `b41aa01fd`, whose figures these are, 25H; 25N.
+**Read:** the plan `plans/the-lich-king-r49-tactics.md`; the 30 pulls at 25N of `360f5758b`, whose figures these are. The plan's
+scripts were run again and agree with it, but for the two points under Reader.
 
-**Round 47, settled: all of it stays.**
+**Round 48, settled: all of it stays.**
 
-| Line | Before | Now | Verdict |
+| 25N | Before | Now | Verdict |
 |---|---|---|---|
-| full waves on one line | 15; 13% | 77% of 153; 47% of 90 | aim 70, **missed at 25N** |
-| freed a wave | 0.66; 2.29 | 0.64; 2.73 | aim 1.3, **missed at 25H** |
-| over the edge a pull | 10.8; 3.3 | 16.3; 0.6 | aim 5, **missed at 25H** |
-| yards a member at a Defile | 37; 40 | 17; 14 | aim 15 |
-| others hit as it lands, puddle hits | 0.07; 0.11, 1.0; 1.3 | 0.07; 0.37, 0.9; 2.2 | under the back-out of 1.0 |
-| damage a second on him, phase two | 48k; 76k | 73k; 109k | aim 60k, works |
-| tank deaths a minute there | 0.11; 0.02 | 0.07; 0.01 | works |
-| Infest deaths a minute, over 6 siphoners | 2.99; 0.12, 4.75 | 0.90; 0.40, 1.84 | works at 25H |
-| raiders killed by a first swing | 14; 33 | 4 of 93; 10 of 173 | aim 5, **missed at 25N** |
-| early taunts lost | 3; 23 | 5 of 70; 5 of 116 | works |
-| pulls with an Ice Burst into phase two | 41 of 54; 17 of 59 | 10; 3 of 30 | works |
+| second winter deaths, a puddle's | 8.1 a winter, 150 | 2.9, 29 | works; the 29 are change 4's |
+| his strip's | 22 | 4 | aim 11, works |
+| sixth death after it | 18 of 30 | 24 | aim 24, works |
+| bursts on three or more | 95 of 445 | 96 of 1032 | aim none, **missed** |
+| Spirit Burst deaths a pull | 7.3 | 7.7 | aim 3, **missed** |
+| free tank dead in a wave; his tank in a covered Soul Reaper | 2 of 80; 1 of 9 | 11 of 126; 7 of 63 | under the back-outs |
+| killed by a spirit there; Soul Shriek after the Quake | 29; 46 in 22 pulls | 45, 32 of them in three broken raids; 29 in 28 | aim 10; 10, **missed** |
+| killed by a first swing | 10 | 17 of 180 | aim 5, **missed** |
+
+25H: freed a wave 0.74 (0.64, aim 0.75), over the edge 15.7 (16.3, aim 15), just missed.
 
 **Root causes:**
 
-- *Second winter, 25N.* The plan names spirits (29) and his strip (22); the last Defile kills 150 of the 219. It lay 20-30° off
-  his bearing at 32-40 yd, where the target had run sideways off the edge camp, on the north places in 7 of 27 winters: 21
-  or more dead in 6. Everything else kills 69.
-- *Spirits there.* 11 of the 29 with two thirds of the raid up, 13 by Soul Shriek; the rest in raids the puddle had
-  broken. The tanks walked theirs in to 38 yd among everybody: from the second Quake to 40 s after it 75 shrieks hit 307
-  and killed 46 in 22 pulls. First swings: spirits were dealt by count, to a tank 20-38 yd off with the other at 3-16,
-  so the taunt ended on the way.
-- *Vile Spirits.* The free tank soaked 9 of 80 waves, a damage dealer 68: 95 of 445 bursts on three or more, 219 dead.
-- *Val'kyrs, 25H.* Not enough damage. She has 3.89M and lets go at 1.945M; the called one loses 165-190k a second with 15
-  dealers on foot, about 96k with 10. The first goes at 11 s, a second needs 20-22 s, and the unfreed are over the edge at
-  21.2. Freed a wave: 14 or more dealers alive 1.15 (71 waves), 10 to 13 0.43 (37), fewer 0 of 135 passengers; alive by
-  wave 17.6, 16.9, 15.8, 14.6, 12.8, 11.0, 9.4. Area damage takes none from
-  the called one; start and change cost 1-2 s each; three grabbed within 9 yd free 1.89, 9-13 yd 1.1. **With her 1.3 modifier 1.3 a wave is out of reach; expect 0.7-0.8.**
+- *Lost Harvests.* 27 of 44 with 18 or more alive are lost, 12 in the drain and 15 of 32 inside. Harvested Soul then triples his
+  swings for 15 s (a median 27k to 77k before mitigation): 15.8 deaths a minute, 2.0 otherwise. A tank dies within 20 s in 21 of
+  the 27; with 15 or more alive 67 tank deaths followed 34 lost ones within 16 s, 32 of them with no save running.
+- *Inside.* Soul Rip deals 180k to Terenas unless stopped. A damage dealer that stopped it came back in 11 of 13, else in 8 of 21.
+  Arms warriors arrived in Battle Stance, where Pummel fails; nobody used a stun; a bot in the middle of a cast doesn't run its own
+  tick, so it stopped late or never. All five healers that got in died: they healed Terenas to 80% and stood idle, so his damage
+  stayed low and the warden outlived the 60 s.
+- *The drain.* Six ticks of 11.6k on 27k health, and no code knew the victim. Survivors got 51k from four healers, the dead 13k
+  from two.
+- *Second winter.* 222 and 224 turned to 270° after the first pick, as the ways were measured from him, not the raid, and the pick
+  was made anew each tick for a second: 32 dead in one puddle.
 
 **Built:**
 
-1. *Second winter's side* (`PickWinterSide`, `lk.winterdeg`). In its first second: the side with the fewest places and ways
-   out fouled by a puddle, then the nearest to his bearing, 0 to 90 and 270 every 15°. All but north only where the floor
-   reads at 46 yd over ±30°. Groups, gaps and radii turn with it; phase three starts on that half. From 43% a Defile's target runs
-   toward C. Reason to walk: the winter's own walk out, no longer than before when north is clear.
-2. *Free tank on the Vile Spirits* (`LichKingVile.cpp`). 20-25 yd ahead of the stack, into each woken spirit within 25 yd and
-   under 8 yd up, a 12 s button from 10 yd on; the holder keeps him and its own button for that Soul Reaper; a
-   tank healer each; priests shield everybody for 20 s from the cast. A player as the other tank has the same job. No
-   living second tank: 6 yd nodes. Reason to walk: his
-   bursts happen off the raid.
-3. *Raging Spirits.* The free tank takes them aside at the second Quake too, 80° off the raid's way, at most 30 yd from
-   phase three's stack, and holds a leftover beside him there. Spirits go to the nearest tank, each held one counting
-   10 yd, a Shambling 40.
-4. *Val'kyrs.* The camp at (240, 8), 2 yd on: 57 yd to the drop spot for 55.
+1. *Inside the sword* (`LichKingFrostmourne.cpp`, `lk.harvest`). Berserker Stance on arrival, for a warrior with Pummel. No kick
+   ready: a stun, or Bash through bear form. The raid outside breaks the cast of a bot inside that has a stop as the Rip
+   starts. Healers dispel first (shaman: Wind Shear, druid: Bash), heal themselves under 50%, bring Terenas to 98%, then hit the
+   warden until he is under 80%. Reason to walk: a druid healer goes once to melee range of the warden, about 15 yd, for Bash.
+2. *The drain* (`lk.drainheal`, `lk.drainsave`). Priests shield non-tanks 8 s ahead on normal too, by its 75 s timer. Two raid
+   healers (one at 10) heal the victim alone, even at full health; a priest among them casts none of a Vile Spirits wave's shields
+   meanwhile, as the second Harvest starts 9 s into one and priests cast 4.6 shields a drain there. Hand of Sacrifice, else Pain
+   Suppression, on it when two or more outside cooldowns are ready.
+3. *His tank after a lost one, and with Soul Reaper's haste* (pick 9; `lk.defensive` `strong N`). While he strikes harder his
+   tank presses its strongest cut at once, and one outside cooldown follows when no cut of its own runs or is ready.
+4. *Second winter's side.* Ways and bearing are measured from the raid's middle, and the first pick is left only for one with
+   fewer fouls.
 
-**Next pulls must show** (30 a size, `--window`):
+Heroic: only 3 and 4 act; it has no warden and singles nobody out. 10 normal is the same as 25.
 
-| Change | Before 25H; 25N | Aim | Out |
+**Reader.** His outro is a kill now (`pull_outcome`), and its deaths don't count: 233 reached 10% at 14:30 with 13 alive and was booked
+as a wipe. Val'kyr drops: the window report's 32 falls were right, 23 of them in A; the reader missed passengers of a
+Val'kyr killed past the edge. It counts drops now, 33 with one that lived, so older "over the edge" figures don't compare.
+The plan's healers, 0 of 8 back, are 0 of 5: three priests died in the drain and entered as a Spirit of Redemption.
+`--frostmourne` and `--aims` tell each Harvest, `--aims` the second winter's first 12 s.
+
+**Next pulls must show** (30 at 25N, `--window`):
+
+| Change | Before | Aim | Out |
 |---|---|---|---|
-| 1 second winter deaths, a puddle's | 8.5; 8.1 a winter, 150 at 25N | none by one lying as it starts | over 8.5; 8.1 a winter |
-| 1 his strip's | 0; 22 | under 11 | |
-| 1 the sixth death after the second winter | 0; 18 of 30 | 24 at 25N | |
-| 2 bursts on three or more | 95 of 445 | none | |
-| 2 Spirit Burst deaths a pull, 25N | 7.3 | under 3 | |
-| 2 free tank dead in a wave | 2 of 80 | - | over 1 in 4 |
-| 2 his tank dead in a covered Soul Reaper | 1 of 9 | - | over 1 in 5 |
-| 3 killed by a spirit there, 25N | 29 | under 10 in 27 | |
-| 3 Soul Shriek deaths, 40 s from the second Quake | 46 in 22 | under 10 | |
-| 3 killed by a first swing | 4; 10 | under 5 | |
-| 4 freed a wave; over the edge a pull, 25H | 0.64; 16.3 | 0.75; 15 (plan: 1.3; 8) | fewer than 0.64 |
+| 1 back of those who entered, 18 or more alive | 17 of 32 | 3 in 4 | half or less over 20 |
+| 2 dead in the drain, 18 or more alive | 12 of 44 | under 1 in 10 | 1 in 4 |
+| 3 a tank dead within 20 s of a lost one | 21 of 27 | under half | 3 in 4 |
+| 2, 3 his tank dead in a covered Soul Reaper (`--vile`) | 7 of 63 | - | over 1 in 5 |
+| 4 dead in the second winter's first 12 s | 36 in 29 | under 5 | five by one puddle on the way |
+| pulls at 10% | 1 of 30 | 3 to 8 (a guess) | |
 
-The plan's aim for the sixth death, half the pulls, was met already (18 of 30).
+**If it fails:** healers still at the 60 s limit: read `lk.harvest` `nuke` against `heal`; no source gives a healer's damage inside.
+Demonology warlocks have no known stop. No save left for a Soul Reaper: the drain's cooldown goes first.
 
-**If it fails:** `lk.winterdeg` always 0 with a puddle there: the broken floor does not read at 46 yd over ±30° on any other side, so
-narrow the check to the five places. The free tank out of its healer's reach: 20 yd first.
-
-**Places** for the floor check, map 631, z 840.86: camp (499.63, -2131.59), him (504.63, -2131.59). The second winter's, on the
-**broken** platform (display 9257) at 46 yd, on the whole one at 54 and 57, every 5° over 0-120° and 240-360°: (549.63, -2124.66)
-at 0°, (526.63, -2084.82) 60°, (503.63, -2078.66) 90°, (480.63, -2084.82) 120°, (526.63, -2164.50) 300°, (503.63, -2170.66) 270°,
-(480.63, -2164.50) 240°. Aside at the second Quake (510.23, -2087.24), (510.23, -2162.08) north, else 80° off the side at 38 yd; in phase three 30 yd
-from the stack, (506.69, -2121.82) and (506.69, -2127.50). The soak spot (503.63, -2119.66) with the stack in the west,
-(503.63, -2129.66) in the east, up to 13 yd round it off a puddle.
+**Places:** none new. The druid's is beside the warden, map 631, z 1049.95.
 
 **Questions:**
 
-1. The Val'kyrs' 1.3 health modifier (433 left it to this test). With it 15 living dealers free one a wave, without it (2.99M)
-   all three in 19-23 s. Recommended: take it off if 25H should get past phase two at this gear.
-2. The first camp at (150, 8): 5.0 yd to spare for 4.6, 58 yd of flight, 11 yd from today's. Recommended only if 25N stays
-   under 70% on one line.
+1. May the test harness wait during his outro? It calls a wipe once all are dead for 15 s
+   (`mod-dungeon-clear/src/TestRun/DcTestRunVerdict.h:61`), his script raises them after about 2:40. Recommended: yes. Until then
+   the reader calls the kill.
+2. A video of a healer inside the sword on normal would settle the healers' damage there.
 
-The edge stand moved from 0° to 345° (440, answered after the round began): him (536.47, -2133.46), camp (531.64, -2132.17), floor checked.
+**For `raid-positions`:** standing looser under the Vile Spirits (the plan's 5): a burst hits up to 13 on the 4 yd stack, but
+today's 6 yd layout reaches the soaker's place.
 
-**Shared code:** none.
+**Shared code:** none for the bots; `tools/raidtest/pulls.py` leaves out a death the boss reader names None.

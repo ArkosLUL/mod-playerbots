@@ -7,24 +7,21 @@
 #ifndef PLAYERBOTS_TOCFACTIONCHAMPIONSDEFENCESNARES_H
 #define PLAYERBOTS_TOCFACTIONCHAMPIONSDEFENCESNARES_H
 
+#include <optional>
 #include <vector>
 
 #include "FactionChampionsDefenceCommon.h"
-#include "Position.h"
-
-class PlayerbotAI;
-class Unit;
+#include "FactionChampionsWalk.h"
 
 namespace ToCFactionChampionsFight
 {
-void UpdateSnares(FactionChampionsDefenceState& state, PlayerbotAI* botAI, std::vector<Member> const& members,
+void UpdateSnares(FactionChampionsDefenceState& state, Player* bot, std::vector<Member> const& members,
                   std::vector<Unit*> const& champions);
 
-Unit* FactionChampionsSnareTarget(PlayerbotAI* botAI, uint32& spellId);
-
-Unit* FactionChampionsIceChains(PlayerbotAI* botAI, uint32& spellId);
-
-bool FactionChampionsIceReach(PlayerbotAI* botAI, Position& stand);
+SpellAt<uint32> SnareOrder(Player* bot);
+SpellAt<uint32> IceChains(Player* bot);
+std::optional<Position> IceReach(Player* bot);
+bool WalkToIceReach(ChampionsWalk& walk, Player* bot);
 }
 
 #endif

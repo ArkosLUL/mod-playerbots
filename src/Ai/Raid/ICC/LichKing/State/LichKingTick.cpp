@@ -265,7 +265,7 @@ void RefreshDuties(LkState& st, Player* bot, Creature* boss, uint32 now)
     if (st.phase != was && IsWinter(st.phase))
         st.winterMs = now;
     if (st.phase == IccLichKingPhaseId::Winter2 && getMSTimeDiff(st.winterMs, now) < WINTER_SIDE_MS)
-        PickWinterSide(st, bot, boss);
+        PickWinterSide(st, bot, boss, members, st.phase != was);
     st.ringStandable = RingStandable(bot);
 
     UpdateQuake(st, boss, now);
@@ -282,6 +282,7 @@ void RefreshDuties(LkState& st, Player* bot, Creature* boss, uint32 now)
     AssignTaunts(st, bot, boss, now);
     AssignPickup(st, bot, boss, now);
     AssignReaperExternal(st, bot, members, boss);
+    AssignDrainSave(st, bot, members);
     AssignCures(st, members);
     AssignAddHunters(st, boss, members);
     AssignTranquilize(st, members);
@@ -504,6 +505,7 @@ void RefreshPlatformDuties(LateState& st, PlayerbotAI* botAI, Creature* boss, Ic
     UpdateStack(st, bot, boss, members, phase);
     UpdateValkyrs(st, bot, boss, members, phase, now);
     UpdateVileWave(st, bot, members, phase, now);
+    BreakForRip(st, bot, members);
 }
 
 void RefreshFrostmourneDuties(LateState& st, PlayerbotAI* botAI, uint32 now)

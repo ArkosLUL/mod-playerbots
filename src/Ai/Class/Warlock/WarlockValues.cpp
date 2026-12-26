@@ -5,12 +5,6 @@
  */
 
 #include "WarlockValues.h"
-
-#include <algorithm>
-#include <ctime>
-#include <utility>
-#include <vector>
-
 #include "Bag.h"
 #include "Group.h"
 #include "Item.h"
@@ -21,6 +15,8 @@
 #include "SpellInfo.h"
 #include "Strategy.h"
 #include "TargetValue.h"
+#include <ctime>
+#include <vector>
 
 // Seed cast time plus its flight, rounded up: "last spell cast" only keeps whole seconds.
 static constexpr time_t SEED_IN_FLIGHT_SECONDS = 3;
@@ -102,8 +98,7 @@ static constexpr uint32 ITEM_SOUL_SHARD = 6265;
 static constexpr uint32 SPELL_IMPROVED_HEALTHSTONE_R1 = 18692;
 static constexpr uint32 SPELL_IMPROVED_HEALTHSTONE_R2 = 18693;
 static constexpr float RITUAL_NEARBY_RANGE = 30.0f;
-static constexpr uint32 RITUAL_MIN_PARTICIPANTS = 3;  // caster + 2 helpers
-static constexpr uint32 RITUAL_MIN_MISSING = 3;
+static constexpr uint32 RITUAL_MIN_MISSING = 3;  // not lower: the portal needs its caster and 2 helpers
 
 uint32 ReadyRitualOfSoulsRank(Player* warlock)
 {
@@ -177,13 +172,6 @@ static bool IsPreferredRitualCaster(Player* bot, Group* group)
     return best == bot;
 }
 
-static bool EnoughForRitual(std::vector<std::pair<Player*, bool>> const& nearby)
-{
-    auto const missing = std::count_if(nearby.begin(), nearby.end(),
-                                       [](std::pair<Player*, bool> const& entry) { return entry.second; });
-    return nearby.size() >= RITUAL_MIN_PARTICIPANTS && static_cast<uint32>(missing) >= RITUAL_MIN_MISSING;
-}
-
 bool ShouldCastRitualOfSoulsValue::Calculate()
 {
     Group* group = bot->GetGroup();
@@ -196,7 +184,7 @@ bool ShouldCastRitualOfSoulsValue::Calculate()
     if (!IsPreferredRitualCaster(bot, group))
         return false;
 
-    std::vector<std::pair<Player*, bool>> nearby;
+    std::vector<Player*> missing;
     for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
     {
         Player* member = ref->GetSource();
@@ -205,15 +193,21 @@ bool ShouldCastRitualOfSoulsValue::Calculate()
         if (member != bot && !bot->IsWithinDistInMap(member, RITUAL_NEARBY_RANGE))
             continue;
 
-        nearby.emplace_back(member, !HasAnyHealthstone(member));
+        // A bot without the strategy does not click the portal or the soulwell
+        PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
+        if (memberAI && !memberAI->HasStrategy("ritualofsouls", BOT_STATE_NON_COMBAT))
+            continue;
+
+        if (!HasAnyHealthstone(member))
+            missing.push_back(member);
     }
 
-    if (!EnoughForRitual(nearby))
+    if (missing.size() < RITUAL_MIN_MISSING)
         return false;
 
     std::vector<Creature*> const idle = FindIdleHostiles(bot, RITUAL_NEARBY_RANGE);
-    std::erase_if(nearby, [&](std::pair<Player*, bool> const& entry)
-                  { return entry.first != bot && WalkWakesIdleHostile(idle, entry.first, bot->GetPosition()); });
+    std::erase_if(missing, [&](Player* member)
+                  { return member != bot && WalkWakesIdleHostile(idle, member, bot->GetPosition()); });
 
-    return EnoughForRitual(nearby);
+    return missing.size() >= RITUAL_MIN_MISSING;
 }

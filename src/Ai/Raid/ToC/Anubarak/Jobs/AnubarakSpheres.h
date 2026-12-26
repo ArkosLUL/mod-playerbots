@@ -7,7 +7,7 @@
 #ifndef PLAYERBOTS_TOCANUBARAKSPHERES_H
 #define PLAYERBOTS_TOCANUBARAKSPHERES_H
 
-#include "AnubarakCommon.h"
+#include "AnubarakWalks.h"
 
 namespace ToCAnubarak
 {
@@ -26,14 +26,21 @@ struct AnubarakGripDuty
     Position spot;
     uint8 side = 0;
     AnubarakGripStep step = AnubarakGripStep::None;
+
+    explicit operator bool() const { return step != AnubarakGripStep::None; }
 };
 
 Creature* GetAnubarakSphereToShoot(Player* bot);
-bool GetAnubarakGripDuty(Player* bot, AnubarakGripDuty& out);
+AnubarakGripDuty GetAnubarakGripDuty(Player* bot);
 void RefreshDuties(Player* bot, AnubarakState* state);
 Creature* GetAnubarakDutySphere(Player* bot);
+bool AnubarakSphereShooterHolds(Player* bot);
+bool AnubarakShooterOnDutySphere(Player* bot);
+bool AnubarakGripOwed(Player* bot);
+bool AnubarakGripHolds(Player* bot);
 bool AnubarakSphereInReach(Player* bot, Unit* sphere);
-bool GetAnubarakSphereStand(Player* bot, Unit* sphere, Position& out);
+bool ShootAnubarakSphere(AnubarakHoldAction& act, Player* bot);
+bool DoAnubarakGripDuty(AnubarakHoldAction& act, Player* bot);
 }
 
 #endif

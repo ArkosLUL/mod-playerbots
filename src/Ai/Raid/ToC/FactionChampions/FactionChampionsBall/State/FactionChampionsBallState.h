@@ -10,12 +10,7 @@
 #include <optional>
 #include <unordered_map>
 
-#include "ObjectGuid.h"
-#include "Position.h"
-#include "RaidObs.h"
-
-class Player;
-class PlayerbotAI;
+#include "FactionChampionsCommon.h"
 
 namespace ToCFactionChampionsFight
 {
@@ -52,9 +47,8 @@ struct BallState
     std::unordered_map<ObjectGuid, uint32> castBreaks;
 };
 
-BallState const* BallOf(PlayerbotAI* botAI);
-BallMine* BallMineFor(Player* self);
-BallMine const* BallMineOf(Player* self);
+BallState const* BallOf(Player* bot);
+BallMine* BallMineOf(Player* self);
 void TickFactionChampionsBall(PlayerbotAI* botAI);
 }
 

@@ -8,32 +8,30 @@
 
 #include <algorithm>
 #include <cmath>
-#include <vector>
+#include <string>
 
 #include "FactionChampionsBallCommon.h"
 #include "FactionChampionsBallKite.h"
-#include "FactionChampionsCommon.h"
 #include "FactionChampionsCrowdControl.h"
-#include "FactionChampionsDefenceGrip.h"
 #include "FactionChampionsDefenceHazards.h"
 #include "FactionChampionsTargets.h"
 #include "GameObject.h"
-#include "Player.h"
-#include "Playerbots.h"
 #include "SpellAuras.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "ToCRaidWide.h"
 
-using namespace TrialOfTheCrusaderHelpers;
-
 namespace ToCFactionChampionsFight
 {
 namespace
 {
+constexpr std::array<uint32, 6> DRAGONS_BREATH = {42950, 42949, 33043, 33042, 33041, 31661};
+constexpr std::array<uint32, 5> SHADOWFURY = {47847, 47846, 30414, 30413, 30283};
+
 constexpr float ESCAPE_MIN_GAIN = 12.0f;
 constexpr float BLINK_DIST = 20.0f;
 constexpr uint32 SPELL_BLINK = 1953;
+constexpr uint32 SPELL_DEMONIC_CIRCLE_SUMMON = 48018;
 constexpr uint32 SPELL_DEMONIC_CIRCLE_TELEPORT = 48020;
 constexpr uint32 SPELL_DEMONIC_CIRCLE_IN_RANGE = 62388;
 constexpr int32 CIRCLE_REFRESH_MS = 60000;
@@ -45,233 +43,206 @@ constexpr uint32 SPELL_FROST_TRAP = 13809;
 constexpr float FROST_TRAP_SLICK = 10.0f;
 constexpr float DISENGAGE_DIST = 15.0f;
 
-SpellInfo const* KnownReady(Player* bot, uint32 spellId)
+struct Trouble
 {
-    return spellId && bot->HasSpell(spellId) ? ReadyInstant(bot, spellId) : nullptr;
-}
+    Player* bot;
+    std::vector<Unit*> champions;
+    std::vector<Unit*> on;
+    Unit* nearest;
 
-bool InAoe(Unit* champion, Position const& centre, float radius)
-{
-    return champion->GetExactDist2d(&centre) <= radius + champion->GetCombatReach();
-}
-
-bool AoeEscapeClear(PlayerbotAI* botAI, Position const& centre, float radius, bool fear)
-{
-    Unit* kill = fear ? FactionChampionsKillTarget(botAI) : nullptr;
-    for (Unit* champion : FactionChampionsInCombat(botAI))
+    bool GripGuarded(Unit* champion) const
     {
-        if (!InAoe(champion, centre, radius))
-            continue;
-
-        if (champion == kill || FactionChampionsHeldByBreakableCc(champion) ||
-            FactionChampionsGripGuarded(botAI, champion))
-            return false;
+        FactionChampionsDefenceState const* defence = DefenceOf(bot);
+        return defence && Guarded(*defence, champion);
     }
 
-    return true;
-}
-
-bool FrostTrapClear(PlayerbotAI* botAI, Position const& centre)
-{
-    for (Unit* champion : FactionChampionsInCombat(botAI))
-        if (InAoe(champion, centre, FROST_TRAP_SLICK + DEFAULT_WORLD_OBJECT_SIZE) &&
-            (FactionChampionsIced(botAI, champion) || FactionChampionsGripGuarded(botAI, champion)))
-            return false;
-
-    return true;
-}
-
-bool AoeEscape(PlayerbotAI* botAI, OpenerSpell const& spell, Unit* at, bool fear, FactionChampionsEscapeCast& cast)
-{
-    Player* bot = botAI->GetBot();
-    uint32 const rank = KnownOpenerRank(bot, spell);
-    SpellInfo const* info = KnownReady(bot, rank);
-    if (!info || !AoeEscapeClear(botAI, at->GetPosition(), SpellRadius(info, bot), fear))
-        return false;
-
-    cast.spellId = rank;
-    cast.target = at;
-    return true;
-}
-}
-
-bool FactionChampionsEscape(PlayerbotAI* botAI, FactionChampionsEscapeCast& cast)
-{
-    if (!FactionChampionsStaysPut(botAI))
-        return false;
-
-    Player* bot = botAI->GetBot();
-    if (bot->HasUnitState(UNIT_STATE_LOST_CONTROL) || bot->HasUnitFlag(UNIT_FLAG_SILENCED))
-        return false;
-
-    std::vector<Unit*> melee;
-    float sumX = 0.0f;
-    float sumY = 0.0f;
-    Unit* nearest = nullptr;
-    float nearestGap = 0.0f;
-    for (Unit* champion : FactionChampionsInCombat(botAI))
+    template <class Spares>
+    bool Spared(Unit* centre, float radius, Spares const& spares) const
     {
-        if (!IsFactionChampionMelee(champion->GetEntry()) || champion->GetVictim() != bot ||
-            champion->HasUnitState(UNIT_STATE_LOST_CONTROL))
-            continue;
-
-        float const gap = bot->GetExactDist2d(champion) - FactionChampionsSwingReach(champion, bot);
-        if (gap > 0.0f)
-            continue;
-
-        melee.push_back(champion);
-        sumX += champion->GetPositionX();
-        sumY += champion->GetPositionY();
-        if (!nearest || gap < nearestGap)
-        {
-            nearest = champion;
-            nearestGap = gap;
-        }
+        return std::ranges::none_of(champions,
+                                    [&](Unit* champion)
+                                    {
+                                        return champion->GetExactDist2d(centre) <=
+                                                   radius + champion->GetCombatReach() &&
+                                               (spares(champion) || GripGuarded(champion));
+                                    });
     }
 
-    if (!nearest)
-        return false;
+    EscapeCast Area(std::span<uint32 const> ranks, Unit* at, bool fear) const
+    {
+        uint32 const rank = FirstKnownRank(bot, ranks);
+        SpellInfo const* info = ReadyInstant(bot, rank);
+        Unit* kill = info && fear ? KillTarget(bot) : nullptr;
+        return info && Spared(at, SpellRadius(info, bot),
+                              [kill](Unit* champion) { return champion == kill || HeldByBreakableCc(champion); })
+                   ? EscapeCast{rank, at, std::nullopt}
+                   : EscapeCast{};
+    }
+};
 
-    Position const mean(sumX / melee.size(), sumY / melee.size(), bot->GetPositionZ());
-    Vec const away = Unit2(bot->GetPositionX() - mean.GetPositionX(), bot->GetPositionY() - mean.GetPositionY());
-    cast = FactionChampionsEscapeCast();
+EscapeCast Blink(Trouble const& trouble)
+{
+    Player* bot = trouble.bot;
+    if (!ReadyInstant(bot, SPELL_BLINK))
+        return {};
+
+    std::vector<Unit*> const melee = MeleeOf(trouble.champions);
+    std::vector<Point> close;
+    for (Unit* champion : melee)
+        if (bot->GetExactDist2d(champion) <= BLINK_FLEE_RADIUS)
+            close.push_back(At(champion));
+
+    Point const from = Toward(MeanOf(close), At(bot));
+    std::vector<HazardCircle> const hazards = AoeClearances(bot);
+    EscapeCast blink;
+    float bestClear = LANDING_MIN_CLEAR;
+    for (float turn : {0.0f, 30.0f, -30.0f, 60.0f, -60.0f, 90.0f, -90.0f})
+    {
+        Point const dir = Rotate(from, turn);
+        Position const landing = Along(bot->GetPosition(), dir, BLINK_DIST);
+        float const clear = Clearance(melee, landing);
+        if (clear < bestClear || !Clear(landing, hazards))
+            continue;
+
+        bestClear = clear;
+        blink = {SPELL_BLINK, bot, Position::NormalizeOrientation(std::atan2(dir.y, dir.x))};
+    }
+
+    return blink;
+}
+
+EscapeCast CircleTeleport(Trouble const& trouble)
+{
+    Player* bot = trouble.bot;
+    GameObject* circle = bot->GetGameObject(SPELL_DEMONIC_CIRCLE_SUMMON);
+    if (!circle || !bot->HasAura(SPELL_DEMONIC_CIRCLE_IN_RANGE) || !ReadyInstant(bot, SPELL_DEMONIC_CIRCLE_TELEPORT))
+        return {};
+
+    std::vector<Point> on;
+    for (Unit* champion : trouble.on)
+        on.push_back(At(champion));
+
+    Point const mean = MeanOf(on);
+    return Distance(At(circle), mean) >= Distance(At(bot), mean) + ESCAPE_MIN_GAIN &&
+                   Clearance(MeleeOf(trouble.champions), circle->GetPosition()) >= LANDING_MIN_CLEAR &&
+                   Clear(circle->GetPosition(), AoeClearances(bot))
+               ? EscapeCast{SPELL_DEMONIC_CIRCLE_TELEPORT, bot, std::nullopt}
+               : EscapeCast{};
+}
+
+EscapeCast DeathCoil(Trouble const& trouble)
+{
+    uint32 const coil = FirstKnownRank(trouble.bot, DEATH_COIL_RANKS);
+    return ReadyInstant(trouble.bot, coil) && trouble.nearest != KillTarget(trouble.bot) &&
+                   !trouble.GripGuarded(trouble.nearest)
+               ? EscapeCast{coil, trouble.nearest, std::nullopt}
+               : EscapeCast{};
+}
+
+EscapeCast FrostTrap(Trouble const& trouble)
+{
+    Player* bot = trouble.bot;
+    return ReadyInstant(bot, SPELL_FROST_TRAP) &&
+                   trouble.Spared(bot, FROST_TRAP_SLICK + DEFAULT_WORLD_OBJECT_SIZE,
+                                  [bot](Unit* champion) { return ChampionIs(bot, champion, &Champion::iced); })
+               ? EscapeCast{SPELL_FROST_TRAP, bot, std::nullopt}
+               : EscapeCast{};
+}
+
+EscapeCast Disengage(Trouble const& trouble)
+{
+    Player* bot = trouble.bot;
+    if (bot->GetExactDist2d(trouble.nearest) > trouble.nearest->GetMeleeRange(bot) ||
+        !ReadyInstant(bot, SPELL_DISENGAGE))
+        return {};
+
+    float const facing = bot->GetAngle(trouble.nearest);
+    Position const landing = Along(bot->GetPosition(), {-std::cos(facing), -std::sin(facing)}, DISENGAGE_DIST);
+    return Clear(landing, AoeClearances(bot)) ? EscapeCast{SPELL_DISENGAGE, bot, facing} : EscapeCast{};
+}
+
+template <class... Tries>
+EscapeCast FirstOf(Tries const&... tries)
+{
+    EscapeCast cast;
+    static_cast<void>((static_cast<bool>(cast = tries()) || ...));
+    return cast;
+}
+}
+
+EscapeCast EscapeOrder(Player* bot)
+{
+    if (!StaysPut(bot) || !InControl(bot))
+        return {};
+
+    Trouble trouble{bot, ChampionsInCombat(bot), {}, nullptr};
+    auto const gap = [bot](Unit* champion) { return bot->GetExactDist2d(champion) - SwingReach(champion, bot); };
+    for (Unit* champion : trouble.champions)
+        if (IsMelee(champion) && champion->GetVictim() == bot && !champion->HasUnitState(UNIT_STATE_LOST_CONTROL) &&
+            gap(champion) <= 0.0f)
+            trouble.on.push_back(champion);
+
+    trouble.nearest = Lowest(trouble.on, [](Unit*) { return true; }, gap);
+    if (!trouble.nearest)
+        return {};
+
     switch (bot->getClass())
     {
         case CLASS_MAGE:
-        {
-            if (AoeEscape(botAI, FROST_NOVA, bot, false, cast))
-                return true;
+            return FirstOf([&] { return trouble.Area(FROST_NOVA, bot, false); }, [&] { return Blink(trouble); },
+                           [&]
+                           {
+                               EscapeCast breath = trouble.Area(DRAGONS_BREATH, bot, true);
+                               if (breath)
+                                   breath.facing = bot->GetAngle(trouble.nearest);
 
-            if (KnownReady(bot, SPELL_BLINK))
-            {
-                float fleeX = 0.0f;
-                float fleeY = 0.0f;
-                uint32 flee = 0;
-                for (Unit* champion : FactionChampionsInCombat(botAI))
-                {
-                    if (!IsFactionChampionMelee(champion->GetEntry()) ||
-                        bot->GetExactDist2d(champion) > BLINK_FLEE_RADIUS)
-                        continue;
-
-                    ++flee;
-                    fleeX += champion->GetPositionX();
-                    fleeY += champion->GetPositionY();
-                }
-
-                Vec const from =
-                    flee ? Unit2(bot->GetPositionX() - fleeX / flee, bot->GetPositionY() - fleeY / flee) : away;
-                std::vector<EncounterHelpers::HazardCircle> const hazards = FactionChampionsAoeClearances(botAI);
-                float bestClear = LANDING_MIN_CLEAR;
-                bool found = false;
-                Vec best = from;
-                for (float turn : {0.0f, 30.0f, -30.0f, 60.0f, -60.0f, 90.0f, -90.0f})
-                {
-                    Vec const dir = Rotate(from, turn);
-                    Position const landing = Along(bot->GetPosition(), dir, BLINK_DIST);
-                    if (!Clear(landing, hazards))
-                        continue;
-
-                    float const clear = MeleeClearance(botAI, landing);
-                    if (clear >= bestClear)
-                    {
-                        bestClear = clear;
-                        best = dir;
-                        found = true;
-                    }
-                }
-
-                if (found)
-                {
-                    cast.spellId = SPELL_BLINK;
-                    cast.target = bot;
-                    cast.face = true;
-                    cast.facing = Position::NormalizeOrientation(std::atan2(best.y, best.x));
-                    return true;
-                }
-            }
-
-            if (AoeEscape(botAI, DRAGONS_BREATH, bot, true, cast))
-            {
-                cast.face = true;
-                cast.facing = bot->GetAngle(nearest);
-                return true;
-            }
-
-            return false;
-        }
+                               return breath;
+                           });
         case CLASS_WARLOCK:
-        {
-            if (AoeEscape(botAI, SHADOWFURY, nearest, false, cast))
-                return true;
-
-            GameObject* circle = bot->GetGameObject(SPELL_DEMONIC_CIRCLE_SUMMON);
-            if (circle && bot->HasAura(SPELL_DEMONIC_CIRCLE_IN_RANGE) &&
-                KnownReady(bot, SPELL_DEMONIC_CIRCLE_TELEPORT) &&
-                circle->GetExactDist2d(&mean) >= bot->GetExactDist2d(&mean) + ESCAPE_MIN_GAIN &&
-                MeleeClearance(botAI, circle->GetPosition()) >= LANDING_MIN_CLEAR &&
-                Clear(circle->GetPosition(), FactionChampionsAoeClearances(botAI)))
-            {
-                cast.spellId = SPELL_DEMONIC_CIRCLE_TELEPORT;
-                cast.target = bot;
-                return true;
-            }
-
-            if (AoeEscape(botAI, HOWL_OF_TERROR, bot, true, cast))
-                return true;
-
-            auto const known = std::find_if(DEATH_COIL_RANKS.begin(), DEATH_COIL_RANKS.end(),
-                                            [bot](uint32 rank) { return bot->HasSpell(rank); });
-            uint32 const coil = known != DEATH_COIL_RANKS.end() ? *known : 0;
-            if (KnownReady(bot, coil) && nearest != FactionChampionsKillTarget(botAI) &&
-                !FactionChampionsGripGuarded(botAI, nearest))
-            {
-                cast.spellId = coil;
-                cast.target = nearest;
-                return true;
-            }
-
-            return false;
-        }
+            return FirstOf([&] { return trouble.Area(SHADOWFURY, trouble.nearest, false); },
+                           [&] { return CircleTeleport(trouble); },
+                           [&] { return trouble.Area(HOWL_OF_TERROR, bot, true); },
+                           [&] { return DeathCoil(trouble); });
         case CLASS_PRIEST:
-            return AoeEscape(botAI, PSYCHIC_SCREAM, bot, true, cast);
+            return trouble.Area(PSYCHIC_SCREAM, bot, true);
         case CLASS_HUNTER:
-        {
-            if (KnownReady(bot, SPELL_FROST_TRAP) && FrostTrapClear(botAI, bot->GetPosition()))
-            {
-                cast.spellId = SPELL_FROST_TRAP;
-                cast.target = bot;
-                return true;
-            }
-
-            if (bot->GetExactDist2d(nearest) > nearest->GetMeleeRange(bot) || !KnownReady(bot, SPELL_DISENGAGE))
-                return false;
-
-            float const facing = bot->GetAngle(nearest);
-            Position const landing(bot->GetPositionX() - std::cos(facing) * DISENGAGE_DIST,
-                                   bot->GetPositionY() - std::sin(facing) * DISENGAGE_DIST, bot->GetPositionZ());
-            if (!Clear(landing, FactionChampionsAoeClearances(botAI)))
-                return false;
-
-            cast.spellId = SPELL_DISENGAGE;
-            cast.target = bot;
-            cast.face = true;
-            cast.facing = facing;
-            return true;
-        }
+            return FirstOf([&] { return FrostTrap(trouble); }, [&] { return Disengage(trouble); });
         default:
-            return false;
+            return {};
     }
 }
 
-bool FactionChampionsCircleDue(PlayerbotAI* botAI)
+bool CastEscape(Player* bot)
 {
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!bot || bot->getClass() != CLASS_WARLOCK || !bot->IsAlive() || bot->IsInCombat() ||
+    EscapeCast const cast = EscapeOrder(bot);
+    if (!cast)
+        return false;
+
+    bot->InterruptNonMeleeSpells(false);
+    if (cast.facing)
+        bot->SetOrientation(*cast.facing);
+
+    if (!AiOf(bot)->CastSpell(cast.spell, cast.target))
+        return false;
+
+    RaidObs::Note(bot, "fc.escape", std::string(sSpellMgr->GetSpellInfo(cast.spell)->SpellName[0]));
+    return true;
+}
+
+bool CircleDue(Player* bot)
+{
+    PlayerbotAI* botAI = AiOf(bot);
+    if (bot->getClass() != CLASS_WARLOCK || !bot->IsAlive() || bot->IsInCombat() ||
         !bot->HasSpell(SPELL_DEMONIC_CIRCLE_SUMMON) || GetToCStagingBoss(botAI) != ToCStagingBoss::Champions ||
         !IsToCStagingHeld(botAI) || IsToCStagingRestHeld(botAI))
         return false;
 
     Aura const* circle = bot->GetAura(SPELL_DEMONIC_CIRCLE_SUMMON, bot->GetGUID());
     return !circle || (circle->GetDuration() >= 0 && circle->GetDuration() < CIRCLE_REFRESH_MS);
+}
+
+bool SummonCircle(Player* bot)
+{
+    return CircleDue(bot) && AiOf(bot)->CastSpell(SPELL_DEMONIC_CIRCLE_SUMMON, bot);
 }
 }

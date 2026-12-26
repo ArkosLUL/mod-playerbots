@@ -9,22 +9,13 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <utility>
-#include <vector>
+#include <tuple>
 
-#include "Creature.h"
 #include "FactionChampionsBallKite.h"
-#include "FactionChampionsCommon.h"
 #include "FactionChampionsCrowdControl.h"
 #include "FactionChampionsIce.h"
 #include "FactionChampionsTargets.h"
-#include "Player.h"
-#include "Playerbots.h"
-#include "SpellInfo.h"
-#include "SpellMgr.h"
 #include "ToCData.h"
-
-using namespace TrialOfTheCrusaderHelpers;
 
 namespace ToCFactionChampionsFight
 {
@@ -38,6 +29,7 @@ constexpr uint32 SPELL_HAMSTRING = 1715;
 constexpr uint32 SPELL_PIERCING_HOWL = 12323;
 
 constexpr float ICE_STAND = 15.0f;
+constexpr float ICE_REPLAN = 3.0f;
 constexpr float ICE_ARRIVE = 2.0f;
 constexpr uint32 SPELL_WING_CLIP = 2974;
 constexpr uint32 SPELL_CONCUSSIVE_SHOT = 5116;
@@ -45,59 +37,41 @@ constexpr std::array<uint32, 7> FROST_SHOCK_RANKS = {49236, 49235, 25464, 10473,
 
 uint32 ReadySnare(Player* snarer, Unit* champion)
 {
+    auto const ready = [snarer](bool reached, uint32 spellId)
+    { return reached && SpellReady(snarer, spellId) ? spellId : 0; };
     bool const inMelee = snarer->IsWithinMeleeRange(champion);
     switch (snarer->getClass())
     {
         case CLASS_WARRIOR:
-            if (inMelee && SpellReady(snarer, SPELL_HAMSTRING))
-                return SPELL_HAMSTRING;
+            if (uint32 const hamstring = ready(inMelee, SPELL_HAMSTRING))
+                return hamstring;
 
-            return snarer->GetExactDist2d(champion) <= PIERCING_HOWL_RADIUS && SpellReady(snarer, SPELL_PIERCING_HOWL)
-                       ? SPELL_PIERCING_HOWL
-                       : 0;
+            return ready(snarer->GetExactDist2d(champion) <= PIERCING_HOWL_RADIUS, SPELL_PIERCING_HOWL);
         case CLASS_DEATH_KNIGHT:
-            return snarer->IsWithinCombatRange(champion, CHAINS_OF_ICE_RANGE) &&
-                           SpellReady(snarer, SPELL_CHAINS_OF_ICE) && FrostRuneReady(snarer)
-                       ? SPELL_CHAINS_OF_ICE
-                       : 0;
+            return CanChain(snarer, champion) ? SPELL_CHAINS_OF_ICE : 0;
         case CLASS_HUNTER:
-            if (inMelee)
-                return SpellReady(snarer, SPELL_WING_CLIP) ? SPELL_WING_CLIP : 0;
-
-            return snarer->IsWithinCombatRange(champion, CONCUSSIVE_SHOT_RANGE) &&
-                           SpellReady(snarer, SPELL_CONCUSSIVE_SHOT)
-                       ? SPELL_CONCUSSIVE_SHOT
-                       : 0;
+            return inMelee ? ready(true, SPELL_WING_CLIP)
+                           : ready(snarer->IsWithinCombatRange(champion, CONCUSSIVE_SHOT_RANGE),
+                                   SPELL_CONCUSSIVE_SHOT);
         case CLASS_SHAMAN:
-        {
-            uint32 const rank = FirstKnownRank(snarer, FROST_SHOCK_RANKS);
-            return snarer->IsWithinCombatRange(champion, FROST_SHOCK_RANGE) && SpellReady(snarer, rank) ? rank : 0;
-        }
+            return ready(snarer->IsWithinCombatRange(champion, FROST_SHOCK_RANGE),
+                         FirstKnownRank(snarer, FROST_SHOCK_RANKS));
         default:
             return 0;
     }
 }
 
-Unit* IceDue(PlayerbotAI* botAI)
+Unit* IceDue(Player* bot)
 {
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    Unit* champion = bot ? FactionChampionsIceTarget(botAI) : nullptr;
-    if (!champion)
-        return nullptr;
-
-    if (OwnChainsHold(bot, champion))
-        return nullptr;
-
-    SpellInfo const* info = sSpellMgr->GetSpellInfo(SPELL_CHAINS_OF_ICE);
-    if (!info || champion->IsImmunedToSpell(info) || SnareImmune(champion) || MidJump(champion) ||
-        champion->HasUnitState(UNIT_STATE_LOST_CONTROL) || FactionChampionsCcProtected(botAI, champion))
-        return nullptr;
-
-    return champion;
+    Unit* champion = IceTarget(bot);
+    bool const due = champion && !OwnChainsHold(bot, champion) && Lands(SPELL_CHAINS_OF_ICE, champion) &&
+                     !SnareImmune(champion) && !MidJump(champion) &&
+                     !champion->HasUnitState(UNIT_STATE_LOST_CONTROL) && !IsCcProtected(bot, champion);
+    return due ? champion : nullptr;
 }
 }
 
-void UpdateSnares(FactionChampionsDefenceState& state, PlayerbotAI* botAI, std::vector<Member> const& members,
+void UpdateSnares(FactionChampionsDefenceState& state, Player* bot, std::vector<Member> const& members,
                   std::vector<Unit*> const& champions)
 {
     state.snares.clear();
@@ -112,96 +86,62 @@ void UpdateSnares(FactionChampionsDefenceState& state, PlayerbotAI* botAI, std::
     std::vector<Needy> needy;
     for (Unit* champion : champions)
     {
-        if (!IsFactionChampionMelee(champion->GetEntry()) || champion->HasUnitState(UNIT_STATE_LOST_CONTROL) ||
+        if (!IsMelee(champion) || champion->HasUnitState(UNIT_STATE_LOST_CONTROL) ||
             champion->HasAuraType(SPELL_AURA_MOD_DECREASE_SPEED) || SnareImmune(champion))
             continue;
 
-        Unit* victim = champion->GetVictim();
-        auto const member = victim ? FindMember(members, victim->GetGUID()) : members.end();
-        bool const kited = member != members.end() && FactionChampionsKitesFrom(member->player, champion);
-        bool const loose = FactionChampionsIsEscapee(botAI, champion);
-        if (!kited && !loose)
-            continue;
-
-        needy.push_back({champion, kited && member->healer, kited ? victim->GetHealthPct() : 100.0f});
+        Member const* victim = VictimIn(members, champion);
+        if (victim && KitesFrom(victim->player, champion))
+            needy.push_back({champion, victim->healer, (*victim)->GetHealthPct()});
+        else if (ChampionIs(bot, champion, &Champion::escapee))
+            needy.push_back({champion, false, 100.0f});
     }
 
     if (needy.empty())
         return;
 
-    std::sort(needy.begin(), needy.end(),
-              [](Needy const& a, Needy const& b)
-              {
-                  if (a.healerVictim != b.healerVictim)
-                      return a.healerVictim;
-
-                  if (a.victimHealth != b.victimHealth)
-                      return a.victimHealth < b.victimHealth;
-
-                  return a.champion->GetGUID() < b.champion->GetGUID();
-              });
+    std::ranges::sort(needy, {},
+                      [](Needy const& entry)
+                      {
+                          return std::tuple(!entry.healerVictim, entry.victimHealth,
+                                            entry.champion->GetGUID().GetRawValue());
+                      });
 
     std::vector<Player*> snarers;
     for (Member const& member : members)
-        if (!member.healer && member.player->GetGUID() != state.grip.dk &&
-            !state.walls.count(member.player->GetGUID()) && FreeToAct(member.player) &&
-            GET_PLAYERBOT_AI(member.player) && FactionChampionsIceDutyOf(member.player).IsEmpty())
+        if (!member.healer && member->GetGUID() != state.grip.dk && !state.walls.contains(member->GetGUID()) &&
+            FreeToAct(member.player) && AiOf(member.player) && !HasIceDuty(member.player))
             snarers.push_back(member.player);
 
-    std::vector<bool> taken(snarers.size(), false);
     for (Needy const& entry : needy)
-    {
-        Unit* champion = entry.champion;
-        std::vector<std::pair<float, size_t>> byDistance;
-        for (size_t i = 0; i < snarers.size(); ++i)
-            if (!taken[i])
-                byDistance.push_back({snarers[i]->GetExactDist2d(champion), i});
+        NearestTakes(snarers, entry.champion,
+                     [&state, champion = entry.champion](Player* snarer)
+                     {
+                         uint32 const spellId = ReadySnare(snarer, champion);
+                         if (!spellId || !Lands(spellId, champion) || !snarer->IsWithinLOSInMap(champion))
+                             return false;
 
-        std::sort(byDistance.begin(), byDistance.end());
-        for (auto const& nearest : byDistance)
-        {
-            size_t const i = nearest.second;
-            Player* snarer = snarers[i];
-            uint32 const spellId = ReadySnare(snarer, champion);
-            SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-            if (!info || champion->IsImmunedToSpell(info) || !snarer->IsWithinLOSInMap(champion))
-                continue;
-
-            state.snares[snarer->GetGUID()] = {champion->GetGUID(), spellId};
-            taken[i] = true;
-            break;
-        }
-    }
+                         state.snares[snarer->GetGUID()] = {champion->GetGUID(), spellId};
+                         return true;
+                     });
 }
 
-Unit* FactionChampionsSnareTarget(PlayerbotAI* botAI, uint32& spellId)
+SpellAt<uint32> SnareOrder(Player* bot) { return LiveDuty(bot, &FactionChampionsDefenceState::snares); }
+
+SpellAt<uint32> IceChains(Player* bot)
 {
-    FactionChampionsDefenceState const* state = DefenceOf(botAI);
-    Unit* champion = state ? DutyTarget(state->snares, botAI->GetBot(), spellId) : nullptr;
-    return champion && champion->IsAlive() ? champion : nullptr;
+    Unit* champion = IceDue(bot);
+    return champion && FreeToAct(bot) && CanChain(bot, champion) ? SpellAt<uint32>{champion, SPELL_CHAINS_OF_ICE}
+                                                                 : SpellAt<uint32>{};
 }
 
-Unit* FactionChampionsIceChains(PlayerbotAI* botAI, uint32& spellId)
+std::optional<Position> IceReach(Player* bot)
 {
-    spellId = 0;
-    Unit* champion = IceDue(botAI);
-    Player* bot = champion ? botAI->GetBot() : nullptr;
-    if (!bot || !FreeToAct(bot) || !SpellReady(bot, SPELL_CHAINS_OF_ICE) || !FrostRuneReady(bot) ||
-        !bot->IsWithinCombatRange(champion, CHAINS_OF_ICE_RANGE) || !bot->IsWithinLOSInMap(champion))
-        return nullptr;
-
-    spellId = SPELL_CHAINS_OF_ICE;
-    return champion;
-}
-
-bool FactionChampionsIceReach(PlayerbotAI* botAI, Position& stand)
-{
-    Unit* champion = IceDue(botAI);
-    Player* bot = champion ? botAI->GetBot() : nullptr;
-    FactionChampionsDefenceState const* state = bot ? DefenceOf(botAI) : nullptr;
+    Unit* champion = IceDue(bot);
+    FactionChampionsDefenceState const* state = champion ? DefenceOf(bot) : nullptr;
     if (!state || !InControl(bot) || bot->HasAuraType(SPELL_AURA_MOD_ROOT) || !FrostRuneReady(bot) ||
-        (bot->IsWithinCombatRange(champion, CHAINS_OF_ICE_RANGE) && bot->IsWithinLOSInMap(champion)))
-        return false;
+        ChainsReach(bot, champion))
+        return std::nullopt;
 
     float const base = champion->GetAngle(bot);
     for (float turn : {0.0f, 30.0f, -30.0f, 60.0f, -60.0f, 90.0f, -90.0f})
@@ -209,18 +149,24 @@ bool FactionChampionsIceReach(PlayerbotAI* botAI, Position& stand)
         float const angle = base + turn * static_cast<float>(M_PI) / 180.0f;
         Position const spot(champion->GetPositionX() + ICE_STAND * std::cos(angle),
                             champion->GetPositionY() + ICE_STAND * std::sin(angle), champion->GetPositionZ());
-        if (ARENA_CENTER.GetExactDist2d(spot) > ARENA_FLOOR_RADIUS ||
-            std::any_of(state->hazards.begin(), state->hazards.end(), [&spot](HazardSource const& source)
-                        { return spot.GetExactDist2d(source.pos) < source.clearance; }))
-            continue;
-
-        if (bot->GetExactDist2d(&spot) <= ICE_ARRIVE)
-            return false;
-
-        stand = spot;
-        return true;
+        if (ARENA_CENTER.GetExactDist2d(spot) <= ARENA_FLOOR_RADIUS && ClearOfHazards(*state, spot))
+            return bot->GetExactDist2d(&spot) > ICE_ARRIVE ? std::optional(spot) : std::nullopt;
     }
 
-    return false;
+    return std::nullopt;
+}
+
+bool WalkToIceReach(ChampionsWalk& walk, Player* bot)
+{
+    std::optional<Position> const stand = IceReach(bot);
+    if (!stand)
+        return walk.Stop();
+
+    LastMovement& last = walk.Booked();
+    return walk.HeadsFor(*stand) ||
+           (bot->isMoving() && stand->GetExactDist2d(last.lastMoveShort.GetPositionX(),
+                                                     last.lastMoveShort.GetPositionY()) < ICE_REPLAN) ||
+           walk.Rebook(*stand, std::min(last.priority, MovementPriority::MOVEMENT_NORMAL),
+                       MovementPriority::MOVEMENT_COMBAT);
 }
 }

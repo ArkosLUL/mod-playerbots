@@ -829,6 +829,11 @@ class WindowTest(unittest.TestCase):
         self.assertLess(text.index("# Job reports"), text.index("# Board: every boss's next step"))
         self.assertLess(text.index("# Board"), text.index("# Window load"))
 
+    def test_only_a_trial_jobs_report_is_told_so(self):
+        self.assertEqual(self.window([job(XT, trial=True), job(IGNIS)], "--report-dir", str(self.dir / "w")), 0)
+        self.assertEqual({command[command.index("--scenario") + 1]: "--trial" in command
+                          for command, _ in self.spawned}, {XT: True, IGNIS: False})
+
     def test_a_failed_job_still_gets_its_report(self):
         self.server.refuse = {(XT, pool): "Test run not started: unknown dungeon 'uld-xt002'"
                               for pool in ("uld1", "uld2", "uld3")}
@@ -971,7 +976,7 @@ class JobsTest(unittest.TestCase):
         self.assertEqual((normal.pools, normal.diff), ([f"rsn{n}" for n in range(1, 31)], "25n"))
         self.assertEqual((heroic.pools, heroic.diff), ([f"rsh{n}" for n in range(1, 31)], "25h"))
         (naxx,) = self.parse({"boss": "patchwerk", "scenario": "naxx-patchwerk", "raid": "naxx"})
-        self.assertEqual((naxx.pools, naxx.diff), ([f"os{n}" for n in range(1, 31)], "25n"))
+        self.assertEqual((naxx.pools, naxx.diff), ([f"naxx{n}" for n in range(1, 31)], "25n"))
 
     def test_overrides(self):
         (parsed,) = self.parse(job(BEASTS, pools=["toc2"], diff="10h", pulls=2, cap=4, head="abc", label="check-10"))
@@ -998,6 +1003,7 @@ class JobsTest(unittest.TestCase):
         self.refused([job(XT, pulls=3)], "cap 2 can't be below pulls 3")
         self.refused([job(XT, head="")], "head must be")
         self.refused([job(XT, label=3)], "label must be")
+        self.refused([job(XT, trial="yes")], "trial must be")
 
     def test_load_jobs(self):
         with tempfile.TemporaryDirectory() as folder:

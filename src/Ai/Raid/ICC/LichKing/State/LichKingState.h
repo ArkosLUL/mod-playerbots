@@ -355,6 +355,12 @@ struct LkState
     uint32 returnMs = 0;
     uint32 harvestMs = 0;
     bool harvestCasting = false;
+    ObjectGuid drained;
+    ObjectGuid harvestVictim;
+    uint32 harvestLostMs = 0;
+    RaidObs::ObsGuidSet drainHealers{"lk.drainheal"};
+    RaidObs::ObsValue<ObjectGuid> drainSaver{"lk.drainsave"};
+    uint32 drainSpell = 0;
     uint32 fmLandMs = 0;
     bool fmInside = false;
     uint32 coverFor = 0;
@@ -463,6 +469,8 @@ struct LateBot
     LkHarvestDuty harvest = LkHarvestDuty::None;
     ObjectGuid harvestTarget;
     std::string harvestSpell;
+    uint32 harvestStun = 0;
+    bool terenasLow = true;
 };
 
 struct LateState

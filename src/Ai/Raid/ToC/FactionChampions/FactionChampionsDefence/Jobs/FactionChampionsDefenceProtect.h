@@ -11,19 +11,16 @@
 
 #include "FactionChampionsDefenceCommon.h"
 
-class PlayerbotAI;
-class Unit;
-
 namespace ToCFactionChampionsFight
 {
 void UpdateProtect(FactionChampionsDefenceState& state, std::vector<Member> const& members,
-                   std::vector<Unit*> const& champions);
+                   std::vector<Unit*> const& champions, uint32 now);
 void UpdateFreedom(FactionChampionsDefenceState& state, std::vector<Member> const& members,
                    std::vector<Unit*> const& champions);
 
-Unit* FactionChampionsProtectTarget(PlayerbotAI* botAI, uint32& spellId);
-
-Unit* FactionChampionsFreedomTarget(PlayerbotAI* botAI, uint32& spellId);
+SpellAt<uint32> ProtectOrder(Player* bot);
+bool CastProtect(Player* bot);
+SpellAt<uint32> FreedomOrder(Player* bot);
 }
 
 #endif

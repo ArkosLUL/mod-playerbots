@@ -7,13 +7,12 @@
 #ifndef PLAYERBOTS_TOCFACTIONCHAMPIONSCOUNTERSPELL_H
 #define PLAYERBOTS_TOCFACTIONCHAMPIONSCOUNTERSPELL_H
 
-class PlayerbotAI;
+#include "FactionChampionsCommon.h"
 
 namespace ToCFactionChampionsFight
 {
-bool FactionChampionsCounterspellDuty(PlayerbotAI* botAI);
-
-bool FactionChampionsCounterspellHold(PlayerbotAI* botAI);
+SpellAt<char const*> CounterspellOrder(Player* bot);
+bool CounterspellHold(Player* bot);
 }
 
 #endif

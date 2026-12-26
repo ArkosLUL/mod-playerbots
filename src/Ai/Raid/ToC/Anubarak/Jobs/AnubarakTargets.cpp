@@ -13,7 +13,7 @@
 #include <vector>
 
 #include "AnubarakBurrowers.h"
-#include "AnubarakCommon.h"
+#include "AnubarakDodge.h"
 #include "AnubarakSends.h"
 #include "AnubarakSpheres.h"
 #include "AnubarakStands.h"
@@ -60,81 +60,50 @@ constexpr float ANUBARAK_MELEE_LAST_PCT = 50.0f;
 Creature* LooseBurrowerNear(Player* bot, AnubarakState const& state)
 {
     std::unordered_map<ObjectGuid, uint8> const& owners = BurrowerOwners(bot, state);
-    Creature* nearest = nullptr;
-    float nearestDist = ANUBARAK_MELEE_LOOSE_BURROWER;
-    for (Creature* burrower : ResolveAlive(bot, state.burrowers))
+    auto const loose = [&](Creature* burrower)
     {
         Unit* victim = burrower->GetVictim();
         Player* player = victim ? victim->ToPlayer() : nullptr;
-        auto const owner = owners.find(burrower->GetGUID());
-        if (!player || IsAnubarakTankPlayer(player) || burrower->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) ||
-            LeftToSideTank(bot, state, burrower) ||
-            (owner != owners.end() && UsableSideTank(bot, state, owner->second)))
-            continue;
-
-        float const dist = bot->GetExactDist2d(burrower);
-        if (dist <= nearestDist)
-        {
-            nearest = burrower;
-            nearestDist = dist;
-        }
-    }
-
-    return nearest;
+        int8 const side = SideIn(owners, burrower);
+        return player && !IsAnubarakTankPlayer(player) &&
+               bot->GetExactDist2d(burrower) <= ANUBARAK_MELEE_LOOSE_BURROWER &&
+               !LeftToSideTank(bot, state, burrower) && (side < 0 || !UsableSideTank(bot, state, side));
+    };
+    return Lowest(UpBurrowers(bot, state), loose, [bot](Creature* unit) { return bot->GetExactDist2d(unit); });
 }
 
 bool IsAnubarakSkullTarget(Unit* unit)
 {
-    uint32 const entry = unit->GetEntry();
-    return unit->IsCreature() && (entry == static_cast<uint32>(ToCNpcs::NPC_ANUBARAK) ||
-                                  entry == static_cast<uint32>(ToCNpcs::NPC_NERUBIAN_BURROWER) ||
-                                  entry == static_cast<uint32>(ToCNpcs::NPC_SWARM_SCARAB));
+    return unit->IsCreature() && (IsNpc(unit, ToCNpcs::NPC_ANUBARAK) || IsNpc(unit, ToCNpcs::NPC_NERUBIAN_BURROWER) ||
+                                  IsNpc(unit, ToCNpcs::NPC_SWARM_SCARAB));
+}
+
+template <class Keep>
+Creature* NearestScarab(Player* bot, AnubarakState const& state, Keep const& keep)
+{
+    auto const open = [&](Creature* scarab)
+    {
+        return Selectable(scarab) && !scarab->HasUnitFlag(UNIT_FLAG_NON_ATTACKABLE) && scarab->IsInCombat() &&
+               keep(scarab);
+    };
+    return Lowest(ResolveAlive(bot, state.scarabs), open, [bot](Creature* unit) { return bot->GetExactDist2d(unit); });
 }
 
 Creature* NearestDpsScarab(Player* bot, AnubarakState const& state, float reach = ANUBARAK_SCARAB_PICKUP_RANGE)
 {
-    Creature* nearest = nullptr;
-    float nearestDist = reach;
-    for (Creature* scarab : ResolveAlive(bot, state.scarabs))
-    {
-        if (scarab->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) || scarab->HasUnitFlag(UNIT_FLAG_NON_ATTACKABLE) ||
-            !scarab->IsInCombat())
-            continue;
-
-        float const dist = bot->GetExactDist2d(scarab);
-        if (dist <= nearestDist)
-        {
-            nearest = scarab;
-            nearestDist = dist;
-        }
-    }
-
-    return nearest;
+    return NearestScarab(bot, state, [bot, reach](Creature* scarab) { return bot->GetExactDist2d(scarab) <= reach; });
 }
 
 Creature* GatheredMeleeScarab(Player* bot, AnubarakState const& state)
 {
     Position gather;
     bool const centre = GatherCentre(bot, state, gather);
-    Creature* nearest = nullptr;
-    float nearestDist = 0.0f;
-    for (Creature* scarab : ResolveAlive(bot, state.scarabs))
-    {
-        if (scarab->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) || scarab->HasUnitFlag(UNIT_FLAG_NON_ATTACKABLE) ||
-            !scarab->IsInCombat() ||
-            (!bot->IsWithinMeleeRange(scarab) &&
-             (!centre || Dist2d(scarab->GetPosition(), gather) > ANUBARAK_GATHER_SCARAB_REACH)))
-            continue;
-
-        float const dist = bot->GetExactDist2d(scarab);
-        if (!nearest || dist < nearestDist)
-        {
-            nearest = scarab;
-            nearestDist = dist;
-        }
-    }
-
-    return nearest;
+    return NearestScarab(bot, state,
+                         [&](Creature* scarab)
+                         {
+                             return bot->IsWithinMeleeRange(scarab) ||
+                                    (centre && Dist2d(scarab->GetPosition(), gather) <= ANUBARAK_GATHER_SCARAB_REACH);
+                         });
 }
 
 Unit* NoteDpsPick(Player* bot, Unit* pick, char const* branch)
@@ -152,16 +121,14 @@ struct MeleeRing
 MeleeRing MeleeBurrowerRing(Player* bot, AnubarakState const& state, Unit const* burrower)
 {
     if (state.phaseValue == AnubarakPhase::Swarm && AnubarakHeroic(bot))
-        return {bot->GetMeleeRange(burrower) - ANUBARAK_SWARM_MELEE_REACH_MARGIN,
-                ANUBARAK_SWARM_MELEE_PATCH_CLEARANCE};
+        return {bot->GetMeleeRange(burrower) - ANUBARAK_SWARM_MELEE_REACH_MARGIN, ANUBARAK_SWARM_MELEE_PATCH_CLEARANCE};
 
     return {ANUBARAK_MELEE_BURROWER_REACH, ANUBARAK_MELEE_PATCH_CLEARANCE};
 }
 
 bool BurrowerNearPatch(Creature* burrower, std::vector<Position> const& patches, MeleeRing const& ring)
 {
-    return std::any_of(patches.begin(), patches.end(), [burrower, &ring](Position const& patch)
-                       { return Dist2d(burrower->GetPosition(), patch) < ring.clearance + ring.reach; });
+    return AnyWithin(patches, burrower->GetPosition(), ring.clearance + ring.reach);
 }
 
 constexpr float ANUBARAK_MELEE_STAND_TURNS_DEG[] = {0.0f,   20.0f, -20.0f, 40.0f,  -40.0f, 60.0f,
@@ -171,29 +138,19 @@ bool MeleeBurrowerStand(Player* bot, Creature* burrower, std::vector<Position> c
                         bool floorChecked, Position& out)
 {
     Creature* boss = GetAnubarak(bot);
-    if (boss && boss->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE))
+    if (boss && !Selectable(boss))
         boss = nullptr;
 
     Position const at = burrower->GetPosition();
-    Position const* nearest = nullptr;
-    for (Position const& patch : patches)
-        if (!nearest || Dist2d(at, patch) < Dist2d(at, *nearest))
-            nearest = &patch;
-
-    if (!nearest)
+    auto const nearest = std::min_element(patches.begin(), patches.end(), [&at](Position const& a, Position const& b)
+                                          { return Dist2d(at, a) < Dist2d(at, b); });
+    if (nearest == patches.end())
         return false;
 
-    Vec2 away = Delta(*nearest, at);
-    float const length = Length(away);
-    away = length > 0.1f ? Vec2{away.x / length, away.y / length} : Vec2{1.0f, 0.0f};
-
+    Vec2 const away = Toward(*nearest, at, {1.0f, 0.0f}, 0.1f);
     float const outer = std::min(ring.reach + 0.5f, bot->GetMeleeRange(burrower));
     auto const clear = [&](Position const& point)
-    {
-        return Dist2d(point, at) <= outer &&
-               std::none_of(patches.begin(), patches.end(), [&point, &ring](Position const& patch)
-                            { return Dist2d(point, patch) < ring.clearance; });
-    };
+    { return Dist2d(point, at) <= outer && !AnyWithin(patches, point, ring.clearance); };
 
     float const bossReach = boss ? bot->GetMeleeRange(boss) - ANUBARAK_MELEE_BOSS_REACH_SLACK : 0.0f;
     struct Candidate
@@ -226,12 +183,9 @@ bool MeleeBurrowerStand(Player* bot, Creature* burrower, std::vector<Position> c
 
     for (Candidate const& candidate : candidates)
     {
-        Position valid = candidate.pos;
-        if (floorChecked && (!OnFloor(bot, candidate.pos, valid) || !clear(valid)))
-            continue;
-
-        out = valid;
-        return true;
+        out = candidate.pos;
+        if (!floorChecked || (OnFloor(bot, candidate.pos, out) && clear(out)))
+            return true;
     }
 
     return false;
@@ -253,19 +207,21 @@ bool MeleeTakesLast(Player* bot, AnubarakState const& state, uint8 side)
         return false;
 
     thread_local ToCGroupMemo<bool> takesMemo[2];
-    return takesMemo[side].Get(bot, [&](bool& takes)
-    {
-        for (auto const& [guid, served] : state.dpsSide)
+    return takesMemo[side].Get(
+        bot,
+        [&](bool& takes)
         {
-            Player* member = served == side ? ObjectAccessor::GetPlayer(*bot, guid) : nullptr;
-            if (member && member->IsAlive() && PlayerbotAI::IsMelee(member) &&
-                MeleeReachesBurrower(member, state, focus))
+            for (auto const& [guid, served] : state.dpsSide)
             {
-                takes = true;
-                return;
+                Player* member = served == side ? LivingPlayer(bot, guid) : nullptr;
+                if (member && PlayerbotAI::IsMelee(member) && MeleeReachesBurrower(member, state, focus))
+                {
+                    takes = true;
+                    return;
+                }
             }
-        }
-    }, focus->GetGUID());
+        },
+        focus->GetGUID());
 }
 
 Creature* SwarmLeftover(Player* bot, AnubarakState const& state, int8 side)
@@ -274,10 +230,10 @@ Creature* SwarmLeftover(Player* bot, AnubarakState const& state, int8 side)
     Creature* best = nullptr;
     for (Creature* burrower : ResolveAlive(bot, state.burrowers))
     {
-        auto const owner = owners.find(burrower->GetGUID());
-        if (!state.swarmBurrowers.count(burrower->GetGUID()) || owner == owners.end() ||
-            (side >= 0 && owner->second != side) || !IsFocusableBurrower(bot, state, burrower) ||
-            !MeleeReachesBurrower(bot, state, burrower) || AnubarakBurrowerThreatCapped(bot, burrower))
+        int8 const owner = SideIn(owners, burrower);
+        if (!state.swarmBurrowers.count(burrower->GetGUID()) || owner < 0 || (side >= 0 && owner != side) ||
+            !IsFocusableBurrower(bot, state, burrower) || !MeleeReachesBurrower(bot, state, burrower) ||
+            AnubarakBurrowerThreatCapped(bot, burrower))
             continue;
 
         float const pct = burrower->GetHealthPct();
@@ -288,32 +244,12 @@ Creature* SwarmLeftover(Player* bot, AnubarakState const& state, int8 side)
 
     return best;
 }
-}
 
-Creature* AnubarakSideMeleeFocus(Player* bot)
-{
-    AnubarakState const* state = bot ? StateOf(GET_PLAYERBOT_AI(bot)) : nullptr;
-    if (!state || state->phaseValue != AnubarakPhase::Submerged || !state->sideMelee.count(bot->GetGUID()) ||
-        bot->HasAura(SPELL_MARK))
-        return nullptr;
-
-    int8 const side = DpsSideOf(bot, *state);
-    Creature* focus = side >= 0 ? FocusOf(bot, *state, static_cast<uint8>(side)) : nullptr;
-    if (!focus || !focus->IsAlive() || focus->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) ||
-        !MeleeReachesBurrower(bot, *state, focus) || AnubarakBurrowerThreatCapped(bot, focus))
-        return nullptr;
-
-    return focus;
-}
-
-void TrackWaveAims(Player* bot, AnubarakState& state, Creature* boss)
+bool AimWaveAreas(Player* bot, AnubarakState& state, Creature* boss)
 {
     state.waveAims.clear();
     if (!boss || !IsAnubarakSurfaced(state.phaseValue) || state.sending.Get())
-    {
-        state.together = 0;
-        return;
-    }
+        return false;
 
     std::unordered_map<ObjectGuid, uint8> const& owners = BurrowerOwners(bot, state);
     std::vector<AnubarakPursuit::AreaTarget> targets;
@@ -321,8 +257,8 @@ void TrackWaveAims(Player* bot, AnubarakState& state, Creature* boss)
     bool all = true;
     for (Creature* burrower : ResolveAlive(bot, state.burrowers))
     {
-        auto const owner = owners.find(burrower->GetGUID());
-        if (owner == owners.end() || LeftToSideTank(bot, state, burrower))
+        int8 const side = SideIn(owners, burrower);
+        if (side < 0 || LeftToSideTank(bot, state, burrower))
             continue;
 
         if (!IsFocusableBurrower(bot, state, burrower))
@@ -331,27 +267,42 @@ void TrackWaveAims(Player* bot, AnubarakState& state, Creature* boss)
             continue;
         }
 
-        ++sides[owner->second];
-        targets.push_back({ToPoint(burrower->GetPosition()), burrower->GetCombatReach(), owner->second});
+        ++sides[side];
+        targets.push_back({ToPoint(burrower->GetPosition()), burrower->GetCombatReach(), side});
     }
 
     if (!sides[0] || !sides[1])
-    {
-        state.together = 0;
-        return;
-    }
+        return false;
 
     size_t const burrowers = targets.size();
     targets.push_back({ToPoint(boss->GetPosition()), boss->GetCombatReach(), -1});
     state.waveAims = AnubarakPursuit::AreaAims(targets, ANUBARAK_WAVE_AREA_RADIUS);
     auto const reachesAll = [&](std::vector<AnubarakPursuit::AreaAim> const& aims)
     { return !aims.empty() && static_cast<size_t>(aims.front().burrowers) == burrowers; };
-    state.together =
-        all && (reachesAll(state.waveAims) ||
-                (state.together.Get() && reachesAll(AnubarakPursuit::AreaAims(
-                                             targets, ANUBARAK_WAVE_AREA_RADIUS + ANUBARAK_WAVE_AREA_KEEP))))
-            ? 1
-            : 0;
+    return all && (reachesAll(state.waveAims) ||
+                   (state.together.Get() && reachesAll(AnubarakPursuit::AreaAims(
+                                                targets, ANUBARAK_WAVE_AREA_RADIUS + ANUBARAK_WAVE_AREA_KEEP))));
+}
+}
+
+Creature* AnubarakSideMeleeFocus(Player* bot)
+{
+    AnubarakState const* state = StateOf(bot);
+    if (!state || state->phaseValue != AnubarakPhase::Submerged || !state->sideMelee.count(bot->GetGUID()) ||
+        bot->HasAura(SPELL_MARK))
+        return nullptr;
+
+    int8 const side = DpsSideOf(bot, *state);
+    Creature* focus = side >= 0 ? FocusOf(bot, *state, static_cast<uint8>(side)) : nullptr;
+    return focus && focus->IsAlive() && Selectable(focus) && MeleeReachesBurrower(bot, *state, focus) &&
+                   !AnubarakBurrowerThreatCapped(bot, focus)
+               ? focus
+               : nullptr;
+}
+
+void TrackWaveAims(Player* bot, AnubarakState& state, Creature* boss)
+{
+    state.together = AimWaveAreas(bot, state, boss) ? 1 : 0;
 }
 
 namespace
@@ -381,30 +332,33 @@ bool WaveAimPulls(Player* bot, Position const& at, float radius)
     return AnubarakBurrowerNear(bot, at, reach, true) || AnubarakBurrowerThreatCappedNear(bot, at, reach) ||
            AnubarakBurrowerAreaCappedNear(bot, at, radius);
 }
-}
 
-bool GetAnubarakWaveArea(PlayerbotAI* botAI, AnubarakWaveArea& out)
+struct WaveArea
 {
-    out = AnubarakWaveArea();
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    AnubarakState const* state = IsToCDpsBot(bot) ? StateOf(botAI) : nullptr;
+    uint32 spellId = 0;
+    char const* name = nullptr;
+    int hits = 0;
+    Position pos;
+};
+
+bool FindWaveArea(Player* bot, WaveArea& out)
+{
+    AnubarakState const* state = IsToCDpsBot(bot) ? StateOf(bot) : nullptr;
     if (!state || state->waveAims.empty() || state->waveAims.front().hits < ANUBARAK_WAVE_AREA_HITS ||
-        (state->push && state->phaseValue == AnubarakPhase::Surface) ||
-        bot->GetCurrentSpell(CURRENT_GENERIC_SPELL) || bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL) ||
-        AnubarakThreatCapped(bot))
+        (state->push && state->phaseValue == AnubarakPhase::Surface) || bot->GetCurrentSpell(CURRENT_GENERIC_SPELL) ||
+        bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL) || AnubarakThreatCapped(bot))
         return false;
 
     int const most = state->waveAims.front().hits;
-    if (std::any_of(state->waveAims.begin(), state->waveAims.end(), [most](AnubarakPursuit::AreaAim const& aim)
-                    { return aim.hits == most && !aim.bothSides; }))
+    if (std::any_of(state->waveAims.begin(), state->waveAims.end(),
+                    [most](AnubarakPursuit::AreaAim const& aim) { return aim.hits == most && !aim.bothSides; }))
         return false;
 
     uint8 const cls = bot->getClass();
-    if (cls != CLASS_DEATH_KNIGHT && (!PlayerbotAI::IsRangedDps(bot) || !botAI->HasStrategy("aoe", BOT_STATE_COMBAT)))
-        return false;
-
-    AnubarakGripDuty grip;
-    if (GetAnubarakSphereToShoot(bot) || (GetAnubarakGripDuty(bot, grip) && grip.step != AnubarakGripStep::Hold))
+    PlayerbotAI* botAI = AiOf(bot);
+    if ((cls != CLASS_DEATH_KNIGHT &&
+         (!PlayerbotAI::IsRangedDps(bot) || !botAI->HasStrategy("aoe", BOT_STATE_COMBAT))) ||
+        AnubarakSphereShooterHolds(bot))
         return false;
 
     Creature* boss = GetAnubarak(bot);
@@ -413,7 +367,7 @@ bool GetAnubarakWaveArea(PlayerbotAI* botAI, AnubarakWaveArea& out)
         if (spell.cls != cls)
             continue;
 
-        uint32 const spellId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", spell.name)->Get();
+        uint32 const spellId = SpellIdOf(bot, spell.name);
         SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
         if (!info || !bot->HasSpell(spellId) || bot->GetSpellHistory()->HasCooldown(spellId) ||
             (spell.lingers && bot->GetDynObject(spellId)))
@@ -426,37 +380,43 @@ bool GetAnubarakWaveArea(PlayerbotAI* botAI, AnubarakWaveArea& out)
                 break;
 
             Position const pos(aim.at.x, aim.at.y, boss ? boss->GetPositionZ() : ANUBARAK_ROOM_CENTER.GetPositionZ());
-            if (bot->GetExactDist2d(pos.GetPositionX(), pos.GetPositionY()) > range ||
-                WaveAimPulls(bot, pos, spell.radius) ||
+            if (bot->GetExactDist2d(&pos) > range || WaveAimPulls(bot, pos, spell.radius) ||
                 !botAI->CanCastSpell(spellId, pos.GetPositionX(), pos.GetPositionY(), pos.GetPositionZ()))
                 continue;
 
-            out.spellId = spellId;
-            out.name = spell.name;
-            out.hits = aim.hits;
-            out.pos = pos;
+            out = {spellId, spell.name, aim.hits, pos};
             return true;
         }
     }
 
     return false;
 }
+}
 
-Unit* GetAnubarakDpsTarget(PlayerbotAI* botAI)
+bool AnubarakWaveAreaDue(Player* bot)
 {
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!IsToCDpsBot(bot) || !AnubarakEngaged(botAI))
-        return nullptr;
+    WaveArea area;
+    return FindWaveArea(bot, area);
+}
 
-    AnubarakState const* state = StateOf(botAI);
+bool CastAnubarakWaveArea(Player* bot)
+{
+    WaveArea area;
+    if (!FindWaveArea(bot, area) ||
+        !AiOf(bot)->CastSpell(area.spellId, area.pos.GetPositionX(), area.pos.GetPositionY(), area.pos.GetPositionZ()))
+        return false;
+
+    RaidObs::Note(bot, "anub.area", std::string(area.name) + ":" + std::to_string(area.hits));
+    return true;
+}
+
+Unit* GetAnubarakDpsTarget(Player* bot)
+{
+    AnubarakState const* state = IsToCDpsBot(bot) ? StateOf(bot) : nullptr;
     if (!state)
         return nullptr;
 
-    if (PlayerbotAI::IsRangedDps(bot) && GetAnubarakSphereToShoot(bot))
-        return NoteDpsPick(bot, nullptr, "none");
-
-    AnubarakGripDuty grip;
-    if (GetAnubarakGripDuty(bot, grip) && grip.step != AnubarakGripStep::Hold)
+    if (AnubarakSphereShooterHolds(bot))
         return NoteDpsPick(bot, nullptr, "none");
 
     Creature* focus[2] = {FocusOf(bot, *state, 0), FocusOf(bot, *state, 1)};
@@ -492,10 +452,10 @@ Unit* GetAnubarakDpsTarget(PlayerbotAI* botAI)
             std::swap(own, other);
     }
 
-    if (Unit* skull = GetToCHumanSkull(botAI, &IsAnubarakSkullTarget))
+    if (Unit* skull = GetToCHumanSkull(AiOf(bot), &IsAnubarakSkullTarget))
         return NoteDpsPick(bot, skull, "skull");
 
-    bool const gathered = melee && AnubarakGathers(botAI);
+    bool const gathered = melee && AnubarakGathers(bot);
     if (gathered)
         if (Creature* scarab = GatheredMeleeScarab(bot, *state))
             return NoteDpsPick(bot, scarab, "scarab");
@@ -515,7 +475,7 @@ Unit* GetAnubarakDpsTarget(PlayerbotAI* botAI)
         return NoteDpsPick(bot, nullptr, "none");
 
     if (state->push && state->phaseValue == AnubarakPhase::Surface && !AnubarakThreatCapped(bot))
-        if (Creature* him = GetAnubarak(bot); him && !him->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE))
+        if (Creature* him = GetAnubarak(bot); him && Selectable(him))
             return NoteDpsPick(bot, him, "push");
 
     if (swarm && !melee)
@@ -537,10 +497,10 @@ Unit* GetAnubarakDpsTarget(PlayerbotAI* botAI)
     if (own)
         return NoteDpsPick(bot, own, ownBranch);
 
-    bool const surfaced = state->phaseValue == AnubarakPhase::Surface || state->phaseValue == AnubarakPhase::Swarm;
+    bool const surfaced = IsAnubarakSurfaced(state->phaseValue);
     if (surfaced)
-        if (Creature* scarab = melee ? NearestDpsScarab(bot, *state, ANUBARAK_GATHER_MELEE_SCARAB)
-                                     : NearestDpsScarab(bot, *state))
+        if (Creature* scarab =
+                melee ? NearestDpsScarab(bot, *state, ANUBARAK_GATHER_MELEE_SCARAB) : NearestDpsScarab(bot, *state))
             return NoteDpsPick(bot, scarab, "scarab");
 
     if (!melee && other)
@@ -551,7 +511,7 @@ Unit* GetAnubarakDpsTarget(PlayerbotAI* botAI)
             return NoteDpsPick(bot, left, "left");
 
     Creature* boss = GetAnubarak(bot);
-    if (boss && !boss->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE))
+    if (boss && Selectable(boss))
         return NoteDpsPick(bot, boss, capped || otherCapped ? "capped" : "boss");
 
     if (Creature* scarab = state->phaseValue == AnubarakPhase::Submerged ? NearestDpsScarab(bot, *state) : nullptr)
@@ -560,9 +520,11 @@ Unit* GetAnubarakDpsTarget(PlayerbotAI* botAI)
     return NoteDpsPick(bot, nullptr, "none");
 }
 
-bool GetAnubarakMeleeBurrowerStand(Player* bot, Creature* burrower, Position& out)
+namespace
 {
-    AnubarakState const* state = bot && burrower ? StateOf(GET_PLAYERBOT_AI(bot)) : nullptr;
+bool HeldMeleeStand(Player* bot, Creature* burrower, Position& out)
+{
+    AnubarakState const* state = StateOf(bot);
     AnubarakMine* mine = state ? Mine(bot) : nullptr;
     if (!mine)
         return false;
@@ -576,8 +538,7 @@ bool GetAnubarakMeleeBurrowerStand(Player* bot, Creature* burrower, Position& ou
     if (held && held->burrower == burrower->GetGUID() &&
         Dist2d(burrower->GetPosition(), held->at) <= ANUBARAK_MELEE_STAND_DRIFT &&
         Dist2d(burrower->GetPosition(), held->stand) <= bot->GetMeleeRange(burrower) &&
-        std::none_of(patches.begin(), patches.end(), [&held, &ring](Position const& patch)
-                     { return Dist2d(held->stand, patch) < ring.clearance; }))
+        !AnyWithin(patches, held->stand, ring.clearance))
     {
         out = held->stand;
         return true;
@@ -589,17 +550,17 @@ bool GetAnubarakMeleeBurrowerStand(Player* bot, Creature* burrower, Position& ou
     mine->meleeStand = MeleeStandLatch{burrower->GetGUID(), burrower->GetPosition(), out};
     return true;
 }
+}
 
-bool AnubarakMeleeBurrowerStandApplies(PlayerbotAI* botAI)
+bool AnubarakMeleeBurrowerStandApplies(Player* bot)
 {
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!IsToCDpsBot(bot) || !PlayerbotAI::IsMelee(bot) || bot->HasAura(SPELL_MARK) || !AnubarakEngaged(botAI))
+    if (!IsToCDpsBot(bot) || !PlayerbotAI::IsMelee(bot) || bot->HasAura(SPELL_MARK))
         return false;
 
-    AnubarakState const* state = StateOf(botAI);
-    Unit* target = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
+    AnubarakState const* state = StateOf(bot);
+    Unit* target = CurrentTargetOf(bot);
     Creature* burrower = target ? target->ToCreature() : nullptr;
-    if (!state || !burrower || burrower->GetEntry() != static_cast<uint32>(ToCNpcs::NPC_NERUBIAN_BURROWER))
+    if (!state || !IsNpc(burrower, ToCNpcs::NPC_NERUBIAN_BURROWER))
         return false;
 
     std::vector<Position> const patches = PatchPositions(bot, *state);
@@ -608,26 +569,41 @@ bool AnubarakMeleeBurrowerStandApplies(PlayerbotAI* botAI)
     return BurrowerNearPatch(burrower, patches, ring) && MeleeBurrowerStand(bot, burrower, patches, ring, false, stand);
 }
 
-bool AnubarakMeleeNeedsBurrowerStand(PlayerbotAI* botAI)
+bool AnubarakMeleeNeedsBurrowerStand(Player* bot)
 {
-    if (!AnubarakMeleeBurrowerStandApplies(botAI))
-        return false;
-
-    Player* bot = botAI->GetBot();
-    Unit* burrower = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
-    AnubarakState const* state = StateOf(botAI);
+    AnubarakState const* state =
+        AnubarakMeleeBurrowerStandApplies(bot) && !IsAnubarakDodgeHeld(bot) ? StateOf(bot) : nullptr;
     if (!state)
         return false;
 
-    std::vector<Position> const patches = PatchPositions(bot, *state);
+    Unit* burrower = CurrentTargetOf(bot);
     float const clearance = MeleeBurrowerRing(bot, *state, burrower).clearance;
-    bool const clear = std::none_of(patches.begin(), patches.end(), [bot, clearance](Position const& patch)
-                                    { return Dist2d(bot->GetPosition(), patch) < clearance; });
-    if (!clear || !bot->IsWithinMeleeRange(burrower))
+    if (AnyWithin(PatchPositions(bot, *state), bot->GetPosition(), clearance) || !bot->IsWithinMeleeRange(burrower))
         return true;
 
     AnubarakMine const* mine = MineOf(bot);
     return mine && mine->meleeStand && mine->meleeStand->burrower == burrower->GetGUID() &&
            Dist2d(bot->GetPosition(), mine->meleeStand->stand) > ANUBARAK_MELEE_STAND_ARRIVE;
+}
+
+bool WalkToAnubarakMeleeStand(RaidWalkAction& walk, Player* bot)
+{
+    Unit* target = CurrentTargetOf(bot);
+    Creature* burrower = target ? target->ToCreature() : nullptr;
+    Position stand;
+    if (!burrower || !HeldMeleeStand(bot, burrower, stand))
+    {
+        RaidObs::NoteDerived(bot, "anub.mstand", "none");
+        return false;
+    }
+
+    Position const leg = GetAnubarakPatchSafeLeg(bot, stand);
+    bool const clear = AnubarakWalkClearOfSpike(bot, stand);
+    RaidObs::NoteDerived(bot, "anub.mstand", clear ? "walk" : "wait");
+    if (clear)
+        return GoUnlessUnderWay(walk, bot, leg);
+
+    StopWalkTo(bot, leg, stand);
+    return false;
 }
 }

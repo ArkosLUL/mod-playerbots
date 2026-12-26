@@ -36,13 +36,11 @@ constexpr uint32 SPELL_TRICKS_CAST = 57934;
 constexpr uint32 SPELL_TRICKS_PROC = 59628;
 constexpr std::array<char const*, 4> HOLD_NAMES = {"none", "opener", "threat", "balance"};
 
-bool RedirectRuns(Player* bot)
+bool KeepsMisdirection(HalionState const& state, Player* bot)
 {
-    for (uint32 const spellId : {SPELL_MISDIRECTION_CAST, SPELL_MISDIRECTION_PROC, SPELL_TRICKS_CAST, SPELL_TRICKS_PROC})
-        if (bot->HasAura(spellId))
-            return true;
-
-    return false;
+    RsHalionPlan::RaidSize const size = SizeOf(bot);
+    return size.big && size.heroic && state.stage == HalionStage::Both && bot->getClass() == CLASS_HUNTER &&
+           RealmOf(bot) == HalionRealm::Physical;
 }
 
 bool RedirectReady(Player* bot)
@@ -123,6 +121,15 @@ void UpdateHold(HalionState& state, Player* bot)
     NoteDerived(bot, "hal.hold", HOLD_NAMES[static_cast<std::size_t>(mine.hold)]);
 }
 
+bool RedirectRuns(Player* bot)
+{
+    for (uint32 const spellId : {SPELL_MISDIRECTION_CAST, SPELL_MISDIRECTION_PROC, SPELL_TRICKS_CAST, SPELL_TRICKS_PROC})
+        if (bot->HasAura(spellId))
+            return true;
+
+    return false;
+}
+
 bool OwnsDragon(HalionState const& state, Player const* player)
 {
     Duty const duty = DutyOf(state, player);
@@ -159,7 +166,7 @@ Player* GetHalionRedirectTank(PlayerbotAI* botAI)
     HalionDragon const& dragon = DragonIn(*state, RealmOf(bot));
     bool const outside = RealmOf(bot) == HalionRealm::Physical;
     Player* tank = nullptr;
-    if (dragon.active && getMSTimeDiff(dragon.activeMs, now) < REDIRECT_OPENER_MS)
+    if (dragon.active && getMSTimeDiff(dragon.activeMs, now) < REDIRECT_OPENER_MS && !KeepsMisdirection(*state, bot))
         tank = DragonTank(*state, bot);
     else if (outside && bot->getClass() == CLASS_HUNTER && LooseInferno(*state, bot, now))
         tank = HolderOf(*state, bot, Duty::PhysicalTank);

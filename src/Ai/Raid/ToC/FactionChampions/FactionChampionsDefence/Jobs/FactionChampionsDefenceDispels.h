@@ -11,24 +11,19 @@
 
 #include "FactionChampionsDefenceCommon.h"
 
-class PlayerbotAI;
-class Unit;
-
 namespace ToCFactionChampionsFight
 {
 void UpdateCcDispels(FactionChampionsDefenceState& state, std::vector<Member> const& members);
-void UpdateMassDispel(FactionChampionsDefenceState& state, PlayerbotAI* botAI, std::vector<Member> const& members,
+void UpdateMassDispel(FactionChampionsDefenceState& state, Player* bot, std::vector<Member> const& members,
                       Unit* killTarget);
 void UpdatePurge(FactionChampionsDefenceState& state, std::vector<Member> const& members,
                  std::vector<Unit*> const& champions, Unit* killTarget);
 
-Unit* FactionChampionsDispelCcTarget(PlayerbotAI* botAI, char const*& spell);
-
-Unit* FactionChampionsMassDispelTarget(PlayerbotAI* botAI);
-
-Unit* FactionChampionsPurgeTarget(PlayerbotAI* botAI, char const*& spell);
-
-bool FactionChampionsDispelBackfires(PlayerbotAI* botAI, Unit* target);
+SpellAt<char const*> CcDispelOrder(Player* bot);
+SpellAt<char const*> MassDispelOrder(Player* bot);
+bool CastMassDispel(Player* bot);
+SpellAt<char const*> PurgeOrder(Player* bot);
+bool CarriesUnstableAffliction(Unit* unit);
 }
 
 #endif

@@ -13,6 +13,7 @@
 
 #include "HalionAdds.h"
 #include "HalionCommon.h"
+#include "HalionHeals.h"
 #include "HalionPredict.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -341,13 +342,7 @@ Player* SnaredCarrier(HalionState const& state, Player* healer)
         if (!player || player == healer || player->GetHealthPct() >= CARRIER_FROM_PCT)
             continue;
 
-        Player* nearest = nullptr;
-        for (Player* member : LivingIn(MembersOf(healer), HalionRealm::Twilight))
-            if (member != player && IsDutyBot(member) && IsHealer(member) && member->getClass() != CLASS_PALADIN &&
-                (!nearest || member->GetExactDist(player) < nearest->GetExactDist(player)))
-                nearest = member;
-
-        if (nearest == healer)
+        if (NearestHealerTo(player, false) == healer)
             return player;
     }
 
