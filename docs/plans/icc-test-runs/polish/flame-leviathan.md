@@ -79,8 +79,8 @@ last measured on `20de5e95b` (clean 8/8/8).
   `f43c5bc90`, window 214, 2.8 barrels a pull, 2.7 land, yet stacks lost kiting
   and dodging 6.7 (5.6, aim 4.7); mean kill 4:33, 0.77 hulls lost, demolishers
   turn back 22% of legs: all as before, 30 of 30 clean, no back-out met)
-- r10: demolishers stand still while the place is good, both sizes; two spare
-  gunners on choppers at 25 (unmeasured)
+- r10, 25-man only: demolishers stand still while the place is good; two spare
+  gunners on choppers (unmeasured)
 - 10-man on `f43c5bc90`: 29 kills of 38, clean A 7, B 8, C 6 of 10 (8/8/8 on
   `20de5e95b`); Lash on foot 42 deaths,
   Mimiron's Inferno 31, all six hulls lost in each wipe
@@ -110,9 +110,8 @@ orchestrator's. Decision 444, 2026-12-26: all four rows of the video study, 1 an
 waits. No pyrite before the pull, no hunters thrown, a real player keeps any
 seat, 10-man's seats stay.
 
-**Open question.** 444 also says "10-man as it is", decision 30 says no gate
-without a reason: r10's stands run at 10, where they replay 16 s faster. The
-spares do not.
+**Open question.** May demolishers stand still at 10 too? 444 says "10-man as it
+is", so r10 is gated to 25; at 10 the stands replay 16 s faster.
 
 ## Round 10 (decision 444, rows 1 and 2, on `3a9b15526`)
 
@@ -123,7 +122,7 @@ failed pull. Plan: `plans/flame-leviathan-r10-build.md`; tactic: the user's pick
 **Verdict on r9:** no gain, no harm. Stacks lost kiting or dodging 5.8 a pull (A 5.9, B 5.7, C 5.8; aim under 4.7), 2.4
 passing barrels, 0.87 vehicles lost, mean 4:33, demolishers turn back on 22% of legs. Kept: row 3 builds on it.
 
-**1. Demolishers stand still** (`FlameLeviathanStands.cpp`, replaces `FetchCrate` and their fan of stations). Limits and
+**1. Demolishers stand still** (`FlameLeviathanStands.cpp`, 25-man, for `FetchCrate` and their fan of stations). Limits and
 grid are the replay's. The reason to walk is one of five, noted in `fl.stand`: he is too far or too near, a hazard, two
 hulls on one spot, no crate in reach when one is wanted. Where the code differs from `joint()`, replayed first (mean of
 30 pulls, recorded 4:33):
@@ -141,20 +140,22 @@ hulls on one spot, no crate in reach when one is wanted. Where the code differs 
   Hammer marks and Hodir's Fury are dodged first, as before.
 - Safety in the replay: within 25 yd of him 75 → 13 demolisher-s a pull, within 20 yd of the chased vehicle 20 → 36 s,
   in reach of his Ram 1.3 → 2.3 s, two on one spot 211 → 35 s.
-- **10-man runs it too** (decision 30): the same rule replays 4:54 → 4:38 there, driving 4.6 → 2.8 yd/s, 17 → 3 s near
-  him, and nothing in it depends on seats. To keep 10-man out, gate `TickStands` and `HoldStand` on 25-man and give
-  `HoldStation` its old demolisher branch back.
+- `joint()` also drives a hull back that stands outside the grid. Left out, and the last two rows are replayed without it.
+- **Not at 10** (444, "10-man as it is"; the review took it out): demolishers keep the fan of stations, `FetchCrate` and
+  the 8 yd dodge there. The rule replays 4:54 → 4:38 at 10, driving 4.6 → 2.8 yd/s, 17 → 3 s near him. If the user wants
+  it, `TakesStands` is the one gate.
 
 **2. Two spare gunners at 25** (`SeatPlan`, `AssignFerries`). Three choppers, two ranged damage dealers who may ride on
 their back seats. A spare's chopper waits beside the next demolisher to throw; the gun is open as soon as its gunner sits
-in the catapult. 10-man has no such seats and keeps its plan. Needed with it:
+in the catapult. 10-man keeps its plan, its order of pickups, and the gun shut while its gunner sits in the catapult
+(`GunHolder`). Needed with it:
 
 - a passenger waits for the pull on his seat, he used to get off before it;
 - a chased gunner whose gun is taken stays in the catapult; off it for a shutdown or after 10 s (0.4 a pull) he stands
   beside the demolisher, and the chopper that brought the spare fetches him;
 - riders are picked up first, as three back seats are fewer than five;
-- in combat nobody walks to a hull outside the arena, or a thrown rider would leave for the two empty choppers behind the
-  Shield Wall and the cycle would lose him.
+- while he fights nobody walks to a hull outside the arena, or a thrown rider would leave for the two empty choppers
+  behind the Shield Wall and the cycle would lose him.
 
 **Real player, read in the code, seat by seat.** Siege driver and gunner: untouched. Demolisher driver: his hull stays
 where he puts it, the others keep 11 yd off, spares serve his gun; he throws himself. Demolisher gunner: loads when he
@@ -172,6 +173,7 @@ him or on foot: a bot's chopper comes for him, and he is a spare from then on.
 - By design: A 4:38, 5.3 stacks, 1.1 lost; B 4:11, 5.7, 0.4; C 4:48, 5.2, 1.1 (means).
 - The study's back-out for 2 is a gap of 45 s from 39 on window 230; this build's pulls already have 44.3, so 50 keeps
   its 6 s. Its "18% past 70 yd" and "5.1 yd/s" do not come back from its own pulls: 13.9% and 4.7 by the same rule.
-- At 10: vehicles lost over 2.2 a pull (1.76) takes 1 out there.
-- Each comes out alone: 1 is the first commit of this round, 2 the second.
+- Each comes out alone, with the review's fix to it: 1 is "Let Leviathan's demolishers stand still to throw" and "Keep
+  Leviathan's demolishers driving at 10-man", 2 is "Keep Leviathan's demolisher guns manned at 25" and "Keep
+  Leviathan's gun swaps out of 10-man".
 - Watch `fl.stand`: `hazard` or `crowd` far ahead of `far` means the hulls shuttle.
