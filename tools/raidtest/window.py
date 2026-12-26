@@ -32,6 +32,7 @@ The jobs file is a JSON list of objects:
     cap       most pulls per pool, default 2
     head      commit-ish whose later builds count, default the window's --head
     label     free text such as polish, confirm or check-10
+    trial     true keeps the report off the board: pulls with a setting changed, to compare
 """
 from __future__ import annotations
 
@@ -49,7 +50,7 @@ from pulls import Corpus
 from report import State
 from server import Stop
 
-FIELDS = ("boss", "scenario", "raid", "pools", "diff", "pulls", "cap", "head", "label")
+FIELDS = ("boss", "scenario", "raid", "pools", "diff", "pulls", "cap", "head", "label", "trial")
 POLL_S = 10.0
 START_BATCH = 6
 # SOAP silent this long while runs are going reads as a crash
@@ -90,6 +91,7 @@ class Job:
     head: str
     label: str = ""
     quota: int | None = None
+    trial: bool = False
     head_sha: str = ""
     head_time: datetime.datetime | None = None
     corpus: Corpus | None = None
@@ -191,9 +193,12 @@ def parse_jobs(data, default_head: str) -> list[Job]:
         label = entry.get("label", "")
         if not isinstance(label, str):
             raise ValueError(f"{where}: label must be a string")
+        trial = entry.get("trial", False)
+        if not isinstance(trial, bool):
+            raise ValueError(f"{where}: trial must be true or false")
         jobs.append(Job(number, boss, scenario, raid, list(pools), diff, pulls, cap,
                         _text(entry, "head", where, default_head), label.strip(),
-                        None if "pools" in entry else design_quota(pools)))
+                        None if "pools" in entry else design_quota(pools), trial))
     return jobs
 
 
