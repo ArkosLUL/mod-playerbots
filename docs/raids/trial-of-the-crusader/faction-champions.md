@@ -388,8 +388,9 @@ Fortitude, Cloak of Shadows, Retaliation, Blade Flurry and Bladestorm aren't dis
   before the recount leaves the bot suppressed and they pick another; before this, covers came 1.2-1.8 s after a focus
   began.
 - **Battle res**: healers, then tanks, **never a DPS** (4 of 6 once went to frontline DPS who died again in 7-28 s while
-  healers stayed dead). The druid must have at most one champion within 8 yd **of itself**: the res lands where it
-  stands, not at the corpse. A dead bot's Reincarnation or Soulstone waits while 2+ champions stand within 8 yd.
+  healers stayed dead). The nearest druid that sees the corpse casts it, with at most one champion within 8 yd **of
+  itself**: the res lands where it stands, not at the corpse. A dead bot's Reincarnation or Soulstone waits while 2+
+  champions stand within 8 yd.
 - **Heroic taunts are zeroed**, pet taunts too. The `Taunt` family holds the generic Death Grip, which would spend the
   duty's cooldown. Pet Growl is threat only and costs 15 focus.
 - **Threat redirect**: Misdirection and Tricks on the main tank are vetoed, smart Tricks only when it resolves to him,

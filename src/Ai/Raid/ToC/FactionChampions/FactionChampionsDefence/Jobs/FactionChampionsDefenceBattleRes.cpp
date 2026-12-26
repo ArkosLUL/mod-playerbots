@@ -73,9 +73,11 @@ void UpdateBattleRes(FactionChampionsDefenceState& state, Player* bot, std::vect
     for (Player* corpse : corpses)
     {
         Player* druid = Lowest(
-            druids, [corpse](Player* player) { return player->IsWithinDistInMap(corpse, REBIRTH_RANGE); },
+            druids,
+            [corpse](Player* player)
+            { return player->IsWithinDistInMap(corpse, REBIRTH_RANGE) && player->IsWithinLOSInMap(corpse); },
             [corpse](Player* player) { return player->GetExactDist(corpse); });
-        if (!druid || !druid->IsWithinLOSInMap(corpse))
+        if (!druid)
             continue;
 
         state.battleRes[druid->GetGUID()] = {corpse->GetGUID(), FirstKnownRank(druid, REBIRTH_RANKS)};
