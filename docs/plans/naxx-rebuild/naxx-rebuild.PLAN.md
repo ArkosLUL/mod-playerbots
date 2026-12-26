@@ -23,7 +23,7 @@ The orchestrator alone edits this table.
 | 3 | the three server fixes (decision 4) | committed 2026-12-26: core `34e8843f2`, mod-individual-progression `540126e`, `17703b1` | window 231: ice blocks and mark damage work, Sapphiron 12/15 at 25 and 3/15 at 10: [first-pulls.md](first-pulls.md#window-231-item-level-200). Faerlina's works in window 233 |
 | 3 | bots thrown to Maexxna's wall (shared code, user's yes 2026-12-26) | merged 2026-12-26: `f7be4cbe4`, `3fcca8e26` | works: 103 of 105 thrown in window 233 |
 | 3 | `b-spider` ([brief](b-boss.PLAN.md)) | merged 2026-12-26 (`11cf6b58e`), reviewed | 90 of 90 kills in window 233, no deaths; Anub'Rekhan 45 of 45 in window 234, a minute faster: [Pulls of b-spider](#pulls-of-b-spider) |
-| 3 | `b-frostwyrm`: same brief | merged 2026-12-26 (`4a72ee0d8`), reviewed | 60 pulls wait for a window: [Pulls of b-frostwyrm](#pulls-of-b-frostwyrm) |
+| 3 | `b-frostwyrm`: same brief | merged 2026-12-26 (`4a72ee0d8`), reviewed | window 235: 60 of 60 kills; Kel'Thuzad round 2 in window 237: [Pulls of b-frostwyrm](#pulls-of-b-frostwyrm) |
 | 3 | `b-construct`: same brief | merged 2026-12-26 (`62fd0e34d`), reviewed | window 235: 114 of 120 kills; round 2 in window 237: [Pulls of b-construct](#pulls-of-b-construct) |
 | 3 | `b-military`, `b-plague`: same brief | started 2026-12-26 | |
 | 4 | test pulls and rounds, by the raid progression loop's rules | | |
@@ -312,7 +312,7 @@ item level 200 throughout.
 
 **Window 235 (build `94dc0dac7`): 114 of 120 kills.**
 
-| Boss | 25N | 10N | What the readers show |
+| Boss | 25N | 10N | What the readers show (6 pulls each) |
 |---|---|---|---|
 | Thaddius | 15/15, 3:55 | 15/15, 3:06 | adds fall 0.5-2.2 s apart, everybody at his camp in about 2 s; Stalagg's melee killed three at 0:13 in one pull at 25 and two in one at 10 |
 | Patchwerk | 15/15, 2:11 | 15/15, 2:43 | strikes only on soakers after the first 11 s, nobody under his floor, no death at 10, two at 25 |
