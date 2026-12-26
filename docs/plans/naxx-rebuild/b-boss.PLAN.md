@@ -39,8 +39,11 @@ to the settled play in the short form of the Obsidian Sanctum, and deletes the o
 
 ## Boundaries
 
-- Only your bosses' folders, `NaxxDefinitions.h`, contexts and the raid-wide multipliers where a deleted name forces it, your readers and
-  their tests, `NAXX_PREFIXES`, your docs. **No shared or class code**: what one boss needs lives in its folder, for
+- Only your bosses' folders, `NaxxDefinitions.h`, `NaxxStrategy.cpp`, the umbrella headers (`NaxxActions.h`, `NaxxTriggers.h`,
+  `NaxxMultipliers.h`), contexts and the raid-wide multipliers where a deleted name forces it, your readers and
+  their tests, `NAXX_PREFIXES`, your docs. A helper that several Naxx bosses need goes into `Naxx/Shared/`; look there first:
+  `NaxxFight` (tanks, reach, keeping a target) and `NaxxSupport` (poison cures, Cleansing Totem, saves on a tank, Frost Nova) exist. **No
+  code shared with other raids and no class code**: what one boss needs lives in its folder, for
   example as a rule or multiplier that blocks a class action. What you miss in shared code goes into the report.
 - Raid-wide burst holds: a new hold is a rule in your own definition, never a new case in `NaxxBurstWindowMultiplier`.
 - No talent or gear changes. No new code comments but a one-line hazard warning. Old trace rows keep their names where the
@@ -48,9 +51,23 @@ to the settled play in the short form of the Obsidian Sanctum, and deletes the o
 - Coordinates come from the "Places" tables or a fresh navprobe run, never from a drawing. Give each its own z.
 - Traces: single pulls of `env/dist/logs/botobs/533_*.ndjson` through `tools/botobs/` are fine, no bulk reads.
 
+## Lessons of the first lane
+
+- **Check your boss's `AddMultipliers` line in `NaxxStrategy.cpp`.** Without it the definition's rules never run and nothing reports it.
+- **A stand needs its own floor height.** Row `rear flank` gives a point at the boss's height, and on a slope the bot drops through the
+  floor: that was the cause of every fall at Maexxna. `set behind` is probably the same. Block both where the floor is not flat, and
+  probe every place of a spread, not only its middle: the outer ones may stand on another level.
+- **Let the first bot of each world tick write the shared state.** With `IsMechanicTrackerBot` as the only writer the state waits while
+  that bot casts.
+- **A tank button has to last through the hit** it is for. A shorter one that is running must not block the next, nor a save from outside.
+- **A duty that needs mana or reach moves on** when its owner has neither.
+- A class cure already outranks heals, so a cure row changes the order only if it blocks the class's own (`CLASS_POISON_CURES`).
+- `RaidOpener` is not wired for Naxxramas, and wiring it is not your job.
+
 ## Checks and close
 
-- `python tools/pblint/contract.py src/Ai/Raid/Naxx/<Boss>`: read the list of differences and make sure that each one is intended.
+- `python tools/pblint/contract.py --base HEAD src/Ai/Raid/Naxx/<Boss>` before the commit: read the list of differences
+  and make sure that each one is intended.
 - `pb-check` as in the plan's lane rules, over every changed and deleted path, once per batch of edits. Python tests of the readers run
   in it.
 - Read your own diff once, whole, before the last commit: dead code, a name that resolves to nothing, state a wipe leaves behind.
@@ -80,6 +97,22 @@ test pulls must show**: the probe or reader line, the value that means it works,
   came from a fault in the shared knockback code: since the fix (`f7be4cbe4`, `nx/knockback`) a bot's cocoon hangs in the air about
   20 yd up, most of the way to the wall, a real player's at the wall at the same height. Until `nx/knockback` is in the build, three
   bots in four are not thrown and their cocoon stands at their own place. The cocoon crew must work with all three. No stop below 30%.
+
+### b-frostwyrm: Sapphiron, Kel'Thuzad
+
+- **Sapphiron first; Frost Breath decides him.** The causes are known: [window 231](first-pulls.md#window-231-item-level-200). So:
+  - From the last block's landing until he has landed nobody is in the attack state: swings, auto shot and pets off, for tanks too, and
+    nothing in the raid's or the class's rows may start the attack again.
+  - The place to hide is worked out from the block (game object 181247), never from the frozen player. A bot counts as hidden when **its own**
+    distance to the line from him through the block is 1 yd or less, centre to centre.
+  - The order to hide ends every cast and channel.
+  - No bot interrupts, stuns or silences him in the air, at either size. All blocks are needed.
+  - The reader names, per flight: blocks landed, who was not on the line or still attacking when the breath landed, and who died.
+- **On the ground** places are fixed (row 3), Chill wins over the place, and one row walks a bot. Heals and tank buttons matter only once
+  nobody dies to the breath: do not tune them before.
+- **Kel'Thuzad** wins today at both sizes; his folder is the largest of the wing (1,800 lines). At 10 phases 2 and 3 take
+  5 minutes because three rows walk the melee in turn; at 25 four players died to the splash of mind-controlled friends, and the one druid never
+  cast Cyclone. For the control duties read `src/Ai/Raid/ICC/Deathwhisper/`.
 
 ### b-construct: Patchwerk, Grobbulus, Gluth, Thaddius
 

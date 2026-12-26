@@ -102,6 +102,20 @@ and takes 5.3k at most.
 | Four Horsemen | 15/15, 2:03-2:17, 3 clean | 12/15, 2:29-3:07 | at 25 Holy Wrath, 90 of 92; at 10 Condemnation 21, Unyielding Pain 12, Holy Bolt 9, two wipes on Lady |
 
 - **Sapphiron's ice blocks give cover now:** the `540126e` fix works, before it he won 6 of 6.
+- **Why Frost Breath still kills** (all 253 deaths of the 30 pulls sorted by an analyst; line numbers in `Sapphiron/`):
+  - 125 stood in a block's shadow but in his melee range (26 yd): the server hits whoever is still in the melee attack state there, cover or not
+    (`boss_sapphiron_40.cpp:455`), and hiding never stops the attack. Tanks and melee in the shadow: hit 105 of 125 within 26 yd, 0 of
+    151 beyond.
+  - 124 stood still beside the shadow, 2.8 yd off the line (median). The code took them as hidden: `SapphironBossHelper.cpp:288` measures the
+    **frozen player's** distance to the line from the boss to the bot, `:289` measures from edge to edge (1.5 yd too generous), `:254-259` adds
+    1.5 yd to the side. Cover holds up to 1.75 yd off the line and at any distance behind the block (seen up to 19 yd).
+  - 4 were late; three were warlocks who went on channelling Drain Soul for 10-12 s. The breath lands 9.5-10.3 s after the last block stands.
+- **At 10 the bots interrupt the Icebolts:** 21 of 71 never landed, each with a Kick or the like during its 2 s cast, so 20 of 46 flights had
+  too few blocks or none. 10N Sapphiron (15989) can be interrupted, 25N (29991) can't.
+- **The rest at 10 follows from the breath** (likely): no other death came while all three healers and both tanks lived. In phases on the
+  ground without a death the healers had a third of their healing to spare.
+- **`sapphiron ground position` makes 88-98% of the walking on the ground** and fights `reach melee`, `avoid aoe` (it ignores Chill) and
+  `reach party member to heal`: 150-560 changes of mind within 3 s per role over the 15 pulls.
 - **The Horsemen's marks have their full damage** (`17703b1`): 2 to 5 stacks hit for about 430, 1450, 3900 and 11600 before resists.
 - **Maexxna's tanks die in Frenzy** within seconds of a Web Spray: 4 of 6 pulls at 25, 1 of 6 at 10, with no tank cooldown in the
   play yet.
@@ -110,4 +124,5 @@ and takes 5.3k at most.
   where the spot has a floor. `nx/knockback` halves a throw that goes nowhere; at half the distance all 54 spots have a floor. The
   thrown bots hang 14-30 yd above their place when the stun catches them at 2 s, not at the foot of the wall as assumed before.
 - **Bots still fall below Maexxna's floor:** first falls in groups near (3507, -3924) and (3515, -3915), on the steep rim by her spawn,
-  not after a wrap.
+  not after a wrap. Cause, found by `b-spider`: row `rear flank` sends them to a point at her height, not the floor's. All 53 falls of the
+  first pulls came 1.3-2.9 s after such a move; the new play has none.
