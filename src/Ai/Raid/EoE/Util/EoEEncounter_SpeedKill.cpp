@@ -7,9 +7,11 @@
 #include "EoEEncounter_SpeedKill.h"
 #include "EoESpeedKillState.h"
 
+#include "CharmInfo.h"
 #include "EncounterHelpers.h"
 #include "Group.h"
 #include "ObjectAccessor.h"
+#include "Pet.h"
 #include "PlayerbotTextMgr.h"
 #include "Playerbots.h"
 #include "RaidCombatHelpers.h"
@@ -195,6 +197,7 @@ void UpdateClock(Player* bot, State& state, Unit* boss, uint32 now)
     if (state.vortex && !pacified)
     {
         state.vortex = false;
+        ++state.landings;
         state.nextVortexAt = now + MALYGOS_VORTEX_INTERVAL_MS;
     }
     else if (!state.vortex && !state.halfAt && pacified && health >= MALYGOS_PHASE_2_HEALTH_PCT)
@@ -456,6 +459,56 @@ uint8 MissingOnRoster(Player* bot)
     return MissingRaid(knights, warlocks);
 }
 
+bool StunsSparks(uint32 spellId)
+{
+    uint32 const first = sSpellMgr->GetFirstSpellInChain(spellId);
+    return first == SPELL_FELGUARD_INTERCEPT_RANK_1 || first == SPELL_GHOUL_GNAW || first == SPELL_HUNTER_PET_CHARGE;
+}
+
+void AllowPetStuns(Player* bot, bool allow)
+{
+    if (IsSelfBot(bot))
+        return;
+
+    bool found = false;
+    for (Unit* controlled : bot->m_Controlled)
+    {
+        CharmInfo* charmInfo = controlled->GetCharmInfo();
+        if (Pet* pet = controlled->ToPet())
+        {
+            for (auto const& [spellId, spell] : pet->m_spells)
+            {
+                SpellInfo const* info =
+                    spell.state != PETSPELL_REMOVED && StunsSparks(spellId) ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+                if (!info)
+                    continue;
+
+                pet->ToggleAutocast(info, allow);
+                if (charmInfo)
+                    charmInfo->SetSpellAutocast(info, allow);
+                found = true;
+            }
+        }
+        else if (charmInfo && controlled->HasUnitTypeMask(UNIT_MASK_CONTROLLABLE_GUARDIAN))
+        {
+            for (uint8 i = 0; i < MAX_SPELL_CHARM; ++i)
+            {
+                uint32 const spellId = charmInfo->GetCharmSpell(i)->GetAction();
+                SpellInfo const* info = StunsSparks(spellId) ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+                if (!info)
+                    continue;
+
+                charmInfo->ToggleCreatureAutocast(info, allow);
+                charmInfo->SetSpellAutocast(info, allow);
+                found = true;
+            }
+        }
+    }
+
+    if (found)
+        RaidObs::NoteDerived(bot, "malygos.sk.pets", allow ? "free" : "held");
+}
+
 std::string Text(char const* key, char const* text, std::map<std::string, std::string> const& values = {})
 {
     return PlayerbotTextMgr::instance().GetBotTextOrDefault(key, text, values);
@@ -622,6 +675,12 @@ bool IsLeftBanishedByMalygosSpeedKill(Unit* spark)
     return sPlayerbotAIConfig.MalygosSpeedKill && IsHeldByBanish(spark);
 }
 
+bool MalygosSpeedKillHoldsPetStuns(Player* bot)
+{
+    State const* state = RunningState(bot);
+    return state && !state->burnAt && !IsSelfBot(bot);
+}
+
 bool MalygosSpeedKillNoticeOpen(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
@@ -639,6 +698,7 @@ void TickMalygosSpeedKill(PlayerbotAI* botAI)
     uint32 const now = getMSTime();
     State* state = RunningState(bot);
     TellRealPlayers(botAI, now);
+    AllowPetStuns(bot, !MalygosSpeedKillHoldsPetStuns(bot));
     if (!state)
         return;
 
@@ -667,6 +727,8 @@ void EndMalygosSpeedKill(Player* bot)
 
     if (State* state = FindState(bot))
         *state = State();
+    if (SpeedKillChosen(bot))
+        AllowPetStuns(bot, true);
 }
 
 MalygosP1Hold ResolveMalygosSpeedKillHold(PlayerbotAI* botAI, bool intro)

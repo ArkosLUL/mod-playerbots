@@ -25,6 +25,7 @@ bool Phase1(PlayerbotAI* botAI) { return GetMalygosPhase(botAI->GetBot()) == Mal
 bool Phase2(PlayerbotAI* botAI) { return GetMalygosPhase(botAI->GetBot()) == MalygosPhase::P2; }
 bool Phase3(PlayerbotAI* botAI) { return GetMalygosPhase(botAI->GetBot()) == MalygosPhase::P3; }
 bool SummonsHeld(PlayerbotAI* botAI) { return MalygosHoldsSummons(botAI->GetBot()); }
+bool PetStunsHeld(PlayerbotAI* botAI) { return MalygosSpeedKillHoldsPetStuns(botAI->GetBot()); }
 bool PhaseTransition(PlayerbotAI* botAI) { return GetMalygosPhase(botAI->GetBot()) == MalygosPhase::Transition; }
 
 bool Phase1TankedAndNotMainTank(PlayerbotAI* botAI)
@@ -106,6 +107,7 @@ void DefineMalygos(EncounterBuilder& e)
     e.Block("malygos", Role::Any, Phase1NotMainTank, Family::TankAssist);
 
     e.Block("malygos", Role::Any, SummonsHeld, 0, {"force of nature", "army of the dead", "shadowfiend"});
+    e.Block("malygos", Role::Any, PetStunsHeld, 0, {"toggle pet spell"});
 
     e.LiveMultiplier<MalygosThreatBrakeMultiplier>(Family::Spell | Family::Melee);
     e.Multiplier<MalygosTricksMultiplier>(Family::Spell);

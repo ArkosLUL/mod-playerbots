@@ -21,8 +21,9 @@ What the generic views miss here:
   follows each spark, by the side of the main tank it came from, through its grips (how clear of him each
   flew) and Banishes and names the release, the burn and his health when the adds come. It also names the
   held sparks spent to free a warlock (`swap`) and the ground sparks lost while a Banish was renewed ahead
-  of a Vortex, with and without a new Chains of Ice; `--guide` adds its rules and reads the flank from its
-  own places. After the burn the ranged fight the adds from the pools: `--speed` ends with when the last
+  of a Vortex, with and without a new Chains of Ice, the grips a pet's stun hit in flight, his health and
+  place at the second Vortex, and when each spark held away from the pool spot at its landing was gripped, in
+  seconds after he landed; `--guide` adds its rules and reads the flank from its own places. After the burn the ranged fight the adds from the pools: `--speed` ends with when the last
   Nexus Lord and the last add died, the ranged's time in three pools or more, who died meanwhile, and how
   long he lived in phase three. A pull that fell back to the normal phase one says why and is read by the
   normal rules.
@@ -54,7 +55,7 @@ SPOT_KEY = "malygos.spot"
 SPEED_PREFIX = "malygos.sk."
 SPEED_KEYS = tuple(SPEED_PREFIX + key for key in (
     "step", "hold", "free", "grip", "miss", "kill", "leak", "lost", "release", "spent", "cd", "burn", "half", "adds",
-    "out", "back", "told"))
+    "out", "back", "told", "pets"))
 PROBE_KEYS = (BRAKE_KEY, SPOT_KEY) + SPEED_KEYS
 SPEED_SETTING = "malygos-speed-kill"
 
@@ -70,6 +71,8 @@ TRICKS = 57934
 MISDIRECTION = 34477
 DEATH_GRIP = 49576
 CHAINS_OF_ICE = 45524
+PET_STUNS = {30151, 30153, 30194, 30195, 30197, 30198, 47995, 47996, 47481, 53148, 61685}
+GRIP_STUN_MS = 800
 LUST = (2825, 32182)
 SUMMONS = {33831: "Treants", 42650: "Army of the Dead", 34433: "Shadowfiend"}
 HUNTER = 3
@@ -662,6 +665,58 @@ def renewals(trace: Trace) -> list[dict]:
     return rows
 
 
+def grip_stuns(trace: Trace) -> list[dict]:
+    """Every Death Grip on a spark: whether it missed, and whether a pet's stun or root hit the spark in flight."""
+    stuns = [rec for rec in trace.of("cast") if rec.get("sp") in PET_STUNS]
+    rows = []
+    for spark in spark_story(trace):
+        for when, key, row in spark["events"]:
+            if key != "grip":
+                continue
+            missed = [other for other, kind, _ in spark["events"] if kind == "miss" and when <= other < when + 1000]
+            rows.append({"t": when, "missed": bool(missed),
+                         "stunned": any(str(rec.get("tgt")) == row.get("spark")
+                                        and when <= rec["t"] <= when + GRIP_STUN_MS for rec in stuns)})
+    return sorted(rows, key=lambda row: row["t"])
+
+
+def second_vortex(trace: Trace) -> dict | None:
+    """The second Vortex: his health when it starts, his yards from the centre a second before, when it set him down,
+    and for each spark then banished away from the pool spot the ms from his first landing to its next grip."""
+    steps = [(row["t"], row["txt"].split()[0]) for row in speed_notes(trace, "step")]
+    vortexes = [t for t, step in steps if step == "vortex"]
+    landed = next((t for t, step in steps if step != "landing"), None)
+    if landed is None or len(vortexes) < 2:
+        return None
+    start = vortexes[1]
+    down = next((t for t, step in steps if t > start and step != "vortex"), None)
+    at_start, before = boss_at(trace, start), boss_at(trace, start - 1000)
+    away = []
+    for index, spark in enumerate(spark_story(trace), 1) if down is not None else ():
+        past = [event for event in spark["events"] if event[0] <= down]
+        if past and past[-1][1] == "hold" and past[-1][2].get("at") == "walk":
+            grip = next((when for when, key, _ in spark["events"] if key == "grip" and when > down), None)
+            away.append((index, None if grip is None else grip - landed))
+    return {"t": start, "hp": at_start[6] if at_start else None,
+            "off": dist(before[1:3], CENTRE) if before else None, "down": down, "away": away}
+
+
+def show_opening(trace: Trace) -> None:
+    grips = grip_stuns(trace)
+    if grips:
+        print(f"  {len(grips)} grip(s), {sum(row['missed'] for row in grips)} missed, "
+              f"{sum(row['stunned'] for row in grips)} hit by a pet's stun or root within {GRIP_STUN_MS} ms")
+    row = second_vortex(trace)
+    if not row or row["hp"] is None or row["off"] is None:
+        return
+    text = f"  second Vortex {clock(row['t'])} at {row['hp']:.2f}%, he had stood {row['off']:.1f} yd from the centre"
+    if row["down"] is not None:
+        text += "; held away from the pool spot at its landing: " + (", ".join(
+            f"spark {index}, " + ("never gripped" if ms is None else f"gripped {ms / 1000:.1f} s after he landed")
+            for index, ms in row["away"]) or "none")
+    print(text)
+
+
 def adds_fight(trace: Trace) -> dict | None:
     """From the moment he turns untouchable (`t`): ms until the last Lord and the last add died, None while one
     lives; the ranged's share of samples in three pools or more; ranged and healer deaths; phase three's start,
@@ -765,6 +820,7 @@ def show_speed(trace: Trace) -> None:
               f"Chains of Ice, {len(lost)} lost {RENEW_LOST:.0f} yd or more"
               + (": " + ", ".join(f"{clock(row['t'])} {row['lost']:.0f} yd{'' if row['chained'] else ' unchained'}"
                                   for row in lost) if lost else ""))
+    show_opening(trace)
     for row in speed_notes(trace, "release"):
         print(f"  release {speed_health(row)}: {row.get('held')} banished on the spot, {row.get('away')} elsewhere, "
               f"{row.get('loose')} loose, {row.get('kept', 0)} left banished, {row.get('pools')} pool(s) up, "

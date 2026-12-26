@@ -58,6 +58,7 @@ struct GripRoute
     Spot home;
     float entry = 0.0f;
     bool aside = false;
+    bool walksIn = false;
 };
 
 std::string SparkId(ObjectGuid const& guid) { return RaidObs::DescribeAssignment(guid); }
@@ -220,6 +221,17 @@ std::optional<GripRoute> FetchRoute(Plan const& plan, LiveSpark const& spark, bo
     if (off <= SPEED_KILL_SPOT_RADIUS || off > reach || !FliesClear(plan.boss, at, side))
         return std::nullopt;
     return GripRoute{side, spark.bossFlat, true};
+}
+
+std::optional<GripRoute> WalkInRoute(Plan const& plan, LiveSpark const& spark)
+{
+    GripRoute route = RouteFor(plan, spark);
+    if (route.entry >= spark.bossFlat || route.entry - POWER_SPARK_BUFF_RADIUS < SPEED_KILL_GRIP_WINDOW ||
+        !FliesClear(plan.boss, OnLine(plan.boss, spark, route.entry), route.home))
+        return std::nullopt;
+
+    route.walksIn = true;
+    return route;
 }
 
 float WalkBanishAt(GripRoute const& route)
@@ -414,8 +426,15 @@ Order& GiveGrip(Plan& plan, Player* knight, LiveSpark const& spark, uint32 at, G
 Order& GiveFetch(Plan& plan, Player* knight, LiveSpark const& spark, uint32 at, GripRoute const& route)
 {
     Order& order = GiveGrip(plan, knight, spark, at, route);
-    StepToward(order, route.home, PositionOf(spark.unit), SPEED_KILL_GRIP_STAND_REACH, route.aside);
+    StepToward(order, route.home, OnLine(plan.boss, spark, route.entry), SPEED_KILL_GRIP_STAND_REACH, route.aside);
     return order;
+}
+
+void GiveReady(Plan& plan, Player* warlock, LiveSpark const& spark, uint32 at, bool forward, Spot const& point)
+{
+    Order& order = Give(plan, warlock, Job::Ready, spark, at);
+    if (forward)
+        StepToward(order, plan.places.pool, point, SPEED_KILL_BANISH_STAND_REACH);
 }
 
 Player* PickKnight(Plan const& plan, uint32 at, ObjectGuid const& preferred)
@@ -768,7 +787,7 @@ void PlanRelease(Plan& plan)
         if (!AtSpot(track, plan.now))
         {
             if (Player* knight = PickKnight(plan, plan.now, track.gripper))
-                GiveFetch(plan, knight, spark, plan.now, {plan.places.knight});
+                GiveFetch(plan, knight, spark, plan.now, {plan.places.knight, spark.bossFlat});
         }
     }
 
@@ -808,7 +827,9 @@ void CarryOnEnding(Plan& plan, LiveSpark const& spark, Player* warlock, uint32 c
     Give(plan, warlock, Job::Banish, spark, plan.now).endsHold = true;
 
     Player* knight = plan.busy.count(track.fetcher) ? nullptr : ActingMember(plan.bot, track.fetcher);
-    std::optional<GripRoute> const route = FetchRoute(plan, spark, AtSpot(track, plan.now));
+    std::optional<GripRoute> route = FetchRoute(plan, spark, AtSpot(track, plan.now));
+    if (!route && track.next.IsEmpty())
+        route = WalkInRoute(plan, spark);
     if (knight && route && ReadyBy(knight, SPELL_DEATH_GRIP, endsAt, plan.now))
         GiveFetch(plan, knight, spark, endsAt, *route);
     else
@@ -839,8 +860,10 @@ char const* EndEarly(Plan& plan, LiveSpark const& spark, uint32 castMs, std::opt
         if (knight)
         {
             Order const& order = GiveFetch(plan, knight, spark, endsAt, *fetch);
-            if (IsPlaced(knight, order, plan.places) && knight->GetExactDist2d(spark.unit) <= SPEED_KILL_GRIP_REACH &&
-                FliesClear(plan.boss, PositionOf(spark.unit), PositionOf(knight), SPEED_KILL_FLIGHT_SLACK))
+            Spot const from = OnLine(plan.boss, spark, fetch->entry);
+            if (IsPlaced(knight, order, plan.places) &&
+                (fetch->walksIn || Apart(from, PositionOf(knight)) <= SPEED_KILL_GRIP_REACH) &&
+                FliesClear(plan.boss, from, PositionOf(knight), SPEED_KILL_FLIGHT_SLACK))
                 why = renew ? "vortex" : "fetch";
             else if (Until(plan.state.nextVortexAt, endsAt) > static_cast<int32>(SPEED_KILL_VORTEX_RENEW_UNTIL_MS))
                 return nullptr;
@@ -849,7 +872,7 @@ char const* EndEarly(Plan& plan, LiveSpark const& spark, uint32 castMs, std::opt
         }
     }
 
-    Player* next = why || renew ? SpareWarlock(plan, spark, endsAt) : nullptr;
+    Player* next = renew || (why && !fetch->walksIn) ? SpareWarlock(plan, spark, endsAt) : nullptr;
     if (!why && renew)
     {
         float const room = VortexRoom(plan.boss, spark.unit) - WalkedIn(castMs);
@@ -867,6 +890,49 @@ char const* EndEarly(Plan& plan, LiveSpark const& spark, uint32 castMs, std::opt
     track.next = next ? next->GetGUID() : ObjectGuid::Empty;
     track.fetcher = knight ? knight->GetGUID() : ObjectGuid::Empty;
     return why;
+}
+
+std::size_t GripsToSpot(Plan const& plan, LiveSpark const& spark)
+{
+    if (AtSpot(*spark.track, plan.now))
+        return 0;
+    if (!spark.track->held)
+        return !spark.track->grippedAt && RouteFor(plan, spark).aside ? 2 : 1;
+
+    std::optional<GripRoute> const route = FetchRoute(plan, spark, false);
+    return !route || route->aside ? 2 : 1;
+}
+
+std::optional<uint32> GripsReadyIn(Plan const& plan, std::size_t grips)
+{
+    std::vector<uint32> readyIn;
+    for (ObjectGuid const& guid : plan.state.knights)
+    {
+        if (Player* knight = ActingMember(plan.bot, guid))
+            readyIn.push_back(knight->GetSpellHistory()->GetRemainingCooldown(SPELL_DEATH_GRIP));
+    }
+    if (!grips || readyIn.size() < grips)
+        return std::nullopt;
+
+    std::sort(readyIn.begin(), readyIn.end());
+    return readyIn[grips - 1];
+}
+
+bool BringsNow(Plan const& plan, LiveSpark const& spark, uint32 castMs)
+{
+    State const& state = plan.state;
+    if (!state.landings || state.vortex || (plan.walking && !plan.pools) ||
+        Until(state.nextVortexAt, plan.now) <= static_cast<int32>(SPEED_KILL_BRING_VORTEX_MS))
+        return false;
+
+    std::optional<uint32> const readyIn = GripsReadyIn(plan, GripsToSpot(plan, spark));
+    return readyIn && *readyIn <= castMs;
+}
+
+float RegripDistance(State const& state)
+{
+    return state.landings >= SPEED_KILL_LATE_REGRIP_LANDINGS ? SPEED_KILL_LATE_REGRIP_DISTANCE
+                                                             : SPEED_KILL_REGRIP_DISTANCE;
 }
 
 void PlanHeld(Plan& plan, LiveSpark const& spark)
@@ -906,13 +972,16 @@ void PlanHeld(Plan& plan, LiveSpark const& spark)
     uint32 const castMs = BanishCastMs(warlock);
     Spot const at = PositionOf(spark.unit);
     bool const atSpot = AtSpot(track, plan.now);
-    std::optional<GripRoute> fetch;
-    if (!atSpot || VortexRoom(plan.boss, spark.unit) < SPEED_KILL_REGRIP_DISTANCE)
-        fetch = FetchRoute(plan, spark, atSpot);
     bool const renew = left < vortexIn + static_cast<int32>(SPEED_KILL_VORTEX_COVER_MS) &&
                        landsIn + static_cast<int32>(SPEED_KILL_VORTEX_GUARD_MS) > vortexIn &&
                        vortexIn <= static_cast<int32>(SPEED_KILL_VORTEX_RENEW_FROM_MS) &&
                        vortexIn > static_cast<int32>(SPEED_KILL_VORTEX_RENEW_UNTIL_MS);
+    bool const brings = !renew && BringsNow(plan, spark, castMs);
+    std::optional<GripRoute> fetch;
+    if (!atSpot || VortexRoom(plan.boss, spark.unit) < RegripDistance(state))
+        fetch = FetchRoute(plan, spark, atSpot);
+    if (!fetch && brings)
+        fetch = WalkInRoute(plan, spark);
 
     if (!state.vortex && state.ending.IsEmpty() && warlock->GetGUID() == caster &&
         left > static_cast<int32>(SPEED_KILL_FETCH_MIN_LEFT_MS) &&
@@ -932,15 +1001,16 @@ void PlanHeld(Plan& plan, LiveSpark const& spark)
     }
 
     bool const nearEnd = left < static_cast<int32>(SPEED_KILL_RUNE_LEAD_MS);
-    if (fetch && nearEnd)
+    if (fetch && (nearEnd || brings))
     {
         Player* knight = KnightSentTo(plan, spark);
         if (!knight)
-            knight = PickKnight(plan, track.endsAt, track.gripper);
+            knight = PickKnight(plan, brings ? plan.now + castMs : track.endsAt, track.gripper);
         if (knight)
-        {
             GiveFetch(plan, knight, spark, track.endsAt, *fetch);
-            Give(plan, warlock, Job::Ready, spark, track.endsAt);
+        if (knight && nearEnd)
+        {
+            GiveReady(plan, warlock, spark, track.endsAt, brings, at);
             return;
         }
     }
@@ -950,7 +1020,7 @@ void PlanHeld(Plan& plan, LiveSpark const& spark)
     {
         uint32 const walkMs = WalkMs(spark.bossFlat, WalkBanishAt(RouteFor(plan, spark)));
         order.at = track.endsAt + std::max(walkMs, SPEED_KILL_REFRESH_LAG_MS) - castMs;
-        if (nearEnd || renew)
+        if (nearEnd || renew || brings)
             StepToward(order, plan.places.pool, at, SPEED_KILL_BANISH_STAND_REACH);
     }
     else if (nearEnd)
@@ -962,32 +1032,6 @@ void PlanSpent(Plan& plan, LiveSpark const& spark)
     spark.track->warlock.Clear();
     spark.track->doomed = true;
     Restrain(plan, spark, plan.now, true);
-}
-
-std::size_t GripsToSpot(Plan const& plan, LiveSpark const& spark)
-{
-    if (AtSpot(*spark.track, plan.now))
-        return 0;
-    if (!spark.track->held)
-        return !spark.track->grippedAt && RouteFor(plan, spark).aside ? 2 : 1;
-
-    std::optional<GripRoute> const route = FetchRoute(plan, spark, false);
-    return !route || route->aside ? 2 : 1;
-}
-
-std::optional<uint32> GripsReadyIn(Plan const& plan, std::size_t grips)
-{
-    std::vector<uint32> readyIn;
-    for (ObjectGuid const& guid : plan.state.knights)
-    {
-        if (Player* knight = ActingMember(plan.bot, guid))
-            readyIn.push_back(knight->GetSpellHistory()->GetRemainingCooldown(SPELL_DEATH_GRIP));
-    }
-    if (!grips || readyIn.size() < grips)
-        return std::nullopt;
-
-    std::sort(readyIn.begin(), readyIn.end());
-    return readyIn[grips - 1];
 }
 
 std::optional<uint32> SwapLandsIn(Plan const& plan, LiveSpark const& loose, uint32 castMs)
@@ -1145,7 +1189,7 @@ void PlanAtSpot(Plan& plan, LiveSpark const& spark)
     track.doomed = false;
     uint32 landsIn = BanishCastMs(warlock);
     CastingBanishOn(warlock, spark.guid, landsIn);
-    if (VortexRoom(plan.boss, spark.unit) < SPEED_KILL_REGRIP_DISTANCE && !track.grippedAt &&
+    if (VortexRoom(plan.boss, spark.unit) < RegripDistance(state) && !track.grippedAt &&
         landsIn > SPEED_KILL_STAND_LEAD_MS)
     {
         if (Player* knight = PickKnight(plan, plan.now, track.gripper))
@@ -1169,7 +1213,7 @@ void PlanWalking(Plan& plan, LiveSpark const& spark)
     if (track.grippedAt)
     {
         if (warlock)
-            Give(plan, warlock, Job::Ready, spark, plan.now);
+            GiveReady(plan, warlock, spark, plan.now, track.aside, track.landing);
         Restrain(plan, spark, plan.now, false);
         return;
     }
@@ -1227,7 +1271,7 @@ void PlanWalking(Plan& plan, LiveSpark const& spark)
                 StepToward(order, route.home, OnLine(plan.boss, spark, std::min(flat, route.entry)),
                            SPEED_KILL_GRIP_STAND_REACH, route.aside);
             if (warlock)
-                Give(plan, warlock, Job::Ready, spark, arriveAt);
+                GiveReady(plan, warlock, spark, arriveAt, route.aside && flat <= SPEED_KILL_FORWARD_FROM, route.home);
             return;
         }
     }

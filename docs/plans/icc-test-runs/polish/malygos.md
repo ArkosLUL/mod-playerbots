@@ -91,40 +91,43 @@ in Phase 1 or the burn (414 f); without a Death Knight or two warlocks, and
 always at 10 (414 g), the normal Phase 1, the first said to a real player in
 raid chat. 1 health before Phase 2 is a means (441).
 
-**Where the time goes**, medians of 30 pulls on `dda78e56e`, 5:07 in all:
-landing to release 171 s, set by the fourth spark (it appears 130-150 s after
-the landing); release to untouchable (T0) 29 s, fixed; T0 to the last add dead
-71 s; from there 23 to 26 s, the script's, plus Phase 3 when he has health
-left.
+**Where the time goes**, 30 pulls on `eda8d51cc`, median 4:38, average 5:05:
+landing to release 145-166 s in a burn before the third Vortex, 192-239 s in
+one after it; release to untouchable (T0) 30 s, fixed; T0 to the last add dead
+40 s; from there 25 s, the script's, plus 45-133 s of Phase 3 when he has
+health left. The fourth spark appears at 130-149 s and walks 11.
 
-**Compositions** on `dda78e56e`, 25, 30 clean kills of 30:
+**Compositions** on `eda8d51cc`, 25, 30 clean kills of 30:
 
-| | kill | four pools at the burn | 1 health | burned before Vortex 3 | sparks that reached him |
+| | kill | four pools at the burn | 1 health | burned before Vortex 3 | pulls a spark reached him in before 50% |
 |---|---|---|---|---|---|
-| A | 5:18 | 9 of 10 | 7 | 6 | 7 of 48 |
-| B | 4:56 | 9 of 10 | 7 | 7 | 8 of 51 |
-| C | 5:24 | 8 of 10 | 0 | 8 | 3 of 46 |
+| A | 4:34 | 9 of 10 | 7 | 6 | 4 |
+| B | 4:48 | 7 of 10 | 6 | 7 | 2 |
+| C | 4:46 | 9 of 10 | 4 | 6 | 4 |
 
 All have three warlocks and two Death Knights for the sparks (A's third is its
 off-tank). C has nine ranged damage dealers, not ten. 10 plays the normal
 Phase 1.
 
-**Open failures**, by seconds, on `dda78e56e`:
+**Open failures**, by seconds, on `eda8d51cc`:
 
-1. The adds live 71 s, 26% of the ranged's time in the pools. Round 6,
+1. 11 of 30 burn after the third Vortex, 5:44 against 4:19. In 8 the third
+   spark was fetched late, so no grip was back for the fourth. Round 7,
    untested.
-2. 9 of 30 burn after the third Vortex, 5:55 against 4:58. In 4 the fourth
-   spark was lost with both Death Grips spent.
-3. Three pools in 4 of 30 burns: 6:18.
-4. C's burn leaves 0.3-5.5% with four pools: 113 s from T0 to the kill, not
-   97.
-5. A flight that parks the long way round: 11 s in eoe23. Round 6, untested.
-6. No kill time seen from these: `DPS threat cap` fails 7 of 30, `Banish
-   refreshed in time` 9 of 30.
+2. Two or three pools in 5 of 30 burns: 5:29 to 8:04. In two a pet stunned
+   the fourth spark in mid grip, in one no warlock reached its side place.
+   Round 7, untested.
+3. Melee out of his reach until the second Vortex in 7 of 30: 4 to 22 s in 3
+   of them. Round 7, untested.
+4. He is 10 yd or more off the centre in 8 burns, which then need 4.1-5.1 s
+   from the burn to 50%, not 2.4: for `raid-positions`, not needed now.
+5. No kill time seen from these: `DPS threat cap` fails 9 of 30, `Banish
+   refreshed in time` 10 of 30.
 
 **Fixes in place, worked:** Round 3's side places, flight clearance,
 five-minute burn and held summons; Round 5's Chains rule, spent spark, wait
-for a fourth and opening threat brake.
+for a fourth and opening threat brake; Round 6's adds fought from the pools,
+Scions for every second ranged and the flight that parks at the first drake.
 
 **Rejected:**
 
@@ -133,88 +136,93 @@ for a fourth and opening threat brake.
   place; a warlock waiting for a second grip at the side place.
 - Burning sooner with three pools: about 30 s won, 85 lost in Phase 3.
 - Freeing the sparks before the fourth is gripped: 3 s won, a missed grip
-  costs 80, and half the burns have no second to spare.
+  costs 80, and half the burns have no second to spare. Releasing when it
+  appears, 10 s sooner: 8 s with three pools cost 5% health.
+- A longer melee slide in the burn: 7 yd reaches him in few of the 8 burns
+  and leaves the pools.
 - All ranged on Scions first: 44 s in the replay against 42 for every second
-  one.
+  one. Spreading them over the Scions: 0.2 to 3 s.
 
-**Open questions** (none blocking), for the next round if late burns stay near
-a third:
+**Open questions** (none blocking):
 
-- A druid roots a loose fourth spark: about 55 s in each of 4 pulls, but only
-  two or three had a grip back in time, and it is a new duty.
-- A's off-tank Death Knight as a third spark gripper, from his flank spot: it
-  changes his job.
+- Pulling while he flies under 90 yd out, not at a side point, lands him 10 s
+  sooner in 18 of 30 pulls. The test tool clicks the Focusing Iris, not this
+  strategy, and the fight itself stays as long. Should it wait?
+- If late burns stay near a third: a druid roots a loose fourth spark (a new
+  duty), or A's off-tank Death Knight becomes a third gripper (his job
+  changes).
 
-## Round 6 (2026-12-26)
+## Round 7 (2026-12-26)
 
-**Read:** round 5's 30 pulls on `dda78e56e` (`616_32`-`616_61`, stamps
-1798274826 to 1798274870), the boss script, the plan
-[malygos-r6-tactics](plans/malygos-r6-tactics.md) and its replay, run again.
+**Read:** round 6's 30 pulls on `eda8d51cc` (`616_1`-`616_30`, stamps
+1798281718 to 1798281759), the boss script, the plan
+[malygos-r7-tactics](plans/malygos-r7-tactics.md) and its replay, run again.
 
-**Round 5's verdict:** met, everything stays.
+**Round 6's verdict:** met, everything stays.
 
 | | aim | now |
 |---|---|---|
-| four pools at the burn | 8 of 10 | 26 of 30 (A 9, B 9, C 8) |
-| burn before the third Vortex | half | 21 of 30 (A 6, B 7, C 8) |
-| renewals losing 4 yd or more | under 5% | 2 of 71 |
-| sparks that reached him | under 25 in 233 | 18 of 145, same share as 29 |
-| a breath on five or more in the first 30 s | none | none |
-| 1 health in most A and B pulls | | 7 and 7 of 10 |
+| last add dead after T0, median | 50 s | 40 s |
+| ranged in three pools or more, T0+2 to T0+28 | 70% | 98% |
+| kill, median | 4:40 (A 4:52, B 4:30, C 5:02) | 4:38 (A 4:34, B 4:48, C 4:46) |
+| he dies after Phase 3 starts at 1 health | 2 s | 0.4-1.6 s, 17 pulls |
 
-Back-outs, none met: all 5 spent sparks were dead within 0.6 s, 4 of the 5
-burns had four pools; 8 of the 9 burns after the third Vortex got four; no
-Banish ended during a Vortex; 55% at 2:08 (2:13). The two parts under question
-stay: a spent spark's pulls kill 317 s after the landing, the four that lost
-the fourth with no grip left 353, and three pools burned at once would take
-about 405.
+B missed its own figure by three burns with three pools. No back-out met: no
+ranged or healer died by T0+50, and the last Lord by T0+33 at the latest.
 
-**Picked:** the 71 s the adds live. Their 6.1M health needs about 25 s from
-four pools, but 43% of the ranged stood in none by T0+7 and nearly all left by
-T0+15. Two causes, both in the traces and the code:
+**Picked:** the Death Grips before the burn, not the burn. The third spark
+is banished on its way just before the second Vortex. After the landing both
+grips are ready, but `PlanHeld` moved the warlock and the Death Knight only
+in the Banish's last 10 s, unless he happened to stand in reach:
 
-- At T0 the speed kill is over while `GetMalygosPhase` answers Phase 1 for up
-  to 500 ms, so the normal Phase 1's places went out: 128 walks by ranged.
-- The first bubble lands at T0+10 and `malygos seek bubble` took the rest.
+| third spark fetched, s after he landed | pulls | burn after Vortex 3 |
+|---|---|---|
+| by 123, or already on the spot | 18 | 3 |
+| 127 to 165 | 12 | 8 |
 
-**Built**, setting on and after a burn only:
+**Built**, setting on only:
 
-1. Ranged hold the burn spot while a pool is up, then stand, or walk under the
-   nearest Scion (20 yd ring) when nothing is in reach. No bubble before T0+50
-   or over 50% health. Healers: only a bubble within 36 yd of the burn spot.
-   The only new walk is the one to a Scion: standing there hits nothing.
-2. Every second ranged takes a Scion first.
-3. The flight parks at the first drake's bearing; at 1% or less when Phase 3
-   starts, only Flame Spike.
+1. **Bring it at once** (`BringsNow`). Warlock and Death Knight walk when the
+   grips are ready, up to 15 s sooner than today and to the same places.
+   Further than 34 yd from its side place (6 pulls, 34 to 50) the spark is
+   freed with the Death Knight waiting there and gripped as it walks in
+   (`WalkInRoute`).
+   From the second landing on, no grip for a spark on the pool spot 14 yd or
+   more out. A warlock steps to a side place out of his reach while the spark
+   is on its way there (eoe26: 31 yd, spark lost, 6:13).
+2. **No pet stun**: Intercept, Gnaw and Charge off autocast until the burn.
+   `toggle pet spell` is blocked meanwhile, which the plan did not have: it
+   switches an unholy Death Knight's Gnaw on again every 5 s.
+3. **Melee slide 14 yd, not 7**, until 55%. The walk has a reason: standing at
+   25 yd they hit nothing for 45 s.
 
-Two things the plan did not have: a ranged bot that went under 50% stays on
-the bubble rule until 80% (while no bubble is up it keeps its place), and a druid or shadow priest with its summon ready
-takes a Lord first, or 414 f's summons would go on a Scion they cannot reach.
+Two claims of the plan are off, neither changes the build. A pet explains 6
+of the 8 missed grips, not 7: in eoe27 the spark had stopped 0.4 s before the
+Charge, so both of its misses have another cause. And the walk into reach
+takes 0.8 to 4.5 s, not 3.3: eoe25 comes 1.2 s later than replayed, still 3 s
+inside the release window.
 
-Replayed again with the 50% rule in: 115 of 290 ranged get there by T0+50 (62
-before T0+32), which costs 1 s: last add at 43.5 s, 48 with pools worth 55%.
-
-Reader: `--speed` ends with the last Lord and last add after T0, the ranged's
-share in three pools, deaths by T0+50 and Phase 3's length. New note
-`malygos.sk.out`.
+Reader: `--speed` counts missed grips and those a pet hit, and gives his
+health and place at the second Vortex and when each spark held away was
+gripped. New note `malygos.sk.pets`.
 
 **Next window must show**, setting on, 25, 30 pulls:
 
 | | now | must be |
 |---|---|---|
-| last add dead after T0, median | 71 s | 50 or less (replay 42-48) |
-| ranged in three pools or more, T0+2 to T0+28 | 26% | 70% or more |
-| kill, median | 5:07 (A 5:18, B 4:56, C 5:24) | about 4:40 (A 4:52, B 4:30, C 5:02) |
-| he dies after Phase 3 starts at 1 health | 0.7 s, eoe23 11.6 s | within 2 s in every pull |
+| third spark gripped by 128 s after he landed, or already on the spot | 20 | 27 |
+| burns before the third Vortex | 19 | 25 |
+| missed grips | 8 | 2 or fewer |
+| 63% or less at the second Vortex | 23 | 28 |
+| kill, median and average | 4:38, 5:05 | about 4:21 and 4:27 (A 4:26, B 4:15, C 4:24); at half effect 4:27 and 4:46 |
 
 **Back out:**
 
-- 1, if the last add dies at a median T0+60 or later, or more than 3 of 30
-  pulls lose a ranged or healer between T0 and T0+50.
-- 2, if the last Lord dies after T0+35 (24 now) while the last add misses
-  T0+50.
-- 3, if a drake dies in the first 7 s of Phase 3.
+- 1, at 19 or fewer burns before the third Vortex, or if a spark freed at a
+  landing reaches him in more than 2 of 30 pulls.
+- 2, if 6 or more grips are missed.
+- 3, if his breath hits melee, or `DPS threat cap` fails in more than 9 of 30.
 
-**Places** (map 616, height 266.1): the burn spot, already in use, and the
-ring 20 yd from (754.395, 1301.27); bots stood on all 36 of its 10° bearings
-in these pulls. The flight ring, 45 yd at 261.1, is today's.
+**Places** (map 616, height 266.1): only the melee's is new, on the line from
+the pool spot to him, 6.7 to 7.4 yd from (754.395, 1301.27). Bots on foot
+stood on all 36 of its 10° bearings from 6 to 18 yd out in these pulls.

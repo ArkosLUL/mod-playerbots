@@ -344,3 +344,77 @@ five or more in the first 30 s; 1 health in most A and B pulls. C may stay short
   now: `SPEED_KILL_VORTEX_UNCHAINED_MS` 5000 to 7000.
 - 55% comes over 10 s later than the median 2:13: `SPEED_KILL_OPENING_MS` 20000
   to 12000.
+
+## Round 6 (2026-12-26)
+
+**Read:** round 5's 30 pulls on `dda78e56e` (`616_32`-`616_61`, stamps
+1798274826 to 1798274870), the boss script, the plan
+[malygos-r6-tactics](../plans/malygos-r6-tactics.md) and its replay, run again.
+
+**Round 5's verdict:** met, everything stays.
+
+| | aim | now |
+|---|---|---|
+| four pools at the burn | 8 of 10 | 26 of 30 (A 9, B 9, C 8) |
+| burn before the third Vortex | half | 21 of 30 (A 6, B 7, C 8) |
+| renewals losing 4 yd or more | under 5% | 2 of 71 |
+| sparks that reached him | under 25 in 233 | 18 of 145, same share as 29 |
+| a breath on five or more in the first 30 s | none | none |
+| 1 health in most A and B pulls | | 7 and 7 of 10 |
+
+Back-outs, none met: all 5 spent sparks were dead within 0.6 s, 4 of the 5
+burns had four pools; 8 of the 9 burns after the third Vortex got four; no
+Banish ended during a Vortex; 55% at 2:08 (2:13). The two parts under question
+stay: a spent spark's pulls kill 317 s after the landing, the four that lost
+the fourth with no grip left 353, and three pools burned at once would take
+about 405.
+
+**Picked:** the 71 s the adds live. Their 6.1M health needs about 25 s from
+four pools, but 43% of the ranged stood in none by T0+7 and nearly all left by
+T0+15. Two causes, both in the traces and the code:
+
+- At T0 the speed kill is over while `GetMalygosPhase` answers Phase 1 for up
+  to 500 ms, so the normal Phase 1's places went out: 128 walks by ranged.
+- The first bubble lands at T0+10 and `malygos seek bubble` took the rest.
+
+**Built**, setting on and after a burn only:
+
+1. Ranged hold the burn spot while a pool is up, then stand, or walk under the
+   nearest Scion (20 yd ring) when nothing is in reach. No bubble before T0+50
+   or over 50% health. Healers: only a bubble within 36 yd of the burn spot.
+   The only new walk is the one to a Scion: standing there hits nothing.
+2. Every second ranged takes a Scion first.
+3. The flight parks at the first drake's bearing; at 1% or less when Phase 3
+   starts, only Flame Spike.
+
+Two things the plan did not have: a ranged bot that went under 50% stays on
+the bubble rule until 80% (while no bubble is up it keeps its place), and a druid or shadow priest with its summon ready
+takes a Lord first, or 414 f's summons would go on a Scion they cannot reach.
+
+Replayed again with the 50% rule in: 115 of 290 ranged get there by T0+50 (62
+before T0+32), which costs 1 s: last add at 43.5 s, 48 with pools worth 55%.
+
+Reader: `--speed` ends with the last Lord and last add after T0, the ranged's
+share in three pools, deaths by T0+50 and Phase 3's length. New note
+`malygos.sk.out`.
+
+**Next window must show**, setting on, 25, 30 pulls:
+
+| | now | must be |
+|---|---|---|
+| last add dead after T0, median | 71 s | 50 or less (replay 42-48) |
+| ranged in three pools or more, T0+2 to T0+28 | 26% | 70% or more |
+| kill, median | 5:07 (A 5:18, B 4:56, C 5:24) | about 4:40 (A 4:52, B 4:30, C 5:02) |
+| he dies after Phase 3 starts at 1 health | 0.7 s, eoe23 11.6 s | within 2 s in every pull |
+
+**Back out:**
+
+- 1, if the last add dies at a median T0+60 or later, or more than 3 of 30
+  pulls lose a ranged or healer between T0 and T0+50.
+- 2, if the last Lord dies after T0+35 (24 now) while the last add misses
+  T0+50.
+- 3, if a drake dies in the first 7 s of Phase 3.
+
+**Places** (map 616, height 266.1): the burn spot, already in use, and the
+ring 20 yd from (754.395, 1301.27); bots stood on all 36 of its 10° bearings
+in these pulls. The flight ring, 45 yd at 261.1, is today's.

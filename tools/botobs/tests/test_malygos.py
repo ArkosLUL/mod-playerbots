@@ -335,6 +335,25 @@ class SpeedKill(unittest.TestCase):
         self.assertIn("1 with a new Chains of Ice",
                       printed(mg.show_speed, load(sorted(chained, key=lambda rec: rec.get("t", -1)))))
 
+    def test_a_grip_a_pet_stunned_is_counted(self):
+        missed = ((3400, MT, "miss", f"spark={SPARK}"),)
+        self.assertIn("1 grip(s), 0 missed, 0 hit by a pet's stun", printed(mg.show_speed, load(speed_pull())))
+        for when, hit in ((3500, 1), (4000, 0)):
+            records = speed_pull(extra=missed) + [{"t": when, "e": "cast", "s": TREANT, "sp": 47995, "tgt": SPARK}]
+            self.assertIn(f"1 grip(s), 1 missed, {hit} hit by a pet's stun",
+                          printed(mg.show_speed, load(sorted(records, key=lambda rec: rec.get("t", -1)))))
+
+    def test_a_spark_held_away_at_the_second_landing_is_timed_from_his_landing(self):
+        vortexes = tuple((t, MT, "step", text) for t, text in (
+            (6000, "vortex hp=93.00"), (7000, "collect hp=92.00"), (13000, "vortex hp=86.00"), (14000, "collect hp=85.00")))
+        self.assertIn("second Vortex 0:13.000 at 86.00%, he had stood 3.0 yd from the centre; held away from the pool "
+                      "spot at its landing: none", printed(mg.show_speed, load(speed_pull(extra=vortexes))))
+        walk = ((13500, CASTER, "hold", f"spark={SPARK} ms=30000 at=walk dist=30.0"),)
+        self.assertIn("landing: spark 1, never gripped", printed(mg.show_speed, load(speed_pull(extra=vortexes + walk))))
+        grip = ((15500, MELEE, "grip", f"spark={SPARK} from=30.0 dist=30.0"),)
+        self.assertIn("landing: spark 1, gripped 13.5 s after he landed",
+                      printed(mg.show_speed, load(speed_pull(extra=vortexes + walk + grip))))
+
     def adds_pull(self, scion_until: int = 60000, in_pools: int = 50000, extra: tuple = ()) -> Trace:
         records = [rec for rec in speed_pull() if rec["e"] != "end"]
         records += [{"t": 0, "e": "unit", "g": LORD, "en": mg.NPC_NEXUS_LORD, "n": "Nexus Lord"},
