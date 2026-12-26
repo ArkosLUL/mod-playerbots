@@ -179,6 +179,14 @@ uint32 ReadyGnaw(Player* member, Unit* target)
     return SPELL_GNAW;
 }
 
+uint32 ReadyPetStun(PlayerbotAI* ai, Player* member, Unit* target, bool now, bool chain)
+{
+    if (chain && member->getClass() == CLASS_HUNTER)
+        return ReadyIntimidation(ai, member, target, now);
+
+    return member->getClass() == CLASS_DEATH_KNIGHT ? ReadyGnaw(member, target) : 0;
+}
+
 uint32 ReadyStun(Player* member, Unit* target, bool now, bool chain)
 {
     PlayerbotAI* ai = member && target ? GET_PLAYERBOT_AI(member) : nullptr;
@@ -191,13 +199,7 @@ uint32 ReadyStun(Player* member, Unit* target, bool now, bool chain)
     if (uint32 const spellId = ReadyAmong(AREA_STUNS, ai, member, target, true, now, !chain))
         return spellId;
 
-    if (chain && member->getClass() == CLASS_HUNTER)
-        return ReadyIntimidation(ai, member, target, now);
-
-    if (member->getClass() == CLASS_DEATH_KNIGHT)
-        return ReadyGnaw(member, target);
-
-    return 0;
+    return ReadyPetStun(ai, member, target, now, chain);
 }
 
 uint32 GcdLeftMs(Player* member, uint32 spellId)
@@ -619,6 +621,41 @@ bool IsLkStunKept(PlayerbotAI* botAI)
 }
 
 uint32 LkReadyStun(Player* member, Unit* target, bool now) { return ReadyStun(member, target, now, true); }
+
+uint32 LkReadySingleStun(Player* member, Unit* target)
+{
+    PlayerbotAI* ai = member && target ? GET_PLAYERBOT_AI(member) : nullptr;
+    if (!ai || !member->IsAlive() || !target->IsAlive())
+        return 0;
+
+    uint32 const spellId = ReadyAmong(SINGLE_STUNS, ai, member, target, true, true, false);
+    return spellId ? spellId : ReadyPetStun(ai, member, target, true, true);
+}
+
+uint32 LkReadyAreaStun(Player* member, Unit* target)
+{
+    PlayerbotAI* ai = member && target ? GET_PLAYERBOT_AI(member) : nullptr;
+    return ai && member->IsAlive() && target->IsAlive()
+               ? ReadyAmong(AREA_STUNS, ai, member, target, true, true, false)
+               : 0;
+}
+
+bool LkAreaStunReaches(Player* member, Unit* target, Unit* other, uint32 spellId)
+{
+    bool const inferno = spellId == SPELL_LK_INFERNO;
+    SpellInfo const* info = sSpellMgr->GetSpellInfo(inferno ? SPELL_INFERNO_STUN : spellId);
+    if (!info || other == target)
+        return info != nullptr;
+
+    float const radius = info->Effects[EFFECT_0].CalcRadius(member);
+    if (!inferno && member->GetSpellMaxRangeForTarget(target, info) <= 0.1f)
+        return member->IsWithinDist(other, radius) &&
+               (info->Effects[EFFECT_0].TargetA.GetSelectionCategory() != TARGET_SELECT_CATEGORY_CONE ||
+                member->HasInArc(static_cast<float>(M_PI), other));
+
+    Position const centre = inferno ? InfernoSpot(target) : target->GetPosition();
+    return other->IsWithinDist3d(&centre, radius);
+}
 
 uint32 LkReadyHammer(Player* member, Unit* target, bool now)
 {

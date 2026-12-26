@@ -10,6 +10,8 @@
 #include "LichKingStateWrite.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
 #include "Timer.h"
 
 namespace IccLichKing
@@ -177,9 +179,17 @@ void NoteLkValkyrControl(PlayerbotAI* botAI, Unit* valkyr, bool stun, uint32 spe
         return;
 
     Player* bot = botAI->GetBot();
-    ControlCast& cast = (stun ? st->stunCast : st->slowCast)[valkyr->GetGUID()];
-    cast.by = bot->GetGUID();
-    cast.castMs = getMSTime();
+    SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId);
+    ControlCast const cast = {bot->GetGUID(), getMSTime(), info ? info->CalcCastTime(bot) : 0};
+    (stun ? st->stunCast : st->slowCast)[valkyr->GetGUID()] = cast;
+    if (auto const area = st->areaStun.find(bot->GetGUID()); stun && area != st->areaStun.end())
+    {
+        for (ObjectGuid const& guid : area->second)
+            st->stunCast[guid] = cast;
+
+        st->areaStun.erase(area);
+    }
+
     (stun ? st->stunner : st->slower).erase(bot->GetGUID());
     st->hammerer.erase(bot->GetGUID());
     if (spellId == SPELL_HAMMER_OF_JUSTICE)
