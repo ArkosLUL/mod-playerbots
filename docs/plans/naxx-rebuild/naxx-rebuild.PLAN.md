@@ -25,7 +25,8 @@ The orchestrator alone edits this table.
 | 3 | `b-spider` ([brief](b-boss.PLAN.md)) | merged 2026-12-26 (`11cf6b58e`), reviewed | 90 of 90 kills in window 233, no deaths; Anub'Rekhan 45 of 45 in window 234, a minute faster: [Pulls of b-spider](#pulls-of-b-spider) |
 | 3 | `b-frostwyrm`: same brief | merged 2026-12-26 (`4a72ee0d8`), reviewed | window 235: 60 of 60 kills; Kel'Thuzad round 2 in window 237: [Pulls of b-frostwyrm](#pulls-of-b-frostwyrm) |
 | 3 | `b-construct`: same brief | merged 2026-12-26 (`62fd0e34d`), reviewed | window 235: 114 of 120 kills; round 2 in window 237: [Pulls of b-construct](#pulls-of-b-construct) |
-| 3 | `b-military`, `b-plague`: same brief | started 2026-12-26 | |
+| 3 | `b-military`: same brief | merged 2026-12-26 (`fca3aa93d`), reviewed | 90 pulls wait for a window: [Pulls of b-military](#pulls-of-b-military) |
+| 3 | `b-plague`: same brief | started 2026-12-26 | |
 | 4 | test pulls and rounds, by the raid progression loop's rules | | |
 | 5 | closeout | | |
 
@@ -338,6 +339,35 @@ at 0:10. Melee now hold back at 90% of the tank's threat. **To show:** kill time
 - **Cause of the missing split** in window 228: the old rule asked for the bot's master, whom the test runner parks outside the instance.
 - **Unproven:** whether Patchwerk's ranged camp stands clear of the slime (navprobe knows no slime).
 - **Left for the closeout:** `RotateAroundTheCenterPointAction` (`MovementActions.h:504`) has no user any more.
+
+## Pulls of b-military
+
+90 pulls at item level 200: [b-military.jobs.json](b-military.jobs.json). Before (window 228, other gear, 3 pulls each):
+
+| Boss | 25N | 10N |
+|---|---|---|
+| Four Horsemen | 3/3, 1:55-2:01, 6-7 deaths each | 3/3, 2:07-2:23 |
+| Razuvious | 3/3, 1:38-1:52 | 3/3, 2:19-2:30 |
+| Gothik | 3/3, 4:57 | 3/3, 4:58-5:24 |
+
+| Boss | Reader | Works | Doesn't |
+|---|---|---|---|
+| Four Horsemen | `--baiters` | "punishing volleys: none", swaps at 3 and 0 marks | any volley, 4 or more marks |
+| Four Horsemen | `--falls` | front pair dead within 75 s | later (before, 25: 0:52) |
+| Four Horsemen | `--wrath`, `--zones` | 1-3 players a Holy Wrath, few zone hits | 8-10 players; about 88 hits as before |
+| Four Horsemen | `--marks`, `--support` | highest 3-4; Heroism right after "tanks held the front" | 5 or more; long before or after |
+| Razuvious | `--control` | first control by about 6 s (25), renewals 3-4 s | 9 s or more |
+| Razuvious | `--turns`, `--studies` | order alternates, "loose after the first taunt" never or under 1 s; Understudies well above 0% | seconds on players; several dead (before: 3 of 4) |
+| Razuvious | `--support` | his health about 100% at the first taunt | below 98% |
+| Gothik | `--gate` | opened about 2:03, tanks there from 1:55, few marks off the tanks, no volley hits | "never", 6 or more marks |
+| Gothik | `--sides` | health falls in **every** landing, on a tank within about 3 s, nearly all ranged across after 4 s | health stands still, "never on a tank" |
+| Gothik | `--kicks`, `--support` | few bolts land; Heroism within seconds of him coming down, Death Plague about 2 s | most land (before, 10: 17 of 23); Heroism 15 s late |
+
+- **Gothik at 10 is the real test**: at 25 he died before his first teleport.
+- **Watch deaths in his second phase**: idle spectral adds stood about 4 yd from the northern ranged place in one old trace.
+- **Left by the reviewer:** with three tanks, if Thane's dies, Baron's swaps to Thane. No pull can show the branches for real players and for the
+  40-player raid; they were only read.
+- **Not shared yet:** Faerlina and Razuvious each have their own Mind Control helpers.
 
 ## Lane rules
 
