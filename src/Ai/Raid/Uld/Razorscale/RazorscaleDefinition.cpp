@@ -43,7 +43,7 @@ void DefineRazorscale(EncounterBuilder& e)
               Move(&LeaveSentinels), ACTION_RAID + 2);
     rows.Node("razorscale flying alone", When(&ArenaHoldDue), "razorscale ignore flying alone", Hold(&HoldArena),
               ACTION_MOVE + 5);
-    rows.Node("razorscale avoid whirlwind", When(&WhirlwindTooClose), "razorscale avoid whirlwind",
+    rows.Node("razorscale avoid whirlwind", When(&WhirlwindToLeave), "razorscale avoid whirlwind",
               Move(&LeaveWhirlwind), ACTION_RAID + 3);
     rows.Node("razorscale grounded", When(&GroundedMoveDue), "razorscale grounded", Hold(&TakeGround), ACTION_RAID);
     rows.Node("razorscale harpoon trigger", When(&HarpoonToFire), "razorscale harpoon action", Move(&FireHarpoon),

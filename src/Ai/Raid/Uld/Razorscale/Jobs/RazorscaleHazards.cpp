@@ -120,14 +120,16 @@ bool LeaveSentinels(RazorscaleMove& act, Player* bot)
     return movedAway;
 }
 
-bool WhirlwindTooClose(Player* bot)
+Unit* WhirlwindToLeave(Player* bot)
 {
-    return !PlayerbotAI::IsTank(bot) && ViewOf(bot).boss && std::ranges::any_of(CloseSentinels(bot), &IsWhirling);
+    bool const dodges = !PlayerbotAI::IsTank(bot) && ViewOf(bot).boss;
+    return dodges ? NearestTo(bot, CloseSentinels(bot), &IsWhirling) : nullptr;
 }
 
 bool LeaveWhirlwind(RazorscaleMove& act, Player* bot)
 {
-    return WhirlwindTooClose(bot) && act.MoveAway(CloseSentinels(bot).front(), SENTINEL_AVOID_RADIUS);
+    Unit* sentinel = WhirlwindToLeave(bot);
+    return sentinel && act.MoveAway(sentinel, SENTINEL_AVOID_RADIUS);
 }
 
 bool InFlameBreath(Player* bot)

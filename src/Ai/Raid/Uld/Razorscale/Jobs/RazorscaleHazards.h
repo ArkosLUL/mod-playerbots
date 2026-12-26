@@ -18,7 +18,7 @@ bool FlamesHoldMovers(Player* bot);
 
 bool SentinelTooClose(Player* bot);
 bool LeaveSentinels(RazorscaleMove& act, Player* bot);
-bool WhirlwindTooClose(Player* bot);
+Unit* WhirlwindToLeave(Player* bot);
 bool LeaveWhirlwind(RazorscaleMove& act, Player* bot);
 
 bool InFlameBreath(Player* bot);
