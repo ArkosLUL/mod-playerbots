@@ -122,3 +122,46 @@ other cause. He throws a refresh in passing, when the stack is about to run out,
 he is in range and the hull already faces him. The barrel has no cast time, so
 the hull neither stops nor turns; one fleeing straight away from him still throws
 nothing. Then the 10-man check.
+
+## Round 9 (decision 404, on `2615b5376`)
+
+**Read.** `w212-flame-leviathan.md` and its 30 traces `603_*_flame-leviathan_179802*.ndjson` (`9c5770c57`), all by
+script. Deaths 14 in 30 pulls, no wipe: Mimiron's Inferno 11 in 7 pulls, Hodir's Fury 2, Missile Barrage 1.
+
+**Verdict on r8:** kept, its back-outs far off (mean kill 4:33 against 5:04, 0.73 hulls against 2).
+
+**Root cause.** `FlameLeviathanDriveUrgentTrigger` (`ACTION_RAID + 3`) takes the driver's tick while he kites, dodges a
+tower hazard or backs out of Ram, so `DemolisherAction` (`+ 1`) never runs. He also writes no `fl.pyrite` there, so r8's
+count off that note was wrong. Counted off the barrels that landed (`dmg` 62489), a pull:
+
+| Stacks of 5 or more lost | a pull |
+|---|---|
+| all | 15.8 |
+| driver kiting / dodging | 2.9 / 2.7 |
+| of those, him in reach and in the hull's front 120°, energy for a barrel | 1.7 (2.1 at 180°) |
+| of those, dry / gunner in the catapult | 0.8 / 0.7 |
+
+A barrel costs the drive nothing: 1,196 throws of driving demolishers against 23,647 samples without one give the same
+speed after as before (median 0.99 against 1.00), as many stops (5.6 against 5.4%) and turns over 20° (31 against 27%).
+
+**The fix** (this boss's files only). After the kite, hazard and ram branches have steered, the drive calls
+`ThrowInPassing`: one barrel if his own stack stands, no barrel is in flight, the stack is down to the refresh lead, he
+is in the hull's front 120° (`CAST_ANGLE_IN_FRONT`) and in the spell's 10-70 yd, and the bar has 5 energy. It issues no
+move and no turn. The count of barrels in flight moved from the vehicle action to the driver's slot in the instance
+state (`Mine(bot).barrels`), read by both actions, or both would refresh. The refresh at a station is unchanged. New
+note `fl.pass`, new section `--passing`. The review added one exception: chased, no throw that takes the gunner's bar
+under the 25 of an Increased Speed he can pay for now, since a barrel drains that bar too. Read in the code: none of the
+2 throws a kite would have allowed in these 30 pulls hit it, but demolishers kite 16% of the time on a bar of 25-29.
+
+**10-man, read in the code.** Same path: spells, costs and the aura are the same at 10, nothing keys on raid size. With
+two demolisher gunners on the lifts a stack lost costs more there (a re-burst is 50 energy, two crates; the passing
+refresh 5). Like the refresh at a station it ignores the reserve, so it can spend a demolisher's last 5 energy; the
+next crate then fits all the same. No bot rule for a human driver: he throws his own.
+
+**Next window should show** (`--passing`, last line, means of 30 pulls): kiting + dodging 5.6 → under 4.7 (±0.3), at
+least one passing barrel a pull that lands. "In reach and in front" is what the throw missed: under 0.8 (1.7). **Back
+out** if hulls lost pass 1.27 a pull (0.73), the mean kill is later than 5:04 (4:33) or demolishers turn back on over
+25% of their legs (`--turns`, 20.5%).
+
+**Not fixed, for later.** The 10.3 other stacks lost a pull are the bigger half and unread. Widening the arc to 180°
+would add at most 0.4 a pull.

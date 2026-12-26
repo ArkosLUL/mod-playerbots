@@ -134,8 +134,12 @@ pull he dies at 15:59 to 17:03, past the Berserk.
 - r52 (443), heals ahead on his tank in phase three, the free tank taunting Vile Spirits that fly past: works. Missed: bursts.
 - r53 (445), Val'kyrs shot before the grab, a hammer each, a fresh Shambling kept until hit, throws saved: works, 10 of 30
   pulls to 40% (3), first wave let go 51 of 61. Missed: no hammer on 26 of 61 first carriers.
-- r54 (446), Soul Rip stopped by feral druids, healers' fights at 75 and 60%, area stuns counted for all they reach: no result yet.
-- r55 (447), a step a group in phase one, the first winter's side, the way out: no result yet.
+- r54 (446), Soul Rip stopped by feral druids, healers' fights at 75 and 60%, area stuns counted for all they reach: at 25h it works, a
+  Val'kyr stands still a median 6.3 s in the first wave and 5.0 s later, 65 of 77 freed in the first wave. 25n: lost Harvests 24
+  of 75 (25 of 78), so no fall in all, but what it changed works: druids back 4 of 4 (2 of 8), healers 6 of 14 (3 of 11), paladins 3 of 3. Now
+  hunters (4 of 9 back) and warlocks (3 of 7) lose. A Val'kyr stands still 6.5 s, then 5.3 s (4.1; 4.0), 355 of 375 passengers lived (335 of 381).
+  It stays.
+- r55 (447), a step a group in phase one, the first winter's side, the way out: three of its outs are met at 25h (window 242), see round 55.
 
 **Ideas tried and rejected** (more in the boss doc's Duties, the older ones at the end of `history/the-lich-king.md`):
 
@@ -174,6 +178,24 @@ Every mechanic is polished until bots do it in every pull.
 healer inside the sword (round 50); balance druids and holy paladins beside the warden (round 54).
 
 ## Round 55 (phase one: each group steps for itself, and leaves for the first winter by itself)
+
+**Result at 25h** (window 242, 30 pulls on `3a9b15526`): no kill, median wipe at 54.5% (46.5% in window 240). He falls faster, 70% at a
+median 2:55 (3:00), but the Shamblings outlive phase one:
+
+| Figure | Window 240 | Window 242 | Out |
+|---|---|---|---|
+| deaths in phase one | 9 | 23 | 13 |
+| dead to a Shambling's Shockwave past its victim, phase one | 3 | 10 | 5 |
+| third Shambling dead by the winter | 15 of 30 | 2 of 30 | |
+| second Shambling dead by the winter | 27 of 30 | 20 of 30 | |
+| leftover Shamblings in the winter; dead to them there | 24; 0 | 42; 27 | 23 pulls |
+| pulls missing `386 front`; `386 two dead` | 9; 3 | 18; 11 | |
+| dead before the first Val'kyr wave | 49 in 12 pulls | 66 in 12 | |
+
+The plague jumped from one Shambling to the next 116 times (150) and to a raider 137. Read, not proven: the middle steps alone now, so
+it ends up in the held Shamblings' fronts, and the plague finds a raider before the next Shambling. The steps are the user's (447), so
+round 56 keeps them and fixes where the Shamblings face and stand; the way out (5) comes out if that is not enough.
+25n: no ring step, 70% at 2:06 (2:15), 2 deaths in phase one (3): met.
 
 **Read:** no new pulls. The replays run on the 30 pulls at 25h of `94dc0dac7` and the 30 at 25n of `aeb1f818d`, every design. Built from
 `plans/the-lich-king-r55-positions.md` (decision 447); round 54 is built beside it and starts at phase two.

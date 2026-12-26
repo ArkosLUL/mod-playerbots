@@ -10,7 +10,7 @@ table with its `(lane may tune)` marks: `docs/plans/rs-rebuild/tactics/halion.md
 
 ## State
 
-Rewritten in round 8. Newest pulls read: round 7's build `748899009`, 30 at 25H (window 237).
+Newest pulls read: `3a9b15526`, rounds 7 and 8 with Heroism back in phase three (449), 30 at 25H (window 242).
 
 **Fight model.** Phase one outside to 75%, phase two in the twilight realm to 50%, then both realms at once; berserk
 after 8 min. Outside a meteor every 40 s with four arms of flame, on 25H with an Inferno and up to 12 Embers. Combustion
@@ -25,13 +25,16 @@ and his dragon takes the raid, or an Inferno gets loose outside.** Every heroic 
 | | Newest build pulled | Valid pulls | Result |
 |---|---|---|---|
 | 25N A, B, C | `748899009` | 10, 10, 10 | 30 of 30 kills, 4:48 |
-| 25H A, B, C | `748899009` | 10, 10, 10 | 0 kills, best wipe 1.8%; `be4cc1a46` 2 kills (A, 8:00 and 8:14) |
+| 25H A, B, C | `3a9b15526` | 10, 10, 10 | 0 kills, best wipe 2.3%, median 18%; `be4cc1a46` 2 kills (A, 8:00 and 8:14) |
 | 10N, 10H | none | 0 | never pulled |
 
-**The race at 25H.** At the pace since the pull he would die at 8:19 (A), 8:31 (B) and 7:50 (C); the Berserk comes at 8:00. The sixth
-death comes at 5:07 to 6:06 with 28 to 38% left. 10 of 30 pulls had 20 up at 7:00 (4).
+**The race at 25H.** At the pace since the pull he would die at 8:16 (A), 8:32 (B) and 8:11 (C); the Berserk comes at 8:00 and
+ended 28 of 30 pulls. The sixth death comes at 6:41 to 7:11 with 12 to 25% left (5:07 to 6:06, 28 to 38% on `748899009`): the raid now
+lives long enough and deals 3 to 6% too little. 75% at 2:05, 50% at 4:01.5.
 
-**Open failures, ranked by cost (25H, `748899009`, deaths with 20 up)**
+**Open failures, ranked by cost (25H, `748899009`, deaths with 20 up; 1 is solved by round 8)**
+
+0. The race itself: next is the board's `tactics` step, not another fix.
 
 1. The way in at 75%: 10 late, 6 under a falling meteor, 16 dead by the mouth on arrival. Round 8.
 2. Phase three, adds outside: 54 dead. A loose Inferno follows a dead tank (37, 47, 55, 56), the Ember tank's Swipe (40; round 8), or
@@ -72,8 +75,8 @@ weakened, a warrior 92-97%): weakening cut a paladin's swings by 3%.
 | 6 | healer dispelled from 70% under Freedom | out in 7: 3 of 22 died at 60-90% |
 | 7 | group heals inside, Innervate, carriers from 90% | work |
 | 7 | loose Inferno burned; Ember tank spares it | works, 6.7 of 7.4 ranged shoot it (3.7 of 6.9); stays |
-| 7 | Heroism at the pull | 75% 10 s earlier, 50% later; back to phase three (449), 50% at 3:59.5 in window 240 |
-| 8 | falling meteor counts, last moment for the tank, mouth check, Ember tank within 14 yd | next build |
+| 7 | Heroism at the pull | 75% 10 s earlier, 50% at 3:59.5, past its out of 3:57: gone (449). In phase three again 50% comes at 4:01.5, the median wipe at 18% (23%) |
+| 8 | falling meteor counts, last moment for the tank, mouth check, Ember tank within 14 yd | works: tank late in 2 of 30 pulls (10), none dead at the mouth on arrival (0.5 a pull) |
 
 **Tried and rejected** (native simulation, `halion_plan_test.cpp`, unless said)
 
