@@ -220,18 +220,16 @@ void UpdatePurge(FactionChampionsDefenceState& state, std::vector<Member> const&
         return Lowest(
             purgers,
             [champion](Member const& member)
-            {
-                return !champion ||
-                       (InControl(member.player) && member->IsWithinDistInMap(champion, PURGE_RANGE));
-            },
+            { return InControl(member.player) && member->IsWithinDistInMap(champion, PURGE_RANGE); },
             [](Member const& member) { return member->GetGUID().GetRawValue(); });
     };
 
-    Member const killPurger = nextPurger(killTarget);
-    if (killPurger && killTarget && Carries(killTarget, PURGED_BUFFS, PURGED_SCALED_BUFFS))
-        state.purges[killPurger->GetGUID()] = {killTarget->GetGUID(), ReadyPurge(killPurger)};
-
-    std::erase_if(purgers, [&killPurger](Member const& member) { return member.player == killPurger.player; });
+    bool const strips = killTarget && Carries(killTarget, PURGED_BUFFS, PURGED_SCALED_BUFFS);
+    if (Member const purger = strips ? nextPurger(killTarget) : Member())
+    {
+        state.purges[purger->GetGUID()] = {killTarget->GetGUID(), ReadyPurge(purger)};
+        std::erase_if(purgers, [&purger](Member const& member) { return member.player == purger.player; });
+    }
 
     std::vector<Unit*> buffed;
     for (Unit* champion : champions)

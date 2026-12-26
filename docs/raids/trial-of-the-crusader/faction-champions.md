@@ -276,9 +276,10 @@ Fortitude, Cloak of Shadows, Retaliation, Blade Flurry and Bladestorm aren't dis
 - **No magic dispel on an Unstable Affliction carrier**, class nodes included, and no Mass Dispel while one stands
   within 15 yd of its point.
 - **Purge**: one non-healer shaman or priest strips the kill target of Hand of Protection and the buffs above **but
-  Thorns and Nature's Grasp**; a second takes Bloodlust, Heroism, Avenging Wrath and Hand of Freedom off a pack
-  champion, melee on an ice duty first. Class Purge and Spellsteal are vetoed on champions, since Thorns alone kept
-  every mage on 20%-mana Spellsteals. Tranquilizing Shot and Devour Magic stay.
+  Thorns and Nature's Grasp**; a second, or the first while the kill target carries none, takes Bloodlust, Heroism,
+  Avenging Wrath and Hand of Freedom off a pack champion, melee on an ice duty first. Class Purge and Spellsteal are
+  vetoed on champions, since Thorns alone kept every mage on 20%-mana Spellsteals. Tranquilizing Shot and Devour Magic
+  stay.
 - **Mass Dispel** only for Hand of Protection or Divine Shield on the kill target, else Divine Shield on the suspended
   champion, with 3+ s left. Not Ice Block (5 s against a 1.5 s cast). **Never on AoE fears or champion lust**, the
   guide's other uses: Psychic Scream costs little, Intimidating Shout can't be dispelled, and Thorns, HoTs and shields
