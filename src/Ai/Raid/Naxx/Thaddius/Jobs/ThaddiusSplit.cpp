@@ -78,9 +78,8 @@ bool Pulled(FightView const& view) { return Stunned(view.stalagg) && Stunned(vie
 Player* TankHolding(FightView const& view, Creature* add)
 {
     Player* holder = add ? HeldBy(add) : nullptr;
-    bool const holds =
-        holder && PlayerbotAI::IsTank(holder) && (Pulled(view) || Distance(At(holder), At(add)) <= OWN_ADD_YARDS);
-    return holds ? holder : nullptr;
+    bool const tanks = holder && (PlayerbotAI::IsTank(holder) || TankSide(holder) != Side::None);
+    return tanks && (Pulled(view) || Distance(At(holder), At(add)) <= OWN_ADD_YARDS) ? holder : nullptr;
 }
 
 Player* Replacement(ThaddiusEncounterState const& state, Player* bot, Side side, Player* otherTank)

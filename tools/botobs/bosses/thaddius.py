@@ -57,6 +57,8 @@ PLATFORM_YARDS = 25.0
 REACH_YARDS = 40.0
 NOTED_MS = 1000
 
+HIS_PLACE = (3512.19, -2928.58)
+GROUND_YARDS = 60.0
 GROUND_Z = (299.0, 308.0)
 POLARITY_SHIFT = 28089
 SHIFT_MS = 3000
@@ -158,7 +160,8 @@ def show_adds(trace: Trace) -> None:
 
 
 def grounded(row: list) -> bool:
-    return GROUND_Z[0] < row[3] < GROUND_Z[1] and row[rs.SNAP_HEALTH] > 0
+    on_it = dist2(row[1:3], HIS_PLACE) <= GROUND_YARDS and GROUND_Z[0] < row[3] < GROUND_Z[1]
+    return on_it and row[rs.SNAP_HEALTH] > 0
 
 
 def show_crossing(trace: Trace) -> None:

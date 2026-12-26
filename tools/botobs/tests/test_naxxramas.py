@@ -379,8 +379,8 @@ class ThaddiusPull(unittest.TestCase):
         ground = [(guid, 3512.0, -2928.0, 303.0, 90.0, 0) for guid in (TANK, OFFTANK, MAGE)]
         text = self.section("show_crossing", [
             note(0, "thaddius.phase", 1), note(20000, "thaddius.phase", 2), note(32800, "thaddius.phase", 3),
-            self.fight(20000, 0.0, 0.0), standing(24000, ground[0]), standing(26500, *ground),
-            standing(34000, *ground, (PRIEST, 3505.0, -2936.0, 303.0, 90.0, 0))])
+            self.fight(20000, 0.0, 0.0), standing(22000, (PRIEST, 3423.0, -2959.0, 307.4, 90.0, 0)),
+            standing(24000, ground[0]), standing(26500, *ground), standing(34000, *ground, (PRIEST, 3505.0, -2936.0, 303.0, 90.0, 0))])
         self.assertIn("crossing: 3 of 4 on his ground in time, he woke 12.8 s after the second fall", text)
         self.assertIn("first Bulwark (tank) after 4.0 s, last Mend (heal) after 14.0 s", text)
         self.assertIn("late: Mend (heal)", text)

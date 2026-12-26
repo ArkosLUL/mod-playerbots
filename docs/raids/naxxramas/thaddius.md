@@ -36,7 +36,8 @@ The leader is `GetRaidLeaderOnInstance`: a bot's master can be on another map.
 ## Stalagg and Feugen
 
 - **Owners**: a player's tank gets the add he holds. A dead owner is replaced by a free tank, else by the plate damage
-  dealer of that half with the most health. Only the owner taunts, and only his add; no other tank row picks one.
+  dealer of that half with the most health. Magnetic Pull swaps owners, that dealer too. Only the owner taunts, and only his
+  add; no other tank row picks one.
 - **Places**: tanks at (3436.1, -2920.0) and (3522.9, -3002.6), 20 yd from the spawns; ranged and healers at (3441.0, -2942.0)
   and (3500.5, -2997.9). Nobody chases an add off its platform, nobody changes sides.
 - **Balance** (`thaddius.held`): from 30% on, the lower add is held when it is 5 points ahead, until 2 points; at 5% always;
@@ -45,7 +46,8 @@ The leader is `GetRaidLeaderOnInstance`: a bot's master can be on another map.
 
 ## Thaddius' own phase
 
-- **Crossing**: to the nearest of the two platform edges, then the jump; the tank first, the others up to 4 s later.
+- **Crossing**: to the nearest of the two platform edges, then the jump; the tank first, the others up to 4 s later. His
+  ground is z 299 to 308 within 60 yd of him: the catwalk and the ramps out of the slime, 90 yd off, have that height too.
 - **Camps**: minus (3508.3, -2920.1), plus (3519.7, -2931.7), 16 yd apart, for melee, casters, healers and the tank;
   hunters behind them at (3504.5, -2916.2) and (3524.2, -2935.9), 14 yd from him and in the stack. A player without a charge waits
   at (3504.7, -2936.7), out of both. All of his platform north-west of him is a pit.

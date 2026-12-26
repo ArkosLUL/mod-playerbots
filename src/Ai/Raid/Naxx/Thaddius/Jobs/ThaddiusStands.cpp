@@ -38,6 +38,8 @@ constexpr float STAGE_TOLERANCE = 3.0f;
 constexpr float PICKUP_YARDS = 12.0f;
 constexpr float RANGED_REACH = 34.0f;
 
+constexpr Point HIS_PLACE = {3512.19f, -2928.58f};
+constexpr float HIS_GROUND_YARDS = 60.0f;
 constexpr float HIS_GROUND_MIN_Z = 299.0f;
 constexpr float HIS_GROUND_MAX_Z = 308.0f;
 constexpr float JUMP_YARDS = 1.5f;
@@ -92,7 +94,8 @@ bool FightsAdd(Player* bot) { return InPhase(bot, Phase::Adds) && SideOf(bot) !=
 
 bool OnHisGround(Player* bot)
 {
-    return bot->GetPositionZ() > HIS_GROUND_MIN_Z && bot->GetPositionZ() < HIS_GROUND_MAX_Z;
+    return Distance(At(bot), HIS_PLACE) <= HIS_GROUND_YARDS && bot->GetPositionZ() > HIS_GROUND_MIN_Z &&
+           bot->GetPositionZ() < HIS_GROUND_MAX_Z;
 }
 
 bool CrossesOver(Player* bot) { return ViewOf(bot).phase >= Phase::Crossing && !OnHisGround(bot); }
