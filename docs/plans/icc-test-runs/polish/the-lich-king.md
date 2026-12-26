@@ -11,7 +11,7 @@ Reader `tools/botobs/bosses/the_lich_king.py` (sections in its docstring;
 `--summary` prints `--shamblings`, `--shockwave`, `--spirits`, `--shriek`
 and `--infest`; `--guide` judges the guides' tactics and the user's by plan
 decision number; `--ahead` lists 413's and 414's casts, spikes and saves; `--aims`
-measures 402, 403, 410, 413, 414, 416, 423, 433, 445 and rounds 48 to 53, then what the heals ahead cost (424); `--window
+measures 402, 403, 410, 413, 414, 416, 423, 433, 445 and rounds 48 to 54, then what the heals ahead cost (424); `--window
 <report>` sums both over a window),
 tests in `tools/botobs/tests/test_the_lich_king.py`.
 Mechanics and decisions: `docs/raids/icecrown-citadel/the-lich-king.md`.
@@ -24,10 +24,10 @@ and at 25h on one build, then the 10n and 10h checks. No done call yet.
 
 **Polishing** (decision 287): the stuck rule is waived (decision 177's form: rounds go on while each fix
 holds for its own cause) for `winter adds`, `308 plague`, `add tank` and `enrage`, and 323's per-difficulty
-back-out (332); 405 and 409g have none. The newest results are round 50's: `be4cc1a46` at 25n, `94dc0dac7` at 25h, 30
-pulls each. Rounds 43 to 50 are settled, 51 to 53 have no pulls yet.
+back-out (332); 405 and 409g have none. The newest results are round 52's at 25n, `aeb1f818d`, and round
+50's at 25h, `94dc0dac7`, 30 pulls each. Rounds 43 to 52 are settled, 53 and 54 have no pulls yet.
 
-**Fight model** (builds `71cd04ca2` to `be4cc1a46`):
+**Fight model** (builds `71cd04ca2` to `aeb1f818d`):
 
 - He chases once his victim is past 8.3 yd and stops 7.5 yd from it, at about
   12 yd/s; nearer, he stays.
@@ -35,8 +35,7 @@ pulls each. Rounds 43 to 50 are settled, 51 to 53 have no pulls yet.
   to him; a median 41-47k at 25h, p90 56-63k, two in a row 1.7-1.9 s apart took
   13 of 19 main tanks there, before `lk.ahead`. Phase two: a median 38k and up to 65k
   at 25h, 1.86 s apart, 0.94 with Soul Reaper's haste, whose delayed hit is 44k, up to
-  84k. A player backs up at 4.5 yd/s
-  whatever its speed buffs, runs at 7; the move code takes a re-issue to one spot
+  84k. A player backs up at 4.5 yd/s, runs at 7; the move code takes a re-issue to one spot
   in the other direction only once the last move is cleared.
 - Phase one (386): one walk round the ring, three lines stepping together (stops
   in the doc's Layout). Shamblings spawn in a 15 yd disc 15 yd in front of him,
@@ -74,14 +73,16 @@ pulls each. Rounds 43 to 50 are settled, 51 to 53 have no pulls yet.
   Berserk. Harvest Soul comes 14 s after the second Quake, then every 75 s, so the second and fourth 7-9 s after a Vile
   Spirits cast: six ticks of 11.6k on 27k health, then up to 60 s inside. A lost one
   triples his swings for 15 s, 47k to 154k on a tank's 61k: 15.8 deaths a minute, else 2.0, 3.3 with one tank.
+- Inside the sword: the warden has 252k, Terenas 315k and starts at half, healing himself 5k a second. Soul Rip is an 8 s channel, 180k in
+  all, half of it back to the warden, first at 12-15 s, then 23-27 s later; dealers win at 35-50 s, priests at 57-59 of the 60.
 - A Vile Spirits wave costs the raid 175k damage, 73k of it the soaker's; killing one spirit takes 2.6M. Its first spirit is
   there 1.3-2.9 s after the cast; they wake 16.5 s or more after it and burst mostly 22-32 s after it, a fifth after the
   next cast, the last a median 1.0-1.2 s and 90% within 3.4 s after that one. Crossing to the other side takes 8 to 9 s.
 - A carrying Val'kyr flies at Z 845-846, a median 57 yd out: ranged reach her
   from 39.5 yd (3D), melee from the edge until she is about 51 yd out. She flies to the drop
-  spot nearest the grab (1,527 of 1,531 flights; the ten are in the doc's Duties). At the edge
+  spot nearest the grab (1,527 of 1,531 flights). At the edge
   she lets go 64-68 yd out; the script's Z 700 kill ends a player's fall 4-9 s
-  later, immune or not. Killed (normal) or at half (heroic) she lets go nearer in,
+  later. Killed (normal) or at half (heroic) she lets go nearer in,
   at 49-54 yd over the platform's rim wall (floor read at Z 818-838). Three grabs 1 s
   apart, each hanging 3-7 s, then about 3 yd/s slowed: an unfreed carry lasts 21 s at 25h. One has
   3.89M there (1.3 modifier) and 1.00M at 25n; 15 dealers on foot do 165-190k a second on the called one. She appears 2.9 s
@@ -89,35 +90,32 @@ pulls each. Rounds 43 to 50 are settled, 51 to 53 have no pulls yet.
 - A bot walk's booked move refuses a re-aim at the same priority until its
   lock runs out (up to 5 s): the `wait` refusals in trace `move` records.
 
-**Compositions on `be4cc1a46`** (30 pulls at 25n, 10 a design):
+**Compositions on `aeb1f818d`** (30 pulls at 25n, 10 a design):
 
-| 25n | Kills, clean | Wipes: sixth death, his health then | Phase three | Spirit Burst deaths a pull; past the edge |
+| 25n | Kills, clean | Wipes: sixth death, his health then | Lost Harvests | Spirit Burst deaths a pull; passengers dropped |
 |---|---|---|---|---|
-| A | 3, 3 | 8:59, 38% | 10 of 10 | 4.0; 17 |
-| B | 2, 0 | 9:31, 31% | 10 | 8.6; 5 |
-| C | 0, 0 | 9:51, 32% | 8 (two Defile wipes at 53 and 54%) | 9.9; 8 |
+| A | 3, 1 | 9:14, 39% | 7 of 22 | 6.4; 37 of 150 |
+| B | 2, 1 | 10:02, 29% | 7 of 26 | 8.7; 5 of 122 |
+| C | 2, 1 | 10:08, 29% | 11 of 30 | 8.0; 4 of 109 |
 
 25h (`94dc0dac7`, 10 a design): no kill; sixth death A 7:17 at 58%, B 7:02 at 58%, C 8:36 at 51%. At the pace since the
 pull he dies at 15:59 to 17:03, past the Berserk.
 
-**Open failures**, ranked by what they cost (25n on `be4cc1a46`; `--guide` misses are `b41aa01fd`'s, 25h; 25n of 30):
+**Open failures**, ranked by what they cost (25n: 1 to 3 and 5 on `aeb1f818d`, the rest on `be4cc1a46`; `--guide` misses are `b41aa01fd`'s,
+25h; 25n of 30):
 
-1. Lost Harvests, 25n (r51): 18 of 71, a tank dead after 15, the start of 10 of 25 wipes. 10 die in the drain, 8 inside.
-2. His tank in phase three, 25n (r52): dead with the raid up 36 times in 17 of 28 pulls, the start of 7 wipes with no
-   other cause. A cast heal under way at 27% of his hits there, 59% in phases one and two.
-3. Vile Spirits, 25n (r52): Spirit Burst 7.6 deaths a pull; the free tank dead in 18 of 182 waves; 137 of 1543 bursts on three or more.
+1. His tank in phase three, 25n: dead with the raid up 44 times in 19 of 29 pulls, 33 within 20 s of a lost Harvest.
+2. Lost Harvests, 25n (r54): 25 of 78, 7 in the drain, 18 inside: 8 of 11 healers, 6 of 8 druids, 3 of 7 hunters.
+3. Vile Spirits, 25n: Spirit Burst 7.7 deaths a pull, 2.9 with two thirds up, mostly two bursts within 3 s; no fix found.
 4. Soul Shriek, 25n: 55 dead in 13 pulls, 7-8 to single casts in three. Causes in the doc's Known gaps, not fixed.
-5. Val'kyr drops, 25n (r51): 30, 13 of them let go of at 41%; A 17.
-6. Defile, 25n (r51): 2 wipes in phase two, 35 dead there.
+5. Val'kyr drops, 25n (r54): 46 of 381 passengers dead, A 37 of 150.
+6. Defile, 25n: 2 wipes in phase two, 35 dead there, before r51; none hit five others since.
 7. Val'kyrs at 25h (r53): 51 of 79 passengers of the first wave lived, 177 of 576 in all; 12.6 a pull over the edge. Her
    health stays (443). Before the first wave 25 dead in 12 of 30 pulls.
 8. Raging Spirits, 25n: 19 dead in the second winter with two thirds up; first swings 16 of 187.
 9. Damage at 25h: 73k a second on him in phase two.
 10. Infest at 25h, phase two: 1.24 deaths a minute; picks 8 and 11 are for 25h.
-11. Shamblings and ghouls: `386 ghouls` 30; 30, `386 two dead` 3; 21. Fresh Shamblings lost: r53.
-12. Heals ahead: `413 ahead` 20; 25, `414 ahead` 5; 22.
-13. `233a frenzy` 29 at 25h; `233c shriek` 11; 5; `valkyr drag` 0; 11, `edge casters` 3 of 24; 9 of 13, `push` 1 of 4; 8,
-    `healer split` 2; 7.
+11. Shamblings and ghouls: `386 ghouls` 30; 30, `386 two dead` 3; 21.
 
 **Fixes in place** (what each does: the boss doc's Duties):
 
@@ -125,26 +123,24 @@ pull he dies at 15:59 to 17:03, past the Berserk.
 - Work: r41 (410, 412), three winter groups and Misdirection, but for 25h's spheres; r42 (413), heals ahead; r43 (414, 416),
   the same in phase two, one Val'kyr at a time; r44 (423), a stun kept for a Shockwave, cooldowns for the first wave; r45 (424),
   Shockwaves in the forecast; r46 (433), the spirits aside at the Quake, the raid straight in, taunts before the root ends.
-- r47 (433), one camp for the grabs, ranged and healers standing in a carry, only a Defile's target runs, siphoners after
-  him: works. Missed: one line at 25n (47%), first swings.
-- r48 (433), the second winter off the puddle, the free tank on the Vile Spirits, the spirits aside at the second Quake too:
-  works. Missed: bursts on three or more, first swings.
+- r47, r48 (433), one camp for the grabs, only a Defile's target runs, the second winter off the puddle, the free tank on the Vile
+  Spirits: work. Missed: one line at 25n (47%), bursts on three or more, first swings.
 - r49 (433's 9), the Harvest Soul won inside, its victim kept through the drain, the strong save in Soul Reaper's haste, the
-  second winter's side measured from the raid: works. Missed: healers inside.
-- r50, a wave kept open until its spirits are born, a second stop for death knights and shadow priests: works. The crossing once
-  the old spirits are gone: works, but took the drain's healers along (r51).
+  second winter's side measured from the raid: works. Missed: healers inside (r54).
+- r50, a wave kept open until its spirits are born, a second stop for death knights and shadow priests: works.
 - r51, the crossing at the cast before a Harvest Soul, the drain's healers standing, a Val'kyr wave finished past 41%, a Defile
-  target breaking its cast: no result yet.
-- r52 (443), heals ahead on his tank in phase three, the free tank taunting Vile Spirits that fly past: no result yet.
+  target breaking its cast: works. Missed: lost Harvests, by the fights inside (r54).
+- r52 (443), heals ahead on his tank in phase three, the free tank taunting Vile Spirits that fly past: works. Missed: bursts.
 - r53 (445), Val'kyrs shot before the grab, a hammer each, a fresh Shambling kept until hit, throws saved: no result yet.
+- r54 (446), Soul Rip stopped by feral druids, healers' fights at 75 and 60%, area stuns counted for all they reach: no result yet.
 
 **Ideas tried and rejected** (more in the boss doc's Duties, the older ones at the end of `history/the-lich-king.md`):
 
-- The heal hold for a tank in phase three (r28, r52, reasoned): its stack walk is the side flip away from Vile Spirits.
+- The heal hold for a tank in phase three (reasoned): its stack walk is the side flip away from Vile Spirits.
 - Predicted saves in phase three (r52, reasoned): they would spend the externals and buttons kept for Soul Reaper.
 - A strong save after a lost Harvest (r49): a tank dead after 14 of 16; after 15 of 18 without it.
-- Freeing every Val'kyr wave past 41% (measured, r51): the 18 grabbed after it all lived without it.
 - Another order of Val'kyrs (replayed, r53): 34 to 37 of 66 let go in time against 35; spread evenly 19.
+- Shields first for a Vile Spirit's target (measured, r54): 34 of 82 dead were one, about 13 saved in 30 pulls.
 
 **User answers in force:** the ICC decisions in
 `docs/plans/icc-test-runs/icc-test-runs.PLAN.md`: zone buff off but 30% on
@@ -169,71 +165,92 @@ and 173, 7 replaces 416's follow for ranged and healers), 16 and 17 r48's, 9 r49
 402's 90% threat stop and comes in a round of its own; 25h judged by how far it gets, 25n by kills. 443: the Val'kyrs
 keep their 1.3 health modifier; the free tank may taunt Vile Spirits that fly past him (94 still bars Army of the Dead, stuns
 and knockbacks on them); heals ahead of the hits on his tank in phase three too (both r52's). 445: everyone alive as the
-first Val'kyrs come at 25h, and more speed after the first let-go (r53).
+first Val'kyrs come at 25h, and more speed after the first let-go (r53). 446: area stuns on
+all three (r54). 447: phase one's groups step each for itself (r55).
 Every mechanic is polished until bots do it in every pull.
 
 **Open questions:** (150, 8) as the first camp (round 48); the test harness waiting during his outro (round 49); a video of a
-healer inside the sword (round 50).
+healer inside the sword (round 50); balance druids and holy paladins beside the warden (round 54).
 
-## Round 53 (25h: the raid whole at the first Val'kyrs, and more of them let go in time)
+## Round 54 (25n: fights won inside the sword, area stuns on every Val'kyr they reach)
 
-**Read:** the 30 pulls at 25h of `94dc0dac7` (round 50), 10 a design. Built from `plans/the-lich-king-r53-tactics.md` (decision 445).
+**Read:** the 30 pulls at 25n of `aeb1f818d` (rounds 51 and 52 together), 10 a design, and the 30 of `748899009` (round 51 alone). Healthstones
+work since the first (33% of the times under 35% health, 7 before), so part of the change is theirs. Round 53 has no pulls: not judged, kept.
 
-**Rounds 51 and 52: not judged,** no pulls yet; nothing of them changed.
+**Verdict on rounds 51 and 52: both stay.**
+
+| Figure (A, B, C) | Aim | Result | |
+|---|---|---|---|
+| r51 victims dead in the drain | under 1 in 10 | 7 of 78 (1, 2, 4), 6 of 40 on `748899009` | holds |
+| r51 lost Harvests | 10 | 25 of 78 (7, 7, 11), 16 of 40 | missed: 18 of them inside |
+| r51 a Defile's target caught casting sets off after | 300 ms | 311 ms (737) | holds |
+| r51 members a late burst hits | under 1.6 | 1.13, 1.79 on `748899009` | noisy, stays |
+| r52 cast heal under way at his big hits, phase three | 50%, out under 35% | 49% (58, 42, 46) | holds |
+| r52 his tank dead there with the raid up | 15, out: no fall | 44 (7, 17, 20), 36 before | its out is met, see below |
+| r52 bursts on a tank before the next cast | 85% | 80% | short |
+| r52 Spirit Burst deaths a pull | under 6, out over 9 | 7.7 (6.4, 8.7, 8.0) | short |
+| r52 free tank dead by a burst | out over 1 in 8 waves | 8 of 161 | holds |
+| r52 healers caught casting ahead | out at 3 | 1 | holds |
+
+33 of the 44 tank deaths come within 20 s of a lost Harvest, a median 8.6 s after it, while his swings are tripled: no heal answers those, so
+the deaths don't show the heals ahead failing, and they stay.
 
 **Root causes:**
 
-- *Nobody shoots a Val'kyr before the grab.* `UpdateValkyrs` called one only once somebody was carried. She is there 2.9 s before that; no
-  ranged aimed at her 1.5 s after she appeared, in 219 waves. She can be hurt then: 397 of 576 lost health before the grab, to
-  splash, the first a median 0.5 s after she appeared. Why the script's not-attackable flag does not hold is not found.
-- *Hammers of Justice went by internal id.* 29 of 79 carriers of the first wave had none in 9 s, 121 of 226 in waves 1 to 3 (the plan's 68 of
-  138 are the waves of three with 16 dealers alive).
-- *The free tank left a fresh Shambling for the old one.* 9 of 91 went to a raider within 16 s, eight of them with no hit of his before
-  the 3 s taunt faded, as his pick went back to the lowest and his throw was spent; Raging Spirits 9 of 83.
+- *Druids can't stop Soul Rip.* Back out of the sword: 2 of 8 feral and balance. Dire Bear Form can't be cast from cat or moonkin form (attribute
+  0x10000), so the `bear` duty failed until something else took the form off. That was Innervate for a healer 400 yd away, whose
+  prerequisite is caster form: two ferals changed form every 1.6 s for the whole fight. Balance druids stood out of Bash's reach.
+- *Healers run into the 60 s.* 3 of 11 back, the priests at 57-59 s. They healed Terenas to 98% and again under 80%. A model
+  fitted to 46 returns of damage dealers (off by 2.9 s) and the priests ends 2.5 s sooner for a priest, 1.7 s for a shaman, at 75 and 60%.
+  Paladins did 0.96k a second: Judgement and Shield of Righteousness out of reach, Consecration and Holy Wrath not on the list.
+- *Beast mastery hunters* spent Intimidation in the rotation, at 0 and 23 s inside.
+- *Area stuns are dealt as if they hit one Val'kyr* (446), and the class rotations cast half of them: 10 of 18 Shadowfuries, 7 of 8 Shockwaves.
+- *A's drops:* 29 of 233 with 17 or more damage dealers alive on both builds (B 10 of 243, C 12 of 210): on `aeb1f818d` 5 to 7 of 15
+  in wave 5, grabbed 27-30 yd out up to 25 s before the second winter, about 6 in wave 4 after a Defile on the camp, 2 to 3 in wave 3. A deals
+  her 173k a second, the others 201-205k, and brings the fewest hammers. No rule of A's own, so the stuns are the fix.
+
+**446's replay** (411 recorded waves; r53's rules, then area stuns counted for all they reach; a radius of 5 or 12 yd changes nothing):
+
+| Waves | Stands still, s a carrier | Let go inside 50 yd |
+|---|---|---|
+| 25n first | 4.6, then 5.6 | 114, 115 of 117 |
+| 25n later | 3.6, then 5.1 | 351, 365 of 405 (A 120, 125; B 130, 134; C 101, 106) |
+| 25h first | 5.0, then 5.8 | 22, 25 of 39 |
+| 25h later | 4.2, then 5.4 | 19, 22 of 54 |
+
+The analyst's "cannot tell, do not build yet" had no replay. This one holds them longer in both sizes, so it is built.
 
 **Built** (all sizes and difficulties; each comes out alone):
 
-1. *Ranged shoot one from her appearance, phase two* (`early` in `Jobs/LichKingTargets.cpp`, `EarlyFor`): from where they stand,
-   melee only one in reach, so it adds no walk. Damage cooldowns, stuns and his drag still wait for the carrier; not once he is at 41%.
-2. *The free tank keeps a fresh Shambling until he has held it in melee for 3 s* (`IsFreshShambling`), above the lowest one unless that one is not
-   firmly his. He throws at it, and his throws are held off anything else (`icc lich king throw hold`) from 6 s before a Shambling
-   stands up or a spirit's taunt is due, and while one is unsettled. Icy Touch, Judgement and Avenger's Shield count as throws; Death
-   Coil and the ghoul pickup's Death Grip do not. While a throw is kept he does not walk to a ghoul wave (Death Knights do).
-3. *One Hammer of Justice a carrier before any other stun* (`ElectHammers`): one paladin each, 0.8 to 4 s after the grab, once her hover is over. Until then
-   its paladin is kept and no other stun goes on her; past 4 s today's order returns. With too few hammers the ones not called come first.
-   A player's hammer on her counts as hers.
+1. *The sword* (`Jobs/LichKingFrostmourne.cpp`, normal's only): a cat's Maim, then out of its form and into bear for Bash; healers at 75 and
+   60%, healing while no nuke is ready; three paladin nukes more, idle until question 1 is answered; Innervate and Intimidation held inside, `cat form` while a bear waits on Bash.
+2. *Area stuns* (`ElectAreaStun`, `AreaStunCatch`): the doc's Duties. `wave stun hold` keeps the rotation's own for them, not at the push.
 
-Out alone: 1 with the `early` rule; 2 with `IsFreshShambling` in the pick and the throw hold; 3 with `ElectHammers`.
+Out alone: 1 by its thresholds, `MaimReady` or the blocks; 2 with `ElectAreaStun` and `wave stun hold`.
 
-**Reader:** a let-go counts by the lowest health from the snapshot before it to 1.5 s after, at 50.5% or less: 216 of 576, 170 before. `--aims` and
-`--window` print the rows below.
+**Reader:** `freed` on normal is 15% health or less, as only her death frees him there: 346 of 381, where 50.5% counted some carried to the drop. The way
+back is split by class, the time standing by first and later waves.
 
-**Next pulls must show** (30 at 25h and 30 at 25n, `--window`):
+**Next pulls must show** (30 at 25n, `--window`):
 
-| Change | Before | Aim | Out |
+| Change | Before (`aeb1f818d`) | Aim | Out |
 |---|---|---|---|
-| 1 ranged aiming at a Val'kyr 1.5 s after a wave appears | 0% | 70% | |
-| 1, 3 passengers alive after the first wave | 51 of 79 (65%) | 75% | 65% or less: 1 |
-| 1, 3 let go within 50 yd, first wave | 53 of 79 | up | |
-| 2 fresh Shamblings lost within 16 s | 9 of 91 | 2 | 9 or more |
-| 2 any Shambling that left a tank for ranged (`pulled off a tank`) | 4 in 30 pulls | 4 | over 4 |
-| 2 Raging Spirits lost within 16 s | 9 of 83 | 6 | |
-| 2 deaths before the first wave | 25 in 12 pulls | 19 | |
-| 3 first-wave carriers without a hammer in 9 s | 29 of 79 | 8 | |
-| 3 time standing still, first wave, median | 5.1 s | 6 s | under 5.1 s |
-| 1 25n: passengers alive, first wave and all | 72 of 72, 321 of 357 | no fewer | under 85% of all: 1 |
-| 2 25n: Shamblings and Raging Spirits lost | 1 of 79, 14 of 90 | 1, 8 | |
+| 1 lost Harvests | 25 of 78 | 15 | no fall |
+| 1 feral druids back (balance, 1 of 3, waits for question 1) | 1 of 5 | 3 in 4 | 1 in 4 or less |
+| 1 healers back | 3 of 11 | half | under 1 in 4: the thresholds |
+| 1 his tank dead in phase three, raid up | 44 | 25 | |
+| 2 stands still, first wave; later, average | 4.1; 4.0 s | 5; 5 s | under 4 s later |
+| 2 passengers alive | 335 of 381 (A 113 of 150) | 350 | under 85% |
+| 2 25h: passengers alive, first wave | 51 of 79 | no fewer | fewer |
 
-Decision 445's own aims (8 deaths, 70 of 79 alive, 6.5% of her health a second after the first let-go) are out of reach of these three: the plan
-expects 17 to 19 deaths and 59 to 64 alive, and found nothing that lifts the damage after the first let-go.
+**Not built:** a shield first for a Vile Spirit's target. Only 34 of the 82 dead off the tanks were one, and it would save about 13 in 30 pulls.
+7 of 78 still die in the drain, one cause each. Heroism missing in phase three is Exhaustion until 10:00, which costs little.
 
-**If it fails:** 1 with ranged still at 0%: she is not attackable for them, look at `UNIT_FLAG_NON_ATTACKABLE` as she appears. 3 with hammers
-dealt but no more standing: diminishing returns from another stun before the hammer.
+**Places:** none new. **Shared code:** none.
 
-**Places:** none new.
+**Question 1:** may balance druids and holy paladins walk to 2.5 yd from the warden, as restoration druids do since r49? It is 16 yd, over
+the 5 a lane may move a stand. Without it a balance druid has no stop for Soul Rip (1 of 3 back) and a paladin's Judgement, Shield of
+Righteousness, Consecration and Holy Wrath don't reach. Recommended: yes; it is one condition in `WardenWalk`.
 
-**Next:** Cheap Shot on the last Val'kyr, the plan's change 4, in a round of its own; 433's pick 12 likewise.
-
-**Questions:** none new.
-
-**Shared code:** none.
+For the record: a restoration druid loses inside whatever the bots do, as the model ends its fight at 62-65 s with both
+Rips stopped.

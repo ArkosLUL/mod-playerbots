@@ -26,6 +26,7 @@ void BreakForRip(LateState const& st, Player* bot, std::vector<Player*> const& m
 LateBot const* GetLkHarvestDuty(PlayerbotAI* botAI, Unit*& target);
 bool CastLkWardenNuke(PlayerbotAI* botAI, Unit* warden);
 bool IsLkFormHeld(PlayerbotAI* botAI);
+bool IsLkBearHeld(PlayerbotAI* botAI);
 }
 
 #endif

@@ -87,8 +87,9 @@ What the generic views miss here:
 - **Harvest Soul on normal** (`--frostmourne`, `--aims`): each victim dead in the 6 s drain (a priest that turns into a
   Spirit of Redemption there too), dead in his sword or back, and the tank deaths within 20 s of a lost one, while he
   carries Harvested Soul; the summed line takes those with 18 in 25 alive, and how many of the dead had their healers
-  walk 10 yd or more in the drain's first 5 s. `lk.harvest` is the duty inside: `warden`,
-  `kick`, `stun`, `dispel`, `bear` and `rage` on the way to Bash, `caster` back out of a form, `stance` for Pummel,
+  walk 10 yd or more in the drain's first 5 s, and splits the way back by role and class. `lk.harvest` is the duty
+  inside: `warden`, `kick`, `maim`, `stun`, `dispel`, `bear` and `rage` on the way to Bash, `caster` back out of a
+  form, `stance` for Pummel,
   `heal` Terenas, `self`, `nuke` a healer on the warden. `lk.drainheal` is the healer kept on the victim, `lk.drainsave`
   the outside cooldown it gets, and `lk.defensive` `strong N` a tank's strongest button against his harder hits.
 - **A Vile Spirits wave** (`--vile`, `--aims`) runs from its cast to the next, 45 s at most: who noted `soak`, the members
@@ -150,8 +151,8 @@ What the generic views miss here:
   past the shot's 35 yd.
 - **Decision 416's waves are read off the grips** (spell 68985, cast by the passenger on the Val'kyr, its aura on the
   passenger): per Val'kyr its first passenger and her place as the aura goes. `freed` is a let-go at 50.5% health or
-  less, the lowest from the snapshot before it to 1.5 s after, wherever she is, so on normal it holds some carried to the
-  drop; `near` is one within 50 yd of the middle and `lived` tells the rest apart. Waves split at first
+  less on heroic, at 15% or less on normal, where only her death frees him: the lowest from the snapshot before it to
+  1.5 s after, wherever she is; `near` is one within 50 yd of the middle and `lived` tells the rest apart. Waves split at first
   sightings 20 s apart. `--aims` and `--window` add the damage dealers' targets and walking while one is carried and the
   damage cooldowns cast then and in the rest of phase two, and split the full waves' freed by the damage dealers alive
   at the grabs. Round 53's lines beside them: carriers without a Hammer of Justice in 9 s of the grab, the time a Val'kyr
@@ -545,6 +546,9 @@ VALKYR_SHADOWGUARD = 36609
 DRAG_YD = 10.0
 CARRY = 68985
 FREED_PCT = 50.5
+FREED_NORMAL_PCT = 15.0
+CLASS_NAMES = {1: "warrior", 2: "paladin", 3: "hunter", 4: "rogue", 5: "priest", 6: "death knight", 7: "shaman",
+               8: "mage", 9: "warlock", 11: "druid"}
 FREED_LATE_MS = 1500
 FREED_NEAR_YD = 50.0
 HAMMER_OF_JUSTICE = 10308
@@ -2705,7 +2709,9 @@ def harvest_rows(trace: Trace) -> list[dict]:
         paths = [[row[1:] for row in places.get(healer, []) if when <= row[0] <= look] for healer, spans in held.items()
                  if any(not off(value) and start < look and stop > when for value, start, stop in spans)]
         yards = [sum(map(dist2, path, path[1:])) for path in paths]
-        out.append({"t": when, "g": guid, "role": trace.role(guid), "up": alive * whole >= len(roster) * part,
+        klass = trace.classes.get(guid)
+        out.append({"t": when, "g": guid, "role": trace.role(guid), "class": CLASS_NAMES.get(klass, str(klass)),
+                    "up": alive * whole >= len(roster) * part,
                     "end": end, "lost": lost, "walked": sum(yards) / len(yards) if yards else None,
                     "tank": lost is not None and any(who in tanks and lost <= at <= lost + HARVEST_TANK_MS
                                                      for at, who in deaths)})
@@ -2716,9 +2722,10 @@ def harvest_text(rows: list[dict]) -> str:
     ended = [row for row in rows if row["up"] and row["end"]]
     entered = [row for row in ended if row["end"] != "drain"]
     lost = [row for row in ended if row["end"] != "back"]
-    roles = {role: [row["end"] == "back" for row in entered if row["role"] == role]
-             for role in sorted({row["role"] for row in entered})}
-    told = ", ".join(f"{role} {sum(back)} of {len(back)}" for role, back in roles.items())
+    kinds: dict[tuple, list[bool]] = {}
+    for row in entered:
+        kinds.setdefault((row["role"], row["class"]), []).append(row["end"] == "back")
+    told = ", ".join(f"{role} {klass} {sum(back)} of {len(back)}" for (role, klass), back in sorted(kinds.items()))
     away = [row["end"] == "drain" for row in ended if row["walked"] is not None and row["walked"] >= DRAIN_WALK_YD]
     part, whole = HARVEST_UP
     return (f"Harvest Souls with {part} in {whole} of the raid alive: {len(ended) - len(entered)} of {len(ended)} dead in"
@@ -3096,9 +3103,9 @@ def stood_ms(rows: list[tuple[int, list]], start: int, stop: int) -> int:
 def carry_rows(trace: Trace) -> list[dict]:
     """Per Val'kyr with a passenger, first seen first: `wave`, from first sightings VALKYR_WAVE_MS apart, its first
     passenger `g`, the carry's `t` and `stop`, her lowest health `hp` from the last snapshot before the let-go to
-    FREED_LATE_MS after it, yards `r` from C at the let-go, `freed`, let go at half her health, `near`, freed within
-    FREED_NEAR_YD of C, `hammer`, a Hammer of Justice on her within HAMMER_IN_MS of the grab, `stood`, the ms she stood
-    still after her hover, `lived`, no death of the passenger's round the let-go, and `dealers`, the damage dealers
+    FREED_LATE_MS after it, yards `r` from C at the let-go, `freed`, that at FREED_PCT or less, on normal, where she has
+    to die, at FREED_NORMAL_PCT, `near`, freed within FREED_NEAR_YD of C, `hammer`, a Hammer of Justice on her within
+    HAMMER_IN_MS of the grab, `stood`, the ms she stood still after her hover, `lived`, no death of the passenger's round the let-go, and `dealers`, the damage dealers
     alive as it began."""
     seen = valkyr_lives(trace)
     began: dict[int, tuple[int, int]] = {}
@@ -3113,6 +3120,7 @@ def carry_rows(trace: Trace) -> list[dict]:
     deaths = [(rec["t"], rec.get("g")) for rec in trace.of("death")]
     dealers = {guid for guid in roster_guids(trace) if trace.role(guid) in ("melee", "ranged")}
     alive = alive_check(trace, dealers)
+    limit = FREED_PCT if heroic(trace) else FREED_NORMAL_PCT
     out = []
     wave, born = 0, -math.inf
     for valkyr, rows in sorted(seen.items(), key=lambda item: item[1][0][0]):
@@ -3125,7 +3133,7 @@ def carry_rows(trace: Trace) -> list[dict]:
         last, row = next(((when, row) for when, row in reversed(rows) if when <= stop), rows[0])
         far = dist2((row[1], row[2]), LK_CENTRE)
         health = min(row[SNAP_HEALTH] for when, row in rows if last <= when <= max(last, stop + FREED_LATE_MS))
-        freed = health <= FREED_PCT
+        freed = health <= limit
         out.append({"valkyr": valkyr, "wave": wave, "g": guid, "role": trace.role(guid), "t": start, "stop": stop,
                     "hp": health, "r": far, "freed": freed, "near": freed and far <= FREED_NEAR_YD,
                     "hammer": any(target == valkyr and start <= when <= start + HAMMER_IN_MS
@@ -3279,17 +3287,21 @@ def carry_text(rows: list[dict]) -> list[str]:
     walking = ", ".join(f"{role} {share(aims[f'{role} walk'], aims[role])}" for role in ("melee", "ranged"))
     opening = [carry for carry in carries if carry["wave"] == 1]
     three = [carry for carry in carries if carry["wave"] <= 3]
-    stood = f"{median([carry['stood'] for carry in opening]) / 1000:.1f} s" if opening else "-"
+
+    def stood(held: list[dict]) -> str:
+        spans = [carry["stood"] / 1000 for carry in held]
+        return f"{median(spans):.1f} s ({sum(spans) / len(spans):.1f} on average)" if spans else "-"
+
     return [
-        f"Val'kyrs, first wave: {sum(first)} of {len(first)} let go at half her health; by pull "
+        f"Val'kyrs, first wave: {sum(first)} of {len(first)} freed; by pull "
         + ", ".join(f"{freed} in {pulls}" for freed, pulls in sorted(by_pull.items()))
         + f"; {sum(carry['lived'] for carry in opening)} passengers lived",
-        f"Val'kyrs let go at half her health: {sum(carry['freed'] for carry in carries)} of {len(carries)},"
+        f"Val'kyrs freed: {sum(carry['freed'] for carry in carries)} of {len(carries)},"
         f" {sum(carry['near'] for carry in carries)} within {FREED_NEAR_YD:.0f} yd of the middle,"
         f" {sum(carry['near'] for carry in opening)} of {len(opening)} in the first wave; no Hammer of Justice"
         f" within {HAMMER_IN_MS // 1000} s on {sum(not carry['hammer'] for carry in opening)} of {len(opening)} in the"
         f" first wave, {sum(not carry['hammer'] for carry in three)} of {len(three)} in the first three; stood still a"
-        f" median {stood} in the first wave",
+        f" median {stood(opening)} in the first wave, {stood([carry for carry in carries if carry['wave'] > 1])} later",
         f"Val'kyrs, every wave: {len(past) / len(rows):.1f} a pull dropped past the edge"
         f" ({counted(collections.Counter(past))}), {sum(carry['lived'] for carry in carries)}"
         f" of {len(carries)} passengers lived; a median {median([(row['stop'] - row['t']) / 1000 for row in carries]):.1f}"
@@ -3478,7 +3490,7 @@ def guide_freed(trace: Trace) -> tuple[str, bool | None]:
     if not first:
         return "nobody carried", None
     freed = sum(row["freed"] for row in first)
-    return f"{freed} of the first wave's {len(first)} let go at half her health", freed >= (1 if heroic(trace) else len(first))
+    return f"{freed} of the first wave's {len(first)} freed", freed >= (1 if heroic(trace) else len(first))
 
 
 def guide_over_edge(trace: Trace) -> tuple[str, bool | None]:

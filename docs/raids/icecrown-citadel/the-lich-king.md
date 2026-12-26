@@ -437,6 +437,13 @@ User call (405): no snap puts a bot back on the platform.
 - **One Hammer of Justice each** before any other stun, 0.8 to 4 s after the grab, as a stun during her first second with a
   passenger is wasted: her script runs on. With too few hammers the ones not called come first. Of 138 carriers 68 got none in
   9 s and stood still 3.4 s, the others 5 to 6.
+- **An area stun counts for every Val'kyr it reaches** (user call, 446): Shockwave, Holy Wrath, Shadowfury, War Stomp, Inferno last.
+  It goes out, the one reaching most first, then the longest, only while each Val'kyr in its radius has a passenger for 0.8 s, no
+  hammer due and 0.5 s or less of a stun left. All stuns share one diminishing-returns group (full, half, a quarter, none, reset after 15 s),
+  so one spent on a stunned Val'kyr halves the next for nothing. Heroic's siphoners, a passenger already dropped, don't count,
+  whatever their health. While one comes or carries, the class rotations' own
+  area stuns and Intimidation are held (`wave stun hold`): they cast about half of those. Replayed on 411 recorded waves she
+  stands 1.0 to 1.5 s longer.
 - **Heroic frees one a wave at this gear**: she has 3.89M with the server's 1.3 health modifier and lets go at half;
   a living damage dealer gives the called one 9-12k a second, so 15 on foot take 11 s for the first, 20-22 s for the
   second, and she is over the edge at 21. Freed a wave with 14 or more dealers alive 1.65, 10 to 13 0.48, fewer none
@@ -447,8 +454,8 @@ User call (405): no snap puts a bot back on the platform.
 - **Damage cooldowns wait for a carrier** (`wave hold`, user calls, 416 and 423): 55 and 59 of the 2-3 min ones
   went in the first winter and were down for the first carry. One held but missing from the wave's own row
   (`ClassCooldowns`) comes late: Cold Blood went on the wave for 18 of 67 rogues alive and free.
-- **Inferno** is a backup stun in waves 1-3: its stun shares the one diminishing-returns group. Bots learn
-  trainer spells only, so `PlayerbotFactory::InitClassSpells` teaches it; before that none was ever cast.
+- **Inferno** is a backup stun in waves 1-3. Bots learn trainer spells only, so `PlayerbotFactory::InitClassSpells`
+  teaches it.
 - **Edge casters** 36 yd out, 10° apart, so no two share a spot at a Defile.
 - **Him dragged toward the carrier** to cleave her (VG), at most 32 yd out, so the stack behind him stays on the
   floor. From 43% with the wave dead 34 yd out at 345°, so his walk back to C is damage.
@@ -479,12 +486,18 @@ User call (405): no snap puts a bot back on the platform.
   ready for his tank (`lk.drainsave`). Unhealed it is dead in 3-5 s. The two healers stand still meanwhile: walking on
   with the raid 10 yd or more they lost 7 of 18, else 3 of 53 (25N).
 - **Normal Frostmourne** (`lk.harvest`): a lost fight costs the raid more than anything else in phase three. DPS stop Soul Rip
-  with a kick, else Strangulate or Silence, a stun, Bash from bear form, a shadow priest's Dispel Magic; an arms warrior
-  changes to Berserker Stance, which Pummel needs. Healers dispel (a shaman kicks, a druid bashes from beside the warden),
-  bring Terenas to 98%, whose damage grows with his health, then hit the warden until he is under 80%. A bot in the middle of a
-  cast skips its own tick, so the raid outside breaks that cast as the Rip starts. Damage dealers come back 49 of 53 at
-  25N; healers 4 of 8, 1 of 10 before, at the 60 s limit: the warden takes about 115k, priests do 93k to 111k, shamans
-  85k, paladins 41k.
+  with a kick, else Strangulate or Silence, Maim, a stun, Bash from bear form, a shadow priest's Dispel Magic; an arms warrior
+  changes to Berserker Stance, which Pummel needs. Healers dispel (a shaman kicks, a druid bashes). A victim arrives 19 yd
+  from the warden; only a restoration druid walks to 2.5 yd from it, for Bash. Balance druids and holy paladins stay where they
+  arrive, so out of reach of Bash, Judgement (10 yd), Shield of Righteousness, Consecration and Holy Wrath.
+  A bot in the middle of a cast skips its own tick, so the raid outside breaks that cast as the Rip starts.
+  - Healers bring Terenas to 75%, whose damage grows with his health, then hit the warden until he is under 60%, and heal him
+    while no nuke is ready. A model fitted to 46 returns ends the fight 2-3 s sooner so than at 98 and 80%: priests came back at
+    57-59 s of the 60, or not at all.
+  - An unstopped first Rip kills Terenas 20-22 s in; the second comes 23-27 s after the first.
+  - Dire Bear Form can't be cast from another form: the duty leaves that form first, in the same tick, once the global
+    cooldown is over. Short of the mana for it, the druid stays in its form.
+  - `form hold` drops Innervate inside: the healer it wants is 400 yd away, and its prerequisite put a cat in caster form every tick.
 - **Heroic Frostmourne**: one group behind a leader who steps off the bombs, reach held.
 - Harvest Soul's hold keys on its stun: Harvest Souls 73654 has no duration.
 
@@ -507,7 +520,10 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
 - Pulls through `6fb528b18` reached phase two only with the raid already dying in the first winter:
   every later threshold is a model. Frostmourne's floor is unprobed: on `360f5758b` 47 members stood and
   fought there, none under Z 1049.8.
-- A demonology warlock has no stop for Soul Rip but its pet's, and no source names one.
+- Soul Rip has no stop from a demonology warlock but its pet's, nor from a survival hunter, and no source names one.
+- A restoration druid can't win inside Frostmourne: with both Rips stopped the model ends its fight at 62-65 s, past the 60 s limit.
+- Vile Spirits: 86 died to Spirit Bursts with two thirds of the raid alive in 30 pulls at 25N (`aeb1f818d`), mostly to two bursts within
+  3 s, and only 34 of the 82 off the tanks were a spirit's own target, so shields on those would save about 13.
 - A Shambling whose emerge taunt misses emerges onto its top threat, often a healer: 6 of 60 at 25N
   on `3a80eba9f`. The reach cap leaves one spawning more than 39 yd from a free tank holding
   another untaunted (3 of 12 such at 25H on `f12edcb70`), and nobody taunts one emerging after the
@@ -623,8 +639,8 @@ Two tanks at 25 and 10, five healers at 25, two at 10.
 **Done** by the rule: 8 of 10 clean kills (at most 5 deaths) per roster design on one build at 25N
 (`iccn`) and 25H (`icch`), then one pull per pool at 10N and 10H.
 
-Seven pulls have beaten him, all at 25N: one on `360f5758b`, 13 alive at 14:30, one on `e548a2feb` at 13:36, five of 30
-on `be4cc1a46` at a median 13:36, three of them clean. The harness calls a wipe 15 s after Fury of Frostmourne, so the
+Fourteen pulls have beaten him, all at 25N: one on `360f5758b`, 13 alive at 14:30, one on `e548a2feb` at 13:36, five of 30
+on `be4cc1a46` at a median 13:36, three of them clean, seven of 30 on `aeb1f818d` at 13:24 to 14:17, three clean. The harness calls a wipe 15 s after Fury of Frostmourne, so the
 reader calls the kill. Best health and median wipe over 30 pulls a size, for the builds that changed the plan; the window
 reports hold the rest:
 
@@ -644,6 +660,7 @@ reports hold the rest:
 | `360f5758b` | the second winter off the puddle, a tank on the Vile Spirits | 10% | 40% |
 | `e548a2feb` | the Harvest Soul won inside the sword | 10% | not run |
 | `be4cc1a46` | the crossing after the old Vile Spirits, a soaker in every wave | 10% | not run |
+| `aeb1f818d` | the crossing at the cast before a Harvest Soul, heals ahead in phase three | 10% | not run |
 
 The pulls since, 90 at 25H on `7a4835dc6` and 60 at 25N on `9e5afc2f4`, had the server freeze over 2 s in all but
 8, so they judge what bots do and not who wins: every damage dealer on one Val'kyr (96-100%), no 2-3 min
@@ -660,10 +677,12 @@ thirds of the raid up in 12; 12 pulls, the free one in 5; 0, a heal under way at
 two leftover Shamblings killed 24 at 25H, each once the free tank had died in phase two's first 5 s. The
 first wave let 17 of 67; 74 of 81 go in time, 8.8; 5.4 a pull went over the edge.
 
-**Now**, 25N on `be4cc1a46` (30 pulls): 3, 2 and 0 kills of 10 (A, B, C); 28 reach phase three, the sixth death of the wipes at
-8:59, 9:31 and 9:51 with him at 38, 31 and 32%. What starts the 25 wipes: a tank dead within 20 s of a lost Harvest Soul 10, a
-tank dead with no such cause 7, a tank in a Spirit Burst 3, a Defile on the camp 2, Soul Shriek 2, Soul Reaper 1. Spirit Burst
-kills 7.6 a pull, 12.1 before; 18 of 71 Harvest Souls are lost.
+**Now**, 25N on `aeb1f818d` (30 pulls): 3, 2 and 2 kills of 10 (A, B, C), one clean each; the sixth death of the wipes at 9:14, 10:02
+and 10:08 with him at 39, 29 and 29%. His tank dies in phase three with the raid up 44 times in 19 of 29 pulls, 33 of them within 20 s of
+a lost Harvest Soul. 25 of 78 Harvest Souls are lost, 7 in the drain and 18 inside: 8 of 11 healers, 6 of 8
+balance and feral druids, 3 of 7 hunters, 1 of 10 warlocks. The raid kills 346 of 381 Val'kyrs in time. With 17 or more damage dealers
+alive A drops 29 of 233 passengers on this build and `748899009` together, B 10 of 243, C 12 of 210, by no rule of its own: it brings the
+fewest hammers and deals 173k a second to the called one, the others 201-205k. Spirit Burst kills 7.7 a pull.
 
 25H on `94dc0dac7` (30 pulls, 10 a design): no kill, the sixth death at 7:17, 7:02 and 8:36 with him at 58, 58 and 51% (A, B, C); at the
 pace since the pull he would die at 15:59 to 17:03, the Berserk comes at 15:00. Of 576 carried 216 were let go at half her health, 153
@@ -727,7 +746,7 @@ raid), Raging Spirit melee at both, the Val'kyr drag and drops.
 | `lk.drop` | per bot a Val'kyr takes | `carried`, then as she lets go `fall` (no floor under it) or `floor`, `body` for one dead in her arms |
 | `lk.siphon` | free tank, heroic | the siphoner after each taunt, `none` |
 | `lk.vile` | per bot | `soak`, `trap`, `sacrifice`, `none` |
-| `lk.harvest` | per victim, normal | `warden`, `kick`, `stun`, `dispel`; `bear` and `rage` towards Bash, `caster` out of a form, `stance` for Pummel; `heal` Terenas, `self`, `nuke` a healer on the warden; `none` |
+| `lk.harvest` | per victim, normal | `warden`, `kick`, `maim`, `stun`, `dispel`; `bear` and `rage` towards Bash, `caster` out of a form, `stance` for Pummel; `heal` Terenas, `self`, `nuke` a healer on the warden; `none` |
 | `lk.drainheal`, `lk.drainsave` | traced set, healer bot; traced value | the healers kept on the victim in the drain; who gives it an outside cooldown, `0` |
 | `lk.bombdodge` | per bot, heroic Frostmourne | the leader's `safe`, `dodge`, `stuck`; `none` |
 | `lk.target` | per bot | rule and unit: `skull`, `outro`, `valkyr`, `early` (a Val'kyr before the grab), `siphon`, `vile`, `warden`, `wicked`, `frostmourne`, `held`, `brake`, `winter`, `sphere`, `spirit`, `spiritbrake`, `leftover`, `walkback`, `redirect`, `boss`, `infeststop`, `emerge`, `loose`, `add`, `frenzy`, `help`, `none` |

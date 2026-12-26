@@ -6,6 +6,8 @@
 
 #include "LichKingFrostmourne.h"
 
+#include <algorithm>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -29,7 +31,8 @@ constexpr float BOMB_KEEP = 13.0f;
 constexpr float BOMB_SOON = 14.0f;
 constexpr float LEADER_RELATCH = 2.0f;
 constexpr uint8 WARDEN_KICK_SCANS = 2;
-constexpr float TERENAS_HEAL_PCT = 80.0f;
+constexpr float TERENAS_HEAL_PCT = 60.0f;
+constexpr float TERENAS_NUKE_PCT = 75.0f;
 constexpr float TERENAS_FULL_PCT = 98.0f;
 constexpr float OWN_HEAL_PCT = 50.0f;
 constexpr float WARDEN_STAND = 2.5f;
@@ -42,16 +45,27 @@ struct WardenNuke
     uint8 cls;
     char const* spell;
     bool dot;
+    float around = 0.0f;
 };
 
 constexpr WardenNuke WARDEN_NUKES[] = {
-    {CLASS_PRIEST, "shadow word: pain", true}, {CLASS_PRIEST, "devouring plague", true},
-    {CLASS_PRIEST, "holy fire", false},        {CLASS_PRIEST, "mind blast", false},
-    {CLASS_PRIEST, "smite", false},            {CLASS_PALADIN, "hammer of wrath", false},
-    {CLASS_PALADIN, "exorcism", false},        {CLASS_PALADIN, "holy shock", false},
-    {CLASS_PALADIN, "judgement of light", false}, {CLASS_SHAMAN, "flame shock", true},
-    {CLASS_SHAMAN, "lava burst", false},       {CLASS_SHAMAN, "lightning bolt", false},
-    {CLASS_DRUID, "insect swarm", true},       {CLASS_DRUID, "moonfire", true},
+    {CLASS_PRIEST, "shadow word: pain", true},
+    {CLASS_PRIEST, "devouring plague", true},
+    {CLASS_PRIEST, "holy fire", false},
+    {CLASS_PRIEST, "mind blast", false},
+    {CLASS_PRIEST, "smite", false},
+    {CLASS_PALADIN, "hammer of wrath", false},
+    {CLASS_PALADIN, "judgement of light", false},
+    {CLASS_PALADIN, "exorcism", false},
+    {CLASS_PALADIN, "shield of righteousness", false},
+    {CLASS_PALADIN, "consecration", false, 8.0f},
+    {CLASS_PALADIN, "holy wrath", false, 10.0f},
+    {CLASS_PALADIN, "holy shock", false},
+    {CLASS_SHAMAN, "flame shock", true},
+    {CLASS_SHAMAN, "lava burst", false},
+    {CLASS_SHAMAN, "lightning bolt", false},
+    {CLASS_DRUID, "insect swarm", true},
+    {CLASS_DRUID, "moonfire", true},
     {CLASS_DRUID, "wrath", false},
 };
 
@@ -169,11 +183,47 @@ bool IsBear(Player* bot)
     return form == FORM_BEAR || form == FORM_DIREBEAR;
 }
 
+char const* BearFormName(PlayerbotAI* botAI)
+{
+    return SpellIdOf(botAI, "dire bear form") ? "dire bear form" : "bear form";
+}
+
 bool BashReady(PlayerbotAI* botAI, Unit* warden)
 {
     Player* bot = botAI->GetBot();
     uint32 const bash = bot->getClass() == CLASS_DRUID ? SpellIdOf(botAI, "bash") : 0;
-    return bash && !bot->GetSpellHistory()->HasCooldown(bash) && bot->IsWithinMeleeRange(warden);
+    if (!bash || bot->GetSpellHistory()->HasCooldown(bash) || !bot->IsWithinMeleeRange(warden))
+        return false;
+
+    SpellInfo const* bear = IsBear(bot) ? nullptr : sSpellMgr->GetSpellInfo(SpellIdOf(botAI, BearFormName(botAI)));
+    return IsBear(bot) || (bear && CanPayFor(bot, bear));
+}
+
+bool MaimReady(PlayerbotAI* botAI, Unit* warden)
+{
+    Player* bot = botAI->GetBot();
+    return bot->GetShapeshiftForm() == FORM_CAT && bot->GetComboPoints(warden) && bot->IsWithinMeleeRange(warden) &&
+           KnownReady(bot, SpellIdOf(botAI, "maim"));
+}
+
+bool NukeReady(PlayerbotAI* botAI, Unit* warden, WardenNuke const& nuke)
+{
+    Player* bot = botAI->GetBot();
+    uint32 const spellId = nuke.cls == bot->getClass() ? SpellIdOf(botAI, nuke.spell) : 0;
+    SpellInfo const* info = spellId ? KnownReady(bot, spellId) : nullptr;
+    if (!info || !bot->HasItemFitToSpellRequirements(info) ||
+        (nuke.dot && warden->HasAura(spellId, bot->GetGUID())) ||
+        (info->TargetAuraState &&
+         !warden->HasAuraState(static_cast<AuraStateType>(info->TargetAuraState), info, bot)))
+        return false;
+
+    return nuke.around > 0.0f ? bot->IsWithinDist(warden, nuke.around) : InSpellRange(bot, warden, spellId);
+}
+
+bool AnyNukeReady(PlayerbotAI* botAI, Unit* warden)
+{
+    return std::any_of(std::begin(WARDEN_NUKES), std::end(WARDEN_NUKES),
+                       [&](WardenNuke const& nuke) { return NukeReady(botAI, warden, nuke); });
 }
 
 bool StopKnown(PlayerbotAI* botAI, Unit* warden)
@@ -211,6 +261,12 @@ bool StopRip(LateState const& st, LateBot& bs, PlayerbotAI* botAI, Creature* war
         return true;
     }
 
+    if (MaimReady(botAI, warden))
+    {
+        Give(bs, note, LkHarvestDuty::Kick, "maim", warden, "maim");
+        return true;
+    }
+
     if (uint32 const stun = LkReadyStun(bot, warden))
     {
         Give(bs, note, LkHarvestDuty::Stun, "stun", warden);
@@ -223,8 +279,7 @@ bool StopRip(LateState const& st, LateBot& bs, PlayerbotAI* botAI, Creature* war
 
     if (!IsBear(bot))
     {
-        Give(bs, note, LkHarvestDuty::Form, "bear", bot,
-             SpellIdOf(botAI, "dire bear form") ? "dire bear form" : "bear form");
+        Give(bs, note, LkHarvestDuty::Form, "bear", bot, BearFormName(botAI));
         return true;
     }
 
@@ -282,11 +337,13 @@ void HealerDuty(LateState const& st, LateBot& bs, PlayerbotAI* botAI, Creature* 
 
     Creature* terenas = CreatureOf(bot, st.terenas);
     if (terenas)
-        bs.terenasLow = terenas->GetHealthPct() < (bs.terenasLow ? TERENAS_FULL_PCT : TERENAS_HEAL_PCT);
+        bs.terenasLow = terenas->GetHealthPct() < (bs.terenasLow ? TERENAS_NUKE_PCT : TERENAS_HEAL_PCT);
 
-    if (terenas && bs.terenasLow)
+    bool const nuke =
+        warden && warden->IsInCombat() && bot->IsValidAttackTarget(warden) && AnyNukeReady(botAI, warden);
+    if (terenas && (bs.terenasLow || (!nuke && terenas->GetHealthPct() < TERENAS_FULL_PCT)))
         Give(bs, note, LkHarvestDuty::Heal, "heal", terenas);
-    else if (warden && warden->IsInCombat() && bot->IsValidAttackTarget(warden))
+    else if (nuke)
         Give(bs, note, LkHarvestDuty::Nuke, "nuke", warden);
 }
 }
@@ -391,10 +448,12 @@ bool CastLkWardenNuke(PlayerbotAI* botAI, Unit* warden)
     Player* bot = botAI->GetBot();
     for (WardenNuke const& nuke : WARDEN_NUKES)
     {
-        uint32 const spellId = nuke.cls == bot->getClass() ? SpellIdOf(botAI, nuke.spell) : 0;
-        if (spellId && InSpellRange(bot, warden, spellId) &&
-            !(nuke.dot && warden->HasAura(spellId, bot->GetGUID())) && botAI->CanCastSpell(spellId, warden) &&
-            botAI->CastSpell(spellId, warden))
+        if (!NukeReady(botAI, warden, nuke))
+            continue;
+
+        uint32 const spellId = SpellIdOf(botAI, nuke.spell);
+        Unit* target = nuke.around > 0.0f ? bot : warden;
+        if (botAI->CanCastSpell(spellId, target) && botAI->CastSpell(spellId, target))
             return true;
     }
 
@@ -409,5 +468,15 @@ bool IsLkFormHeld(PlayerbotAI* botAI)
 
     LateState const* st = LiveLateStateOf(botAI);
     return st && CreatureOf(bot, st->warden);
+}
+
+bool IsLkBearHeld(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (!IsBear(bot) || !IsLkFormHeld(botAI))
+        return false;
+
+    LateState const* st = LiveLateStateOf(botAI);
+    return Ripping(CreatureOf(bot, st->warden));
 }
 }

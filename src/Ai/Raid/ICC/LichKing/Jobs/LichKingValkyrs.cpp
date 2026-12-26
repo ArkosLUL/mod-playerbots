@@ -142,27 +142,92 @@ ObjectGuid PickFocus(LateState const& st, Player* bot, std::vector<Player*> cons
     return best ? best->guid : ObjectGuid::Empty;
 }
 
-void Elect(LateState& st, bool stun, ObjectGuid const& guid, Creature* valkyr, std::vector<Player*> const& duty,
-           std::unordered_set<ObjectGuid>& busy, uint32 now)
+bool ControlDue(LateState const& st, bool stun, ObjectGuid const& guid, Creature* valkyr, uint32 now)
 {
-    ControlCast const& last = (stun ? st.stunCast : st.slowCast)[guid];
-    uint32 const left = AuraLeft(valkyr, stun ? SPELL_AURA_MOD_STUN : SPELL_AURA_MOD_DECREASE_SPEED);
-    if (left > CONTROL_LEAD_MS || (last.castMs && getMSTimeDiff(last.castMs, now) < CONTROL_FLIGHT_MS))
-        return;
+    if (AuraLeft(valkyr, stun ? SPELL_AURA_MOD_STUN : SPELL_AURA_MOD_DECREASE_SPEED) > CONTROL_LEAD_MS)
+        return false;
 
+    auto const& casts = stun ? st.stunCast : st.slowCast;
+    auto const last = casts.find(guid);
+    return last == casts.end() ||
+           getMSTimeDiff(last->second.castMs, now) >= CONTROL_FLIGHT_MS + last->second.castTimeMs;
+}
+
+bool Elect(LateState& st, bool stun, ObjectGuid const& guid, Creature* valkyr, std::vector<Player*> const& duty,
+           std::unordered_set<ObjectGuid>& busy)
+{
     for (Player* member : duty)
     {
-        if (busy.count(member->GetGUID()) || member->GetGUID() == st.holder)
-            continue;
-
-        uint32 const spellId = stun ? LkReadyStun(member, valkyr) : LkReadySlow(member, valkyr);
-        if (!spellId)
+        if (busy.count(member->GetGUID()) || member->GetGUID() == st.holder ||
+            !(stun ? LkReadySingleStun(member, valkyr) : LkReadySlow(member, valkyr)))
             continue;
 
         (stun ? st.stunner : st.slower)[member->GetGUID()] = guid;
         busy.insert(member->GetGUID());
-        return;
+        return true;
     }
+
+    return false;
+}
+
+bool InWave(LateState const& st, ValkyrInfo const& info)
+{
+    return info.carrier || (info.coming && !st.carriedMs.count(info.guid));
+}
+
+std::vector<ObjectGuid> AreaStunCatch(LateState const& st, Player* member, Creature* target, uint32 spellId,
+                                      std::unordered_set<ObjectGuid> const& covered, uint32 now)
+{
+    std::vector<ObjectGuid> caught;
+    for (ValkyrInfo const& info : st.valkyrs)
+    {
+        Creature* valkyr = InWave(st, info) ? CreatureOf(member, info.guid) : nullptr;
+        if (!valkyr || !LkAreaStunReaches(member, target, valkyr, spellId))
+            continue;
+
+        auto const since = st.carriedMs.find(info.guid);
+        if (!info.carrier || covered.count(info.guid) || since == st.carriedMs.end() ||
+            getMSTimeDiff(since->second, now) < HAMMER_FROM_MS || !ControlDue(st, true, info.guid, valkyr, now))
+            return {};
+
+        caught.push_back(info.guid);
+    }
+
+    return caught;
+}
+
+bool ElectAreaStun(LateState& st, ObjectGuid const& guid, Creature* valkyr, std::vector<Player*> const& duty,
+                   std::unordered_set<ObjectGuid>& busy, std::unordered_set<ObjectGuid>& covered, uint32 now)
+{
+    Player* best = nullptr;
+    std::vector<ObjectGuid> bestCaught;
+    auto bestRank = std::make_pair(size_t{0}, 0);
+    for (Player* member : duty)
+    {
+        uint32 const spellId = busy.count(member->GetGUID()) || member->GetGUID() == st.holder
+                                   ? 0
+                                   : LkReadyAreaStun(member, valkyr);
+        if (!spellId)
+            continue;
+
+        std::vector<ObjectGuid> caught = AreaStunCatch(st, member, valkyr, spellId, covered, now);
+        auto const rank = std::make_pair(caught.size(), sSpellMgr->GetSpellInfo(spellId)->GetDuration());
+        if (caught.empty() || (best && rank <= bestRank))
+            continue;
+
+        best = member;
+        bestCaught = std::move(caught);
+        bestRank = rank;
+    }
+
+    if (!best)
+        return false;
+
+    st.stunner[best->GetGUID()] = guid;
+    busy.insert(best->GetGUID());
+    covered.insert(bestCaught.begin(), bestCaught.end());
+    st.areaStun[best->GetGUID()] = std::move(bestCaught);
+    return true;
 }
 
 std::unordered_set<ObjectGuid> ElectHammers(LateState& st, Player* bot, std::vector<Player*> const& duty,
@@ -232,25 +297,26 @@ void CountWaves(LateState& st, uint32 now)
 }
 
 void ElectInferno(LateState& st, ObjectGuid const& guid, Creature* valkyr, std::vector<Player*> const& duty,
-                  std::unordered_set<ObjectGuid>& busy, uint32 now)
+                  std::unordered_set<ObjectGuid>& busy, std::unordered_set<ObjectGuid>& covered, uint32 now)
 {
     if (!st.valkyrWave || st.valkyrWave > INFERNO_WAVES || st.infernoWave == st.valkyrWave || !st.inferno.empty())
         return;
 
-    bool const held = std::any_of(st.stunner.begin(), st.stunner.end(),
-                                  [&](auto const& entry) { return entry.second == guid; });
-    auto const last = st.stunCast.find(guid);
-    if (held || AuraLeft(valkyr, SPELL_AURA_MOD_STUN) > CONTROL_LEAD_MS ||
-        (last != st.stunCast.end() && last->second.castMs && getMSTimeDiff(last->second.castMs, now) < CONTROL_FLIGHT_MS))
-        return;
-
     for (Player* member : duty)
-        if (!busy.count(member->GetGUID()) && LkReadyInferno(member, valkyr))
-        {
-            st.inferno[member->GetGUID()] = guid;
-            busy.insert(member->GetGUID());
+    {
+        if (busy.count(member->GetGUID()) || !LkReadyInferno(member, valkyr))
+            continue;
+
+        std::vector<ObjectGuid> caught = AreaStunCatch(st, member, valkyr, SPELL_LK_INFERNO, covered, now);
+        if (caught.empty())
             return;
-        }
+
+        st.inferno[member->GetGUID()] = guid;
+        busy.insert(member->GetGUID());
+        covered.insert(caught.begin(), caught.end());
+        st.areaStun[member->GetGUID()] = std::move(caught);
+        return;
+    }
 }
 
 bool EdgeCaster(Player* member)
@@ -356,6 +422,7 @@ void UpdateValkyrs(LateState& st, Player* bot, Creature* boss, std::vector<Playe
     st.slower.clear();
     st.inferno.clear();
     st.hammerer.clear();
+    st.areaStun.clear();
     st.early.Clear();
     CountWaves(st, now);
 
@@ -415,15 +482,25 @@ void UpdateValkyrs(LateState& st, Player* bot, Creature* boss, std::vector<Playe
               });
 
     std::unordered_set<ObjectGuid> busy;
-    std::unordered_set<ObjectGuid> const kept = ElectHammers(st, bot, duty, busy, now);
-    for (bool const stun : {true, false})
-        for (ValkyrInfo const* info : carriers)
-            if (Creature* valkyr = stun && kept.count(info->guid) ? nullptr : CreatureOf(bot, info->guid))
-                Elect(st, stun, info->guid, valkyr, duty, busy, now);
+    std::unordered_set<ObjectGuid> covered = ElectHammers(st, bot, duty, busy, now);
+    for (ValkyrInfo const* info : carriers)
+    {
+        Creature* valkyr = covered.count(info->guid) ? nullptr : CreatureOf(bot, info->guid);
+        if (!valkyr || !ControlDue(st, true, info->guid, valkyr, now))
+            continue;
+
+        if (!ElectAreaStun(st, info->guid, valkyr, duty, busy, covered, now) &&
+            Elect(st, true, info->guid, valkyr, duty, busy))
+            covered.insert(info->guid);
+    }
 
     for (ValkyrInfo const* info : carriers)
-        if (Creature* valkyr = kept.count(info->guid) ? nullptr : CreatureOf(bot, info->guid))
-            ElectInferno(st, info->guid, valkyr, duty, busy, now);
+        if (Creature* valkyr = CreatureOf(bot, info->guid); valkyr && ControlDue(st, false, info->guid, valkyr, now))
+            Elect(st, false, info->guid, valkyr, duty, busy);
+
+    for (ValkyrInfo const* info : carriers)
+        if (Creature* valkyr = covered.count(info->guid) ? nullptr : CreatureOf(bot, info->guid))
+            ElectInferno(st, info->guid, valkyr, duty, busy, covered, now);
 
     if (!sPlayerbotAIConfig.EnableICCBuffs || !IsHeroic(bot))
         return;
@@ -632,8 +709,11 @@ void ValkyrDuty(LateState const& st, LateBot& bs, Player* bot, IccLichKingPhaseI
             continue;
 
         note = std::string(stun ? "stun " : "slow ") + Counter(itr->second);
+        bool const area = stun && st.areaStun.count(bot->GetGUID());
         if (Creature* valkyr = CreatureOf(bot, itr->second))
-            if (uint32 const spellId = stun ? LkReadyStun(bot, valkyr) : LkReadySlow(bot, valkyr))
+            if (uint32 const spellId = area   ? LkReadyAreaStun(bot, valkyr)
+                                       : stun ? LkReadySingleStun(bot, valkyr)
+                                              : LkReadySlow(bot, valkyr))
             {
                 bs.controlSpell = spellId;
                 bs.controlTarget = itr->second;
@@ -650,6 +730,15 @@ void ValkyrDuty(LateState const& st, LateBot& bs, Player* bot, IccLichKingPhaseI
                            : bs.ledge    ? "ledge "
                                          : "dps ") +
                Counter(valkyr->GetGUID());
+}
+
+bool IsLkWaveStunHeld(PlayerbotAI* botAI)
+{
+    LateState const* st = LiveLateStateOf(botAI);
+    LateBot const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
+    return bs && bs->phase == IccLichKingPhaseId::Two && !st->push && IsLkDutyBot(botAI->GetBot()) &&
+           std::any_of(st->valkyrs.begin(), st->valkyrs.end(),
+                       [st](ValkyrInfo const& info) { return InWave(*st, info); });
 }
 
 Unit* GetLkSiphonTauntTarget(PlayerbotAI* botAI)

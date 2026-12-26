@@ -422,6 +422,7 @@ struct ControlCast
 {
     ObjectGuid by;
     uint32 castMs = 0;
+    uint32 castTimeMs = 0;
 };
 
 struct LateBot
@@ -543,6 +544,7 @@ struct LateState
     std::unordered_map<ObjectGuid, ObjectGuid> stunner;
     std::unordered_map<ObjectGuid, ObjectGuid> slower;
     std::unordered_map<ObjectGuid, ObjectGuid> inferno;
+    std::unordered_map<ObjectGuid, std::vector<ObjectGuid>> areaStun;
     std::unordered_set<ObjectGuid> valkyrSeen;
     uint8 valkyrWave = 0;
     uint32 valkyrWaveMs = 0;
