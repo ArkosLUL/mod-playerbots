@@ -22,7 +22,7 @@
                                       neither, their damage on each, each tomb's life, players frozen without a beacon
     sindragosa.py <file> --light      the holy paladin's Beacon of Light: time on her tank by phase and what kept it
                                       off, the wait after a swap, its casts, where his heals' copies land, his mana
-    sindragosa.py --window <report>...  --aims, --cleave, --light, --ahead, threat in the opening, tank and healer
+    sindragosa.py --window <report>...  --aims, --cleave, --light, --ahead, threat in the opening and as she lands, tank and healer
                                       deaths in the last phase and the --guide fails over every pull a window
                                       report lists, by composition (--traces <dir> for another log dir,
                                       --jobs <n> to read that many traces at once)
@@ -261,6 +261,8 @@ LOW_HEALED_MS = 750
 SPEC_RETRIBUTION = 2
 SACRIFICE_REACH = 31.5
 SACRIFICE_MIN_PCT = 50.0
+SACRIFICE_CARRIER_MIN_PCT = 80.0
+LANDING_SWING_MS = (-1500, 6000)
 HIDE_UNDONE_YD = 1.2
 HIDE_STALE_YD = 0.5
 STALE_HIDES = 0.01
@@ -312,6 +314,9 @@ PLACE_HURT_PCT = 70.0
 DIVINE_FAVOR = "Divine Favor"
 MANA_TIDE = "Mana Tide Totem"
 HAND_AFTER_MS = 1500
+HAND_LASTS_MS = 12000
+HAND_FALL_MS = 13000
+DROP_AFTER_MS = 5000
 JUDGEMENT_OF_LIGHT = 20271
 LIGHT_LASTS_MS = 20000
 STRIDE_GAP_MS = 800
@@ -3606,6 +3611,7 @@ class HealSight:
         self.tanks = spans_of(trace, "sg.tank")
         self.rules = spans_of(trace, "sg.unchained")
         self.carried = aura_windows(trace, (UNCHAINED_MAGIC,))
+        self.charged = aura_windows(trace, (UNCHAINED_MAGIC, INSTABILITY))
         self.tombed = aura_windows(trace, (ICE_TOMB,))
         self.pos = Positions(trace, self.healers | set(self.tanks) | bots(trace, ("melee",)))
 
@@ -3634,6 +3640,11 @@ def external_casts(trace: Trace) -> list[tuple[int, int, int, int]]:
                   if rec.get("sp") in EXTERNALS and rec.get("s") in roster and not rec.get("tr"))
 
 
+def sacrifice_floor(sight: HealSight, guid: int, when: int) -> float:
+    """The health a paladin needs for its Hand of Sacrifice."""
+    return SACRIFICE_CARRIER_MIN_PCT if held_at(sight.charged, guid, when) else SACRIFICE_MIN_PCT
+
+
 def ready_externals(trace: Trace, sight: HealSight, casts, when: int, holder: int) -> list[tuple[int, int, str]]:
     """`(healer, spell, state)` per external off cooldown on a living healer in reach of the holder and no tomb, Hand of
     Sacrifice with the reach and health it needs."""
@@ -3651,22 +3662,23 @@ def ready_externals(trace: Trace, sight: HealSight, casts, when: int, holder: in
             continue
         out += [(guid, spell, state) for spell in EXTERNAL_CLASS.get(member.get("c"), ())
                 if EXTERNAL_SPEC.get(spell, spec) == spec
-                and (spell != HAND_OF_SACRIFICE or (off <= SACRIFICE_REACH and me[4] >= SACRIFICE_MIN_PCT))
+                and (spell != HAND_OF_SACRIFICE
+                     or (off <= SACRIFICE_REACH and me[4] >= sacrifice_floor(sight, guid, when)))
                 and not any(who == guid and used == spell and at <= when < at + EXTERNAL_COOLDOWN_MS[spell]
                             for at, who, used, _ in casts)]
     return out
 
 
 def ready_sacrifice(trace: Trace, sight: HealSight, casts, when: int, holder: int) -> bool:
-    """Hand of Sacrifice off cooldown on a living retribution paladin bot in reach of the holder, in no tomb and at
-    SACRIFICE_MIN_PCT or more of its health."""
+    """Hand of Sacrifice off cooldown on a living retribution paladin bot in reach of the holder, in no tomb and with
+    the health it needs."""
     for member in trace.header.get("roster", []):
         guid = member.get("g")
         if (guid in trace.humans or member.get("c") != CLASS_PALADIN or member.get("s") != SPEC_RETRIBUTION
                 or trace.roles.get(guid) != "melee"):
             continue
         me = sight.pos.at(guid, when)
-        if (me and me[4] >= SACRIFICE_MIN_PCT and not held_at(sight.tombed, guid, when)
+        if (me and me[4] >= sacrifice_floor(sight, guid, when) and not held_at(sight.tombed, guid, when)
                 and apart(me, sight.pos.at(holder, when)) <= SACRIFICE_REACH
                 and not any(who == guid and used == HAND_OF_SACRIFICE
                             and at <= when < at + EXTERNAL_COOLDOWN_MS[HAND_OF_SACRIFICE]
@@ -4513,6 +4525,20 @@ def opening_threat(trace: Trace) -> OpeningThreat:
     return OpeningThreat(len(tricks), braked, int(turned))
 
 
+def landing_swings(trace: Trace) -> tuple[int, int]:
+    """Her landings after an air phase with a swing at a player in LANDING_SWING_MS, and those whose first hit a
+    non-tank."""
+    boss, roster = boss_guid(trace), roster_guids(trace)
+    steps = icc.phase_steps(trace)
+    lands = [start for (value, start, _), before in zip(steps[1:], steps) if before[0] == "air" != value]
+    swings = sorted((rec["t"], rec["d"]) for rec in trace.of("dmg")
+                    if boss and rec.get("s") == boss and not rec.get("sp") and rec.get("d") in roster)
+    firsts = [next((guid for at, guid in swings if LANDING_SWING_MS[0] <= at - land <= LANDING_SWING_MS[1]), None)
+              for land in lands]
+    struck = [guid for guid in firsts if guid is not None]
+    return len(struck), sum(trace.roles.get(guid) != "tank" for guid in struck)
+
+
 class TankLoss(NamedTuple):
     ready: dict[int, bool]
     fell: bool
@@ -4568,6 +4594,11 @@ class HealerLoss(NamedTuple):
     tank_casts: int
     hands: int
     hand_deaths: int
+    holy_hands: int
+    holy_falls: int
+    hand_falls: int
+    drops: int
+    drop_deaths: int
     spirits: int
     visits: int
     visit_deaths: int
@@ -4577,6 +4608,7 @@ class HealerLoss(NamedTuple):
     wasted: int
     phase_ms: int
     light_ms: int
+    stand_ins: int
     stride_ms: int
     stride_casts: int
 
@@ -4629,10 +4661,12 @@ def healer_strides(trace: Trace, healers: set[int], start: int, stop: int) -> tu
 def healer_loss(trace: Trace) -> HealerLoss | None:
     """Until the SIXTHth death of the last phase: healers lost, to their own Backlash, and on the tank healers' place,
     which no other healer sees; how long carriers stood there and whom they healed; Hands of Sacrifice on a tank and the
-    paladins dead under them; Guardian Spirits off the tanks from her SPIRIT_SAVE_PCT to the phase. Of the stays booked
+    paladins dead under them, those of healers, the paladins dead within HAND_FALL_MS of pressing, the Hands a living
+    paladin's tank dropped early and the tanks dead within DROP_AFTER_MS of that; Guardian Spirits off the tanks from her SPIRIT_SAVE_PCT to the phase. Of the stays booked
     on that place, those begun under PLACE_HURT_PCT and those whose healer died in it or PLACE_AFTER_MS after; the time
     held there without Instability; totems and Divine Favor cast under Unchained Magic, each a stack that heals
-    nobody; the phase's length, the time Judgement of Light stood on her, and healers' walks with their casts."""
+    nobody; the phase's length, the time Judgement of Light stood on her, those not from a healer, and healers' walks
+    with their casts."""
     start = last_start(trace)
     if start is None:
         return None
@@ -4657,13 +4691,21 @@ def healer_loss(trace: Trace) -> HealerLoss | None:
              and placed(rec["s"], rec["t"])]
     pressed = external_casts(trace)
     running = aura_windows(trace, (HAND_OF_SACRIFICE,))
-    hands = hand_deaths = 0
+    hands = hand_deaths = holy_hands = holy_falls = hand_falls = drops = drop_deaths = 0
     for when, paladin, spell, tank in pressed:
         if spell != HAND_OF_SACRIFICE or trace.roles.get(tank) != "tank" or not start <= when < stop:
             continue
         end = next((off for guid, on, off in running if guid == tank and on - TICK_MS <= when < off), when)
         hands += 1
-        hand_deaths += when <= dead.get(paladin, EVER[1]) <= min(end + HAND_AFTER_MS, stop)
+        died = dead.get(paladin, EVER[1])
+        hand_deaths += when <= died <= min(end + HAND_AFTER_MS, stop)
+        fell = when <= died <= min(when + HAND_FALL_MS, stop)
+        holy_hands += paladin in healers
+        holy_falls += fell and paladin in healers
+        hand_falls += fell
+        if when < end < when + HAND_LASTS_MS - TICK_MS and died > end and dead.get(tank, EVER[1]) > end:
+            drops += 1
+            drop_deaths += dead.get(tank, EVER[1]) <= min(end + DROP_AFTER_MS, stop)
     spirits = 0
     for when, _, spell, target in pressed:
         her = pos.at(boss, when)
@@ -4685,9 +4727,12 @@ def healer_loss(trace: Trace) -> HealerLoss | None:
     return HealerLoss(len(lost), sum(fall.cause in BACKLASH for fall in lost),
                       sum(placed(fall.guid, fall.at - PLACE_LEAD_MS) for fall in lost), place_ms,
                       sum(who == target for who, target in aimed),
-                      sum(trace.roles.get(target) == "tank" for _, target in aimed), hands, hand_deaths, spirits,
-                      len(stays), sum(ended), sum(hurt), sum(map(all, zip(hurt, ended))), idle_ms, wasted,
-                      stop - start, light_time(trace, start, stop), *healer_strides(trace, healers, start, stop))
+                      sum(trace.roles.get(target) == "tank" for _, target in aimed), hands, hand_deaths,
+                      holy_hands, holy_falls, hand_falls, drops, drop_deaths, spirits, len(stays), sum(ended), sum(hurt), sum(map(all, zip(hurt, ended))), idle_ms, wasted,
+                      stop - start, light_time(trace, start, stop),
+                      sum(1 for rec in trace.of("cast") if rec["sp"] == JUDGEMENT_OF_LIGHT and not rec.get("tr")
+                          and rec.get("s") not in healers and start <= rec["t"] < stop),
+                      *healer_strides(trace, healers, start, stop))
 
 
 def healer_loss_text(rows: list[HealerLoss]) -> str:
@@ -4696,11 +4741,15 @@ def healer_loss_text(rows: list[HealerLoss]) -> str:
     return (f"{total.fell} healer(s) among the first {SIXTH} dead of {len(rows)} last phase(s), {total.burst} to their "
             f"own Backlash; {total.place_fell} on {TANK_PLACE}, {rate:.1f} per 1000 s there, whose carriers cast "
             f"{total.self_heals} on themselves and {total.tank_casts} on tanks; {total.hand_deaths} paladin(s) dead "
-            f"under {total.hands} Hand(s) of Sacrifice; {total.spirits} Guardian Spirit(s) off the tanks from her "
+            f"under {total.hands} Hand(s) of Sacrifice, dead within {HAND_FALL_MS // 1000} s of one: {total.holy_falls} "
+            f"of {total.holy_hands} holy, {total.hand_falls - total.holy_falls} of {total.hands - total.holy_hands} "
+            f"others, {total.drop_deaths} tank(s) dead within {DROP_AFTER_MS // 1000} s of {total.drops} dropped; "
+            f"{total.spirits} Guardian Spirit(s) off the tanks from her "
             f"{SPIRIT_SAVE_PCT:.0f}% to the phase; {total.visits} stay(s) on {TANK_PLACE}, {total.visit_deaths} ending "
             f"in a death, {total.hurt_visits} and {total.hurt_deaths} of them begun under {PLACE_HURT_PCT:.0f}% health, "
             f"{total.idle_ms / 1000:.0f} s held there without Instability; {total.wasted} totem(s) and {DIVINE_FAVOR}s "
-            f"cast by carriers; Judgement of Light on her {total.light_ms / max(total.phase_ms, 1):.0%} of the phase; "
+            f"cast by carriers; Judgement of Light on her {total.light_ms / max(total.phase_ms, 1):.0%} of the phase, "
+            f"{total.stand_ins} judged by no healer; "
             f"free healers walked {total.stride_ms / 1000:.0f} s at "
             f"{1000 * total.stride_casts / max(total.stride_ms, 1):.2f} casts a second")
 
@@ -4714,6 +4763,7 @@ class WindowRow(NamedTuple):
     swaps: SwapHealth | None
     hides: HideHits
     opening: OpeningThreat
+    landing: tuple[int, int]
     loss: TankLoss | None
     healers: HealerLoss | None
 
@@ -4722,8 +4772,8 @@ def window_row(path: pathlib.Path) -> WindowRow:
     trace = Trace(path)
     return WindowRow([(line.tactic, line.verdict) for line in guide_lines(trace)], aims_of(trace), ahead_row(trace),
                      cleave_row(trace), light_row(trace), swap_health(trace),
-                     hide_hits(trace, last_stop(trace, last_falls(trace))), opening_threat(trace), tank_loss(trace),
-                     healer_loss(trace))
+                     hide_hits(trace, last_stop(trace, last_falls(trace))), opening_threat(trace), landing_swings(trace),
+                     tank_loss(trace), healer_loss(trace))
 
 
 def show_window(arguments: list[str]) -> int:
@@ -4755,6 +4805,9 @@ def show_window(arguments: list[str]) -> int:
         hides = [pull.hides for pull in pulls.values() if pull.hides.hiding]
         if hides:
             print(f"  hide hits  {hide_hits_text(HideHits(*map(sum, zip(*hides))))}")
+        if pulls:
+            landed, stray = map(sum, zip(*(pull.landing for pull in pulls.values())))
+            print(f"  landings  her first swing on a non-tank after {stray} of {landed}")
         for comp in ("all", *sorted(set(comps.values()))):
             rows = [pull for name, pull in pulls.items() if comp in ("all", comps[name])]
             if rows:
@@ -4823,7 +4876,8 @@ def guide_low_cover(trace: Trace) -> GuideLine:
             f"{LOW_COVER_MS / 1000:g} s of its health falling under {COVER_LOW_PCT:g}%, from a carrier too; graded "
             f"where heals had not lifted it within {LOW_HEALED_MS / 1000:g} s, with none running on it and one ready "
             f"on a living, untombed healer within {HOLDER_REACH:g} yd, "
-            f"Hand of Sacrifice within {SACRIFICE_REACH:g} yd at {SACRIFICE_MIN_PCT:g}% health or more")
+            f"Hand of Sacrifice within {SACRIFICE_REACH:g} yd at {SACRIFICE_MIN_PCT:g}% health or more, under "
+            f"Unchained Magic {SACRIFICE_CARRIER_MIN_PCT:g}%")
     dips = low_covers(trace)
     if not dips:
         return GuideLine(tactic, "no such dip", NONE, rule)
@@ -4836,7 +4890,8 @@ def guide_sacrifice(trace: Trace) -> GuideLine:
     rule = (f"in the last phase Hand of Sacrifice or a healer's own save lands on the holder within "
             f"{LOW_COVER_MS / 1000:g} s of its health falling under {COVER_LOW_PCT:g}% with none running and none ready "
             f"on a healer; graded as 399 low cover, with Hand of Sacrifice ready on a retribution paladin bot within "
-            f"{SACRIFICE_REACH:g} yd, at {SACRIFICE_MIN_PCT:g}% health or more")
+            f"{SACRIFICE_REACH:g} yd, at {SACRIFICE_MIN_PCT:g}% health or more, under Unchained Magic "
+            f"{SACRIFICE_CARRIER_MIN_PCT:g}%")
     dips = low_covers(trace, retribution=True)
     if not dips:
         return GuideLine(tactic, "no such dip", NONE, rule)
@@ -5008,8 +5063,8 @@ def free_grips(trace: Trace, guids: set[int]) -> list[tuple[dict, int, int]]:
 def guide_circle(trace: Trace) -> GuideLine:
     tactic = "338 circle"
     rule = ("every warlock bot has a usable Demonic Circle (sg.circle 1) as the pull starts, and each one Icy Grip "
-            "pulls in on the ground carrying no Unchained Magic, Instability or beacon casts Demonic Circle: Teleport "
-            "before that Blistering Cold lands")
+            "pulls in on the ground carrying no Unchained Magic, Instability or beacon and running to no tomb's "
+            "shadow casts Demonic Circle: Teleport before that Blistering Cold lands")
     roster = roster_guids(trace) - trace.humans
     warlocks = {guid for guid, cls in classes(trace).items() if cls == CLASS_WARLOCK and guid in roster}
     if not warlocks:
@@ -5018,7 +5073,7 @@ def guide_circle(trace: Trace) -> GuideLine:
     ready = sum(1 for guid in warlocks if circles.get(guid) and circles[guid][0][0] == "1")
     ports = [(rec["t"], rec.get("s")) for rec in trace.of("cast")
              if rec.get("sp") == CIRCLE_TELEPORT and rec.get("s") in warlocks]
-    grips = free_grips(trace, warlocks)
+    grips = [grip for grip in free_grips(trace, warlocks) if "tomb" not in grip[0]["runs"].get(grip[1], [])]
     ported = sum(1 for row, guid, when in grips
                  if any(who == guid and when <= at <= row["land"] for at, who in ports))
     value = f"{ready} of {len(warlocks)} ready, {ported} of {len(grips)} grip(s) ported"

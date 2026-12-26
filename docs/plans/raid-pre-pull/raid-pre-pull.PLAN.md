@@ -12,8 +12,30 @@ unmodified 3.3.5a client. The user plans to propose it upstream, so it must not 
 
 ## Status
 
-2026-12-26: steps 0 to 5 are in `Custom` (`f3310cbc2`, mod-dungeon-clear `58b4115`), switched off. Round 1 (step 6) runs in
-window 238. The waiting places (step 8) are designed, not built.
+2026-12-26: steps 0 to 5 are in `Custom` (`f3310cbc2`, mod-dungeon-clear `58b4115`), switched off. The waiting
+places (step 8) are designed, not built.
+
+Round 1 (step 6) ran in window 238 on build `aeb1f818d`, 25 heroic, countdown on in every second raid. Each cell is with /
+without the countdown:
+
+| Boss | Kills | Deaths per pull | Median kill time | Raid damage a second, first 15 s |
+|---|---|---|---|---|
+| Beasts | 16/16, 14/14 | 1.1 / 0.8 | 391 / 392 s | 169k / 155k |
+| Jaraxxus | 15/15, 15/15 | 0.5 / 0.8 | 204 / 204 s | 216k / 201k |
+| Champions | 15/15, 15/15 | 1.3 / 2.5 | 297 / 320 s | 148k / 105k |
+| Twins | 15/15, 15/15 | 0.0 / 0.2 | 198 / 192 s | 152k / 144k |
+| Anub'arak | 13/15, 12/15 | 5.9 / 7.6 | 432 / 446 s | 144k / 131k |
+
+- No fight started before zero. The Champions hit a damage dealer first in 11 of 15 pulls (5 of 15 without), 8 of them the
+  death knight who gripped, as designed.
+- All ten early casts at the Twins were cancelled, since the bosses engage up to 1 s after zero. Fixed in `9793e7a6c`.
+- One Anub'arak pull with the countdown (`649_266_anub-arak_1798306546.ndjson`) wiped at 119 s, because nobody attacked side
+  1's first burrowers for 77 s. The countdown is not needed for it: the same failure is in two older pulls (`649_109`,
+  `649_104`). A Frost Sphere that a death knight grips and that dies near the ground can fly off its ice patch, and the bots
+  hold the burrowers at the sphere. Likely core bug: `npc_frost_sphere` (`boss_anubarak_trial.cpp:487`) calls `MoveIdle()`,
+  which does not stop a wander path already under way. `me->StopMoving()` there should fix it, not built or tested.
+
+Not yet run in game: the fixed cast timing and hunters' Steady Shot (`9793e7a6c`), and the bots' own buffs (`2b09631d4`).
 
 ## Decided by the user
 
@@ -44,7 +66,8 @@ Sources: the pre-pull lists of the local WotLK simulator (`G:\DevStuff\GitHub\wo
 | Mirror Image | mages | 2 s | 3 to 1 s |
 | Misdirection, Tricks of the Trade on the main tank | hunters, rogues | just before the pull | 3 to 0.5 s |
 | Potion (damage dealers their usual one, tanks Indestructible Potion) | all but healers | 1 s | 1.5 to 0.2 s |
-| Long cast (Soul Fire, Shadow Bolt, Pyroblast or Frostbolt, Wrath, Lightning Bolt, Vampiric Touch) | casters | cast time before zero | launches 0.5 s after zero |
+| Own buffs (`Step::OwnBuff`), user 2026-12-26: Bloodrage; Commanding Shout (tank); Enrage (bear, over by zero, since it lowers armour); Ghoul Frenzy; Horn of Winter; Life Tap (with its glyph); Holy Shield, Divine Plea (tank); Hunter's Mark (`SPELL_ATTR1_NO_THREAT`, so it leaves an idle boss alone) | their class | simulator lists; Enrage and Hunter's Mark are ours | 10 to 4; 8 to 3; 10 to 8.5; 8 to 3; 1.5 to 0.2; 5 to 1; 3 to 1.6; 1.5 to 0; 2 to 0.3 s |
+| Long cast (Soul Fire, Shadow Bolt, Pyroblast, Arcane Blast or Frostbolt, Wrath, Lightning Bolt, Vampiric Touch, Steady Shot) | casters and hunters | cast time before zero | launches 1 s after zero |
 | Taunt, other tanks run in | tanks | zero | zero |
 
 - A potion drunk out of combat starts its cooldown at once, so a second one is possible in the fight
@@ -52,8 +75,9 @@ Sources: the pre-pull lists of the local WotLK simulator (`G:\DevStuff\GitHub\wo
 - Army ghouls (24207) taunt every enemy near them except world bosses (aura 43264, script `spell_dk_aotd_taunt`). They
   can't pull the boss, but they take adds off a tank for up to 40 s.
 
-Left out of version one: rogue stealth openers, warrior stance and Bloodrage openers, hunter traps, Berserk for cats, Holy
-Shield and Divine Plea. They are class rotation work with small gains.
+Left out: Recklessness, Death Wish and Berserk (they run out in the 2 s damage wait, look again after round 2), rogue stealth
+openers, traps and Death and Decay (someone has to go near the boss), an elemental shaman's second cast (the first would hit
+before zero), and repeated Life Taps, Gift of the Wild or presence swaps for procs.
 
 ## Design
 
@@ -93,8 +117,10 @@ Shield and Divine Plea. They are class rotation work with small gains.
 - Before zero, warrior tanks take Defensive Stance and druid tanks bear form (`TwinTankFormSpell`, move it to
   `src/Util/EncounterHelpers`, next to `ClassTauntReady`).
 - With a human main tank nobody pulls for them. The other tank bots run up to 25.5 yd and go in once the boss is in combat.
-- **Nobody but a tank may start the fight.** Long casts launch 0.5 s after zero, and the shared clock interrupts them if the
-  boss is not in combat by then. The check runs from the clock on any bot's tick, since a casting bot may not tick.
+- **Nobody but a tank may start the fight.** Long casts launch 1 s after zero (round 1: Anub'arak enters combat 0 to 0.3 s
+  after it, the twins 0.4 to 1 s), and the shared clock interrupts each one 0.2 s before its launch if the boss is not in
+  combat by then. A cast shorter than 1.3 s starts 0.3 s before zero, so it launches earlier. The check runs from the clock
+  on any bot's tick, since a casting bot may not tick.
 - While a clock runs: no mount, ritual or caster form for tanks. In its last 10 s no food or drink, and bots that sit
   and eat stand up.
 - A cancelled or expired count also stops tanks who already run in.

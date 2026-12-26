@@ -404,7 +404,7 @@ public:
 
 private:
     std::map<uint16, std::string> handlers;
-    std::bitset<NUM_MSG_TYPES> handledOpcodes;
+    std::bitset<NUM_MSG_TYPES> _handledOpcodes;
     std::stack<WorldPacket> queue;
 };
 

@@ -188,9 +188,14 @@ bool FreyaOffAnchor(Player* bot)
 
 bool BringFreyaBack(RaidWalkAction& walk, Player* bot)
 {
+    if (!FreyaOffAnchor(bot))
+        return false;
+
     FreyaHop& hop = MemoryOf(bot).home;
-    return FreyaOffAnchor(bot) &&
-           (Hopping(bot, hop) || HopTo(walk, bot, hop, ULDUAR_FREYA_TANK_ANCHOR, MovementPriority::MOVEMENT_COMBAT));
+    if (CannotWalk(bot))
+        return Drop(hop);
+
+    return Hopping(bot, hop) || HopTo(walk, bot, hop, ULDUAR_FREYA_TANK_ANCHOR, MovementPriority::MOVEMENT_COMBAT);
 }
 
 bool Redirects(Player* bot)
@@ -200,8 +205,8 @@ bool Redirects(Player* bot)
 
 bool RedirectThreat(Player* bot)
 {
-    Unit* snaplasher = Hostile(bot, NPC_SNAPLASHER);
-    Unit* add = snaplasher || TakesFreyaInBurn(bot) ? snaplasher : Hostile(bot, NPC_ANCIENT_CONSERVATOR);
+    FreyaWave const& wave = WaveOf(bot);
+    Unit* add = wave.snaplasher || TakesFreyaInBurn(bot) ? wave.snaplasher : wave.conservator;
     Unit* freya = Hostile(bot, NPC_FREYA);
     Player* tank = add ? GetGroupAssistTank(bot, 0) : nullptr;
     Unit* dump = tank ? add : freya;
@@ -225,7 +230,7 @@ bool RedirectThreat(Player* bot)
     if (botAI->CanCastSpell(redirect, tank))
         return botAI->CastSpell(redirect, tank);
 
-    return !rogue && dump && bot->HasAura(SPELL_MISDIRECTION) && !TrioSuppressed(WaveOf(bot), dump) &&
+    return !rogue && dump && bot->HasAura(SPELL_MISDIRECTION) && !TrioSuppressed(wave, dump) &&
            botAI->CanCastSpell("steady shot", dump) && botAI->CastSpell("steady shot", dump);
 }
 }

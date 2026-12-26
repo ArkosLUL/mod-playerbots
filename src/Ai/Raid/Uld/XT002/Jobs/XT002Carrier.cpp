@@ -235,10 +235,7 @@ bool CarryDebuff(RaidWalkAction& walker, Player* bot)
     XT002View const& view = ViewOf(bot);
     XT002Mine& mine = MineOf(bot);
     if (!view.Carrying())
-    {
-        mine.parked = false;
         return false;
-    }
 
     if (view.bomb)
         mine.bombSeenMs = getMSTime();

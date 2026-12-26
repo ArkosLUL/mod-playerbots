@@ -57,6 +57,7 @@ struct RaidPrePullBot
     RaidPrePullJob job;
     uint32 stepsDone = 0;
     uint32 longCast = 0;
+    uint32 launchMs = 0;
     bool taunted = false;
     bool running = false;
     std::string trace;
@@ -74,7 +75,6 @@ struct RaidPrePullState
     uint32 zeroMs = 0;
     uint32 engagedMs = 0;
     uint32 said = 0;
-    bool castsStopped = false;
     bool restEnded = false;
     ObjectGuid selected;
     ObjectGuid tank;

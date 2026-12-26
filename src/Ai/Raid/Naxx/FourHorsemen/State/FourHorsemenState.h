@@ -48,7 +48,8 @@ struct HorsemenState
     RaidObs::ObsGuidSet resting{"horsemen.resting"};
     RaidObs::ObsGuidMap<uint32> slots{"horsemen.slot"};
     RaidObs::ObsGuidSet heap{"horsemen.heap"};
-    uint32 zeliekSinceMs = 0;
+    uint32 wrathMs = 0;
+    RaidObs::ObsValue<bool> toSir{"horsemen.tosir"};
 
     std::unordered_map<ObjectGuid, RaidRows::Stand> steps;
 
@@ -58,6 +59,7 @@ struct HorsemenState
 
 HorsemenState const& HorsemenStateOf(Player* bot);
 
+void NoteHolyWrath(uint32 instanceId);
 void TickHorsemen(PlayerbotAI* botAI);
 void ResetHorsemen(PlayerbotAI* botAI);
 }

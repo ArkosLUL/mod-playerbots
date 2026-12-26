@@ -15,7 +15,8 @@ namespace NaxxFourHorsemen
 Point HolderPlace(std::size_t seat);
 Stand NearestToHim(Player* bot, Creature* boss);
 std::optional<Stand> SpreadPlace(Player* bot);
-bool WaitsInLine(Player* bot);
+bool StillWalks(Player* bot);
+bool WalkFitsBeforeWrath(HorsemenState const& state, uint32 now);
 
 void UpdateSlots(HorsemenState& state, Player* bot);
 void UpdateHeap(HorsemenState& state, Player* bot);

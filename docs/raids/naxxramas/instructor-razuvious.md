@@ -20,7 +20,7 @@ Razuvious 16061 (351036 on 40), 4.35M (10) / 13.14M (25) health, reach 3 yd, no 
 | Disrupting Shout 55543 / 29107 | Every 15 s, 60 yd: 4.3-4.7k / 7.1-7.9k | None, the room is too small to leave it |
 | Jagged Knife 55550 | Every 10 s on a random player within 46 yd: 5.1-5.9k and 2k a second for 5 s | One healer |
 | Mind Control 605 (25) | 60 s, cast 3 s, starts within about 24 yd centre to centre, breaks beyond 26. Damage on the priest shortens it | The time left is read off the aura |
-| Force Obedience 55479 (10) | From a crystal 29912, instant, 90 s, 100 yd, takes the free Understudy nearest to the player | The pair is read afterwards |
+| Force Obedience 55479 (10) | From a crystal 29912, instant, 90 s, 100 yd, takes the free Understudy nearest to the player. A step ends it | They stop before the click; the pair is read afterwards |
 | Understudy | Taunt 29060: 5 yd, holds him 20 s, 20 s cooldown. Bone Barrier 29061: 75% less damage for 20 s, 30 s cooldown. Blood Strike 61696 | A bot casts them triggered, so the code keeps the cooldowns |
 
 He follows the last taunt that landed. When it ends he goes back to the top of his threat list, a player. A controlled Understudy
@@ -53,6 +53,8 @@ healers hold their place while he is within 33 yd of it, melee are free.
   30 without a barrier.
 - **Renewal**: a controller lets go once the other one holds him for 8 s or more and his own control would not last through his
   next turn. That is after every turn with Mind Control, after every second with a crystal. A lone one never lets go.
+- **No Polymorph**: a sheep refuses the attack order, and without a victim its chase stands still even after the sheep ends. So a
+  controlled Understudy that isn't on him gets the order again.
 - **Drift**: the Understudy that holds him walks back when it is 10 yd from its place, on 25 any that is 22 yd from its priest.
 - **Damage hold**: until an Understudy holds him nobody attacks, pets, swings and auto shots included, also on a real player's
   character that plays itself; tanks may hit spare Understudies. 20 s at most, none if nobody can control. Heroism and damage cooldowns wait for the same
@@ -99,3 +101,6 @@ healers hold their place while he is within 33 yd of it, melee are free.
 `tools/botobs/bosses/instructor_razuvious.py`: `--control` (first control, renewals and how long each took), `--turns` (first
 taunt, late taunts, seconds he was loose and on whom), `--studies` (lowest health, deaths), `--support` (his health at the first
 taunt, Heroism, knives, buttons), `--tanks`, `--deaths`, `--summary`.
+
+A controlled Understudy's place, health, casts and hits are missing from the trace, and its last place stays in it unchanged: read
+them in the Chronicle log.

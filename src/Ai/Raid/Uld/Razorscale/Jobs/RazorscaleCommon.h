@@ -83,6 +83,7 @@ struct RazorscaleView
     Unit* boss = nullptr;
     std::optional<std::vector<Unit*>> hostiles;
     std::optional<Unit*> add;
+    std::optional<Unit*> target;
     std::optional<GameObject*> harpoon;
     std::optional<bool> moversHeld;
 };

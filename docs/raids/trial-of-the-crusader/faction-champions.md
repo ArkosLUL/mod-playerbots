@@ -276,9 +276,10 @@ Fortitude, Cloak of Shadows, Retaliation, Blade Flurry and Bladestorm aren't dis
 - **No magic dispel on an Unstable Affliction carrier**, class nodes included, and no Mass Dispel while one stands
   within 15 yd of its point.
 - **Purge**: one non-healer shaman or priest strips the kill target of Hand of Protection and the buffs above **but
-  Thorns and Nature's Grasp**; a second takes Bloodlust, Heroism, Avenging Wrath and Hand of Freedom off a pack
-  champion, melee on an ice duty first. Class Purge and Spellsteal are vetoed on champions, since Thorns alone kept
-  every mage on 20%-mana Spellsteals. Tranquilizing Shot and Devour Magic stay.
+  Thorns and Nature's Grasp**; a second, or the first while the kill target carries none, takes Bloodlust, Heroism,
+  Avenging Wrath and Hand of Freedom off a pack champion, melee on an ice duty first. Class Purge and Spellsteal are
+  vetoed on champions, since Thorns alone kept every mage on 20%-mana Spellsteals. Tranquilizing Shot and Devour Magic
+  stay.
 - **Mass Dispel** only for Hand of Protection or Divine Shield on the kill target, else Divine Shield on the suspended
   champion, with 3+ s left. Not Ice Block (5 s against a 1.5 s cast). **Never on AoE fears or champion lust**, the
   guide's other uses: Psychic Scream costs little, Intimidating Shout can't be dispelled, and Thorns, HoTs and shields
@@ -388,8 +389,9 @@ Fortitude, Cloak of Shadows, Retaliation, Blade Flurry and Bladestorm aren't dis
   before the recount leaves the bot suppressed and they pick another; before this, covers came 1.2-1.8 s after a focus
   began.
 - **Battle res**: healers, then tanks, **never a DPS** (4 of 6 once went to frontline DPS who died again in 7-28 s while
-  healers stayed dead). The druid must have at most one champion within 8 yd **of itself**: the res lands where it
-  stands, not at the corpse. A dead bot's Reincarnation or Soulstone waits while 2+ champions stand within 8 yd.
+  healers stayed dead). The nearest druid that sees the corpse casts it, with at most one champion within 8 yd **of
+  itself**: the res lands where it stands, not at the corpse. A dead bot's Reincarnation or Soulstone waits while 2+
+  champions stand within 8 yd.
 - **Heroic taunts are zeroed**, pet taunts too. The `Taunt` family holds the generic Death Grip, which would spend the
   duty's cooldown. Pet Growl is threat only and costs 15 focus.
 - **Threat redirect**: Misdirection and Tricks on the main tank are vetoed, smart Tricks only when it resolves to him,
@@ -505,7 +507,7 @@ Auto Shot and a firing wand, which once kept hunters off snares and peels.
 - Unscored: the Hand of Freedom duty, the pre-pull Demonic Circle, the trinket opener, `fc.nextfocus`.
 
 **Leave as is**: stage 6 closes the gate at the kill, so no latch is cleared; a later refresh would write its reset into
-the next encounter's trace.
+the next encounter's trace. Ball and Defence state is dropped whole at the fight's end, which writes nothing.
 
 ## Test runs
 

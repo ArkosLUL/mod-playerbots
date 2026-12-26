@@ -7,12 +7,12 @@
 #include "RazorscaleTargets.h"
 
 #include <algorithm>
-#include <utility>
+#include <tuple>
 
+#include "AttackersValue.h"
 #include "EncounterHelpers.h"
-#include "Group.h"
 #include "Playerbots.h"
-#include "RtiTargetValue.h"
+#include "UldEncounterGate.h"
 
 using namespace EncounterHelpers;
 
@@ -37,7 +37,7 @@ Unit* PickAdd(Player* bot)
         [](Unit* add)
         {
             bool const isSentinel = add->GetEntry() == UNIT_DARK_RUNE_SENTINEL;
-            return std::make_pair(AddRank(add), isSentinel ? add->GetHealth() : 0);
+            return std::make_tuple(AddRank(add), isSentinel ? add->GetHealth() : 0, add->GetGUID());
         });
 }
 
@@ -45,29 +45,33 @@ Unit* AddToKill(Player* bot)
 {
     return Once(ViewOf(bot).add, [bot] { return PickAdd(bot); });
 }
-}
 
-Unit* TargetToMark(Player* bot)
+Unit* PickTarget(Player* bot)
 {
-    Unit* boss = IsMechanicTrackerBot(bot, ULDUAR_MAP_ID) ? ViewOf(bot).boss : nullptr;
-    if (!boss)
+    Unit* boss = ViewOf(bot).boss;
+    Unit* target = boss && IsAirborne(boss) ? AddToKill(bot) : boss;
+    if (!target || !AttackersValue::IsValidTarget(target, bot))
         return nullptr;
 
-    Unit* target = IsAirborne(boss) ? AddToKill(bot) : boss;
-    Group* group = bot->GetGroup();
-    bool const marked = target && group && group->GetTargetIcon(RtiTargetValue::skullIndex) == target->GetGUID();
-    return marked ? nullptr : target;
+    Player* victim = HeldBy(target);
+    bool const loose = victim && !PlayerbotAI::IsTank(victim);
+    return loose || !PlayerbotAI::IsTank(bot) ? target : nullptr;
+}
 }
 
-bool MarkKillTarget(Player* bot)
+void AppendRazorscaleTargetExclusions(PlayerbotAI* botAI, GuidSet& exclusions)
 {
-    Unit* target = TargetToMark(bot);
-    if (!target)
-        return false;
-
-    SetSkull(bot, target);
-    return true;
+    Unit* boss = BossStateGateLive(botAI, ULD_BOSS_RAZORSCALE) ? ViewOf(botAI->GetBot()).boss : nullptr;
+    if (boss && IsAirborne(boss))
+        exclusions.insert(boss->GetGUID());
 }
+
+Unit* TargetToKill(Player* bot)
+{
+    return Once(ViewOf(bot).target, [bot] { return PickTarget(bot); });
+}
+
+bool HasTargetToKill(Player* bot) { return TargetToKill(bot) != nullptr; }
 
 bool HasPetToSend(Player* bot) { return ViewOf(bot).boss && bot->GetGuardianPet(); }
 

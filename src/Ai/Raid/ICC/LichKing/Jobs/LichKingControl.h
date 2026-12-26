@@ -26,6 +26,9 @@ bool IsLkStunKept(PlayerbotAI* botAI);
 bool IsLkShockwaveStunDue(PlayerbotAI* botAI);
 
 uint32 LkReadyStun(Player* member, Unit* target, bool now = true);
+uint32 LkReadySingleStun(Player* member, Unit* target);
+uint32 LkReadyAreaStun(Player* member, Unit* target);
+bool LkAreaStunReaches(Player* member, Unit* target, Unit* other, uint32 spellId);
 uint32 LkReadyHammer(Player* member, Unit* target, bool now);
 uint32 LkReadySlow(Player* member, Unit* target);
 uint32 LkReadyInferno(Player* member, Unit* target);

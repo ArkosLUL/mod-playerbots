@@ -3427,3 +3427,75 @@ in every design.
 25N stays 30 of 30 clean; only fix 1 runs there.
 
 **Reader:** `healer loss` prints rows 1-4. **No new place, no tank place or run touched. Shared code:** none.
+
+## Round 42 (e548a2feb pulled: round 41 judged)
+
+**Read:** window 232's 30 25H pulls through the pooled reader output and scripts over every last phase to its 6th death,
+window 229's 30 beside them. Each analyst claim a fix rests on was run again.
+
+**Verdict on round 41** (A/B/C). 18 clean, was 20; 18 kills, was 22.
+
+| | Expected | Read |
+|---|---|---|
+| stays on place 1 ending in a death | 14 or fewer | 23 of 154 (6/9/8), was 22 of 162: over 1 in 7 by one, change 5 is out |
+| of them begun under 70% health | 45 or fewer | 50, 14 with a death: missed |
+| held there without Instability | under 60 s | 96 s, was 331, 69 of it waiting off a crowd: missed, holds |
+| totems and Divine Favors cast by carriers | 5 or fewer | 0, was 77: met |
+| healers among the last phase's first 6 dead | under 30 | 35 (10/14/11), was 46: missed, no back-out |
+| a tank dead before the 6th death | 6 or fewer | 9 (1/5/3): missed, back-out was over 9 |
+| healer time silent | 33% or less | 34%: missed by one point |
+| clean | 8/8/8 | 9/4/5: B and C missed |
+
+*Change 5* did what it says (a low stay with a healthier carrier free fell from 11 of 58 to 5 of 50) and saved nobody: low
+starts ended in a death in 26%, now 28%; 14 of the 23 died after leaving.
+
+*Healthstones* cannot be told from noise. Pulls with 3 or fewer used: 17 kills of 27, over 3: 1 of 3; the 30 before, 19
+of 27 and 3 of 3. Without the pulls that used over 3, place 1 still reads 20 of 138, just over 1 in 7. Of 74 deaths among
+the first six without a stone, 55 had overkill under the 5,200 it heals: an upper bound, since the next tick follows in
+3 s. 22 to 18 lies within 1.5 standard deviations either way.
+
+**Why B loses more.** Over the last 120 pulls clean A 31, B 16, C 22 of 40. Raid damage taken is alike (45.4, 45.3, 46.7k
+a second); healing done is 30.0k in A, 27.4k in B, 27.9k in C, and B's tanks take 14.6k against 12.5k. A tank is among
+the first six dead in 17 of B's pulls, 1 of them clean. So: more healing on the raid, and externals that land. All three
+fixes run in every setup.
+
+**Causes and fixes** (`Jobs/SindragosaHeals`, `Support`, `Unchained`, `Classes/`, `Definition`)
+
+1. *Bug, Judgement of Light lapses for 57% of the last phase.* It healed 8.6M over the 30 pulls, 5-7k a second while up.
+   The class node keeps it at 27; this boss's heal row, spike answers and the Unchained hold all come before it. While it
+   was down the holy paladin was free 15% of the time, hiding 14%, silent in her sight 11%, in the far shadow 7%,
+   carrying 6%, dead 3%. A row of its own recasts it in its last 6 s, below a tank in danger, silent carriers too: of
+   84 casts under Unchained Magic none added Instability (12 near a stack each had a Holy Light landing 1-50 ms before).
+2. *Bug, an external behind the global cooldown is not owed.* The owner is picked every 250 ms among bots who can cast
+   now, so a paladin striking on every global was never picked. One warrior died with a Hand ready: Crusader Strike 0.74
+   s before the dip, Consecration 0.85 s after; in another pull both retribution paladins did so. If nobody is ready at
+   once, one ready but for the global cooldown now owes it, and presses it before the next strike.
+3. *Bug, an owed external waits out a walk.* Its row lay under the forced walks, which take every tick: a splash walk
+   cost 1.35 s, a Cold run 2.4 s. It lies above them now; all three are instants. It passes the holy paladin's last-phase
+   Divine Shield too, which waits out one global cooldown when both are due.
+4. *Bug, healers cast nothing as they walk,* for the same reason: 1,657 s in 30 last phases at 0.31 casts a second,
+   standing 0.76. Those without Unchained Magic now cast instants on their duty's target, the paladin his judgement.
+5. *Round 41's change 5 out:* fewest Buffet stacks pick place 1 first again.
+
+No reason to walk is added, none removed.
+
+**Left alone:** damage dealers cast no instant on her walks either (19-24% of the time against 65-75% standing): next
+round. B's Divine Sacrifices, 5 against 13 and 14: Divine Sacrifice would stack Instability. 32 deaths in 4 pulls to her
+breath and Cleave after a holder's death. `melee flank` counts hiders and tomb wearers, 1.7 s a kill.
+
+**Next window must show** (25H; `--window`, `healer loss`, `--guide`):
+
+| | e548a2feb | Expected | Back out |
+|---|---|---|---|
+| Judgement of Light on her, last phase | 43% | 70% or more | under 55%: 1 goes |
+| free healers' casts a second walking | 0.31 | 0.45 or more | under 0.35: 4 goes |
+| dips under 35% answered in 1.5 s, a healer ready / only a Hand | 21 of 26 / 6 of 11 | 9 in 10 of both | under 21 of 26: 2 goes |
+| `cold hits` / `366 cold runs` | 2 / 1 pulls | the same | over 4 of either: 3 and 4 go |
+| healers among the last phase's first 6 dead | 35 (10/14/11) | under 30 | - |
+| a tank dead before the 6th death | 9 (1/5/3) | 6 or fewer | over 12: 1 goes |
+| healer mana at the end | 61% | 50% or more | under 40%: 4 goes |
+| clean, A/B/C | 9/4/5 | 8/8/8 | - |
+
+25N stays 30 of 30 clean; 1-4 run there too.
+
+**Reader:** `healer loss` prints rows 1 and 2. **No new place, no tank place or run touched. Shared code:** none.

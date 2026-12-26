@@ -45,6 +45,6 @@ bool Engaged(Player* bot) { return ViewOf(bot).engaged; }
 
 bool RidesStoneGrip(Player* bot)
 {
-    return (bot->HasAura(SPELL_STONE_GRIP_10) || bot->HasAura(SPELL_STONE_GRIP_25)) && ViewOf(bot).kologarn;
+    return (bot->HasAura(SPELL_STONE_GRIP_RIDE_10) || bot->HasAura(SPELL_STONE_GRIP_RIDE_25)) && ViewOf(bot).kologarn;
 }
 }

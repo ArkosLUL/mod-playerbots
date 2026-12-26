@@ -2367,14 +2367,20 @@ class HarvestSoul(unittest.TestCase):
         self.assertEqual(self.rows(*inside), [(None, None, False)])
 
     def test_the_line_counts_the_ended_with_the_raid_up(self):
-        row = {"t": 0, "g": MEND, "role": "heal", "up": True, "end": "back", "lost": None, "tank": False, "walked": 1.0}
-        rows = [row, {**row, "end": "inside", "tank": True}, {**row, "role": "melee", "walked": 12.0},
+        row = {"t": 0, "g": MEND, "role": "heal", "class": "priest", "up": True, "end": "back", "lost": None, "tank": False,
+               "walked": 1.0}
+        rows = [row, {**row, "end": "inside", "tank": True}, {**row, "role": "melee", "class": "druid", "walked": 12.0},
                 {**row, "end": "drain", "walked": 25.0},
                 {**row, "up": False}, {**row, "end": None}]
         self.assertEqual(lk.harvest_text(rows),
                          "Harvest Souls with 18 in 25 of the raid alive: 1 of 4 dead in the drain, 1 of the 2 whose"
                          " healers walked 10 yd or more in its first 5 s; back out of his sword 2 of 3"
-                         " (heal 1 of 2, melee 1 of 1); a tank dead within 20 s of 1 of 2 lost ones")
+                         " (heal priest 1 of 2, melee druid 1 of 1); a tank dead within 20 s of 1 of 2 lost ones")
+
+    def test_the_victims_class(self):
+        pull = sword_pull(*taken(SHIV, (77000, CENTRE, 40.0)), blow(80000, SHIV, LICH_KING, 68980))
+        pull[0] = {**pull[0], "roster": [{**member, "c": 11} for member in pull[0]["roster"]]}
+        self.assertEqual([harvest["class"] for harvest in lk.harvest_rows(load(pull))], ["druid"])
 
     def test_the_aims_carry_it_on_normal(self):
         told = sword_pull(*taken(SHIV, (77000, CENTRE, 40.0)), blow(80000, SHIV, LICH_KING, 68980))
@@ -2990,9 +2996,10 @@ def wave_pull() -> list[dict]:
 class Carries(unittest.TestCase):
     def test_the_figures(self):
         self.assertEqual(lk.carry_text([lk.carry_row(load(wave_pull()))]), [
-            "Val'kyrs, first wave: 1 of 2 let go at half her health; by pull 1 in 1; 1 passengers lived",
-            "Val'kyrs let go at half her health: 1 of 2, 1 within 50 yd of the middle, 1 of 2 in the first wave; no"
-            " Hammer of Justice within 9 s on 2 of 2 in the first wave, 2 of 2 in the first three; stood still a median 0.0 s in the first wave",
+            "Val'kyrs, first wave: 1 of 2 freed; by pull 1 in 1; 1 passengers lived",
+            "Val'kyrs freed: 1 of 2, 1 within 50 yd of the middle, 1 of 2 in the first wave; no Hammer of Justice within"
+            " 9 s on 2 of 2 in the first wave, 2 of 2 in the first three; stood still a median 0.0 s (0.0 on average) in"
+            " the first wave, - later",
             "Val'kyrs, every wave: 1.0 a pull dropped past the edge (melee 1), 1 of 2 passengers lived; a median 19.0 s carried,"
             " she at a median 80% as she lets go",
             "damage dealers while one is carried: 83% on a Val'kyr, 80% of them on the same one, 17% on him; walking"
@@ -3021,15 +3028,18 @@ class Carries(unittest.TestCase):
         self.assertEqual([row["wave"] for row in lk.carry_rows(load(later))], [1, 1, 2])
 
     def test_freed_by_her_lowest_health_round_the_let_go(self):
-        def row(*late: tuple[int, float]) -> dict:
+        def row(*late: tuple[int, float], diff: int = 3) -> dict:
             told = two_pull(frame(40000, ((VALKYR_A, CENTRE, 0, 100.0),)), *carried(VALKYR_A, MEND, 42000, 50000),
                             *(frame(when, ((VALKYR_A, spot(0, 55), 0, health),)) for when, health in late))
+            told[0] = {**told[0], "diff": diff}
             return lk.carry_rows(load(told))[0]
 
         self.assertTrue(row((49800, 52.0), (50300, 50.5))["freed"])
         self.assertFalse(row((49800, 52.0), (50300, 50.6))["freed"])
         self.assertFalse(row((49800, 52.0), (51600, 40.0))["freed"])
         self.assertFalse(row((49800, 45.0))["near"])
+        self.assertFalse(row((49800, 45.0), diff=1)["freed"])
+        self.assertTrue(row((49800, 20.0), (50300, 15.0), diff=1)["freed"])
 
     def test_a_hammer_and_the_time_she_stood(self):
         def row(*records: dict) -> dict:

@@ -187,6 +187,8 @@ bool DragOffNatureBomb(RaidWalkAction& walk, Player* bot)
     sweep.Or(hazards, &toward);
     sweep.Or(bombs);
     sweep.Or(Bombs(bot, SEARCH, AVOID + 1.0f));
+    sweep.OrStaticFloor(hazards, &toward);
+    sweep.OrStaticFloor(Bombs(bot, SEARCH, AVOID + 1.0f));
     return HopTo(walk, bot, hop, sweep.spot);
 }
 

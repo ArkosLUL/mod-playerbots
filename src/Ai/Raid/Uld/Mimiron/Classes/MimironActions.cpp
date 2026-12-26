@@ -10,11 +10,9 @@
 #include <cmath>
 #include <tuple>
 
-#include "EncounterHelpers.h"
 #include "Map.h"
 #include "MimironDodges.h"
 #include "MimironHazards.h"
-#include "MimironTanks.h"
 #include "MimironWedge.h"
 #include "RaidObs.h"
 #include "StringFormat.h"
@@ -177,15 +175,7 @@ void NoteFlee(Player* bot, std::string const& what, char const* outcome, std::op
 }
 }
 
-bool MidCast(Player* bot) { return bot->IsNonMeleeSpellCast(false); }
-
-bool MarkAcu(Player* bot)
-{
-    if (AcuMarkDue(bot) && EncounterHelpers::IsMechanicTrackerBot(bot, ULDUAR_MAP_ID))
-        EncounterHelpers::MarkTargetWithSkull(bot, AcuFocus(bot));
-
-    return false;
-}
+bool MidCast(Player* bot) { return bot->IsNonMeleeSpellCast(false, false, true); }
 
 bool MimironMover::Leg(Position const& to, MovementPriority priority)
 {

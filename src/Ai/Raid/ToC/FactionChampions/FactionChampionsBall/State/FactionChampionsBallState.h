@@ -50,6 +50,7 @@ struct BallState
 BallState const* BallOf(Player* bot);
 BallMine* BallMineOf(Player* self);
 void TickFactionChampionsBall(PlayerbotAI* botAI);
+void ResetFactionChampionsBall(PlayerbotAI* botAI);
 }
 
 #endif

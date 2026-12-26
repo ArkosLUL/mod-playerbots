@@ -9,6 +9,7 @@
 #include "FourHorsemenBaiters.h"
 #include "FourHorsemenSpread.h"
 #include "FourHorsemenTanks.h"
+#include "FourHorsemenTargets.h"
 #include "FourHorsemenZones.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -24,6 +25,7 @@ namespace
 constexpr Point FRONT_HEALER_PLACE = {2563.5f, -2994.5f};
 constexpr Point LADY_HEALER_PLACE = {2490.0f, -2960.0f};
 constexpr float HEALER_TOLERANCE = 4.0f;
+constexpr Point SIR_IN_SIGHT = {2518.0f, -2914.0f};
 
 constexpr float STACK_BEHIND = 2.5f;
 constexpr float HUNTER_AHEAD = 9.0f;
@@ -104,6 +106,41 @@ std::optional<Stand> DutyPlace(Player* bot)
     return ViewOf(bot).thane ? std::optional<Stand>(StackPlace(bot)) : std::nullopt;
 }
 
+std::optional<Stand> PlaceInSight(Player* bot)
+{
+    Unit* target = HorsemenTarget(bot);
+    if (!target || bot->IsWithinLOSInMap(target))
+        return std::nullopt;
+
+    if (target == ViewOf(bot).sir)
+        return OnFloor(SIR_IN_SIGHT);
+
+    return OnFloor(target == ViewOf(bot).lady ? LADY_HEALER_PLACE : FRONT_HEALER_PLACE, HEALER_TOLERANCE);
+}
+
+bool HealsFromTheMiddle(Player* bot)
+{
+    return PlayerbotAI::IsHeal(bot) && !SeatOf(HorsemenStateOf(bot), bot) && JobOf(bot) == HealerJob::Middle;
+}
+
+bool WaitsBeforeSir(Player* bot)
+{
+    if (!InStage(bot, Stage::Zeliek) || Rests(bot) || !StillWalks(bot))
+        return false;
+
+    if (!HorsemenStateOf(bot).toSir)
+        return true;
+
+    std::vector<Player*> const raid = LivingRaiders(bot);
+    return HealsFromTheMiddle(bot) &&
+           std::any_of(raid.begin(), raid.end(),
+                       [](Player* member)
+                       {
+                           return PlayerbotAI::IsHeal(member) && !HealsFromTheMiddle(member) && !Rests(member) &&
+                                  StillWalks(member);
+                       });
+}
+
 char const* DutyOf(Player* bot)
 {
     if (Rests(bot))
@@ -130,8 +167,11 @@ std::optional<Stand> HomeOf(Player* bot)
     return Once(ViewOf(bot).place,
                 [bot]
                 {
-                    std::optional<Stand> const bait = BaitPlace(bot);
-                    return bait ? bait : DutyPlace(bot);
+                    if (std::optional<Stand> const bait = BaitPlace(bot))
+                        return bait;
+
+                    std::optional<Stand> const duty = DutyPlace(bot);
+                    return duty ? duty : PlaceInSight(bot);
                 });
 }
 
@@ -139,10 +179,10 @@ std::optional<Stand> BaitStand(Player* bot) { return ZoneStep(bot) ? std::nullop
 
 std::optional<Stand> Place(Player* bot)
 {
-    return ZoneStep(bot) || BaitPlace(bot) || WaitsInLine(bot) ? std::nullopt : HomeOf(bot);
+    return ZoneStep(bot) || BaitPlace(bot) || WaitsBeforeSir(bot) ? std::nullopt : HomeOf(bot);
 }
 
-bool HoldsPlace(Player* bot) { return ZoneStep(bot) || HomeOf(bot) || WaitsInLine(bot); }
+bool HoldsPlace(Player* bot) { return ZoneStep(bot) || HomeOf(bot) || WaitsBeforeSir(bot); }
 
 void NoteDuty(Player* bot)
 {

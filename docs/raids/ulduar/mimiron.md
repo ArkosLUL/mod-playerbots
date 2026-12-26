@@ -360,7 +360,8 @@ and VX-001's phase 4 `SetData` calls neither `DoZoneInCombat()` nor `AttackStart
 
 - **Targets are set directly, never through a raid icon**, which is group-global and failed whenever a bot's `rti`
   string differed; the skull is for a human leader only. `mimiron target guard` leaves `attack rti target`, so a
-  player's mark still wins.
+  player's mark still wins. In phase 3 a tank with no bot duty (25-man's main tank, a third tank) takes the nearest
+  Assault Bot off a non-tank, or him once no Assault Bot is up (`LooseAcuFocus`).
 - The current target stays unless something strictly more urgent is up, or churn keeps resetting swing timers. **Entries
   a role must not touch are left out of the list, not refused after the pick**, or a refused one nearest hides a valid
   one further away.

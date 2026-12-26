@@ -107,7 +107,7 @@ facing: one that stands still piles up to a dozen on one spot.
   parked one. One under an Unstable Sun Beam comes after a clean one, but sheltered and burning beats pacified. One
   under or past a live Nature Bomb is out for everybody: six pacified seconds cost less.
 - The Conservator is found by entry, not `find target`: a pacified bot that has not hit it yet is the one that needs a
-  spore.
+  spore. With two up, targets, spores and redirects all go by the most damaged one (`WaveOf`).
 - **Trigger and action must share one spore picker** (`StandToWalkTo`): derived twice, they picked different spores.
 - **Never aim a bot at a creature's centre**: inside the model's collision it never arrives, the repeat move is refused,
   and the DPS chase walks it out of the aura (840 of 1865 spore moves in one pull).

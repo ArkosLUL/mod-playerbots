@@ -37,10 +37,8 @@ public:
     RazorscaleHold(PlayerbotAI* botAI, std::string const& name, Act act) : AttackAction(botAI, name), _act(act) {}
     bool Execute(Event /*event*/) override { return _act(*this, bot); }
 
-    using MovementAction::MoveInside;
     using MovementAction::MoveNear;
     using MovementAction::MoveTo;
-    using MovementAction::SetNextMovementDelay;
 
 private:
     Act _act;
@@ -48,9 +46,6 @@ private:
 
 inline RaidRows::RowAction Move(RazorscaleMove::Act act) { return RaidRows::MakeRow<RazorscaleMove>(act); }
 inline RaidRows::RowAction Hold(RazorscaleHold::Act act) { return RaidRows::MakeRow<RazorscaleHold>(act); }
-
-void SetMoon(Player* bot, Unit* target);
-void SetSkull(Player* bot, Unit* target);
 }
 
 #endif

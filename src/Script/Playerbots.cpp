@@ -183,10 +183,10 @@ public:
 
     bool OnPlayerCanMarkAccountOffline(ObjectGuid guid, uint32 /*accountId*/) override
     {
-        if (guid != headlessLoggingOut)
+        if (guid != _headlessLoggingOut)
             return true;
 
-        headlessLoggingOut.Clear();
+        _headlessLoggingOut.Clear();
         return false;
     }
 
@@ -231,7 +231,7 @@ public:
         sRandomPlayerbotMgr.OnPlayerLogout(player);
 
         if (player->GetSession()->IsHeadless())
-            headlessLoggingOut = player->GetGUID();
+            _headlessLoggingOut = player->GetGUID();
     }
 
     void OnPlayerCreatureKillCredit(Player* player, Creature* killed) override
@@ -459,7 +459,7 @@ public:
     }
 
 private:
-    static inline thread_local ObjectGuid headlessLoggingOut;
+    static inline thread_local ObjectGuid _headlessLoggingOut;
 };
 
 class PlayerbotsMiscScript : public MiscScript

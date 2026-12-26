@@ -133,6 +133,7 @@ void DefineSindragosa(EncounterBuilder& e)
     e.Block("icc sindragosa wrath hold", Role::Any, &IsSgWrathHeld, 0, {"avenging wrath"});
     e.Block("icc sindragosa light beacon hold", Role::Any, &IsSgLightBeaconHeld, 0,
             {"beacon of light on tank", "beacon of light on main tank"});
+    e.Block("icc sindragosa wisdom hold", Role::Any, &IsSgWisdomHeld, 0, {"judgement of wisdom"});
     e.Block("icc sindragosa held tomb summons", Role::Any, &IsSgOnHeldTomb, 0,
             {"army of the dead", "summon gargoyle", "mirror image", "force of nature", "fire elemental totem"});
     e.BetweenPulls(&OnSgPlatform,

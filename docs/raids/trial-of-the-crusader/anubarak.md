@@ -359,7 +359,8 @@ Pure functions with native tests, so change them there first: the kite planner a
 - **Burrower guard**: a non-tank's action at any burrower but its pick is zeroed, with area damage near an unsettled or
   capped one; Blade Flurry and Sweeping Strikes are cancelled. Bladestorm outlives a changed pick and spins into the
   other pack, so it waits for every burrower within 25 yd. Affliction multidots killed the warlock every pull.
-- **Non-tanks leave Permafrost by their own node**: `AvoidAoeAction` never flees it.
+- **Non-tanks leave Permafrost by their own node**: `AvoidAoeAction` never flees it. `set behind` is blocked while its
+  spot is on a patch: about 25 times a phase 1 it walked a melee bot back onto one.
 
 ### Shadow Strike and Submerge
 

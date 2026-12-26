@@ -22,12 +22,11 @@ namespace RaidPrePullSchedule
 constexpr std::uint32_t MIN_SECONDS = 3;
 constexpr std::uint32_t MAX_SECONDS = 30;
 
-constexpr std::int32_t LAUNCH_AFTER_ZERO_MS = 500;
-constexpr std::int32_t STOP_CASTS_AFTER_ZERO_MS = 200;
+constexpr std::int32_t LAUNCH_AFTER_ZERO_MS = 1000;
+constexpr std::int32_t SHORTEST_CAST_LEAD_MS = 300;
+constexpr std::int32_t STOP_BEFORE_LAUNCH_MS = 200;
 constexpr std::int32_t EXPIRE_AFTER_ZERO_MS = 3000;
 constexpr std::int32_t REST_ENDS_MS = 10000;
-
-static_assert(STOP_CASTS_AFTER_ZERO_MS < LAUNCH_AFTER_ZERO_MS, "a cast has to be stopped before it launches");
 
 enum class CommandKind : std::uint8_t
 {
@@ -87,7 +86,8 @@ enum class Step : std::uint8_t
     MirrorImage,
     Redirect,
     Potion,
-    LongCast
+    LongCast,
+    OwnBuff
 };
 
 constexpr std::uint8_t StepBit(Step step) { return static_cast<std::uint8_t>(1u << static_cast<std::uint8_t>(step)); }
@@ -101,13 +101,31 @@ struct Window
 };
 
 constexpr std::int32_t POTION_BEFORE_CAST_MS = 700;
-constexpr std::int32_t IMAGE_BEFORE_CAST_MS = 2300;
+constexpr std::int32_t BUFF_BEFORE_CAST_MS = 2300;
 constexpr std::int32_t GLOBAL_COOLDOWN_MS = 1500;
+
+constexpr bool StopDue(std::uint32_t now, std::uint32_t launch)
+{
+    return UntilZeroMs(now, launch) <= STOP_BEFORE_LAUNCH_MS;
+}
+
+constexpr std::int32_t CastStartMs(std::uint32_t longCastMs)
+{
+    return std::max(SHORTEST_CAST_LEAD_MS, static_cast<std::int32_t>(longCastMs) - LAUNCH_AFTER_ZERO_MS);
+}
+
+constexpr Window BeforeCast(Window window, std::uint32_t longCastMs)
+{
+    if (!longCastMs)
+        return window;
+
+    std::int32_t const castStart = CastStartMs(longCastMs);
+    return {std::max(window.openMs, castStart + BUFF_BEFORE_CAST_MS),
+            std::max(window.closeMs, castStart + GLOBAL_COOLDOWN_MS)};
+}
 
 constexpr Window WindowOf(Step step, std::uint32_t longCastMs = 0)
 {
-    std::int32_t const castStart =
-        longCastMs ? std::max(0, static_cast<std::int32_t>(longCastMs) - LAUNCH_AFTER_ZERO_MS) : 0;
     switch (step)
     {
         case Step::Army:
@@ -117,15 +135,15 @@ constexpr Window WindowOf(Step step, std::uint32_t longCastMs = 0)
         case Step::TankCare:
             return {5000, 1000};
         case Step::MirrorImage:
-            return longCastMs ? Window{std::max(3000, castStart + IMAGE_BEFORE_CAST_MS),
-                                       std::max(1000, castStart + GLOBAL_COOLDOWN_MS)}
-                              : Window{3000, 1000};
+            return BeforeCast({3000, 1000}, longCastMs);
         case Step::Redirect:
             return {3000, 500};
         case Step::Potion:
-            return {longCastMs ? std::max(1500, castStart + POTION_BEFORE_CAST_MS) : 1500, 200};
+            return {longCastMs ? std::max(1500, CastStartMs(longCastMs) + POTION_BEFORE_CAST_MS) : 1500, 200};
         case Step::LongCast:
-            return longCastMs ? Window{castStart, 0} : Window{-1, 0};
+            return longCastMs ? Window{CastStartMs(longCastMs), 0} : Window{-1, 0};
+        case Step::OwnBuff:
+            break;
     }
 
     return {-1, 0};

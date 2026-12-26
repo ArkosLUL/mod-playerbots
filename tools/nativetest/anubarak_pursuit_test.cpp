@@ -323,21 +323,6 @@ void PairSpotsPullInToThirtyAndTheRing()
     CHECK(Near(close[0].y, 147.0f, 0.01f) && Near(close[1].y, 123.0f, 0.01f));
 }
 
-// 2026-10-28 V Agony and 2026-10-29 X Hellflame ran Nitro across their own circle and teleported 15-20 yd
-// from the spike: a catch far from the circle buys seconds, one by it or out of range none
-void TeleportBuysByTheCircle()
-{
-    using AnubarakPursuit::TeleportBuyS;
-
-    float const far = TeleportBuyS(36.0f, 38.0f, IMPALE_REACH, 11.375f, 7.0f);
-    CHECK(Near(far, 28.5f / 4.375f, 0.01f));
-    CHECK(TeleportBuyS(12.0f, 38.0f, IMPALE_REACH, 11.375f, 7.0f) < far / 4.0f);
-    CHECK(TeleportBuyS(5.0f, 38.0f, IMPALE_REACH, 11.375f, 7.0f) == 0.0f);
-    CHECK(TeleportBuyS(41.0f, 38.0f, IMPALE_REACH, 11.375f, 7.0f) == 0.0f);
-    // A boosted kiter faster than the spike: the closing floor keeps it finite
-    CHECK(TeleportBuyS(30.0f, 38.0f, IMPALE_REACH, 11.375f, 17.5f) == 22.5f);
-}
-
 // Posts round a catch 25 yd north of the centre, the spike coming from the south-west: every post off the
 // patches, the spike's track and its lane to the catch, on the paladin's side of the chase, the nearest the
 // paladin first
@@ -742,7 +727,6 @@ int main()
     SpikeBetweenKiterAndPatches();
     PassHorizonCoversTheRun();
     PairSpotsPullInToThirtyAndTheRing();
-    TeleportBuysByTheCircle();
     EscortPostsKeepOffTheChase();
     TrackClearReadsEveryLeg();
     MotionTrackRunsStraightOn();

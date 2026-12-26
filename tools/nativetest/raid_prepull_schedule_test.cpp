@@ -78,10 +78,41 @@ void StepsRunInTheirOwnWindow()
 void ALongCastLandsJustAfterZero()
 {
     Window const cast = WindowOf(Step::LongCast, 2500);
-    CHECK(!cast.Holds(2001));
-    CHECK(cast.Holds(2000));
+    CHECK(!cast.Holds(1501));
+    CHECK(cast.Holds(1500));
     CHECK(cast.Holds(0));
     CHECK(!cast.Holds(-1));
+}
+
+void AShortCastStillGetsTimeToStart()
+{
+    for (std::uint32_t castMs : {500u, 1000u, 1299u})
+    {
+        Window const cast = WindowOf(Step::LongCast, castMs);
+        CHECK(!cast.Holds(301));
+        CHECK(cast.Holds(300));
+        CHECK(cast.Holds(0));
+    }
+}
+
+void ACastIsStoppedJustBeforeItLaunches()
+{
+    CHECK(!StopDue(10700, 11000));
+    CHECK(StopDue(10800, 11000));
+    CHECK(StopDue(11050, 11000));
+    CHECK(!StopDue(0xFFFFFF00u, 0x00000100u));
+    CHECK(StopDue(0xFFFFFFF0u, 0x00000010u));
+}
+
+void ALongCastWaitsForABossThatEngagesLate()
+{
+    constexpr std::uint32_t zero = 20000;
+    constexpr std::uint32_t latestUsualEngageMs = 700;
+    for (std::uint32_t castMs : {1500u, 2500u, 4000u})
+    {
+        std::uint32_t const start = zero - static_cast<std::uint32_t>(WindowOf(Step::LongCast, castMs).openMs);
+        CHECK(!StopDue(zero + latestUsualEngageMs, start + castMs));
+    }
 }
 
 void WithoutALongCastTheStepNeverOpens()
@@ -98,6 +129,21 @@ void ImagesAndPotionGoBeforeTheCast()
         CHECK(WindowOf(Step::Potion, castMs).openMs > castStart);
         CHECK(WindowOf(Step::MirrorImage, castMs).openMs > WindowOf(Step::MirrorImage, castMs).closeMs);
         CHECK(WindowOf(Step::MirrorImage, castMs).closeMs >= castStart + GLOBAL_COOLDOWN_MS);
+    }
+}
+
+void AnOwnBuffLeavesRoomForTheCast()
+{
+    constexpr Window lifeTap = {5000, 1000};
+    CHECK(BeforeCast(lifeTap, 0).openMs == lifeTap.openMs);
+    CHECK(BeforeCast(lifeTap, 0).closeMs == lifeTap.closeMs);
+
+    for (std::uint32_t castMs : {600u, 1500u, 2500u, 4000u, 6000u})
+    {
+        std::int32_t const castStart = WindowOf(Step::LongCast, castMs).openMs;
+        Window const window = BeforeCast(lifeTap, castMs);
+        CHECK(window.closeMs >= castStart + GLOBAL_COOLDOWN_MS);
+        CHECK(window.openMs >= window.closeMs + 500);
     }
 }
 
@@ -144,8 +190,12 @@ int main()
     TheTimeToZeroSurvivesTheTimerWrap();
     StepsRunInTheirOwnWindow();
     ALongCastLandsJustAfterZero();
+    AShortCastStillGetsTimeToStart();
+    ACastIsStoppedJustBeforeItLaunches();
+    ALongCastWaitsForABossThatEngagesLate();
     WithoutALongCastTheStepNeverOpens();
     ImagesAndPotionGoBeforeTheCast();
+    AnOwnBuffLeavesRoomForTheCast();
     EveryNumberIsSaidOnce();
     ASlowTickSkipsNumbersInsteadOfSayingThemLate();
     ATankLeavesInTimeToArrive();

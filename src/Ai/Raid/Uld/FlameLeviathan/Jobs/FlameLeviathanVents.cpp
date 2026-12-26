@@ -19,9 +19,8 @@ namespace
 {
 bool MayShock(Player* member, Unit* boss)
 {
-    Unit* hull = member->GetVehicleBase();
-    return hull && hull->GetEntry() == NPC_SALVAGED_SIEGE_ENGINE &&
-           !hull->GetSpellHistory()->HasCooldown(SPELL_FL_ELECTROSHOCK) &&
+    Unit* hull = DrivenHull(member, NPC_SALVAGED_SIEGE_ENGINE);
+    return hull && !hull->GetSpellHistory()->HasCooldown(SPELL_FL_ELECTROSHOCK) &&
            hull->GetPower(POWER_ENERGY) >= ULDUAR_FL_ELECTROSHOCK_COST &&
            InConeRange(hull, boss, ULDUAR_FL_ELECTROSHOCK_CONE_RADIUS) && IsCrewUsable(member) && !IsPursued(member);
 }

@@ -28,6 +28,7 @@ void ValkyrDuty(LateState const& st, LateBot& bs, Player* bot, IccLichKingPhaseI
 void EdgeDuty(LateState const& st, LateBot& bs, Player* bot, Position const* home, IccLichKingPhaseId phase,
               uint32 now);
 
+bool IsLkWaveStunHeld(PlayerbotAI* botAI);
 Unit* GetLkSiphonTauntTarget(PlayerbotAI* botAI);
 Unit* GetLkValkyrControl(PlayerbotAI* botAI, uint32& spellId, bool& stun);
 uint32 GetLkEdgeCast(PlayerbotAI* botAI, Position& home);

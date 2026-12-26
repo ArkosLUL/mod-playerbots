@@ -8,15 +8,14 @@
 
 #include <algorithm>
 
+#include "AttackersValue.h"
 #include "Creature.h"
 #include "EncounterHelpers.h"
-#include "Group.h"
 #include "Map.h"
 #include "MimironTargets.h"
 #include "ObjectAccessor.h"
 #include "Playerbots.h"
 #include "RaidTankDefensive.h"
-#include "RtiTargetValue.h"
 #include "ServerFacade.h"
 #include "Spell.h"
 #include "ThreatManager.h"
@@ -255,18 +254,25 @@ bool HoldPhase4Focus(RaidTankAction& tank, Player* bot)
     return OffPhase4Pick(bot) && tank.Attack(Phase4Pick(bot));
 }
 
-Unit* AcuFocus(Player* bot)
-{
-    std::vector<Unit*> const assaultBots = TargetsOf(bot, NPC_ASSAULT_BOT);
-    return assaultBots.empty() ? ViewOf(bot).acu : assaultBots.front();
-}
-
-bool AcuMarkDue(Player* bot)
+Unit* LooseAcuFocus(Player* bot)
 {
     MimironView const& view = ViewOf(bot);
-    return view.Phase3() && (view.mainTank || PlayerbotAI::IsAssistTankOfIndex(bot, 0)) && bot->GetGroup() &&
-           bot->GetGroup()->GetTargetIcon(RtiTargetValue::skullIndex) != AcuFocus(bot)->GetGUID();
+    if (!view.Phase3() || view.phase4 || !PlayerbotAI::IsTank(bot) || IsBombTank(bot) || IsJunkBotHolder(bot))
+        return nullptr;
+
+    std::vector<Unit*> focus = TargetsOf(bot, NPC_ASSAULT_BOT);
+    if (focus.empty())
+        focus.push_back(view.acu);
+
+    return NearestTo(bot, focus,
+                     [bot](Unit* unit)
+                     {
+                         Player* const victim = HeldBy(unit);
+                         return victim && !PlayerbotAI::IsTank(victim) && AttackersValue::IsValidTarget(unit, bot);
+                     });
 }
+
+bool HasLooseAcuFocus(Player* bot) { return LooseAcuFocus(bot) != nullptr; }
 
 bool PlasmaDue(Player* bot)
 {

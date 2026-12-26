@@ -166,6 +166,7 @@ bool Submerged(Unit* xt002);
 bool Evading(Unit* unit);
 bool LeftItsPile(Unit* xt002, Unit* add);
 Unit* NearestAdd(Player* bot, uint32 entry, float reach);
+std::vector<Creature*> InYard(Player* bot, std::vector<uint32> const& entries);
 bool CreatureWithin(Player* bot, uint32 entry, float range);
 std::vector<Player*> const& BombCarriers(Player* bot);
 

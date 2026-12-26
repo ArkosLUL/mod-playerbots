@@ -981,10 +981,9 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     - Halion r7: Heroism at the pull brings 75% at 1:55 (2:04.5), but the inside tank went in later than 20 s after 75% in 10 pulls (0).
     - The server stood idle for ten minutes until the last report was written. A window frees its lock with its last pull, so the start
       scripts wait for that from 238 on.
-  - The raid rebuild's timing run (160 raids, 90 at once, pmon on, nothing beside it) comes right after 238 on its build, without the
-    countdown settings, else on the server's as they are: the user keeps `AC_MIN_WORLD_UPDATE_TIME=34` and the `MALLOC_CONF` line
+  - The raid rebuild's timing run (160 raids, 90 at once, pmon on, nothing beside it) ran right after 238 on its build, 19:46 to 20:19,
+    without the countdown settings: the raid code takes 23.6% of the bots' time (25.2%). The user keeps `AC_MIN_WORLD_UPDATE_TIME=34` and the `MALLOC_CONF` line
     (2026-12-26, "No, they are ok as is"). It holds the slot of the compile check.
-    Then `rr/old-mistakes` is merged, and 30 pulls of each of its ten bosses follow.
   - **238**, 19:03 to 19:45 on `aeb1f818d`, 270 pulls, no freeze, no pull lost, 0.40% of the snapshots late, with the raid countdown
     (`raid-pre-pull`) on for this window only. It counted down 15 times each on the Champions, the Twins and Anub'arak and every raid
     pulled in time; its session reads the pulls.
@@ -1000,20 +999,35 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     | Razuvious, Gothik, 25N and 10N | 60 of 60 | - | - | with the Naxx session |
     | Four Horsemen, 25N and 10N | 0 of 30 | - | - | with the Naxx session |
 
+    - From 238 on raids get their healthstones again (`aeb1f818d`: ritual helpers of parallel raids no longer mixed up). Of the bots
+      under 35% health these used one, 237 and before against 238: Lich King 7% and 33%, Anub'arak 21% and 61%, Champions 58% and
+      82%, Beasts 3% and 25%. Deaths before and after 238 compare only with that in mind.
     - Lich King r51's crossing before a Harvest Soul stays: a late burst hit 1.13 raiders each (1.79 in 237), 7 of 78 victims died in
       the drain.
     - Lich King r52: a heal is under way at 49% of the big hits on his tank in phase three (27%, aim 50), one healer killed casting it
       (out at 3). His tank still died with the raid up 44 times in 19 of 29 pulls. The free tank died to a burst in 8 of 161 waves of
       spirits. Setup A loses raiders to a Val'kyr's drop in 7 of 10 pulls, 1.3 of its first six deaths against 0.4 in B and C.
   - Next lanes: Lich King r54 (446) and r55 (447), Council r23, Blood-Queen normal
-    faster, Valithria `positions`, Auriaya and Marrowgar faster; 443 c with Sindragosa's next change. The rewritten ToC bosses wait for the
+    faster, Valithria `positions`, Auriaya and Marrowgar faster. The rewritten ToC bosses wait for the
     timing run. No round on Hodir, XT-002, Kologarn, Razorscale, the Assembly, Mimiron, Freya, Flame Leviathan, the Beasts, Faction
     Champions or Anub'arak until "Raid strategy simplification" has merged its 30 old fixes (`rr/old-mistakes`); then 30 pulls of
-    each changed boss, and Flame Leviathan's four picks (444). The Beasts get no fix there, so theirs ends with the timing run. Running: Sindragosa r43, 25H, `fix`.
-  - **239** runs on 238's build without a restart, right after the timing run, so that the server is busy while 240 builds:
-    Valithria 25N and 25H, Vezax, Council 25N and 25H, Lady Deathwhisper 25H, Thorim, Rotface 25N, Auriaya, 30 each.
+    each changed boss, and Flame Leviathan's four picks (444). The Beasts get no fix there, so theirs ends with the timing run.
+  - **239**, 20:19 to 20:51 on 238's build without a restart, right after the timing run, 250 pulls, no freeze, no pull lost, 1.29% of the
+    snapshots late:
+
+    | Boss | Kills | Clean | Median (last window) | Next |
+    |---|---|---|---|---|
+    | Valithria 25N / 25H | 30 / 30 | 30 / 29 | 5:27 / 4:58 | `positions` |
+    | Council 25N / 25H | 30 / 30 | 30 / 29 | 3:19 (3:26) / 3:23 (3:31) | faster |
+    | Lady Deathwhisper 25H | 29 | 29 | 6:02 (6:01) | - |
+    | Vezax | 29 | 29 | 5:05 | - |
+    | Rotface 25N | 30 | 30 | 3:56 | `positions` |
+    | Auriaya | 30 | 30 | 3:10 | faster |
+    | Thorim | 23 (28) | 17 | 6:27 (6:14) | `fix`: B 4 of 10, Chain Lightning 15 of the first 36 deaths |
   - Merged for 240: Algalon r54 `f67d3abe6`, Halion r8 `115ffff12`, Lich King r53 `c144511db` (445), Naxxramas' plague wing
-    `639831fe2` (90 pulls, `b-plague.jobs.json`). Aims, the last count in brackets:
+    `639831fe2` (90 pulls, `b-plague.jobs.json`), Four Horsemen `f9419357b` (30 pulls), the old fixes `28a7d8489`: Hodir, XT-002,
+    Kologarn, Razorscale, the Champions and Anub'arak play here, Mimiron, Freya, the Assembly and Flame Leviathan in 241. Aims, the last
+    count in brackets:
     - Lich King r53, 25H: a ranged raider on a Val'kyr 1.5 s after she appears 70% (0); alive after the first wave 75% (51 of 79,
       change 1 out at 65% or less); fresh Shamblings lost 2 (9 of 91, out at 9 or with over 4 leaving a tank for a ranged raider);
       spirits lost 6 (9 of 83); deaths before the first wave 19 (25); first carriers without a hammer 8 (29 of 79); standing still 6 s
@@ -1025,6 +1039,38 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
       60); a raised raider's health 88% (80), dead again 1 in 4; the bear's damage on stars 15k (102k), out at 2 pulls lost to him
       loose off a bear; stars over the band at the second Big Bang's cast 3 (4); stars paced off in its cast 0 (out at 4); B and C 8
       kills each.
+  - **240**, 20:57 to 21:39 on `f9419357b`, 390 pulls, no freeze, no pull lost, 0.46% of the snapshots late:
+
+    | Boss | Kills (clean) | Median | Before | Next step |
+    |---|---|---|---|---|
+    | Lich King r53, 25H | 0 | - | 0 | `fix`, below |
+    | Halion r8, 25H | 0 | - | 0 | Heroism, asked; then `tactics` |
+    | Algalon r54 | 28 (25) | 6:13 | 22, 6:18 | `pull`, in 240b |
+    | Hodir / Kologarn / Razorscale, old fixes | 30 / 30 / 30 (all) | 2:39 / 2:21 / 6:14 | 2:39 / 2:16 / 6:18 | - |
+    | XT-002, old fixes | 30 (29) | 7:21 | 30, 7:10 | `pull`, in 240b |
+    | Faction Champions, old fixes | 29 (27) | 5:12 | 30, 5:12 | `positions` |
+    | Anub'arak, old fixes | 30 (30) | 7:40 | 24 to 27 of 30, 7:43 | faster |
+    | Loatheb, Noth, Heigan, 25N and 10N | 90 of 90 | - | - | with the Naxx session |
+    | Four Horsemen, 25N and 10N | 30 of 30 | 2:26 / 2:58 | 0 of 30 | with the Naxx session |
+
+    - Lich King r53, against window 236 (r50): 10 of 30 pulls reach 40% (3), median wipe at 46.5% (51), dropped 9.1 a pull (12.7), let go at
+      half her health in the first wave 51 of 61 (47 of 79), freed a wave with 14 dealers or more 1.72 (1.31), damage on him in phase
+      two 91k (76k). Aims: ranged on a Val'kyr at 1.5 s 81% (70), passengers alive after the first wave 45 of 61, 74% (75), fresh
+      Shamblings lost 2 of 94 (2), Raging Spirits 7 of 88 (6), none left a tank for ranged. All of these stay.
+    - Missed: no hammer in 9 s on 26 of 61 first carriers (8), and she stood still 3.5 s (6), under change 3's 5.1 s. Judge it with r54,
+      which changes the stuns (446): out if her stops are no longer there.
+    - **New, phase two's start:** 49 deaths before the first wave in 12 pulls (25 in 12). A Shambling alive past the first winter, in 4
+      of 30 pulls (1), shot its Shockwave through the raid gathering in the middle, 43 dead; a Raging Spirit alive past it killed 8 with
+      one Soul Shriek. Three wipes at 69%: traces `631_10`, `631_17`, `631_25`. Four pulls called a fourth Shambling (1). For round 56, `fix`.
+    - Halion r8: 50% at a median 3:59.5 (4:08), so over the 3:57 that sends Heroism back to phase three: with the user. The rest is met or close: tank
+      late in 3 pulls (10), 0 dead at his mouth (0.5 a pull), an add alive at 50% in 2 of 29 (3 of 24), half the dealers inside at 16.3 s (16.0,
+      aim 15). Wipes at a median 23% (28%), five at 3% or less.
+    - Algalon r54 met every aim: explosions nobody covered 15 (63), dead within 3 s of one 19 (49), a raised raider's health 90%, dead again 12
+      of 47, the bear's damage on stars 11k (102k), stars over the band 2 (4), none paced off. All of it stays.
+  - **240b**, from 21:37 on the same build while 241's builds: Algalon and XT-002, 30 more each.
+  - **241**, built on `7bb049ffc` beside 240, 240 pulls: Sindragosa 25H and 25N, Mimiron, Freya, the Assembly, Flame Leviathan, 30 each,
+    and Naxxramas' Four Horsemen (`e61e051dd`) and Razuvious, 30 each. Merged for it: Sindragosa r43 with 448 `7bb049ffc`,
+    `nx/razuvious` `e61e051dd`. Her aims are in [her log](polish/sindragosa.md). Flame Leviathan's 30 pulls are the ones 444 waits for.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
   constellation kite at (1602, -279), Halion's note `hal.burstlet` flipping every tick.
@@ -5040,6 +5086,12 @@ proposal of the study is agreed.
        The second winter already picks its side this way (`WINTER_SIDES`, `SideFouls` in `Jobs/LichKingStands.cpp`), but only from 0
        to 90 and 270; the raid opens phase one at 139-175. The warlocks' circle, set at the end place before the pull, loses its place.
      - Round 55, step `positions`, replayed before it is built, every size.
+448. **Sindragosa's last phase: whose Hand of Sacrifice, and who judges Light** (2026-12-26, the user: "1. Yes 2. Keep it"). Both on
+     every size, built into round 43:
+     - a) A retribution paladin's Hand of Sacrifice goes ahead of the holy paladin's while that one carries Unchained Magic, and at the
+       breath, Blistering Cold and landing covers. Amends 399b and 432 a. A retribution one was ready at 32 of the holy paladin's 42
+       last-phase Hands; 2 of 41 retribution Hands cost their paladin its life, 8 of 42 holy ones.
+     - b) 443 c stays and is built, though it covers only 2.3% of the last phase.
 
 ## Facts
 

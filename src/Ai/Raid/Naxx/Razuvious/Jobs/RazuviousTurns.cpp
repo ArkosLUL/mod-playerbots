@@ -84,7 +84,7 @@ void Walk(Player* bot, Creature* study)
         return;
     }
 
-    if (walk == NULL_MOTION_TYPE)
+    if (walk == NULL_MOTION_TYPE || study->GetVictim() != view.boss)
     {
         motion->Clear();
         motion->MoveChase(view.boss);

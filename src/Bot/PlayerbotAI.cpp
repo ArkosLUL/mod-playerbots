@@ -121,7 +121,7 @@ uint32 PlayerbotChatHandler::extractQuestId(std::string const str)
 void PacketHandlingHelper::AddHandler(uint16 opcode, std::string const handler)
 {
     handlers[opcode] = handler;
-    handledOpcodes.set(opcode);
+    _handledOpcodes.set(opcode);
 }
 
 void PacketHandlingHelper::Handle(ExternalEventHelper& helper)
@@ -143,7 +143,7 @@ void PacketHandlingHelper::AddPacket(WorldPacket const& packet)
     // assert(packet);
     // assert(packet.GetOpcode());
     uint16 const opcode = packet.GetOpcode();
-    if (opcode < handledOpcodes.size() && handledOpcodes[opcode])
+    if (opcode < _handledOpcodes.size() && _handledOpcodes[opcode])
         queue.push(WorldPacket(packet));
 }
 

@@ -39,6 +39,7 @@ constexpr Rings TANK_RINGS = {1.5f, 0.7f, 4};
 constexpr Rings MELEE_RINGS = {2.9f, 0.7f, 2};
 constexpr int RING_TURNS = 16;
 constexpr float STEP_TOLERANCE = 0.5f;
+constexpr float NO_CIRCLING_YARDS = 5.0f;
 
 constexpr float SHOOTER_YARDS = 31.0f;
 constexpr float HEALER_SPREAD = 11.0f;
@@ -114,6 +115,12 @@ std::optional<Stand> ZoneStep(Player* bot)
     auto const& steps = HorsemenStateOf(bot).steps;
     auto const step = Fighting(bot) ? steps.find(bot->GetGUID()) : steps.end();
     return step == steps.end() ? std::nullopt : std::optional<Stand>(step->second);
+}
+
+bool ZoneAtTarget(Player* bot)
+{
+    Unit* target = Fighting(bot) ? HorsemenTarget(bot) : nullptr;
+    return target && InZone(ViewOf(bot), At(target), NO_CIRCLING_YARDS);
 }
 
 void UpdateStep(HorsemenState& state, Player* bot)

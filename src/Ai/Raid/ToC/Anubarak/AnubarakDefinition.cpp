@@ -179,6 +179,7 @@ void DefineAnubarak(EncounterBuilder& e)
     e.Block("anubarak pickup tank stand guard", Role::Any, Rule<&AnubarakPickupTankStands>, Family::TankFace);
     e.Block("anubarak melee burrower stand hold", Role::Any, Rule<&AnubarakMeleeBurrowerStandApplies>,
             Family::SetBehind | Family::RearFlank, {"reach melee"});
+    e.Block("anubarak step behind ice hold", Role::NonTank, Rule<&AnubarakStepBehindOnIce>, Family::SetBehind);
     e.Block("anubarak gather hold", Role::Any, Rule<&AnubarakGathers>,
             Family::SetBehind | Family::RearFlank | Family::CombatFormationMove | Family::Follow | Family::Charge |
                 Family::Flee,

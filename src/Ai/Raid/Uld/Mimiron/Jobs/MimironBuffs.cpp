@@ -24,20 +24,19 @@ Player* FrostResistancePaladin(Player* bot)
     if (!ViewOf(bot).firefighter || !ViewOf(bot).Phase3())
         return nullptr;
 
-    std::vector<Player*> paladins = Raiders(bot);
+    std::vector<Player*> paladins = LivingRaiders(bot);
     std::erase_if(paladins, [](Player* member) { return member->getClass() != CLASS_PALADIN; });
     auto fire = std::ranges::find_if(
         paladins,
         [](Player* member) { return AiOf(member) && AiOf(member)->HasStrategy("rfire", BotState::BOT_STATE_COMBAT); });
     if (fire == paladins.end())
-        fire = std::ranges::find_if(paladins, [](Player* member) { return member->IsAlive(); });
+        fire = paladins.begin();
 
     return Lowest(
         paladins,
         [&](Player* member)
         {
-            return (fire == paladins.end() || member != *fire) && member->IsAlive() &&
-                   member->GetMapId() == bot->GetMapId() && AiOf(member) &&
+            return member != *fire && AiOf(member) &&
                    std::ranges::any_of(FROST_RESISTANCE_RANKS,
                                        [member](uint32 rank) { return member->HasActiveSpell(rank); });
         },
