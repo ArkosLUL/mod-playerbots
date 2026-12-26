@@ -507,7 +507,7 @@ Auto Shot and a firing wand, which once kept hunters off snares and peels.
 - Unscored: the Hand of Freedom duty, the pre-pull Demonic Circle, the trinket opener, `fc.nextfocus`.
 
 **Leave as is**: stage 6 closes the gate at the kill, so no latch is cleared; a later refresh would write its reset into
-the next encounter's trace.
+the next encounter's trace. Ball and Defence state is dropped whole at the fight's end, which writes nothing.
 
 ## Test runs
 

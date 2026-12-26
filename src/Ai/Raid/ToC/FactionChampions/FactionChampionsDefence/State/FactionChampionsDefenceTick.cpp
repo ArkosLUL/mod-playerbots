@@ -58,4 +58,6 @@ void TickFactionChampionsDefence(PlayerbotAI* botAI)
     UpdateBattleRes(state, bot, members, champions);
     UpdateHealthLog(state, members, now);
 }
+
+void ResetFactionChampionsDefence(PlayerbotAI* botAI) { defenceStates.Reset(botAI->GetBot()->GetInstanceId()); }
 }
