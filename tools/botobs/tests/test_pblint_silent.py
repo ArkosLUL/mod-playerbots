@@ -411,6 +411,131 @@ class IncludeOrderTest(GitTree):
         self.assertIn('src/Ai/Base/Foo.cpp:2: [include-order] "Bag.h" belongs above <vector>', out)
 
 
+class PrivateMemberTest(GitTree):
+    REL = "src/Ai/Base/Old.h"
+    OLD = "class Old\n{\n    uint32 count;\n    bool m_done = false;\n};\n"
+
+    def found(self, text: str, rel: str = "src/Ai/Base/Foo.h") -> list[str]:
+        self.write(rel, text)
+        _, out = self.lint("--only", "private-member", str(self.repo / rel))
+        return [line.split("[private-member] private member ")[1].split(". ")[0] for line in out.splitlines()
+                if "[" in line]
+
+    def test_well_named_members_pass(self):
+        self.assertEqual(self.found("""
+            class Foo : public Bar<int, 3>
+            {
+            public:
+                Foo(PlayerbotAI* botAI) : Bar(botAI), _count{0}, _bot(botAI) {}
+                uint32 Shown = 0;
+
+            private:
+                uint32 _count = 0, _limit{3};
+                std::unordered_map<ObjectGuid, std::pair<uint32, bool>> _seen;
+                std::function<bool(Unit*, uint32)> _filter = [](Unit*, uint32) { bool alive = true; return alive; };
+                PlayerbotAI* _botAI;
+                float _spots[MAX_SPOTS][2] = {{1.0f, 2.0f}, {3.0f, 4.0f}};
+                uint8 _flags : 3;
+                void (*_callback)(uint32);
+            };
+        """), [])
+
+    def test_each_badly_named_member_is_named(self):
+        self.assertEqual(self.found("""
+            class PlayerbotFoo final : public Bar
+            {
+                Unit* target;
+
+            protected:
+                uint32 count;
+
+            private:
+                std::bitset<NUM_MSG_TYPES> handledOpcodes;
+                static inline thread_local ObjectGuid headlessLoggingOut;
+                std::map<uint32, std::string> m_names;
+                bool sim_tab_ = false;
+                bool _PvP{false}, second;
+                std::vector<uint32> const spellIds;
+                void (*callback)(uint32);
+            };
+        """), [
+            "target of PlayerbotFoo: call it _target",
+            "handledOpcodes of PlayerbotFoo: call it _handledOpcodes",
+            "headlessLoggingOut of PlayerbotFoo: call it _headlessLoggingOut",
+            "m_names of PlayerbotFoo: call it _names",
+            "sim_tab_ of PlayerbotFoo: call it _simTab",
+            "_PvP of PlayerbotFoo: call it _pvP",
+            "second of PlayerbotFoo: call it _second",
+            "spellIds of PlayerbotFoo: call it _spellIds",
+            "callback of PlayerbotFoo: call it _callback",
+        ])
+
+    def test_what_is_no_private_member_is_left_alone(self):
+        self.assertEqual(self.found("""
+            template <class T>
+            struct Shared
+            {
+                uint32 count;
+            };
+
+            enum class Phase : uint8 { One, Two };
+
+            class Foo
+            {
+                friend class Other;
+                class Later;
+                using Names = std::vector<std::string>;
+                typedef uint32 Id;
+                enum Step { FIRST = 1, SECOND };
+                struct Entry
+                {
+                    uint32 spell = 0;
+                    bool ready;
+                };
+                static constexpr float RANGE = 5.0f;
+                static const std::vector<uint32> spells;
+                static char const* const Name;
+                Foo(Foo const&) = delete;
+                bool operator<(Foo const& other) const;
+                virtual void Update(uint32 diff = 0) = 0;
+                uint32 Count() const { uint32 total = 0; return total; }
+                Foo(int a) : _a(a), _b{a} { int local; }
+                int _a, _b;
+            };
+
+            void Free() { uint32 count; }
+        """), [])
+
+    def test_a_struct_and_a_nested_class_have_their_own_access(self):
+        self.assertEqual(self.found("""
+            struct Outer
+            {
+                class Inner
+                {
+                    int hidden;
+                };
+                int shown;
+
+            private:
+                Inner inner;
+                struct { int x; } point;
+            };
+        """), ["hidden of Inner: call it _hidden", "inner of Outer: call it _inner", "point of Outer: call it _point"])
+
+    def test_an_old_member_stays_and_a_new_one_fails(self):
+        self.write(self.REL, self.OLD.replace("uint32 count;", "uint32 count = 1;\n    uint32 total;"))
+        code, out = self.lint("--only", "private-member")
+        self.assertEqual((code, out.count("[private-member]")), (1, 1))
+        self.assertIn("Old.h:4: [private-member] private member total of Old: call it _total", out)
+
+    def test_two_checks_by_name(self):
+        self.write("src/Ai/Base/Foo.h", "#include <vector>\n#include \"Bag.h\"\n" + self.OLD)
+        code, out = self.lint("--only", "include-order,private-member")
+        self.assertEqual((code, out.count("[include-order]"), out.count("[private-member]")), (1, 1, 2))
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(self.lint("--only", "include-order,no-such")[0], 2)
+
+
 class StripTest(unittest.TestCase):
     def test_a_comment_mark_inside_a_string_is_text(self):
         self.assertEqual(pblint.strip_comments('Tell("s gray/*/vendor");\nreturn; // done\n/* a\nb */ x = 1;'),

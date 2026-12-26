@@ -160,6 +160,9 @@ bool IccLichKingTauntAction::Execute(Event /*event*/)
     if (!unit)
         return false;
 
+    if (unit->GetEntry() == NPC_LK_VILE_SPIRIT)
+        return botAI->CastSpell(IcecrownHelpers::TauntName(bot), unit);
+
     bool const cast = aoeSpell ? botAI->CastSpell(aoeSpell, bot) : IccCastClassTaunt(bot, botAI, unit);
     if (!cast)
         return false;
@@ -378,7 +381,8 @@ bool IccLichKingSpikeHealAction::Execute(Event /*event*/)
 {
     PredictiveHealing::SpikeAnswer answer;
     Player* tank = GetLkSpikeHeal(botAI, answer);
-    if (!tank || !PredictiveHealing::CastSpike(botAI, answer, tank, HasPlague(bot)))
+    LkState const* st = LkStateOf(bot);
+    if (!tank || !st || !PredictiveHealing::CastSpike(botAI, answer, tank, HealsWithInstantsOnly(*st, bot)))
         return false;
 
     NoteLkSpikeCast(botAI, answer);

@@ -29,6 +29,7 @@ public:
 
 private:
     ObjectGuid _refusedSoulwell;
+    uint32 _refusedSoulwellInstance = 0;
 };
 
 #endif

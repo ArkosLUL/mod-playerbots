@@ -4625,3 +4625,81 @@ and 15 for the margin at 25N, 8 and 11 for 25H.
 - The second winter's side only kept as first picked (replayed, r49): its way out fouled in one more pull.
 - The free tank's spot clamped to 5 yd (replayed, r46): the cone on a camp member twice as often.
 - A threat brake alone against spirit flips (r5): spells in flight, procs and DoTs carry a braked DPS past it.
+
+## Round 51 (the drain's healers, a Val'kyr wave at 41%, the Defile's target)
+
+**Read:** the 30 pulls at 25N of `be4cc1a46`, 5 kills (A 3, B 2, C 0), whose figures these are.
+
+**Round 50, settled** (18 or more alive):
+
+| 25N | Before | Now (A, B, C) | Verdict |
+|---|---|---|---|
+| 1 waves without a soaker | 8 of 79 | 0 of 149 | works |
+| 1, 2 Spirit Burst deaths a pull | 12.1 | 7.6 (4.0, 8.6, 9.9) | aim 8.5, works |
+| 2 raid hit a burst after the next cast | 1.95 | 1.17 (0.88, 1.36, 1.26) | aim 1.0, **missed**; fell, stays |
+| 2 killed there | 48 in 57 waves | 47 in 133 | aim 26 **missed**, the rate more than halved |
+| 2 a quarter still crossing as the spirits wake | 5 of 79 | 19 of 149 | over its back-out, stays: below |
+| 3 his tank dead in a covered Soul Reaper | 7 of 66 | 7 of 114 | stays |
+| 4 death knights and shadow priests back | 2 of 5 | 13 of 13 | works |
+| pulls at 10% | 1 | 5 | aim 3 to 5, met |
+
+The 19 late waves cost nothing themselves: 7.37 members hit against 7.39, 1.05 deaths against 1.15. In 17 of them the raid stood on
+the centre line, which the reader splits by sign. The cost of crossing later was the Harvest Soul's, below.
+
+**Root causes:**
+
+- *What starts the 25 wipes:* a tank dead within 20 s of a lost Harvest Soul 10, his tank dead with no such cause 7, a tank in a
+  Spirit Burst 3, a Defile on the camp 2, Soul Shriek 2, Soul Reaper 1. Kills lose 2 of 22 Harvests, wipes 16 of 49.
+- *The drain's healers walked off.* Every second Harvest lands 7 to 9 s after a Vile Spirits cast, now in the middle of the crossing.
+  On those, with the sides changed 3.5 s or more after the cast 6 of 9 victims died in the drain, sooner 2 of 21; on `e548a2feb`
+  0 of 11. Their healers stood 3 to 14 yd off, walked 25 to 45 yd and cast nothing. All drains: 10 of 71 dead, 7 of 18 where the
+  healers walked 10 yd or more, 3 of the other 53.
+- *The push let go of carried players.* At 41% the damage left the Val'kyrs: of 15 passengers carried by then 13 died, of
+  18 grabbed later none, as the winter's cast 5 to 6 s on despawns the Val'kyrs over the ice.
+- *A Defile's target finished its cast.* 51 of 323 were caught casting and set off a median 737 ms late (up to 2181), the rest 111. All
+  6 Defiles that hit five or more others were theirs, both of C's phase two wipes among them.
+- *C* lacks no class or duty the others have; 0 of 10 is within chance at 5 of 30.
+
+**Built** (all sizes; 1 and 2 act only on normal, as only its Harvest Soul has a drain to heal, 3 and 4 on both):
+
+1. *The raid crosses at the cast when a Harvest Soul is due within 12 s* (`Jobs/LichKingVile.cpp`), round 50's wait kept elsewhere
+   and on heroic, where Harvest Souls puts the flying spirits to sleep.
+2. *The drain's two healers stand while the victim lives* (`Jobs/LichKingWalks.cpp`), as phase two's already do for a tank. Less
+   walking; they follow once it is over, and a puddle still moves them.
+3. *A Val'kyr wave carrying at 41% is finished before the push* (`Jobs/LichKingValkyrs.cpp`); a later one is ignored as before.
+4. *A Defile's target breaks its cast* (`Jobs/LichKingDefile.cpp`), so it walks at once.
+
+**Reader:** `--ahead`, `--aims` and `--window` have lines for the walked drains, the Defile's first step and the heals under way in phase
+three; `--guide` counts passengers carried at 41% that died, where it had judged the drop itself.
+
+**Next pulls must show** (30 at 25N, `--window`; 18 or more alive):
+
+| Change | Before | Aim | Out |
+|---|---|---|---|
+| 1, 2 dead in the drain | 10 of 71 | 4 | over 1 in 10 after 40 |
+| 2 drains whose healers walked 10 yd | 18 of 71 | 3 | |
+| 1 raid hit a burst after the next cast | 1.17 | no more | over 1.6, or over 9 Spirit Burst deaths a pull: 1 out, 2 stays |
+| 1, 2 lost Harvests | 18 of 71 | 10 | |
+| 3 dead of those carried at 41% | 13 of 33 | 3 | no fall, or 41% to the winter over a median 20 s |
+| 4 a target caught casting sets off after | 737 ms | 300 | no fall |
+| 4 Defiles hitting five or more others | 6 | 0 | |
+| pulls at 10% | 5 of 30 | 8 (a guess) | |
+
+**Not fixed:** Soul Shriek, 55 dead in 13 pulls, whose causes are in the boss doc's Known gaps; three drains without a healer in reach
+(two with the healers 37 to 87 yd off).
+
+**Places:** none new.
+
+**Questions:**
+
+1. May healers cast ahead on his tank in phase three too, as 413 has it for phases one and two? A cast heal is under way at 27% of his
+   hits of 25k or more there (kills 30, wipes 25), against 59%, and with the raid up his tank died 36 times in 17 of 28 pulls.
+   Recommended: yes, it is now the largest cause nothing answers.
+2. Still open: the free tank taunting Vile Spirits (decision 94), and a video of a healer inside the sword.
+
+**Next:** question 1; 433's pick 12 in a round of its own, as it changes 402's threat stop.
+
+**Shared code:** none.
+
+**Rejected idea taken out of State in round 52:** freeing the called Val'kyr faster by stopping area spells (measured, r48): their casters do
+no less to her.

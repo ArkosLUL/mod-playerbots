@@ -10,11 +10,17 @@ casts that land as the tank arrives. Our bots do none of it, because they only h
 This adds one shared component that any raid strategy can switch on per boss. The raid leader starts it from the
 unmodified 3.3.5a client. The user plans to propose it upstream, so it must not depend on an addon.
 
+## Status
+
+2026-12-26: steps 0 to 5 are in `Custom` (`f3310cbc2`, mod-dungeon-clear `58b4115`), switched off. Round 1 (step 6) runs in
+window 238. The waiting places (step 8) are designed, not built.
+
 ## Decided by the user
 
 | Question | Answer |
 |---|---|
 | Trigger | Raid warning `/rw pull 10`; `/rw pull 0` cancels; no addon |
+| Going to the waiting places | On the leader's ready check, not on their own. Each boss says how its fight starts, since bosses walk (Grobbulus, Freya), leave no room (Gluth) or start by a button (Mimiron) |
 | Who pulls | The bot main tank taunts the boss at zero, and the other tanks run in with it |
 | Bot not ready | The countdown is refused and the leader gets the list. `/rw pull 10 force` starts it anyway |
 | Skipping steps | No extra words. Every step that is ready is used; only the boss strategy switches one off |
@@ -71,8 +77,8 @@ Shield and Divine Plea. They are class rotation work with small gains.
   over members. Otherwise `ParseChatCommand` reads `pull 10` as `pull` and every tank bot attacks at once, as it does today.
 - Forms: `pull N`, `pull N force`, `pull 0`. `N` is 3 to 30. Accepted in raid warning, raid and party chat, from a leader or
   assistant only. `pull` without a number keeps its meaning.
-- **Ready check:** every bot must be alive, in the boss room, at 80% health or more, and at 80% mana or more if it uses mana. Real players are not
-  checked. Otherwise nothing starts, and the caller gets one whisper with names and reasons, plus the `force` form.
+- **Who counts as ready:** every bot must be alive, in the boss room, at 80% health or more, and at 80% mana or more if it
+  uses mana. Real players are not checked. Otherwise nothing starts, and the caller gets one whisper with names and reasons, plus the `force` form.
 - A step whose window has already passed (`pull 5` and Army) is skipped.
 - In a raid without a config (until the general mode exists), or while a script clock runs, the caller gets a whisper saying
   why there is no countdown, and nobody pulls.
@@ -93,6 +99,84 @@ Shield and Divine Plea. They are class rotation work with small gains.
   and eat stand up.
 - A cancelled or expired count also stops tanks who already run in.
 - The clock ends when the boss enters combat (early too), 3 s after zero, on cancel, or when the main tank bot dies.
+
+### Waiting places
+
+The count refuses a bot that is "not in place", and only ToC says where that place is. At any other boss the bots stand
+where they followed the leader, so the tank can't time his run, casters miss the early cast, and the potion runs while the
+raid walks to its spots.
+
+**The signal is the leader's ready check** (user, 2026-12-26), never nearness: bots that go on their own leave a leader who
+still explains the fight or clears trash, and XT-002's walk before the pull was removed for that.
+
+- `MSG_RAID_READY_CHECK` from the leader or an assistant reaches every bot (`ReadyCheckAction.cpp`). In a raid instance with a
+  boss waiting it also opens the gathering. Which boss: the leader's selected enemy, else the one in whose area the leader
+  stands. None: the ready check does what it does today.
+- A bot rebuffs first if `Playerbots.ForceRebuffOnReadyCheck` (off by default) is on, walks to its place, and answers ready
+  once it stands there. `SendReadyConfirm` always answers yes today: a bot that can't get there has to answer no before the
+  client closes the check (its duration is unchecked).
+- The place is held until the boss is in combat, `/rw pull 0`, or the leader leaves the boss's area. Then bots follow again.
+- While held, the rules of ToC's staging apply (`ToCStagingDefinition.cpp`): no follow, no assist targeting, no caster form
+  for tanks, no rituals; a parked bot may eat and drink.
+- `RaidPrePullGather(leader)` is public like `RaidPrePullStart`: test raids have no client, so mod-dungeon-clear calls it
+  before its count.
+- **Bosses that already place bots keep their own trigger and spots**: ToC (from the gossip), Festergut, Blood Princes,
+  Putricide, Saurfang, Lich King, Sindragosa, Gunship, Algalon, Thaddius, Mimiron hard mode. The shared code only asks them
+  whether a bot is in place.
+
+**Each boss strategy names how its fight starts:**
+
+| Kind | Bosses | Where bots wait | Zero |
+|---|---|---|---|
+| Stands still, room to wait | Hodir, Vezax, Ignis, Iron Assembly, Kologarn, Marrowgar, Rotface, Blood-Queen, Sartharion, Onyxia, Saviana, Baltharus, Anub'Rekhan, Faerlina, Maexxna, Loatheb, Heigan (wanders 4 yd), Four Horsemen (one tank each) | the shared rule | leader's count |
+| Walks a route | Grobbulus, Freya, Patchwerk, Auriaya, XT-002, Razuvious, Noth | round the spot where the raid fights him, clear of his whole route | leader's count, while he is in reach |
+| No safe floor | Gluth | up on the ledge | leader's count; only the tank jumps |
+| A button or speech starts it | Mimiron, Saurfang, Lich King, ToC's Beasts and Jaraxxus | the strategy's own places | known time after the start, no count |
+| Nothing to pull at the start | Kel'Thuzad (unattackable for 228 s), Gothik (his waves come first), Thorim (arena first), Razorscale (in the air), Valithria, Flame Leviathan, Gunship | the strategy's own, if any | none, steps off |
+| Not sorted yet | Yogg-Saron, Deathwhisper, Malygos, Sapphiron, Halion, Zarithrian, Algalon, Sindragosa, Blood Princes, Putricide, Festergut, Thaddius | | read the script first |
+
+The first row comes from spawn data alone (no route, no script start seen). No room in it is measured: one without floor
+outside the clearance moves to "no safe floor".
+
+**Shared rule**, for a boss that stands still:
+
+1. The strategy hands over the bot's opening spot. Outside the clearance the bot waits there, else at the nearest clear point
+   on its way there.
+2. A strategy without spots gets default places: tanks in front just outside the clearance, casters at casting range, healers
+   within 40 yd of the tank, melee behind the tanks.
+3. Clearance is `Creature::GetAggroRange(bot)` + the boss's `m_CombatDistance` + 3 yd, wider for a bot with a pet, and the walk
+   keeps it too. Festergut has all of it, move it from there: `OpeningClearance`, `OpeningPathClearance`, `PathClear`
+   (`FestergutStands.cpp`). The geometry goes in a header without game types, with a native test.
+4. Every place is checked for floor and line of sight at runtime, every fixed one with `navprobe` before it is built.
+
+**Bosses on a route** (`waypoint_data`, 2026-12-26). The clearance is measured against every leg of the route.
+
+| Boss | Stops | Rest of the route |
+|---|---|---|
+| Grobbulus | 60 s at (3250, -3309) in his room, 60 s at (3174, -3307) up the ramp | 114 yd across |
+| Freya | 60 s at (2343, -47), 60 s at (2349, -41), 75 s at (2360, -40); 13 s at three far points | 180 yd |
+| Patchwerk | 32 s at (3294, -3233), 38 s at (3103, -3146) | 213 yd |
+| XT-002 | 30 s at (884, -13), 11 s at (873, 39) and (876, -77) | 123 yd |
+| Auriaya | none | 192 yd |
+| Razuvious, Noth | none | 37 yd: his whole route may count as one place |
+
+- The leader counts during a stop. The count works out where the boss will be at zero, from the time left at the stop or his
+  speed along the route, and is refused with a whisper if the tank can't reach him there.
+- The tank's leaving time follows the boss's current place on each tick, as it does today.
+
+**Gluth.** With no victim he attacks a living player below z 300 within 50 yd of him, the first in the map's player list, not
+the nearest (`SelectPlayerInRoom`, `boss_gluth.cpp`). So 23 yd is no guide: nobody but the tank may land before the tank has
+him. The raid waits above z 300, the tank jumps to land at zero, the rest jump once Gluth's victim is the tank. The jump exists
+(`JumpTo`, used in `ThaddiusStands.cpp`). The ledge places are unmeasured. The test row `naxx-gluth` teleports the raid to the
+door on his floor and has to start on the ledge instead.
+
+**Mimiron, hard mode.** The raid already waits in the north wall pocket until the first fire seeds land, about 7 s after the
+button, so they burn away from the camp (user call, [mimiron.md](../../raids/ulduar/mimiron.md)). That stays. Zero is the MK
+II waking, about 13.4 s after the button (7.7 s without hard mode), so the steps are timed from the button like ToC's
+script-started bosses.
+
+**The user decides the places** of every boss outside the first row, boss by boss: who waits where, how far off, what the tank
+does at zero.
 
 ### Changes to existing code
 
@@ -127,7 +211,7 @@ for a bot that is staged (`GetToCStagingBoss` is not `None`), so heroic overlaps
 
 0. Save this plan as `docs/plans/raid-pre-pull/raid-pre-pull.PLAN.md`. Create branch `raid-pre-pull` from `Custom` in
    `build-toc-wt/raid-pre-pull`.
-1. Schedule header, native test, clock, command with ready check, countdown display, settings.
+1. Schedule header, native test, clock, command with readiness check, countdown display, settings.
 2. Step table and its guards, potion changes.
 3. Tank run and taunt, cast interrupt.
 4. ToC config: Jaraxxus and Anub'arak first, then Twins, Champions, Beasts. RaidObs notes `prepull.clock`, `prepull.step`,
@@ -135,10 +219,14 @@ for a bot that is staged (`GetToCStagingBoss` is not `None`), so heroic overlaps
 5. One fresh reviewer, then ask for the merge into `Custom`, switched off.
 6. Round 1, test pulls with the 2 s damage wait unchanged. Fix what does harm.
 7. Round 2, countdown pulls free the damage dealers once the taunt has landed. Keep it if the boss stays on the tank.
-8. General mode: in a raid without a config the main tank takes the leader's selected enemy, with the normal step times.
+8. Waiting places, once round 1 shows that the count does no harm in ToC; round 2 need not be done. Shared rule, ready check
+   and native test first, tried on Festergut (moves its own code), one boss that stands still and one on a route. Test pulls,
+   then the other bosses in small groups. The user sees the places first for every boss outside the "stands still" row.
+9. General mode: in a raid without a config the main tank takes the leader's selected enemy, with the normal step times and
+   the default places of step 8.
    Bosses whose strategy has its own Army rule keep it (Saurfang, Freya, Yogg-Saron, Vezax, Malygos, Sartharion, Lich King,
    Blood Princes, Blood-Queen, Rotface, Halion).
-9. Docs: new `docs/systems/raid-pre-pull.md`; update the ToC README and boss docs, `docs/raids/README.md`,
+10. Docs: new `docs/systems/raid-pre-pull.md`; update the ToC README and boss docs, `docs/raids/README.md`,
    `consumables-and-burst.md`, `warlock.md:166`. Delete the plan.
 
 Each step ends with `pb-check` (`PB_REPO` set to the worktree) over the changed paths and a commit on the branch.
@@ -155,6 +243,8 @@ Each step ends with `pb-check` (`PB_REPO` set to the worktree) over the changed 
   zero.
 - **Comparison:** one window, on in every second ToC raid. Per boss: first victim, damage in the first 15 s, deaths in the
   first 30 s, kill rate, kill time.
+- **Waiting places:** nobody but the tank draws the boss before zero, every bot stands in place before the count, and the raid
+  walks less in the first 10 s than on the same boss without them.
 - **Harm, which fails a step:** the boss hits a damage dealer first more often, a fight starts before zero, or fewer raids
   kill the boss.
 
@@ -167,6 +257,7 @@ Each step ends with `pb-check` (`PB_REPO` set to the worktree) over the changed 
 
 ## Needs the user's word when it comes up
 
+- The waiting places of every boss outside the "stands still" row, before they are built.
 - A branch and worktree in mod-dungeon-clear for the start option.
 - Merge into `Custom`, server rebuild and restart, each test window: the raid test loop uses the same server.
 - The upstream PR. The shared core and the general mode need `RaidInstanceState` from #2876 carried along, and a tick that

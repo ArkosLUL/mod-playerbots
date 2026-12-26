@@ -44,6 +44,7 @@ uint32 GetLkTankDefensive(PlayerbotAI* botAI, char const* noteKind);
 bool IsLkTankFormDue(PlayerbotAI* botAI);
 char const* GetLkTankStance(PlayerbotAI* botAI);
 Unit* GetLkTauntTarget(PlayerbotAI* botAI, uint32& aoeSpell);
+bool IsLkVileTauntDue(PlayerbotAI* botAI);
 bool GetLkPickup(PlayerbotAI* botAI, PickupDuty& duty, Unit*& target);
 Unit* GetLkSpiritThrow(PlayerbotAI* botAI, uint32& spellId);
 bool IsLkPickupSpellHeld(PlayerbotAI* botAI);

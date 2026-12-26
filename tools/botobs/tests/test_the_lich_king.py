@@ -1246,12 +1246,29 @@ class VileWaves(unittest.TestCase):
             *(dmg(79000, guid, 73808, VILE) for guid in (MEND, BASTION)), blow(79050, MEND, VILE, 73808),
             note(80000, BASTION, "lk.vile", "none"), frame(85500, tuple(raid)))
         first, second = lk.vile_crossings(load(records))
-        self.assertEqual(first, {"soaked": True, "lost": False, "late": [1], "died": 1, "crossing": 1.0})
-        self.assertEqual(second, {"soaked": False, "lost": True, "late": [], "died": 0, "crossing": None})
+        self.assertEqual(first, {"soaked": True, "lost": False, "early": [], "taunts": 0, "free": False, "late": [1],
+                                 "died": 1, "crossing": 1.0})
+        self.assertEqual(second, {"soaked": False, "lost": True, "early": [], "taunts": 0, "free": False, "late": [],
+                                  "died": 0, "crossing": None})
         self.assertEqual(lk.crossing_text([[first, second], []]),
                          "Vile Spirits waves with 18 in 25 of the raid alive: 1 of 2 without a soaker 5 s in though two"
                          " tanks live; 1 soaked: 1 burst(s) after the next cast hit 1.00 of the raid each and killed 1;"
                          " a quarter of it still crossing as the spirits wake in 1 of 1")
+
+    def test_bursts_on_the_soaker_his_taunts_and_his_death(self):
+        records = late_pull(
+            cast(71000, LICH_KING, 70498), note(71200, BASTION, "lk.vile", "soak"),
+            frame(73000, tuple((VILE + index, lk.LK_CENTRE, 0, 100.0) for index in range(2))),
+            cast(76000, BASTION, 62124, VILE), cast(76500, BASTION, 62124, RAGING),
+            dmg(77000, BASTION, 73808, VILE), dmg(78000, SHIV, 73808, VILE + 1),
+            blow(78500, BASTION, VILE, 73808))
+        trace = load(records)
+        trace.entries[VILE + 1] = lk.VILE_SPIRIT
+        wave, = lk.vile_crossings(trace)
+        self.assertEqual((wave["early"], wave["taunts"], wave["free"]), ([True, False], 1, True))
+        self.assertEqual(lk.soaked_text([[wave], []]),
+                         "their 2 burst(s) before the next cast: 50% on a tank; 1 taunt(s) on a Vile Spirit; the free tank"
+                         " killed by a burst in 1 of 1")
 
     def test_the_aims_carry_them(self):
         told = lk.aims_text([lk.aims_row(load(late_pull(cast(65000, LICH_KING, 72262), cast(71000, LICH_KING, 70498))))])
@@ -1319,7 +1336,9 @@ class Vile(unittest.TestCase):
             " (0.0 a pull); the free tank dead in 0, his tank in 0 of 0 Soul Reaper(s) it kept him for\n"
             "  Vile Spirits waves with 18 in 25 of the raid alive: 0 of 1 without a soaker 5 s in though two tanks live;"
             " 1 soaked: 0 burst(s) after the next cast hit 0.00 of the raid each and killed 0; a quarter of it still"
-            " crossing as the spirits wake in 0 of 0\n"))
+            " crossing as the spirits wake in 0 of 0\n"
+            "  their 0 burst(s) before the next cast: - on a tank; 0 taunt(s) on a Vile Spirit; the free tank killed by a"
+            " burst in 0 of 1\n"))
 
 
 class Frostmourne(unittest.TestCase):
@@ -2899,6 +2918,29 @@ class PhaseTwo(unittest.TestCase):
                          "leftover Shamblings: 1 in 1 pull(s), on the free tank 75% of the time, 1 killed by one")
         self.assertTrue(guide_line(two_pull(*rows), "414 leftover").endswith("PASS"))
         self.assertTrue(guide_line(two_pull(*rows, blow(38500, SHIV, SHAMBLING)), "414 leftover").endswith("FAIL"))
+
+
+class PhaseThree(unittest.TestCase):
+    def test_his_hits_by_whether_a_healer_stood_and_who_was_caught(self):
+        def told(when: int) -> dict:
+            return note(when, MEND, "lk.ahead", f"cast {BULWARK} by {counter(LICH_KING)} size 41000 left 22")
+
+        x, y = lk.LK_CENTRE
+        still = [frame(when, ((BULWARK, (x, y), 0, 100.0), (MEND, (x + 5, y), 0, 100.0))) for when in (73000, 74000)]
+        away = [frame(when, ((BULWARK, (x, y), 0, 100.0), (MEND, (x + when / 1000 - 65, y), 0, 100.0)))
+                for when in (77000, 78000)]
+        records = late_pull(note(1000, MEND, "lk.healsahead", "1"), told(40000), *still, told(73400),
+                            heal_cast(73500, BULWARK), struck(74100, BULWARK), *away, struck(78100, BULWARK),
+                            blow(77000, MEND, PUDDLE, lk.DEFILE[0]), blow(79000, BULWARK, LICH_KING))
+        row = lk.three_row(load(records))
+        self.assertEqual((row["blows"], row["deaths"], row["caught"]), ([(True, True), (False, False)], 1, 1))
+        lines = lk.three_text([row])
+        self.assertIn("heals ahead: 1 cast", lines[0])
+        self.assertTrue(lines[0].endswith("; 1 healer(s) killed by a Defile or a Spirit Burst within 4 s of casting one"))
+        self.assertEqual(lines[1], "a cast heal under way at 50% of his 2 hits of 25k or more on his tank, 100% of the 1"
+                                   " with a healer ahead standing in reach, 0% of the others; his tank dead with the raid up"
+                                   " 1 time(s) in 1 of 1 pull(s)")
+        self.assertIsNone(lk.three_row(load(two_pull())))
 
 
 def carried(valkyr: int, guid: int, start: int, stop: int) -> list[dict]:
