@@ -191,12 +191,17 @@ only within 20.1 yd (414 h-k); heals timed before the hits on the tank that hold
 her (415); the holy paladin's Beacon of Light on that tank, moved at each swap
 (423). Done call: 25N done; 25H not; baseline f6aff54e5.
 
-**Open question:** when the breath she is casting could kill the last-phase
+**Open questions:** (1) when the breath she is casting could kill the last-phase
 holder, may he use his own buttons, a second one over a running one, and get an
 external, at any Buffet stacks? Today his buttons wait for 3 stacks (246) or
 health under 50%, an external for 5 (246), 3 (393) or 35% health (399b). I
 recommend no: `sg.breathhit` reached the health of all 7 tanks a breath killed,
 but of 44 who lived too.
+(2) May place 1 stand empty while every healer carrier is under 70% health? In 40
+of 61 stays begun that low no other carrier was healthier, and 11 of the 16 that
+ended in a death were among them. The low one would take the far shadow or 3, and
+the holder would keep only the healers without Unchained Magic. I recommend yes;
+today one always stays there (407d).
 
 ## Round 41 (360f5758b pulled: round 40 judged)
 
@@ -234,14 +239,14 @@ them, elsewhere 36-62%.
    Instability it stayed, unhealed: 331 s, one stop up to 24 s. It goes back to the raid now, and nobody walks out to a
    place in the last 5 s before a grip's stop (30 stays on all places passed without a cast in one).
 3. *Bug, round 40's self heal was passed by.* Beacon of Light, Renew, Sacred Shield and Fear Ward went on tanks at 60% or
-   more while the healer was due its own heal; five of the dead cast Beacon of Light last, at 7-47%. The beacon waits
-   and class heals and buffs on others are held then.
+   more while the healer was due its own heal; five of the dead cast Beacon of Light last, at 7-47%. The beacon waits,
+   and class heals and buffs on others and the pre-heals on beaconed players are held then. Spike answers still go out.
 4. *Tuned, the self heal from 60% instead of 45%.* The 5 s of silence cost two Frost Aura ticks and the Backlash, 45-55%
    at 3 stacks: 6 of 13 going silent under 55% died within 12 s, none of 39 at 85% or more. Replayed, 54 of 223 tank
    casts turn instead of 25, about 1 more a pull. A holder under 60% still comes first (399c).
-5. *Tuned, who takes place 1.* Of 58 stays begun under 70% health 15 ended in a death, of 104 others 7. In 42 of the
-   low ones the far shadow or 3 was free: a carrier under 70% takes those first, place 1 only if both are held, so a
-   healthy carrier still goes there first (407d).
+5. *Tuned, who takes place 1.* Of 58 stays begun under 70% health 15 ended in a death, of 104 others 7. Carriers at 70%
+   or more now pick first; before, fewest Buffet stacks did. In 14 of the low ones a healthier carrier picked in the
+   same moment. A low one with no healthier beside it still takes place 1 (407d): open question 2.
 
 No reason to walk is added: 2 ends stays that heal nobody, 5 only changes the place.
 
@@ -255,12 +260,12 @@ in every design.
 
 | | 360f5758b | Expected | Back out |
 |---|---|---|---|
-| stays on place 1 ending in a death | 22 of 162 (1/10/11) | 8 or fewer | over 1 in 7: 5 goes |
-| of them begun under 70% health | 58 | under 20 | - |
+| stays on place 1 ending in a death | 22 of 162 (1/10/11) | 14 or fewer | over 1 in 7: 5 goes |
+| of them begun under 70% health | 58 | 45 or fewer | - |
 | held there without Instability | 331 s | under 60 | - |
 | totems and Divine Favors cast by carriers | 77 | 5 or fewer | - |
 | healers among the last phase's first 6 dead | 46 (7/18/21) | under 30 | over 51: 2 goes |
-| a tank dead before the 6th death | 5 pulls | 6 or fewer | over 9: 5 goes, then 4 back to 45% |
+| a tank dead before the 6th death | 5 pulls | 6 or fewer | over 9: 4 back to 45% |
 | healer time silent | 33% | 33% or less | over 38%: 2 goes |
 | clean, A/B/C | 9/4/7 | 8/8/8 | - |
 

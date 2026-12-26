@@ -7,7 +7,6 @@
 #include "SindragosaUnchained.h"
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <string>
 #include <tuple>
@@ -495,13 +494,9 @@ bool HeldByOther(SgState const& st, ObjectGuid const& guid, uint16 slot)
                        [&](auto const& entry) { return entry.first != guid && entry.second == slot; });
 }
 
-uint16 PickHealPlace(SgState const& st, ObjectGuid const& guid, bool sheds, bool hurt)
+uint16 PickHealPlace(SgState const& st, ObjectGuid const& guid, bool sheds)
 {
-    std::array<uint16, 3> slots = {LAST_HEAL_SLOT, LAST_RAID_SLOT, LAST_SPARE_SLOT};
-    if (hurt)
-        std::rotate(slots.begin(), slots.begin() + 1, slots.end());
-
-    for (uint16 slot : slots)
+    for (uint16 slot : {LAST_HEAL_SLOT, LAST_RAID_SLOT, LAST_SPARE_SLOT})
         if (HealPlace(st, slot) && (FarHides(st, slot) || (!sheds && !st.carrierSpots.fouled[slot - 1])) &&
             !HeldByOther(st, guid, slot))
             return slot;
@@ -518,12 +513,12 @@ void RelayHealers(SgState& st, std::vector<Player*> healers, Creature* boss, uin
             shedding.insert(member->GetGUID());
 
     st.shedding = shedding;
-    std::sort(healers.begin(), healers.end(),
-              [&](Player* a, Player* b)
-              {
-                  return std::make_pair(BuffetStacks(a, boss), a->GetGUID()) <
-                         std::make_pair(BuffetStacks(b, boss), b->GetGUID());
-              });
+    auto const rank = [&](Player* member)
+    {
+        return std::make_tuple(member->GetHealthPct() < HOLDER_PLACE_PCT, BuffetStacks(member, boss),
+                               member->GetGUID());
+    };
+    std::sort(healers.begin(), healers.end(), [&](Player* a, Player* b) { return rank(a) < rank(b); });
     bool const cold = LastGripNear(st, boss, now) || LastGripNear(st, boss, now + LAST_WALK_OUT_MS);
     for (Player* member : healers)
     {
@@ -540,7 +535,7 @@ void RelayHealers(SgState& st, std::vector<Player*> healers, Creature* boss, uin
         if (placed && (sheds || !HeldByOther(st, guid, held->second)))
             continue;
 
-        uint16 slot = PickHealPlace(st, guid, sheds, member->GetHealthPct() < HOLDER_PLACE_PCT);
+        uint16 slot = PickHealPlace(st, guid, sheds);
         if (!slot && !placed && (sheds ? FarHides(st, LAST_RAID_SLOT) : FarShadowStands(st)))
             slot = LAST_RAID_SLOT;
 

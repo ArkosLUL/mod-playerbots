@@ -289,9 +289,10 @@ before it: 22 of 51 hits followed such a dodge. **User call**: 25H hits are a bo
   it, elsewhere 1 in 6 did. Silent there, healers died 15-17 times per 1000 s, silent elsewhere 4. A stop at 3
   Instability by health saved only 2-4 of 31 in replay, and moved into sight the place would be within Backlash of T. So:
   - A carrier on it heals itself, before Beacon of Light and any heal or buff on others, when the next Backlash would
-    leave it under 60%: the 5 s until Instability drops cost 45-55% at 3 Buffet stacks. A holder under 60% still comes
-    first.
-  - One under 70% health takes the far shadow or 3 first: 15 of 58 stays begun lower ended in a death, 7 of 104 others.
+    leave it under 60%: the 5 s until Instability drops cost 45-55% at 3 Buffet stacks. A holder under 60%, or a tank
+    the next hits would kill, still comes first.
+  - Carriers at 70% health or more pick their places first, so a lower one goes there only if none of them does: 15 of
+    58 stays begun lower ended in a death, 7 of 104 others. It is never left empty for health.
   - Stopped for a grip, a beacon or its stacks, it goes back to the raid once Instability is gone. Nobody walks out to
     any place in the last 5 s before a grip's stop.
 - **Healers carrying it cast no totem but Mana Tide, and no Divine Favor**: each is a stack that heals nobody. Place 1
@@ -604,8 +605,8 @@ phase's first 6 dead (A 7, B 18, C 21), and a stay on place 1 ends in a death in
 tank died before the 6th death in 5. A cast heal is under way at 36% of her swings and 48% of her breaths (aim 60 of
 both), Backlash hits others 16.1 times a pull (aim 7-8).
 
-**Built since, not pulled**: carriers cast no totems, place 1 is left when nothing heals from it, healthy carriers take it
-first and heal themselves from 60%.
+**Built since, not pulled**: carriers cast no totems, place 1 is left when nothing heals from it, healthy carriers pick
+it first and heal themselves from 60%.
 
 **Open**, ranked by 25H pulls missed on `360f5758b` (of 30, or of those graded):
 
