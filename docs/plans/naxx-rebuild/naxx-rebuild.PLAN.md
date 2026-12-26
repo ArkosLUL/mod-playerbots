@@ -213,7 +213,8 @@ row helpers offer a shorter form than a convention describes, the row helpers wi
    step, then the 10N check. Done: at least 8 of 10 clean kills in each roster design. A lane's first pulls are 15 a size; the bar is judged in
    one final round after the last lane's merge, 30 pulls a boss and size. It runs in four parts of 200-240 pulls, one a window, each boss and
    size whole in one part (30 rosters, so 30 raids at once). Each window has its own build, so nothing under `src/Ai/Raid/Naxx` is
-   committed between the first part and the last.
+   committed between the first part and the last. Windows 242 to 245: [1](final-1.jobs.json), [2](final-2.jobs.json),
+   [3](final-3.jobs.json), [4](final-4.jobs.json).
 5. **Closeout.** Done with b-plague: the README and one doc per boss, the Naxx lines in `docs/raids/README.md`, the raid-wide files and
    `EncounterHelpers::GetFirstAliveUnitByEntry` deleted. Left:
    - `RotateAroundTheCenterPointAction` (`MovementActions.h:504`) has no user.
