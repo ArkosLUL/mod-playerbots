@@ -200,8 +200,9 @@ uint32 CallOf(Player* bot, Unit* spore)
 
 bool SpreadsTo(Player* bot, Action* action, Creature* spore)
 {
-    static std::set<std::string> const bursts = {"living bomb", "living bomb on attackers", "starfall"};
-    static std::set<std::string> const bounces = {"avenger's shield", "hammer of the righteous"};
+    static std::set<std::string> const bursts = {"living bomb", "starfall"};
+    static std::set<std::string> const bounces = {"avenger's shield", "hammer of the righteous", "revenge", "maul",
+                                                  "heart strike"};
 
     std::string const name = action->getName();
     if (bursts.contains(name))
