@@ -11,6 +11,7 @@
 
 namespace UldMimiron
 {
+bool ShockWaits(Player* bot);
 bool ShockDue(Player* bot);
 bool DodgeShock(MimironMover& mover, Player* bot);
 bool RocketDue(Player* bot);

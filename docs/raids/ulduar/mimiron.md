@@ -251,9 +251,15 @@ every bot in every fight ([registration](../../engine/action-selection.md#regist
 63631 is a **4 s cast** every 30 s: 100000 base against 22-30k pools, reach **15.2 yd**. One cast killed 11 of 25.
 Trigger and flee test 18 yd centre to centre ([range and
 reach](../../engine/raid-mechanics-lessons.md#range-and-reach)), outside which the 22 yd ranged ring always is. The tank
-flees too.
+flees too, to 20 yd.
 
-- **The escape holds the tick for the whole window**, also once clear, or a warrior that finished its flee charges back
+- **Melee stop at 17 yd and hit until they have to go. User call** (`ShockWaits`): they leave once the cast has only
+  their run plus 1.2 s left, on average ~2.7 s before the blast. **At once with anything in the way**: fire, a mine, a
+  rocket, a spray lane, the barrage. Their reach is `MimironFloor::shockReach` (16), or the fan refuses a landing at 17.
+  Fire dodge and charge guard read the whole cast (`ShockUp`), waiting or not. **While they wait the formation walk is
+  off too**: their phase 4 slot is inside the circle, so it would walk them out to a stand-in at once, and a third of
+  them stand over 5 yd from it. The encounter tick cuts the cast of a melee who has to leave.
+- **The escape holds the tick until the blast**, also once clear, or a warrior that finished its flee charges back
   under the cast. Once clear **only melee keep holding**, unless a rocket dodge is due; ranged and healers go back to
   work rather than lose 4 s in every 30.
 - **`mimiron charge guard` is the backstop**: inside the windows a hit actually kills through it zeroes every
@@ -481,9 +487,12 @@ of its rate**.
 The add pads (GO 194740-194748) sit on **three arms** at 180° and ±59.4°, 17-40 yd out, so a ring parks lone ranged in
 an add's path. Ranged and healers fill the **east wedge**, the one direction nothing walks down, outward from 18 yd.
 
-- **Melee get no slot**, and of the tanks only `p3tank` and the [bomb tank](#the-two-adds-need-opposite-answers), both
-  with their chase vetoed: on inner rows `reach melee` and the formation deadlocked and no swing landed. No phase 3
-  `disperse distance` either, as the slots do the spacing.
+- **Melee get a slot only when they have nothing to hit**: `p3melee`, the room centre, on the walk-in; `p3pad`, on the
+  [beam](#the-magnetic-core-needs-a-carrier-that-walks) of the next Assault Bot, with no Assault or Junk Bot alive;
+  `p3land`, under the unit, from a core's use to the landing. Of the tanks only `p3tank` and the [bomb
+  tank](#the-two-adds-need-opposite-answers) get one in the phase, both with their chase vetoed: on inner rows `reach
+  melee` and the formation deadlocked and no swing landed. No phase 3 `disperse distance` either, as the slots do the
+  spacing.
 - **Spacing is what to give up, not range**: a Bomb Bot catching two bots is cheaper than half the raid unable to cast.
   Below ±60° a 25-man ranged group won't fit.
 - **It is anchored on the room centre and never slides onto the unit**, which chases its threat target, a wedge bot, to
@@ -539,6 +548,9 @@ build](#test-runs) the phases run 69-94, 68-103, 98-210 and 88-170 s, and every 
 
 - **The time goes to the adds, not the handovers**: only 54% of one phase 3's output reached the unit, which loses
   ~0.11%/s in the air and 0.60%/s grounded.
+- **Until its first landing ranged DPS shoot the unit, Bomb Bots first. User call** (`AcuOpening`): melee waiting on the
+  pad kill the first Assault Bot alone. If that one still lives 40 s in, ranged go back to the adds; the second, up
+  at 40 s itself, never calls them. Not at 10-man while the main tank holds Junk Bots.
 - **From 4 Junk Bots alive melee clear the pile first, and finish the one they are on; the rest keep the core source.**
   Unkilled the pile did 627k in one phase, more than the fire. A grounded unit outranks both for melee and ranged DPS.
 - **At 10-man the main tank holds the pile. User call** (`IsJunkBotHolder`): untanked, 8 of one window's 12 wipes
@@ -563,15 +575,21 @@ puts 64436 on the unit 3.8-4.4 s later: **20 s at +50% damage taken**, ~19 of th
   the phase. Nothing is visible between use and aura, so `…_CORE_ARM_MS` stamps the use, per instance so a new carrier
   inherits it. The check for a live 34068 stays, for a core a player placed.
 - **Bank two and chain them, for one 40 s window.** The carrier holds the first until the second is in the bags, the
-  held one has under 10 s left, the unit is at 25% or below, or the next Assault Bot is up, as a landing only delays one
-  still to spawn. **Those end the hold, never the fetch**: empty bags fetch at any unit health, or it sits at 16-23%
-  until Berserk with four corpses unlooted. **The chain needs a latch**: one core left of a pair reads as a bank of one.
-  The wait is under the unit, not where the last corpse fell.
+  held one has under 10 s left, the unit is at 40% or below, or the next Assault Bot or its beam is up, as a landing
+  only delays one still to spawn. **Those end the hold, never the fetch**: empty bags fetch at any unit health, or it
+  sits at 16-23% until Berserk with four corpses unlooted. **The chain needs a latch**: one core left of a pair reads as
+  a bank of one. The wait is under the unit, not where the last corpse fell.
+- **The beam** is trigger 33856 on one of the three Assault Bot pads (`AssaultBeam`): there 1 s into the phase and every
+  30 s after, its bot 8 s later on the same spot, on a timer of its own that a landing does not delay. The same trigger
+  serves Junk and Fire Bot pads, so **the pad tells them apart**: the beam spells (63292, 63294, 63295) are auras the
+  server never logs, and no trace can prove a read of them.
 - **The fetch walks through fire**: while one is due the fire dodge waits for the 60% health gate alone, as it had
   thrown a carrier back until three cores rotted. Open: the spray escape and other dodges taking the lock can still keep
   it off a corpse.
 - **Who hits it**: melee, pets and ranged DPS, a Bomb Bot in casting range first; never healers, and nothing sends the
   tank. **Outside the window melee wait** (`p3hold`), or `reach melee` walks them under the airborne unit into the fire.
+  **From a core's use they leave every target and go under it** (`CoreLanding`): each second the average melee comes
+  late costs ~1.4% of its health.
 - **The core grounds the unit where it already is, and the main tank decides that**: it chases its threat target to
   within 30 yd, and one pushed-out tank left 7-12 of 25 out of range. `p3tank` pins him to the room centre, his `reach
   melee` vetoed while the unit is airborne, both modes. That pins the tank, not the unit: it sat on ranged 22-45% of
@@ -605,6 +623,9 @@ alive would say a cull was right after all.
 - **The spray has to be predicted**: the facing shows the line only as it fires. The lane toward the nearest spread
   flame, read 2 s ahead, held 13 of 14 victims. A lane jumps when a spray puts out its flame, so a destination is judged
   wider than the bot's own spot.
+- **A bot that sprayed in the last 3 s has no lane** (`SprayRests`): it stands 5 s after each spray, and every hit
+  falls at the moment of the cast. One that has not sprayed yet, or a state not read, keeps its lanes. The siren never
+  rests. `MimironScripts.cpp` hears the cast.
 - **The siren needs a stand radius past its run radius** (17 against 13): a kept bot walks to the next flame, which is
   in the wedge. The screen is for casters, healers and the bomb tank, at 25. Its dodge never interrupts, since losing a
   cast to leave a silence defeats the point, and leaves alone a bot already walking clear.
@@ -747,9 +768,9 @@ User call.** 2→3 seeds within 25 yd of the centre fell from 55 of 65 to 15 of 
 - **Pocket**, from the spent mech's defeat once no Emergency Fire, Junk, Assault or Bomb Bot lives. Both spots sit 4 yd
   off the user's own, away from the wall, where the block's corner was off the mesh.
 - **Walk in**, from Mimiron boarding the ACU (14 s into 2→3) or VX-001 boarding the chassis (18.8 s into 3→4). A seed
-  wave due within 5 s keeps the pocket until it lands or is 1 s late; a walk in never goes back. Melee, refused a
-  `p3wedge` slot, keep the pocket until phase 3. **No pocket is picked after that cue**, and the 3→4 fire bot cull
-  usually runs past it. **The cull stays first. User call.**
+  wave due within 5 s keeps the pocket until it lands or is 1 s late; a walk in never goes back. In 2→3 melee walk to
+  the room centre, or the first Assault Bot is up before they are. **No pocket is picked after that cue**, and the 3→4
+  fire bot cull usually runs past it. **The cull stays first. User call.**
 - Open: phase 3 still opens on a median 13.5 burning nodes within 20 yd of the centre, from a source not yet read.
 
 **One exception to the fallthrough**: `…_PHASE4_TANK_SPOT` is handed out while staging. It holds VX-001's chassis still,
@@ -803,6 +824,7 @@ VX-001's Emergency Mode 64582 at phase 2.
 | `9aed8c1b4` | baseline, 60 pulls, median kill 8:47 | 18 / 17 / 17 of 20 | 15 / 15 / 12 |
 | `d7cf9fb65` | timed Divine Sacrifice in phases 2 and 4 | 9 / 8 / 9 of 10 | 6 / 8 / 8 |
 | `f43c5bc90` | phase 4's out again, median 9:06 | 10 / 10 / 9 of 10 | 10 / 10 / 7 |
+| `360f5758b` | the same fight in less code, median 8:54 | 29 of 30 | 21 of 30 |
 
 **What still kills**, by the baseline's 417 deaths: phase 4 Hand Pulse 168, 100 of them once two healers were out (the
 [mana race](#rapid-burst-and-hand-pulse-are-60-cones); 34 in 30 pulls on `f43c5bc90`); the phase 2 storm after the first
@@ -832,7 +854,7 @@ Sacrifice](#phase-2-is-a-healing-race-and-heat-wave-is-why) lowered; Plasma Ball
 |---|---|
 | Phase | `phase` (0 none, 1-4, 5 a handover), `handover` (1 hold, 2 late, 3 walk in, 4 pocket, 5 the opening's walk), `hold`, `pocket`, `seedwait` |
 | Formation | `slot`, `approach` (every leg but the plain walk), `stack`, `campturn`, `tankspot`, `wedge` (`reaim`, then `fire` moved or `keep` stayed) |
-| Dodges | `flee` (outcome, bearings each filter refused, the hazard), `barrage` (the rule that fired), `castcut` (`spray`, else the flames dodge) |
+| Dodges | `flee` (outcome, bearings each filter refused, the hazard), `barrage` (its rule), `castcut` (`spray`, `shock`, else fire) |
 | Targets, core | `dpsrule`, `close`, `core`, `carrier`, `corestep` |
 | Tanks, cover | `unreach` (whom the MK II's flag names), `plasma`, `sacrifice` (slot, ms from the beams' end) |
 
@@ -843,6 +865,8 @@ What the rows do not say outright:
 - A refused bearing writes no `move` record, so a dodge that refuses every one shows only in `flee`. `locked` is the
   lock refusing before any bearing was tried; a `spray` `none` is one side failing, not the escape. `approach` `none
   bomb` counts fire refusals too.
+- `--pace` gives phase 3's length, each landing's health and melee in reach, fire bot sidestep yards, Water Spray hits,
+  and per Shock Blast how long melee were out of reach and whom it hit.
 - `phase` 0 also covers the 1→2 handover until VX-001 is summoned, and it flickers in H3, P2b and P3b.
 - `core` says a core is on the unit, not that the unit is down: read its Z. **Creature auras are invisible**, 64436 on
   the ACU among them.

@@ -187,6 +187,17 @@ bool CoreRunDue(Player* bot)
            (bot->HasItemCount(ITEM_MIMIRON_MAGNETIC_CORE, 1, false) || CoreCorpse(bot));
 }
 
+bool CoreLanding(Player* bot)
+{
+    if (!ViewOf(bot).AcuAirborne())
+        return false;
+
+    MimironState const* state = MimironStateOf(bot);
+    Creature* const core = NearestUnit(bot, NPC_MAGNETIC_CORE, ULDUAR_MIMIRON_CORE_PENDING_RANGE);
+    return (state && !ScanDue(state->fight.coreSpentMs, ULDUAR_MIMIRON_CORE_ARM_MS)) ||
+           (core && !core->HasAura(SPELL_MIMIRON_MAGNETIC_CORE_AURA));
+}
+
 bool RunCore(MimironMover& mover, Player* bot)
 {
     if (!CoreRunDue(bot))
@@ -230,10 +241,11 @@ bool RunCore(MimironMover& mover, Player* bot)
     char const* release = chaining ? "chain" : nullptr;
     if (!chaining && held < ULDUAR_MIMIRON_CORE_BANK && !acuLow)
     {
-        if (!expiring && !NearestUnit(bot, NPC_ASSAULT_BOT, ULDUAR_MIMIRON_CORE_SEARCH_RANGE))
+        bool const botUp = NearestUnit(bot, NPC_ASSAULT_BOT, ULDUAR_MIMIRON_CORE_SEARCH_RANGE);
+        if (!expiring && !botUp && !AssaultBeam(bot))
             return WaitUnderAcu(mover, bot, "hold");
 
-        release = expiring ? "hold-expiring" : "hold-bot-up";
+        release = expiring ? "hold-expiring" : botUp ? "hold-bot-up" : "hold-beam-up";
     }
 
     return bot->GetExactDist2d(acu) > ULDUAR_MIMIRON_CORE_USE_RANGE ? WaitUnderAcu(mover, bot, "walk-acu")
