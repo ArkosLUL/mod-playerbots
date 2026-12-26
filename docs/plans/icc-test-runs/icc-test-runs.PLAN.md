@@ -1076,6 +1076,8 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     - Sindragosa r43 met every aim: 28 kills (27 clean, 9 a design), median 6:15 (6:23); 25N 30 of 30, 7:24. Paladins dead within 13 s of a
       last-phase Hand 1 of 37 (10 of 83, aim 2), the holy paladin gave 6 of the 37 (42 of 83), no holder dead within 5 s of a dropped
       Hand, a tank dead before the 6th death in 2 of 30 (aim 6), no first swing on a non-tank in 58 landings. All of it stays.
+    - The other seven setups won every pull: Mimiron 8:16, Freya 5:40, the Assembly 4:15, Flame Leviathan (A 4:30, B 4:14, C 4:45, target
+      4:27), the Four Horsemen 25n 2:25 and 10n 2:54, Razuvious 25n 2:00 and 10n 2:55, medians. 444's round 10 started on it.
   - **241b**, right after 241 on its build, before 242's restart: Sindragosa 25H and 25N, Mimiron and Freya, 30 more each, for the done bar.
   - **242**, built on `3a9b15526` beside 241, 360 pulls: the Lich King 25H and 25N (r54, r55, 450), Halion 25H (449), XT-002, 30 each, and
     `naxx-rebuild/final-1.jobs.json` (240). Merged for it: Lich King r54 `ba31b7d2e` and r55 `3a9b15526`, 449 and 450 `97ddb58ee`,
@@ -5108,6 +5110,14 @@ proposal of the study is agreed.
      3:59.5, over the 3:57 set for it. Built in `5c3dc5f7d`.
 450. **The Lich King's sword at normal: balance druids and holy paladins walk up to the Spirit Warden** (2026-12-26, the same answer), to 2.5
      yd as restoration druids do, for Bash and the paladin's nukes. Amends r49's stand. Built in `d5877f01b`.
+451. **Sindragosa's air phase: one tomb pair a bot for all four bombs, nobody backs off a tomb** (2026-12-26, the user on the 22:02
+     recording: "I am not happy with bots moving back and forth between the 3 tombs, I think they spend more time walking and lose dps then
+     it help, if it is the opposite - tell me"; the affliction warlock ran from the tomb at 5:16, the survival hunter "wasted disengage
+     instead of attacking the other tomb he can shoot"). Amends 142's bomb hides over every held tomb: dealt once, not at each bomb.
+     - Window 241, 30 25H pulls: the changes cost 7% of the tombs' damage and bring nothing, but no kill time, since 302 of 360 tombs are at
+       10% before the 4th bomb all the same and she lands 5.4 s after it.
+     - The warlock and the hunter: the class rule "enemy too close", let loose as the tomb hold ends. 273 of 667 ranged and healer stays.
+     - Round 44, step `build`: plan `polish/plans/sindragosa-r44-build.md` on its branch. Told the user it starts as a lane ends.
 
 ## Facts
 
