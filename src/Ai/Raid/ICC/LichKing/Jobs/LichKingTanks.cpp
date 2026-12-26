@@ -879,6 +879,15 @@ uint32 GetLkTankDefensive(PlayerbotAI* botAI, char const* noteKind)
         return button && botAI->CanCastSpell(button, bot) ? button : 0;
     }
 
+    if (StrikesHarder(*st, bot, boss, getMSTime()))
+        if (uint32 const button = StrongSave(botAI))
+        {
+            if (noteKind)
+                NoteDerived(bot, noteKind, "strong " + std::to_string(button));
+
+            return button;
+        }
+
     bool const low = bot->GetHealthPct() < LowPct(*st, bot);
     bool const reaper = HasReaper(bot, boss);
     bool const siphon = SiphonHigh(*st, bot, boss);

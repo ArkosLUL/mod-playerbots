@@ -36,7 +36,8 @@ constexpr uint32 FIRST_INFEST_MS = 5000;
 constexpr uint32 QUAKE_INFEST_MS = 14000;
 constexpr uint32 INFEST_EVERY_MS = 22500;
 constexpr uint32 QUAKE_HARVEST_MS = 14000;
-constexpr uint32 HARVEST_EVERY_MS = 100000;
+constexpr uint32 HARVEST_EVERY_MS = 75000;
+constexpr uint32 HEROIC_HARVEST_EVERY_MS = 100000;
 constexpr uint32 HARVEST_LATE_MS = 10000;
 constexpr uint32 INFEST_CAST_MS = 2000;
 constexpr uint32 VILE_SHIELD_MS = 20000;
@@ -228,12 +229,12 @@ void UpdateInfestStop(LkState& st, Creature* boss, uint32 now)
 
 bool HarvestWindow(LkState const& st, uint32 now)
 {
-    if (!st.heroic || st.phase != IccLichKingPhaseId::Three || st.harvestCasting)
+    if (st.phase != IccLichKingPhaseId::Three || st.harvestCasting)
         return false;
 
     uint32 due = 0;
     if (st.harvestMs)
-        due = st.harvestMs + HARVEST_EVERY_MS;
+        due = st.harvestMs + (st.heroic ? HEROIC_HARVEST_EVERY_MS : HARVEST_EVERY_MS);
     else if (st.quakeMs && st.quakeSecond)
         due = st.quakeMs + QUAKE_HARVEST_MS;
     else
@@ -248,6 +249,33 @@ bool HarvestCast(Creature* boss)
     return std::any_of(std::begin(ICC_LK_HARVEST_SOULS), std::end(ICC_LK_HARVEST_SOULS),
                        [boss](uint32 spellId) { return boss->FindCurrentSpellBySpellId(spellId) != nullptr; });
 }
+
+bool Drained(Player* member)
+{
+    return std::any_of(std::begin(ICC_LK_HARVEST_SOUL), std::end(ICC_LK_HARVEST_SOUL),
+                       [member](uint32 spellId) { return member->HasAura(spellId); });
+}
+
+void UpdateHarvestVictim(LkState& st, Creature* boss, std::vector<Player*> const& members, uint32 now)
+{
+    auto const drained = std::find_if(members.begin(), members.end(), &Drained);
+    st.drained = drained != members.end() ? (*drained)->GetGUID() : ObjectGuid::Empty;
+    if (st.drained)
+        st.harvestVictim = st.drained;
+
+    if (!st.harvestVictim || st.drained)
+        return;
+
+    Player* victim = ObjectAccessor::GetPlayer(*boss, st.harvestVictim);
+    if (victim && victim->IsAlive() &&
+        (victim->GetVehicle() || InFrostmourne(victim) || victim->HasAura(SPELL_LK_HARVEST_TELEPORT)))
+        return;
+
+    if (victim && !victim->IsAlive())
+        st.harvestLostMs = now;
+
+    st.harvestVictim.Clear();
+}
 }
 
 void UpdateInfest(LkState& st, Creature* boss, std::vector<Player*> const& members, uint32 now)
@@ -257,7 +285,8 @@ void UpdateInfest(LkState& st, Creature* boss, std::vector<Player*> const& membe
     if (cast)
         st.infestMs = now - static_cast<uint32>(std::max(0, cast->GetCastTime() - cast->GetCastTimeRemaining()));
 
-    bool const harvest = HarvestCast(boss);
+    UpdateHarvestVictim(st, boss, members, now);
+    bool const harvest = HarvestCast(boss) || st.drained;
     if (harvest && !st.harvestCasting)
         st.harvestMs = now;
     st.harvestCasting = harvest;
@@ -420,6 +449,7 @@ Unit* GetLkInfestShieldTarget(PlayerbotAI* botAI, uint32& spellId)
             continue;
 
         if (IsTakenAway(member) || member->HasAura(SPELL_WEAKENED_SOUL) ||
+            (st->infest.Get() == 2 && !st->heroic && IsLkTankPlayer(member)) ||
             (member != bot && (bot->GetExactDist(member) > range || !bot->IsWithinLOSInMap(member))))
             continue;
 

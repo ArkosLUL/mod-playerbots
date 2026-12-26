@@ -715,6 +715,8 @@ void UpdateBot(LateState& st, LateBot& bs, PlayerbotAI* botAI, Creature* boss, I
     bs.harvest = LkHarvestDuty::None;
     bs.harvestTarget.Clear();
     bs.harvestSpell.clear();
+    bs.harvestStun = 0;
+    bs.terenasLow = bs.terenasLow || !inFm;
 
     std::string stackNote = "none";
     std::string defileNote = "none";
@@ -741,7 +743,10 @@ void UpdateBot(LateState& st, LateBot& bs, PlayerbotAI* botAI, Creature* boss, I
             FrostmourneWalk(st, bot, kind, spot, unpark, bombNote);
         }
         else
+        {
             HarvestDuty(st, bs, botAI, harvestNote);
+            WardenWalk(st, bot, kind, spot);
+        }
     }
     else if (!inFm && !stuck && platformPhase)
     {

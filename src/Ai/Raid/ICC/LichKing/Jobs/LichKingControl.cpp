@@ -614,7 +614,7 @@ bool IsLkStunKept(PlayerbotAI* botAI)
     return st && st->stunKeeper.Get() == botAI->GetBot()->GetGUID();
 }
 
-uint32 LkReadyStun(Player* member, Unit* target) { return ReadyStun(member, target, true, true); }
+uint32 LkReadyStun(Player* member, Unit* target, bool now) { return ReadyStun(member, target, now, true); }
 
 uint32 LkReadySlow(Player* member, Unit* target)
 {
