@@ -466,6 +466,31 @@ only the tank.
   pulls, at 25 91 of 150: splash killed the spore on its way. Hammer of the Righteous, Avenger's Shield, Living Bomb and Starfall are
   held since `ba1b32118`; warlock pets, Wandering Plague and fire elementals still hit it. Read `--spores` again.
 
+## The final round
+
+900 pulls on frozen code, 30 a size and boss: `final-1.jobs.json` to `final-4.jobs.json`. The reports are temporary files of the
+progression loop's session; copies lie in `build-toc-wt/_naxx-final/w<window>/`.
+
+**Window 242** (`3a9b15526`, all of `final-1` but 22 of Kel'Thuzad's 30 pulls at 10): 218 of 218 valid pulls clean.
+
+| Boss | 25 | 10 |
+|---|---|---|
+| Four Horsemen | 30/30, 2:29, 11 deaths in 10 pulls | 30/30, 2:54, 1 death |
+| Loatheb | 30/30, 2:56, 4 deaths | 30/30, 3:26, 1 death |
+| Grand Widow Faerlina | 30/30, 1:29, none | 30/30, 1:25, none |
+| Kel'Thuzad | 30/30, 6:29, 3 deaths | 8/8, 7:47, none; 22 pulls to come |
+
+- **Four Horsemen, the walk to Sir works:** no death to Holy Wrath, 17 in window 241's 15 pulls.
+- **Four Horsemen at 25, open:** 10 deaths of Sir's baiter to his Holy Bolts in 9 pulls, 8 of those pulls in design C; 7 deaths at
+  1:46-1:52, as the raid waits or walks to Sir, 3 at 0:58-1:09. Read in `533_151_four-horsemen_1798319535.ndjson` (naxx30, 1:50):
+  from 1:44 on nobody cast a heal at Nayfal, though both healers in the middle stood 31 yd away with free sight (`navprobe`) and
+  cast nothing for 4 and 8 s while he fell from full to 0. The priest logs `apply oil`, an action of the out-of-combat
+  engine, every 10-12 s from 0:56 on, so it probably never counts as in combat there and heals by the out-of-combat rules (not
+  verified). Check that first, then why design C is hit.
+- **Loatheb's spores:** in the six pulls summarized per size the buff reached 99 of 145 due players at 25 (91 of 150 before
+  `ba1b32118`) and 155 of 170 at 10 (152 of 180). At 25 the second spore (0:50) is the worst: in 4 of 6 pulls it died 7-12 yd from its
+  place, before it was free, with all five healers named as its killers. Find what healers do to it.
+
 ## Lane rules
 
 - **Paths.** Core `G:/DevStuff/GitHub/azerothcore-wotlk-pb`; core Naxx scripts
