@@ -73,22 +73,6 @@ bool InsideLot(Player* bot)
                                });
 }
 
-float LaneRoom(std::vector<Point> const& puddles, Point from, Point to)
-{
-    Point const run{to.x - from.x, to.y - from.y};
-    float const lengthSq = run.x * run.x + run.y * run.y;
-    float room = ULDUAR_XT002_BOMB_APPROACH_CLEARANCE;
-    for (Point const& puddle : puddles)
-    {
-        float const along =
-            lengthSq > 0.0f
-                ? std::clamp(((puddle.x - from.x) * run.x + (puddle.y - from.y) * run.y) / lengthSq, 0.0f, 1.0f)
-                : 0.0f;
-        room = std::min(room, Distance(puddle, {from.x + run.x * along, from.y + run.y * along}));
-    }
-    return room;
-}
-
 std::vector<Cell> FreeCells(Player* bot, std::vector<Point> const& puddles, float reach)
 {
     std::vector<Point> const raiders = ViewOf(bot).bomb ? OtherRaiders(bot) : std::vector<Point>();
@@ -104,7 +88,7 @@ std::vector<Cell> FreeCells(Player* bot, std::vector<Point> const& puddles, floa
             float const distance = Distance(At(bot), at);
             cells.push_back({.at = Position(at.x, at.y, lot.origin.GetPositionZ()),
                              .distance = distance,
-                             .lane = LaneRoom(puddles, At(bot), at),
+                             .lane = LaneRoom(puddles, At(bot), at, ULDUAR_XT002_BOMB_APPROACH_CLEARANCE),
                              .tooLate = distance + ULDUAR_XT002_BOMB_CELL_ARRIVED > reach,
                              .crowded = Room(raiders, at) < ULDUAR_XT002_GRAVITY_BOMB_PULL_RADIUS,
                              .tight = room < ULDUAR_XT002_BOMB_CELL_PREFERRED_CLEARANCE});

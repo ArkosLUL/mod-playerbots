@@ -156,4 +156,20 @@ float Room(std::vector<Point> const& taken, Point at)
 
     return room;
 }
+
+float LaneRoom(std::vector<Point> const& puddles, Point from, Point to, float most)
+{
+    Point const run{to.x - from.x, to.y - from.y};
+    float const lengthSq = run.x * run.x + run.y * run.y;
+    float room = most;
+    for (Point const& puddle : puddles)
+    {
+        float const along =
+            lengthSq > 0.0f
+                ? std::clamp(((puddle.x - from.x) * run.x + (puddle.y - from.y) * run.y) / lengthSq, 0.0f, 1.0f)
+                : 0.0f;
+        room = std::min(room, Distance(puddle, {from.x + run.x * along, from.y + run.y * along}));
+    }
+    return room;
+}
 }
