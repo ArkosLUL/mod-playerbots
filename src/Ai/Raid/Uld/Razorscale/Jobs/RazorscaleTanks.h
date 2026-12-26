@@ -11,7 +11,7 @@
 
 namespace UldRazorscale
 {
-void PickMainTank(Player* bot);
+bool PickMainTank(Player* bot);
 bool FuseArmorSwapDue(Player* bot);
 bool SwapMainTank(RazorscaleMove& act, Player* bot);
 }
