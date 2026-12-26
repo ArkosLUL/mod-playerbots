@@ -962,16 +962,37 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
       raid up in 8 pulls (11 times), 2 of them at a Soul Reaper. Phase one is clean: no tank died in 30 pulls.
     - A job asks for one pull a raid *on that build*, so Sindragosa's 30 more were taken as
     done from 235: a second set on one build needs `"pulls": 2` in its job.
-  - The raid rebuild's timing run (160 raids, 90 at once, pmon on, nothing beside it) comes right after 237 on its build, on the server
-    settings as they are: the user keeps `AC_MIN_WORLD_UPDATE_TIME=34` and the `MALLOC_CONF` line (2026-12-26, "No, they are ok as is").
+  - **237**, 18:08 to 18:53 on `748899009`, 270 pulls, 30 each, one freeze of 2.6 s, no pull lost, 1.76% of the snapshots late:
+
+    | Boss | Kills (clean) | Median | Before | Next step |
+    |---|---|---|---|---|
+    | Lich King r51, 25N | 0 | - | 5 | judged below |
+    | Sindragosa r42, 25H | 27 (22) | 6:23 | 26, 6:15 | `fix`, r43 runs |
+    | Sindragosa 25N | 30 | 7:33 | 30, 7:28 | - |
+    | Halion r7, 25H | 0, 7 pulls under 10% | - | 2, 4 pulls | `fix`, r8 runs |
+    | Halion 25N | 30 | 4:48 | 30, 4:52 | - |
+    | Yogg-Saron with Freya | 30 | 9:46 | 30, 9:45 | - |
+    | Blood-Queen 25H | 30 | 4:42 | 30, 4:41 | - |
+    | Gluth, Grobbulus, Kel'Thuzad 25N | 30, 15, 15, all | - | - | with the Naxx session |
+
+    - Lich King r51: a Defile's target caught casting sets off after 305 ms (737) and no Defile hit five others (6): holds. Crossing at the
+      cast before a Harvest Soul: a late burst hit 1.79 raiders each (1.17, out over 1.6), 6 of 40 victims died in the drain (10 of 71,
+      out over 1 in 10), 16 of 40 Harvests lost (18 of 71). 238 plays it once more under r52.
+    - Halion r7: Heroism at the pull brings 75% at 1:55 (2:04.5), but the inside tank went in later than 20 s after 75% in 10 pulls (0).
+    - The server stood idle for ten minutes until the last report was written. A window frees its lock with its last pull, so the start
+      scripts wait for that from 238 on.
+  - The raid rebuild's timing run (160 raids, 90 at once, pmon on, nothing beside it) comes right after 238 on its build, without the
+    countdown settings, else on the server's as they are: the user keeps `AC_MIN_WORLD_UPDATE_TIME=34` and the `MALLOC_CONF` line
+    (2026-12-26, "No, they are ok as is"). It holds the slot of the compile check.
     Then `rr/old-mistakes` is merged, and 30 pulls of each of its ten bosses follow.
   - **238** tests the raid countdown (`raid-pre-pull`): the five ToC bosses 25H, 30 each, `RAID_PRE_PULL` and `RAID_PRE_PULL_ALTERNATE` on for
     this window only, beside Algalon r54 and Lich King r52. The countdown's session reads the pulls.
-  - Next lanes: Lich King 25H r53 (445, `tactics`, after r52), Council r23, Blood-Queen normal
+  - Next lanes: Lich King (446), Council r23, Blood-Queen normal
     faster, Valithria `positions`, Auriaya and Marrowgar faster; 443 c with Sindragosa's next change. The rewritten ToC bosses wait for the
     timing run. No round on Hodir, XT-002, Kologarn, Razorscale, the Assembly, Mimiron, Freya, Flame Leviathan, the Beasts, Faction
     Champions or Anub'arak until "Raid strategy simplification" has merged its 30 old fixes (`rr/old-mistakes`); then 30 pulls of
-    each changed boss, and Flame Leviathan's four picks (444). The Beasts get no fix there, so theirs ends with the timing run. Running: Lich King r52 `build`, Algalon r54 `fix`.
+    each changed boss, and Flame Leviathan's four picks (444). The Beasts get no fix there, so theirs ends with the timing run. Running: Halion r8 and Sindragosa r43, 25H, both `fix`.
+  - Merged for 239: Algalon r54 `f67d3abe6`, Naxxramas' plague wing `639831fe2` (90 pulls, `b-plague.jobs.json`).
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
   constellation kite at (1602, -279), Halion's note `hal.burstlet` flipping every tick.
@@ -4949,7 +4970,7 @@ proposal of the study is agreed.
 445. **The Lich King at 25 heroic: everyone alive as the first Val'kyrs come** (2026-12-26, the user: "We also need to optimize
      previous LK phases so that all bots are alive before Valkyrs so that we have everyone to burn Valkyrs"). Round 53, 25H, every
      difficulty where the mechanic exists. Measured on window 236 (30 pulls, r50):
-     - Before the first wave 25 died in 13 pulls: 8 in phase one, 14 in the first winter, 3 at the start of phase two. 11 to a
+     - Before the first wave 25 died in 12 pulls: 8 in phase one, 14 in the first winter, 3 at the start of phase two. 11 to a
        Shambling Horror (melee, 2 a Shockwave), 8 to a Raging Spirit's melee, 3 tank deaths to him, 2 to 73787, one to Infest. 18
        stood again within 7 s by a battle rez, which phase two then misses. So 25 of 29 first waves had all 25 alive. List:
        window 236's `firstdead.txt`.
@@ -4962,6 +4983,13 @@ proposal of the study is agreed.
      - Later waves fall apart from there: 27 of the 40 dead between waves 1 and 2 fell, 46 of 49 before wave 3.
      - Aims: deaths before the first wave 25 to 8, battle rezzes left for phase two, 4.7% to 6.5% a second after the first let-go, 51
        of 79 alive after the first wave to 70.
+446. **An area stun on all three Val'kyrs while they are close** (2026-12-26, the user: "maybe it makes sense to use Inferno first to
+     stun all of them while they are close to each other"). Told the user: stuns already run on every carrier at once, damage on one.
+     Inferno holds 2 s and shares the one diminishing-returns group (effect 64 triggers 22703, so `DIMINISHING_CONTROLLED_STUN`), so
+     hammer then Inferno holds 7 s, Inferno then hammer 5; r53 deals the hammers first. Next Lich King round, every size, replayed
+     first: a carrier without a hammer gets one area stun, the longest ready (Shockwave 4 s, Holy Wrath and Shadowfury 3 s, then War
+     Stomp and Inferno 2 s), while the three are within its reach right after the grab. `Elect` in `Jobs/LichKingValkyrs.cpp` deals an
+     area stun as if it hit one Val'kyr: count it for every carrier in its radius, so it does not use up a longer stun's full length.
 
 ## Facts
 
