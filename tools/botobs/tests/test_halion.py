@@ -475,7 +475,8 @@ class HalionReader(unittest.TestCase):
         self.assertEqual(row["infernos"], {"1": [1, 1], "3": [0, 0]})
         self.assertEqual((row["struck"], row["late"], row["alone"]), (1, True, True))
         self.assertEqual(row["carriers"], [0, 1, 2])
-        self.assertEqual(row["loose"], (0, 0))
+        self.assertEqual(row["loose"], (0, 0, 80_000, 0))
+        self.assertEqual(row["circling"], (0, 17_000))
         self.assertTrue(row["early75"])
         self.assertEqual((row["burned"]["up"], row["burned"]["left"]), (4, 4))
         text = "\n".join(halion.raid_lines([row]))
@@ -489,6 +490,15 @@ class HalionReader(unittest.TestCase):
                 rows[INFERNO] = [*rows[INFERNO][:7], ROGUE, *rows[INFERNO][8:]]
         with mock.patch.object(halion, "WAVE_UP", 1):
             self.assertEqual(halion.inferno_holds(self.trace, frames)["1"], [0, 1])
+
+    def test_a_dragon_who_sets_off_from_a_standing_tank_is_circling(self):
+        frames = halion.raid_frames(self.trace)
+        with mock.patch.object(halion, "RAID_UP", 1):
+            still = halion.circling(self.trace, frames)
+            for when, rows, _ in frames:
+                if when == 40_000:
+                    rows[HALION] = [HALION, rows[HALION][1] + 3.0, *rows[HALION][2:]]
+            self.assertEqual(halion.circling(self.trace, frames), (still[0] + 1, still[1]))
 
     def test_melee_before_his_mouth_are_counted(self):
         def scene(when: int, bearing: float) -> dict:

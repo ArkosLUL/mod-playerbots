@@ -13,7 +13,9 @@ class Unit;
 namespace RsHalion
 {
 Unit* GetHalionTarget(PlayerbotAI* botAI);
+Unit* GetHalionSwing(PlayerbotAI* botAI, Unit* target);
 bool IsHalionTargetOwned(PlayerbotAI* botAI);
+bool IsHalionSwingApart(PlayerbotAI* botAI);
 }
 
 #endif

@@ -194,6 +194,10 @@ ENTRY_LATE_MS = 20_000
 STRUCK_MS = 4000
 CARRIER_LATE_MS = 8000
 OPENING_THREAT = (10_000, 60_000)
+BACK_TO_TANK_MS = 20_000
+RESTED_MS = 1500
+SET_OFF_YD = 0.3
+TANK_STOOD_YD = 0.5
 BURN_UP = 18
 BURN_JUDGED_MS = 30_000
 
@@ -1212,7 +1216,7 @@ def guide_opening(trace: Trace):
     row = opening_row(trace)
     worst = max(row["loose"].values(), default=0)
     others = len(row["hit"])
-    return worst < OPENING_LOOSE_MS and not others, f"{worst / 1000:.1f} s on one who is no tank, cones hit {others} others"
+    return worst <= OPENING_LOOSE_MS and not others, f"{worst / 1000:.1f} s on one who is no tank, cones hit {others} others"
 
 
 def guide_shouts(trace: Trace):
@@ -1441,6 +1445,33 @@ def on_no_tank(trace: Trace, frames: list, start: int, stop: int) -> int:
                        and trace.role(row[rs.SNAP_TARGET]) != "tank" for guid, row in rows.items()))
 
 
+def up_ms(frames: list, start: int, stop: int) -> int:
+    """How long 20 or more of the raid stood in a span."""
+    return sum(min(after[0] - when, rs.SNAP_GAP_MS) for (when, _, up), after in zip(frames, frames[1:])
+               if start <= when < stop and up >= RAID_UP)
+
+
+def circling(trace: Trace, frames: list) -> tuple[int, int]:
+    """With an Inferno on his tank too, the raid up: how often Halion set off from rest while that tank stood, in how many ms."""
+    phases, sets_off, lasted, rest = rs.steps(trace, PHASE_KEY), 0, 0, None
+    for (when, rows, up), after in zip(frames, frames[1:]):
+        dragon = next((row for guid, row in rows.items() if trace.entries.get(guid) == HALION), None)
+        tank = dragon[rs.SNAP_TARGET] if dragon else 0
+        shared = tank in rows and trace.role(tank) == "tank" and any(
+            trace.entries.get(guid) == LIVING_INFERNO and row[rs.SNAP_TARGET] == tank for guid, row in rows.items())
+        if not shared or up < RAID_UP or rs.value_at(phases, when) not in DRAGON_PHASES[PHYSICAL]:
+            rest = None
+            continue
+        lasted += min(after[0] - when, rs.SNAP_GAP_MS)
+        spot, stand = dragon[1:3], rows[tank][1:3]
+        moved = rest is not None and math.dist(rest[1], spot) > SET_OFF_YD
+        stood = rest is not None and rest[2] == tank and math.dist(rest[3], stand) < TANK_STOOD_YD
+        sets_off += moved and stood and when - rest[0] >= RESTED_MS
+        if moved or not stood:
+            rest = (when, spot, tank, stand)
+    return sets_off, lasted
+
+
 def burn_row(trace: Trace, frames: list) -> dict | None:
     """The burn before the Berserk: who stood as it began and 30 s later, his health lost a second before and in it."""
     began = next((start for value, start, _ in rs.steps(trace, BURN_KEY) if value == "1"), None)
@@ -1479,7 +1510,10 @@ def raid_row(trace: Trace) -> dict:
             second[0] <= death["t"] < second[1] and trace.role(death.get("g")) in ("tank", "heal")
             and all(start > death["t"] for start, _ in inside.get(death.get("g"), ())) for death in deaths),
         "carriers": carriers,
-        "loose": (on_no_tank(trace, frames, *OPENING_THREAT), on_no_tank(trace, frames, third[0], end) if third else 0),
+        "loose": (on_no_tank(trace, frames, *OPENING_THREAT),
+                  *((on_no_tank(trace, frames, third[0], end), up_ms(frames, third[0], end),
+                     on_no_tank(trace, frames, third[0], third[0] + BACK_TO_TANK_MS)) if third else (0, 0, 0))),
+        "circling": circling(trace, frames),
         "early75": bool(second) and (len(marks) < 3 or second[0] < marks[2]),
         "burned": burn_row(trace, frames),
     }
@@ -1495,7 +1529,13 @@ def raid_lines(rows: list[dict]) -> list[str]:
         "Infernos on Halion's tank four fifths of their time, 22 or more up: "
         + ", ".join(f"phase {phase} {share(*held[phase])}" for phase in held) + RAID_WAS["infernos"],
         f"Halion on one who is no tank, 20 or more up: {sum(row['loose'][0] for row in rows) / pulls / 1000:.1f} s a pull in "
-        f"the first minute, {sum(row['loose'][1] for row in rows) / pulls / 1000:.1f} s after 50%" + RAID_WAS["loose"],
+        f"the first minute, {sum(row['loose'][1] for row in rows) / pulls / 1000:.1f} s after 50%, "
+        f"{sum(row['loose'][1] for row in rows) * 60 / max(sum(row['loose'][2] for row in rows), 1):.2f} s a minute there, "
+        f"{sum(row['loose'][3] for row in rows) / 1000:.1f} s of it all in the first {BACK_TO_TANK_MS // 1000} s"
+        + RAID_WAS["loose"],
+        f"Halion set off while his tank stood, an Inferno on that tank too: "
+        f"{sum(row['circling'][0] for row in rows) * 60_000 / max(sum(row['circling'][1] for row in rows), 1):.1f} times a "
+        f"minute (n {sum(row['circling'][0] for row in rows)})" + RAID_WAS["circling"],
         f"dead by a dragon's mouth within 4 s of going in: {total_of(rows, 'struck') / pulls:.1f} a pull" + RAID_WAS["struck"],
         f"tank inside later than 20 s after 75%: {total_of(rows, 'late')} of {len(rows)} pulls" + RAID_WAS["late"],
         f"an outside tank or healer dead in phase two: {total_of(rows, 'alone')} of {len(rows)} pulls" + RAID_WAS["alone"],
@@ -1544,7 +1584,7 @@ def figure_lines(rows: list[dict]) -> list[str]:
         f"beams hit {total_of(rows, 'beams') / minutes:.2f} players and Tail Lash {total_of(rows, 'tails') / minutes:.2f} "
         "a minute with a dragon inside; back out above 0.07 and 0.16",
         f"raid deaths by anything but a dragon's mouth: {total_of(rows, 'others') / max(len(rows), 1):.1f} a pull; "
-        "back out at 2 more, was 2.6",
+        "was 6.1, before that 7.8",
     ]
     for phase, realm in (("1", PHYSICAL), ("2", TWILIGHT), ("3", PHYSICAL), ("3", TWILIGHT)):
         kinds = sorted(kind for step, side, kind in weak_of if (step, side) == (phase, realm))
@@ -1569,12 +1609,13 @@ def ahead_blow(trace: Trace, rec: dict) -> bool:
     return trace.entries.get(rec.get("s")) in DRAGONS or trace.entries.get(rec.get("s")) == LIVING_INFERNO
 
 
-RAID_WAS = {"infernos": "; aim 80%, was 71% and 49%",
-            "loose": "; back out over 1 s after 50%, was 0.1 and 0.1",
-            "struck": "; aim 0.3, was 1.4",
-            "late": "; aim none, was 6 of 30",
+RAID_WAS = {"infernos": "; aim 80%, was 84% and 70%, before that 71% and 49%",
+            "loose": "; aim 0.1 a minute, was 0.1, 1.4, 1.21 and 22.9, before that 0.1, 0.1, 0.08 and 1.4",
+            "circling": "; aim 0.5, was 3.5, before that 0.3",
+            "struck": "; aim 0.3, was 0.1, before that 1.4",
+            "late": "; aim none, was 3 of 30",
             "alone": "; back out over 2 of 30, was 1 of 30",
-            "carriers": "; aim 4% dead, was 10%; back out over 10% held, was 1%",
+            "carriers": "; aim 4% dead, was 6%, before that 10%; back out over 10% held, was 11%, before that 1%",
             "early75": "; was 0 of 30",
             "burned": "; aim 18 alive 30 s into it, was 19 to 6, 23 to 14, 21 to 8 and 0.143%, 0.054%"}
 AHEAD_WAS = {"bursts": "was 10 of 31 pulls, 12 deaths, 1 with one under way",

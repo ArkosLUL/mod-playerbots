@@ -15,7 +15,7 @@ Phase one is outside down to 75%, phase two inside down to 50%, phase three both
 
 | Ability (ids) | Script |
 |---|---|
-| Both dragons | Health 11.2M / 40.4M / 15.3M / 58.6M, times the server's raid boss modifier. Reach 18: **a tank within 20.8 yd never moves him.** Past that he runs at about 10 yd/s, right into a walking tank, and rests within 0.4 s of the tank standing still in reach. Swing 1.5 s, about 7k (*est.*) / 14-22k, one in ten over 25-36k / 9k (*est.*) / 34-36k, one in ten over 40-48k, on a geared tank. Tauntable with diminishing returns; immune to control, roots and knockback. Berserk 8 min after the pull, in both realms |
+| Both dragons | Health 11.2M / 40.4M / 15.3M / 58.6M, times the server's raid boss modifier. Reach 18: **a tank within 20.8 yd never moves him.** Past that he runs at about 10 yd/s, right into a walking tank, and rests within 0.4 s of the tank standing still in reach. Swing 1.5 s, about 7k (*est.*) / 14-22k, one in ten over 25-36k / 9k (*est.*) / 34-36k, one in ten over 40-48k, on a geared tank. **A second attacker on his tank makes him circle** (core `MoveCircleChecks`), unless that tank's melee target is Halion: he walks off about every 9 s and sweeps his mouth through the raid. Tauntable with diminishing returns; immune to control, roots and knockback. Berserk 8 min after the pull, in both realms |
 | Breath 74525 fire, 74806 shadow | First after 10-15 s, then every 10-12 s, 2 s cast, no turning meanwhile: 17-22k / 26-34k / 26-34k / 39-51k in a 24° cone, 60° on 10N |
 | Cleave 74524 | Every 8-10 s, 75% of a swing on the tank and 9 more within 10 yd of him, front half only |
 | Tail Lash 74531 | Every 10 s, 82° behind him, 30 yd, 2 s stun. **95-130° off his facing nothing directional hits** |
@@ -72,6 +72,8 @@ back:
 - **The raid stands for the dragon at home** during a lead, else for the place he last rested, never for
   one on the run. The ball changes flank when the lead spot is within 14 yd of it, never while a meteor
   falls, and turns after his facing only when his victim has stood still for 5 s.
+- **He sleeps through phase two where he stood at 75%.** Left over 5 yd off home, his tank must lead him right after
+  50% and makes no threat meanwhile.
 - A bot tank only: a human tank's dragon is followed, not steered.
 - **The first lead** drags his mouth through the raid. Melee stand still at the pull until it is over (9 s
   at most, bot tank only).
@@ -102,15 +104,18 @@ and at the tank's place the blast reaches nobody else.
   himself takes a slot within 36 yd of the ball, or no dispeller reaches him, and a new one when the ball
   changes flank. Its cures are vetoed until it stands there, then one named dispeller acts, the carrier
   itself first. After 8 s it is dispelled anywhere nobody is within 13 yd, after 12.5 s in any
-  case; the ball changes flank for a carrier who won't leave it.
+  case; the ball changes flank for a carrier who won't leave it, never while a meteor falls. A Consumption that
+  lands in the half second of leaving the realm stays on him outside and is carried out the same way.
 
 ## Adds (25H)
 
 - Hunters misdirect the Inferno to **Halion's tank**, who spends a strong cooldown on its first 10 s and
   keeps his last one for it unless he is low. Others wait until he has held it for 2 s, or 14 s; hunters
-  shoot earlier only under Misdirection and never spend it on Halion at 50%, or the first Inferno of phase
-  three comes without one.
-- **He hits the Inferno until it dies**: it can't be taunted, so his damage is what holds it. He turns to Halion
+  shoot earlier only under Misdirection. At 50% one of them keeps it, or the first Inferno of phase three comes
+  without one; every other spends it on Halion, or he turns to casters.
+- **His abilities go to the Inferno until it dies, his swings stay on Halion** (`GetHalionSwing`, the generic melee
+  node blocked meanwhile): it can't be taunted, so his damage is what holds it, and swings on it make Halion
+  circle. He turns to Halion
   when somebody there reaches 90% of his threat, until that is under 80%. Damage on it stops at 90% of
   **his** threat, its victim's too, while it is within 15 yd of him; farther out he can't take it back, so
   only its victim's threat counts there and it dies sooner. The same goes for a new tank with no threat yet.
@@ -177,7 +182,8 @@ and at the tank's place the blast reaches nobody else.
 - **Consumption, heroic**: the patch hits its own carrier for 9-10k at once and again each second, so he is
   dispelled from 60% health, a healer from 90%, or after 8 s. The nearest healer heals him meanwhile, on top
   of a HoT or shield. Hand of Freedom from an inside paladin comes first, healers before others; the dispel
-  waits up to 1.5 s for it.
+  waits up to 1.5 s for it. **Under it a healer is dispelled from 70%:** at 70-90% none of 13 died with it, 6 of 23
+  without.
 - **Snare**: a walking druid shifts out of a heroic Consumption patch (`hal.shift`), a tank only while
   nothing is on him. Taking any form removes the snare. The core lets a tree or moonkin recast his own;
   a cat or bear leaves his and takes it back in the same tick. The patch snares anew every second, so a
@@ -225,7 +231,10 @@ and at the tank's place the blast reaches nobody else.
 ## Holding back, cooldowns, movement
 
 - `hal.hold`: `opener` until a tank has held the dragon for 2 s (5 s after its first victim, 8 s at
-  most), `threat` from 90% of the tank's threat until 80%, `balance` for corporeality. Misdirection and
+  most; from 50% on a lead home doesn't count as held), `threat` from 90% of the tank's threat until 80%,
+  `balance` for corporeality. **While the dragon is on somebody else, `threat` counts against his tank in that
+  realm**, else everybody goes on and he goes from one to the next until the next taunt. A tank just raised has no
+  threat, so all stop until he taunts. Misdirection and
   Tricks run through the opener.
 - `hal.burst`: a damage cooldown or potion waits when a change would cost 3 s or more of its usual 15.
   How soon comes from the dragon's health loss over the last 10 s, how long the bot is then without a
@@ -258,7 +267,7 @@ and at the tank's place the blast reaches nobody else.
 | Middle of the room, dragon never moved | all 9 filmed kills | The edge (seven guides): the tank stands in the flame ring |
 | Raid crosses under him at a meteor, every size | 7 of 7 filmed 25H kills | A 17 yd sidestep: 1 s shorter, but melee lose him |
 | Inferno on Halion's tank, Embers on another | they must stay 15 yd apart; 7 of 7 kills | One add tank |
-| Halion's tank hits the Inferno, not Halion | guides: no taunt works on it, one aggro pull wipes the raid; it stayed on him 80% of the time in half the waves without | Hitting Halion, for his threat there |
+| Halion's tank uses his abilities on the Inferno, swings at Halion | guides: no taunt works on it, one aggro pull wipes the raid; it stayed on him 80% of the time in half the waves without | All on Halion, for his threat there; all on the Inferno: Halion circles |
 | Ranged on the Inferno, melee on the Embers | the kills; guides disagree | |
 | Up to 20 s of adds at 75% | both filmed wipes had old Embers at the next meteor; the clock inside runs on meanwhile | In at once, as filmed: here two tanks would need over a minute for an Inferno |
 | Left flank inside | both flanks kill; a bot that lags drifts to the tail, which stuns, not to the mouth | Right |
@@ -302,7 +311,7 @@ the settled tactics until half the raid is dead.
 | Who had Halion in the first 9 s, whom he hit there, each area shout and whom it turned him on, who followed the first tank inside and how late | `--opening` | `hal.tank`, `hal.entry` |
 | Swing sizes against the estimate, breath on others, each tank's lowest health and buttons | `--tanks` | `hal.tank`, `hal.twitank`, `hal.defensive` |
 | Each tank who fell with a dragon on him: his last hits, the cooldowns he had left (a Divine Protection locked by Avenging Wrath counts as left), whom the dragon took, who ran, whom his cones then killed | `--falls` | `hal.walk` (`lure`) |
-| Heals ahead and spike answers, and the figures heroic is judged by: a big hit finding the tank under 80%, the first tank inside dead before 50%, the paladin's casts, Beacon, Earth Shield, a dragon's attack power lowered, melee in the front half, beams and Tail Lash; Infernos on Halion's tank, deaths on going in, late entries, carriers dead or held long, 75% before the third meteor, the burn. `--ahead --window <reports or traces>` sums them up over many pulls | `--ahead` | `hal.ahead`, `hal.spike` |
+| Heals ahead and spike answers, and the figures heroic is judged by: a big hit finding the tank under 80%, the first tank inside dead before 50%, the paladin's casts, Beacon, Earth Shield, a dragon's attack power lowered, melee in the front half, beams and Tail Lash; Infernos on Halion's tank, deaths on going in, late entries, how often Halion circles, carriers dead or held long, 75% before the third meteor, the burn. `--ahead --window <reports or traces>` sums them up over many pulls | `--ahead` | `hal.ahead`, `hal.spike` |
 | Whom each meteor marked, hit and burned | `--meteors` | `hal.meteor` (1 ball, 2 tank, 3 elsewhere) |
 | Adds alive at each meteor, how long a wave lived, on whom the Inferno was, Ember health against 263k, each Grip and when the Ember tank had it | `--adds` | `hal.embers`, `hal.infernos`, `hal.grip` |
 | Each carrier: seconds, stacks, distance, dispeller, whom the blast caught, who stood in a patch, how long druids and others stayed slowed | `--carriers` | `hal.dispel`, `hal.shift` |
@@ -357,3 +366,8 @@ first tank inside died within 15 s of the entry any more, but one died before 50
 left. The first tank inside dies before 50% in 4. No phase is slow while the raid lives (227k, 187k and 228k a second),
 but all 30 were below 20 alive by 7:35, by an Inferno off Halion's tank in phase three (134 dead), his mouth on those
 going in at 75% (41) and Consumption patches (22). At the pace of 23 alive he would die at a median 8:27.
+
+`f7be4cbe4` (tank on the Inferno, arrival beside the clump, carriers healed first): **25N 30 of 30**; **25H no kill in 30**,
+best 11% left. 22 pulls still ran at 7:30, with a median 6 alive. The first tank inside dies before 50% in 1. The tank's
+swings on the Inferno made Halion circle: 32 dead by his cones in phase one, none before. After 50% he was on a player who
+is no tank for 1.21 s a minute, 0.08 before.
