@@ -12,6 +12,7 @@
 
 #include "Creature.h"
 #include "Map.h"
+#include "MimironState.h"
 #include "MimironTanks.h"
 #include "PathGenerator.h"
 #include "Playerbots.h"
@@ -119,7 +120,11 @@ MimironFloor ReadFloor(Player* bot)
             case NPC_ROCKET_STRIKE_N:    floor.rockets.push_back(At(unit)); break;
             case NPC_BOMB_BOT:           floor.bombBots.push_back(ReadBombBot(unit)); break;
             case NPC_FROST_BOMB:         floor.bombs.push_back(At(unit)); break;
-            case NPC_EMERGENCY_FIRE_BOT: fireBots.push_back(StanceOf(unit)); break;
+            case NPC_EMERGENCY_FIRE_BOT:
+                floor.fireBots.push_back(At(unit));
+                if (!SprayRests(bot, unit))
+                    fireBots.push_back(StanceOf(unit));
+                break;
             default:
                 spread.push_back(At(unit));
                 if (unit->HasAura(SPELL_MIMIRON_FLAMES_AURA))
@@ -130,7 +135,6 @@ MimironFloor ReadFloor(Player* bot)
 
     for (Stance const& fireBot : fireBots)
     {
-        floor.fireBots.push_back(fireBot.at);
         floor.sprayLanes.push_back(fireBot);
         if (spread.empty())
             continue;
