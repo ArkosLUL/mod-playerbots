@@ -256,7 +256,7 @@ class WindowTest(unittest.TestCase):
 
         deps = raidtest.Deps(call=call, clock=self.clock, now=lambda: self.wall + self.clock.now,
                              sleep=lambda seconds: self.sleep(seconds), out=self.out, log=self.log,
-                             spawn=self.spawn)
+                             spawn=self.spawn, board=getattr(self, "board", None))
         with mock.patch.object(raidtest, "Corpus", side_effect=lambda boss: self.corpora[boss]), \
                 mock.patch.object(dcmod, "read_log", side_effect=lambda path: self.server.read()):
             return raidtest.run_window(args, deps)
@@ -821,6 +821,13 @@ class WindowTest(unittest.TestCase):
         self.assertIn("\n# Job reports\n", text)
         self.assertIn(f"- job 2 (ignis 25n): `{folder / 'window28-ignis.md'}`", text)
         self.assertLess(text.index("# Job reports"), text.index("# Window load"))
+
+    def test_a_window_with_reports_ends_with_the_board(self):
+        self.board = self.dir / "board"
+        self.assertEqual(self.window([job(XT)], "--report-dir", str(self.dir / "w")), 0)
+        text = self.out.getvalue()
+        self.assertLess(text.index("# Job reports"), text.index("# Board: every boss's next step"))
+        self.assertLess(text.index("# Board"), text.index("# Window load"))
 
     def test_a_failed_job_still_gets_its_report(self):
         self.server.refuse = {(XT, pool): "Test run not started: unknown dungeon 'uld-xt002'"

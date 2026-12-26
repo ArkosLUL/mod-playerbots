@@ -50,6 +50,7 @@ import traceback
 from dataclasses import dataclass, replace
 from typing import Callable, TextIO
 
+import board
 import dc
 import server
 import soap
@@ -86,6 +87,7 @@ class Deps:
     out: TextIO = sys.stdout
     log: TextIO = sys.stderr
     spawn: Callable[..., subprocess.Popen] = subprocess.Popen
+    board: pathlib.Path | None = None
 
 
 def say(deps: Deps, text: str) -> None:
@@ -389,7 +391,21 @@ def build_report(args, deps: Deps, out: TextIO) -> int:
                 state.rows.append(row)
     finish(state, corpus, ledger, records)
     render(state, deps.run, out, full=args.full)
+    if args.out and deps.board:
+        on_board(deps, board.record, state, args.scenario, args.out, deps.board, right_now(deps))
     return 0
+
+
+def right_now(deps: Deps) -> datetime.datetime:
+    return datetime.datetime.fromtimestamp(deps.now(), datetime.timezone.utc)
+
+
+def on_board(deps: Deps, act: Callable, *args) -> None:
+    try:
+        act(*args)
+    except Exception:
+        traceback.print_exc(file=deps.log)
+        say(deps, "the board was not updated or shown")
 
 
 class JobReports:
@@ -618,6 +634,9 @@ def run_window(args, deps: Deps) -> int:
     if reports:
         print("\n# Job reports\n", file=deps.out)
         print("\n".join(reports.wait()), file=deps.out)
+        if deps.board:
+            print(file=deps.out)
+            on_board(deps, board.show, deps.board, right_now(deps), deps.out, deps.run)
     else:
         for job in jobs:
             finish(job.state, job.corpus, Ledger(job.corpus, job.pools, job.diff, job.scenario,
@@ -730,14 +749,14 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 def main(argv: list[str]) -> int:
     args = parse_args(argv)
     if args.command == "report":
-        return report_only(args, Deps(call=lambda command: ""))
+        return report_only(args, Deps(call=lambda command: "", board=board.BOARD))
     try:
         client = soap.Client()
     except soap.SoapError as exc:
         print(f"refused: {exc}", file=sys.stderr)
         return 2
     if args.command == "window":
-        return run_window(args, Deps(call=client))
+        return run_window(args, Deps(call=client, board=board.BOARD))
     return cycle(args, Deps(call=client))
 
 
