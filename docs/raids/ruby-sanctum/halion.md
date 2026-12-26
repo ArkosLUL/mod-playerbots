@@ -113,7 +113,7 @@ and at the tank's place the blast reaches nobody else.
 - **He hits the Inferno until it dies**: it can't be taunted, so his damage is what holds it. He turns to Halion
   when somebody there reaches 90% of his threat, until that is under 80%. Damage on it stops at 90% of
   **his** threat, its victim's too, while it is within 15 yd of him; farther out he can't take it back, so
-  only its victim's threat counts there and it dies sooner.
+  only its victim's threat counts there and it dies sooner. The same goes for a new tank with no threat yet.
 - The **Ember tank** stands in the ball and collects with area threat and taunts; in phase one the
   twilight tank helps. Rogues outside keep Tricks for it. **No area taunt within 30 yd of Halion**: the
   core adds his reach to its 10 yd, so from the ball it always turns him, and his next cone hits the ball.
@@ -133,7 +133,7 @@ and at the tank's place the blast reaches nobody else.
   it (with adds: no Inferno and three Embers at most, else at the portal). An external dealt to him but
   not up yet holds him at the portal, 1.5 s at most. If he isn't in after 15 s, the next tank goes.
   - **All or nobody before a volley**: he goes only when his walk and 9.5 s more fit before it (the raid's
-    longest wait, its own 4 s, 1 s to walk; heroic 8.5 s, the raid is at the portal by then), else
+    longest wait, its own 4 s, 1 s to walk; heroic 8.5 s, whoever stands at his place there needs no walk), else
     after it, 35 s after 75% at the latest. A tank who went
     in 5-8 s before one was alone for 15 s, because healers and raid can't come out under the beams, and
     died. A human tank who goes in earlier is followed without that wait.
@@ -193,8 +193,7 @@ and at the tank's place the blast reaches nobody else.
   for 16 s on 10-man, where no healer is with him yet.
 - Leavers take the nearer portal if they reach it 1.2 s before a volley, else walk the volley first; a
   Consumption carrier goes once clean. The ball forms on the flank most come out on.
-- **Heroism** (`hal.lust`): 25H once a tank has held Halion for 5 s at the pull, one shaman, and none is left for
-  phase three. Every other size: one shaman a realm, once the dragon is on its tank, 80% of the realm's people
+- **Heroism** (`hal.lust`): one shaman a realm, once the dragon is on its tank, 80% of the realm's people
   are there and those still due to leave are at most a fifth of them, or the other shaman carries
   Exhaustion out (15 s at most), inside with no volley within 5 s. A lone shaman casts inside at 52%.
   Class nodes never cast it here.
@@ -265,7 +264,6 @@ and at the tank's place the blast reaches nobody else.
 | Paladin inside for phase two, Discipline out | the user, from the video study: with both inside, the outside tank lived through the first 25 s after 50% in 51% of replays, against 88% when they change places | The paladin inside to the end: the outside tank falls lower |
 | The bots' default talents stay | the user | Improved Demoralizing Shout and the like for a gain here |
 | Heroism in phase three | every filmed kill where it shows | Phase two, as most guides say; it needs none |
-| 25H: Heroism at the pull | three real kills; the user allowed it before less health. It buys 75% before the third meteor, so one wave of adds (3.4M) fewer; in phase three the 40 s with it dealt no more than the next 40 | Phase three: back to it if fewer than 8 of 30 pulls get there before that meteor |
 | No damage stop for corporeality | the script balances itself, a full stop heals him | Stopping at 40% |
 | Three tanks on 25H, three healers on 10H | the user | Two and two |
 | Heroic without a zone buff or less health, in its own test gear | the user; 25H needs about 230k damage a second with the adds, 10H 42k | Icecrown's 30% buff in tests, or no health modifier: back to the user when clean pulls run out of time |

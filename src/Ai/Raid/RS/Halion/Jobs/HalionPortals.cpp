@@ -187,7 +187,8 @@ bool PlanEnter(HalionState const& state, Player* bot, Volley const& volley, uint
         run = {GO_HALION_PORTAL_MIDDLE, state.physical.at, state.clump.bearing,
                heroic && !tank && state.clump.known};
 
-    bool const mayEnter = MayEnter(state, bot, now) && Calm(volley, WalkSeconds(bot, run.at) + ENTER_CALM);
+    float const walk = run.aimed && ArrivesAside(run, bot) ? 0.0f : WalkSeconds(bot, run.at);
+    bool const mayEnter = MayEnter(state, bot, now) && Calm(volley, walk + ENTER_CALM);
     run.open = mayEnter && (!heroic || tank || !state.twilight.breathing);
     return mayEnter || WaitsAtPortal(state, bot, run, now);
 }

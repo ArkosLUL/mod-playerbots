@@ -84,13 +84,15 @@ bool InfernoOpen(HalionState const& state, HalionSighting const& inferno, Player
 bool WouldPullInferno(HalionState const& state, Creature* inferno, Player* bot)
 {
     Player* tank = HolderOf(state, bot, Duty::PhysicalTank);
-    bool const tankReaches = tank && Distance(At(tank), At(inferno)) <= INFERNO_AT_TANK;
+    ThreatManager const& threat = inferno->GetThreatMgr();
+    bool const tankReaches =
+        tank && Distance(At(tank), At(inferno)) <= INFERNO_AT_TANK && threat.GetThreat(tank) > 0.0f;
     Unit* holder = tankReaches ? tank : inferno->GetVictim();
     if (!holder || holder == bot)
         return false;
 
-    float const top = inferno->GetThreatMgr().GetThreat(holder);
-    return top > 0.0f && inferno->GetThreatMgr().GetThreat(bot) >= INFERNO_BRAKE * top;
+    float const top = threat.GetThreat(holder);
+    return top > 0.0f && threat.GetThreat(bot) >= INFERNO_BRAKE * top;
 }
 
 Creature* PickInferno(HalionState const& state, Player* bot, uint32 now)
