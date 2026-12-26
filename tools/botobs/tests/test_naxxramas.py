@@ -2,8 +2,8 @@
 
     python -m unittest discover -s tools/botobs/tests
 
-No trace of a Naxxramas pull with these probes exists yet, so synthetic pulls pin what each section reads,
-and the shared fixture shows every reader refuses another boss's trace rather than raising.
+Synthetic pulls pin what each section reads, and the shared fixture shows every reader refuses another boss's
+trace rather than raising.
 """
 from __future__ import annotations
 
@@ -37,8 +37,17 @@ MAGE = 8103
 PRIEST = 8104
 
 
-def note(when: int, key: str, value) -> dict:
-    return {"t": when, "e": "note", "g": TANK, "k": key, "txt": str(value)}
+def note(when: int, key: str, value, guid: int = TANK) -> dict:
+    return {"t": when, "e": "note", "g": guid, "k": key, "txt": str(value)}
+
+
+def aura(when: int, guid: int, spell: int, gone: bool = False) -> dict:
+    return {"t": when, "e": "aura", "d": guid, "s": BOSS, "sp": spell, **({"r": 1} if gone else {})}
+
+
+def places(when: int, **spots: tuple[int, float, float]) -> dict:
+    return {"t": when, "e": "snap", "hz": [], "u": [
+        [guid, x, y, 287.0, 0.0, 90.0, 0, 0, 0, 0, 0, 0, 0, 0] for guid, x, y in spots.values()]}
 
 
 def unit(guid: int, entry: int, name: str) -> dict:
@@ -191,6 +200,43 @@ class Holders(unittest.TestCase):
         text = self.tanks("patchwerk", [unit(BOSS, 16028, "Patchwerk"),
                                         *(snap(at, (BOSS, TANK)) for at in range(0, 10001, 250))])
         self.assertIn("Patchwerk, off the snapshots: Bulwark (tank) 10 s", text)
+
+
+class AnubRekhanSwarms(unittest.TestCase):
+    def swarms(self, extra: list[dict]) -> str:
+        module = READERS["anub-rekhan"]
+        return printed(module.show_swarms, pull("anub-rekhan", module.TITLE, extra))
+
+    def test_no_swarm_reads_as_none(self):
+        self.assertEqual(self.swarms([note(0, "rekhan.phase", 1)]), "swarms: none\n")
+
+    def test_a_swarm_names_the_lead_the_aspect_the_wall_and_who_was_hit(self):
+        text = self.swarms([
+            unit(BOSS, 15956, "Anub'Rekhan"),
+            note(0, "rekhan.phase", 1), note(0, "rekhan.duty", "boss", TANK),
+            note(40000, "rekhan.swarms", 1), note(40000, "rekhan.phase", 3), note(40100, "rekhan.pack", MAGE),
+            note(40400, "rekhan.duty", "kite", TANK), note(41000, "rekhan.duty", "guard wall", OFFTANK),
+            note(43000, "rekhan.phase", 2),
+            places(44000, boss=(BOSS, 0.0, 0.0), tank=(TANK, 33.0, 0.0)),
+            places(50000, boss=(BOSS, 0.0, 0.0), tank=(TANK, 31.0, 0.0)),
+            aura(47000, PRIEST, 54022), aura(53000, PRIEST, 54022, gone=True),
+            note(63000, "rekhan.phase", 1), note(63000, "rekhan.pack", 0), note(63000, "rekhan.duty", "boss", TANK),
+            note(63000, "rekhan.duty", "guard", OFFTANK)])
+        self.assertIn("swarms: 1", text)
+        self.assertIn("1: cast 0:40.000, up 0:43.000-1:03.000", text)
+        self.assertIn("tank Bulwark (tank) left 0.4 s after the cast, closest 31 yd, the swarm reaches 30", text)
+        self.assertIn("Aspect of the Pack: Frost (ranged) 23 s", text)
+        self.assertIn("guard tank at the wall: Aegis (tank) 22 s", text)
+        self.assertIn("hit by the swarm: 1 (Mend (heal))", text)
+
+    def test_a_swarm_nobody_answered_says_so(self):
+        text = self.swarms([note(0, "rekhan.phase", 1), note(40000, "rekhan.swarms", 1),
+                            note(40000, "rekhan.phase", 3), note(43000, "rekhan.phase", 2)])
+        self.assertIn("up 0:43.000-1:30.000", text)
+        self.assertIn("no bot tank kited him", text)
+        self.assertIn("Aspect of the Pack: nobody", text)
+        self.assertIn("guard tank at the wall: nobody", text)
+        self.assertIn("hit by the swarm: nobody", text)
 
 
 if __name__ == "__main__":

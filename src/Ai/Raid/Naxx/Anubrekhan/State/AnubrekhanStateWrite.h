@@ -4,14 +4,15 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_ANUBREKHANPROBES_H
-#define PLAYERBOTS_ANUBREKHANPROBES_H
+#ifndef _PLAYERBOT_ANUBREKHANSTATEWRITE_H
+#define _PLAYERBOT_ANUBREKHANSTATEWRITE_H
 
-class AnubrekhanBossHelper;
+#include "AnubrekhanState.h"
+#include "RaidInstanceState.h"
 
 namespace NaxxAnubrekhan
 {
-void NoteBoss(AnubrekhanBossHelper const& helper);
-}  // namespace NaxxAnubrekhan
+extern RaidInstanceState<AnubrekhanEncounterState> anubrekhanStates;
+}
 
 #endif

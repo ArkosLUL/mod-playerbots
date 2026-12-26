@@ -14,6 +14,7 @@ class RaidNaxxStrategy : public Strategy
 public:
     RaidNaxxStrategy(PlayerbotAI* botAI) : Strategy(botAI) {}
     virtual std::string const getName() override { return "naxx"; }
+    void OnTick() override;
     virtual void InitTriggers(std::vector<TriggerNode*>& triggers) override;
     virtual void InitMultipliers(std::vector<Multiplier*>& multipliers) override;
 };

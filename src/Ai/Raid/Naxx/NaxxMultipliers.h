@@ -7,7 +7,6 @@
 #ifndef PLAYERBOTS_NAXXMULTIPLIERS_H
 #define PLAYERBOTS_NAXXMULTIPLIERS_H
 
-#include "AnubrekhanMultipliers.h"
 #include "FourHorsemenMultipliers.h"
 #include "GluthMultipliers.h"
 #include "GothikMultipliers.h"

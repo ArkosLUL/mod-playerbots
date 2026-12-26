@@ -8,6 +8,12 @@
 #include "NaxxDefinitions.h"
 #include "NaxxMultipliers.h"
 
+void RaidNaxxStrategy::OnTick()
+{
+    for (EncounterDefinition const* encounter : NaxxEncounterDefinitions())
+        encounter->OnTick(botAI);
+}
+
 void RaidNaxxStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
 {
     NaxxGrobbulusDefinition().AddTriggerNodes(triggers);

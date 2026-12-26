@@ -30,6 +30,7 @@ assert DEFINITIONS, f"no *Definition.cpp under {NAXX_ROOT}"
 CLASS_OPEN = re.compile(r"^class (\w+)\b")
 NAME_CONSTANT = re.compile(r'static constexpr char const\* Name = "([^"]+)"')
 ROW_TRIGGER_CLASS = re.compile(r"\bNode<\s*(\w+)\s*(?:,|>)")
+ROW_TRIGGER_NAME = re.compile(r'\.Node\(\s*"([^"]+)"')
 READER_KEY = re.compile(r'^\w+_KEY = "([a-z]+\.[a-z]+)"', re.M)
 BOSS_STATE_SLUG = re.compile(r'\{NAXX_BOSS_\w+, "([a-z-]+)"\}')
 OTHER_TABLES = (ULD_PREFIXES, TOC_PREFIXES, ICC_PREFIXES, OS_PREFIXES, RS_PREFIXES)
@@ -72,7 +73,8 @@ def registered_triggers() -> set[str]:
             named = NAME_CONSTANT.search(line)
             if named and current:
                 names[current] = named.group(1)
-    return {names[cls] for path in DEFINITIONS for cls in ROW_TRIGGER_CLASS.findall(text_of(path))}
+    return ({names[cls] for path in DEFINITIONS for cls in ROW_TRIGGER_CLASS.findall(text_of(path))}
+            | {name for path in DEFINITIONS for name in ROW_TRIGGER_NAME.findall(text_of(path))})
 
 
 def folder_keys(folder: str) -> set[str]:
@@ -85,9 +87,10 @@ class NodeOwners(unittest.TestCase):
         for folder, (slug, _, _) in CONTRACT.items():
             text = text_of(NAXX_ROOT / folder / f"{folder}Definition.cpp")
             headers = "\n".join(text_of(path) for path in (NAXX_ROOT / folder).rglob("*Triggers.h"))
-            for name in NAME_CONSTANT.findall(headers):
+            rows = ROW_TRIGGER_NAME.findall(text)
+            for name in NAME_CONSTANT.findall(headers) + rows:
                 self.assertEqual(node_encounter(name), slug, name)
-            self.assertEqual(bool(ROW_TRIGGER_CLASS.findall(text)), folder != "Patchwerk", folder)
+            self.assertEqual(bool(ROW_TRIGGER_CLASS.findall(text) or rows), folder != "Patchwerk", folder)
 
     def test_every_registered_trigger_has_an_owner(self):
         keys = registered_triggers()
