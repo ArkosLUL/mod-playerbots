@@ -219,15 +219,17 @@ melee all phase 2: its hops were the damage. The cost is up to 7 points of uptim
 
 Thorim lands mid-camp and the melee pile chasing him passes within 8 yd of every camp spot over the first 13.5 s, while
 the first Chain Lightning lands at 12 s and the first cone at 16. So **ranged wait it out**, the arena squad on four
-north-east rim spots, the corridor's on six platform spots 12 yd apart. It ends, one way, at 12.5 s once he is within 8
-yd of the tank spot or the lit cone covers the spot, and always by 25 s, **which is Sif's clock**: her first Blizzard
-reaches the rim at ~33 s, and the wait spots lie on its path, so they serve the opening only.
+north-east rim spots, the corridor's on six platform spots 12 yd apart. It ends, one way, at 12.5 s once he is within
+10 yd of the tank spot (at 8 a tank parked him at 8.1 and the wait ran to its cap) or the lit cone covers the spot, and
+always by 25 s, **which is Sif's clock**: her first Blizzard reaches the rim at ~33 s, and the wait spots lie on its
+path, so they serve the opening only.
 
 - **A platform bot Thorim turns on drops at once**: he can't reach it, and holding a priest there walked him 115 yd off
   and wiped the pull (user).
 - Wait spots go least-loaded, ties to the nearest: an index pick walks some through the landing point.
 - **Heroism waits for the corridor's ranged damage dealers** (`thorim lust hold`, 25 s at most): cast at +6 s it widened
-  the first chain's hop and ran out of targets.
+  the first chain's hop and ran out of targets. So a late tow is a late Heroism: +25-32 s against +18, and he
+  keeps 4-5 points more health to +150 s.
 
 ### Shelters and Chain Lightning
 
@@ -256,6 +258,11 @@ tank died from full in one hit.
 - **A cast in progress or the bot's own walk holds the shelter walk, so both are released** (`ThorimTickCampCastBreaks`:
   once per lit stamp, a cast over 0.5 s from its end; `ThorimReleaseRetargetedCampWalk`): the cone hit 27% of late
   callers against 12%. A player's cast is left alone.
+- **Under a lit orb a standing camp bot isn't sent home across the cone**: from outside it holds where it is
+  (`thorim.conestay`), and `avoid aoe`, `flee` and, from inside it, the reach walks are blocked; a reach walk from
+  outside isn't (5 of 138 ended in it). Sif's Frost Nova step crosses only when it beats the cone, and one under way as
+  her 6 s window ends is walked on if it's the nearer way out: three turned back halfway died in it. Before, of 27 camp
+  hits 13 followed a class walk and 11 the end of that step.
 - `…_LIGHTNING_CHARGE_RANGED_MARGIN` (2.5°) stays: any wider leaves no shelter set that fits the room. **Rejected**:
   pushing camp spots out from the live boss, which brings pairs inside the jump.
 - **`thorim personal defensive` answers the tell for non-tanks** (`ACTION_RAID + 4`), since survival cooldowns are spent
@@ -277,6 +284,13 @@ rather than re-taunting.
   measured off the thing you drag walked the pair 256 yd. The off-tank's is **3.5 yd west**, inside the ring's
   reposition tolerance; the old spot east stood 7.1 yd from slot 2 and chained into it. Its cost is Sif's Blizzard,
   which **the waiting tank holds: no step out stays clear of Chain Lightning**.
+- **A tank's `tank face` is blocked all phase 2, and its reach and charge while he hits it off the spot**: the generic
+  walks took back each step of the tow, up to 48 orders in 23 s with him 45 yd out. Worst with a tank that taunts from
+  melee range.
+- **Rogues and hunters redirect threat to the holder** (`thorim threat redirect action`) from his landing to +40 s, else
+  to the anchor tank, or the main tank when no bot tank can be one: melee took him back as the 3 s taunt ran out. The
+  class redirects are off here, Tricks by `thorim tricks hold` (from the balcony release to +40 s), Misdirection by the
+  raid's `UldThreatRedirectMultiplier`.
 - **Only while its class taunt is ready does the anchor go to its spot on a loose Thorim**: the anchor spends it on
   adds, and in 37 of 43 landings it was cooling. With it cooling it closes on him and builds threat.
 - **The tank he hits has arrived only within 1 yd exact**: the net test passed at 2.5-2.95 yd and left it standing on
@@ -507,6 +521,8 @@ before +106 s loses the pull**: 3 kills in 26 against 56 in 95.
   a paladin's Divine Shield (~8-12 s); the holder leaving the Lightning Charge cone after that orb's Chain Lightning.
 - **Open**: whether one healer a hit and Lightning Charge in the forecast bring the spike deaths down, and what the
   heals ahead are worth, by `Playerbots.RaidPredictiveHealing` on against off on one build.
+- **Open**: `ThorimCampChainWait` stops a bot mid-walk even where its body already bridges two groups; and 7 of
+  24 lethal chains (30 pulls) fell at +117 s, while the raid moves for Sif's Frost Nova and Blizzard.
 
 ### Measured and backed out
 
@@ -537,6 +553,7 @@ bear. Only 25-man ran.
 | `f43c5bc90` | both giants backed up to their doors: the jump only 3 s sooner, the climb costs ranged ~32 dealer-seconds | 30 of 30 | 7 / 6 / 7 of 10 |
 | `0a1cfda74` | the six cooldowns back on both giants. Both drags stay (user, 2026-12-24) | 29 of 30 | 9 / 6 / 7 of 10 |
 | `24171ceaa` | heals timed to his swings: tanks dead within 4 s in 16 of 30, 33 of 60 before | 30 of 30 | 10 / 4 / 7 of 10 |
+| `eda8d51cc` | one healer a hit, Lightning Charge in the forecast: tanks dead within 4 s in 12 of 30 | 29 of 30 | 8 / 3 / 10 of 10 |
 
 None of the rosters' gauntlet tanks has Nitro Boosts, and none gets them (user). **What still wipes it**: a late
 gauntlet; the bare tail of a late hold (B's first tank death past 12 s into it in 20 of 22 pulls); the end after the
@@ -544,15 +561,16 @@ last tank, often with him under 3%; B's healers dry; holds from +186 s.
 
 ## Reading a trace
 
-`tools/botobs/bosses/thorim.py --help` lists the views; `--ahead`, `--doors` with `--window <report.md>...` compare
-builds.
+`tools/botobs/bosses/thorim.py --help` lists the views; `--ahead`, `--doors`, `--opening` (his way to the tank spot,
+who he hits, Heroism, redirects) and `--campcone` (camp hits by Lightning Charge and the walk before each) with
+`--window <report.md>...` compare builds.
 
 | Topic | `thorim.` keys |
 |---|---|
 | Gauntlet | `leverpulled`, `packseek`, `smashside` (the hot lane; the blast has no world object), `smashbreak`, `petrecall`, `petunreach`, `gauntletunreach`, `giantclimb`, `burst`, `balconyrelease` |
 | Arena | `dpstarget` (what a bot was told to burn), `orbescape`, `chargedorb` |
 | Ring | `ringspot` (`slot N bearing B solved S`: the gap between two slots' `solved` is what Chain Lightning reads), `ringstep`, `ringconehold`, `ringchainwait` |
-| Camp | `rangedslot`, `shelter` (home, row, `step`, `exit`, `wait`), `campchainwait`, `castbreak`, `novastep`, `novabreak`, `lightningorb` (count where it turns from 0) |
+| Camp | `rangedslot`, `shelter` (home, row, `step`, `exit`, `wait`), `campchainwait`, `castbreak`, `conestay`, `novastep`, `novabreak`, `lightningorb` (count where it turns from 0) |
 | Phase | `p2start`, `sifjoined`, `openingreleased`, `followstripped` |
 | Tanks and heals | `anchortank`, `tankhold`, `swaphold` (`low` / `due`), `unreach`, `holdcd`, `holdextended`, `external`, `hand`, `handreserve`, `handreserve2`, `strikeheal`, `slowdispel`, `ahead`, `spike` |
 

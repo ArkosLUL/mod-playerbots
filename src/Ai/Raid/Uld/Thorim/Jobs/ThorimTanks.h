@@ -18,6 +18,9 @@ namespace UldThorim
 {
 inline constexpr float ULDUAR_THORIM_HUMAN_CALL_LOW_PCT = 50.0f;
 inline constexpr float ULDUAR_THORIM_STRIKE_SWAP_TAKER_MIN_PCT = 50.0f;
+inline constexpr uint32 ULDUAR_THORIM_REDIRECT_WINDOW_MS = 40000;
+inline constexpr float ULDUAR_THORIM_TRICKS_RANGE = 20.0f;
+inline constexpr float ULDUAR_THORIM_MISDIRECTION_RANGE = 100.0f;
 
 struct ThorimEncounterState;
 
@@ -32,6 +35,7 @@ bool ThorimTankSpotNeedsMove(PlayerbotAI* botAI, Player* bot, Position const& sp
 bool ThorimAtTankSpots(Player const* bot);
 
 bool ThorimTankOnAnchor(PlayerbotAI* botAI, Player* bot);
+bool ThorimTankTowing(PlayerbotAI* botAI, Player* bot);
 bool ThorimTankBoundForOffTankSpot(PlayerbotAI* botAI, Player* bot);
 bool ThorimTankWaitingOnHolder(PlayerbotAI* botAI, Player* bot);
 
@@ -41,6 +45,10 @@ bool ThorimUnreachableStep(Player* bot, Unit* boss, Position& out);
 
 bool IsThorimStrikeSwapDue(PlayerbotAI* botAI, Player* bot);
 bool IsThorimTankPickupDue(PlayerbotAI* botAI, Player* bot);
+
+bool ThorimRedirectWindow(PlayerbotAI* botAI);
+Player* ThorimRedirectTank(PlayerbotAI* botAI, Player* bot);
+bool IsThorimRedirectDue(PlayerbotAI* botAI, Player* bot);
 }
 
 #endif

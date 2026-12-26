@@ -30,6 +30,8 @@ when it opened and one 2.5 s late, pins its lever
 lines; a ranged bot on the balcony holding Thorim 6 s before its opening hold's release pins the high victim section;
 two casts of `thorim.ahead`, one through and one let go, a spike answer, a swing and a strike either side of them and a
 tank dead in three hits from 80% pin the heals ahead section;
+Thorim 40 yd off the tank spot until +30 s with a swing on a melee, and one lit orb whose cone kills a camp bot that
+avoid aoe walked, pin the opening and camp cone sections;
 Polymorphs either side of phase 2, a triggered root and a mob's Fear pin the crowd control section; a gauntlet melee
 left 3 s without a target
 where set behind walked it beside the Giant, then stepped out, with a ranged bot's one-snapshot gap and a set-behind
@@ -1349,6 +1351,71 @@ class HighVictim(unittest.TestCase):
     def test_no_phase_2(self):
         records = [rec for rec in high_victim_pull() if rec.get("k") != "thorim.p2start"]
         self.assertIn("phase 2 never started", printed(thorim.show_highvictim, load(records)))
+
+
+def opening_pull(late: bool = True) -> list[dict]:
+    records = [pull()[0],
+               {"t": 0, "e": "unit", "g": THORIM, "en": 32865, "n": "Thorim", "b": 1},
+               {"t": 0, "e": "spell", "sp": 57934, "n": "Tricks of the Trade"},
+               {"t": 0, "e": "spell", "sp": 34477, "n": "Misdirection"},
+               {"t": 0, "e": "spell", "sp": 32182, "n": "Heroism"},
+               {"t": 1000, "e": "note", "g": TANK_A, "k": "thorim.p2start", "txt": 1000},
+               {"t": 3000, "e": "cast", "s": MELEE, "sp": 57934, "tgt": RANGED, "ct": 0},
+               {"t": 4000, "e": "cast", "s": RANGED, "sp": 34477, "tgt": TANK_A, "ct": 0},
+               {"t": 5000, "e": "dmg", "s": THORIM, "d": MELEE, "a": 9000, "hp": 80},
+               {"t": 5500, "e": "dmg", "s": THORIM, "d": TANK_A, "a": 9000, "hp": 80},
+               {"t": 6000, "e": "move", "g": TANK_A, "k": "point", "ok": 1, "x": 0, "y": 0, "by": "tank face"},
+               {"t": 31000, "e": "cast", "s": RANGED, "sp": 32182, "tgt": 0, "ct": 0}]
+    for t in range(1000, 62000, 500):
+        far = t < (31000 if late else 9000)
+        records.append({"t": t, "e": "snap", "u": [
+            [THORIM, TANK_SPOT[0] + (40.0 if far else 5.0), TANK_SPOT[1], 419.5, FACING, 100, 0, TANK_A]]})
+    records.append({"t": 62000, "e": "end", "out": "reset"})
+    return sorted(records, key=lambda rec: rec.get("t", -1))
+
+
+class Opening(unittest.TestCase):
+    def test_a_late_opening(self):
+        text = printed(thorim.show_opening, load(opening_pull()))
+        self.assertIn("for good at a median +29.5 s, after +20 s in 1 of 1 pulls; off it after +10 s 20.0 s a pull", text)
+        self.assertIn("swings and strikes on a non-tank to +45 s 1, raiders but tanks dead 0", text)
+        self.assertIn("Heroism at a median +30.0 s, after +20 s in 1", text)
+        self.assertIn("on a tank 1, on anybody else 1; tank face walks 1", text)
+
+    def test_a_prompt_one(self):
+        self.assertIn("for good at a median +7.5 s, after +20 s in 0 of 1 pulls; off it after +10 s 0.0 s a pull",
+                      printed(thorim.show_opening, load(opening_pull(late=False))))
+
+    def test_no_phase_2(self):
+        records = [rec for rec in opening_pull() if rec.get("k") != "thorim.p2start"]
+        self.assertIn("phase 2 never started", printed(thorim.show_opening, load(records)))
+
+
+def camp_cone_pull() -> list[dict]:
+    return [pull()[0],
+            {"t": 0, "e": "unit", "g": THORIM, "en": 32865, "n": "Thorim", "b": 1},
+            {"t": 1000, "e": "note", "g": TANK_A, "k": "thorim.p2start", "txt": 1000},
+            {"t": 1000, "e": "note", "g": RANGED, "k": "thorim.p2role", "txt": "ranged"},
+            {"t": 1000, "e": "note", "g": MELEE, "k": "thorim.p2role", "txt": "melee"},
+            {"t": 20000, "e": "note", "g": TANK_A, "k": "thorim.lightningorb", "txt": "77"},
+            {"t": 24000, "e": "dmg", "s": THORIM, "d": RANGED, "sp": 62466, "a": 20000, "hp": 100},
+            {"t": 60000, "e": "note", "g": TANK_A, "k": "thorim.lightningorb", "txt": "78"},
+            {"t": 61000, "e": "move", "g": RANGED, "k": "point", "ok": 1, "x": 0, "y": 0, "by": "avoid aoe"},
+            {"t": 61500, "e": "move", "g": MELEE, "k": "point", "ok": 1, "x": 0, "y": 0, "by": "avoid aoe"},
+            {"t": 62000, "e": "note", "g": RANGED, "k": "thorim.novastep", "txt": "none"},
+            {"t": 62000, "e": "note", "g": RANGED, "k": "thorim.conestay", "txt": "stay"},
+            {"t": 64800, "e": "dmg", "s": THORIM, "d": RANGED, "sp": 62466, "a": 30000, "hp": 60},
+            {"t": 64800, "e": "dmg", "s": THORIM, "d": MELEE, "sp": 62466, "a": 30000, "hp": 60},
+            {"t": 64900, "e": "death", "g": RANGED},
+            {"t": 70000, "e": "end", "out": "reset"}]
+
+
+class CampCone(unittest.TestCase):
+    def test_a_camp_bot_walked_back_by_a_class_rule(self):
+        text = printed(thorim.show_campcone, load(camp_cone_pull()))
+        self.assertIn("1 lit orbs after +40 s: Lightning Charge hit 1 camp bots, 1 dead", text)
+        self.assertIn("reach party member to heal) 1, as a Frost Nova step ended 1", text)
+        self.assertIn("under a lit orb 1; stood where they were outside the cone 1", text)
 
 
 def cc_pull() -> list[dict]:

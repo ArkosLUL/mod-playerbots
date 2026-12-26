@@ -7,6 +7,7 @@
 #include "MovementActions.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
+#include "RaidRedirectThreat.h"
 #include "ThorimCommon.h"
 #include "UldTriggers.h"
 #include "Vehicle.h"
@@ -80,6 +81,18 @@ public:
     ThorimLateHoldExternalAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
 
     bool Execute(Event event) override;
+};
+
+class ThorimRedirectAction : public RaidRedirectThreatAction
+{
+public:
+    static constexpr char const* Name = "thorim threat redirect action";
+
+    ThorimRedirectAction(PlayerbotAI* botAI) : RaidRedirectThreatAction(botAI, Name) {}
+
+protected:
+    Player* GetRedirectTank() override;
+    Unit* GetThreatDumpTarget() override { return nullptr; }
 };
 
 class ThorimHandAction : public Action
