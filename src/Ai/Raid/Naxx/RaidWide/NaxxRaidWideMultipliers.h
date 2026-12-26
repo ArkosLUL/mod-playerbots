@@ -11,7 +11,6 @@
 #include "LoathebWindows.h"
 #include "Multiplier.h"
 #include "NothWindows.h"
-#include "ThaddiusWindows.h"
 
 class NaxxThreatRedirectMultiplier : public Multiplier
 {
@@ -27,7 +26,7 @@ class NaxxBurstWindowMultiplier : public Multiplier
 {
 public:
     NaxxBurstWindowMultiplier(PlayerbotAI* botAI)
-        : Multiplier(botAI, "naxx burst window"), thaddius(botAI), loatheb(botAI), noth(botAI)
+        : Multiplier(botAI, "naxx burst window"), loatheb(botAI), noth(botAI)
     {
     }
     float GetValue(Action* action) override;
@@ -38,7 +37,6 @@ private:
     // list on a 1 ms cache.
     float EvaluateWindow();
 
-    NaxxThaddius::BurstWindow thaddius;
     NaxxLoatheb::BurstWindow loatheb;
     NaxxNoth::BurstWindow noth;
 

@@ -45,6 +45,7 @@ constexpr uint32 SPELL_CLEANSE = 4987;
 constexpr uint32 SPELL_PURIFY = 1152;
 constexpr uint32 SPELL_CLEANSE_SPIRIT = 51886;
 constexpr uint32 SPELL_CURE_TOXINS = 526;
+constexpr uint32 SPELL_CURE_DISEASE = 528;
 constexpr uint32 SPELL_REMOVE_CURSE_MAGE = 475;
 constexpr uint32 SPELL_REMOVE_CURSE_DRUID = 2782;
 constexpr int32 WORTH_CURING_MS = 2000;
@@ -54,6 +55,9 @@ constexpr uint32 SPELL_PAIN_SUPPRESSION = 33206;
 constexpr uint32 SPELL_HAND_OF_SACRIFICE = 6940;
 constexpr uint32 SPELL_GUARDIAN_SPIRIT = 47788;
 constexpr float SACRIFICE_MIN_PCT = 60.0f;
+
+constexpr float RAID_LOW_PCT = 40.0f;
+constexpr std::ptrdiff_t RAID_LOW_MEMBERS = 3;
 
 constexpr float NOVA_REACH = 9.0f;
 constexpr std::ptrdiff_t NOVA_ADDS = 3;
@@ -158,6 +162,26 @@ uint32 SaveOf(Player* helper, Player* tank)
                                     });
     return ready == saves.end() ? 0 : *ready;
 }
+
+RaidCover CoverOf(Player* helper)
+{
+    for (RaidCover const cover :
+         {RaidCover::DivineHymn, RaidCover::Tranquility, RaidCover::DivineSacrifice, RaidCover::AuraMastery})
+        if (ReadyRaidCover(helper, cover))
+            return cover;
+
+    return RaidCover::None;
+}
+
+bool RaidCoverRuns(Player* member)
+{
+    for (RaidCover const cover :
+         {RaidCover::DivineHymn, RaidCover::Tranquility, RaidCover::DivineSacrifice, RaidCover::AuraMastery})
+        if (uint32 const spellId = RaidCoverSpellId(AiOf(member), cover); spellId && member->HasAura(spellId))
+            return true;
+
+    return false;
+}
 }
 
 bool KeepsTotem(Player* shaman, uint8 summonSlot, uint32 spellId, Unit* patient)
@@ -208,6 +232,13 @@ Player* PoisonedFor(Player* bot, std::vector<uint32> const& poisons, bool healLo
 
 bool CurePoison(Player* bot, Unit* patient) { return patient && AiOf(bot)->CastSpell(PoisonCureOf(bot), patient); }
 
+uint32 DiseaseCure(Player* bot, Player* patient)
+{
+    uint32 const cure =
+        FirstCastable(bot, {SPELL_CURE_DISEASE, SPELL_CLEANSE, SPELL_PURIFY, SPELL_CLEANSE_SPIRIT, SPELL_CURE_TOXINS});
+    return cure && ReachesFriend(bot, patient, cure) && AiOf(bot)->CanCastSpell(cure, patient) ? cure : 0;
+}
+
 Player* CursedFor(Player* bot, std::vector<uint32> const& curses)
 {
     if (!CurseCureOf(bot) || PlayerbotAI::IsTank(bot))
@@ -240,6 +271,33 @@ uint32 TankSaveBy(Player* bot, Player* tank)
             return member == bot ? save : 0;
 
     return 0;
+}
+
+RaidCover LowRaidCover(Player* bot)
+{
+    std::vector<Player*> const raid = LivingRaiders(bot);
+    auto const low = [](Player* member) { return member->GetHealthPct() < RAID_LOW_PCT; };
+    if (std::count_if(raid.begin(), raid.end(), low) < RAID_LOW_MEMBERS)
+        return RaidCover::None;
+
+    std::vector<Player*> helpers = raid;
+    std::erase_if(helpers, [](Player* member) { return !IsDutyBot(member) || PlayerbotAI::IsTank(member); });
+    if (std::any_of(helpers.begin(), helpers.end(), &RaidCoverRuns))
+        return RaidCover::None;
+
+    auto const owner = std::find_if(helpers.begin(), helpers.end(),
+                                    [](Player* member) { return CoverOf(member) != RaidCover::None; });
+    return owner != helpers.end() && *owner == bot ? CoverOf(bot) : RaidCover::None;
+}
+
+bool CastLowRaidCover(Player* bot)
+{
+    RaidCover const cover = LowRaidCover(bot);
+    if (cover == RaidCover::None || !AiOf(bot)->CastSpell(RaidCoverSpellId(AiOf(bot), cover), bot))
+        return false;
+
+    FinishRaidCover(AiOf(bot), cover);
+    return true;
 }
 
 uint32 ReadyRaidCover(Player* member, RaidCover cover)

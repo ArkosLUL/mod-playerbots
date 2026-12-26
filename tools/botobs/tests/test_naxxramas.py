@@ -195,11 +195,8 @@ class Holders(unittest.TestCase):
         self.assertIn("Stalagg, off the snapshots: Bulwark (tank) 6 s, Aegis (tank) 4 s", text)
         self.assertIn("Feugen, off the snapshots: Aegis (tank) 10 s", text)
 
-    def test_patchwerk_comes_off_the_snapshots(self):
-        self.assertIn("Patchwerk, off the snapshots: never seen", self.tanks("patchwerk", []))
-        text = self.tanks("patchwerk", [unit(BOSS, 16028, "Patchwerk"),
-                                        *(snap(at, (BOSS, TANK)) for at in range(0, 10001, 250))])
-        self.assertIn("Patchwerk, off the snapshots: Bulwark (tank) 10 s", text)
+    def test_a_boss_no_probe_named(self):
+        self.assertIn("held Patchwerk: no patchwerk.holder note", self.tanks("patchwerk", []))
 
 
 class AnubRekhanSwarms(unittest.TestCase):
@@ -319,8 +316,8 @@ class SapphironFlights(unittest.TestCase):
             aura(17000, MAGE, 55665), aura(18500, MAGE, 55665, gone=True),
             aura(17000, TANK, 55665), aura(29000, TANK, 55665, gone=True)])
         self.assertEqual(text, "Life Drain: 2, 6.8 s on a player at the median, 1 ran to the end\n")
-        self.assertIn("Chill: 1 stood in one, 1.5 s in all; longest Frost (ranged) 1.5 s", self.section(
-            "show_chill", [aura(17000, MAGE, 55699), aura(18500, MAGE, 55699, gone=True)]))
+        self.assertIn("Chill: 1 stood in one, 1 stays, 1.5 s at the median; longest stays Frost (ranged) 1.5 s",
+                      self.section("show_chill", [aura(17000, MAGE, 55699), aura(18500, MAGE, 55699, gone=True)]))
 
     def test_support_names_the_aura_and_the_raid_cooldown(self):
         text = self.section("show_support", [
@@ -463,6 +460,270 @@ class MaexxnaRounds(unittest.TestCase):
         self.assertIn("opened fire: at 0:03.200", text)
         self.assertIn("below the floor: 1\n  0:09.000  Frost (ranged)", text)
         self.assertIn("below the floor: nobody", self.section("show_floor", [height(1000, 294.0)]))
+
+
+def standing(when: int, *rows: tuple) -> dict:
+    """One snapshot from (guid, x, y, z, health, target) rows."""
+    return {"t": when, "e": "snap", "hz": [], "u": [
+        [guid, x, y, z, 0.0, health, 0, target, 0, 0, 0, 0, 0, 0] for guid, x, y, z, health, target in rows]}
+
+
+class ThaddiusPull(unittest.TestCase):
+    STALAGG = 4294968711
+    FEUGEN = 4294968712
+    UNITS = [unit(STALAGG, 15929, "Stalagg"), unit(FEUGEN, 15930, "Feugen")]
+    ROLES = [note(-20000, "thaddius.stalaggtank", TANK), note(-20000, "thaddius.feugentank", OFFTANK),
+             note(-20000, "thaddius.side", 1, MAGE), note(-20000, "thaddius.side", 2, PRIEST)]
+
+    def section(self, show: str, extra: list[dict]) -> str:
+        module = READERS["thaddius"]
+        return printed(getattr(module, show), pull("thaddius", module.TITLE, extra))
+
+    def fight(self, when: int, stalagg: float, feugen: float, feugen_on: int = OFFTANK) -> dict:
+        return standing(when, (self.STALAGG, 3434.0, -2923.0, 312.0, stalagg, TANK),
+                        (self.FEUGEN, 3522.0, -3000.0, 312.0, feugen, feugen_on),
+                        (TANK, 3436.0, -2920.0, 312.0, 90.0, 0), (OFFTANK, 3523.0, -3002.0, 312.0, 90.0, 0),
+                        (MAGE, 3441.0, -2942.0, 312.0, 90.0, 0), (PRIEST, 3441.0, -2942.0, 312.0, 90.0, 0))
+
+    def test_the_split_counts_who_waited_and_who_strayed(self):
+        text = self.section("show_split", [
+            *self.UNITS, *self.ROLES, note(0, "thaddius.phase", 1),
+            standing(0, (TANK, 3423.0, -2959.0, 307.4, 100.0, 0), (MAGE, 3424.0, -2960.0, 307.4, 100.0, 0),
+                     (OFFTANK, 3480.0, -3017.0, 306.9, 100.0, 0), (PRIEST, 3434.0, -3005.0, 295.6, 100.0, 0)),
+            self.fight(5000, 90.0, 90.0), self.fight(5250, 90.0, 90.0, TANK)])
+        self.assertIn("staged at the pull: Stalagg 2 of 2, Feugen 1 of 2", text)
+        self.assertIn("  Mend (heal) 48 yd off", text)
+        self.assertIn("Stalagg: on his platform 100%, on his own tank 100%, his half within 40 yd 100%", text)
+        self.assertIn("Feugen: on his platform 100%, on his own tank 50%, his half within 40 yd 50%", text)
+        self.assertEqual(self.section("show_split", []), "split: no thaddius.side note\n")
+
+    def test_a_fall_a_rise_and_a_hold(self):
+        text = self.section("show_adds", [
+            *self.UNITS, self.fight(40000, 29.0, 36.0), note(40000, "thaddius.held", 1),
+            self.fight(50000, 28.5, 30.0), note(50000, "thaddius.held", 0), self.fight(60000, 0.0, 4.0),
+            self.fight(66000, 100.0, 1.0), self.fight(70000, 0.0, 1.0), self.fight(73000, 0.0, 0.0)])
+        self.assertIn("Stalagg: fell 1:00.000, 1:10.000; got up again 1x", text)
+        self.assertIn("Feugen: fell 1:13.000; got up again 0x", text)
+        self.assertIn("last falls 3.0 s apart, 5 s are allowed", text)
+        self.assertIn("holds: 1\n  0:40.000  on Stalagg for 10.0 s, 29.0% to 28.5%", text)
+
+    def test_the_crossing_names_who_was_late(self):
+        ground = [(guid, 3512.0, -2928.0, 303.0, 90.0, 0) for guid in (TANK, OFFTANK, MAGE)]
+        text = self.section("show_crossing", [
+            note(0, "thaddius.phase", 1), note(20000, "thaddius.phase", 2), note(32800, "thaddius.phase", 3),
+            self.fight(20000, 0.0, 0.0), standing(22000, (PRIEST, 3423.0, -2959.0, 307.4, 90.0, 0)),
+            standing(24000, ground[0]), standing(26500, *ground), standing(34000, *ground, (PRIEST, 3505.0, -2936.0, 303.0, 90.0, 0))])
+        self.assertIn("crossing: 3 of 4 on his ground in time, he woke 12.8 s after the second fall", text)
+        self.assertIn("first Bulwark (tank) after 4.0 s, last Mend (heal) after 14.0 s", text)
+        self.assertIn("late: Mend (heal)", text)
+        self.assertIn("both adds never fell", self.section("show_crossing", [note(0, "thaddius.phase", 1)]))
+
+    def test_a_shift_with_a_late_walk_a_late_cast_and_a_flight(self):
+        minus, plus = (3508.3, -2920.1, 303.0, 90.0, 0), (3519.7, -2931.7, 303.0, 90.0, 0)
+        text = self.section("show_charges", [
+            note(10000, "thaddius.phase", 3), note(30100, "thaddius.camp", "minus", TANK),
+            note(30100, "thaddius.camp", "plus", MAGE), {"t": 27000, "e": "cast", "s": BOSS, "sp": 28089, "ct": 3000},
+            {"t": 29000, "e": "cast", "s": MAGE, "sp": 42842, "ct": 2500}, standing(30000, (TANK, *plus), (MAGE, *minus)),
+            standing(32000, (TANK, *minus), (MAGE, *minus)), standing(36000, (TANK, *minus), (MAGE, *plus)),
+            {"t": 33000, "e": "act", "g": MAGE, "a": "flee", "rel": 1.0, "vd": "OK"}])
+        self.assertIn("Polarity Shifts: 1, 1 walk(s) over 5 s", text)
+        self.assertIn("0:30.000  2 charged, at their camp after 4.0 s at the median, 6.0 s at most, "
+                      "1 cast(s) ran over, late: Frost", text)
+        self.assertIn("flights in his phase: flee x1", text)
+        self.assertIn("Polarity Shifts: none", self.section("show_charges", []))
+
+    def test_cooldowns_before_and_after_the_hold(self):
+        text = self.section("show_cooldowns", [
+            {"t": 8000, "e": "cast", "s": MAGE, "sp": 12472}, note(35000, "thaddius.burst", 1),
+            {"t": 35500, "e": "cast", "s": MAGE, "sp": 32182}])
+        self.assertIn("burst: free at 0:35.000, first cooldown 0:08.000 (", text)
+        self.assertIn("Heroism 0:35.500 (", text)
+        self.assertIn("never free (thaddius.burst), first cooldown none, Heroism none",
+                      self.section("show_cooldowns", []))
+
+
+class PatchwerkPull(unittest.TestCase):
+    DUTIES = [note(100, "patchwerk.duty", "main tank", TANK), note(100, "patchwerk.duty", "soaker", OFFTANK),
+              note(100, "patchwerk.duty", "ranged", MAGE), note(100, "patchwerk.duty", "healer", PRIEST)]
+
+    def section(self, show: str, extra: list[dict]) -> str:
+        module = READERS["patchwerk"]
+        return printed(getattr(module, show), pull("patchwerk", module.TITLE, [unit(BOSS, 16028, "Patchwerk"), *extra]))
+
+    def test_a_strike_on_a_soaker_and_a_stray(self):
+        def strike(when, guid):
+            return {"t": when, "e": "dmg", "s": BOSS, "d": guid, "sp": 28308, "a": 9000, "ok": 0, "sc": 1}
+
+        text = self.section("show_strikes", [*self.DUTIES, strike(1500, OFFTANK), strike(2600, OFFTANK), strike(3700, MAGE)])
+        self.assertIn("Hateful Strikes that hit: 3, 1 on somebody who does not soak", text)
+        self.assertIn("  Aegis (tank) as soaker: 2", text)
+        self.assertIn("strays:\n  0:03.700  Frost (ranged) as ranged: 9.0k", text)
+        self.assertEqual(self.section("show_strikes", []), "Hateful Strikes that hit: none\n")
+
+    def test_the_opener_and_the_brake(self):
+        text = self.section("show_opener", [
+            *self.DUTIES, note(7000, "patchwerk.opened", 1), note(20000, "patchwerk.brake", 1, MAGE),
+            note(26000, "patchwerk.brake", 0, MAGE),
+            standing(2000, (BOSS, 0.0, 0.0, 294.0, 100.0, TANK), (TANK, 5.0, 0.0, 294.0, 100.0, 0),
+                     (OFFTANK, 20.0, 0.0, 294.0, 100.0, 0)),
+            standing(4000, (BOSS, 0.0, 0.0, 294.0, 99.0, TANK), (TANK, 5.0, 0.0, 294.0, 100.0, 0),
+                     (OFFTANK, 0.0, 7.0, 294.0, 100.0, 0))])
+        self.assertIn("opened: at 0:07.000", text)
+        self.assertIn("main tank at him: Bulwark 0:02.000", text)
+        self.assertIn("soaker at him: Aegis 0:04.000", text)
+        self.assertIn("melee at him: nobody", text)
+        self.assertIn("braked: Frost 6 s", text)
+
+    def test_places_name_the_drift_and_who_fell_into_the_slime(self):
+        text = self.section("show_places", [
+            note(4000, "patchwerk.camp", "(3330.0, -3231.0, 294.1)"),
+            standing(10000, (BOSS, 3310.0, -3231.0, 294.0, 90.0, TANK), (MAGE, 3330.0, -3231.0, 293.7, 100.0, 0)),
+            standing(20000, (BOSS, 3310.0, -3235.0, 294.0, 80.0, TANK), (MAGE, 3330.0, -3210.0, 290.0, 80.0, 0))])
+        self.assertIn("held at (3310, -3231), 4 yd of drift from then on; ranged camp (3330.0, -3231.0, 294.1)", text)
+        self.assertIn("under the floor he stands on: Frost from 0:20.000", text)
+
+    def test_buttons_and_the_saves_in_the_frenzy(self):
+        text = self.section("show_buttons", [
+            note(21000, "patchwerk.defensive", "barkskin", OFFTANK), standing(80000, (BOSS, 0.0, 0.0, 294.0, 4.9, TANK)),
+            {"t": 60000, "e": "cast", "s": PRIEST, "sp": 33206, "tgt": OFFTANK},
+            {"t": 80500, "e": "cast", "s": PRIEST, "sp": 33206, "tgt": OFFTANK}])
+        self.assertIn("soakers' buttons: 1\n  0:21.000  Aegis (tank): barkskin", text)
+        self.assertIn("Frenzy from 1:20.000: Pain Suppression on Aegis 1:20.500", text)
+        self.assertIn("Frenzy: never", self.section("show_buttons", []))
+
+    def test_heals_count_the_ones_cast_ahead(self):
+        text = self.section("show_heals", [note(9000, "patchwerk.ahead", "cast 48782 on 8102 left 20", PRIEST)])
+        self.assertIn("heals ahead: 1 cast", text)
+        self.assertIn("spike answers: -", text)
+
+
+class GluthPull(unittest.TestCase):
+    ZOMBIE, STRAY = 4294968711, 4294968712
+    UNITS = [unit(BOSS, 15932, "Gluth"), unit(ZOMBIE, 16360, "Zombie Chow"), unit(STRAY, 16360, "Zombie Chow")]
+    HOLDS = [note(100, "gluth.holder", TANK), note(100, "gluth.wounds", 0)]
+
+    def section(self, show: str, extra: list[dict]) -> str:
+        module = READERS["gluth"]
+        return printed(getattr(module, show), pull("gluth", module.TITLE, [*self.UNITS, *extra]))
+
+    @staticmethod
+    def cast(when: int, who: int, spell: int) -> dict:
+        return {"t": when, "e": "cast", "s": who, "sp": spell}
+
+    def test_a_swap_names_the_wounds_behind_it(self):
+        text = self.section("show_swaps", [*self.HOLDS, note(30000, "gluth.wounds", 3), note(30400, "gluth.holder", MAGE),
+                                           note(30600, "gluth.holder", OFFTANK), note(30600, "gluth.wounds", 0)])
+        self.assertIn("swaps: 1, most wounds on a tank 3\n  0:30.600  Bulwark with 3 wound(s), then Aegis", text)
+        self.assertEqual(self.section("show_swaps", []), "swaps: no gluth.wounds note\n")
+
+    def test_an_eaten_zombie_counts_and_a_kited_one_does_not(self):
+        text = self.section("show_zombies", [
+            note(1000, "gluth.kiter", OFFTANK),
+            self.cast(12000, MAGE, 13809),
+            standing(20000, (BOSS, 3325.0, -3117.0, 297.8, 80.0, TANK), (self.ZOMBIE, 3283.0, -3150.0, 297.8, 100.0, OFFTANK),
+                     (self.STRAY, 3312.0, -3125.0, 297.8, 100.0, BOSS), (OFFTANK, 3282.0, -3145.0, 297.8, 100.0, 0)),
+            self.cast(20300, BOSS, 28404),
+            standing(21000, (BOSS, 3325.0, -3117.0, 297.8, 85.0, TANK), (self.ZOMBIE, 3283.0, -3150.0, 297.8, 100.0, OFFTANK),
+                     (OFFTANK, 3250.0, -3145.0, 297.8, 100.0, 0))])
+        self.assertIn("zombies: 2, he ate 1 and healed 5% of his health: 0:20.300 x1", text)
+        self.assertIn("kiter: Aegis (tank) from 0:01.000", text)
+        self.assertIn("healthy ones ran at: Aegis (tank) 67%, him 33%", text)
+        self.assertIn("kiter at the circle: 50% of the time; slows: Frost Trap 0:12.000 (Frost)", text)
+        self.assertIn("zombies: none, he ate 0 and healed 0% of his health\nkiter: nobody", self.section("show_zombies", []))
+
+    def test_an_enrage_removed_and_one_that_stood(self):
+        text = self.section("show_enrage", [self.cast(22000, BOSS, 28371), self.cast(22600, MAGE, 19801),
+                                            self.cast(44000, BOSS, 28371)])
+        self.assertIn("Enrages: 2\n  0:22.000  off after 0.6 s (Frost), 1 shot(s)\n  0:44.000  nobody removed it", text)
+
+    def test_decimate_follows_the_tank_and_the_low_zombies(self):
+        def after(when, health, *pack):
+            return standing(when, (BOSS, 3325.0, -3117.0, 297.8, 50.0, TANK), (TANK, 3331.0, -3109.0, 297.8, health, 0), *pack)
+
+        text = self.section("show_decimate", [
+            *self.HOLDS,
+            after(39000, 90.0, (self.ZOMBIE, 3283.0, -3150.0, 297.8, 100.0, OFFTANK),
+                  (self.STRAY, 3283.0, -3150.0, 297.8, 100.0, OFFTANK)),
+            self.cast(40000, BOSS, 28374),
+            after(40500, 5.0, (self.ZOMBIE, 3284.0, -3150.0, 297.8, 5.0, 0), (self.STRAY, 3284.0, -3150.0, 297.8, 5.0, 0)),
+            after(43000, 45.0, (self.ZOMBIE, 3290.0, -3146.0, 297.8, 1.0, 0), (self.STRAY, 3290.0, -3146.0, 297.8, 5.0, 0)),
+            after(45000, 75.0, (self.STRAY, 3305.0, -3130.0, 297.8, 5.0, 0)), self.cast(45300, BOSS, 28404),
+            after(46000, 95.0)])
+        self.assertIn("Decimate 0:40.000: tank at 45% when he moved, over 60% after 5.0 s", text)
+        self.assertIn("  low zombies 2: killed 1, the last after 3.0 s, eaten 1, the first after 5.3 s", text)
+        self.assertEqual(self.section("show_decimate", []), "Decimate: none\n")
+
+    def test_cooldowns_in_the_hold_and_after_it(self):
+        text = self.section("show_cooldowns", [
+            self.cast(500, MAGE, 12472), note(75000, "gluth.burst.held", 1), self.cast(76000, MAGE, 12472),
+            note(80000, "gluth.burst.held", 0), self.cast(80500, MAGE, 12472)])
+        self.assertIn("cooldowns used: 3, the first at 0:00.500", text)
+        self.assertIn("held 1:15.000-1:20.000: 1 used in the hold, 1 in the 10 s after", text)
+
+
+class GrobbulusPull(unittest.TestCase):
+    CLOUD, SLIME = 4294968711, 4294968712
+    UNITS = [unit(BOSS, 15931, "Grobbulus"), unit(CLOUD, 16363, "Grobbulus Cloud"), unit(SLIME, 16290, "Fallout Slime")]
+
+    def section(self, show: str, extra: list[dict]) -> str:
+        module = READERS["grobbulus"]
+        return printed(getattr(module, show), pull("grobbulus", module.TITLE, [*self.UNITS, *extra]))
+
+    @staticmethod
+    def hit(when: int, guid: int, spell: int, amount: int) -> dict:
+        return {"t": when, "e": "dmg", "s": BOSS, "d": guid, "sp": spell, "a": amount, "ok": 0, "sc": 8}
+
+    def test_a_cloud_he_left_and_one_he_stayed_in(self):
+        def him(when, x):
+            return standing(when, (BOSS, x, -3310.0, 292.6, 90.0, TANK))
+
+        def drop(when, who=BOSS):
+            return {"t": when, "e": "cast", "s": who, "sp": 28240}
+
+        text = self.section("show_stops", [
+            him(14000, 3313.0), him(14500, 3313.0), drop(15000), him(15000, 3313.0), drop(15500, MAGE),
+            him(16000, 3306.0), him(17500, 3300.0), drop(30000), him(30500, 3300.0), him(31000, 3300.0)])
+        self.assertIn("clouds of his: 2, 12 yd off after 2.5 s on average, 2.5 s at worst", text)
+        self.assertIn("he stood 32 yd from the middle (19 to 32)\n  0:30.000  never left it", text)
+
+    def test_an_injection_cured_at_the_spot_and_one_that_hit_somebody(self):
+        def raid(when, mage):
+            return standing(when, (BOSS, 3313.0, -3310.0, 292.6, 90.0, TANK), (MAGE, mage, -3310.0, 292.6, 90.0, 0),
+                            (PRIEST, 3281.0, -3310.0, 292.6, 90.0, 0))
+
+        text = self.section("show_injections", [
+            raid(19000, 3281.0), aura(20000, MAGE, 28169),
+            note(20100, "grobbulus.spot", "(3255.0, -3310.0, 292.6)", MAGE), raid(24000, 3256.0),
+            {"t": 24400, "e": "cast", "s": PRIEST, "sp": 528, "tgt": MAGE}, aura(24500, MAGE, 28169, gone=True),
+            note(24600, "grobbulus.spot", 0, MAGE), aura(30000, PRIEST, 28169), raid(39000, 3281.0),
+            aura(40000, PRIEST, 28169, gone=True), self.hit(40100, PRIEST, 28206, 9000),
+            self.hit(40100, MAGE, 28206, 9000)])
+        self.assertIn("injections: 2, 1 cured, 1 hit somebody else", text)
+        self.assertIn("  0:20.000  Frost (ranged): at the spot after 4.0 s, cured by Mend after 4.5 s, "
+                      "0 within 20 yd, 0 hit", text)
+        self.assertIn("  0:30.000  Mend (heal): no spot, ran out after 10.0 s, 1 within 20 yd, 1 hit", text)
+        self.assertEqual(self.section("show_injections", []), "injections: none\n")
+
+    def test_clouds_and_the_spray_name_who_stood_in_them(self):
+        events = [self.hit(16000, MAGE, 54363, 4000), self.hit(17000, MAGE, 54363, 4000),
+                  self.hit(18000, OFFTANK, 28153, 1000), {"t": 10000, "e": "cast", "s": BOSS, "sp": 28157},
+                  self.hit(10000, TANK, 28157, 7000), self.hit(10000, PRIEST, 28157, 7000)]
+        self.assertIn("damage in clouds: ranged 8k\n  most: Frost (ranged) 8k\ndamage in slimes' own clouds: tank 1k",
+                      self.section("show_clouds", events))
+        self.assertIn("Slime Sprays: 1, hits: tank 1, heal 1\n  no tank: Mend (heal) x1",
+                      self.section("show_spray", events))
+
+    def test_a_slime_its_life_and_whom_it_was_on(self):
+        text = self.section("show_slimes", [
+            standing(when, (BOSS, 3313.0, -3310.0, 292.6, 90.0, TANK),
+                     (self.SLIME, 3300.0, -3310.0, 292.6, 50.0, OFFTANK)) for when in (20000, 21000, 22000, 23000)])
+        self.assertIn("slimes: 1, alive 3.0 s on average, 3.0 s at worst\n  on: tank 3 s", text)
+
+    def test_cooldowns_and_buttons(self):
+        self.assertIn("burst: free at 0:06.000, first cooldown 0:06.500 (", self.section("show_cooldowns", [
+            note(6000, "grobbulus.burst", 1), {"t": 6500, "e": "cast", "s": MAGE, "sp": 12472}]))
+        self.assertIn("tank's buttons: 1\n  0:28.500  Bulwark (tank): icebound fortitude",
+                      self.section("show_buttons", [note(28500, "grobbulus.defensive", "icebound fortitude")]))
 
 
 if __name__ == "__main__":

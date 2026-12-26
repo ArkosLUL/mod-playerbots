@@ -88,7 +88,7 @@ creators and the hand gating the definition replaces.
 - A multiplier becomes rules only where they are exactly equivalent; otherwise it stays hand-written,
   keeps its name and declares its families. `Multiplier<M>(families, args...)` passes constructor
   arguments (the nature aspect hold). A guard whose boss helper keeps state across ticks, or that
-  sets `neglect threat`, is never equivalent (Naxx: all but Grobbulus).
+  sets `neglect threat`, is never equivalent.
 - A branchy multiplier splits into several rules under its one name, in its old order; check that no
   early `return 1` in the original shields an action a later rule would zero (Hodir's Flash Freeze).
 - A role no `Role` bit expresses goes in the predicate. `Role::NonTank` and `Role::Dps` (`IsDps`, the
@@ -321,10 +321,9 @@ and dungeons are not covered.
 
 ## Boss helpers
 
-`GenericBossHelper<BossAiType>` works only when the boss AI class is visible and exposes `events`.
-It is **unusable** for Anub'rekhan, Gothik and Heigan (AI class file-local to its `.cpp`) and for any
-`TaskScheduler`-driven script. Fall back to the plain-`AiObject` + timer-model shape used by
-`GluthBossHelper` and `HeiganBossHelper`.
+A boss's timers can be read off its AI only when the AI class is visible and exposes `events`: not for
+Anub'rekhan, Gothik and Heigan (file-local to its `.cpp`), nor for any `TaskScheduler`-driven script.
+Model them there, as `HeiganBossHelper` does.
 
 For a clock every bot in the instance must agree on, keep it in a
 [`RaidInstanceState`](#per-instance-state), re-anchored on phase edges with a staleness guard as
@@ -495,7 +494,8 @@ Sindragosa on the ground and in her last phase (`SindragosaPredict.cpp`), Thorim
 (`ThorimPredict.cpp`), Algalon (`AlgalonPredict.cpp`), Yogg-Saron's phase 3 (`YoggSaronPredict.cpp`),
 Anub'arak's phase 3 (`AnubarakPredict.cpp`), Sartharion (`SartharionHealing.cpp`), Putricide's phase 3
 (`PutricidePredict.cpp`), the Assembly of Iron's Fusion Punch, spikes only (`IronAssemblyPunch.cpp`),
-heroic Halion from 75% on (`HalionPredict.cpp`; two realms at the same coordinates, so one `Prediction` each).
+heroic Halion from 75% on (`HalionPredict.cpp`; two realms at the same coordinates, so one `Prediction` each),
+Patchwerk (`PatchwerkHealing.cpp`).
 
 What the shared part does, every 50 ms:
 

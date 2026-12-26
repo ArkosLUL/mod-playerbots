@@ -8,7 +8,6 @@
 
 #include "EncounterHelpers.h"
 #include "FourHorsemenWindows.h"
-#include "GluthWindows.h"
 #include "GothikWindows.h"
 #include "HunterActions.h"
 #include "Playerbots.h"
@@ -26,8 +25,8 @@ float NaxxThreatRedirectMultiplier::GetValue(Action* action)
 
     // Encounters where the main tank is not the right threat sink: tank swaps on a debuff stack,
     // mind-controlled tanks, or one tank per boss.
-    if (NaxxGluth::HoldsRedirect(botAI) || NaxxRazuvious::HoldsRedirect(botAI) || NaxxGothik::HoldsRedirect(botAI) ||
-        NaxxFourHorsemen::HoldsRedirect(botAI) || NaxxThaddius::HoldsRedirect(botAI) || heigan.HoldsRedirect())
+    if (NaxxRazuvious::HoldsRedirect(botAI) || NaxxGothik::HoldsRedirect(botAI) ||
+        NaxxFourHorsemen::HoldsRedirect(botAI) || heigan.HoldsRedirect())
     {
         return 0.0f;
     }
@@ -61,10 +60,6 @@ float NaxxBurstWindowMultiplier::EvaluateWindow()
     // earlier boss's branch takes the return.
     loatheb.Refresh();
 
-    if (std::optional<float> const window = thaddius.Value())
-    {
-        return *window;
-    }
     if (std::optional<float> const window = loatheb.Value())
     {
         return *window;

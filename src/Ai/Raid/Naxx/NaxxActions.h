@@ -8,13 +8,10 @@
 #define PLAYERBOTS_NAXXACTIONS_H
 
 #include "FourHorsemenActions.h"
-#include "GluthActions.h"
 #include "GothikActions.h"
-#include "GrobbulusActions.h"
 #include "HeiganActions.h"
 #include "LoathebActions.h"
 #include "NothActions.h"
 #include "RazuviousActions.h"
-#include "ThaddiusActions.h"
 
 #endif
