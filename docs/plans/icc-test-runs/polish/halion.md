@@ -62,7 +62,7 @@ them in phase two.
 | 2 | constant beam speed, short steps, walks round patches | works |
 | 3 | no area taunt by Halion, all or nobody at the entry, first lead and healers wait, slots off the exits | works: no first tank inside dead within 15 s of the entry (6 of 19), two cone deaths between 0:30 and 1:00 (95) |
 | 4 | predictive tank healing, paladin in and Discipline out, realm buffs, rest angle, warrior tank's shout | works, all stay |
-| 5 | tank on the Inferno, arrival on the clump's side, last moment at 75%, carriers healed first, burn | next build |
+| 5 | tank on the Inferno, arrival on the clump's side, last moment at 75%, carriers healed first, burn; Heroism at the pull | next build |
 
 **Tried and rejected** (native simulation, `halion_plan_test.cpp`, unless said)
 
@@ -82,7 +82,7 @@ them in phase two.
 
 **User answers in force** (`docs/plans/rs-rebuild/rs-rebuild.PLAN.md`). 3: no 30% zone buff on heroic, Halion's health
 unchanged. **If clean heroic pulls run out of time, go back to the user with the numbers.** 4: tanks and healers 2 and 5
-(25N), 2 and 2 (10N), 3 and 5 (25H), 2 and 3 (10H). 10: Heroism in phase three, one per realm. 15: Death Grip, the
+(25N), 2 and 2 (10N), 3 and 5 (25H), 2 and 3 (10H). 10: Heroism in phase three, one per realm (25H at the pull since round 5, by 439). 15: Death Grip, the
 druids' shift and the cooldown hold. `docs/plans/icc-test-runs/icc-test-runs.PLAN.md`: **432 c**, a player a dragon
 turns on after his tank died runs to the tank's place until another tank taunts him. **439**, the five changes of round
 4; the bots' default talents never change; Heroism early in phase one waits until clean pulls run out of time and comes
@@ -136,6 +136,9 @@ such deaths with 20 up fall there. None of them is the berserk's, the reader sto
 4. *Carriers*, heroic: dispelled from 60% health, healers from 90%, or after 8 s. Freedom first, healers first, the nearest
    healer heals him meanwhile.
 5. *Burn.* Ranged finish a living Inferno first.
+6. *Heroism* on 25H once a tank has held Halion for 5 s (439, proposal 6), a commit of its own: it alone moves the time of
+   75%. The third meteor comes at 1:44 with him at 78.0%. Worth 20% more damage it puts him under 75% before it in 12 of 30
+   pulls, worth 25% in 19 (Estimate). No clean pull has run out of time yet, 439's case for it is the projected 8:27.
 
 New walking: only the raid's way round the portal at 75%, 11 yd at most from where it stood.
 
@@ -152,6 +155,7 @@ reach. "The Ember tank never targets the Inferno" was already so. Its back-out f
 | 3 | tank in later than 20 s after 75% | 6 of 30 | none | an outside tank or healer dead in phase two in over 2 of 30 (1) |
 | 4 | carriers dead within 4 s of the dispel | 10% | 4% | over 1 in 10 held past 8 s (1%), or blasts hit others more |
 | 5 | alive 30 s into the burn, from 18 up | 6, 14, 8 | 18 | he loses health slower than before it |
+| 6 | 75% before the third meteor | 0 of 30 | 12 of 30 | under 8, or Halion on a non-tank in the first minute more than now (0.1 s a pull) |
 | all | 25N | 30 of 30 | 8 of 10 a design | below that |
 
 **Places** (map 724, height 72.9): a ring 11 yd round the portal, (3156.04, 533.27) give or take the 6 yd Halion is off

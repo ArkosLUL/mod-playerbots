@@ -351,13 +351,19 @@ class HalionReader(unittest.TestCase):
         self.assertRegex(text, r"adds +FAIL")
 
     def test_heroism_is_asked_of_living_shamans_only(self):
-        with mock.patch.dict(self.trace.classes, {PALADIN: halion.SHAMAN, DRUID: halion.SHAMAN}):
+        with mock.patch.dict(self.trace.classes, {PALADIN: halion.SHAMAN, DRUID: halion.SHAMAN}), \
+                mock.patch.dict(self.trace.header, {"diff": 1}):
             self.assertEqual(halion.guide_heroism(self.trace), (True, "1 living shaman(s), cast in: physical"))
+
+    def test_a_25_heroic_raid_casts_heroism_in_the_first_minute(self):
+        self.assertEqual(halion.guide_heroism(self.trace), (False, "first cast at 2:11.000"))
+        cast = {"t": 8_000, "e": "cast", "s": PALADIN, "sp": 32182, "tgt": 0}
+        self.assertTrue(halion.guide_heroism(load(sorted([*pull(), cast], key=lambda rec: rec.get("t", -1))))[0])
 
     def test_a_lone_shaman_may_cast_just_before_phase_three(self):
         cast = {"t": 80_000, "e": "cast", "s": PALADIN, "sp": 32182, "tgt": 0}
         trace = load([*pull()[:-1], cast, pull()[-1]])
-        with mock.patch.dict(trace.classes, {PALADIN: halion.SHAMAN}):
+        with mock.patch.dict(trace.classes, {PALADIN: halion.SHAMAN}), mock.patch.dict(trace.header, {"diff": 1}):
             self.assertEqual(halion.guide_heroism(trace), (False, "cast early at 1:20.000"))
             with mock.patch.object(halion, "LONE_LUST_PCT", 100.0):
                 self.assertTrue(halion.guide_heroism(trace)[0])

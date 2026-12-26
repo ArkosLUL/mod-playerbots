@@ -193,7 +193,8 @@ and at the tank's place the blast reaches nobody else.
   for 16 s on 10-man, where no healer is with him yet.
 - Leavers take the nearer portal if they reach it 1.2 s before a volley, else walk the volley first; a
   Consumption carrier goes once clean. The ball forms on the flank most come out on.
-- **Heroism** (`hal.lust`): one shaman a realm, once the dragon is on its tank, 80% of the realm's people
+- **Heroism** (`hal.lust`): 25H once a tank has held Halion for 5 s at the pull, one shaman, and none is left for
+  phase three. Every other size: one shaman a realm, once the dragon is on its tank, 80% of the realm's people
   are there and those still due to leave are at most a fifth of them, or the other shaman carries
   Exhaustion out (15 s at most), inside with no volley within 5 s. A lone shaman casts inside at 52%.
   Class nodes never cast it here.
@@ -264,6 +265,7 @@ and at the tank's place the blast reaches nobody else.
 | Paladin inside for phase two, Discipline out | the user, from the video study: with both inside, the outside tank lived through the first 25 s after 50% in 51% of replays, against 88% when they change places | The paladin inside to the end: the outside tank falls lower |
 | The bots' default talents stay | the user | Improved Demoralizing Shout and the like for a gain here |
 | Heroism in phase three | every filmed kill where it shows | Phase two, as most guides say; it needs none |
+| 25H: Heroism at the pull | three real kills; the user allowed it before less health. It buys 75% before the third meteor, so one wave of adds (3.4M) fewer; in phase three the 40 s with it dealt no more than the next 40 | Phase three: back to it if fewer than 8 of 30 pulls get there before that meteor |
 | No damage stop for corporeality | the script balances itself, a full stop heals him | Stopping at 40% |
 | Three tanks on 25H, three healers on 10H | the user | Two and two |
 | Heroic without a zone buff or less health, in its own test gear | the user; 25H needs about 230k damage a second with the adds, 10H 42k | Icecrown's 30% buff in tests, or no health modifier: back to the user when clean pulls run out of time |
