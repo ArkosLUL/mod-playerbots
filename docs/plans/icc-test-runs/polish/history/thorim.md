@@ -425,3 +425,93 @@ R73's mana and raid death lines keep judging the whole.
 
 **Shared code:** the four items, the switch and the reader, all in the brief.
 **Navprobe:** no new coordinate. **Questions:** none.
+
+## Round 75 (why B wins 3 of 10 where A and C win)
+
+**Read:** the window's 30 pulls on `eda8d51cc` by `--ahead`, `--doors`, the new
+`--opening` and `--campcone`, each B pull's opening and deaths. 10 / 10 / 10
+pulls, heals ahead on.
+
+**Verdict on R74: kept.** No back-out met, most aims missed:
+
+| | `24171ceaa` | Aim, out | `eda8d51cc` (A / B / C) |
+|---|---|---|---|
+| Heals ahead within 0.7 s of another's, % | 11.9 | < 4 | 6.2 (7.6 / 9.2 / 0) |
+| Big hits with a cast heal under way, % | 59 | out < 54 | 55 (64 / 62 / 39) |
+| Heals followed onto a later cast | 16 | 0 | 5 of 952, none let go |
+| Broken for a spike on a target under 25% | 0 | 0 | 0 |
+| Lightning Charge's big hits with a cast heal, % | 35 | ≥ 50, out ≤ 35 | 42 (60 / 56 / 29) |
+| Pulls with a tank dead within 4 s | 16 | ≤ 8 | 12 (1 / 8 / 3) |
+
+Healer mana 50 / 33% and 0.81 raid deaths a minute pass R73's lines. B meets more
+of its big hits than C, so more healing isn't what B lacks. The comparison with the
+setting off is still to be run.
+
+**Root causes.** B's seven wipes are two kinds:
+
+1. *A late opening* (219, 230, 236; also the kills 224, 239). Thorim stood over
+   10 yd off the tank spot for 9.3 s a pull after +10 s in B, 1.0 in A and 1.2 in C.
+   Heroism came at +25-32 s, he kept 4-5 points more health to +150 s, and the
+   three wipes ended with him at 0.5, 5 and 2%. B's other five kept A's pace to
+   +150 s (24.8% left, A 24.9), so this is B's damage gap.
+   - `tank face` took back each step of the tow, 0.1-0.3 s after it: 48 orders
+     from +10 to +33 s in 239, 17 in 224. B's warrior suffers most, as he taunts
+     from melee range far out.
+   - Melee took him back as the taunt ran out (a death knight held him from +13
+     to +31 s in 219). The class redirects are off here, and 31 of 88 Tricks and
+     Misdirections went to damage dealers.
+   - In 230 he stood 8.1 yd from the spot, 0.1 past the wait's radius.
+2. *A healer dead first, then the bear* (221, 222, 228, 234; the healer in 230 too):
+   the bear was B's first tank to die in all four, at +147-203 s. None of B's three
+   kills lost a healer before that. The five pulls' healers fell to Lightning Charge
+   (2), Chain Lightning (2), Sif's Frostbolt, Volley and Frost Nova (1 each).
+
+*The camp in the cone, every design*: 27 hits, 22 dead. 13 came after an `avoid
+aoe`, `flee` or reach walk, 11 as Frost Nova's step ended under a lit orb and sent
+the bot home across the cone (three at once in 230).
+
+**Built**, all in Thorim's folder:
+
+- Tanks: `tank face` blocked in phase 2, reach and charge blocked while he hits the
+  bot off the spot.
+- Rogues and hunters redirect to the holder, or the anchor tank (the main tank
+  without one), from his landing to +40 s; the class Tricks held from the balcony
+  release on.
+- The ranged's opening ends with him within 10 yd of the spot (8).
+- Under a lit orb: no `avoid aoe` or `flee` for the camp, no reach walk from inside
+  the cone, no walk home across it (`thorim.conestay`), and a Frost Nova step
+  crosses it only if it beats it. Bots stand and cast more, walk less.
+- Review: a step still under way as its 6 s window ends is walked on, if it's the
+  nearer way out of the cone. 230's three were 16-33° off the orb on their way out,
+  still moving, when it turned them back through it; `conestay` holds only a bot
+  that stands outside.
+
+**Next window must show** (30 pulls, `--opening` and `--campcone`):
+
+| | `eda8d51cc` (A / B / C) | Aim | Out |
+|---|---|---|---|
+| Off the tank spot after +10 s, s a pull | 3.9 (1.0 / 9.3 / 1.2) | ≤ 1.5 each | ≥ 3.9 |
+| Home after +20 s, pulls | 5 (0 / 4 / 1) | ≤ 1 | |
+| `tank face` walks | 181 | 0 | |
+| His swings on a non-tank to +45 s | 55 (0 / 25 / 30) | ≤ 25 | ≥ 55 |
+| Heroism after +20 s, pulls | 7 | ≤ 2 | |
+| Lightning Charge hits / deaths in the camp | 27 / 22 (B 19 / 15) | ≤ 12 / 8 | deaths ≥ 22 |
+| Class walks of the camp under a lit orb | 289, 138 of them reach walks from outside the cone, not blocked | ≤ 140 | |
+| Hard kills | 21 (8 / 3 / 10) | B ≥ 6, all ≥ 24 | |
+
+- **Way out:** off the spot or non-tank swings at the out line: the redirect node
+  and `thorim tricks hold` go. Camp cone deaths at it, or Blizzard kills 5
+  or more ranged and healers in 30 pulls (0 now): the two camp blocks and `conestay` go. Over 4
+  chain deaths before +30 s (1 now): the radius back to 8.
+- **Pointing elsewhere:** B's openings on time and still under 6 kills: the second
+  kind is what's left, B's healers first, then the bear's holds.
+
+**Looked at, not built:** the swap (after an avoided strike 2 of 14 longer holds
+died, 19 of 133 swapped ones did); the holder's own saves (at the first tank deaths
+only 234's bear had some unused; B's warrior had Enraged Regeneration in 219, 236
+and 239, but it needs an enrage and heals 30% over 10 s against 88k in 3 s); the
+chains at +117 s (7 lethal, 13 dead, no one cause); a chain wait that stops a bot
+where it already bridges (228, two dead).
+
+**Shared code:** none but the reader. **Navprobe:** no new coordinate.
+**Questions:** none.

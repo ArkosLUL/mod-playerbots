@@ -3,8 +3,8 @@
 Trace slug `thorim`, traces `603_*_thorim_*`, raid `uld`: 25-man normal on
 pools `uld1`-`uld30` (ilvl 226, design A/B/C by (n-1) mod 3), hard mode (Sif
 joins phase 2), DC scenario `uld-thorim`. Reader `tools/botobs/bosses/thorim.py`
-(with `--window <report.md>...`: `--opening` and `--campcone` judge round 75,
-`--ahead` 73 and 74, `--doors` the giants), tests in `tools/botobs/tests/test_thorim.py`. Mechanics and decisions:
+(with `--window <report.md>...`: `--novaroots` and `--rebirths` judge round 76,
+`--opening` and `--campcone` 75, `--ahead` 73 and 74, `--doors` the giants), tests in `tools/botobs/tests/test_thorim.py`. Mechanics and decisions:
 `docs/raids/ulduar/thorim.md`. Older rounds: [history](history/thorim.md).
 
 ## State
@@ -36,37 +36,39 @@ bear; the gauntlet tank is A's death knight, B's and C's bear. Healers: A holy
 paladin, disc, resto shaman, resto druid; B holy paladin, disc, resto shaman,
 holy priest; C disc, resto shaman, holy priest, resto druid.
 
-**Status on `eda8d51cc`** (30 pulls, round 74's first): hard mode kept in 29,
-hard kills 21. A and C are at 8 of 10, B isn't.
+**Status on round 75's code** (`60f627b19` and `aeb1f818d`, 30 pulls each, the same
+Thorim code): A and C are at 8 of 10, B isn't.
 
-| Design | Hard kills, `eda8d51cc` | `24171ceaa` (30) | `0a1cfda74` (30) | `f43c5bc90` (30) | `d7cf9fb65` (62) |
-|---|---|---|---|---|---|
-| A | 8 of 10 | 10 of 10 | 9 of 10 | 7 of 10 | 19 of 22 |
-| B | 3 of 10 | 4 of 10 | 6 of 10 | 6 of 10 | 9 of 20 |
-| C | 10 of 10 | 7 of 10 | 7 of 10 | 7 of 10 | 15 of 20 |
-
-A's ninth kill was in normal mode.
+| Design | Hard kills, R75 (60) | `eda8d51cc` (30) | `24171ceaa` (30) | `0a1cfda74` (30) | `f43c5bc90` (30) | `d7cf9fb65` (62) |
+|---|---|---|---|---|---|---|
+| A | 20 of 20 | 8 of 10 | 10 of 10 | 9 of 10 | 7 of 10 | 19 of 22 |
+| B | 13 of 20 (9, then 4) | 3 of 10 | 4 of 10 | 6 of 10 | 6 of 10 | 9 of 20 |
+| C | 17 of 20, 1 more in normal mode | 10 of 10 | 7 of 10 | 7 of 10 | 7 of 10 | 15 of 20 |
 
 10-man never ran.
 
-**Open failures, ranked** (on `eda8d51cc`, 4 on `9aed8c1b4`):
+**Open failures, ranked** (R75's 60 pulls unless noted):
 
-1. B's healers and then its bear: 4 of B's 7 wipes lost a healer before the first
-   tank, which was the bear each time, at +147-203 s; 5 of 7 with 230.
-2. B's late openings: 5 of 10 pulls, 4-5 points of his health, three wipes at
-   0.5-5%. R75 works on it.
-3. A tank dead within 4 s from 60% or more with the raid up: 12 of 30 pulls (A 1,
-   B 8, C 3), 88k in 2.8 s; 16 before R74, 33 of the 60 before R73.
-4. The bare tail of a late hold: Unbalancing Strike is the killing blow in 9 of
-   37 first tank deaths, 40-54k, every cover spent.
-5. Chain Lightning: 44 deaths in 24 of 266 chains, 13 of them at +117 s, while the
-   raid moves for Sif's Frost Nova and Blizzard.
-6. Lightning Charge on the camp: 27 hits, 22 dead after +40 s (B 15). R75 works
-   on it.
-7. The end after the last tank: he dies or not at 0-6%.
-8. The gauntlet's clock: 72.2 s from the Colossus's death to the tank at the
-   jump (74.2 without the drags), accepted by the user.
-9. Seen in the gauntlet: healers stand 7-10 yd from the Giant, inside Stomp (26k
+1. B has no battle rez: 3 Rebirths in 20 pulls (A 26, C 30), its damage dealers
+   dead 127 s a pull (A 15, C 51). R76 works on it.
+2. Chain Lightning: 85 deaths, 65 before the first tank's (A 20, B 23, C 22). 62
+   died in casts that crossed groups: camp to camp 25, ring to ring 21, ring and
+   camp 14. 14 died at +115-120 s, as the camp leaves Sif's landing. In 239 of 2,152
+   Frost Nova steps the point lay in another group's jump; a replay finds none
+   clear for most.
+3. Lightning Charge on the camp: 39 hits, 31 dead after +40 s. 11 of the dead were
+   rooted walking back into Frost Nova. R76 works on that part.
+4. A tank dead within 4 s from 60% or more with the raid up: 19 of 60 pulls (12 of
+   30 before), not B's alone. A cast heal is under way at 41% of his hits (aim 60).
+5. Frostbolt Volley: 21 deaths, on top of Frostbolt or a chain. No bot fault found.
+6. The bare tail of a late hold (`9aed8c1b4`): Unbalancing Strike is the killing blow
+   in 9 of 37 first tank deaths, 40-54k, every cover spent.
+7. The camp's Blizzard escape walks back into Frost Nova: 15 rooted, 1 dead. Standing
+   costs 4-5k a tick; holding it isn't built, as `avoid aoe` would take over.
+8. The end after the last tank: he dies or not at 0-6%.
+9. The gauntlet's clock: 72.2 s from the Colossus's death to the tank at the
+   jump, accepted by the user.
+10. Seen in the gauntlet: healers stand 7-10 yd from the Giant, inside Stomp (26k
    a pull), since their trail stops 15 yd short of the tank with him between. A
    lane change on the walk to a pack costs up to ~3 s. Runic Barrier halves the
    damage on the Colossus for 20 s, and the cooldown row doesn't wait it out.
@@ -106,7 +108,10 @@ A's ninth kill was in normal mode.
   pulls with a tank burst (16), two heals on one hit 6.2% (11.9), its big hits
   met 42% (35, aim 50).
 - R75: the tow to the tank spot kept free of `tank face`, threat redirected to the
-  holder, the camp kept out of the lit cone. Not judged yet.
+  holder, the camp kept out of the lit cone. Held: B on time in 20 of 20, `tank face`
+  walks 0 (181), class walks into the camp's cone hits 1 of 39 (13 of 27).
+- R76: a camp bot clear of Sif's Frost Nova waits for its root before it walks back
+  through; a moonkin or cat leaves its form for Rebirth. Not judged yet.
 
 **Tried and rejected:**
 
@@ -131,6 +136,10 @@ A's ninth kill was in normal mode.
 - A shorter hold after an avoided strike: 2 of 14 such late holds died, 19 of 133
   swapped ones did. Enraged Regeneration as the warrior's fallback: needs an
   enrage, 30% over 10 s against a 3 s burst.
+- Rebirth's form drop in the shared druid code: the user kept that line
+  (`docs/classes/druid.md`), so it's per boss, as Yogg-Saron's and Algalon's.
+- A chain wait only for bots that don't bridge where they stand: 55 of 1,072 waits,
+  one lethal cast, and there every walk crossed two more groups.
 - A Blizzard step inside his reach; `reach melee` held; the waiting tank's
   weapon strikes held.
 
@@ -178,95 +187,94 @@ paladin's Divine Shield, to hold him after the last tank; the holder stepping
 with it on, on one build (decision 424). No fewer tank bursts or no more hard kills
 with it on: R73 and R74 go.
 
-**Open question:** none. The bear running the hallway in Cat Form with Dash
+**Open question:** should Rebirth itself drop Moonkin and Cat Form on every boss,
+for non-tanks, with the 65% mana line left as it is for everything else? Three
+bosses now carry their own copy. Recommended: yes. The bear running the hallway in Cat Form with Dash
 (~5 s) stays unasked: he could land beside Thorim out of bear form.
 
-## Round 75 (why B wins 3 of 10 where A and C win)
+## Round 76 (B without a battle rez, the camp rooted on its way back)
 
-**Read:** the window's 30 pulls on `eda8d51cc` by `--ahead`, `--doors`, the new
-`--opening` and `--campcone`, each B pull's opening and deaths. 10 / 10 / 10
-pulls, heals ahead on.
+**Read:** 60 pulls of round 75's code, 30 on `60f627b19` and 30 on `aeb1f818d`, by
+`--opening`, `--campcone`, `--ahead` and the new `--novaroots` and `--rebirths`. The
+analyst's figures were rerun. The brief's "B 3 of 10 on `60f627b19`" is `eda8d51cc`'s,
+before round 75; `60f627b19` is the 9 of 10.
 
-**Verdict on R74: kept.** No back-out met, most aims missed:
+**How much of B's 9 against 4 is chance:** at B's 13 of 20, two sets of 10 differ by 5 or
+more in 3% of cases (Fisher p 0.057). So it may be chance or the server (136 hitches of
+0.5 s in the second set, none in the first), and either set alone misleads. B's gap is
+real: 13 of 20 against 38 of 40 (p 0.004).
 
-| | `24171ceaa` | Aim, out | `eda8d51cc` (A / B / C) |
+**Verdict on R75: kept.**
+
+| | Aim, out | `60f627b19` | `aeb1f818d` |
 |---|---|---|---|
-| Heals ahead within 0.7 s of another's, % | 11.9 | < 4 | 6.2 (7.6 / 9.2 / 0) |
-| Big hits with a cast heal under way, % | 59 | out < 54 | 55 (64 / 62 / 39) |
-| Heals followed onto a later cast | 16 | 0 | 5 of 952, none let go |
-| Broken for a spike on a target under 25% | 0 | 0 | 0 |
-| Lightning Charge's big hits with a cast heal, % | 35 | ≥ 50, out ≤ 35 | 42 (60 / 56 / 29) |
-| Pulls with a tank dead within 4 s | 16 | ≤ 8 | 12 (1 / 8 / 3) |
+| Off the tank spot after +10 s, s a pull | ≤ 1.5, ≥ 3.9 | 0.2 (B 0.6) | 0.8 (B 1.5) |
+| Home after +20 s; `tank face` walks | ≤ 1; 0 | 0; 0 | 0; 0 |
+| Swings on a non-tank to +45 s | ≤ 25, ≥ 55 | 11 | 20 |
+| Heroism after +20 s, pulls | ≤ 2 | 2 | 4 |
+| Camp cone hits / deaths | ≤ 12 / 8, deaths ≥ 22 | 11 / 8 | 28 / 23 |
+| Class walks of the camp under a lit orb | ≤ 140 | 102 | 133 |
+| Hard kills (B) | ≥ 24 (6) | 27 (9) | 23 (4) |
 
-Healer mana 50 / 33% and 0.81 raid deaths a minute pass R73's lines. B meets more
-of its big hits than C, so more healing isn't what B lacks. The comparison with the
-setting off is still to be run.
+The second set's 23 camp deaths pass the out line, but the two sets together make 15.5 in
+30, and one of the 39 hits followed a class walk. The blocks do their job; what's left
+comes from the walk below. They stay.
 
-**Root causes.** B's seven wipes are two kinds:
+**What came first in B's seven losses** (s into phase 2). None had a late opening.
 
-1. *A late opening* (219, 230, 236; also the kills 224, 239). Thorim stood over
-   10 yd off the tank spot for 9.3 s a pull after +10 s in B, 1.0 in A and 1.2 in C.
-   Heroism came at +25-32 s, he kept 4-5 points more health to +150 s, and the
-   three wipes ended with him at 0.5, 5 and 2%. B's other five kept A's pace to
-   +150 s (24.8% left, A 24.9), so this is B's damage gap.
-   - `tank face` took back each step of the tow, 0.1-0.3 s after it: 48 orders
-     from +10 to +33 s in 239, 17 in 224. B's warrior suffers most, as he taunts
-     from melee range far out.
-   - Melee took him back as the taunt ran out (a death knight held him from +13
-     to +31 s in 219). The class redirects are off here, and 31 of 88 Tricks and
-     Misdirections went to damage dealers.
-   - In 230 he stood 8.1 yd from the spot, 0.1 past the wait's radius.
-2. *A healer dead first, then the bear* (221, 222, 228, 234; the healer in 230 too):
-   the bear was B's first tank to die in all four, at +147-203 s. None of B's three
-   kills lost a healer before that. The five pulls' healers fell to Lightning Charge
-   (2), Chain Lightning (2), Sif's Frostbolt, Volley and Frost Nova (1 each).
+| Pull | First | Left |
+|---|---|---|
+| `603_258` | healer to Frost Nova +117, two ranged by +121 | 1.2% |
+| `603_251` | healer to Volley +79, the bear +103 | 20% |
+| `603_249` | shaman and three melee to Volley and Blizzard +45, chain +118 (3) | 8.7% |
+| `603_244` | hunter to his strike +7, chain +102 | 6.4% |
+| `603_319` | Lightning Charge +46, chain +103 (3) | 8.2% |
+| `603_323` | melee +18, chain +72, Lightning Charge +76 and +91 | 24% |
+| `603_325` | chain +42 (2), chain +193 (5) | 1.1% |
 
-*The camp in the cone, every design*: 27 hits, 22 dead. 13 came after an `avoid
-aoe`, `flee` or reach walk, 11 as Frost Nova's step ended under a lit orb and sent
-the bot home across the cone (three at once in 230).
+Chain Lightning isn't B's own: before the first tank death it kills 1.00 / 1.15 / 1.10 a
+pull. The scoreboard counts failed pulls only, and A has none.
+
+**Root causes:**
+
+1. *No battle rez.* B's one Rebirth besides the bear's is its Balance druid's, and
+   `caster form` does nothing at 65% mana or less: 415 failed tries in 9 of 20 pulls, all
+   at or under 65%, 8 of them without one cast. A's Balance druid fails too (37 tries), but
+   A and C have a Restoration druid.
+2. *The camp walks back into Frost Nova.* 97 camp bots were rooted, and 63 of them had
+   stood clear of her. As the orb lights 0.7-1.8 s before the root, the step point falls
+   in the cone, no other is found, and the shelter walk leads through her. 46 of the 63
+   were on it or on the walk home from the opening, 15 on a Blizzard escape, 2 on no walk the trace names.
+   The cone hit 19 and killed 11 (A 5, B 3, C 3). `eda8d51cc` had 25 of 52, 5 dead.
+   Of 26 with a known orb, 23 could still leave the cone after the root at run speed,
+   12 under Sif's slow.
 
 **Built**, all in Thorim's folder:
 
-- Tanks: `tank face` blocked in phase 2, reach and charge blocked while he hits the
-  bot off the spot.
-- Rogues and hunters redirect to the holder, or the anchor tank (the main tank
-  without one), from his landing to +40 s; the class Tricks held from the balcony
-  release on.
-- The ranged's opening ends with him within 10 yd of the spot (8).
-- Under a lit orb: no `avoid aoe` or `flee` for the camp, no reach walk from inside
-  the cone, no walk home across it (`thorim.conestay`), and a Frost Nova step
-  crosses it only if it beats it. Bots stand and cast more, walk less.
-- Review: a step still under way as its 6 s window ends is walked on, if it's the
-  nearer way out of the cone. 230's three were 16-33° off the orb on their way out,
-  still moving, when it turned them back through it; `conestay` holds only a bot
-  that stands outside.
+- `ThorimFrostNovaWalkHeld`: a camp bot clear of her stands while its walk would have it
+  within 15.5 yd as the root lands (read off her cast), with no cast started in the lit
+  cone. It walks if that ends outside the cone and waiting wouldn't beat it. Bots stand
+  up to ~2 s more.
+- `thorim rebirth form`: a moonkin or cat, never a tank, drops the form and casts
+  Rebirth in one action, with the corpse in reach and sight and the mana for it.
 
-**Next window must show** (30 pulls, `--opening` and `--campcone`):
+**Next window must show** (30 pulls):
 
-| | `eda8d51cc` (A / B / C) | Aim | Out |
+| | R75, per 30 pulls | Aim | Out |
 |---|---|---|---|
-| Off the tank spot after +10 s, s a pull | 3.9 (1.0 / 9.3 / 1.2) | ≤ 1.5 each | ≥ 3.9 |
-| Home after +20 s, pulls | 5 (0 / 4 / 1) | ≤ 1 | |
-| `tank face` walks | 181 | 0 | |
-| His swings on a non-tank to +45 s | 55 (0 / 25 / 30) | ≤ 25 | ≥ 55 |
-| Heroism after +20 s, pulls | 7 | ≤ 2 | |
-| Lightning Charge hits / deaths in the camp | 27 / 22 (B 19 / 15) | ≤ 12 / 8 | deaths ≥ 22 |
-| Class walks of the camp under a lit orb | 289, 138 of them reach walks from outside the cone, not blocked | ≤ 140 | |
-| Hard kills | 21 (8 / 3 / 10) | B ≥ 6, all ≥ 24 | |
+| Rooted camp bots / back in after standing clear | 48 / 32 | ≤ 28 / 10 | rooted ≥ 48 |
+| Of those back in, dead in the cone | 5.5 | ≤ 1 | |
+| Camp cone deaths after +40 s | 15.5 | ≤ 10 | ≥ 23 |
+| B's Rebirths in 10 pulls | 1.5 | ≥ 7 | |
+| Failed Rebirth tries | 226 (B 208) | ≤ 30 | ≥ 200 |
+| B's damage dealers dead, s a pull | 127 | ≤ 60 | |
+| B's hard kills in 10 | 6.5 | ≥ 8 | |
 
-- **Way out:** off the spot or non-tank swings at the out line: the redirect node
-  and `thorim tricks hold` go. Camp cone deaths at it, or Blizzard kills 5
-  or more ranged and healers in 30 pulls (0 now): the two camp blocks and `conestay` go. Over 4
-  chain deaths before +30 s (1 now): the radius back to 8.
-- **Pointing elsewhere:** B's openings on time and still under 6 kills: the second
-  kind is what's left, B's healers first, then the bear's holds.
-
-**Looked at, not built:** the swap (after an avoided strike 2 of 14 longer holds
-died, 19 of 133 swapped ones did); the holder's own saves (at the first tank deaths
-only 234's bear had some unused; B's warrior had Enraged Regeneration in 219, 236
-and 239, but it needs an enrage and heals 30% over 10 s against 88k in 3 s); the
-chains at +117 s (7 lethal, 13 dead, no one cause); a chain wait that stops a bot
-where it already bridges (228, two dead).
+- **Way out:** rooted or camp deaths at the out line: the hold goes. Failed tries at it:
+  the Rebirth row goes.
+- **Pointing elsewhere:** both met and B under 8: Chain Lightning's camp and ring
+  crossings are what's left (item 2). The rez alone would likely have turned one of the
+  seven (`603_325`).
 
 **Shared code:** none but the reader. **Navprobe:** no new coordinate.
-**Questions:** none.
+**Question:** Rebirth's form drop for every boss (State).

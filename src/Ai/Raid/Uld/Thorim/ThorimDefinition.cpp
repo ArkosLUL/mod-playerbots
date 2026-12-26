@@ -182,6 +182,7 @@ void DefineThorim(EncounterBuilder& e)
     e.Node<ThorimStrikeHealTrigger, ThorimStrikeHealAction>(ACTION_CRITICAL_HEAL + 12);
     e.Node<ThorimSlowDispelTrigger, ThorimSlowDispelAction>(ACTION_CRITICAL_HEAL + 11);
     e.Node<ThorimInnervateTrigger, ThorimInnervateAction>(ACTION_HIGH + 9);
+    e.Node<ThorimRebirthFormTrigger, ThorimRebirthFormAction>(ACTION_MOVE - 0.5f);
 
     e.Node<ThorimFrostAuraTrigger, ThorimFrostAuraAction>(ACTION_RAID);
 

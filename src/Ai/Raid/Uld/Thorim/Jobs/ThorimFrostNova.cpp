@@ -196,6 +196,32 @@ bool ThorimFrostNovaWalkBackHeld(PlayerbotAI* botAI, Player* bot, Unit* boss, Th
 
     return hold;
 }
+
+int32 ThorimFrostNovaLeftMs(ThorimEncounterState const& state)
+{
+    return state.sifNovaMs ? static_cast<int32>(state.sifNovaMs - getMSTime()) : 0;
+}
+
+bool ThorimFrostNovaCatchesWalk(PlayerbotAI* botAI, Player* bot, ThorimEncounterState const& state,
+                                Position const& destination)
+{
+    int32 const leftMs = ThorimFrostNovaLeftMs(state);
+    float const clearance = ULDUAR_THORIM_FROST_NOVA_STEP_RADIUS - ULDUAR_THORIM_FROST_NOVA_STEP_ARRIVE;
+    float const walk = bot->GetExactDist2d(&destination);
+    if (leftMs <= 0 || walk <= 0.0f || bot->HasUnitState(UNIT_STATE_ROOT) ||
+        state.sifSpot.GetExactDist2d(bot) < clearance)
+        return false;
+
+    float const share = std::min(bot->GetSpeed(MOVE_RUN) * static_cast<float>(leftMs) / 1000.0f / walk, 1.0f);
+    Position const reached(bot->GetPositionX() + (destination.GetPositionX() - bot->GetPositionX()) * share,
+                           bot->GetPositionY() + (destination.GetPositionY() - bot->GetPositionY()) * share,
+                           bot->GetPositionZ());
+    if (state.sifSpot.GetExactDist2d(&reached) >= clearance)
+        return false;
+
+    return !ThorimCampSpotInLitCone(botAI, *bot) || ThorimCampSpotInLitCone(botAI, reached) ||
+           ThorimWalkBeatsCone(bot, destination, state.sifNovaMs);
+}
 }
 
 void ScanThorimSifLanding(ThorimEncounterState& state, Player* bot)
@@ -207,13 +233,22 @@ void ScanThorimSifLanding(ThorimEncounterState& state, Player* bot)
     state.sifScanMs = std::max<uint32>(now, 1);
 
     Creature* sif = bot->FindNearestCreature(NPC_SIF, ULDUAR_THORIM_FLOOR_RANGE);
-    if (!sif || sif->GetPositionZ() > ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD ||
-        (state.sifLandedMs &&
-         state.sifSpot.GetExactDist2d(sif->GetPositionX(), sif->GetPositionY()) <= ULDUAR_THORIM_SIF_LANDING_MOVE))
+    if (!sif || sif->GetPositionZ() > ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD)
         return;
 
-    state.sifSpot = sif->GetPosition();
-    state.sifLandedMs = std::max<uint32>(now, 1);
+    if (!state.sifLandedMs ||
+        state.sifSpot.GetExactDist2d(sif->GetPositionX(), sif->GetPositionY()) > ULDUAR_THORIM_SIF_LANDING_MOVE)
+    {
+        state.sifSpot = sif->GetPosition();
+        state.sifLandedMs = std::max<uint32>(now, 1);
+        state.sifNovaMs = state.sifLandedMs + ULDUAR_THORIM_FROST_NOVA_ROOT_MS + ULDUAR_THORIM_SIF_SCAN_INTERVAL_MS;
+    }
+
+    Spell* cast = sif->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+    if (cast && (cast->GetSpellInfo()->Id == SPELL_SIF_FROST_NOVA_10 ||
+                 cast->GetSpellInfo()->Id == SPELL_SIF_FROST_NOVA_25))
+        state.sifNovaMs = now + static_cast<uint32>(std::max(cast->GetCastTimeRemaining(), 0)) +
+                          ULDUAR_THORIM_SIF_SCAN_INTERVAL_MS;
 }
 
 bool ThorimFrostNovaPending(Player* bot)
@@ -291,6 +326,23 @@ bool ThorimFrostNovaStep(PlayerbotAI* botAI, Player* bot, Unit* boss, Position& 
 
     spot = held.step;
     return true;
+}
+
+bool ThorimFrostNovaWalkHeld(PlayerbotAI* botAI, Player* bot, Position const& destination)
+{
+    ThorimEncounterState const* state = ThorimStateOf(bot);
+    bool const held = state && ThorimFrostNovaCatchesWalk(botAI, bot, *state, destination);
+    Mine(bot).novaStep.walkHeld = held;
+    RaidObs::NoteDerived(bot, "thorim.novahold", held ? "hold" : "none");
+    return held;
+}
+
+bool ThorimFrostNovaCastHeld(PlayerbotAI* botAI, Player* bot)
+{
+    ThorimEncounterState const* state = ThorimStateOf(bot);
+    ThorimMine const* mine = MineOf(bot);
+    return state && mine && mine->novaStep.walkHeld && ThorimFrostNovaLeftMs(*state) > 0 &&
+           ThorimCampSpotInLitCone(botAI, *bot);
 }
 
 void ThorimTickFrostNovaCastBreaks(ThorimEncounterState& state, PlayerbotAI* botAI)

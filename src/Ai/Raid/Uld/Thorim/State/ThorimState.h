@@ -52,6 +52,7 @@ struct ThorimNovaStep
     uint32 soughtMs = 0;
     bool stepped = false;
     bool walkBackDone = false;
+    bool walkHeld = false;
     Position step;
 };
 
@@ -177,6 +178,7 @@ struct ThorimEncounterState
 
     Position sifSpot;
     uint32 sifLandedMs = 0;
+    uint32 sifNovaMs = 0;
     uint32 sifScanMs = 0;
 
     RaidObs::ObsGuidMap<uint8> squads{"thorim.squad"};
