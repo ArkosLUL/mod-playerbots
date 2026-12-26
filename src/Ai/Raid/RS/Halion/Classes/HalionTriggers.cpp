@@ -132,6 +132,16 @@ bool RsHalionTankBuffTrigger::IsActive()
     return GetHalionTankBuff(botAI, spell) != nullptr;
 }
 
+bool RsHalionDemoralizeTrigger::IsActive()
+{
+    if (bot->getClass() != CLASS_WARRIOR || !PlayerbotAI::IsTank(bot) || !DebuffOnBossTrigger::IsActive())
+        return false;
+
+    Unit* dragon = GetTarget();
+    return !botAI->HasAura("demoralizing roar", dragon) && !botAI->HasAura("curse of weakness", dragon) &&
+           !botAI->HasAura("vindication", dragon);
+}
+
 bool RsHalionHealAheadTrigger::IsActive()
 {
     PredictiveHealing::HealAhead plan;

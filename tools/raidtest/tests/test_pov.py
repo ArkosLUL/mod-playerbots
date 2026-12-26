@@ -136,7 +136,7 @@ class RecordArgs(unittest.TestCase):
 
     def test_each_raid_films_on_its_recording_pool(self):
         self.assertEqual((self.parse("icch").pool, self.parse("icch").diff), ("icch31", "25h"))
-        self.assertEqual((self.parse("naxx").pool, self.parse("naxx").diff), ("os31", "25n"))
+        self.assertEqual((self.parse("naxx").pool, self.parse("naxx").diff), ("naxx31", "25n"))
 
     def test_naxxramas_has_no_heroic_to_film(self):
         with self.assertRaises(SystemExit), mock.patch("sys.stderr", io.StringIO()):

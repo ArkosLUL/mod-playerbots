@@ -26,13 +26,14 @@ The jobs file is a JSON list of objects:
     scenario  DC scenario token (required)
     raid      uld, toc, os, eoe, iccn, icch, rsn, rsh or naxx (required)
     pools     list of roster pools, each pulled; default POOLS_PER_DESIGN pools of each design out of
-              <raid>1 to <raid>N, N being POOLS_PER_RAID; naxx borrows os1 to osN
+              <raid>1 to <raid>N, N being POOLS_PER_RAID
     diff      10n, 10h, 25n or 25h, default 25n for uld, os, eoe, iccn, rsn and naxx, 25h for toc, icch and
               rsh; naxx takes only 10n and 25n
     pulls     valid pulls wanted per pool, default 1
     cap       most pulls per pool, default 2
     head      commit-ish whose later builds count, default the window's --head
     label     free text such as polish, confirm or check-10
+    trial     true keeps the report off the board: pulls with a setting changed, to compare
 """
 from __future__ import annotations
 
@@ -51,7 +52,7 @@ from pulls import Corpus
 from report import State
 from server import Stop
 
-FIELDS = ("boss", "scenario", "raid", "pools", "diff", "pulls", "cap", "head", "label")
+FIELDS = ("boss", "scenario", "raid", "pools", "diff", "pulls", "cap", "head", "label", "trial")
 POLL_S = 10.0
 START_BATCH = 6
 # SOAP silent this long while runs are going reads as a crash
@@ -92,6 +93,7 @@ class Job:
     head: str
     label: str = ""
     quota: int | None = None
+    trial: bool = False
     head_sha: str = ""
     head_time: datetime.datetime | None = None
     corpus: Corpus | None = None
@@ -195,9 +197,12 @@ def parse_jobs(data, default_head: str) -> list[Job]:
         label = entry.get("label", "")
         if not isinstance(label, str):
             raise ValueError(f"{where}: label must be a string")
+        trial = entry.get("trial", False)
+        if not isinstance(trial, bool):
+            raise ValueError(f"{where}: trial must be true or false")
         jobs.append(Job(number, boss, scenario, raid, list(pools), diff, pulls, cap,
                         _text(entry, "head", where, default_head), label.strip(),
-                        None if "pools" in entry else design_quota(pools)))
+                        None if "pools" in entry else design_quota(pools), trial))
     return jobs
 
 

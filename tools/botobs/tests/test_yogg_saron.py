@@ -171,6 +171,21 @@ class Survival(unittest.TestCase):
         self.assertIn("a median 15k against 17k, under 19k in 100% of 1", lines)
         self.assertIn(ys.SURVIVAL_WAS["no Keeper"]["flips"], lines)
 
+    def test_a_righteous_defense_and_whom_the_guardian_went_for_next(self):
+        def track(x: float, *victims: int) -> list[list]:
+            return [[when, GUARDIAN, x, 0.0, 0.0, 0.0, 95.0, 0.0, victim, 0]
+                    for when, victim in zip(range(10000, 14000, 500), victims)]
+
+        tank = {5: [[9000, 5, 0.0, 0.0, 0.0, 0.0, 90.0, 0.0, 0, 0]]}
+        pile = {1: track(50.0, 7, 5, 5, 0, 7), 2: track(20.0, 7, 5, 5, 5, 5), 3: track(30.0, 7, 5, 6), 4: track(9.0, 5, 5)}
+        self.assertEqual(ys.defense_runs([(10400, 5)], tank, pile, {5, 6}),
+                         [(50.0, "raider"), (20.0, "stays"), (30.0, "tank")])
+
+    def test_the_raids_saves_beside_a_button_that_only_adds_health(self):
+        spans = {5: [(1000, 21000, "Last Stand"), (2000, 10000, "Pain Suppression"), (9000, 19000, "Guardian Spirit"),
+                     (30000, 40000, "Hand of Sacrifice")], 7: [(1000, 9000, "Pain Suppression")]}
+        self.assertEqual(ys.saves_over_health(spans, {5}, 1500), (1, 3))
+
     def test_an_army_and_the_guardians_on_its_ghouls(self):
         ghoul, knight = (1 << 32) | 9, REST[3]
         records = survival_pull() + [

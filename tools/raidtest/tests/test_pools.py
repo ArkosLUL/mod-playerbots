@@ -55,9 +55,10 @@ class PoolNamesTest(unittest.TestCase):
                             for pool in pool_names(raid)))
         self.assertEqual(pool_names("uld", 2), ["uld1", "uld2"])
 
-    def test_naxxramas_borrows_the_obsidian_sanctum_pools(self):
-        self.assertEqual(pool_names("naxx"), pool_names("os"))
-        self.assertEqual(pool_name("naxx", 31), "os31")
+    def test_naxxramas_has_pools_of_its_own(self):
+        self.assertEqual(pool_names("naxx"), [f"naxx{number}" for number in range(1, 31)])
+        self.assertEqual(pool_name("naxx", 31), "naxx31")
+        self.assertTrue(all(dc.valid_pool(pool) for pool in pool_names("naxx")))
         self.assertEqual([composition(pool) for pool in pool_names("naxx")], list("ABC" * 10))
 
     def test_naxxramas_runs_at_10n_and_25n_only(self):

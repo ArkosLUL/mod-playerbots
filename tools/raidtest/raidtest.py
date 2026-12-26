@@ -15,8 +15,7 @@ compared with, that pool, and only from runs of the scenario (a report's from ev
 unless it names one). --pools defaults to every pool of the raid (pools.POOLS_PER_RAID) and --diff to
 25h for toc, icch and rsh, 25n for iccn and rsn, for os, eoe and naxx, which have no heroic, and for uld,
 whose hard modes come from the server's toggles. ICC and the Ruby Sanctum have a raid per difficulty
-because their normal and heroic pools wear different gear. Naxxramas (naxx) has no pools of its own and
-takes the os ones. A report without --pools counts, like a window job
+because their normal and heroic pools wear different gear. A report without --pools counts, like a window job
 without pools, only POOLS_PER_DESIGN pools of each roster design once the raid has more, those with the
 most (up to --pulls), then the newest, valid pulls; --per-design sets that number. The markdown report
 goes to stdout, progress to stderr.
@@ -51,6 +50,7 @@ from dataclasses import dataclass, replace
 from typing import Callable, TextIO
 
 import board
+import buildcap
 import dc
 import server
 import soap
@@ -330,6 +330,7 @@ def rerun_command(args) -> str:
                f"--pools {','.join(args.pools)} --diff {args.diff} --pulls {args.pulls} --head {args.head}")
     command += f" --scenario {args.scenario}" if args.scenario else ""
     command += f" --per-design {args.per_design}" if args.per_design else ""
+    command += " --trial" if args.trial else ""
     return command + (f" --runs {','.join(args.runs)}" if args.runs else "")
 
 
@@ -391,7 +392,7 @@ def build_report(args, deps: Deps, out: TextIO) -> int:
                 state.rows.append(row)
     finish(state, corpus, ledger, records)
     render(state, deps.run, out, full=args.full)
-    if args.out and deps.board:
+    if args.out and deps.board and not args.trial and board.on_own_rosters(args.scenario, args.raid):
         on_board(deps, board.record, state, args.scenario, args.out, deps.board, right_now(deps))
     return 0
 
@@ -446,6 +447,8 @@ class JobReports:
                    "--out", str(target)]
         if job.quota:
             command += ["--per-design", str(job.quota)]
+        if job.trial:
+            command.append("--trial")
         runs = [run.run_id for _, run in job.state.runs if run.run_id]
         if runs:
             command += ["--runs", ",".join(runs)]
@@ -719,6 +722,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     rep.add_argument("--out", help="write the report to this file, all at once, instead of stdout")
     rep.add_argument("--label", default="", help="text for the report's title")
     rep.add_argument("--note", action="append", default=[], help="a line to put under the title")
+    rep.add_argument("--trial", action="store_true", help="keep the report off the board")
     rep.add_argument("--per-design", type=int,
                      help="count this many pools of each roster design, whichever have pulls (default "
                           f"{POOLS_PER_DESIGN} without --pools, else every pool)")
@@ -755,9 +759,11 @@ def main(argv: list[str]) -> int:
     except soap.SoapError as exc:
         print(f"refused: {exc}", file=sys.stderr)
         return 2
-    if args.command == "window":
-        return run_window(args, Deps(call=client, board=board.BOARD))
-    return cycle(args, Deps(call=client))
+    lock = pathlib.Path(args.lock)
+    with buildcap.BuildCap(lock, lock.with_name("build"), lambda text: print(text, file=sys.stderr, flush=True)):
+        if args.command == "window":
+            return run_window(args, Deps(call=client, board=board.BOARD))
+        return cycle(args, Deps(call=client))
 
 
 if __name__ == "__main__":
