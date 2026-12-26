@@ -24,6 +24,8 @@
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Position.h"
+#include "RaidFight.h"
+#include "RaidRows.h"
 #include "ToCData.h"
 #include "ToCSharedHelpers.h"
 
@@ -31,6 +33,12 @@ class Unit;
 
 namespace ToCAnubarak
 {
+using RaidRows::AiOf;
+using RaidRows::CurrentTargetOf;
+using RaidRows::HeldBy;
+using RaidRows::Lowest;
+using RaidRows::Selectable;
+
 inline constexpr uint32 SPELL_FROST_SPHERE = 67539;
 inline constexpr uint32 SPELL_PERMAFROST = 66193;
 inline constexpr uint32 SPELL_PERMAFROST_MODEL = 66185;
@@ -218,33 +226,52 @@ struct Vec2
 };
 
 using AliveCreatures = boost::container::small_vector<Creature*, 16>;
+using Members = boost::container::small_vector<Player*, 40>;
 
 extern const Position ANUBARAK_ROOM_CENTER;
 Creature* GetAnubarak(Player* bot);
-bool AnubarakEngaged(PlayerbotAI* botAI);
+bool AnubarakEngaged(Player* bot);
+AnubarakPhase PhaseOf(Player* bot);
+bool IsAnubarakSurfaced(AnubarakPhase phase);
+bool IsNpc(Unit const* unit, TrialOfTheCrusaderHelpers::ToCNpcs entry);
+Members MembersOf(Player* bot);
+Members BotsOf(Player* bot);
+Members Listed(Player* bot, std::vector<ObjectGuid> const& guids);
+void SortByGuid(Members& members);
+Player* LivingPlayer(Player* bot, ObjectGuid const& guid);
+Vec2 Toward(Position const& from, Position const& to, Vec2 none = {1.0f, 0.0f}, float least = 0.0f);
+Vec2 Heading(float angle);
+Vec2 RingBearing(uint32 bearing);
+bool AnyWithin(std::vector<Position> const& points, Position const& at, float reach);
+bool AnyNearRoute(std::vector<Position> const& points, Position const& from, Position const& to, float reach);
+Position Midpoint(Position const& a, Position const& b);
+bool HasPenetratingCold(Unit* member);
+uint32 SpellIdOf(Player* bot, std::string const& spell);
 Creature* GetPursuingSpike(Player* bot);
 Player* GetSpikeTarget(Player* bot);
 bool IsFrostSphereFlying(Unit* sphere);
 bool IsFrostSphereFalling(Unit* sphere);
 bool IsPermafrostPatch(Unit* sphere);
-std::vector<Creature*> GetFrostSpheres(Player* bot);
 bool UnitOnPermafrost(Unit* unit);
 Position GetAnubarakTankSidePoint(uint8 side);
 int8 GetAnubarakBurrowerTankSide(Player* player);
 bool IsAnubarakPickupTank(Player* bot);
 bool IsAnubarakTankPlayer(Player* player);
-std::vector<Creature*> GetAnubarakBurrowers(Player* bot);
+AliveCreatures UpBurrowers(Player* bot);
+int8 SideIn(std::unordered_map<ObjectGuid, uint8> const& sides, Unit const* unit);
 bool AnubarakKiterImmune(Unit* kiter);
 Vec2 Delta(Position const& from, Position const& to);
 float Length(Vec2 v);
 Vec2 Rotate(Vec2 v, float angle);
 Position Offset(Position const& from, Vec2 dir, float distance);
+Position StepToward(Position const& from, Position const& to, float distance);
 float Dist2d(Position const& a, Position const& b);
 float SegmentDistance2d(Position const& a, Position const& b, Position const& point);
 bool InToCInstance(Player* bot);
 bool AnubarakHeroic(Player* bot);
 Creature* ResolveCreature(Player* bot, ObjectGuid guid);
 std::vector<Creature*> ResolveSpheres(Player* bot, AnubarakState const& state);
+AliveCreatures UpBurrowers(Player* bot, AnubarakState const& state);
 Creature* FindSphere(std::vector<Creature*> const& spheres, ObjectGuid guid);
 bool AnyBurrower(Player* bot, AnubarakState const& state);
 bool BurrowerOn(Player* bot, AnubarakState const& state, ObjectGuid const& tank);
@@ -253,7 +280,6 @@ std::array<AnubarakPursuit::Point, 2> PairSpotsOf(Position const& north, Positio
 std::array<AnubarakPursuit::Point, 2> HeroicPairSpots();
 Position SideSpot(AnubarakState const& state, std::vector<Creature*> const& spheres, ObjectGuid const held[2],
                   uint8 side);
-int8 GrippedSide(AnubarakState const& state, ObjectGuid const& guid);
 bool PatchFor(AnubarakState const& state, Unit* sphere, uint8 side, Position const& spot, Position const& otherSpot);
 bool FallingFor(AnubarakState const& state, std::vector<Creature*> const& spheres, uint8 side, Position const& spot,
                 Position const& otherSpot);
@@ -263,8 +289,10 @@ Creature* LatchedTankPatch(Player* bot, AnubarakState const& state, uint8 side);
 std::vector<Position> LatchedTankSpots(Player* bot, AnubarakState const& state);
 bool NearTankPatch(Position const& patch, std::vector<Position> const& tankSpots);
 std::vector<Position> PatchPositions(Player* bot, AnubarakState const& state);
+std::vector<Position> PatchPositions(Player* bot);
 bool GatherCentre(Player* bot, AnubarakState const& state, Position& out);
 AnubarakPursuit::Point ToPoint(Position const& pos);
+std::vector<AnubarakPursuit::Point> ToPoints(std::vector<Position> const& positions);
 bool ReadyInstant(Player* player, uint32 spellId);
 uint32 SurfacedSpanMs(AnubarakState const& state);
 int32 SurfacedLeftMs(AnubarakState const& state, uint32 now);
@@ -275,34 +303,25 @@ ObjectGuid PickupGuid(Player* bot, AnubarakState const& state);
 ObjectGuid SideHolderGuid(AnubarakState const& state, uint8 side);
 Player* UsableTank(Player* bot, AnubarakState const& state, ObjectGuid const& guid);
 Player* UsableSideTank(Player* bot, AnubarakState const& state, uint8 side);
-bool AnubarakSpellInReach(PlayerbotAI* botAI, Player* bot, Unit* target, char const* spell, float& stop);
-bool IsAnubarakSurfaced(AnubarakPhase phase);
+bool AnubarakSpellInReach(Player* bot, Unit* target, char const* spell, float& stop);
 
-template <typename Fn>
-void ForEachGroupMember(Player* bot, Fn&& fn)
+template <class Table>
+auto Known(Table& values, ObjectGuid const& guid)
 {
-    Group* group = bot->GetGroup();
-    if (!group)
-    {
-        fn(bot);
-        return;
-    }
-
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        if (member && member->IsInMap(bot) && fn(member))
-            return;
-    }
+    auto const known = values.find(guid);
+    return known == values.end() ? nullptr : &known->second;
 }
 
-template <typename Fn>
-void ForEachListed(Player* bot, std::vector<ObjectGuid> const& guids, Fn&& fn)
+template <class Guids>
+void EraseMissing(Guids& held, std::unordered_set<ObjectGuid> const& wanted)
 {
-    for (ObjectGuid const& guid : guids)
-        if (Player* member = ObjectAccessor::GetPlayer(*bot, guid))
-            if (fn(member))
-                return;
+    std::vector<ObjectGuid> gone;
+    for (ObjectGuid const& guid : held)
+        if (!wanted.count(guid))
+            gone.push_back(guid);
+
+    for (ObjectGuid const& guid : gone)
+        held.erase(guid);
 }
 
 template <class List = AliveCreatures>

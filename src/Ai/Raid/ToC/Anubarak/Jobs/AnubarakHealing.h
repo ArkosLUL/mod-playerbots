@@ -11,61 +11,46 @@
 
 namespace ToCAnubarak
 {
-bool AnubarakSwarmSavesHeld(PlayerbotAI* botAI);
-bool AnubarakSwarmDeterrenceHeld(PlayerbotAI* botAI);
-bool AnubarakSwarmWaterShieldHeld(PlayerbotAI* botAI);
-uint32 GetAnubarakColdSelfSave(PlayerbotAI* botAI);
-bool IsAnubarakColdBubble(uint32 spellId);
-bool AnubarakColdBubbleUp(Player* bot);
-Player* GetAnubarakBattleResTarget(PlayerbotAI* botAI);
+Player* GetAnubarakBattleResTarget(Player* bot);
 
-Player* GetAnubarakPenetratingColdHealTarget(PlayerbotAI* botAI);
-float AnubarakColdHealPct(Player* member);
-bool AnubarakManaHeld(PlayerbotAI* botAI);
+bool AnubarakSwarmSavesHeld(Player* bot);
+bool AnubarakSwarmDeterrenceHeld(Player* bot);
+bool AnubarakSwarmWaterShieldHeld(Player* bot);
+bool AnubarakSwarmLightHeld(Player* bot);
+bool AnubarakSwarmJudgementHeld(Player* bot);
+bool AnubarakAuraMasteryReserved(Player* bot);
+bool AnubarakSelfInnervateHeld(Player* bot);
+bool AnubarakManaHeld(Player* bot);
 bool AnubarakHealWaits(Player* target, uint32 spellId);
-
-struct AnubarakSwarmHealPick
-{
-    Player* target = nullptr;
-    bool urgent = false;
-    bool rescue = false;
-    bool floor = false;
-    bool hot = false;
-};
-bool CastAnubarakSwarmHot(PlayerbotAI* botAI, Player* member);
-bool CastAnubarakSwarmFloor(PlayerbotAI* botAI);
-AnubarakSwarmHealPick GetAnubarakSwarmHealPick(PlayerbotAI* botAI);
 bool AnubarakSwarmHealWasted(Player* target);
-bool CastAnubarakColdCarrierCover(PlayerbotAI* botAI, Player* member);
-bool CastAnubarakColdRescue(PlayerbotAI* botAI, Player* member);
-bool AnubarakAuraMasteryReserved(PlayerbotAI* botAI);
-bool AnubarakAuraMasteryDue(PlayerbotAI* botAI);
-bool AnubarakDivinePleaDue(PlayerbotAI* botAI);
-Player* GetAnubarakInnervateTarget(PlayerbotAI* botAI);
-bool AnubarakInnervateHealerDue(PlayerbotAI* botAI);
-bool AnubarakSelfInnervateHeld(PlayerbotAI* botAI);
-bool AnubarakShadowfiendDue(PlayerbotAI* botAI);
-bool AnubarakManaTideDue(PlayerbotAI* botAI);
-bool AnubarakSwarmShieldsTank(Player* bot, Player* target);
+char const* SwarmFloorHeal(Player* bot);
 
-struct AnubarakTankRescue
-{
-    Player* tank = nullptr;
-    char const* spell = nullptr;
-};
-bool GetAnubarakTankRescue(PlayerbotAI* botAI, AnubarakTankRescue& out);
-char const* GetAnubarakLust(PlayerbotAI* botAI);
-char const* GetAnubarakManaTopUp(PlayerbotAI* botAI);
-bool AnubarakManaTopUpDue(PlayerbotAI* botAI);
-Player* GetAnubarakLightJudge(Player* bot);
-bool AnubarakLightJudgeDue(PlayerbotAI* botAI);
-bool AnubarakSwarmLightHeld(PlayerbotAI* botAI);
-bool AnubarakSwarmJudgementHeld(PlayerbotAI* botAI);
-bool AnubarakHealingStreamDue(PlayerbotAI* botAI);
+bool AnubarakColdHealDue(Player* bot);
+bool HealAnubarakPenetratingCold(Player* bot);
+bool AnubarakSwarmHealUrgent(Player* bot);
+bool AnubarakSwarmHealDue(Player* bot);
+bool HealAnubarakSwarm(Player* bot);
+bool AnubarakColdSelfSaveDue(Player* bot);
+bool SaveAnubarakColdCarrier(Player* bot);
+bool AnubarakTankRescueDue(Player* bot);
+bool CastAnubarakTankRescue(Player* bot);
+bool AnubarakAuraMasteryDue(Player* bot);
+bool CastAnubarakAuraMastery(Player* bot);
 
-char const* SwarmFloorHeal(PlayerbotAI* botAI);
-void RefreshLightJudge(Player* bot, AnubarakState* state);
-void RefreshSwarmHeals(PlayerbotAI* botAI, AnubarakState* state);
+bool AnubarakLustDue(Player* bot);
+bool CastAnubarakLust(Player* bot);
+bool AnubarakManaTopUpDue(Player* bot);
+bool CastAnubarakManaTopUp(Player* bot);
+bool AnubarakLightJudgeDue(Player* bot);
+bool JudgeAnubarakLight(Player* bot);
+bool AnubarakHealingStreamDue(Player* bot);
+bool AnubarakDivinePleaDue(Player* bot);
+bool AnubarakShadowfiendDue(Player* bot);
+bool AnubarakManaTideDue(Player* bot);
+Player* GetAnubarakInnervateTarget(Player* bot);
+
+void RefreshLightJudge(Player* bot, AnubarakState& state);
+void RefreshSwarmHeals(Player* bot, AnubarakState& state);
 }
 
 #endif

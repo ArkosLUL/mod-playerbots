@@ -7,7 +7,7 @@
 #ifndef PLAYERBOTS_TOCANUBARAKDODGE_H
 #define PLAYERBOTS_TOCANUBARAKDODGE_H
 
-#include "AnubarakCommon.h"
+#include "AnubarakWalks.h"
 
 namespace ToCAnubarak
 {
@@ -23,11 +23,10 @@ bool AnubarakSpikeLaneCrosses(Player* bot, Position const& spot);
 bool AnubarakSpikeReachesFirst(Player* bot, Position const& spot, bool backwards = false);
 
 bool AnubarakSpikeDangerAt(Player* bot, Position const& at);
-bool AnubarakInSpikeDanger(Player* bot);
-bool GetAnubarakSpikeDodgeSpot(Player* bot, Position& out);
-bool GetAnubarakDodgeHold(Player* bot, Position& spot);
-bool IsAnubarakDodgeHeld(PlayerbotAI* botAI);
-bool AnubarakDodgeWalking(Player* bot);
+bool AnubarakSpikeNearby(Player* bot);
+bool AvoidAnubarakSpike(RaidWalkAction& legs, Player* bot);
+DodgeHold const* GetAnubarakDodgeHold(Player* bot);
+bool IsAnubarakDodgeHeld(Player* bot);
 bool AnubarakWalkClearOfSpike(Player* bot, Position const& to);
 
 SpikeDodgeReach DodgeReach(Player* bot, Creature* spike);

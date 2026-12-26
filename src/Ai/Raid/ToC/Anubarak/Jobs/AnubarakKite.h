@@ -7,7 +7,7 @@
 #ifndef PLAYERBOTS_TOCANUBARAKKITE_H
 #define PLAYERBOTS_TOCANUBARAKKITE_H
 
-#include "AnubarakCommon.h"
+#include "AnubarakWalks.h"
 
 namespace ToCAnubarak
 {
@@ -24,33 +24,20 @@ struct PlanPath
     }
 };
 
-enum class AnubarakKiteBranch : uint8
-{
-    None,
-    Patch,
-    Ring,
-    Hold
-};
+bool AnubarakPursuedBySpike(Player* bot);
+bool KiteAnubarakSpike(RaidWalkAction& legs, Player* bot);
+bool CastAnubarakKiterImmunity(Player* bot);
+bool AnubarakKiteImmunitiesKept(Player* bot);
+bool AnubarakKiteSprintKept(Player* bot);
 
-struct AnubarakKiteStand
-{
-    Position stand;
-    ObjectGuid patch;
-    AnubarakKiteBranch branch = AnubarakKiteBranch::None;
-};
-
-bool GetAnubarakKiteStand(Player* bot, AnubarakKiteStand& out);
-AnubarakKiteStage GetAnubarakKiteStage(Player* kiter, AnubarakKiteBoost* boost = nullptr);
-
-bool AnubarakDashRunningOrReady(Player* bot);
-bool AnubarakKiteCatHeld(PlayerbotAI* botAI);
-bool AnubarakKiteCatDropDue(PlayerbotAI* botAI);
-bool AnubarakMainTankKeepsBear(PlayerbotAI* botAI);
-bool AnubarakMainTankBearDue(PlayerbotAI* botAI);
-bool AnubarakDemonicCircleDue(PlayerbotAI* botAI);
-bool GetAnubarakCircleSpot(PlayerbotAI* botAI, Position& spot);
-
-bool AnubarakKiterKeepsMark(Player* bot);
+bool AnubarakKiteCatHeld(Player* bot);
+bool AnubarakKiteCatDropDue(Player* bot);
+bool DropAnubarakKiteCat(Player* bot);
+bool AnubarakMainTankKeepsBear(Player* bot);
+bool AnubarakMainTankBearDue(Player* bot);
+bool CastAnubarakBearForm(Player* bot);
+bool AnubarakDemonicCircleDue(Player* bot);
+bool PlaceAnubarakCircle(RaidWalkAction& legs, Player* bot);
 
 float KiterRunSpeed(Player* kiter);
 AnubarakPursuit::Spike PursuitSpike(Creature* spike);
@@ -60,7 +47,6 @@ bool UnderHandOfProtection(Unit* unit);
 float HandLeftS(Unit* kiter);
 bool HandReady(Player* paladin);
 uint32 OwnImmunitySpell(Player* kiter);
-bool HoldsSideBurrower(Player* player);
 bool HandKite(KitePlan const& plan);
 float CatchLeftS(KitePlan const& plan);
 PlanPath PathFrom(KitePlan const& plan, Player* kiter);

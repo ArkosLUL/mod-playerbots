@@ -62,6 +62,20 @@ Vec2 Delta(Position const& from, Position const& to)
 
 float Length(Vec2 v) { return std::sqrt(v.x * v.x + v.y * v.y); }
 
+Vec2 Toward(Position const& from, Position const& to, Vec2 none, float least)
+{
+    Vec2 const v = Delta(from, to);
+    float const length = Length(v);
+    return length > least ? Vec2{v.x / length, v.y / length} : none;
+}
+
+Vec2 Heading(float angle) { return {std::cos(angle), std::sin(angle)}; }
+
+Vec2 RingBearing(uint32 bearing)
+{
+    return Heading(static_cast<float>(bearing) * ANUBARAK_RING_BEARING_STEP_DEG * ANUBARAK_DEG_TO_RAD);
+}
+
 Vec2 Rotate(Vec2 v, float angle)
 {
     float const c = std::cos(angle);
@@ -75,7 +89,29 @@ Position Offset(Position const& from, Vec2 dir, float distance)
                     from.GetPositionZ());
 }
 
+Position StepToward(Position const& from, Position const& to, float distance)
+{
+    return Offset(from, Toward(from, to), distance);
+}
+
 float Dist2d(Position const& a, Position const& b) { return a.GetExactDist2d(b.GetPositionX(), b.GetPositionY()); }
+
+bool AnyWithin(std::vector<Position> const& points, Position const& at, float reach)
+{
+    return std::any_of(points.begin(), points.end(), [&](Position const& point) { return Dist2d(at, point) < reach; });
+}
+
+bool AnyNearRoute(std::vector<Position> const& points, Position const& from, Position const& to, float reach)
+{
+    return std::any_of(points.begin(), points.end(),
+                       [&](Position const& point) { return SegmentDistance2d(from, to, point) < reach; });
+}
+
+Position Midpoint(Position const& a, Position const& b)
+{
+    return Position((a.GetPositionX() + b.GetPositionX()) / 2.0f, (a.GetPositionY() + b.GetPositionY()) / 2.0f,
+                    (a.GetPositionZ() + b.GetPositionZ()) / 2.0f);
+}
 
 float SegmentDistance2d(Position const& a, Position const& b, Position const& point)
 {
@@ -112,6 +148,83 @@ std::vector<Creature*> ResolveSpheres(Player* bot, AnubarakState const& state)
     return ResolveAlive<std::vector<Creature*>>(bot, state.spheres);
 }
 
+AliveCreatures UpBurrowers(Player* bot, AnubarakState const& state)
+{
+    AliveCreatures burrowers = ResolveAlive(bot, state.burrowers);
+    burrowers.erase(
+        std::remove_if(burrowers.begin(), burrowers.end(), [](Creature* burrower) { return !Selectable(burrower); }),
+        burrowers.end());
+    return burrowers;
+}
+
+AliveCreatures UpBurrowers(Player* bot)
+{
+    AnubarakState const* state = SweepOf(bot);
+    return state ? UpBurrowers(bot, *state) : AliveCreatures();
+}
+
+int8 SideIn(std::unordered_map<ObjectGuid, uint8> const& sides, Unit const* unit)
+{
+    uint8 const* side = Known(sides, unit->GetGUID());
+    return side ? static_cast<int8>(*side) : -1;
+}
+
+Members MembersOf(Player* bot)
+{
+    Members members;
+    Group* group = bot->GetGroup();
+    if (!group)
+        members.push_back(bot);
+
+    for (GroupReference* ref = group ? group->GetFirstMember() : nullptr; ref; ref = ref->next())
+        if (Player* member = ref->GetSource(); member && member->IsInMap(bot))
+            members.push_back(member);
+
+    return members;
+}
+
+Members BotsOf(Player* bot)
+{
+    Members bots = MembersOf(bot);
+    bots.erase(
+        std::remove_if(bots.begin(), bots.end(), [](Player* member) { return !member->IsAlive() || !AiOf(member); }),
+        bots.end());
+    return bots;
+}
+
+Members Listed(Player* bot, std::vector<ObjectGuid> const& guids)
+{
+    Members members;
+    for (ObjectGuid const& guid : guids)
+        if (Player* member = ObjectAccessor::GetPlayer(*bot, guid))
+            members.push_back(member);
+
+    return members;
+}
+
+void SortByGuid(Members& members)
+{
+    std::sort(members.begin(), members.end(), [](Player* a, Player* b) { return a->GetGUID() < b->GetGUID(); });
+}
+
+Player* LivingPlayer(Player* bot, ObjectGuid const& guid)
+{
+    Player* player = guid.IsEmpty() ? nullptr : ObjectAccessor::GetPlayer(*bot, guid);
+    return player && player->IsAlive() ? player : nullptr;
+}
+
+bool IsNpc(Unit const* unit, ToCNpcs entry) { return unit && unit->GetEntry() == static_cast<uint32>(entry); }
+
+bool HasPenetratingCold(Unit* member)
+{
+    return member->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_PENETRATING_COLD, member));
+}
+
+uint32 SpellIdOf(Player* bot, std::string const& spell)
+{
+    return AiOf(bot)->GetAiObjectContext()->GetValue<uint32>("spell id", spell)->Get();
+}
+
 Creature* FindSphere(std::vector<Creature*> const& spheres, ObjectGuid guid)
 {
     if (guid.IsEmpty())
@@ -131,12 +244,9 @@ bool BurrowerOn(Player* bot, AnubarakState const& state, ObjectGuid const& tank)
     if (tank.IsEmpty())
         return false;
 
-    for (Creature* burrower : ResolveAlive(bot, state.burrowers))
-        if (Unit* victim = burrower->GetVictim();
-            victim && victim->GetGUID() == tank && !burrower->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE))
-            return true;
-
-    return false;
+    AliveCreatures const burrowers = UpBurrowers(bot, state);
+    return std::any_of(burrowers.begin(), burrowers.end(), [&tank](Creature* burrower)
+                       { return burrower->GetVictim() && burrower->GetVictim()->GetGUID() == tank; });
 }
 
 bool OnFloor(Player* bot, Position const& raw, Position& valid)
@@ -148,10 +258,8 @@ bool OnFloor(Player* bot, Position const& raw, Position& valid)
 
 std::array<AnubarakPursuit::Point, 2> PairSpotsOf(Position const& north, Position const& south)
 {
-    return AnubarakPursuit::PairSpots({north.GetPositionX(), north.GetPositionY()},
-                                      {south.GetPositionX(), south.GetPositionY()}, ANUBARAK_REFILL_MAX,
-                                      {ANUBARAK_ROOM_CENTER.GetPositionX(), ANUBARAK_ROOM_CENTER.GetPositionY()},
-                                      ANUBARAK_REFILL_FLOOR);
+    return AnubarakPursuit::PairSpots(ToPoint(north), ToPoint(south), ANUBARAK_REFILL_MAX,
+                                      ToPoint(ANUBARAK_ROOM_CENTER), ANUBARAK_REFILL_FLOOR);
 }
 
 std::array<AnubarakPursuit::Point, 2> HeroicPairSpots()
@@ -183,15 +291,9 @@ Position SideSpot(AnubarakState const& state, std::vector<Creature*> const& sphe
                     other->GetPositionY() + point.GetPositionY() - otherPoint.GetPositionY(), point.GetPositionZ());
 }
 
-int8 GrippedSide(AnubarakState const& state, ObjectGuid const& guid)
-{
-    auto const it = state.grippedFor.find(guid);
-    return it == state.grippedFor.end() ? -1 : static_cast<int8>(it->second);
-}
-
 bool PatchFor(AnubarakState const& state, Unit* sphere, uint8 side, Position const& spot, Position const& otherSpot)
 {
-    int8 const gripped = GrippedSide(state, sphere->GetGUID());
+    int8 const gripped = SideIn(state.grippedFor, sphere);
     if (gripped >= 0)
         return gripped == side && (state.farGripped.count(sphere->GetGUID()) ||
                                    Dist2d(sphere->GetPosition(), spot) <= ANUBARAK_TANK_PATCH_LATCH);
@@ -226,7 +328,7 @@ Creature* PatchToBe(AnubarakState const& state, std::vector<Creature*> const& sp
 
 Creature* LatchedTankPatch(Player* bot, AnubarakState const& state, uint8 side)
 {
-    Creature* patch = ResolveCreature(bot, side == 0 ? state.patch0.Get() : state.patch1.Get());
+    Creature* patch = ResolveCreature(bot, state.Patch(side));
     return IsPermafrostPatch(patch) ? patch : nullptr;
 }
 
@@ -242,8 +344,7 @@ std::vector<Position> LatchedTankSpots(Player* bot, AnubarakState const& state)
 
 bool NearTankPatch(Position const& patch, std::vector<Position> const& tankSpots)
 {
-    return std::any_of(tankSpots.begin(), tankSpots.end(), [&patch](Position const& tank)
-                       { return Dist2d(patch, tank) < ANUBARAK_SUBMERGE_PATCH_CLEARANCE_MIN; });
+    return AnyWithin(tankSpots, patch, ANUBARAK_SUBMERGE_PATCH_CLEARANCE_MIN);
 }
 
 std::vector<Position> PatchPositions(Player* bot, AnubarakState const& state)
@@ -256,6 +357,12 @@ std::vector<Position> PatchPositions(Player* bot, AnubarakState const& state)
     return patches;
 }
 
+std::vector<Position> PatchPositions(Player* bot)
+{
+    AnubarakState const* state = SweepOf(bot);
+    return state ? PatchPositions(bot, *state) : std::vector<Position>();
+}
+
 bool GatherCentre(Player* bot, AnubarakState const& state, Position& out)
 {
     if (state.phaseValue != AnubarakPhase::Submerged || !state.raidPointValid || !AnubarakHeroic(bot))
@@ -266,6 +373,15 @@ bool GatherCentre(Player* bot, AnubarakState const& state, Position& out)
 }
 
 AnubarakPursuit::Point ToPoint(Position const& pos) { return {pos.GetPositionX(), pos.GetPositionY()}; }
+
+std::vector<AnubarakPursuit::Point> ToPoints(std::vector<Position> const& positions)
+{
+    std::vector<AnubarakPursuit::Point> points;
+    for (Position const& pos : positions)
+        points.push_back(ToPoint(pos));
+
+    return points;
+}
 
 bool ReadyInstant(Player* player, uint32 spellId)
 {
@@ -302,17 +418,15 @@ bool AnubarakLateWaveLanded(AnubarakState const& state)
 ObjectGuid FirstBotSideTank(Player* bot, ObjectGuid const sides[2])
 {
     for (uint8 side = 0; side < 2; ++side)
-        if (Player* tank = sides[side].IsEmpty() ? nullptr : ObjectAccessor::GetPlayer(*bot, sides[side]))
-            if (tank->IsAlive() && GET_PLAYERBOT_AI(tank))
-                return sides[side];
+        if (Player* tank = LivingPlayer(bot, sides[side]); tank && AiOf(tank))
+            return sides[side];
 
     return sides[0].IsEmpty() ? sides[1] : sides[0];
 }
 
 ObjectGuid PickupGuid(Player* bot, AnubarakState const& state)
 {
-    Player* main = state.mainTank.IsEmpty() ? nullptr : ObjectAccessor::GetPlayer(*bot, state.mainTank);
-    if (main && main->IsAlive())
+    if (LivingPlayer(bot, state.mainTank))
         return state.mainTank;
 
     Creature* boss = GetAnubarak(bot);
@@ -330,8 +444,8 @@ ObjectGuid SideHolderGuid(AnubarakState const& state, uint8 side)
 
 Player* UsableTank(Player* bot, AnubarakState const& state, ObjectGuid const& guid)
 {
-    Player* tank = guid.IsEmpty() ? nullptr : ObjectAccessor::GetPlayer(*bot, guid);
-    if (!tank || !tank->IsAlive() || tank->HasAura(SPELL_MARK))
+    Player* tank = LivingPlayer(bot, guid);
+    if (!tank || tank->HasAura(SPELL_MARK))
         return nullptr;
 
     bool const holdsHim = state.phaseValue != AnubarakPhase::Submerged && tank->GetGUID() == PickupGuid(bot, state);
@@ -343,10 +457,9 @@ Player* UsableSideTank(Player* bot, AnubarakState const& state, uint8 side)
     return UsableTank(bot, state, SideHolderGuid(state, side));
 }
 
-bool AnubarakSpellInReach(PlayerbotAI* botAI, Player* bot, Unit* target, char const* spell, float& stop)
+bool AnubarakSpellInReach(Player* bot, Unit* target, char const* spell, float& stop)
 {
-    uint32 const spellId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", spell)->Get();
-    SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId);
+    SpellInfo const* info = sSpellMgr->GetSpellInfo(SpellIdOf(bot, spell));
 
     if (!info || !info->RangeEntry || info->RangeEntry->ID == 1 || (info->RangeEntry->Flags & SPELL_RANGE_MELEE))
     {
@@ -372,7 +485,13 @@ Creature* GetAnubarak(Player* bot)
     return anubarak && anubarak->IsAlive() ? anubarak : nullptr;
 }
 
-bool AnubarakEngaged(PlayerbotAI* botAI) { return ToCEncounterIsLive(botAI, ToCEncounter::Anubarak); }
+bool AnubarakEngaged(Player* bot) { return ToCEncounterIsLive(AiOf(bot), ToCEncounter::Anubarak); }
+
+AnubarakPhase PhaseOf(Player* bot)
+{
+    AnubarakState const* state = StateOf(bot);
+    return state ? state->phaseValue : AnubarakPhase::None;
+}
 
 Creature* GetPursuingSpike(Player* bot)
 {
@@ -387,43 +506,34 @@ Player* GetSpikeTarget(Player* bot)
         return nullptr;
 
     thread_local ToCGroupMemo<ObjectGuid> markedMemo;
-    ObjectGuid const guid = markedMemo.Get(bot, [bot](ObjectGuid& marked)
-    {
-        ForEachGroupMember(bot, [&](Player* member)
-        {
-            if (member->IsAlive() && member->HasAura(SPELL_MARK))
-                marked = member->GetGUID();
-
-            return !marked.IsEmpty();
-        });
-    });
+    ObjectGuid const guid =
+        markedMemo.Get(bot,
+                       [bot](ObjectGuid& marked)
+                       {
+                           for (Player* member : MembersOf(bot))
+                               if (marked.IsEmpty() && member->IsAlive() && member->HasAura(SPELL_MARK))
+                                   marked = member->GetGUID();
+                       });
 
     return guid.IsEmpty() ? nullptr : ObjectAccessor::GetPlayer(*bot, guid);
 }
 
 bool IsFrostSphereFlying(Unit* sphere)
 {
-    return sphere && sphere->IsAlive() && sphere->GetEntry() == static_cast<uint32>(ToCNpcs::NPC_FROST_SPHERE) &&
-           sphere->HasAura(SPELL_FROST_SPHERE) && !sphere->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE);
+    return IsNpc(sphere, ToCNpcs::NPC_FROST_SPHERE) && sphere->IsAlive() && sphere->HasAura(SPELL_FROST_SPHERE) &&
+           Selectable(sphere);
 }
 
 bool IsFrostSphereFalling(Unit* sphere)
 {
-    return sphere && sphere->IsAlive() && sphere->GetEntry() == static_cast<uint32>(ToCNpcs::NPC_FROST_SPHERE) &&
-           sphere->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) && !sphere->HasAura(SPELL_FROST_SPHERE) &&
-           !sphere->HasAura(SPELL_PERMAFROST_MODEL);
+    return IsNpc(sphere, ToCNpcs::NPC_FROST_SPHERE) && sphere->IsAlive() && !Selectable(sphere) &&
+           !sphere->HasAura(SPELL_FROST_SPHERE) && !sphere->HasAura(SPELL_PERMAFROST_MODEL);
 }
 
 bool IsPermafrostPatch(Unit* sphere)
 {
-    return sphere && sphere->IsAlive() && sphere->GetEntry() == static_cast<uint32>(ToCNpcs::NPC_FROST_SPHERE) &&
-           !sphere->HasAura(SPELL_FROST_SPHERE) && sphere->HasAura(SPELL_PERMAFROST_MODEL);
-}
-
-std::vector<Creature*> GetFrostSpheres(Player* bot)
-{
-    AnubarakState const* state = SweepOf(bot);
-    return state ? ResolveSpheres(bot, *state) : std::vector<Creature*>();
+    return IsNpc(sphere, ToCNpcs::NPC_FROST_SPHERE) && sphere->IsAlive() && !sphere->HasAura(SPELL_FROST_SPHERE) &&
+           sphere->HasAura(SPELL_PERMAFROST_MODEL);
 }
 
 bool UnitOnPermafrost(Unit* unit)
@@ -461,12 +571,6 @@ bool IsAnubarakPickupTank(Player* bot)
 bool IsAnubarakTankPlayer(Player* player)
 {
     return player && (PlayerbotAI::IsTank(player) || PlayerbotAI::IsTank(player, true));
-}
-
-std::vector<Creature*> GetAnubarakBurrowers(Player* bot)
-{
-    AnubarakState const* state = SweepOf(bot);
-    return state ? ResolveAlive<std::vector<Creature*>>(bot, state->burrowers) : std::vector<Creature*>();
 }
 
 bool AnubarakKiterImmune(Unit* kiter)
