@@ -123,15 +123,18 @@ design A 7 of 7, B 8 of 9, C 8 of 8 over the 24 pulls that count per design, med
 - **The beam's spell cannot be read safely**: 63292, 63294 and 63295 are auras no trace logs. Every Assault Bot in the
   12 pulls read stood exactly on one of three pads, the first about 10 s into the phase, so the trigger's pad tells.
 
-**Built**, one commit each, so each comes out alone:
+**Built**, one commit each, so each comes out alone (1 and 2 each have a part in the review's commit on top):
 
 1. `eab98dfeb`, phase 3's opening. **a** Ranged DPS on the flying unit until its first landing, Bomb Bots first, back to
-   the adds if the first Assault Bot lives 40 s. **b** Melee walk in to the centre with the raid, then to the pad with
-   the Assault Bot's beam when no Assault or Junk Bot is alive. **c** The core goes once that beam is up, or at 40% (25).
-   **d** From its use melee leave their target and walk under the unit. The walks: the pad and the landing are where they
-   fight next; until now they walked there after the bot was up or the unit was down.
+   the adds if the first Assault Bot lives 40 s (not for the second, up at 40.0-41.2 s in every pull). **b** Melee walk
+   in to the centre with the raid, then to the pad with the Assault Bot's beam when no Assault or Junk Bot is alive.
+   **c** The core goes once that beam is up, or at 40% (25). **d** From its use melee leave their target and walk under
+   the unit. The walks: the pad and the landing are where they fight next; until now they walked there after the bot was
+   up or the unit was down.
 2. `c3c27da43`, Shock Blast. Melee stop at 17 yd and start with their run plus 1.2 s left, at once if anything is in the
-   way. A melee's cast is cut when he must go, in normal mode too. The tank runs 20 yd at once, as before.
+   way. A melee's cast is cut when he must go, in normal mode too. The tank runs 20 yd at once, as before. While melee
+   wait their phase 4 slot does not move them: it would have sent out the 203 of 630 who stood over 5 yd from it as a
+   cast began.
 3. `2158540f2`, Water Spray. A fire bot's lanes do not count for 3 s after its spray; its siren still does.
 
 At 10 man ranged stay on the Assault Bots while the main tank holds Junk Bots, as the boss doc says.

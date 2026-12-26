@@ -10,6 +10,7 @@
 
 #include "MimironApproach.h"
 #include "MimironCore.h"
+#include "MimironDodges.h"
 #include "MimironHandover.h"
 #include "MimironHazards.h"
 #include "MimironTanks.h"
@@ -318,7 +319,7 @@ bool SpreadWalkDue(Player* bot)
 {
     MimironView const& view = ViewOf(bot);
     std::optional<MimironSlot> const& slot = SlotOf(bot);
-    if (!slot || bot->GetExactDist2d(slot->at) <= slot->tolerance)
+    if (!slot || bot->GetExactDist2d(slot->at) <= slot->tolerance || ShockWaits(bot))
         return false;
 
     Point const at = PointOf(slot->at);

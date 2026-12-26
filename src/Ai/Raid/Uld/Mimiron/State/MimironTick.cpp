@@ -101,6 +101,12 @@ void ScanEncounter(MimironState& state, Player* bot)
     if (view.Phase3() && !state.fight.acuUpMs)
         state.fight.acuUpMs = obs.scanMs;
 
+    Creature* const assaultBot = view.Phase3() && state.fight.firstAssaultBot.IsEmpty()
+                                     ? StagedUnit(bot, NPC_ASSAULT_BOT)
+                                     : nullptr;
+    if (assaultBot)
+        state.fight.firstAssaultBot = assaultBot->GetGUID();
+
     UpdateFirstBarrageEnd(state.fight, view.vx001);
 
     if (!RaidObs::Active())

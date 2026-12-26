@@ -256,8 +256,9 @@ flees too, to 20 yd.
 - **Melee stop at 17 yd and hit until they have to go. User call** (`ShockWaits`): they leave once the cast has only
   their run plus 1.2 s left, on average ~2.7 s before the blast. **At once with anything in the way**: fire, a mine, a
   rocket, a spray lane, the barrage. Their reach is `MimironFloor::shockReach` (16), or the fan refuses a landing at 17.
-  Fire dodge and charge guard read the whole cast (`ShockUp`), waiting or not. The encounter tick cuts the cast of a
-  melee who has to leave.
+  Fire dodge and charge guard read the whole cast (`ShockUp`), waiting or not. **While they wait the formation walk is
+  off too**: their phase 4 slot is inside the circle, so it would walk them out to a stand-in at once, and a third of
+  them stand over 5 yd from it. The encounter tick cuts the cast of a melee who has to leave.
 - **The escape holds the tick until the blast**, also once clear, or a warrior that finished its flee charges back
   under the cast. Once clear **only melee keep holding**, unless a rocket dodge is due; ranged and healers go back to
   work rather than lose 4 s in every 30.
@@ -548,8 +549,8 @@ build](#test-runs) the phases run 69-94, 68-103, 98-210 and 88-170 s, and every 
 - **The time goes to the adds, not the handovers**: only 54% of one phase 3's output reached the unit, which loses
   ~0.11%/s in the air and 0.60%/s grounded.
 - **Until its first landing ranged DPS shoot the unit, Bomb Bots first. User call** (`AcuOpening`): melee waiting on the
-  pad kill the first Assault Bot alone. If it still lives 40 s in, ranged go back to the adds. Not at 10-man while the
-  main tank holds Junk Bots.
+  pad kill the first Assault Bot alone. If that one still lives 40 s in, ranged go back to the adds; the second, up
+  at 40 s itself, never calls them. Not at 10-man while the main tank holds Junk Bots.
 - **From 4 Junk Bots alive melee clear the pile first, and finish the one they are on; the rest keep the core source.**
   Unkilled the pile did 627k in one phase, more than the fire. A grounded unit outranks both for melee and ranged DPS.
 - **At 10-man the main tank holds the pile. User call** (`IsJunkBotHolder`): untanked, 8 of one window's 12 wipes

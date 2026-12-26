@@ -84,13 +84,24 @@ bool ShockUp(Player* bot)
            (!view.ranged || Within(At(view.mkII), At(bot), ULDUAR_MIMIRON_SHOCK_BLAST_SAFE_DIST));
 }
 
+std::optional<float> BombLean(Player* bot, Point frostBomb)
+{
+    Unit* const mkII = Phase4MkII(bot);
+    Unit* const lead = mkII && !mkII->HasUnitState(UNIT_STATE_ROOT) ? mkII->GetVictim() : nullptr;
+    return lead && lead != bot ? Bearing(frostBomb, At(lead)) : Phase2BombLean(bot, frostBomb);
+}
+}
+
 bool ShockWaits(Player* bot)
 {
+    if (!ShockMelee(bot) || !ShockUp(bot))
+        return false;
+
     MimironView const& view = ViewOf(bot);
     MimironFloor const& floor = FloorOf(bot);
     Point const mkII = At(view.mkII);
     Point const from = At(bot);
-    if (!ShockMelee(bot) || ShockSafe(floor, from))
+    if (ShockSafe(floor, from))
         return false;
 
     Point const out = Ahead(mkII, Bearing(mkII, from),
@@ -104,14 +115,6 @@ bool ShockWaits(Player* bot)
            !RocketDue(bot) && !InBarrage(bot) && !InSpray(floor, from, ULDUAR_MIMIRON_FIREBOT_SPRAY_HALF_WIDTH) &&
            LegFireSafe(from, floor, out) && LegMineSafe(from, floor, out) && LegRocketSafe(from, floor, out) &&
            Standable(bot, floor, out) && BarrageSafe(view.vx001, BarrageOf(bot), out, travel);
-}
-
-std::optional<float> BombLean(Player* bot, Point frostBomb)
-{
-    Unit* const mkII = Phase4MkII(bot);
-    Unit* const lead = mkII && !mkII->HasUnitState(UNIT_STATE_ROOT) ? mkII->GetVictim() : nullptr;
-    return lead && lead != bot ? Bearing(frostBomb, At(lead)) : Phase2BombLean(bot, frostBomb);
-}
 }
 
 bool ShockDue(Player* bot) { return ShockUp(bot) && !ShockWaits(bot); }

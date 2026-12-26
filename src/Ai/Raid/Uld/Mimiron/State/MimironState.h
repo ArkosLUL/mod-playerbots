@@ -67,6 +67,7 @@ struct MimironFightState
     uint32 coreSpentMs = 0;
     uint32 acuUpMs = 0;
     bool acuLanded = false;
+    ObjectGuid firstAssaultBot;
     ObjectGuid playerCoreCarrier;
 
     std::vector<ObjectGuid> keptFireBots;

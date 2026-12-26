@@ -81,8 +81,11 @@ std::vector<Unit*> HeldJunkBots(Player* bot, std::vector<Unit*> junkBots)
 bool AcuOpening(Player* bot)
 {
     MimironState const* state = ViewOf(bot).Phase3() ? MimironStateOf(bot) : nullptr;
-    return state && !state->fight.acuLanded &&
-           (!ScanDue(state->fight.acuUpMs, ULDUAR_MIMIRON_ACU_OPENING_MS) || TargetsOf(bot, NPC_ASSAULT_BOT).empty());
+    if (!state || state->fight.acuLanded)
+        return false;
+
+    Unit* const firstBot = AiOf(bot)->GetUnit(state->fight.firstAssaultBot);
+    return !ScanDue(state->fight.acuUpMs, ULDUAR_MIMIRON_ACU_OPENING_MS) || !firstBot || !firstBot->IsAlive();
 }
 
 std::vector<Candidate> KillOrder(Player* bot)
