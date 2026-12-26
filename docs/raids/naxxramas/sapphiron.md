@@ -18,7 +18,7 @@ spell about 52 yd from his centre, a hunter's minimum range ends at 30 yd. Berse
 | Blizzard 16474 | Every 8 / 6.5 s one more for 16 s, walks at random and leaves Chill 28547 / 55699: 3 yd, 10 s, 4k / 6k per 2 s, half speed | Step out |
 | Flight | After 45 s, then every 80 s, never under 11% health | See below |
 
-On 10 he is immune to frost damage and **can be interrupted**; on 25 he can't.
+**He can be interrupted at every size**; on 10 he can be stunned and silenced too, and is immune to frost damage.
 
 **A flight**, from the order to go (he turns passive):
 
@@ -33,7 +33,8 @@ On 10 he is immune to frost damage and **can be interrupted**; on 25 he can't.
 **Cover.** The breath reaches whoever it can see from his feet, and **whoever still melees within 24.8 yd of him, block or not**
 (`FilterTargetsOutOfSight`). A block covers 1 yd to each side of the line from him from 2 yd behind it on, 1.25 yd from 5 yd
 on, 1.5 yd from 8 yd on, whichever way it is turned (`navprobe` with its model, display 6752). Of 230 recorded players inside
-the 1 yd and more than 26 yd from him, none was hit.
+the 1 yd and more than 26 yd from him, none was hit. The 40-player script asks the frozen player instead: 2 yd to each
+side of the line through him, up to 10 yd behind him. There the bots hide behind him.
 
 ## Places
 
@@ -55,7 +56,7 @@ The order to hide (phase `hide`) comes when the last block stands: 2 on 10, 3 on
    until he has landed.
 2. Each bot walks to the nearest spot 4-8 yd behind a block, out of Chill if one is. It is hidden when its **own** centre
    is 1 yd or less off the line and 2 yd or more behind; then it stands still and heals.
-3. Who has more than 45 yd to every block leaves already while the last bolt is cast.
+3. Who has more than 45 yd to every block drops its cast and leaves already while the last bolt is cast.
 
 Nobody interrupts, stuns or silences him at either size: a kicked bolt leaves a victim without a block near him.
 
@@ -73,7 +74,7 @@ Nobody interrupts, stuns or silences him at either size: a kicked bolt leaves a 
 |---|---|
 | Spread the whole time, not only for the bolts | 8 s from his walk home to the first bolt; a fixed place costs no walk |
 | Hide after the last bolt, not after the first | Together behind block 1, everyone takes bolts 2 and 3 |
-| Behind the block, never the frozen player | He ended up to 6.5 yd from it in 10 of 31 cases, 47 yd after a kick |
+| Behind the block, never the frozen player (10 and 25) | He ended up to 6.5 yd from it in 10 of 31 cases, 47 yd after a kick |
 | Nobody shoots while hidden | The line of sight that hits him is the one the breath uses |
 
 ## Tried and dropped

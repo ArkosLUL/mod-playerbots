@@ -41,6 +41,7 @@ struct IceBlock
     ObjectGuid guid;
     RaidRows::Point at;
     uint32 seenMs = 0;
+    float coversTo = 0.0f;
 };
 
 struct SapphironEncounterState

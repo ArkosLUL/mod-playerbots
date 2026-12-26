@@ -22,11 +22,10 @@ namespace NaxxSapphiron
 {
 std::vector<std::string> const BOLT_BREAKERS = {
     "kick", "kick on enemy healer", "pummel", "pummel on enemy healer", "shield bash", "shield bash on enemy healer",
-    "mind freeze", "mind freeze on enemy healer", "strangulate", "strangulate on enemy healer", "counterspell",
-    "counterspell on enemy healer", "wind shear", "wind shear on enemy healer", "spell lock", "silence",
-    "silence on enemy healer", "silencing shot", "silencing shot on immune target", "hammer of justice",
-    "hammer of justice interrupt", "hammer of justice on enemy healer", "bash", "bash on enemy healer", "maim",
-    "gouge", "cheap shot", "kidney shot", "concussion blow", "shockwave", "heroic throw", "intimidation", "shadowfury",
+    "mind freeze", "strangulate", "counterspell", "counterspell on enemy healer", "wind shear",
+    "wind shear on enemy healer", "spell lock", "silence", "silence on enemy healer", "silencing shot",
+    "hammer of justice", "hammer of justice on enemy healer", "bash", "bash on enemy healer", "maim", "gouge",
+    "cheap shot", "kidney shot", "concussion blow", "shockwave", "heroic throw", "intimidation", "shadowfury",
     "arcane torrent", "war stomp"};
 
 namespace
@@ -41,6 +40,9 @@ constexpr uint32 PASSIVE_AFTER_LANDING_MS = 3000;
 
 constexpr float COVER_SIDE = 1.0f;
 constexpr float COVER_FROM = 2.0f;
+constexpr float COVER_TO = 200.0f;
+constexpr float VICTIM_COVER_TO = 10.0f;
+constexpr float VICTIM_YARDS = 10.0f;
 constexpr float HIDE_FROM = 4.0f;
 constexpr float HIDE_TO = 8.0f;
 constexpr float HIDE_TOLERANCE = 0.75f;
@@ -69,7 +71,8 @@ bool InCover(SapphironEncounterState const& state, Point him, Point at)
                        {
                            float const turn = Bearing(him, at) - Bearing(him, block.at);
                            float const reach = Distance(him, at);
-                           return reach * std::cos(turn) - Distance(him, block.at) >= COVER_FROM &&
+                           float const behind = reach * std::cos(turn) - Distance(him, block.at);
+                           return behind >= COVER_FROM && behind <= block.coversTo &&
                                   std::abs(reach * std::sin(turn)) <= COVER_SIDE;
                        });
 }
@@ -135,6 +138,22 @@ SapphironPhase PhaseNow(SapphironEncounterState const& state, Player* bot, uint3
     return leaves ? SapphironPhase::WalkHome : SapphironPhase::Ground;
 }
 
+IceBlock Measure(Player* bot, GameObject* block, uint32 now)
+{
+    IceBlock found{block->GetGUID(), At(block), now, COVER_TO};
+    if (!VictimsGiveCover(bot))
+        return found;
+
+    found.coversTo = VICTIM_COVER_TO;
+    Player* victim = Lowest(
+        LivingRaiders(bot),
+        [&found](Player* member) { return Frozen(member) && Distance(At(member), found.at) <= VICTIM_YARDS; },
+        [&found](Player* member) { return Distance(At(member), found.at); });
+    if (victim)
+        found.at = At(victim);
+    return found;
+}
+
 void UpdateBlocks(SapphironEncounterState& state, Player* bot, uint32 now)
 {
     std::vector<IceBlock> blocks;
@@ -148,7 +167,7 @@ void UpdateBlocks(SapphironEncounterState& state, Player* bot, uint32 now)
 
         auto const known = std::find_if(state.blocks.begin(), state.blocks.end(),
                                         [guid](IceBlock const& old) { return old.guid == guid; });
-        blocks.push_back(known == state.blocks.end() ? IceBlock{guid, At(block), now} : *known);
+        blocks.push_back(known == state.blocks.end() ? Measure(bot, block, now) : *known);
     }
     state.blocks = std::move(blocks);
     state.blocksUp = static_cast<uint32>(state.blocks.size());
@@ -187,14 +206,18 @@ void UpdateEarlyLeavers(SapphironEncounterState& state, Player* bot)
     for (Player* member : LivingRaiders(bot))
         if (std::all_of(places.begin(), places.end(),
                         [member](Point place) { return Distance(At(member), place) > LEAVES_EARLY_YARDS; }))
+        {
             state.leavesEarly.insert(member->GetGUID());
+            if (AiOf(member))
+                member->InterruptNonMeleeSpells(true);
+        }
 }
 
 void HoldAttacks(Player* bot, bool begins)
 {
     for (Player* member : LivingRaiders(bot))
     {
-        if (!IsDutyBot(member))
+        if (!AiOf(member))
             continue;
 
         if (begins)

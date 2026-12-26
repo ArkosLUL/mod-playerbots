@@ -46,5 +46,7 @@ bool IsBossTank(Player* bot) { return Fighting(bot) && TankAt(ViewOf(bot).tanks,
 
 bool IsSmallRaid(Player* bot) { return bot->GetMap()->GetDifficulty() == RAID_DIFFICULTY_10MAN_NORMAL; }
 
+bool VictimsGiveCover(Player* bot) { return Fighting(bot) && ViewOf(bot).boss->GetEntry() == NPC_SAPPHIRON_40; }
+
 bool Frozen(Player const* player) { return player->HasAura(SPELL_ICEBOLT_STUN); }
 }

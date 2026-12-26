@@ -30,6 +30,7 @@ void ForgetView(Player* bot);
 bool Fighting(Player* bot);
 bool IsBossTank(Player* bot);
 bool IsSmallRaid(Player* bot);
+bool VictimsGiveCover(Player* bot);
 bool Frozen(Player const* player);
 }
 
