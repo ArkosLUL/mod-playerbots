@@ -7,6 +7,7 @@
 #ifndef PLAYERBOTS_ICCLICHKINGSTANDS_H
 #define PLAYERBOTS_ICCLICHKINGSTANDS_H
 
+#include <string>
 #include <vector>
 
 #include "LichKingState.h"
@@ -16,6 +17,9 @@ namespace IccLichKing
 bool InShockwave(Position const& add, Position const& victim, Position const& spot);
 bool TauntTurnsOnCamp(LkState const& st, Player* bot, AddInfo const& add, Position const& from);
 void PickWinterSide(LkState& st, Player* bot, Creature* boss, std::vector<Player*> const& members, bool first);
+void PickFirstSide(LkState& st, Player* bot, Creature* boss, std::vector<Player*> const& members);
+Position WinterSlotSpot(LkState const& st, WinterSlot const& slot);
+std::string WinterSlotNote(WinterSlot const& slot);
 void AssignWinterSlots(LkState& st, std::vector<Player*> const& members);
 bool IsSphereGuard(LkState const& st, Player* bot);
 void UpdateStand(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, uint32 now);

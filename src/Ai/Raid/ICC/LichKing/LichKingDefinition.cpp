@@ -107,7 +107,6 @@ void DefineLichKing(EncounterBuilder& e)
     e.BetweenPulls(&OnFrozenThrone,
                    [](EncounterBuilder& s)
                    {
-                       s.Node<IccLichKingCircleTrigger, IccLichKingCircleAction>(ACTION_RAID + 2.5f);
                        s.Node<IccLichKingStandTrigger, IccLichKingStandAction>(ACTION_RAID + 2, EncounterRow::Mover);
                    });
     e.Node<IccLichKingBeaconTrigger, IccLichKingBeaconAction>(ACTION_RAID + 1.75f);

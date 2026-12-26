@@ -195,15 +195,6 @@ public:
     bool Execute(Event event) override;
 };
 
-class IccLichKingCircleAction : public Action
-{
-public:
-    static constexpr char const* Name = "icc lich king circle";
-
-    IccLichKingCircleAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
-    bool Execute(Event event) override;
-};
-
 class IccLichKingStunAction : public Action
 {
 public:

@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <tuple>
 #include <unordered_map>
 #include <unordered_set>
@@ -329,7 +330,10 @@ bool ShockwaveStunDue(LkState const& st, uint32 now)
 bool RaidWalks(LkState const& st, uint32 now)
 {
     auto const within = [&](uint32 sinceMs, uint32 spanMs) { return sinceMs && getMSTimeDiff(sinceMs, now) < spanMs; };
-    return (st.phase == IccLichKingPhaseId::One && within(st.stepMs, WAY_ROUND_MS)) ||
+    bool const steps = within(st.out.leftMs, WAY_OUT_MS) ||
+                       std::any_of(std::begin(st.ring), std::end(st.ring),
+                                   [&](RingPlace const& place) { return within(place.stepMs, WAY_ROUND_MS); });
+    return (st.phase == IccLichKingPhaseId::One && steps) ||
            (IsWinter(st.phase) && within(st.winterMs, WAY_OUT_MS)) || within(st.quakeMs, WAY_IN_MS);
 }
 

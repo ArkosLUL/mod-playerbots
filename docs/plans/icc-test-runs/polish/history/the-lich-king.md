@@ -4768,3 +4768,66 @@ no taunt while he is under 40%, first.
 **Taken out of State in round 53:** the last Defile before 40% lands 0.1-13 s before the second winter, 20-30° off his bearing at 22-40 yd
 with the target running sideways, and lies there for all of the walk out; Infest's ticks kill cloth in about 5 s unless healed past
 90%; a minute into phase three a kill has 0 dead, a wipe 3, and all five kills entered it with one Raging Spirit, 6 of 23 wipes with two.
+
+## Round 53 (25h: the raid whole at the first Val'kyrs, and more of them let go in time)
+
+**Read:** the 30 pulls at 25h of `94dc0dac7` (round 50), 10 a design. Built from `plans/the-lich-king-r53-tactics.md` (decision 445).
+
+**Rounds 51 and 52: not judged,** no pulls yet; nothing of them changed.
+
+**Root causes:**
+
+- *Nobody shoots a Val'kyr before the grab.* `UpdateValkyrs` called one only once somebody was carried. She is there 2.9 s before that; no
+  ranged aimed at her 1.5 s after she appeared, in 219 waves. She can be hurt then: 397 of 576 lost health before the grab, to
+  splash, the first a median 0.5 s after she appeared. Why the script's not-attackable flag does not hold is not found.
+- *Hammers of Justice went by internal id.* 29 of 79 carriers of the first wave had none in 9 s, 121 of 226 in waves 1 to 3 (the plan's 68 of
+  138 are the waves of three with 16 dealers alive).
+- *The free tank left a fresh Shambling for the old one.* 9 of 91 went to a raider within 16 s, eight of them with no hit of his before
+  the 3 s taunt faded, as his pick went back to the lowest and his throw was spent; Raging Spirits 9 of 83.
+
+**Built** (all sizes and difficulties; each comes out alone):
+
+1. *Ranged shoot one from her appearance, phase two* (`early` in `Jobs/LichKingTargets.cpp`, `EarlyFor`): from where they stand,
+   melee only one in reach, so it adds no walk. Damage cooldowns, stuns and his drag still wait for the carrier; not once he is at 41%.
+2. *The free tank keeps a fresh Shambling until he has held it in melee for 3 s* (`IsFreshShambling`), above the lowest one unless that one is not
+   firmly his. He throws at it, and his throws are held off anything else (`icc lich king throw hold`) from 6 s before a Shambling
+   stands up or a spirit's taunt is due, and while one is unsettled. Icy Touch, Judgement and Avenger's Shield count as throws; Death
+   Coil and the ghoul pickup's Death Grip do not. While a throw is kept he does not walk to a ghoul wave (Death Knights do).
+3. *One Hammer of Justice a carrier before any other stun* (`ElectHammers`): one paladin each, 0.8 to 4 s after the grab, once her hover is over. Until then
+   its paladin is kept and no other stun goes on her; past 4 s today's order returns. With too few hammers the ones not called come first.
+   A player's hammer on her counts as hers.
+
+Out alone: 1 with the `early` rule; 2 with `IsFreshShambling` in the pick and the throw hold; 3 with `ElectHammers`.
+
+**Reader:** a let-go counts by the lowest health from the snapshot before it to 1.5 s after, at 50.5% or less: 216 of 576, 170 before. `--aims` and
+`--window` print the rows below.
+
+**Next pulls must show** (30 at 25h and 30 at 25n, `--window`):
+
+| Change | Before | Aim | Out |
+|---|---|---|---|
+| 1 ranged aiming at a Val'kyr 1.5 s after a wave appears | 0% | 70% | |
+| 1, 3 passengers alive after the first wave | 51 of 79 (65%) | 75% | 65% or less: 1 |
+| 1, 3 let go within 50 yd, first wave | 53 of 79 | up | |
+| 2 fresh Shamblings lost within 16 s | 9 of 91 | 2 | 9 or more |
+| 2 any Shambling that left a tank for ranged (`pulled off a tank`) | 4 in 30 pulls | 4 | over 4 |
+| 2 Raging Spirits lost within 16 s | 9 of 83 | 6 | |
+| 2 deaths before the first wave | 25 in 12 pulls | 19 | |
+| 3 first-wave carriers without a hammer in 9 s | 29 of 79 | 8 | |
+| 3 time standing still, first wave, median | 5.1 s | 6 s | under 5.1 s |
+| 1 25n: passengers alive, first wave and all | 72 of 72, 321 of 357 | no fewer | under 85% of all: 1 |
+| 2 25n: Shamblings and Raging Spirits lost | 1 of 79, 14 of 90 | 1, 8 | |
+
+Decision 445's own aims (8 deaths, 70 of 79 alive, 6.5% of her health a second after the first let-go) are out of reach of these three: the plan
+expects 17 to 19 deaths and 59 to 64 alive, and found nothing that lifts the damage after the first let-go.
+
+**If it fails:** 1 with ranged still at 0%: she is not attackable for them, look at `UNIT_FLAG_NON_ATTACKABLE` as she appears. 3 with hammers
+dealt but no more standing: diminishing returns from another stun before the hammer.
+
+**Places:** none new.
+
+**Next:** Cheap Shot on the last Val'kyr, the plan's change 4, in a round of its own; 433's pick 12 likewise.
+
+**Questions:** none new.
+
+**Shared code:** none.

@@ -11,7 +11,7 @@ Reader `tools/botobs/bosses/the_lich_king.py` (sections in its docstring;
 `--summary` prints `--shamblings`, `--shockwave`, `--spirits`, `--shriek`
 and `--infest`; `--guide` judges the guides' tactics and the user's by plan
 decision number; `--ahead` lists 413's and 414's casts, spikes and saves; `--aims`
-measures 402, 403, 410, 413, 414, 416, 423, 433, 445 and rounds 48 to 53, then what the heals ahead cost (424); `--window
+measures 402, 403, 410, 413, 414, 416, 423, 433, 445, 447 and rounds 48 to 55, then what the heals ahead cost (424); `--window
 <report>` sums both over a window),
 tests in `tools/botobs/tests/test_the_lich_king.py`.
 Mechanics and decisions: `docs/raids/icecrown-citadel/the-lich-king.md`.
@@ -24,8 +24,8 @@ and at 25h on one build, then the 10n and 10h checks. No done call yet.
 
 **Polishing** (decision 287): the stuck rule is waived (decision 177's form: rounds go on while each fix
 holds for its own cause) for `winter adds`, `308 plague`, `add tank` and `enrage`, and 323's per-difficulty
-back-out (332); 405 and 409g have none. The newest results are round 50's: `be4cc1a46` at 25n, `94dc0dac7` at 25h, 30
-pulls each. Rounds 43 to 50 are settled, 51 to 53 have no pulls yet.
+back-out (332); 405 and 409g have none. The newest results: `aeb1f818d` (round 52) at 25n, `94dc0dac7` (round 50) at 25h, 30
+pulls each. Rounds 43 to 52 are settled, 53 to 55 have no pulls yet.
 
 **Fight model** (builds `71cd04ca2` to `be4cc1a46`):
 
@@ -38,8 +38,7 @@ pulls each. Rounds 43 to 50 are settled, 51 to 53 have no pulls yet.
   84k. A player backs up at 4.5 yd/s
   whatever its speed buffs, runs at 7; the move code takes a re-issue to one spot
   in the other direction only once the last move is cleared.
-- Phase one (386): one walk round the ring, three lines stepping together (stops
-  in the doc's Layout). Shamblings spawn in a 15 yd disc 15 yd in front of him,
+- Phase one (386, 447): three groups round the ring. Shamblings spawn in a 15 yd disc 15 yd in front of him,
   summoned at about 0:16, 1:16, 2:16, 3:16, out 5 s later; heal threat sends an
   untaunted one to a healer.
 - 25h draws a median 9 Shadow Traps before the first winter, at 3:05; 25n has
@@ -89,25 +88,26 @@ pulls each. Rounds 43 to 50 are settled, 51 to 53 have no pulls yet.
 - A bot walk's booked move refuses a re-aim at the same priority until its
   lock runs out (up to 5 s): the `wait` refusals in trace `move` records.
 
-**Compositions on `be4cc1a46`** (30 pulls at 25n, 10 a design):
+**Compositions at 25n** (30 pulls each, 10 a design; phase three and later on `be4cc1a46`):
 
-| 25n | Kills, clean | Wipes: sixth death, his health then | Phase three | Spirit Burst deaths a pull; past the edge |
+| 25n | Kills, clean: `be4cc1a46`; `aeb1f818d` | Wipes on `aeb1f818d`: sixth death, his health then | Phase three | Spirit Burst deaths a pull; past the edge |
 |---|---|---|---|---|
-| A | 3, 3 | 8:59, 38% | 10 of 10 | 4.0; 17 |
-| B | 2, 0 | 9:31, 31% | 10 | 8.6; 5 |
-| C | 0, 0 | 9:51, 32% | 8 (two Defile wipes at 53 and 54%) | 9.9; 8 |
+| A | 3, 3; 3, 1 | 9:14, 39% | 10 of 10 | 4.0; 17 |
+| B | 2, 0; 2, 1 | 10:02, 29% | 10 | 8.6; 5 |
+| C | 0, 0; 2, 1 | 10:08, 29% | 8 (two Defile wipes at 53 and 54%) | 9.9; 8 |
 
 25h (`94dc0dac7`, 10 a design): no kill; sixth death A 7:17 at 58%, B 7:02 at 58%, C 8:36 at 51%. At the pace since the
 pull he dies at 15:59 to 17:03, past the Berserk.
 
 **Open failures**, ranked by what they cost (25n on `be4cc1a46`; `--guide` misses are `b41aa01fd`'s, 25h; 25n of 30):
 
-1. Lost Harvests, 25n (r51): 18 of 71, a tank dead after 15, the start of 10 of 25 wipes. 10 die in the drain, 8 inside.
-2. His tank in phase three, 25n (r52): dead with the raid up 36 times in 17 of 28 pulls, the start of 7 wipes with no
-   other cause. A cast heal under way at 27% of his hits there, 59% in phases one and two.
-3. Vile Spirits, 25n (r52): Spirit Burst 7.6 deaths a pull; the free tank dead in 18 of 182 waves; 137 of 1543 bursts on three or more.
+1. Lost Harvests, 25n: 18 of 71, a tank dead after 15, the start of 10 wipes. In the drain 7 of 78 since r51.
+2. His tank in phase three, 25n: dead with the raid up 44 times in 19 of 29 pulls on `aeb1f818d`, with a heal under way at
+   49% of his big hits there.
+3. Vile Spirits, 25n (r52): Spirit Burst 7.6 deaths a pull; the free tank dead in 8 of 161 waves
+   since r52; 137 of 1543 bursts on three or more.
 4. Soul Shriek, 25n: 55 dead in 13 pulls, 7-8 to single casts in three. Causes in the doc's Known gaps, not fixed.
-5. Val'kyr drops, 25n (r51): 30, 13 of them let go of at 41%; A 17.
+5. Val'kyr drops, 25n: 30, most of them A's.
 6. Defile, 25n (r51): 2 wipes in phase two, 35 dead there.
 7. Val'kyrs at 25h (r53): 51 of 79 passengers of the first wave lived, 177 of 576 in all; 12.6 a pull over the edge. Her
    health stays (443). Before the first wave 25 dead in 12 of 30 pulls.
@@ -118,6 +118,7 @@ pull he dies at 15:59 to 17:03, past the Berserk.
 12. Heals ahead: `413 ahead` 20; 25, `414 ahead` 5; 22.
 13. `233a frenzy` 29 at 25h; `233c shriek` 11; 5; `valkyr drag` 0; 11, `edge casters` 3 of 24; 9 of 13, `push` 1 of 4; 8,
     `healer split` 2; 7.
+14. Walks in phase one at 25h (r55): about 8 steps, 149 yd a raider.
 
 **Fixes in place** (what each does: the boss doc's Duties):
 
@@ -125,18 +126,17 @@ pull he dies at 15:59 to 17:03, past the Berserk.
 - Work: r41 (410, 412), three winter groups and Misdirection, but for 25h's spheres; r42 (413), heals ahead; r43 (414, 416),
   the same in phase two, one Val'kyr at a time; r44 (423), a stun kept for a Shockwave, cooldowns for the first wave; r45 (424),
   Shockwaves in the forecast; r46 (433), the spirits aside at the Quake, the raid straight in, taunts before the root ends.
-- r47 (433), one camp for the grabs, ranged and healers standing in a carry, only a Defile's target runs, siphoners after
-  him: works. Missed: one line at 25n (47%), first swings.
-- r48 (433), the second winter off the puddle, the free tank on the Vile Spirits, the spirits aside at the second Quake too:
-  works. Missed: bursts on three or more, first swings.
-- r49 (433's 9), the Harvest Soul won inside, its victim kept through the drain, the strong save in Soul Reaper's haste, the
-  second winter's side measured from the raid: works. Missed: healers inside.
-- r50, a wave kept open until its spirits are born, a second stop for death knights and shadow priests: works. The crossing once
-  the old spirits are gone: works, but took the drain's healers along (r51).
+- Work too: r47 (433), one camp for the grabs, only a Defile's target runs (missed: one line at 25n, 47%, and first swings); r48 (433), the
+  second winter off the puddle, the free tank on the
+  Vile Spirits, the spirits aside at the second Quake (missed: bursts on three or more); r49 (433), the Harvest Soul won inside, its
+  victim kept through the drain, the strong save in Soul Reaper's haste (missed: healers inside); r50, a wave kept open until its
+  spirits are born, a second stop for death knights and shadow priests, the crossing once the old spirits are gone.
 - r51, the crossing at the cast before a Harvest Soul, the drain's healers standing, a Val'kyr wave finished past 41%, a Defile
-  target breaking its cast: no result yet.
-- r52 (443), heals ahead on his tank in phase three, the free tank taunting Vile Spirits that fly past: no result yet.
-- r53 (445), Val'kyrs shot before the grab, a hammer each, a fresh Shambling kept until hit, throws saved: no result yet.
+  target breaking its cast: works, 7 of 78 dead in the drain (10 of 71), a late burst hits 1.13.
+- r52 (443), heals ahead on his tank in phase three, the free tank taunting Vile Spirits that fly past: the heals work (49%, was
+  27), his tank dies as often.
+- r53 (445), Val'kyrs shot before the grab, a hammer each, a fresh Shambling kept until hit: no result yet.
+- r55 (447), a step a group in phase one, the first winter's side, the way out: no result yet.
 
 **Ideas tried and rejected** (more in the boss doc's Duties, the older ones at the end of `history/the-lich-king.md`):
 
@@ -153,7 +153,7 @@ heroic (205), two tanks only (7), druids Innervate healers (8), Infest shields
 heroic only (30); 86-97, 114, 123, 146, 159, 173, 174, 190, 192, 200, 218, the
 animated guide (225, 226-233); 33, 47, 146, 200, 218 lane may tune (234);
 279, 289, 304, 305, 307-309, 311, 312, 314, 315, 319, 323, 324, 332, 347, 349,
-350, 371, 373. 386's ring walk, its ghouls on a DPS death knight. 390: the holder faces him on every
+350, 371, 373. 386's ring walk with 447's step a group and first winter on the side nearest him, its ghouls on a DPS death knight. 390: the holder faces him on every
 step, no Distracting Shot. 402: a trap is walked off towards the next place; four ranged on spheres, the rest on the
 leftover (lane may tune); the stop at 71% (lane may tune) for Infest. 403: ranged help on a Shambling (lane may
 tune), no pet on him or a sphere in a winter. 405: no cheats. 409g: a dropped bot dies as a player does. 410:
@@ -163,10 +163,8 @@ misdirect a fresh Shambling, then each spirit. 413, 414: predictive healing in p
 health lane may tune), a leftover Shambling before any spirit; spheres from 28 yd at 25h (lane may tune). 416: every
 damage dealer on one Val'kyr, a healer's first, damage cooldowns kept for the waves (when in one lane may tune).
 423: one melee keeps a stun for a Shockwave while the raid runs past. 424: the shared prediction fixed. 433: the
-study's picks 1 to 13 and 15 to 17, of which 1, 2, 3 and 10 are r46's, 4 to 7 r47's (5 replaces 86, 146
-and 173, 7 replaces 416's follow for ranged and healers), 16 and 17 r48's, 9 r49's and 8, 11, 13 and 15 later rounds';
-12 changes
-402's 90% threat stop and comes in a round of its own; 25h judged by how far it gets, 25n by kills. 443: the Val'kyrs
+study's picks 1 to 13 and 15 to 17, still open 8, 11, 13, 15 and 12, which changes 402's 90% threat stop and comes in a round of
+its own (5 replaces 86, 146 and 173, 7 416's follow for ranged and healers); 25h judged by how far it gets, 25n by kills. 443: the Val'kyrs
 keep their 1.3 health modifier; the free tank may taunt Vile Spirits that fly past him (94 still bars Army of the Dead, stuns
 and knockbacks on them); heals ahead of the hits on his tank in phase three too (both r52's). 445: everyone alive as the
 first Val'kyrs come at 25h, and more speed after the first let-go (r53).
@@ -175,64 +173,71 @@ Every mechanic is polished until bots do it in every pull.
 **Open questions:** (150, 8) as the first camp (round 48); the test harness waiting during his outro (round 49); a video of a
 healer inside the sword (round 50).
 
-## Round 53 (25h: the raid whole at the first Val'kyrs, and more of them let go in time)
+## Round 55 (phase one: each group steps for itself, and leaves for the first winter by itself)
 
-**Read:** the 30 pulls at 25h of `94dc0dac7` (round 50), 10 a design. Built from `plans/the-lich-king-r53-tactics.md` (decision 445).
+**Read:** no new pulls. The replays run on the 30 pulls at 25h of `94dc0dac7` and the 30 at 25n of `aeb1f818d`, every design. Built from
+`plans/the-lich-king-r55-positions.md` (decision 447); round 54 is built beside it and starts at phase two.
 
-**Rounds 51 and 52: not judged,** no pulls yet; nothing of them changed.
+**Rounds before:** 53 has no pulls yet, nothing of it changed. 51 and 52, on `aeb1f818d` at 25n: both stay (State, Fixes in place).
 
-**Root causes:**
+**Root cause:** `TakeNewTrap` moved one row for all three groups. A trap within 10.5 yd of any place moved everyone a drawn stop on, 14 to
+30 yd: 57 of 328 traps moved one group only, 143 of 312 in the replay. The end place at 240° had to be reached on his health too, so
+25n, which has no traps, walked nine stops for nothing: 8.6 walks and 136 yd a raider.
 
-- *Nobody shoots a Val'kyr before the grab.* `UpdateValkyrs` called one only once somebody was carried. She is there 2.9 s before that; no
-  ranged aimed at her 1.5 s after she appeared, in 219 waves. She can be hurt then: 397 of 576 lost health before the grab, to
-  splash, the first a median 0.5 s after she appeared. Why the script's not-attackable flag does not hold is not found.
-- *Hammers of Justice went by internal id.* 29 of 79 carriers of the first wave had none in 9 s, 121 of 226 in waves 1 to 3 (the plan's 68 of
-  138 are the waves of three with 16 dealers alive).
-- *The free tank left a fresh Shambling for the old one.* 9 of 91 went to a raider within 16 s, eight of them with no hit of his before
-  the 3 s taunt faded, as his pick went back to the lowest and his throw was spent; Raging Spirits 9 of 83.
+**Built** (one code path, every size; nothing reads the difficulty):
 
-**Built** (all sizes and difficulties; each comes out alone):
+1. *A step a group* (`Jobs/LichKingRound.cpp`): the fouled one takes the place with the fewest raider yards; the limits are in the boss doc.
+   The healers' wait goes by his step, a trap is walked off for any group's.
+2. *The inner place follows its Shamblings*, on steps and between them.
+3. *The health walk, the end place and the warlocks' circle are gone.*
+4. *The first winter's side* is the allowed one nearest him (`PickFirstSide`); groups, gaps and the walk aside hang off it.
+5. *The way out* (`Jobs/LichKingWayOut.cpp`): a third of the camp goes when its run is due, a free tank with a leftover 11 to 14 s ahead
+   with a healer, by a waypoint round the raid.
 
-1. *Ranged shoot one from her appearance, phase two* (`early` in `Jobs/LichKingTargets.cpp`, `EarlyFor`): from where they stand,
-   melee only one in reach, so it adds no walk. Damage cooldowns, stuns and his drag still wait for the carrier; not once he is at 41%.
-2. *The free tank keeps a fresh Shambling until he has held it in melee for 3 s* (`IsFreshShambling`), above the lowest one unless that one is not
-   firmly his. He throws at it, and his throws are held off anything else (`icc lich king throw hold`) from 6 s before a Shambling
-   stands up or a spirit's taunt is due, and while one is unsettled. Icy Touch, Judgement and Avenger's Shield count as throws; Death
-   Coil and the ghoul pickup's Death Grip do not. While a throw is kept he does not walk to a ghoul wave (Death Knights do).
-3. *One Hammer of Justice a carrier before any other stun* (`ElectHammers`): one paladin each, 0.8 to 4 s after the grab, once her hover is over. Until then
-   its paladin is kept and no other stun goes on her; past 4 s today's order returns. With too few hammers the ones not called come first.
-   A player's hammer on her counts as hers.
+Who walks and why: a group whose place a trap fouls, as the throw kills; the camp and the free tank to r 54 to 62, as the winter does.
 
-Out alone: 1 with the `early` rule; 2 with `IsFreshShambling` in the pick and the throw hold; 3 with `ElectHammers`.
+**Where the build differs from the plan:**
 
-**Reader:** a let-go counts by the lowest health from the snapshot before it to 1.5 s after, at 50.5% or less: 216 of 576, 170 before. `--aims` and
-`--window` print the rows below.
+- The first aside spot at side ± 80°, r 38, is up to 46 yd from the camp at (240, 8), whose healers reach 41.5: it is pulled to 36 yd from
+  there, on the side of the free tank's gap.
+- Between steps the inner place stays within 32 yd of the middle, not 36, so healers keep the free tank in reach; the replay gives the
+  same figures.
+- The free tank's way out with rule 2 in it sweeps 8.1 raider-seconds at 25h, not 5.0; straight across 21.
 
-**Next pulls must show** (30 at 25h and 30 at 25n, `--window`):
+**Reader:** `--round` gives a step list a group, who set off ahead of 70% and the side; `386 steps` asks a step only of a fouled group,
+`386 end` wants 90% of ranged and healers on the side as Remorseless Winter lands; `--aims` and `--window` have a line for the round.
+Older traces show no step.
 
-| Change | Before | Aim | Out |
+**Next pulls must show** (30 at 25h; `--window`, the page's walking tables):
+
+| Figure | Before | Aim | Out |
 |---|---|---|---|
-| 1 ranged aiming at a Val'kyr 1.5 s after a wave appears | 0% | 70% | |
-| 1, 3 passengers alive after the first wave | 51 of 79 (65%) | 75% | 65% or less: 1 |
-| 1, 3 let go within 50 yd, first wave | 53 of 79 | up | |
-| 2 fresh Shamblings lost within 16 s | 9 of 91 | 2 | 9 or more |
-| 2 any Shambling that left a tank for ranged (`pulled off a tank`) | 4 in 30 pulls | 4 | over 4 |
-| 2 Raging Spirits lost within 16 s | 9 of 83 | 6 | |
-| 2 deaths before the first wave | 25 in 12 pulls | 19 | |
-| 3 first-wave carriers without a hammer in 9 s | 29 of 79 | 8 | |
-| 3 time standing still, first wave, median | 5.1 s | 6 s | under 5.1 s |
-| 1 25n: passengers alive, first wave and all | 72 of 72, 321 of 357 | no fewer | under 85% of all: 1 |
-| 2 25n: Shamblings and Raging Spirits lost | 1 of 79, 14 of 90 | 1, 8 | |
+| walks a raider, phase one | about 8 | 6 | 7.5 or more |
+| yards of a ranged's stand walks | 147 | 95 | 125 or more |
+| damage on him a second, phase one | 220k, 70% after 183 s | 225k, 179 s | under 220k |
+| deaths in phase one; to Shockwave | 8; 2 | 8; 2 | 13; 5 |
+| plagues that ended on no add | 9 of 167 | 9 | 16 |
+| Remorseless Winter hits | 11 | 5 | 12 |
+| pulls with a leftover Shambling | 17 | 17 | 23 |
 
-Decision 445's own aims (8 deaths, 70 of 79 alive, 6.5% of her health a second after the first let-go) are out of reach of these three: the plan
-expects 17 to 19 deaths and 59 to 64 alive, and found nothing that lifts the damage after the first let-go.
+If only the last two fail, 5 comes out and 1 to 4 stay. At 25n (before: 70% 135 s after the pull, 3 deaths by then): no ring step at all
+and neither figure worse.
 
-**If it fails:** 1 with ranged still at 0%: she is not attackable for them, look at `UNIT_FLAG_NON_ATTACKABLE` as she appears. 3 with hammers
-dealt but no more standing: diminishing returns from another stun before the hammer.
+Half the walks is out of reach at 25h: about 7 of 11 traps fall on the middle. The replay cannot show trap hits, kills or damage, and
+shows time in Shamblings' fronts far too low (1.7 against 15.4 raider-seconds recorded), so Shockwave is the risk to look at first.
 
-**Places:** none new.
+**If it fails:** deaths to Shockwave up: `386 front`, and `--round` for steps of the middle toward the inner place. Remorseless Winter up:
+how long ahead the camp left in `--aims`; its spare is 2 s.
 
-**Next:** Cheap Shot on the last Val'kyr, the plan's change 4, in a round of its own; 433's pick 12 likewise.
+**Places** (x, y at z 840.857; every pick asks the live floor, navprobe has not seen these):
+
+| First winter's side | gaps, r 62 | aside, free tank at 12.75; at -12.75 |
+|---|---|---|
+| 90 | (489.95, -2064.19), (517.31, -2064.19) | (466.26, -2118.08); (533.85, -2120.41) |
+| 105 | (474.76, -2069.79), (501.20, -2062.71) | (465.77, -2127.97); (530.53, -2113.11) |
+| 120 | (461.54, -2079.13), (485.24, -2065.45) | (467.92, -2137.66); (525.77, -2106.83) |
+| 240 | (485.24, -2183.87), (461.54, -2170.19) | (531.46, -2148.41); (469.15, -2112.43) |
+| 255 | (501.20, -2186.61), (474.76, -2179.53) | (534.66, -2139.91); (465.77, -2121.35) |
 
 **Questions:** none new.
 
