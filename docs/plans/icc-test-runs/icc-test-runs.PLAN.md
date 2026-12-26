@@ -829,10 +829,34 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
   - Merged for 231: Halion r5 25H `c71ec1328` (without Heroism at the pull: 439 lets it in only once clean pulls run out of
     time; its code is `95040290c`), Putricide r41 `506dd79cc` (ranged up to 36 yd from him), Yogg-Saron's totem check out of the shaman
     class into his own strategy `1af8f8df4` (442).
-  - **231**, built 13:32: Halion 25H and 25N, Putricide 25H (r41), Algalon, Lady Deathwhisper 25H and 25N, Blood-Queen 25H, 30 each.
-  - 231 also takes 72 Naxxramas pulls (`docs/plans/naxx-rebuild/server-fixes.jobs.json`) on new pools `naxx1`-`naxx30`, item level 200.
-  - Next lanes: Mimiron r46 (438; notes and plan ready), Thorim r75 (B), Council r23, Blood-Queen normal, Algalon, Valithria
-    `positions`, Razorscale, Auriaya, Marrowgar and Hodir faster. No Trial of the Crusader round until its rewrites are merged.
+  - **231**, from 13:36 on `f7be4cbe4`, 282 raids: 30 each of the bosses below and 72 Naxxramas pulls for their own session
+    (pools `naxx1`-`naxx30`, item level 200). Pulls over at 14:12, no freeze, no pull lost:
+
+    | Boss | Kills | Median | Before | Next step |
+    |---|---|---|---|---|
+    | Halion r5, 25H | 0, best 11% at 8:24 | - | 0 | `fix` r6 |
+    | Halion 25N | 30 | 4:43 | 30, 4:40 | - |
+    | Putricide r41, 25H | 28 (A 10, B 9, C 9) | 6:39 | 25, 7:05 | - |
+    | Algalon | 19 (6, 6, 7) | 6:18 | 23, 6:20 | `tactics` |
+    | Lady Deathwhisper 25H | 30 | 6:08 | 30, 6:01 | - |
+    | Lady Deathwhisper 25N | 30 | 4:13 | 30, 4:09 | - |
+    | Blood-Queen 25H | 30 | 4:41 | 30, 4:46 | - |
+
+    - Halion r5 at 25H: most pulls reach the Berserk at 8:00, so Heroism at the pull (439's 6, `95040290c`) is due in r6. Met: mouth
+      deaths on entry 0.1 a pull (1.4, aim 0.3), entry after 20 s in 3 (6), carriers dead 6% (aim 4). Back-outs met: Halion on a
+      non-tank after 50% 1.4 s a pull (out over 1), a Consumption held over 8 s 11% (out over 10), the outside tank dead within
+      25 s of 50% in 5 of 29 (out over 1 in 10), raid deaths outside a mouth 6.1 a pull (2.6, out at 2 more).
+    - Putricide r41 stays: 53 yards a bot-minute (55, aim 50, out at 55), eruptions on 9 or fewer in phases one and two
+      25% (23, out over 30). Recorded: `professor-putricide-25h-20261226-1341-overhead` (kill).
+    - Algalon: healing ahead holds (a tank dead in 4 s before Berserk in 5 of 30, aim 3, out at 7; a cast heal under way at 57%), so the
+      lost kills come from elsewhere: 14 pulls reach Berserk, B dies most to Black Hole Explosion.
+  - Merged for 232: Sindragosa r41 `73cf48c6f`, Lich King r49 `2cadd1343` (433's pick 9 in it). A Lich King pull won at 10% was
+    booked as a wipe; mod-dungeon-clear `a060be9` waits for his last scene now.
+  - **232**, built after 231: Lich King 25N, Sindragosa 25H, Anub'arak and Faction Champions rewrites 25H, XT-002, Vezax, Rotface
+    25H, Iron Assembly, Kologarn, 30 each. Sindragosa and the Lich King are filmed at 25H.
+  - Next lanes: Halion r6 25H, Algalon `tactics`, Malygos `tactics`, Council r23, Blood-Queen normal, Valithria `positions`,
+    Razorscale, Auriaya, Marrowgar and Hodir faster. No Trial of the Crusader round until its rewrites are merged. Running:
+    Thorim r75 (B), Mimiron r46 (438).
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
   constellation kite at (1602, -279), Halion's note `hal.burstlet` flipping every tick.
