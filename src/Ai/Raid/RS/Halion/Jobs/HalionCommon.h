@@ -31,6 +31,7 @@ bool IsDutyBot(Player* player);
 bool IsTankPlayer(Player* player);
 bool IsHealer(Player* player);
 bool IsHeroicRaid(Player* bot);
+bool IsBigHeroic(Player* bot);
 RsHalionPlan::RaidSize SizeOf(Player* bot);
 
 Point At(WorldObject const* object);

@@ -7,6 +7,8 @@
 #ifndef PLAYERBOTS_RSHALIONHEALS_H
 #define PLAYERBOTS_RSHALIONHEALS_H
 
+#include <string>
+
 class Player;
 class PlayerbotAI;
 
@@ -14,6 +16,8 @@ namespace RsHalion
 {
 Player* NearestHealerTo(Player* player, bool paladins);
 Player* GetHalionRealmHealTarget(PlayerbotAI* botAI);
+Player* GetHalionGroupHeal(PlayerbotAI* botAI, std::string& spell);
+Player* GetHalionChainHeal(PlayerbotAI* botAI, std::string& spell);
 bool IsHalionHealEarly(PlayerbotAI* botAI);
 }
 
