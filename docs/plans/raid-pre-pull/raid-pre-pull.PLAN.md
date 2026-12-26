@@ -55,12 +55,14 @@ The fixed cast timing with hunters' Steady Shot (`9793e7a6c`) and the bots' own 
 
 - All of it works: no fight started before zero (0.0 to 0.2 s after it at Anub'arak, 0.3 to 1.4 s at the Twins), none of the 146
   early casts at Anub'arak was cancelled and 1 of 11 at the Twins, and every own buff went off in its time.
-- **Open: the Twins die slower with the countdown**, over both rounds (30 pulls each way) by 10 s, standard error 3.5. The raid is
-  ahead for 20 s, level at 60 s, and every class is 3 to 14% behind by 160 s. Part of it is luck: the random order of their
-  specials decides how long the raid fights in the south (y < 140), and the countdown pulls drew that more often in this round.
-  Corrected for it, 8 s are left, standard error 3.6. Cause unknown. Not the raids' classes (spread evenly) nor Heroism's time.
-  Not yet looked at: Army and the first potion spent before the pull instead of in the burst, and the bots' burst cooldowns
-  after 60 s.
+- **The Twins died 9.7 s slower with the countdown** over both rounds (30 pulls each way, standard error 3.6). About a third is
+  luck: each colour switch of the raid costs 6 to 9 s, the boss script draws the order of the specials that force them
+  (`urand`, `boss_twin_valkyr.cpp:428`), and the countdown pulls drew 46 switches by 135 s, the others 33. Corrected for them
+  6.3 s are left, standard error 3.5 (round 1 +1.3, round 2 +9.7), too little to tell from chance. The loss sits in the last 15M
+  of 50M damage, in every class.
+- No step was found to cause the rest. With the countdown Army and Mirror Image are missing from the Heroism burst, but death
+  knights win about as much in the first 30 s as they lose there, and pulls with Heroism already used at 45 s show the same gap.
+  Second potions, big cooldowns, Heroism's time and the raids' classes are alike. About 130 pulls in all would settle 6 s.
 
 ## Decided by the user
 
