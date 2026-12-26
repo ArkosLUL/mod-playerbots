@@ -423,7 +423,9 @@ void ScanPlatform(LateState& st, Player* bot, uint32 now)
             unit->GetExactDist2d(LK_CENTER) > PLATFORM_REACH)
             continue;
 
-        st.viles.push_back({unit->GetGUID(), unit->GetPosition(), !unit->HasReactState(REACT_PASSIVE)});
+        Unit* victim = unit->GetVictim();
+        st.viles.push_back({unit->GetGUID(), unit->GetPosition(), !unit->HasReactState(REACT_PASSIVE),
+                            victim ? victim->GetGUID() : ObjectGuid::Empty});
     }
 }
 

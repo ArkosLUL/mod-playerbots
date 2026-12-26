@@ -68,6 +68,7 @@ void DefineLichKing(EncounterBuilder& e)
     e.Node<IccLichKingShadowTrapTrigger, IccLichKingShadowTrapAction>(ACTION_EMERGENCY + 5, EncounterRow::Mover);
     e.Node<IccLichKingReaperTauntTrigger, IccLichKingTauntAction>(ACTION_EMERGENCY + 4.5f);
     e.Node<IccLichKingDefileTrigger, IccLichKingDefileAction>(ACTION_EMERGENCY + 4, EncounterRow::Mover);
+    e.Node<IccLichKingVileTauntTrigger, IccLichKingTauntAction>(ACTION_EMERGENCY + 3.5f);
     e.Node<IccLichKingVileSpiritsTrigger, IccLichKingVileSpiritsAction>(ACTION_EMERGENCY + 3, EncounterRow::Mover);
     e.Node<IccLichKingVileSacrificeTrigger, IccLichKingVileSacrificeAction>(ACTION_EMERGENCY + 2.5f);
     e.Node<IccLichKingFrostmourneTrigger, IccLichKingFrostmourneAction>(ACTION_EMERGENCY + 2, EncounterRow::Mover);

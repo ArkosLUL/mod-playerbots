@@ -517,6 +517,9 @@ void AssignTaunts(LkState& st, Player* bot, Creature* boss, uint32 now)
             elect(taker, "spirit", spirit.guid, false);
     }
 
+    if (ObjectGuid const passing = freeTank ? PassingVile(st, freeTank) : ObjectGuid::Empty)
+        elect(freeTank, "vile", passing, false);
+
     if (Player* ghoulTank = PlayerOf(bot, st.ghoulTank))
     {
         AddInfo const* nearest = nullptr;
@@ -801,7 +804,7 @@ void CallHumanTank(LkState& st, Player* sender, Creature* boss, uint32 now)
         if (IsLkDutyBot(member) || !IsLkTankPlayer(member))
             continue;
 
-        if (PredictsHits(st.phase))
+        if (PredictsSaves(st.phase))
         {
             char const* need = HumanSaveCall(st, member, boss, now);
             bool const physical = !ReaperKills(st, member, boss, FORECAST_STALE_MS);
@@ -859,7 +862,7 @@ bool IsLkTankDefensiveHeld(PlayerbotAI* botAI)
     LkState const* st = LiveStateOf(botAI);
     Player* bot = botAI->GetBot();
     return IsLkLive(botAI) && (bot->GetHealthPct() >= TANK_LAST_RESORT_PCT ||
-                               (st && PredictsHits(st->phase) && (IsSaved(bot) || st->saves.count(bot->GetGUID()))));
+                               (st && PredictsSaves(st->phase) && (IsSaved(bot) || st->saves.count(bot->GetGUID()))));
 }
 
 uint32 GetLkTankDefensive(PlayerbotAI* botAI, char const* noteKind)
@@ -870,7 +873,7 @@ uint32 GetLkTankDefensive(PlayerbotAI* botAI, char const* noteKind)
     if (!st || !boss->IsInCombat() || !IsLkDutyBot(bot) || !IsLkTankPlayer(bot) || UnableToAct(bot))
         return 0;
 
-    if (PredictsHits(st->phase))
+    if (PredictsSaves(st->phase))
     {
         uint32 const button = OwnSave(*st, bot);
         if (noteKind)
@@ -978,6 +981,13 @@ Unit* GetLkTauntTarget(PlayerbotAI* botAI, uint32& aoeSpell)
     bool const held = std::any_of(st->adds.begin(), st->adds.end(), [&](AddInfo const& add)
                                   { return add.guid == unit->GetGUID() && ShamblingTauntHeld(*st, bot, add); });
     return held ? nullptr : unit;
+}
+
+bool IsLkVileTauntDue(PlayerbotAI* botAI)
+{
+    uint32 aoeSpell = 0;
+    Unit* unit = GetLkTauntTarget(botAI, aoeSpell);
+    return unit && unit->GetEntry() == NPC_LK_VILE_SPIRIT;
 }
 
 bool GetLkPickup(PlayerbotAI* botAI, PickupDuty& duty, Unit*& target)

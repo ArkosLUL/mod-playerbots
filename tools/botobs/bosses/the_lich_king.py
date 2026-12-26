@@ -23,7 +23,7 @@
     the_lich_king.py <file> --defile       each Defile: its target and the runs, puddle step-outs, crowds by duty, hits
     the_lich_king.py <file> --vile         Vile Spirits: soakers, Frost Traps, side flips, bursts taken
     the_lich_king.py <file> --frostmourne  Harvest Soul duties, heroic bomb rules and hits
-    the_lich_king.py <file> --ahead        phases one's and two's heals cast ahead of a hit, spike answers and saves, tank deaths, paladin mana
+    the_lich_king.py <file> --ahead        phases one's, two's and three's heals cast ahead of a hit and spike answers, the first two's saves, tank deaths, paladin mana
     the_lich_king.py <file> --targets      per bot: the resolver rules it was handed
     the_lich_king.py <file> --cheats       this encounter's cheat uses
     the_lich_king.py <file> --guide        one line per guide tactic: its measured value against a stated threshold
@@ -95,7 +95,9 @@ What the generic views miss here:
   each burst hit (one spirit's hits within 0.3 s), the deaths by one, the free tank dead in it, and of the Soul Reapers
   on his tank while the free tank soaks, which `reaper swap` leaves out, those it died within 10 s of. The second line
   takes the waves cast with 18 in 25 alive and counts a burst with the wave its spirit was first seen in: a soaker lost
-  5 s in, the raid hit by old spirits after the next cast, and who has not crossed him 15 s after a cast.
+  5 s in, the raid hit by old spirits after the next cast, and who has not crossed him 15 s after a cast. The third
+  takes the soaked ones of those: the bursts before the next cast that hit a tank, the taunts on a Vile Spirit
+  (`lk.taunt` `vile`) and the free tank killed by a burst.
 - **`--aims` is what decisions 402, 403 and 410 are judged by**, and `--window` sums it over the pulls: per trap step,
   each living member 6 yd or more from its next place whose first trap walk set off over 60° off the way
   there; damage dealers with a unit to hit standing within 5 yd of an ice shard for 8 s without a cast; phase one Infest
@@ -118,8 +120,9 @@ What the generic views miss here:
   not died, those within 10 s of a Soul Reaper (his haste lasts that long, whoever has him), and the Shamblings alive in
   phase two, their time on the free tank from 5 s in and whom they killed. A cast heal is under way from its cast
   row until its cast time is up, the healer's next cast or its note of a cast let go, on the tank or through a Beacon
-  of Light on it; hits count from 5 s in at 25k or more, the killing ones too, and phase
-  three, which nobody heals ahead in, has one line for them; a save is a button's or external's aura
+  of Light on it; hits count from 5 s in at 25k or more, the killing ones too. Phase three
+  (decision 443) has lines of its own, his hits there split by whether a healer who heals ahead stood in reach, as nobody
+  is held for a tank there, with the healers a Defile or a burst killed within 4 s of such a cast; a save is a button's or external's aura
   on a tank, on top of another with a second or more of that one left. `--ahead`, `--aims` and `--window` end with how
   well both phases' heals ahead were spent (`quality_lines`, `raidobs/healing.py`) and the discipline priests' Power
   Word: Shield casts a minute alive with their part of the heals ahead. A window that ran with
@@ -709,6 +712,8 @@ SPIRIT_ROOT_MS = 3000
 TAUNTS = frozenset({355, 6795, 56222, 62124})
 HEAL_REACH_YD = 40.0
 SNAP_GAP_MS = 2000
+CAUGHT_MS = 4000
+STANDING_LOOK_MS = 1000
 
 
 def mine(trace: Trace) -> bool:
@@ -2508,8 +2513,9 @@ def spirit_bursts(trace: Trace) -> list[tuple[int, int, set[int]]]:
 
 def vile_crossings(trace: Trace) -> list[dict]:
     """Per Vile Spirits cast in phase three with HARVEST_UP of the raid alive: `soaked`, a tank on `soak` SOAK_LOST_MS
-    in, `lost`, nobody though two tanks live, `late`, the non-tanks hit by each burst of its spirits after the next
-    cast, `died`, the members those killed, and `crossing`, the share of the non-tanks still on the old side as its
+    in, `lost`, nobody though two tanks live, `early`, whether each burst of its spirits before the next cast hit a tank,
+    `late`, the non-tanks hit by each after it, `died`, the members those killed, `taunts`, a tank's on its spirits,
+    `free`, the free tank killed by a burst before the next cast, and `crossing`, the share of the non-tanks still on the old side as its
     spirits wake, None for a pull over by then."""
     casts = vile_casts(trace)
     if not casts:
@@ -2518,6 +2524,8 @@ def vile_crossings(trace: Trace) -> list[dict]:
     tanks = {guid for guid in roster if trace.role(guid) == "tank"}
     alive = alive_check(trace, roster)
     duties_of = spans_of(trace, "lk.vile")
+    roles = spans_of(trace, "lk.tank")
+    taunts = [rec for rec in trace.of("cast") if rec.get("s") in tanks and rec.get("sp") in TAUNTS]
     sides = side_steps(trace)
     deaths = combat_deaths(trace)
     born: dict[int, int] = {}
@@ -2533,6 +2541,7 @@ def vile_crossings(trace: Trace) -> list[dict]:
             continue
         up = {guid for guid in tanks if alive(guid, when)}
         soaked = any((held := span_at(duties_of.get(guid, []), when)) and rule_of(held[0]) == "soak" for guid in up)
+        early = [bool(hit & tanks) for spirit, at, hit in bursts if start <= born.get(spirit, -1) <= at < after]
         late = [(at, hit - tanks) for spirit, at, hit in bursts if start <= born.get(spirit, -1) < after <= at]
         wake = start + SPIRIT_WAKE_MS
         side = next((value for value, since in reversed(sides) if since <= wake), None)
@@ -2540,7 +2549,11 @@ def vile_crossings(trace: Trace) -> list[dict]:
                 if alive(guid, wake) and (index := bisect.bisect_right(rows, wake, key=lambda row: row[0]))]
         seen = [row for row in seen if math.hypot(row[1] - LK_CENTRE[0], row[2] - LK_CENTRE[1]) <= PLATFORM_YD]
         out.append({
-            "soaked": soaked, "lost": len(up) > 1 and not soaked, "late": [len(hit) for _, hit in late],
+            "soaked": soaked, "lost": len(up) > 1 and not soaked, "early": early,
+            "taunts": sum(start <= born.get(rec.get("tgt"), -1) < after for rec in taunts),
+            "free": any(start <= rec["t"] < after and last_blow(rec) in SPIRIT_BURST
+                        and role_at(roles, rec["g"], rec["t"] - 1) == "free" for rec in deaths),
+            "late": [len(hit) for _, hit in late],
             "died": sum(any(rec["g"] in hit and 0 <= rec["t"] - at <= BURST_KILLS_MS for at, hit in late) for rec in deaths),
             "crossing": sum((row[2] < LK_CENTRE[1]) != (side == "1") for row in seen) / len(seen)
             if seen and side and wake < icc.pull_end(trace) else None})
@@ -2559,6 +2572,15 @@ def crossing_text(rows: list[list[dict]]) -> str:
             f" {len(late)} burst(s) after the next cast hit {sum(late) / max(len(late), 1):.2f} of the raid each and killed"
             f" {sum(wave['died'] for wave in soaked)}; a quarter of it still crossing as the spirits wake in"
             f" {sum(part_left >= CROSSING_SHARE for part_left in judged)} of {len(judged)}")
+
+
+def soaked_text(rows: list[list[dict]]) -> str:
+    """Round 52's figures over the soaked Vile Spirits waves of `rows`' pulls."""
+    waves = [wave for row in rows for wave in row if wave["soaked"]]
+    early = [on_tank for wave in waves for on_tank in wave["early"]]
+    return (f"their {len(early)} burst(s) before the next cast: {share(sum(early), len(early))} on a tank;"
+            f" {sum(wave['taunts'] for wave in waves)} taunt(s) on a Vile Spirit; the free tank killed by a burst in"
+            f" {sum(wave['free'] for wave in waves)} of {len(waves)}")
 
 
 def vile_waves(trace: Trace) -> list[dict]:
@@ -2619,7 +2641,9 @@ def show_vile(trace: Trace) -> None:
     waves = vile_waves(trace)
     if waves:
         print(f"  {vile_text([waves])}")
-        print(f"  {crossing_text([vile_crossings(trace)])}")
+        crossings = vile_crossings(trace)
+        print(f"  {crossing_text([crossings])}")
+        print(f"  {soaked_text([crossings])}")
 
 
 def harvest_rows(trace: Trace) -> list[dict]:
@@ -5452,7 +5476,8 @@ def spent_row(trace: Trace) -> dict:
             seen[row[0]] = (rec["t"], row[SNAP_HEALTH] > 0 and inside(rec["t"]))
     shields = sum(rec.get("s") in priests and rec.get("sp") in POWER_WORD_SHIELD and inside(rec["t"])
                   for rec in trace.of("cast"))
-    theirs = [rec.get("g") in priests for rec in notes(trace, AHEAD) if str(rec.get("txt")).startswith("cast ")]
+    theirs = [rec.get("g") in priests for rec in notes(trace, AHEAD)
+              if str(rec.get("txt")).startswith("cast ") and inside(rec["t"])]
     return {**quality_row(trace, AHEAD, SPIKE, spans, {"Shockwave": SHOCKWAVE}), "alive": alive, "shields": shields,
             "theirs": (sum(theirs), len(theirs))}
 
@@ -5530,22 +5555,62 @@ def two_text(rows: list[dict]) -> list[str]:
     ]
 
 
+def standing_check(trace: Trace):
+    """Whether one of the living healers `lk.healsahead` names stood still within HEAL_REACH_YD of a tank at a time."""
+    named = spans_of(trace, "lk.healsahead")
+    places = track(trace, roster_guids(trace), ("t", "x", "y", "hp"))
+
+    def spot(guid: int, when: int) -> tuple | None:
+        rows = places.get(guid, [])
+        index = bisect.bisect_right(rows, when, key=lambda row: row[0])
+        return rows[index - 1] if index and rows[index - 1][3] > 0 else None
+
+    def standing(tank: int, when: int) -> bool:
+        at = spot(tank, when)
+        for guid, spans in named.items():
+            held = span_at(spans, when)
+            now, before = spot(guid, when), spot(guid, when - STANDING_LOOK_MS)
+            if (held and not off(held[0]) and at and now and before and dist2(now[1:3], before[1:3]) < 1
+                    and dist2(now[1:3], at[1:3]) <= HEAL_REACH_YD):
+                return True
+        return False
+
+    return standing
+
+
 def three_row(trace: Trace) -> dict | None:
-    """His hits on his tank in phase three, one pull that got there: `under`, those with a cast heal under way of all,
-    his Soul Reapers left out, and `deaths`, his tank dead with RAID_UP of the raid not dead yet."""
-    if all(value != "three" for value, _, _ in icc.phase_steps(trace)):
+    """What decision 443 d is judged by, one pull that got to phase three: `blows`, per hit of his on his tank, his Soul
+    Reapers left out, whether a healer who heals ahead stood in reach and whether a cast heal was under way; `deaths`,
+    his tank dead with RAID_UP of the raid not dead yet; and `caught`, the healers killed by a Defile or a Spirit Burst
+    within CAUGHT_MS of a heal they cast ahead."""
+    spans = [(start, stop) for value, start, stop in icc.phase_steps(trace) if value == "three"]
+    if not spans:
         return None
-    healed = [blow["healed"] for blow in tank_blows(trace, "three")
-              if blow["duty"] == "holder" and blow["his"] and not blow["reaper"]]
-    return {"under": (sum(healed), len(healed)),
-            "deaths": sum(death["up"] and death["duty"] == "holder" for death in tank_deaths(trace, "three")[0])}
+    standing = standing_check(trace)
+    casts = [(rec["t"], rec.get("g")) for rec in notes(trace, AHEAD) if str(rec.get("txt")).startswith("cast ")
+             and any(start <= rec["t"] < stop for start, stop in spans)]
+    return {**prediction_row(trace, AHEAD, SPIKE, spans), "ms": sum(stop - start for start, stop in spans),
+            "blows": [(standing(blow["tank"], blow["t"]), blow["healed"]) for blow in tank_blows(trace, "three")
+                      if blow["duty"] == "holder" and blow["his"] and not blow["reaper"]],
+            "deaths": sum(death["up"] and death["duty"] == "holder" for death in tank_deaths(trace, "three")[0]),
+            "caught": sum(last_blow(rec) in SPIRIT_BURST + DEFILE
+                          and any(guid == rec["g"] and 0 <= rec["t"] - when <= CAUGHT_MS for when, guid in casts)
+                          for rec in combat_deaths(trace))}
 
 
-def three_text(rows: list[dict]) -> str:
-    under = [sum(row["under"][index] for row in rows) for index in (0, 1)]
-    return (f"phase three, a cast heal under way at {share(*under)} of his {under[1]} hits of {BIG_HIT // 1000}k or more on"
-            f" his tank; his tank dead with the raid up {sum(row['deaths'] for row in rows)} time(s) in"
-            f" {sum(row['deaths'] > 0 for row in rows)} of {len(rows)} pull(s)")
+def three_text(rows: list[dict]) -> list[str]:
+    blows = [blow for row in rows for blow in row["blows"]]
+    told = {stood: [healed for standing, healed in blows if standing == stood] for stood in (True, False)}
+    minutes = max(sum(row["ms"] for row in rows) / 60000, 1 / 60)
+    return [
+        f"{ahead_line(rows, minutes)}; {sum(row['caught'] for row in rows)} healer(s) killed by a Defile or a Spirit"
+        f" Burst within {CAUGHT_MS // 1000} s of casting one",
+        f"a cast heal under way at {share(sum(healed for _, healed in blows), len(blows))} of his {len(blows)} hits of"
+        f" {BIG_HIT // 1000}k or more on his tank, {share(sum(told[True]), len(told[True]))} of the {len(told[True])} with"
+        f" a healer ahead standing in reach, {share(sum(told[False]), len(told[False]))} of the others; his tank dead with"
+        f" the raid up {sum(row['deaths'] for row in rows)} time(s) in {sum(row['deaths'] > 0 for row in rows)} of"
+        f" {len(rows)} pull(s)",
+        spike_line(rows)]
 
 
 def show_ahead(trace: Trace) -> None:
@@ -5560,7 +5625,8 @@ def show_ahead(trace: Trace) -> None:
             print(f"  phase two, {line}")
     last = three_row(trace)
     if last:
-        print(f"  {three_text([last])}")
+        for line in three_text([last]):
+            print(f"  phase three, {line}")
     for line in spent_text([spent_row(trace)]):
         print(f"  {line}")
     if row["healers"]:
@@ -5673,7 +5739,7 @@ def sixth_after_winter(trace: Trace) -> bool | None:
 
 
 def aims_row(trace: Trace) -> dict:
-    """What decisions 402, 403, 410, 413, 414, 416, 423 and 433 and rounds 48 to 51 are judged by, one pull."""
+    """What decisions 402, 403, 410, 413, 414, 416, 423 and 433 and rounds 48 to 52 are judged by, one pull."""
     first = first_winter(trace)
     end = icc.pull_end(trace)
     born = [row for row in life_rows(trace) if first is None or row["born"] <= first]
@@ -5746,6 +5812,7 @@ def aims_text(rows: list[dict]) -> list[str]:
     if any(row["vile"] for row in rows):
         lines.append(vile_text([row["vile"] for row in rows]))
         lines.append(crossing_text([row["crossings"] for row in rows]))
+        lines.append(soaked_text([row["crossings"] for row in rows]))
     harvests = [harvest for row in rows for harvest in row["harvests"]]
     if harvests:
         lines.append(harvest_text(harvests))
@@ -5763,7 +5830,7 @@ def aims_text(rows: list[dict]) -> list[str]:
         lines.append(defile_start_text([row["defiles"] for row in rows]))
     threes = [row["three"] for row in rows if row["three"]]
     if threes:
-        lines.append(three_text(threes))
+        lines += [f"phase three, {line}" for line in three_text(threes)]
     return lines + spent_text([row["spent"] for row in rows])
 
 

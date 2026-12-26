@@ -13,6 +13,12 @@
 
 namespace IccLichKing
 {
+struct VileContact
+{
+    ObjectGuid spirit;
+    uint32 inMs = 0;
+};
+
 void DetectVileCast(LateState& st, Player* bot, Creature* boss, IccLichKingPhaseId phase, uint32 now);
 void UpdateVileWave(LateState& st, Player* bot, std::vector<Player*> const& members, IccLichKingPhaseId phase,
                     uint32 now);
@@ -22,6 +28,8 @@ bool StandsLoose(LateState const& st, Player* bot);
 bool IsVileShieldDue(uint32 instanceId, uint32 now, uint32 windowMs);
 bool IsLkSoaking(LkState const& lk, Player* bot);
 bool IsLkVileOn(LkState const& lk, Player* soaker);
+std::vector<VileContact> VilesComing(LkState const& lk, Player* tank);
+ObjectGuid PassingVile(LkState const& lk, Player* soaker);
 
 uint32 GetLkSoakGuard(PlayerbotAI* botAI);
 bool IsLkTrapDue(PlayerbotAI* botAI);
