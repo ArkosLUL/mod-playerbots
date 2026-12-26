@@ -167,7 +167,7 @@ the fresh reviewer, merged as `28a7d8489`. Two rows have no commit:
 - `WormSpewHalfArc`: no mistake. Both worms spew the same cone in every difficulty (`spell_cone` and the DBC target type).
 
 Three more came up later, two from the reviewer and one from window 241. The user ordered all three fixed on 2026-12-26
-("Yes"), one commit each on `rr/old-mistakes`, then 30 pulls of each boss:
+("Yes"), one commit each, merged as `38b8f5668`; 30 pulls of each boss in the first window of 2026-12-27:
 
 - Faction Champions, `UpdatePurge` in `FactionChampionsDefenceDispels.cpp`: the next purger is chosen without asking
   whether he sees the champion. Fix: `IsWithinLOSInMap(champion)` in the filter.
