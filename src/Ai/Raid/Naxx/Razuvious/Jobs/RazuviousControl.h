@@ -12,7 +12,6 @@
 namespace NaxxRazuvious
 {
 bool IsController(Player* bot);
-bool IsPriestDuty(Player* bot);
 
 std::optional<Stand> StagePlace(Player* bot);
 bool Staged(Player* bot);

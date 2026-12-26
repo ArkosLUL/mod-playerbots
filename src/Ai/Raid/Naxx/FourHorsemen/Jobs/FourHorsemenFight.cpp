@@ -87,12 +87,6 @@ uint32 MarksOf(Player const* player, Creature const* boss)
     return boss ? player->GetAuraCount(HorsemanOf(boss)->mark) : 0;
 }
 
-bool IsMarked(Player const* player)
-{
-    return std::any_of(std::begin(HORSEMEN), std::end(HORSEMEN),
-                       [player](Horseman const& horseman) { return player->HasAura(horseman.mark); });
-}
-
 bool InShotReach(Player* player, Creature* boss)
 {
     return player->IsAlive() && Distance(At(player), At(boss)) <= SHOT_YARDS;

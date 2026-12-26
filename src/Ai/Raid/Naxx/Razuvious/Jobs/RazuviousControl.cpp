@@ -190,8 +190,6 @@ bool IsController(Player* bot)
     return Fighting(bot) && SeatOf(RazuviousStateOf(bot), bot->GetGUID()).has_value();
 }
 
-bool IsPriestDuty(Player* bot) { return IsController(bot) && IsRaid25Man(bot); }
-
 std::optional<Stand> StagePlace(Player* bot)
 {
     if (bot->IsInCombat() || !ControlsStudies(bot))
@@ -235,7 +233,7 @@ std::optional<Stand> ControlStand(Player* bot)
 
 Unit* StudyToControl(Player* bot)
 {
-    if (!IsPriestDuty(bot) || CastsControl(bot))
+    if (!IsController(bot) || !IsRaid25Man(bot) || CastsControl(bot))
         return nullptr;
 
     Creature* study = PairedStudy(bot);

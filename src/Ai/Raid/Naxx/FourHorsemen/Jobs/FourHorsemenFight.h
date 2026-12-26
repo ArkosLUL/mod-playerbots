@@ -49,7 +49,6 @@ bool InRoom(Player* bot);
 bool IsFightUnit(Unit* unit);
 
 uint32 MarksOf(Player const* player, Creature const* boss);
-bool IsMarked(Player const* player);
 bool InShotReach(Player* player, Creature* boss);
 
 Stand OnFloor(Point at, float tolerance = STAND_TOLERANCE, bool forced = false);
