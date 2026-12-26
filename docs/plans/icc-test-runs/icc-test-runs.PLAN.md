@@ -946,9 +946,11 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     done from 235: a second set on one build needs `"pulls": 2` in its job.
   - The ToC rewrite's timing run (160 raids, 90 at once, pmon on) takes the next window once the user has said yes to its two settings in
     "Raid strategy simulation bottlenecks".
-  - Next lanes: Lich King r52 (443 b and d), Council r23, Blood-Queen normal faster, Valithria `positions`, Razorscale, Auriaya, Marrowgar
-    and Hodir faster; 443 c with Sindragosa's next change. The rewritten ToC bosses wait for the timing run. Running: Halion r7 25H
-    `tactics`, Algalon r54 `fix`.
+  - Next lanes: Lich King r52 (443 b and d; plan `polish/plans/the-lich-king-r52-build.md` on its branch), Council r23, Blood-Queen normal
+    faster, Valithria `positions`, Auriaya and Marrowgar faster; 443 c with Sindragosa's next change. The rewritten ToC bosses wait for the
+    timing run. No round on Hodir, XT-002, Kologarn, Razorscale, the Assembly, Mimiron, Freya, Flame Leviathan, the Beasts, Faction
+    Champions or Anub'arak until "Raid strategy simplification" has merged its 30 old fixes (`rr/old-mistakes`); then 30 pulls of
+    each changed boss. Running: Halion r7 25H `tactics`, Algalon r54 `fix`.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
   constellation kite at (1602, -279), Halion's note `hal.burstlet` flipping every tick.
