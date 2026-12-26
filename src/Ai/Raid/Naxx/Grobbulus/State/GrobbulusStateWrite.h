@@ -4,14 +4,15 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_GROBBULUSSPELLIDS_H
-#define PLAYERBOTS_GROBBULUSSPELLIDS_H
+#ifndef _PLAYERBOT_GROBBULUSSTATEWRITE_H
+#define _PLAYERBOT_GROBBULUSSTATEWRITE_H
 
-#include "Define.h"
+#include "GrobbulusState.h"
+#include "RaidInstanceState.h"
 
-namespace NaxxSpellIds
+namespace NaxxGrobbulus
 {
-    static constexpr uint32 PoisonCloud = 28240;
-}  // namespace NaxxSpellIds
+extern RaidInstanceState<GrobbulusEncounterState> grobbulusStates;
+}
 
 #endif

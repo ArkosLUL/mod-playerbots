@@ -4,14 +4,19 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_GROBBULUSPROBES_H
-#define PLAYERBOTS_GROBBULUSPROBES_H
+#ifndef _PLAYERBOT_GROBBULUSSLIMES_H
+#define _PLAYERBOT_GROBBULUSSLIMES_H
 
-class Unit;
+#include "GrobbulusFight.h"
 
 namespace NaxxGrobbulus
 {
-void NoteBoss(Unit const* boss);
-}  // namespace NaxxGrobbulus
+Unit* GrobbulusTarget(Player* bot);
+bool PicksTarget(Player* bot);
+bool HoldsSlime(Player* bot);
+bool LeavesTaunts(Player* bot);
+
+uint32 SprayButton(Player* bot, char const* note);
+}
 
 #endif

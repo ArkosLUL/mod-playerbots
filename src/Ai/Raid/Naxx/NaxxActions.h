@@ -9,7 +9,6 @@
 
 #include "FourHorsemenActions.h"
 #include "GothikActions.h"
-#include "GrobbulusActions.h"
 #include "HeiganActions.h"
 #include "KelthuzadActions.h"
 #include "LoathebActions.h"

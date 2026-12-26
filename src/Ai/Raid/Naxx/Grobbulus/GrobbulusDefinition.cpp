@@ -5,34 +5,57 @@
  */
 
 #include "NaxxDefinitions.h"
-
-#include "GrobbulusActions.h"
-#include "GrobbulusTriggers.h"
-#include "Playerbots.h"
+#include "GrobbulusFight.h"
+#include "GrobbulusInjections.h"
+#include "GrobbulusSlimes.h"
+#include "GrobbulusStands.h"
+#include "GrobbulusState.h"
+#include "NaxxSupport.h"
+#include "RaidRows.h"
 #include "Strategy.h"
+
+using namespace NaxxGrobbulus;
 
 namespace Family = RaidEncounterRules::Family;
 namespace Role = RaidEncounterRules::Role;
 
 namespace
 {
-bool GrobbulusUp(PlayerbotAI* botAI)
-{
-    return botAI->GetAiObjectContext()->GetValue<Unit*>("find target", "grobbulus")->Get() != nullptr;
-}
-
 void DefineGrobbulus(EncounterBuilder& e)
 {
-    e.Node<MutatingInjectionMeleeTrigger, GrobbulusMoveAwayAction>(ACTION_RAID + 2);
-    e.Node<MutatingInjectionRangedTrigger, GrobbulusGoBehindAction>(ACTION_RAID + 2);
-    e.Node<MutatingInjectionRemovedTrigger, GrobblulusMoveCenterAction>(ACTION_RAID + 1);
-    e.Node<GrobbulusCloudTrigger, GrobbulusRotateAction>(ACTION_RAID + 1);
+    RaidRowBuilder rows(e);
+    rows.Node("grobbulus spray due", WhenReady(&SprayButton), "grobbulus tank cooldown",
+              Press(&SprayButton, "grobbulus.defensive"), ACTION_EMERGENCY + 3);
+    rows.Node("mutating injection", When(&SpotOf), "grobbulus move away", MoveTo(&SpotOf), ACTION_EMERGENCY + 2,
+              EncounterRow::Mover);
+    rows.Node("grobbulus raid low", When(&RaidLowAfterBlast), "grobbulus raid cooldown", Do(&CastLowRaidCover),
+              ACTION_EMERGENCY + 1);
 
-    e.Block("grobbulus", Role::MainTank, GrobbulusUp, Family::AvoidAoe);
-    e.Block("grobbulus", Role::Any, GrobbulusUp,
+    rows.Node("mutating injection clear", When(&InjectionToCure), "grobbulus cure injection", Do(&CureInjection),
+              ACTION_RAID + 5);
+    rows.Node("grobbulus cloud", When(&TankPlace), "rotate grobbulus", MoveTo(&TankPlace), ACTION_RAID + 4,
+              EncounterRow::Mover);
+    rows.Node("grobbulus off camp", When(&CampPlace), "grobbulus move center", MoveTo(&CampPlace), ACTION_RAID + 3,
+              EncounterRow::Mover);
+    rows.Node("grobbulus off place", When(&FightPlace), "grobbulus position", MoveTo(&FightPlace), ACTION_RAID + 2,
+              EncounterRow::Mover);
+    rows.Node("grobbulus off target", WhenOffPick(&GrobbulusTarget), "grobbulus choose target",
+              AttackPick(&GrobbulusTarget), ACTION_RAID + 1);
+
+    e.OwnTargeting("grobbulus targeting", Role::Any, Rule<&PicksTarget>);
+    e.LiveMultiplier<RaidVeto>(Family::AnyAction, "grobbulus burst hold", &VetoEarlyBurst);
+    e.Block("grobbulus taunts", Role::Tank, Rule<&LeavesTaunts>, Family::Taunt);
+
+    e.OwnMovement("grobbulus place movement", Role::Any, Rule<&HoldsPlace>, Family::Attack);
+    e.Block("grobbulus leaps", Role::Any, Rule<&HoldsPlace>, Family::Charge | Family::Blink | Family::Disengage,
+            {"killing spree"});
+    e.Block("grobbulus", Role::Any, Rule<&Fighting>,
             Family::CombatFormationMove | Family::TankFace | Family::SetBehind);
+
+    e.Tick(TickGrobbulus);
+    e.OnFightEnd(ResetGrobbulus);
 }
-}  // namespace
+}
 
 EncounterDefinition const& NaxxGrobbulusDefinition()
 {

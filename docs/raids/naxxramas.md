@@ -6,7 +6,7 @@ Every boss is declared in `<Boss>/<Boss>Definition.cpp`, behind its encounter ga
 
 Rebuilt bosses have their own doc, and their burst holds are rules in their own definition:
 [Anub'Rekhan](naxxramas/anub-rekhan.md), [Gluth](naxxramas/gluth.md), [Grand Widow Faerlina](naxxramas/grand-widow-faerlina.md),
-[Maexxna](naxxramas/maexxna.md), [Patchwerk](naxxramas/patchwerk.md), [Thaddius](naxxramas/thaddius.md).
+[Grobbulus](naxxramas/grobbulus.md), [Maexxna](naxxramas/maexxna.md), [Patchwerk](naxxramas/patchwerk.md), [Thaddius](naxxramas/thaddius.md).
 
 Noth, Heigan and Gothik were once fully commented out and were rebuilt rather than un-commented: the
 disabled code of each held a fatal detection bug.
@@ -23,7 +23,6 @@ Per-boss verdicts, against the rubric in [README.md](README.md#threat-redirect--
 | **Gothik** | Keeps the blanket veto. |
 | **Loatheb** | Generic node is enough — single tank, no threat reset, no add wave, and `"neglect threat"` is already forced. |
 | **Heigan** | Generic node. The multiplier zeroes both generic redirects while Heigan is `REACT_PASSIVE` on his ledge, so the charges are available for the arena return — the moment the tank has to rebuild through. |
-| Grobbulus | Tier 2, unimplemented. The value is redirecting the **add** waves at the assist tank that picks them up, not the boss. `GetRedirectTank()` wants `GetTankHolding()` on the add rather than a tank index. |
 | Sapphiron | Lowest value in the instance — threat survives the air phase, so only the pull matters. |
 
 ## Burst windows
@@ -41,8 +40,7 @@ result is cached per millisecond so a tick with several queued cooldowns sweeps 
 | Gothik | balcony / add waves (`UNIT_FLAG_DISABLE_MOVE`) | phase 2, boss landed |
 
 Four Horsemen deliberately get nothing — a pure enrage race, so "burst once the MT has hold" is
-already correct. Grobbulus, Heigan and Razuvious have no
-meaningful DPS check.
+already correct. Heigan and Razuvious have no meaningful DPS check.
 
 **The Loatheb fallback is load-bearing**: Fungal Creep (29232) is *not referenced anywhere* in this
 core's `boss_loatheb.cpp` — only `SPELL_SUMMON_SPORE = 29234`. Without the 45s timer the cooldowns

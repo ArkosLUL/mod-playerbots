@@ -40,6 +40,7 @@ constexpr uint32 SPELL_CLEANSE = 4987;
 constexpr uint32 SPELL_PURIFY = 1152;
 constexpr uint32 SPELL_CLEANSE_SPIRIT = 51886;
 constexpr uint32 SPELL_CURE_TOXINS = 526;
+constexpr uint32 SPELL_CURE_DISEASE = 528;
 constexpr int32 WORTH_CURING_MS = 2000;
 constexpr float HEAL_TANK_FIRST_PCT = 40.0f;
 
@@ -71,15 +72,20 @@ bool TotemCures(std::vector<Player*> const& raid, Player* patient)
                        });
 }
 
-uint32 PoisonCureOf(Player* bot)
+uint32 KnownCure(Player* bot, std::initializer_list<uint32> cures)
 {
-    for (uint32 const spellId : {SPELL_ABOLISH_POISON, SPELL_CURE_POISON, SPELL_CLEANSE, SPELL_PURIFY,
-                                 SPELL_CLEANSE_SPIRIT, SPELL_CURE_TOXINS})
+    for (uint32 const spellId : cures)
         if (bot->HasSpell(spellId) &&
             sSpellMgr->AssertSpellInfo(spellId)->CheckShapeshift(bot->GetShapeshiftForm()) == SPELL_CAST_OK)
             return spellId;
 
     return 0;
+}
+
+uint32 PoisonCureOf(Player* bot)
+{
+    return KnownCure(bot, {SPELL_ABOLISH_POISON, SPELL_CURE_POISON, SPELL_CLEANSE, SPELL_PURIFY, SPELL_CLEANSE_SPIRIT,
+                           SPELL_CURE_TOXINS});
 }
 
 bool ReachesFriend(Player* bot, Player* target, uint32 spellId)
@@ -199,6 +205,13 @@ Player* PoisonedFor(Player* bot, std::vector<uint32> const& poisons, bool healLo
 }
 
 bool CurePoison(Player* bot, Unit* patient) { return patient && AiOf(bot)->CastSpell(PoisonCureOf(bot), patient); }
+
+uint32 DiseaseCure(Player* bot, Player* patient)
+{
+    uint32 const cure =
+        KnownCure(bot, {SPELL_CURE_DISEASE, SPELL_CLEANSE, SPELL_PURIFY, SPELL_CLEANSE_SPIRIT, SPELL_CURE_TOXINS});
+    return cure && ReachesFriend(bot, patient, cure) && AiOf(bot)->CanCastSpell(cure, patient) ? cure : 0;
+}
 
 bool HasOutsideSave(Player* tank)
 {

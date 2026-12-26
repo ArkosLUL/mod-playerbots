@@ -529,5 +529,70 @@ class GluthPull(unittest.TestCase):
         self.assertIn("held 1:15.000-1:20.000: 1 used in the hold, 1 in the 10 s after", text)
 
 
+class GrobbulusPull(unittest.TestCase):
+    CLOUD, SLIME = 4294968711, 4294968712
+    UNITS = [unit(BOSS, 15931, "Grobbulus"), unit(CLOUD, 16363, "Grobbulus Cloud"), unit(SLIME, 16290, "Fallout Slime")]
+
+    def section(self, show: str, extra: list[dict]) -> str:
+        module = READERS["grobbulus"]
+        return printed(getattr(module, show), pull("grobbulus", module.TITLE, [*self.UNITS, *extra]))
+
+    @staticmethod
+    def hit(when: int, guid: int, spell: int, amount: int) -> dict:
+        return {"t": when, "e": "dmg", "s": BOSS, "d": guid, "sp": spell, "a": amount, "ok": 0, "sc": 8}
+
+    def test_a_cloud_he_left_and_one_he_stayed_in(self):
+        def him(when, x):
+            return standing(when, (BOSS, x, -3310.0, 292.6, 90.0, TANK))
+
+        def drop(when, who=BOSS):
+            return {"t": when, "e": "cast", "s": who, "sp": 28240}
+
+        text = self.section("show_stops", [
+            him(14000, 3313.0), him(14500, 3313.0), drop(15000), him(15000, 3313.0), drop(15500, MAGE),
+            him(16000, 3306.0), him(17500, 3300.0), drop(30000), him(30500, 3300.0), him(31000, 3300.0)])
+        self.assertIn("clouds of his: 2, 12 yd off after 2.5 s on average, 2.5 s at worst", text)
+        self.assertIn("he stood 32 yd from the middle (19 to 32)\n  0:30.000  never left it", text)
+
+    def test_an_injection_cured_at_the_spot_and_one_that_hit_somebody(self):
+        def raid(when, mage):
+            return standing(when, (BOSS, 3313.0, -3310.0, 292.6, 90.0, TANK), (MAGE, mage, -3310.0, 292.6, 90.0, 0),
+                            (PRIEST, 3281.0, -3310.0, 292.6, 90.0, 0))
+
+        text = self.section("show_injections", [
+            raid(19000, 3281.0), aura(20000, MAGE, 28169),
+            note(20100, "grobbulus.spot", "(3255.0, -3310.0, 292.6)", MAGE), raid(24000, 3256.0),
+            {"t": 24400, "e": "cast", "s": PRIEST, "sp": 528, "tgt": MAGE}, aura(24500, MAGE, 28169, gone=True),
+            note(24600, "grobbulus.spot", 0, MAGE), aura(30000, PRIEST, 28169), raid(39000, 3281.0),
+            aura(40000, PRIEST, 28169, gone=True), self.hit(40100, PRIEST, 28206, 9000),
+            self.hit(40100, MAGE, 28206, 9000)])
+        self.assertIn("injections: 2, 1 cured, 1 hit somebody else", text)
+        self.assertIn("  0:20.000  Frost (ranged): at the spot after 4.0 s, cured by Mend after 4.5 s, "
+                      "0 within 20 yd, 0 hit", text)
+        self.assertIn("  0:30.000  Mend (heal): no spot, ran out after 10.0 s, 1 within 20 yd, 1 hit", text)
+        self.assertEqual(self.section("show_injections", []), "injections: none\n")
+
+    def test_clouds_and_the_spray_name_who_stood_in_them(self):
+        events = [self.hit(16000, MAGE, 54363, 4000), self.hit(17000, MAGE, 54363, 4000),
+                  self.hit(18000, OFFTANK, 28153, 1000), {"t": 10000, "e": "cast", "s": BOSS, "sp": 28157},
+                  self.hit(10000, TANK, 28157, 7000), self.hit(10000, PRIEST, 28157, 7000)]
+        self.assertIn("damage in clouds: ranged 8k\n  most: Frost (ranged) 8k\ndamage in slimes' own clouds: tank 1k",
+                      self.section("show_clouds", events))
+        self.assertIn("Slime Sprays: 1, hits: tank 1, heal 1\n  no tank: Mend (heal) x1",
+                      self.section("show_spray", events))
+
+    def test_a_slime_its_life_and_whom_it_was_on(self):
+        text = self.section("show_slimes", [
+            standing(when, (BOSS, 3313.0, -3310.0, 292.6, 90.0, TANK),
+                     (self.SLIME, 3300.0, -3310.0, 292.6, 50.0, OFFTANK)) for when in (20000, 21000, 22000, 23000)])
+        self.assertIn("slimes: 1, alive 3.0 s on average, 3.0 s at worst\n  on: tank 3 s", text)
+
+    def test_cooldowns_and_buttons(self):
+        self.assertIn("burst: free at 0:06.000, first cooldown 0:06.500 (", self.section("show_cooldowns", [
+            note(6000, "grobbulus.burst", 1), {"t": 6500, "e": "cast", "s": MAGE, "sp": 12472}]))
+        self.assertIn("tank's buttons: 1\n  0:28.500  Bulwark (tank): icebound fortitude",
+                      self.section("show_buttons", [note(28500, "grobbulus.defensive", "icebound fortitude")]))
+
+
 if __name__ == "__main__":
     unittest.main()
