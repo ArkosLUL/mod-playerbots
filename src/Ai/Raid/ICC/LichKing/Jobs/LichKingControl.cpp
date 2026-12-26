@@ -77,9 +77,13 @@ struct ControlSpell
     bool frontal;
 };
 
+constexpr ControlSpell HAMMER = {CLASS_PALADIN, "hammer of justice", false};
+
 constexpr ControlSpell SINGLE_STUNS[] = {
-    {CLASS_PALADIN, "hammer of justice", false}, {CLASS_WARRIOR, "concussion blow", false},
-    {CLASS_DRUID, "bash", false},                {CLASS_ROGUE, "kidney shot", false},
+    HAMMER,
+    {CLASS_WARRIOR, "concussion blow", false},
+    {CLASS_DRUID, "bash", false},
+    {CLASS_ROGUE, "kidney shot", false},
 };
 
 constexpr ControlSpell AREA_STUNS[] = {
@@ -615,6 +619,19 @@ bool IsLkStunKept(PlayerbotAI* botAI)
 }
 
 uint32 LkReadyStun(Player* member, Unit* target, bool now) { return ReadyStun(member, target, now, true); }
+
+uint32 LkReadyHammer(Player* member, Unit* target, bool now)
+{
+    PlayerbotAI* ai = member && member->getClass() == HAMMER.cls ? GET_PLAYERBOT_AI(member) : nullptr;
+    if (!ai || !member->IsAlive() || (target && !target->IsAlive()))
+        return 0;
+
+    if (target)
+        return ReadyControl(ai, member, target, HAMMER, true, now, false);
+
+    uint32 const spellId = SpellIdOf(ai, HAMMER.name);
+    return KnownReady(member, spellId) ? spellId : 0;
+}
 
 uint32 LkReadySlow(Player* member, Unit* target)
 {

@@ -64,6 +64,10 @@ constexpr uint32 EMERGE_TAUNT_LEAD_MS = 1500;
 static_assert(EMERGE_TAUNT_LEAD_MS < TAUNT_AURA_MS);
 constexpr uint32 SHAMBLING_LATE_MS = 3000;
 constexpr uint32 SPIRIT_TAUNT_MS = 2000;
+constexpr uint32 SHAMBLING_CAST_MS = 1000;
+constexpr uint32 SPIRIT_PERIOD_FIRST_MS = 20000;
+constexpr uint32 SPIRIT_PERIOD_SECOND_MS = 15000;
+constexpr uint32 THROW_KEPT_MS = 6000;
 constexpr uint32 TAUNT_COOLDOWN_MS = 8000;
 constexpr uint32 REDIRECT_TAIL_MS = 10000;
 constexpr char const* TAUNT_REAPER = "reaper";
@@ -237,6 +241,42 @@ AddInfo const* EmergingShambling(LkState const& st, uint32 now)
     }
 
     return pick;
+}
+
+bool IsUnsettledSpirit(LkState const& st, ObjectGuid const& tank, SpiritInfo const& spirit)
+{
+    auto const itr = st.spiritTank.find(spirit.guid);
+    return !spirit.passive && !spirit.settled && itr != st.spiritTank.end() && itr->second == tank;
+}
+
+bool SpiritThrowDue(LkState const& st, Creature* boss, uint32 now)
+{
+    if (st.quake)
+        return false;
+
+    if (!st.spiritMs || static_cast<int32>(st.spiritMs - st.winterMs) < 0)
+        return IccBossCastingRemorselessWinter(boss) || IccBossHasRemorselessWinter(boss);
+
+    uint32 const period = st.phase == IccLichKingPhaseId::Winter1 ? SPIRIT_PERIOD_FIRST_MS : SPIRIT_PERIOD_SECOND_MS;
+    return getMSTimeDiff(st.spiritMs, now) + THROW_KEPT_MS >= period + SPIRIT_TAUNT_MS;
+}
+
+bool ThrowKept(LkState const& st, Player* tank, Creature* boss, uint32 now)
+{
+    ObjectGuid const own = tank->GetGUID();
+    if (st.phase == IccLichKingPhaseId::One)
+        return own == st.freeTank &&
+               (NextShamblingInMs(st, now) + SHAMBLING_CAST_MS + SHAMBLING_EMERGE_MS <= THROW_KEPT_MS ||
+                std::any_of(st.adds.begin(), st.adds.end(), [&](AddInfo const& add)
+                            {
+                                return (add.entry == NPC_LK_SHAMBLING_HORROR && !add.emerged) ||
+                                       IsFreshShambling(st, own, add);
+                            }));
+
+    return IsWinter(st.phase) && IsSpiritTank(st, own) &&
+           (SpiritThrowDue(st, boss, now) ||
+            std::any_of(st.spirits.begin(), st.spirits.end(),
+                        [&](SpiritInfo const& spirit) { return IsUnsettledSpirit(st, own, spirit); }));
 }
 
 uint32 HumanWindowHitMs(LkState const& st, Player* member, Creature* boss, bool& window)
@@ -615,8 +655,12 @@ void AssignPickup(LkState& st, Player* bot, Creature* boss, uint32 now)
     float walkReach = 0.0f;
     uint32 walkSpell = 0;
     char const* walkRule = nullptr;
+    bool const throwKept = ThrowKept(st, tank, boss, now);
     for (PickupRule const& rule : PICKUP_RULES)
     {
+        if (throwKept && rule.aim == PickupAim::Unit && rule.cls != CLASS_DEATH_KNIGHT)
+            continue;
+
         uint32 const spellId = rule.cls == tank->getClass() ? SpellIdOf(ai, rule.spell) : 0;
         SpellInfo const* info = KnownReady(tank, spellId);
         if (!info || !RunesReady(tank, info))
@@ -684,6 +728,12 @@ AddInfo const* RisingShambling(LkState const& st, Player* tank, uint32 now)
 bool KillableShambling(AddInfo const& add)
 {
     return add.entry == NPC_LK_SHAMBLING_HORROR && add.emerged && add.inCombat && add.held && add.settled;
+}
+
+bool IsFreshShambling(LkState const& st, ObjectGuid const& tank, AddInfo const& add)
+{
+    return st.phase == IccLichKingPhaseId::One && tank == st.freeTank && add.entry == NPC_LK_SHAMBLING_HORROR &&
+           add.emerged && add.inCombat && add.victim == tank && !add.firm;
 }
 
 bool HolderMayFlip(Player* holder, AddInfo const& add)
@@ -1021,23 +1071,26 @@ Unit* GetLkSpiritThrow(PlayerbotAI* botAI, uint32& spellId)
     spellId = 0;
     LkState const* st = LiveStateOf(botAI);
     Player* bot = botAI->GetBot();
-    if (!st || st->spirits.empty() || !IsLkDutyBot(bot) || !IsLkTankPlayer(bot) || UnableToAct(bot))
+    if (!st || (st->spirits.empty() && st->adds.empty()) || !IsLkDutyBot(bot) || !IsLkTankPlayer(bot) ||
+        UnableToAct(bot))
         return nullptr;
 
     ObjectGuid const own = bot->GetGUID();
     Creature* target = nullptr;
-    for (SpiritInfo const& spirit : st->spirits)
+    auto const consider = [&](ObjectGuid const& guid)
     {
-        auto const itr = st->spiritTank.find(spirit.guid);
-        if (spirit.passive || spirit.settled || itr == st->spiritTank.end() || itr->second != own ||
-            (spirit.victim != own && spirit.hates != own))
-            continue;
-
-        Creature* unit = CreatureOf(bot, spirit.guid);
+        Creature* unit = CreatureOf(bot, guid);
         if (unit && unit->IsAlive() && !bot->IsWithinMeleeRange(unit) && bot->IsValidAttackTarget(unit) &&
             (!target || bot->GetExactDist2d(unit) < bot->GetExactDist2d(target)))
             target = unit;
-    }
+    };
+    for (SpiritInfo const& spirit : st->spirits)
+        if (IsUnsettledSpirit(*st, own, spirit) && (spirit.victim == own || spirit.hates == own))
+            consider(spirit.guid);
+
+    for (AddInfo const& add : st->adds)
+        if (IsFreshShambling(*st, own, add))
+            consider(add.guid);
 
     if (!target)
         return nullptr;
@@ -1054,6 +1107,23 @@ Unit* GetLkSpiritThrow(PlayerbotAI* botAI, uint32& spellId)
     }
 
     return nullptr;
+}
+
+bool IsLkThrowHeld(PlayerbotAI* botAI)
+{
+    Creature* boss = nullptr;
+    LkState const* st = LiveStateOf(botAI, &boss);
+    Player* bot = botAI->GetBot();
+    if (!st || !IsLkDutyBot(bot) || !ThrowKept(*st, bot, boss, getMSTime()))
+        return false;
+
+    ObjectGuid const own = bot->GetGUID();
+    Unit* target = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
+    ObjectGuid const aimed = target ? target->GetGUID() : ObjectGuid::Empty;
+    return std::none_of(st->adds.begin(), st->adds.end(), [&](AddInfo const& add)
+                        { return add.guid == aimed && IsFreshShambling(*st, own, add); }) &&
+           std::none_of(st->spirits.begin(), st->spirits.end(), [&](SpiritInfo const& spirit)
+                        { return spirit.guid == aimed && IsUnsettledSpirit(*st, own, spirit); });
 }
 
 bool IsLkPickupSpellHeld(PlayerbotAI* botAI)

@@ -292,8 +292,14 @@ Unit* PhaseOnePick(Player* bot, LkState const& st, Creature* boss, char const*& 
             st.adds, [&](AddInfo const& a)
             { return a.entry == NPC_LK_SHAMBLING_HORROR && a.inCombat && a.victim == own; });
 
+        AddInfo const* fresh =
+            ownShambling && ownShambling->firm
+                ? Lowest<AddInfo>(st.adds, [&](AddInfo const& a) { return IsFreshShambling(st, own, a); })
+                : nullptr;
+
         AddInfo const* rising = RisingShambling(st, bot, getMSTime());
         AddInfo const* pick = rising         ? rising
+                              : fresh        ? fresh
                               : ownShambling ? ownShambling
                               : looseShambling ? looseShambling
                                                : loose;
@@ -563,6 +569,12 @@ Unit* Resolve(PlayerbotAI* botAI, LateState const& st, Creature* boss, char cons
                 rule = "valkyr";
                 return valkyr;
             }
+
+        if (Unit* valkyr = Pickable(bot, EarlyFor(st, bot)); valkyr && InReach(bot, valkyr))
+        {
+            rule = "early";
+            return valkyr;
+        }
 
         if (!dps || !ranged || !IsHeroic(bot) || st.push)
             return nullptr;

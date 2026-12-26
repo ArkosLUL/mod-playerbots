@@ -149,11 +149,16 @@ What the generic views miss here:
   30 yd), and per open Enrage each hunter's distance at the cast, counting those with every living hunter
   past the shot's 35 yd.
 - **Decision 416's waves are read off the grips** (spell 68985, cast by the passenger on the Val'kyr, its aura on the
-  passenger): per Val'kyr its first passenger, her health and place as the aura goes. `freed` is a let-go at half her
-  health wherever she is, so on normal it holds some carried to the drop; `lived` tells those apart. Waves split at first
+  passenger): per Val'kyr its first passenger and her place as the aura goes. `freed` is a let-go at 50.5% health or
+  less, the lowest from the snapshot before it to 1.5 s after, wherever she is, so on normal it holds some carried to the
+  drop; `near` is one within 50 yd of the middle and `lived` tells the rest apart. Waves split at first
   sightings 20 s apart. `--aims` and `--window` add the damage dealers' targets and walking while one is carried and the
   damage cooldowns cast then and in the rest of phase two, and split the full waves' freed by the damage dealers alive
-  at the grabs.
+  at the grabs. Round 53's lines beside them: carriers without a Hammer of Justice in 9 s of the grab, the time a Val'kyr
+  stood still after her first 1.1 s with a passenger, and the living ranged aiming at one of a wave 1.5 s after it appears.
+- **Decision 445's line, before the first wave**, in `--aims` and `--window`: the deaths before the first grab, and the
+  Shamblings and Raging Spirits first seen 9 s or more before it that a tank held and that went to somebody who is no
+  tank within 16 s of that first sight.
 - **Decision 423's two lines are in `--aims`, `--window` and `--guide`.** Shockwaves on a move are those whose cast
   starts up to 1.25 s before or during one: 12 s from 70% (`out`), 14 s from a Quake cast (`in`), 8 s from a step of
   the walk round the ring (`step`). One is into the raid when it hits past its victim, or, stopped as an Enrage is
@@ -539,7 +544,18 @@ DEFILE_CAST = (72762,)
 VALKYR_SHADOWGUARD = 36609
 DRAG_YD = 10.0
 CARRY = 68985
-FREED_PCT = 51.0
+FREED_PCT = 50.5
+FREED_LATE_MS = 1500
+FREED_NEAR_YD = 50.0
+HAMMER_OF_JUSTICE = 10308
+HAMMER_IN_MS = 9000
+HOVER_MS = 1100
+STAND_YD_S = 0.7
+STAND_JOIN_MS = 260
+STAND_MIN_MS = 400
+EARLY_AIM_MS = 1500
+FRESH_LOSS_MS = 16000
+FRESH_LEAD_MS = 9000
 OVER_EDGE = 5
 # npc_valkyr_shadowguard's EVENT_CHARGE sends her to the World Trigger nearest the grab
 DROP_SPOTS = ((466.25, -2071.3), (470.72, -2183.84), (486.092, -2061.76), (500.323, -2188.93), (515.104, -2058.46),
@@ -3063,15 +3079,28 @@ def valkyr_waves(trace: Trace) -> list[list[tuple[int, int, str, int, object]]]:
     return waves
 
 
+def stood_ms(rows: list[tuple[int, list]], start: int, stop: int) -> int:
+    """The ms inside `start` to `stop` the unit of `rows` stood still, in stretches of STAND_MIN_MS or more."""
+    inside = [(when, row) for when, row in rows if start <= when <= stop]
+    stretches: list[list[int]] = []
+    for (when, row), (after, moved) in zip(inside, inside[1:]):
+        if after <= when or dist2(row[1:3], moved[1:3]) * 1000 / (after - when) >= STAND_YD_S:
+            continue
+        if stretches and when - stretches[-1][1] <= STAND_JOIN_MS:
+            stretches[-1][1] = after
+        else:
+            stretches.append([when, after])
+    return sum(until - since for since, until in stretches if until - since >= STAND_MIN_MS)
+
+
 def carry_rows(trace: Trace) -> list[dict]:
     """Per Val'kyr with a passenger, first seen first: `wave`, from first sightings VALKYR_WAVE_MS apart, its first
-    passenger `g`, the carry's `t` and `stop`, her health `hp` and yards `r` from C at the let-go, `freed`, let go at
-    half her health, `lived`, no death of the passenger's round the let-go, and `dealers`, the damage dealers alive as
-    it began."""
-    seen: dict[int, list[tuple[int, list]]] = {}
-    for when, row in samples_of(trace, VALKYR_SHADOWGUARD):
-        if len(row) > SNAP_HEALTH:
-            seen.setdefault(row[0], []).append((when, row))
+    passenger `g`, the carry's `t` and `stop`, her lowest health `hp` from the last snapshot before the let-go to
+    FREED_LATE_MS after it, yards `r` from C at the let-go, `freed`, let go at half her health, `near`, freed within
+    FREED_NEAR_YD of C, `hammer`, a Hammer of Justice on her within HAMMER_IN_MS of the grab, `stood`, the ms she stood
+    still after her hover, `lived`, no death of the passenger's round the let-go, and `dealers`, the damage dealers
+    alive as it began."""
+    seen = valkyr_lives(trace)
     began: dict[int, tuple[int, int]] = {}
     for rec in trace.of("cast"):
         if rec.get("sp") == CARRY:
@@ -3080,6 +3109,7 @@ def carry_rows(trace: Trace) -> list[dict]:
     for rec in trace.of("aura"):
         if rec.get("sp") == CARRY and rec.get("r"):
             ended.setdefault(rec.get("d"), []).append(rec["t"])
+    hammers = [(rec["t"], rec.get("tgt")) for rec in trace.of("cast") if rec.get("sp") == HAMMER_OF_JUSTICE]
     deaths = [(rec["t"], rec.get("g")) for rec in trace.of("death")]
     dealers = {guid for guid in roster_guids(trace) if trace.role(guid) in ("melee", "ranged")}
     alive = alive_check(trace, dealers)
@@ -3092,10 +3122,15 @@ def carry_rows(trace: Trace) -> list[dict]:
             continue
         start, guid = began[valkyr]
         stop = next((when for when in ended.get(guid, []) if when > start), rows[-1][0])
-        row = next((row for when, row in reversed(rows) if when <= stop), rows[0][1])
-        far, health = dist2((row[1], row[2]), LK_CENTRE), row[SNAP_HEALTH]
+        last, row = next(((when, row) for when, row in reversed(rows) if when <= stop), rows[0])
+        far = dist2((row[1], row[2]), LK_CENTRE)
+        health = min(row[SNAP_HEALTH] for when, row in rows if last <= when <= max(last, stop + FREED_LATE_MS))
+        freed = health <= FREED_PCT
         out.append({"valkyr": valkyr, "wave": wave, "g": guid, "role": trace.role(guid), "t": start, "stop": stop,
-                    "hp": health, "r": far, "freed": health < FREED_PCT,
+                    "hp": health, "r": far, "freed": freed, "near": freed and far <= FREED_NEAR_YD,
+                    "hammer": any(target == valkyr and start <= when <= start + HAMMER_IN_MS
+                                  for when, target in hammers),
+                    "stood": stood_ms(rows, start + HOVER_MS, stop),
                     "dealers": sum(alive(dealer, start) for dealer in dealers),
                     "lived": not any(who == guid and stop - RIDER_LEAD_MS <= when <= stop + RIDER_DEATH_MS
                                      for when, who in deaths)})
@@ -3123,6 +3158,79 @@ def carry_aims(trace: Trace, carries: list[dict]) -> collections.Counter:
         out["valkyr"] += sum(on.values())
         out["one"] += max(on.values(), default=0)
     return out
+
+
+def early_aims(trace: Trace) -> list[tuple[int, int]]:
+    """Per Val'kyr wave, the living ranged damage dealers aiming at one of its own EARLY_AIM_MS after the first of them
+    appears, and all of them."""
+    waves: list[tuple[int, set[int]]] = []
+    for when, valkyr in sorted((rows[0][0], valkyr) for valkyr, rows in valkyr_lives(trace).items()):
+        if not waves or when - waves[-1][0] > VALKYR_WAVE_MS:
+            waves.append((when, set()))
+        waves[-1][1].add(valkyr)
+    ranged = {guid for guid in roster_guids(trace) if trace.role(guid) == "ranged"}
+    out = []
+    for start, hers in waves:
+        due = start + EARLY_AIM_MS
+        snap = next((rec for rec in trace.of("snap") if due <= rec["t"] <= due + SNAP_GAP_MS), None)
+        rows = [row for row in (snap or {}).get("u", []) if row[0] in ranged and len(row) > SNAP_VICTIM
+                and row[SNAP_HEALTH] > 0]
+        if rows:
+            out.append((sum(row[SNAP_VICTIM] in hers for row in rows), len(rows)))
+    return out
+
+
+def valkyr_lives(trace: Trace) -> dict[int, list[tuple[int, list]]]:
+    """Every Val'kyr's snapshots."""
+    out: dict[int, list[tuple[int, list]]] = {}
+    for when, row in samples_of(trace, VALKYR_SHADOWGUARD):
+        if len(row) > SNAP_HEALTH:
+            out.setdefault(row[0], []).append((when, row))
+    return out
+
+
+def fresh_losses(trace: Trace, entry: int, before: float) -> tuple[int, int]:
+    """Of the adds of `entry` first seen FRESH_LEAD_MS or more before `before` that a tank held, how many went to
+    somebody who is no tank within FRESH_LOSS_MS of that first sight, and all of them."""
+    seen: dict[int, int] = {}
+    held: set[int] = set()
+    lost: set[int] = set()
+    for when, row in samples_of(trace, entry):
+        if len(row) <= SNAP_VICTIM:
+            continue
+        born = seen.setdefault(row[0], when)
+        role = trace.role(row[SNAP_VICTIM]) if row[SNAP_VICTIM] else None
+        if when > born + FRESH_LOSS_MS or born + FRESH_LEAD_MS >= before:
+            continue
+        if role == "tank":
+            held.add(row[0])
+        elif row[0] in held and role in ("melee", "ranged", "heal"):
+            lost.add(row[0])
+    return len(lost), len(held)
+
+
+def wave_ready_row(trace: Trace) -> dict:
+    """What decision 445 is judged by before the first Val'kyr wave, one pull: `dead`, the deaths before the first
+    grab, None where nobody was grabbed, `shamblings` and `spirits` as fresh_losses counts them, and `early`."""
+    first = min((rec["t"] for rec in trace.of("cast") if rec.get("sp") == CARRY), default=None)
+    until = math.inf if first is None else first
+    return {"dead": None if first is None else sum(rec["t"] < first for rec in combat_deaths(trace)),
+            "shamblings": fresh_losses(trace, SHAMBLING_HORROR, until),
+            "spirits": fresh_losses(trace, RAGING_SPIRIT, until), "early": early_aims(trace)}
+
+
+def wave_ready_text(rows: list[dict]) -> list[str]:
+    """Decision 445's figures before the first Val'kyr wave over `rows`' pulls."""
+    dead = [row["dead"] for row in rows if row["dead"] is not None]
+    lost = {key: [sum(row[key][index] for row in rows) for index in (0, 1)] for key in ("shamblings", "spirits")}
+    aims = [aim for row in rows for aim in row["early"]]
+    return [
+        f"before the first Val'kyr wave: {sum(dead)} death(s) in {sum(bool(count) for count in dead)} of {len(dead)}"
+        f" pull(s) that reached it; fresh adds lost by their tank within {FRESH_LOSS_MS // 1000} s:"
+        f" {lost['shamblings'][0]} of {lost['shamblings'][1]} Shamblings, {lost['spirits'][0]} of {lost['spirits'][1]}"
+        f" Raging Spirits",
+        f"ranged aiming at a Val'kyr {EARLY_AIM_MS / 1000:.1f} s after a wave appears:"
+        f" {share(sum(on for on, _ in aims), sum(whole for _, whole in aims))} in {len(aims)} wave(s)"]
 
 
 def carry_row(trace: Trace) -> dict | None:
@@ -3169,9 +3277,18 @@ def carry_text(rows: list[dict]) -> list[str]:
     aims = sum((row["aims"] for row in rows), collections.Counter())
     inside, outside = (sum(row["bursts"][index] for row in rows) for index in (0, 1))
     walking = ", ".join(f"{role} {share(aims[f'{role} walk'], aims[role])}" for role in ("melee", "ranged"))
+    opening = [carry for carry in carries if carry["wave"] == 1]
+    three = [carry for carry in carries if carry["wave"] <= 3]
+    stood = f"{median([carry['stood'] for carry in opening]) / 1000:.1f} s" if opening else "-"
     return [
         f"Val'kyrs, first wave: {sum(first)} of {len(first)} let go at half her health; by pull "
-        + ", ".join(f"{freed} in {pulls}" for freed, pulls in sorted(by_pull.items())),
+        + ", ".join(f"{freed} in {pulls}" for freed, pulls in sorted(by_pull.items()))
+        + f"; {sum(carry['lived'] for carry in opening)} passengers lived",
+        f"Val'kyrs let go at half her health: {sum(carry['freed'] for carry in carries)} of {len(carries)},"
+        f" {sum(carry['near'] for carry in carries)} within {FREED_NEAR_YD:.0f} yd of the middle; no Hammer of Justice"
+        f" within {HAMMER_IN_MS // 1000} s on {sum(not carry['hammer'] for carry in opening)} of {len(opening)} in the"
+        f" first wave, {sum(not carry['hammer'] for carry in three)} of {len(three)} in the first three; stood still a"
+        f" median {stood} in the first wave",
         f"Val'kyrs, every wave: {len(past) / len(rows):.1f} a pull dropped past the edge"
         f" ({counted(collections.Counter(past))}), {sum(carry['lived'] for carry in carries)}"
         f" of {len(carries)} passengers lived; a median {median([(row['stop'] - row['t']) / 1000 for row in carries]):.1f}"
@@ -5739,7 +5856,7 @@ def sixth_after_winter(trace: Trace) -> bool | None:
 
 
 def aims_row(trace: Trace) -> dict:
-    """What decisions 402, 403, 410, 413, 414, 416, 423 and 433 and rounds 48 to 52 are judged by, one pull."""
+    """What decisions 402, 403, 410, 413, 414, 416, 423, 433 and 445 and rounds 48 to 53 are judged by, one pull."""
     first = first_winter(trace)
     end = icc.pull_end(trace)
     born = [row for row in life_rows(trace) if first is None or row["born"] <= first]
@@ -5750,7 +5867,7 @@ def aims_row(trace: Trace) -> dict:
             "ranged": winter_targets(trace), "leftover": leftover_ends(trace), "burst": ice_burst_deaths(trace),
             "pets": winter_pets(trace), "tolls": winter_tolls(trace), "ahead": ahead_row(trace),
             "two": two_row(trace), "three": three_row(trace), "defiles": defile_starts(trace),
-            "carry": carry_row(trace), "still": still_row(trace), "moves": move_shockwaves(trace),
+            "carry": carry_row(trace), "ready": wave_ready_row(trace), "still": still_row(trace), "moves": move_shockwaves(trace),
             "cooldowns": cooldown_row(trace), "spent": spent_row(trace), "entrance": entrance_row(trace),
             "swings": first_swings(trace), "unhealed": unhealed_row(trace), "vile": vile_waves(trace),
             "crossings": vile_crossings(trace),
@@ -5822,6 +5939,7 @@ def aims_text(rows: list[dict]) -> list[str]:
         lines.append(cooldown_text([row["cooldowns"] for row in winters]))
     lines += entrance_text(rows)
     lines += ahead_text([row["ahead"] for row in rows])
+    lines += wave_ready_text([row["ready"] for row in rows])
     twos = [row["two"] for row in rows if row["two"]]
     if twos:
         lines += [f"phase two, {line}" for line in two_text(twos)]
