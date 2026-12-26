@@ -272,6 +272,14 @@ bool YoggSaronPileHolds(Player* bot, Unit* guardian)
     return !victim || victim == bot || !PlayerbotAI::IsTank(victim);
 }
 
+bool YoggSaronDefenseInTime(Player* tank, Unit* guardian)
+{
+    Unit* victim = guardian->GetVictim();
+
+    return !victim || tank->GetExactDist2d(guardian) <= ULDUAR_YOGG_SARON_TAUNT_RUN_YD ||
+           victim->GetExactDist2d(guardian) <= ULDUAR_YOGG_SARON_PILE_SHARE_LAST_YD;
+}
+
 bool YoggSaronTankTauntReady(Player* tank, Unit* guardian)
 {
     if (YoggSaronHelpless(tank))
@@ -285,7 +293,8 @@ bool YoggSaronTankTauntReady(Player* tank, Unit* guardian)
     return tank->getClass() == CLASS_PALADIN && victim && victim != tank &&
            tank->HasSpell(SPELL_PALADIN_RIGHTEOUS_DEFENSE) &&
            !tank->GetSpellHistory()->HasCooldown(SPELL_PALADIN_RIGHTEOUS_DEFENSE) &&
-           tank->IsWithinDistInMap(victim, ULDUAR_YOGG_SARON_RIGHTEOUS_DEFENSE_RANGE);
+           tank->IsWithinDistInMap(victim, ULDUAR_YOGG_SARON_RIGHTEOUS_DEFENSE_RANGE) &&
+           YoggSaronDefenseInTime(tank, guardian);
 }
 
 Player* YoggSaronLighterPile(Player* bot, Unit* guardian)

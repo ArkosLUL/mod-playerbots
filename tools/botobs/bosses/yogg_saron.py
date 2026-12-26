@@ -8511,6 +8511,14 @@ GAZE_GROUPS = ("melee", "ranged", "hunter", "tank", "heal")
 AREA_TAUNT_MS = 6000
 AREA_COVER_LOOK_MS = 15000
 AREA_AFTER_MS = 2000
+SPELL_RIGHTEOUS_DEFENSE = 31789
+SPELL_CALL_OF_THE_ELEMENTS = 66842
+DEFENSE_LANDS_MS = 700
+DEFENSE_FAR_YD = 45.0
+TOTEM_REPEAT_MS = 5000
+SAVE_NAMES = {**{row[3]: row[0] for row in SAVE_BUTTONS.values()}, **{spell: row[0] for spell, row in SAVE_EXTERNALS.items()}}
+HEALTH_BUTTONS = {"Last Stand", "Survival Instincts", "Frenzied Regeneration"}
+RAID_SAVE_NAMES = {row[0] for row in SAVE_EXTERNALS.values()}
 FLIP_DEATH_MS = 4000
 FLIP_THIN_THREAT = 19000
 ARMY_LIFE_MS = 44000
@@ -8596,6 +8604,44 @@ def tank_flips(rows: dict[int, list[list]], tanks: set[int], raiders: set[int], 
     return sorted(out)
 
 
+def defense_runs(casts: list[tuple[int, int]], rows: dict[int, list[list]], pile: dict[int, list[list]],
+                 tanks: set[int]) -> list[tuple[float, str]]:
+    """Each Guardian that turned onto a paladin tank at his Righteous Defense, a cast being (t, tank), as (yards between
+    them, whom it went for next within FLIP_DEATH_MS: `tank` for another tank, `raider`, or `stays`)."""
+    out = []
+    for when, tank in casts:
+        for own in pile.values():
+            for index in range(1, len(own)):
+                row = own[index]
+                if row[0] > when + DEFENSE_LANDS_MS:
+                    break
+                if row[0] < when or row[8] != tank or own[index - 1][8] == tank:
+                    continue
+                spot = row_before(rows.get(tank, []), row[0])
+                after = next((later[8] for later in own[index:] if later[8] and later[8] != tank
+                              and later[0] <= row[0] + FLIP_DEATH_MS), None)
+                if spot:
+                    out.append((math.dist(spot[2:4], row[2:4]),
+                                "stays" if after is None else "tank" if after in tanks else "raider"))
+                break
+    return out
+
+
+def saves_over_health(spans: dict[int, list[tuple]], tanks: set[int], start: int) -> tuple[int, int]:
+    """Of the raid's saves put on a tank from `start` on, how many went on beside a button that only adds health with
+    nothing that cuts damage up, and of how many."""
+    beside = total = 0
+    for guid in tanks:
+        own = spans.get(guid, [])
+        for first, _, name in own:
+            if name not in RAID_SAVE_NAMES or first < start:
+                continue
+            up = {other for begin, end, other in own if begin < first < end}
+            total += 1
+            beside += bool(up & HEALTH_BUTTONS) and not up - HEALTH_BUTTONS
+    return beside, total
+
+
 def armies(casts: list[tuple[int, int]], pile: dict[int, list[list]], ghouls: set[int], stop: int) -> list[dict]:
     """Each Army of the Dead as (t, knight): the most Guardians on its ghouls at once and their Guardian-seconds, to the
     next army or the ghouls' end."""
@@ -8647,9 +8693,19 @@ def survival_row(trace: Trace) -> dict:
     waves = sorted(rec["t"] for rec in notes(trace, "yogg.wave"))
     brain_rows = snapshot_rows(trace, {brain}).get(brain, []) if brain else []
     opens = span[0] if span else end
+    totems: dict[int, list[int]] = collections.defaultdict(list)
+    for rec in trace.of("cast"):
+        if rec.get("sp") == SPELL_CALL_OF_THE_ELEMENTS and rec.get("s") in roster:
+            totems[rec["s"]].append(rec["t"])
     row = {"kill": kill, "lost": brain_losses(waves, brain_rows, opens),
            "lust": brain_lust(waves, brain_rows, [when for when, _, _ in phase3_lusts(trace, roster, 0, end)], opens),
            "leashed": sum(rec.get("txt") == "returning" for rec in notes(trace, "yogg.p1leash")),
+           "stationed": collections.Counter(
+               rec["by"] for rec in trace.of("move")
+               if rec.get("by") in ("reach spell", "yogg-saron phase 1 station action") and rec.get("ok")
+               and trace.role(rec["g"]) in ("ranged", "heal")
+               and any(phase == 1 and first <= rec["t"] < last for phase, first, last in spans)),
+           "totems": sum(after - when < TOTEM_REPEAT_MS for calls in totems.values() for when, after in zip(calls, calls[1:])),
            "waves": max((int(rec.get("txt", 0)) for rec in notes(trace, "yogg.wave")), default=0),
            "keepers": keepers_from_auras(rec.get("sp") for rec in trace.of("aura") if rec.get("sp") in KEEPER_PASSIVES),
            "charms": [(when, guid, next((phase for phase, start, stop in spans if start <= when <= stop), 0),
@@ -8727,6 +8783,10 @@ def survival_row(trace: Trace) -> dict:
     for army in raised:
         army["yogg"] = next((hp for when, hp in reversed(series) if when <= army["t"]), None)
     up = {guid for guid, own in alive.items() if own and own[0][0] <= start + 2000}
+    defenses = defense_runs([(rec["t"], rec["s"]) for rec in trace.of("cast") if rec.get("sp") == SPELL_RIGHTEOUS_DEFENSE
+                             and rec.get("s") in tanks and start <= rec["t"] < held], rows, pile, tanks)
+    under = next((when for when, hp in series if hp < SAVE_LINE_PCT), None)
+    saves = saves_over_health(defensive_spans(trace, stop, SAVE_NAMES), tanks, under) if under is not None else (0, 0)
     health = [own[6] for track in pile.values() for own in track if start <= own[0] < held and own[6] > 0]
     row["phase3"] = {
         "start": start, "s": (stop - start) / 1000, "first_tank": (held - start) / 1000 if tanks & died.keys() else None,
@@ -8737,29 +8797,35 @@ def survival_row(trace: Trace) -> dict:
         "gazes": len(gazes), "looks": looks, "hits": hits, "turns": turns, "dealers": dealers,
         "beside": (sum(beside), len(beside)),
         "beside_deaths": sum(gaze_group(trace, guid) == "ranged" and when < held for guid, when in died.items()),
+        "defenses": defenses, "saves": saves,
+        "mauled": sum(death["g"] not in tanks and death.get("killer") in guardians and start <= death["t"] < held
+                      for death in combat_deaths(trace)),
         "runs": runs, "asked": len(asked), "size": size, "flips": flips, "threats": threats, "armies": raised,
         "full": 100 * guardian_power_shares(health)[0] if health else None}
     return row
 
 
 SURVIVAL_WAS = {
-    "no Keeper": {"kills": "was 40 of 57, three waves in 32", "trips": "was 26, 22, 21 and 4%",
-                  "lust": "was 0 of 25, 23%, 20 a fourth", "leashed": "was 234",
-                  "charms": "was 0.40 and 0.07", "low": "was 8",
-                  "skulls": "was 64 and 35", "sanity": "was 431 s, 74 and 38",
-                  "gaze": "was melee 0.88, ranged 0.51, hunter 0.99, tank 0.82, heal 0.13",
-                  "beside": "was 93% and 0.65", "area": "was 1.70 of 2.28, 84% back", "tank": "was 177 s in 24 of 57",
-                  "burn": "was 147 s and 46 s",
-                  "flips": "was ranged 2.2 (0.18), hunter 1.8 (0.05), melee 8.7 (0.05), heal 1.8 (0.07)",
+    "no Keeper": {"kills": "was 22 of 30, three waves in 17", "trips": "was 25, 22, 23 and 1%",
+                  "lust": "was 13 of 18, 25%, 12 a fourth", "leashed": "was 7, 129 and 227",
+                  "totems": "was 210, in 2 pulls", "charms": "was 0.23 and 0", "low": "was 6",
+                  "skulls": "was 65 and 38", "sanity": "was 433 s, 73 and 37",
+                  "gaze": "was melee 0.86, ranged 0.53, hunter 0.91, tank 0.95, heal 0.11",
+                  "beside": "was 90% and 0.63", "area": "was 2.23 of 3.00, 89% back", "tank": "was 204 s in 14 of 30",
+                  "burn": "was 164 s and 53 s", "mauled": "was 1.73",
+                  "defenses": "was 10.2, 3.0 over it, 49 of 217 and 41 of 90", "saves": "was 2.5 and 0.3",
+                  "flips": "was melee 10.1 (0.07), ranged 2.2 (0.20), hunter 2.6 (0.10), heal 2.5 (0.03)",
                   "full": "was 23%"},
-    "Freya": {"kills": "was 29 of 30, three waves in 29", "trips": "was 30, 26 and 14%",
-              "lust": "was 0 of 1", "leashed": "was 214", "charms": "was 0.03 and 0", "low": "was 36",
-              "skulls": "was 51 and 35", "sanity": "was 410 s, 100 and 52",
-              "gaze": "was melee 0.97, ranged 0.67, hunter 1.00, tank 0.81, heal 0.13",
-              "beside": "was 99% and 0.28", "area": "was 0.97 of 1.21, 91% back", "tank": "was none in 30",
-              "burn": "was 130 s and 41 s",
-              "flips": "was ranged 1.9 (0.07), hunter 1.3 (0), melee 7.8 (0.10), heal 1.3 (0.07)",
-              "full": "was 25%"}}
+    "Freya": {"kills": "was 29 of 30, three waves in 30", "trips": "was 29, 26 and 15%",
+              "lust": "was 0 of 1", "leashed": "was 4, 136 and 208", "totems": "was 113, in 2 pulls",
+              "charms": "was 0 and 0", "low": "was 33",
+              "skulls": "was 51 and 33", "sanity": "was 413 s, 96 and 50",
+              "gaze": "was melee 0.92, ranged 0.64, hunter 0.99, tank 0.77, heal 0.09",
+              "beside": "was 98% and 0.37", "area": "was 1.20 of 1.40, 91% back", "tank": "was 234 s in 1 of 30",
+              "burn": "was 129 s and 41 s", "mauled": "was 0.63",
+              "defenses": "was 6.1, 2.1 over it, 10 of 119 and 20 of 64", "saves": "was 1.5 and 0.2",
+              "flips": "was melee 8.6 (0.07), ranged 1.4 (0.07), hunter 1.2 (0), heal 1.5 (0.03)",
+              "full": "was 26%"}}
 
 
 def survival_lines(rows: list[dict]) -> list[str]:
@@ -8798,7 +8864,12 @@ def survival_lines(rows: list[dict]) -> list[str]:
         f" {middle([one['lost'] for one in cast], '%')} with it,"
         f" {middle([one['lost'] for one in behind if one['cast'] is None], '%')} without, and"
         f" {sum(one['fourth'] for one in behind)} needed a fourth{was('lust')}",
-        f"phase 1: {sum(row['leashed'] for row in rows) / pulls:.0f} walks back to Sara by melee and tanks{was('leashed')}",
+        f"phase 1: {sum(row['leashed'] for row in rows) / pulls:.0f} walks back to Sara by melee and tanks,"
+        f" {sum(row['stationed']['reach spell'] for row in rows) / pulls:.0f} walks of the ranged and healers to a target and"
+        f" {sum(row['stationed']['yogg-saron phase 1 station action'] for row in rows) / pulls:.0f} to their place"
+        f"{was('leashed')}",
+        f"Call of the Elements within {TOTEM_REPEAT_MS // 1000} s of the last:"
+        f" {sum(row['totems'] for row in rows)}, over 10 in {sum(row['totems'] > 10 for row in rows)} pulls{was('totems')}",
         f"insane: {sum(not one[3] for one in insane) / pulls:.2f} drained"
         f" ({', '.join(f'{name} {count}' for name, count in sorted(where.items())) or 'none'}),"
         f" {sum(one[3] for one in insane) / pulls:.2f} by Induce Madness{was('charms')}",
@@ -8826,6 +8897,13 @@ def survival_lines(rows: list[dict]) -> list[str]:
                         f" {FLIP_DEATH_MS // 1000} s)" for group in GAZE_GROUPS if flips[group]) or "none"
     threats = [threat for row in late for threat in row["threats"]]
     raised = [army for row in late for army in row["armies"]]
+    defenses = [run for row in late for run in row["defenses"]]
+    far = [run for run in defenses if run[0] > DEFENSE_FAR_YD]
+    near = [run for run in defenses if run[0] <= DEFENSE_FAR_YD]
+
+    def turned(runs: list[tuple[float, str]]) -> str:
+        return f"{sum(run[1] == 'raider' for run in runs)} of {len(runs)}"
+
     lines += [
         f"phase 3 opens at {middle([row['start'] / 1000 for row in late])}, with a median Sanity of"
         f" {middle(sanity, '')}, a pull's lowest"
@@ -8846,6 +8924,11 @@ def survival_lines(rows: list[dict]) -> list[str]:
            f" {100 * sum(run['back'][0] for run in runs) / max(sum(run['back'][1] for run in runs), 1):.0f}% of them back on"
            f" a tank {AREA_AFTER_MS // 1000} s after, {sum(run['lost'] for run in runs)} raiders killed by a Guardian in the"
            f" {AREA_TAUNT_MS // 1000} s after" if runs else "") + was("area"),
+        f"raiders killed by a Guardian before the first tank death: {sum(row['mauled'] for row in late) / reached:.2f}"
+        + was("mauled"),
+        f"Guardians a paladin tank's Righteous Defense took there: {len(defenses) / reached:.1f}, {len(far) / reached:.1f} of"
+        f" them over {DEFENSE_FAR_YD:.0f} yd off; next onto a raider {turned(near)} nearer, {turned(far)} farther"
+        + was("defenses"),
         f"Guardians off a tank onto a raider before the first tank death: {flipped}" + was("flips"),
         f"  the tank's threat there: "
         + (f"a median {statistics.median(own for own, _, _ in threats) / 1000:.0f}k against"
@@ -8859,6 +8942,8 @@ def survival_lines(rows: list[dict]) -> list[str]:
         + (f"; at Yogg {middle([army['yogg'] for army in raised if army['yogg'] is not None], '%')}, up to"
            f" {statistics.mean(army['peak'] for army in raised):.1f} Guardians on its ghouls,"
            f" {statistics.mean(army['held'] for army in raised):.0f} Guardian-seconds" if raised else ""),
+        f"the raid's saves on a tank under {SAVE_LINE_PCT:.0f}%: {sum(row['saves'][1] for row in late) / reached:.1f},"
+        f" {sum(row['saves'][0] for row in late) / reached:.1f} of them beside a button that only adds health{was('saves')}",
         f"first tank death: {middle([row['first_tank'] for row in late if row['first_tank'] is not None])},"
         f" none in {sum(row['first_tank'] is None for row in late)}{was('tank')}",
         f"phase 3 to {BURN_PCT:.0f}%: {middle([row['to_burn'] for row in late if row['to_burn'] is not None])};"

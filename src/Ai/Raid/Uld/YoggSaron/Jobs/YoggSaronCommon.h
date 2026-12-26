@@ -334,6 +334,7 @@ inline constexpr float ULDUAR_YOGG_SARON_PHASE_3_STACK_RADIUS = 5.0f;
 inline constexpr uint8 ULDUAR_YOGG_SARON_PHASE_3_PILE_COUNT = 2;
 inline constexpr float ULDUAR_YOGG_SARON_PILE_SHARE_LAST_YD = 15.0f;
 inline constexpr float ULDUAR_YOGG_SARON_RIGHTEOUS_DEFENSE_RANGE = 40.0f;
+inline constexpr float ULDUAR_YOGG_SARON_TAUNT_RUN_YD = 35.0f;
 
 inline constexpr float ULDUAR_YOGG_SARON_PHASE_3_RANGED_CRUSHER_CLEARANCE = 18.0f;
 

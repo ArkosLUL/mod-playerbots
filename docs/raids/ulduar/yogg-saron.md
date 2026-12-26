@@ -227,7 +227,9 @@ maximises distance every tick.
 **Two generic movers own feet in phase 1, so both are guarded:**
 
 - **`reach melee`** (and `reach spell` for whoever fights from the pile) is zeroed for a target outside the leash
-  **while a bot tank is alive to fetch it**, or a dead tank strands every melee. The back line keeps its own.
+  **while a bot tank is alive to fetch it**, or a dead tank strands every melee.
+- **`reach spell`** is zeroed for ranged and healers: the station fetched them back 0.3 s later, 129 times a pull, from a
+  target that walks to Sara by itself.
 - **`flee`** is zeroed for ranged and healers: its 3 yd escapes nothing and 96.4% of 957 moves ended further from the
   band. Below the platform it is zeroed for all but hunters.
 
@@ -965,7 +967,9 @@ low-health rule is in time.
 - **A dragger before its heal gets a save at any health of Yogg's. User call** (`YoggSaronDraggerSaveOpen`), one at a
   time.
 - **From 13% a tank with 2+ Guardians at 70%+ within 8 yd has one running at a time**: its own as the last one ends,
-  then the raid's 1.5 s ahead, or once an own ready button stays unpressed 2 s.
+  then the raid's 1.5 s ahead, or once an own ready button stays unpressed 2 s. **The raid's save goes on at once beside
+  Last Stand, Survival Instincts or Frenzied Regeneration. User call**: they only add health. The tank's own next button
+  still waits for them.
 - **The tick elects one caster per tank**, the tank under 25% first, then the heavier pile. A paladin only at 60%+, not
   staged, dragging or returning: Sacrifice moves up to its full health. Elected 2 s without casting, it is passed over.
 - **Under 10% mana a priest or paladin casts nothing that leaves less than its save's cost.**
@@ -1047,6 +1051,9 @@ or hard mode**: hard mode means fewer Keepers.
 - **A taunt from the pile runs out before the Guardian arrives** (41-63 yd at ~11 yd/s against 3 s), and at the fade any
   raider above 110% takes it. So the other bot tank **chains** a taunt with 1 s or less left while it is still outside
   the holder's range (`YoggSaronTauntFadesShort`). Never Righteous Defense, which takes his pile, and never a dragger.
+- **Righteous Defense waits until the Guardian is within 35 yd of the paladin or 15 of its victim**
+  (`YoggSaronDefenseInTime`): it reaches any distance, and from over 45 yd the taunt ended on the way, 41 of 90 onto a
+  raider within 4 s against 49 of 217 from nearer.
 - **Lay on Hands is kept for the tanks. User call**: pulls spent all four on dps in phase 1. In phase 3 it goes on the
   lowest tank under 20%. A tank keeps Avenging Wrath while Divine Protection is ready within 30 s.
 
@@ -1089,18 +1096,18 @@ damage on Yogg is its roster's (no beast mastery hunter, no cat).
 comes back and nothing stands in for a Keeper's passive, so no rule here may need one. Baselines (`--survival` and
 `--ahead`, both `--window`):
 
-| A pull | Freya, 60 pulls to `9aed8c1b4` | Freya, 30 on `7a4835dc6` | Freya, 30 on `476b865af` | None, 30 on `9e5afc2f4` | None, 57 on `476b865af` |
-|---|---|---|---|---|---|
-| Kills | 46 | 24 | 29 | 13 | 40 |
-| Skull hits walking / standing | 142 / 41 | 63 / 40 | 51 / 35 | 67 / 39 | 64 / 35 |
-| Median Sanity at phase 3, the lowest raider's | 88, 40 | 88, 48 | 100, 52 | 73, 34 | 74, 38 |
-| Gaze hits a raider and gaze, ranged / melee | 1.18 / 0.87 | 0.59 / 0.97 | 0.67 / 0.97 | 0.43 / 0.84 | 0.51 / 0.88 |
-| Guardians off a tank onto the ranged, those dead in 4 s | 3.6, 0.26 (50 pulls) | 7.3, 1.10 | 1.9, 0.07 | 7.0, 1.23 | 2.2, 0.18 |
-| Area taunts | 0 | 0 | 0.97 | 0 | 1.70 |
-| First tank death | +181 s | +193 s, in 10 | none | +201 s, in 22 | +177 s, in 24 |
-| Yogg at 12%, dead after | +148, 44 s | +143, 47 s | +130, 41 s | +158, 48 s | +147, 46 s |
-| Pulls with a tank dead in 4 s from 60%+ | 28 | 5 | - | 12 | - |
-| Guardian hits of 8k+ with a cast heal under way | 37% | 48% | - | 50% | - |
+| A pull | Freya, 60 pulls to `9aed8c1b4` | Freya, 30 on `7a4835dc6` | Freya, 30 on `476b865af` | Freya, 30 on `b41aa01fd` | None, 30 on `9e5afc2f4` | None, 57 on `476b865af` | None, 30 on `b41aa01fd` |
+|---|---|---|---|---|---|---|---|
+| Kills | 46 | 24 | 29 | 29 | 13 | 40 | 22 |
+| Skull hits walking / standing | 142 / 41 | 63 / 40 | 51 / 35 | 51 / 33 | 67 / 39 | 64 / 35 | 65 / 38 |
+| Median Sanity at phase 3, the lowest raider's | 88, 40 | 88, 48 | 100, 52 | 96, 50 | 73, 34 | 74, 38 | 73, 37 |
+| Gaze hits a raider and gaze, ranged / melee | 1.18 / 0.87 | 0.59 / 0.97 | 0.67 / 0.97 | 0.64 / 0.92 | 0.43 / 0.84 | 0.51 / 0.88 | 0.53 / 0.86 |
+| Guardians off a tank onto the ranged, those dead in 4 s | 3.6, 0.26 (50 pulls) | 7.3, 1.10 | 1.9, 0.07 | 1.4, 0.07 | 7.0, 1.23 | 2.2, 0.18 | 2.2, 0.20 |
+| Area taunts | 0 | 0 | 0.97 | 1.20 | 0 | 1.70 | 2.23 |
+| First tank death | +181 s | +193 s, in 10 | none | +234 s, in 1 | +201 s, in 22 | +177 s, in 24 | +204 s, in 14 |
+| Yogg at 12%, dead after | +148, 44 s | +143, 47 s | +130, 41 s | +129, 41 s | +158, 48 s | +147, 46 s | +164, 53 s |
+| Pulls with a tank dead in 4 s from 60%+ | 28 | 5 | - | - | 12 | - | - |
+| Guardian hits of 8k+ with a cast heal under way | 37% | 48% | - | - | 50% | - | - |
 
 The first column is before the sideways walks, early turns, places beside Yogg, area taunts and heals ahead; the area
 taunts first fired on `476b865af`. Of its 57 pulls with no Keeper a server freeze voided 27 for the kill count.

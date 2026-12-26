@@ -1,7 +1,7 @@
 # Polish log: Yogg-Saron (25-man)
 
 Trace slug `yogg-saron`, raid `uld`, DC scenario `uld-yogg`, pools `uld1`-`uld30` (design A/B/C by (n-1) mod 3), item
-level 226. Reader `tools/botobs/bosses/yogg_saron.py` (`--survival --window <report>` judges rounds 2 to 4, `--ahead
+level 226. Reader `tools/botobs/bosses/yogg_saron.py` (`--survival --window <report>` judges rounds 2 to 5, `--ahead
 --window <report>` round 1; `--help` for the rest), tests in `tools/botobs/tests/test_yogg_saron.py` and
 `test_botobs.py`. Mechanics and decisions: `docs/raids/ulduar/yogg-saron.md`. Older rounds:
 [history](history/yogg-saron.md). The 70 rounds of the loop before this one:
@@ -29,22 +29,29 @@ druid; B paladin, disc and holy priest, shaman; C disc and holy priest, shaman, 
 
 | | Pulls | Kills | A | B | C |
 |---|---|---|---|---|---|
-| No Keeper, `476b865af`, 2026-12-25, pulls that count | 30 | 21 | 7 | 4 | 10 |
-| The same with the 27 a server freeze voided | 57 | 40 | 13 of 18 | 11 of 19 | 16 of 20 |
+| No Keeper, `b41aa01fd`, 2026-12-25, pulls that count | 30 | 22 | 9 | 8 | 5 |
+| Freya, `b41aa01fd` | 30 | 29 | 10 | 9 | 10 |
+| No Keeper, `476b865af`, with the 27 a server freeze voided | 57 | 40 | 13 of 18 | 11 of 19 | 16 of 20 |
 | Freya, `476b865af` | 30 | 29 | 10 | 9 | 10 |
 | No Keeper, `9e5afc2f4` | 30 | 13 | 6 | 4 | 3 |
 | Freya, `7a4835dc6` | 30 | 24 | 7 | 8 | 9 |
 
-Freya is over the bar. With no Keeper C is, A and B are short. Only 25-man ran.
+Freya is over the bar. With no Keeper A and B are, C is not: 5 of 10 here, 10 of 10 on the build before with the same
+rosters, so its true rate may be near the others'. Only 25-man ran.
 
-**Open failures, ranked** (no Keeper, 57 pulls)
+**Open failures, ranked** (no Keeper, 30 pulls)
 
-1. A fourth trip to the Brain: 25 pulls, 10 kills, against 30 of 32 with three. B 10 of 19 pulls, 3 kills. Round 4.
-2. The first tank dies before Yogg: 24 pulls (A 6, B 13, C 5), all 17 wipes. In B the warrior first in 10. Round 4.
-3. Shadow Nova in phase 1: 34 deaths, 16 the enhancement shaman's (pool 19-24k, median killing hit 23.6k, mostly from
-   full). He is dead at some point of phase 1 in 12 pulls, 6 of them kills, against 34 of 45. A lead; stepping out was
-   measured and rejected.
-4. Death Ray 15, Crush 14 deaths: not looked at.
+1. The first tank dies before Yogg: 14 pulls (A 2, B 6, C 6), all 8 wipes, with the raid's saves spent or on cooldown
+   ("nobody") at 8 of them. Decision 440 a in round 5.
+2. Raiders killed by a Guardian before that: 1.73 a pull (A 1.9, B 1.2, C 2.1), 46 of them by its melee and 28 of those
+   by one under 20 s old. Round 5 takes the part a paladin's early Righteous Defense causes. The rest arrives as both
+   tanks' taunts go to returning marks: three marks and a spawn against three taunts, unsolved.
+3. Beacon draggers: 22 of 365 drags end in death (A 3, B 8, C 11). All had 3-4 healers within 40 yd; those that died were
+   under 80% health 46% of the drag, the others 16%. Nobody heals ahead for them. A lead, and a question (below).
+4. Shadow Nova in phase 1: 0.5 deaths a pull, mostly the enhancement shaman's (pool 19-24k, median killing hit 23.6k). All
+   were up again by phase 3. Stepping out was measured and rejected.
+5. Death Ray 7, Squeeze 4, Crush 2 deaths: not looked at.
+6. Walks nobody needed in phase 2 (ranged spacing 69 s of casting a pull, Malady 59): for the `positions` step.
 
 Leads, not picked: the boss doc's "Open leads".
 
@@ -57,7 +64,9 @@ Leads, not picked: the boss doc's "Open leads".
   taunts under Hand of Protection (never fired: a bug, round 3).
 - Round 3: that bug, the tank's build-up and the threat margin, Army of the Dead at the end. All work; verdict in round 4.
 - Round 4: Heroism on a Brain that is behind, no `set behind` out of the phase 1 pile, area taunts no longer held back
-  by Last Stand and the druid's buttons. Not yet played.
+  by Last Stand and the druid's buttons. All work; verdict in round 5.
+- Round 5: the raid's saves beside a button that only adds health (440 a), Righteous Defense only in time, no reach walks
+  off the phase 1 spot, totems only when they can be paid. Not yet played.
 
 **Tried and rejected**
 
@@ -71,6 +80,7 @@ Leads, not picked: the boss doc's "Open leads".
 - In replays (57 pulls, round 4): area taunts before 13% on a bare tank at 600, 700 or 800 pile weight. 12 of 24 first
   tank deaths with a shout just ahead at 700, against 9 without the rule, for 18 more moments with no shout left; of 22
   such moments one ended in a death within 8 s.
+- Not built (round 5): a reach veto only while the target is far. The station pulls the bot back at any distance.
 - Not built: tanks walking 30-40 yd off during a shout, which would add 3-5 s of walk-in to its 6.
 - Gone: the bench behind Yogg under 15 Sanity. It took a bot out of the fight for good without wells.
 - Not built: leaving the brain room later than 4.4 s before Induce Madness ends. The user's 1.0× of the walk, and a second
@@ -82,6 +92,8 @@ Leads, not picked: the boss doc's "Open leads".
   (Army of the Dead) only if the third isn't enough. Round 3 found it isn't and built it.
 - Decision 436 (2026-12-25): with no Keeper, Heroism on the Brain in the third trip when it is over 53% as the portals
   open, else under 12% of Yogg. Built in round 4.
+- Decision 440 (2026-12-26): a) under 13% Pain Suppression, Guardian Spirit and Hand of Sacrifice may go on a tank under
+  Last Stand, Survival Instincts or Frenzied Regeneration, built in round 5; b) Heroism stays in the third trip.
 - Decision 415 (2026-12-24): heals ahead in phase 3, "maybe only for those Immortal Guardian hits that are on full HP".
 - Thorim stays caged, and his kills are no model for phase 3.
 - Every tactic answer of the old loop, listed in its log and written into the boss doc. Among them: three brain room
@@ -93,84 +105,72 @@ Leads, not picked: the boss doc's "Open leads".
 
 **Open questions**
 
-1. **Under 13% of Yogg, may the raid's saves run beside a tank button that only adds health?** Today a tank has one
-   button or save running at a time. Last Stand, Survival Instincts and Frenzied Regeneration count as one, so Pain
-   Suppression, Guardian Spirit and Hand of Sacrifice wait for them to end. But they only add health. In 4 of 12
-   moments with a heavy pile on a tank and one of them running he was dead within 8 s, against 11 of 93 with nothing
-   running, 2 of 22 under Guardian Spirit or Hand of Sacrifice and none of 26 under Shield Wall, Icebound Fortitude,
-   Divine Protection or Pain Suppression. Yes means the raid's save comes at once and the saves run out earlier; it
-   helps B most, whose warrior and bear have four such buttons. **Recommended:
-   yes**, after the window that judges round 4.
+1. **May the healers heal ahead for beacon draggers too?** Today a cast heal is started before the hit only for the two
+   tanks. A dragger holds one Guardian that hits for 13-25k every 2.5 s, and often waits 2-4 s at 55-75% health with four
+   healers in range; the next hit kills him. The cost is some healing taken off the tanks as they need it most.
+   **Recommended: yes, only while a dragger holds a mark and is under 80%, with the healers that don't heal the tanks
+   ahead**, after a replay, and after the window that judges round 5.
 
-## Round 4 (HEAD `5f85eeacb`, judged on 57 pulls with no Keeper and 30 with Freya of `476b865af`, changed)
+## Round 5 (HEAD `360f5758b`, judged on 30 pulls with no Keeper and 30 with Freya of `b41aa01fd`, changed)
 
-**Read.** Both window reports, the survival reader over all 87 traces, the analyst's tables, replays of the area taunt's
-rule over the 57 pulls (calibrated: 99 shouts against 97 real ones).
+**Read.** The analyst's report and tables, `--survival` over the 60 pulls that count (the report also names 30 a server
+freeze voided), a timeline of each of the 46 raiders a Guardian killed before the first tank death.
 
-**Verdict on round 3**
+**Verdict on round 4**
 
 | | Aim, out | No Keeper: A / B / C | Freya | |
 |---|---|---|---|---|
-| Kills that count | 8 | 7 / 4 / 10 | 10 / 9 / 10 | A, B short |
-| Area taunts | 1.5 | 1.9 / 1.6 / 1.6 | 0.97 | works |
-| Back on a tank 2 s after | 80%, 50% | 81 / 82 / 88 | 91 | works |
-| Turns onto the ranged, dead in 4 s | 3.6, 0.3 | 2.3, .17 / 2.6, .26 / 1.7, .10 | 1.9, .07 | works |
-| Ranged dead before the first tank | 0.5, 1.0 | .83 / .58 / .55 | .28 | the places stay |
-| Yogg at 12% | +165 / +150 s out | 146 / 169 / 143 | 130 | B past it |
-| Guardians at 90%+ | 24% out | 23 / 22 / 25 | 25 | says nothing |
-| Pulls losing a tank | - | 6 of 18, 13 of 19, 5 of 20 (22 of 30) | none (10) | works |
+| Kills | 8 | 9 / 8 / 5 | 10 / 9 / 10 | C short |
+| Heroism in trip 3, pulls over 53% | 9 in 10 | 6 of 7, 2 of 5, 5 of 6 | 0 of 1 | 2 of 5 misses a bug (below) |
+| The Brain's loss with it | 27%, 25% | 25 / 24 / 25% | - | the user keeps it (440 b) |
+| A fourth trip, with it / without | half | 7 of 13 / 5 of 5 | - | works |
+| Yogg from 12%, all kills | 55 s, 65 | 52 / 53 / 57 | 41 | works |
+| Area taunts | 1.9 | 2.1 / 2.3 / 2.3 | 1.20 | works |
+| Pulls losing a tank | 45% out | 2, 6, 6: 47% | 1 | past it by one pull |
+| Walks back in phase 1; its length | 100; 155 s out | 7; 142 s | 4 | works |
 
-- **The margin stays**, though B crosses 12% late: over all 57 pulls it is +147 s (was +158), and B's warrior build-up is
-  the same code as C's bear.
-- **The 90% line is dropped.** Freya stands past it at 25% with 29 of 30 kills, and kills and wipes with no Keeper read 22
-  and 28%, so it follows a lost pull and does not warn of one.
-- "Raiders killed in the 6 s after a taunt" (94: A 33, B 59, C 2) is no fault of the taunt: with both tanks alive, 72
-  shouts were followed by 6 deaths. In A 31 of 33 came with a tank dead by then.
+**The area taunt's new line stays though its back-out was met** (14 pulls of 30, 13 would not have): it was 24 of 57
+before, the first tank now dies at +204 s and not +177, and decision 440 a is the same rule for the raid's saves.
 
 **Picked, and why**
 
-1. **B loses by its fourth trips and by its warrior.** With three trips it kills 8 of 9, with four 3 of 10. Decision 436
-   is the fix. The Brain was over 53% as the third portals opened in **25 of 57 pulls (A 8, B 10, C 7)**, 20 of which
-   needed a fourth, against 5 of the other 32; with Freya 1 of 29. A shaman of the brain team had the Brain as his target
-   in all 25, 23-42 s after the portals, with 8-10 raiders on it. The class's own Heroism is zeroed there
-   (`ulduar burst window`), so it is a row of its own.
-2. **A tank under Last Stand counted as covered.** 24 first tank deaths: at 4 of them, all B's and all under 13%, a button
-   that only adds health was running (Last Stand 3, Survival Instincts 1), and the area taunt waits until 4 s before a
-   button ends. Under 13% with 600 pile weight, dead within 8 s: Last Stand 3 of 6 moments, druid buttons 1 of 6, nothing
-   11 of 93, Guardian Spirit or Sacrifice 2 of 22, real cuts 0 of 26.
-3. **Melee walk back and forth in phase 1.** `set behind` sends them past the pile's leash and the leash fetches them: 234
-   walks back a pull (Freya 214), 23,163 reversals within 2 s over the 57. Phase 1 waits for spawns, so little kill time;
-   they stand and swing now.
-
-Not picked: the five warrior deaths before 13% (66-168 s into phase 3). He drops from 80-100% in 1-2 s, Shield Wall was
-unused in 2 and Last Stand in 3, but keeping them until 13% is the user's rule, and the opposite was tried.
+1. **Righteous Defense goes out too early.** It is sent through the victim, so it works at any range: the paladin tank
+   took fresh Guardians 45-75 yd off, 3.0 a pull. A taunt lasts 3 s and a Guardian runs ~12 yd/s, so it ends ~25 yd short,
+   and the raider with the most threat gets it. Next onto a raider within 4 s: **41 of 90 from over 45 yd, 49 of 217
+   nearer**; with Freya 20 of 64 and 10 of 119. Of fresh ones taken from over 45 yd 11 of 88 killed a raider within 9 s, 2%
+   from nearer. The other tank spends his taunt chaining it, and it is on cooldown as the Guardian arrives. B has no
+   paladin tank and 4 of the 28 deaths to fresh Guardians, A 15, C 9. It explains C against B, not C against A.
+2. **Decision 440 a.** 0.3 of 2.5 saves a pull went on beside a health button.
+3. **The enhancement shaman out of mana** (337, 340: Heroism failed on the Brain). Call of the Elements is free and the
+   core skips each totem that can't be paid. He got the two cheap ones, still missed two, and pressed it again every 1.2 s,
+   108 and 103 times: under 5% mana for 43 and 38% of the pull. With Freya it was in 2 pulls too.
+4. **The back line steps off its phase 1 spot and back.** `reach spell` starts on the spot (median 0 yd off it) for a
+   Guardian 46 yd away that walks to Sara anyway; the station fetches the bot 0.3 s later: 129 and 227 walks a pull.
 
 **The fix**
 
-1. `YoggSaronPortals.cpp`, `YoggSaronPhase3.cpp`, `YoggSaronBrainPace.h`: `brainLust` is judged as each wave opens (trip 3,
-   no Keeper, over 53%). The new trigger `yogg-saron brain lust` casts once the shaman stands in the brain room with the
-   Brain as his target and 15 s are left before he has to walk out; else Heroism stays for 12%.
-   Trips are counted per pull (`pullWaves`): `waveOrdinal` runs on after a wipe in the same instance, which no test pull
-   shows, as each has its own.
-2. `YoggSaronTankSaves.cpp`: the area taunt (and the Army, which reads the same line) counts only what cuts damage or saves
-   from death. The chain of saves itself is as it was; open question 1.
-3. `YoggSaronMultipliers.cpp`: no `set behind` for a melee dealer in phase 1 if the nearer of the two spots, the
-   one it takes, is past the pile's leash. Judging both would also stop 601 of the 1,539 walks that end inside it (15
-   pulls).
-4. Reader `--survival`: Heroism in the third trip, walks back in phase 1; its baselines are now this window's.
+1. `YoggSaronDefenseInTime` (`YoggSaronTanks.cpp`): only on a Guardian within 35 yd of the paladin, or within 15 of its
+   victim. Until then he does not count as ready either, so the other tank may take it.
+2. `YoggSaronSaveTurn.h`, `YoggSaronTankSaves.cpp`: under 13% only cuts count as cover for the three saves, and they go at
+   once: his own next button waits for the health button to end. That order of his own buttons is unchanged.
+3. `ShamanTriggers.cpp`, **shared**: Call of the Elements needs the mana for the whole totem bar. Else the single totem
+   nodes set them one by one.
+4. `YoggSaronMultipliers.cpp`: no `reach spell` for ranged and healers in phase 1. The reason to walk stays with the
+   station, the cloud and nova dodges.
+5. Reader `--survival`: Righteous Defense by distance, raiders killed before the first tank, saves beside a health button,
+   the back line's walks, repeated totem calls; baselines are this window's.
 
-No new places on map 603. Shared code: none.
+No new places on map 603.
 
 **Next window should show** (30 pulls each, `--survival --window <report>`)
 
 | No Keeper / Freya | Was | Aim | Back out |
 |---|---|---|---|
-| Kills | A 7, B 4, C 10 / 29 | 8 a design / 27+ | 2 and 3: Freya under 27 |
-| Heroism in trip 3, of the pulls over 53% | 0 of 25 / 0 of 1 | 9 of 10 / none | a bug if less |
-| The Brain's loss in that trip with it | 23% | 27% | 436 back to the user: under 25% |
-| Those that need a fourth trip | 20 of 25 | half | - |
-| Yogg from 12% to the kill in those pulls | 46 s all pulls | 55 s | 436 back to the user: over 65 s |
-| Area taunts | 1.70 / 0.97 | 1.9 / 1.1 | - |
-| First tank deaths under 13% with Last Stand or a druid button up | 4 of 24 | 1 | 2: pulls losing a tank over 45% (42% now) |
-| Walks back to Sara in phase 1 | 234 / 214 | under 100 | - |
-| Phase 1's length; Shadow Nova deaths | 145 s; 0.6 | the same | 3: over 155 s, or over 0.9 |
+| Kills | A 9, B 8, C 5 / 29 | 8 a design / 27+ | 1 first: Freya under 27 |
+| Guardians taken by Righteous Defense over 45 yd off | 3.0 / 2.1 | under 0.5 | a bug if over 1 |
+| Raiders killed by a Guardian before the first tank | 1.73 / 0.63 | 1.3 / 0.5 | 1: over 2.2 / 1.0 |
+| Saves beside a health button; first tank death | B 0.8 of 3.1; +204 s | B 1.5; the same | 440 a back to the user: before +185 s |
+| Pulls with over 10 repeated totem calls | 2 / 2 | 0 | 3: a shaman without totems half a pull |
+| Heroism in trip 3, shaman alive and not benched | 13 of 15 | all | a bug if less |
+| Back line's walks to a target; to their place | 129, 227 / 136, 208 | under 5; under 120 | - |
+| Phase 1's length; Shadow Nova deaths | 142 s; 0.5 | the same | 4: over 155 s, or over 0.9 |

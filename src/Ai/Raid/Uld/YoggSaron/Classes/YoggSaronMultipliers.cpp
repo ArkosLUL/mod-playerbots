@@ -188,11 +188,12 @@ float YoggSaronMovementGuardMultiplier::FleeGuard()
 bool YoggSaronMovementGuardMultiplier::ReachIsWrong(Action* action)
 {
     std::string const name = action->getName();
-    bool const spellReach =
-        name == "reach spell" && !PlayerbotAI::IsRanged(bot) && !PlayerbotAI::IsHeal(bot);
-
+    bool const spellReach = name == "reach spell";
     if ((name != "reach melee" && !spellReach) || !YoggSaronInPhase1(botAI))
         return false;
+
+    if (spellReach && (PlayerbotAI::IsRanged(bot) || PlayerbotAI::IsHeal(bot)))
+        return YoggSaronInPhase1Approach(bot);
 
     Unit* target = AI_VALUE(Unit*, "current target");
 
