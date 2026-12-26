@@ -42,6 +42,8 @@ constexpr float SWAP_HURT_PCT = 75.0f;
 constexpr uint32 SWAP_HURT_WAIT_MS = 8000;
 constexpr uint32 TRICKS_HOLD_MS = 45000;
 constexpr float TAUNT_RANGE = 30.0f;
+constexpr float LANDING_NEAR = 3.0f;
+constexpr float LANDING_HEIGHT = 15.0f;
 constexpr uint32 DEFENSIVE_BUFFET_STACKS = 3;
 constexpr float HOLDER_LOW_PCT = 50.0f;
 constexpr float TANK_LOW_PCT = 40.0f;
@@ -73,6 +75,12 @@ bool TooHurt(SgState const& st, Player* tank, uint32 now)
     Player* holder = PlayerOf(tank, st.holder);
     return holder && tank->GetHealthPct() < SWAP_HURT_PCT && tank->GetHealthPct() < holder->GetHealthPct() &&
            getMSTimeDiff(st.breathEndMs, now) < SWAP_HURT_WAIT_MS;
+}
+
+bool TouchesDown(SgState const& st, Creature* boss)
+{
+    return st.phase == IccSindragosaPhaseId::Air && st.released && boss->GetExactDist2d(ICC_SG_LAND) <= LANDING_NEAR &&
+           boss->GetPositionZ() - ICC_SG_LAND.GetPositionZ() <= LANDING_HEIGHT;
 }
 
 void CutHolderHeal(SgState const& st, Player* bot)
@@ -278,12 +286,15 @@ Unit* GetSgTauntTarget(PlayerbotAI* botAI, bool& swap)
     Creature* boss = nullptr;
     SgState const* st = LiveStateOf(botAI, &boss);
     Player* bot = botAI->GetBot();
-    if (!st || st->phase == IccSindragosaPhaseId::Air || !IsDutyBot(bot) || IsTombed(bot))
+    if (!st || !IsDutyBot(bot) || IsTombed(bot) || !ClassTauntReady(botAI) ||
+        bot->GetExactDist(boss) > TAUNT_RANGE || !bot->IsWithinLOSInMap(boss))
         return nullptr;
 
+    if (st->phase == IccSindragosaPhaseId::Air)
+        return st->holder == bot->GetGUID() && TouchesDown(*st, boss) ? boss : nullptr;
+
     Unit* victim = boss->GetVictim();
-    if (!victim || victim == bot || !ClassTauntReady(botAI) || bot->GetExactDist(boss) > TAUNT_RANGE ||
-        !bot->IsWithinLOSInMap(boss))
+    if (!victim || victim == bot)
         return nullptr;
 
     if (st->swapper == bot->GetGUID() && !st->swapTaunted && BreathOver(*st) &&

@@ -54,7 +54,7 @@ bool IccSindragosaBossWalkAction::WalkFor(bool (*getter)(PlayerbotAI*, Position&
         {
             boost();
             CastSgInStride(botAI);
-            return true;
+            return !IsSgDealerStride(botAI);
         }
 
     // boots after the walk, they refuse a bot mid-cast and the walk is what drops the cast
@@ -157,7 +157,9 @@ bool IccSindragosaTauntAction::Execute(Event /*event*/)
     if (swap)
         NoteSgSwapTaunt(botAI);
 
-    AttackDirect(boss);
+    if (boss->GetVictim())
+        AttackDirect(boss);
+
     return true;
 }
 

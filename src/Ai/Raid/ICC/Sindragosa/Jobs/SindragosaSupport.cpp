@@ -49,10 +49,20 @@ constexpr int32 RAID_COVER_SAME_MS = 2000;
 constexpr uint8 LAST_TOMBS_COVERED = 1;
 constexpr uint8 LAST_TOMBS_HYMNED = 2;
 constexpr float SACRIFICE_MIN_PCT = 50.0f;
-constexpr float SACRIFICE_DROP_PCT = 30.0f;
+constexpr float SACRIFICE_CARRIER_MIN_PCT = 80.0f;
+constexpr float SACRIFICE_DROP_PCT = 50.0f;
+constexpr float SACRIFICE_DROP_LEAD_PCT = 20.0f;
 constexpr float SACRIFICE_DROP_HOLDER_PCT = 50.0f;
 constexpr float SPARE_MASTERY_PCT = 55.0f;
 constexpr uint32 SPARE_MASTERY_MS = 3000;
+
+enum class CoverTurn : uint8
+{
+    Healer,
+    Retribution,
+    Holy,
+    RetributionCarrier
+};
 
 int32 MsUntil(uint32 at, uint32 now) { return static_cast<int32>(at - now); }
 
@@ -169,7 +179,7 @@ float RaidHealthPct(std::vector<Player*> const& members)
     return count ? sum / static_cast<float>(count) : 100.0f;
 }
 
-bool CoversLowHolder(Player* member)
+bool IsRetributionCover(Player* member)
 {
     return member->getClass() == CLASS_PALADIN && !IsHealer(member) && !IsTankPlayer(member);
 }
@@ -205,6 +215,11 @@ bool ReadyAfterGlobal(Player* bot, uint32 spellId, SpellInfo const* info)
            !bot->HasUnitState(UNIT_STATE_LOST_CONTROL) && !bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL);
 }
 
+float SacrificeMinPct(Player* paladin)
+{
+    return CarriesUnchained(paladin) ? SACRIFICE_CARRIER_MIN_PCT : SACRIFICE_MIN_PCT;
+}
+
 char const* CoverSpell(Player* healer, Unit* holder, bool afterGlobal = false)
 {
     PlayerbotAI* ai = GET_PLAYERBOT_AI(healer);
@@ -214,7 +229,7 @@ char const* CoverSpell(Player* healer, Unit* holder, bool afterGlobal = false)
     std::vector<char const*> names;
     if (healer->getClass() == CLASS_PRIEST)
         names = {"pain suppression", "guardian spirit"};
-    else if (healer->getClass() == CLASS_PALADIN && healer->GetHealthPct() >= SACRIFICE_MIN_PCT)
+    else if (healer->getClass() == CLASS_PALADIN && healer->GetHealthPct() >= SacrificeMinPct(healer))
         names = {"hand of sacrifice"};
 
     for (char const* name : names)
@@ -229,25 +244,34 @@ char const* CoverSpell(Player* healer, Unit* holder, bool afterGlobal = false)
     return nullptr;
 }
 
+CoverTurn TurnOf(SgState const& st, Player* member)
+{
+    bool const carries = CarriesUnchained(member);
+    if (IsRetributionCover(member))
+        return carries ? CoverTurn::RetributionCarrier : CoverTurn::Retribution;
+
+    return member->getClass() == CLASS_PALADIN && (carries || !st.coverLow) ? CoverTurn::Holy : CoverTurn::Healer;
+}
+
 Player* PickCover(SgState const& st, std::vector<Player*> const& members, Player* holder, bool afterGlobal)
 {
     Player* best = nullptr;
-    std::tuple<bool, bool, bool, bool, float> bestKey;
+    std::tuple<CoverTurn, bool, bool, bool, float> bestKey;
     for (Player* member : members)
     {
         auto const bs = st.bots.find(member->GetGUID());
         bool const held = bs != st.bots.end() && bs->second.unchainedHeld;
-        bool const healer = IsHealer(member);
-        if (!IsDutyBot(member) || (!healer && !(st.coverLow && CoversLowHolder(member))) || IsTombed(member) ||
+        if (!IsDutyBot(member) || (!IsHealer(member) && !IsRetributionCover(member)) || IsTombed(member) ||
             (held && !st.coverLow))
             continue;
 
+        CoverTurn const turn = TurnOf(st, member);
         float const distance = member->GetExactDist(holder);
-        std::tuple<bool, bool, bool, bool, float> const key(
-            !healer, held, st.coverLow && member->IsNonMeleeSpellCast(false),
+        std::tuple<CoverTurn, bool, bool, bool, float> const key(
+            turn, held, st.coverLow && member->IsNonMeleeSpellCast(false),
             st.coverLow && member->getClass() == CLASS_PALADIN, distance);
         if (distance > COVER_RANGE || (best && key >= bestKey) || !member->IsWithinLOSInMap(holder) ||
-            !CoverSpell(member, holder, afterGlobal))
+            !CoverSpell(member, holder, afterGlobal || turn == CoverTurn::Retribution))
             continue;
 
         best = member;
@@ -343,7 +367,8 @@ void DropCostlyHand(SgState const& st, Player* bot)
 
     Aura const* hand = holder->GetAura(SPELL_SG_HAND_OF_SACRIFICE);
     Player* paladin = hand ? PlayerOf(bot, hand->GetCasterGUID()) : nullptr;
-    if (paladin && IsDutyBot(paladin) && paladin->IsAlive() && paladin->GetHealthPct() < SACRIFICE_DROP_PCT)
+    if (paladin && IsDutyBot(paladin) && paladin->IsAlive() && paladin->GetHealthPct() < SACRIFICE_DROP_PCT &&
+        holder->GetHealthPct() >= paladin->GetHealthPct() + SACRIFICE_DROP_LEAD_PCT)
         holder->RemoveAurasDueToSpell(SPELL_SG_HAND_OF_SACRIFICE, paladin->GetGUID());
 }
 
@@ -456,7 +481,7 @@ Unit* GetSgCoverTarget(PlayerbotAI* botAI, std::string& spell)
     Creature* boss = nullptr;
     SgState const* st = LiveStateOf(botAI, &boss);
     Player* bot = botAI->GetBot();
-    if (!st || (!IsHealer(bot) && !CoversLowHolder(bot)) || !IsDutyBot(bot))
+    if (!st || (!IsHealer(bot) && !IsRetributionCover(bot)) || !IsDutyBot(bot))
         return nullptr;
 
     SgBotState const* bs = BotOf(*st, bot);

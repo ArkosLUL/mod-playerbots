@@ -109,6 +109,38 @@ bool IsHolyPaladinBot(Player* bot)
     return bot->getClass() == CLASS_PALADIN && IsDutyBot(bot) && IsHealer(bot);
 }
 
+bool CanJudge(Player* paladin, Creature* boss)
+{
+    return paladin->IsAlive() && !IsTombed(paladin) && paladin->IsWithinLOSInMap(boss);
+}
+
+bool StandsInForLight(SgState const& st, Player* bot, Creature* boss)
+{
+    auto const retribution = [](Player* member)
+    {
+        return member->getClass() == CLASS_PALADIN && IsDutyBot(member) && !IsHealer(member) &&
+               !IsTankPlayer(member);
+    };
+    if (st.phase != IccSindragosaPhaseId::Last || !retribution(bot))
+        return false;
+
+    Aura const* light = boss->GetAura(SPELL_SG_JUDGEMENT_OF_LIGHT_DEBUFF);
+    if ((light && light->GetCasterGUID() != bot->GetGUID() && light->GetDuration() >= LIGHT_JUDGE_REFRESH_MS) ||
+        !CanJudge(bot, boss))
+        return false;
+
+    for (Player* member : MembersOnMap(bot))
+    {
+        if (member->getClass() != CLASS_PALADIN || !CanJudge(member, boss))
+            continue;
+
+        if (IsHealer(member) || (retribution(member) && member->GetGUID() < bot->GetGUID()))
+            return false;
+    }
+
+    return true;
+}
+
 Player* LightBeaconTank(SgState const& st, Player* bot)
 {
     if (st.phase == IccSindragosaPhaseId::Air)
@@ -275,7 +307,11 @@ Creature* GetSgLightJudgeTarget(PlayerbotAI* botAI)
     Creature* boss = nullptr;
     SgState const* st = LiveStateOf(botAI, &boss);
     Player* bot = botAI->GetBot();
-    if (!st || st->phase == IccSindragosaPhaseId::Air || !IsHolyPaladinBot(bot) || !bot->IsAlive() || IsTombed(bot))
+    if (!st || st->phase == IccSindragosaPhaseId::Air || !bot->IsAlive() || IsTombed(bot))
+        return nullptr;
+
+    bool const standsIn = StandsInForLight(*st, bot, boss);
+    if (!standsIn && !IsHolyPaladinBot(bot))
         return nullptr;
 
     Unit const* victim = boss->GetVictim();
@@ -284,8 +320,15 @@ Creature* GetSgLightJudgeTarget(PlayerbotAI* botAI)
         return nullptr;
 
     Aura const* light = boss->GetAura(SPELL_SG_JUDGEMENT_OF_LIGHT_DEBUFF);
-    bool const due = !light || light->GetDuration() < LIGHT_JUDGE_REFRESH_MS;
+    bool const due = standsIn || !light || light->GetDuration() < LIGHT_JUDGE_REFRESH_MS;
     return due && botAI->CanCastSpell(SPELL_SG_JUDGEMENT_OF_LIGHT, boss) ? boss : nullptr;
+}
+
+bool IsSgWisdomHeld(PlayerbotAI* botAI)
+{
+    Creature* boss = nullptr;
+    SgState const* st = LiveStateOf(botAI, &boss);
+    return st && StandsInForLight(*st, botAI->GetBot(), boss);
 }
 
 bool CastSgLightJudge(PlayerbotAI* botAI)

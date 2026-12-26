@@ -924,6 +924,14 @@ class LastHealing(unittest.TestCase):
     def test_an_external_on_the_low_holder_passes_the_low_cover(self):
         self.assertEqual(self.low_cover(cast(219000, GROVE, sg.HAND_OF_SACRIFICE, target=BULWARK)), (sg.PASS, "1 of 1"))
 
+    def test_a_hurt_paladin_under_unchained_magic_owes_no_hand(self):
+        spent = cast(150000, MEND, sg.PAIN_SUPPRESSION, target=BULWARK)
+        carrying = aura(210000, GROVE, sg.UNCHAINED_MAGIC)
+        self.assertEqual(self.low_cover(spent, carrying, snap(217500, row(GROVE, spot(290, 17), hp=75))),
+                         (sg.NONE, "no such dip"))
+        self.assertEqual(self.low_cover(spent, carrying, snap(217500, row(GROVE, spot(290, 17), hp=85))),
+                         (sg.FAIL, "0 of 1"))
+
     def test_a_low_holder_left_bare_fails_the_low_cover(self):
         self.assertEqual(self.low_cover(), (sg.FAIL, "0 of 1"))
 
@@ -963,10 +971,22 @@ class LastHealing(unittest.TestCase):
             note(230000, MEND, "sg.unchained", "spot 1 hold"),
             dmg(231950, MEND, 71046))))
         self.assertEqual(loss, sg.HealerLoss(fell=2, burst=1, place_fell=1, place_ms=12000, self_heals=1, tank_casts=1,
-                                             hands=1, hand_deaths=1, spirits=1, visits=2, visit_deaths=1, hurt_visits=0,
+                                             hands=1, hand_deaths=1, holy_hands=1, holy_falls=1, hand_falls=1, drops=0,
+                                             drop_deaths=0, spirits=1, visits=2, visit_deaths=1, hurt_visits=0,
                                              hurt_deaths=0, idle_ms=2000, wasted=0, phase_ms=loss.phase_ms,
-                                             light_ms=0, stride_ms=0, stride_casts=0))
+                                             light_ms=0, stand_ins=0, stride_ms=0, stride_casts=0))
         self.assertIn("1 on spot 1, 83.3 per 1000 s there", sg.healer_loss_text([loss]))
+
+    def test_a_retribution_paladins_hand_and_light_count_apart_and_a_dropped_hand_by_its_tank(self):
+        loss = sg.healer_loss(load(self.pull(
+            cast(213000, SHIV, sg.JUDGEMENT_OF_LIGHT, target=SINDRAGOSA),
+            cast(214000, MEND, sg.JUDGEMENT_OF_LIGHT, target=SINDRAGOSA),
+            cast(219000, SHIV, sg.HAND_OF_SACRIFICE, target=BULWARK),
+            aura(219000, BULWARK, sg.HAND_OF_SACRIFICE),
+            aura(222000, BULWARK, sg.HAND_OF_SACRIFICE, removed=1),
+            {"t": 225000, "e": "death", "g": BULWARK, "killer": SINDRAGOSA})))
+        self.assertEqual((loss.hands, loss.holy_hands, loss.hand_falls, loss.drops, loss.drop_deaths, loss.stand_ins),
+                         (1, 0, 0, 1, 1, 1))
 
     def test_totems_and_divine_favor_under_unchained_magic_are_wasted_but_mana_tide(self):
         spells = {2894: "Fire Elemental Totem", 16190: "Mana Tide Totem", 20216: "Divine Favor", 48071: "Flash Heal"}
@@ -1023,6 +1043,12 @@ class LastHealing(unittest.TestCase):
     def test_no_retribution_sacrifice_is_due_with_a_healers_ready_or_the_paladin_hurt(self):
         self.assertEqual(self.sacrifice(healers_ready=True), (sg.NONE, "no such dip"))
         self.assertEqual(self.sacrifice(hp=40), (sg.NONE, "no such dip"))
+
+    def test_a_hurt_retribution_paladin_under_unchained_magic_owes_no_hand(self):
+        carrying = aura(210000, SHIV, sg.UNCHAINED_MAGIC)
+        self.assertEqual(self.sacrifice(carrying, hp=75), (sg.NONE, "no such dip"))
+        self.assertEqual(self.sacrifice(carrying, hp=85), (sg.FAIL, "0 of 1"))
+        self.assertEqual(self.sacrifice(hp=75), (sg.FAIL, "0 of 1"))
 
 
 FROST_AURA = 71052
@@ -1550,7 +1576,8 @@ class Guide(unittest.TestCase):
             "  cold hits          FAIL  1 over 2 cast(s)  [no Blistering Cold hit on a bot]\n"
             "  338 circle         n/a   no warlock bot  [every warlock bot has a usable Demonic Circle (sg.circle 1) "
             "as the pull starts, and each one Icy Grip pulls in on the ground carrying no Unchained Magic, Instability "
-            "or beacon casts Demonic Circle: Teleport before that Blistering Cold lands]\n"
+            "or beacon and running to no tomb's shadow casts Demonic Circle: Teleport before that Blistering Cold "
+            "lands]\n"
             "  366 cold runs      n/a   no gripped melee or ranged DPS bot  [each melee DPS bot Icy Grip pulls in, "
             "carrying no Unchained Magic, Instability or beacon, runs its own line out (sg.cold step) or into a "
             "last-phase tomb's shadow (tomb) and stands 25-30 yd from her as that Blistering Cold lands; each such "
@@ -1700,11 +1727,12 @@ class Guide(unittest.TestCase):
             "  399 low cover      n/a   no such dip  [in the last phase Pain Suppression, Guardian Spirit or Hand of "
             "Sacrifice lands on the holder within 2 s of its health falling under 35%, from a carrier too; graded "
             "where heals had not lifted it within 0.75 s, with none running on it and one ready on a living, untombed "
-            "healer within 41.5 yd, Hand of Sacrifice within 31.5 yd at 50% health or more]\n"
+            "healer within 41.5 yd, Hand of Sacrifice within 31.5 yd at 50% health or more, under Unchained Magic "
+            "80%]\n"
             "  432 sacrifice      n/a   no such dip  [in the last phase Hand of Sacrifice or a healer's own save "
             "lands on the holder within 2 s of its health falling under 35% with none running and none ready on a "
             "healer; graded as 399 low cover, with Hand of Sacrifice ready on a retribution paladin bot within 31.5 yd, "
-            "at 50% health or more]\n"
+            "at 50% health or more, under Unchained Magic 80%]\n"
             "  last beacons       FAIL  1 of 2  [every last-phase Frost Beacon on a bot sends it to the one tomb "
             "spot (sg.beacon 7)]\n"
             "  334 hold           FAIL  0 of 2  [from 5 to 15 s after the pull and after each landing she stands "
@@ -1832,6 +1860,11 @@ class Guide(unittest.TestCase):
         self.assertEqual(sg.opening_threat(load(guide_pull())), sg.OpeningThreat(0, 0, 0))
         dead = guide_pull() + [{"t": 20000, "e": "death", "g": BULWARK, "killer": SINDRAGOSA}, on_shiv]
         self.assertEqual(sg.opening_threat(load(dead)).turned, 0)
+
+    def test_her_first_swing_on_a_non_tank_as_she_lands_is_counted(self):
+        tank, dealer = (dmg(92300, guid, None) for guid in (BULWARK, SHIV))
+        self.assertEqual(sg.landing_swings(load(guide_pull() + [tank])), (1, 0))
+        self.assertEqual(sg.landing_swings(load(guide_pull() + [dealer])), (1, 1))
 
     def test_a_healer_beside_the_holder_as_the_cold_lands_passes(self):
         records = guide_pull() + [snap(105000, row(BULWARK, spot(90, 27)), row(MEND, spot(40, 31)))]
@@ -2600,6 +2633,10 @@ class Guide(unittest.TestCase):
 
     def test_a_gripped_warlock_carrying_unchained_magic_is_not_graded(self):
         self.assertEqual(self.circle_line(note(100200, ARCANE, "sg.cold", "unchained 12")),
+                         (sg.PASS, "1 of 1 ready, 0 of 0 grip(s) ported"))
+
+    def test_a_gripped_warlock_running_to_a_tombs_shadow_is_not_graded(self):
+        self.assertEqual(self.circle_line(note(100200, ARCANE, "sg.cold", "tomb")),
                          (sg.PASS, "1 of 1 ready, 0 of 0 grip(s) ported"))
 
     def test_a_gripped_normal_carrier_on_an_escape_is_not_graded(self):
