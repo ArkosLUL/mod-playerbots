@@ -20,9 +20,9 @@ The orchestrator alone edits this table.
 | 1 | `t-tests`: test rows, `naxx` in the runner ([brief](t-tests.PLAN.md)) | merged 2026-12-25 (DC `4982dcf`, here `nx/t-tests`) | 15 rows, 10N and 25N, on the `os` pools; job file [first-window.jobs.json](first-window.jobs.json), 90 pulls. Needs `s-split` merged and a build |
 | 1 | `r-spider-plague`, `r-military-construct`, `r-thaddius-frostwyrm`: audit and tactic tables ([brief](g-research.PLAN.md)) | done 2026-12-25 | `audit/<slug>.md`, `tactics/<slug>.md` for all 15 bosses, ten open questions for the interview |
 | 2 | first pulls of today's play, then one interview with the user | done 2026-12-26: pulls in window 228, interview answered | 13 of 15 bosses died in every pull, Sapphiron and Thaddius did not: [first-pulls.md](first-pulls.md) |
-| 3 | the three server fixes (decision 4) | committed 2026-12-26: core `34e8843f2`, mod-individual-progression `540126e`, `17703b1` | window 231: ice blocks and mark damage work, Sapphiron 12/15 at 25 and 3/15 at 10: [first-pulls.md](first-pulls.md#window-231-item-level-200). Faerlina's fix not pulled yet: check it with `b-spider`'s pulls |
-| 3 | bots thrown to Maexxna's wall (shared code, user's yes 2026-12-26) | merged 2026-12-26: `f7be4cbe4`, `3fcca8e26` | the first half threw one bot in four; the second is pulled in window 233 |
-| 3 | `b-spider` ([brief](b-boss.PLAN.md)) | merged 2026-12-26 (`11cf6b58e`), reviewed | 90 pulls asked for in window 233: [b-spider.jobs.json](b-spider.jobs.json). They must show what [the brief of the pulls](#pulls-of-b-spider) lists |
+| 3 | the three server fixes (decision 4) | committed 2026-12-26: core `34e8843f2`, mod-individual-progression `540126e`, `17703b1` | window 231: ice blocks and mark damage work, Sapphiron 12/15 at 25 and 3/15 at 10: [first-pulls.md](first-pulls.md#window-231-item-level-200). Faerlina's works in window 233 |
+| 3 | bots thrown to Maexxna's wall (shared code, user's yes 2026-12-26) | merged 2026-12-26: `f7be4cbe4`, `3fcca8e26` | works: 103 of 105 thrown in window 233 |
+| 3 | `b-spider` ([brief](b-boss.PLAN.md)) | merged 2026-12-26 (`11cf6b58e`), reviewed | 90 of 90 kills in window 233, no deaths: [Pulls of b-spider](#pulls-of-b-spider) |
 | 3 | `b-frostwyrm`, `b-construct`: same brief | started 2026-12-26 | |
 | 3 | `b-military`, `b-plague`: same brief | wait for a free lane | |
 | 4 | test pulls and rounds, by the raid progression loop's rules | | |
@@ -213,7 +213,20 @@ row helpers offer a shorter form than a convention describes, the row helpers wi
 
 ## Pulls of b-spider
 
-Readers in `tools/botobs/bosses/`. Nothing of this play has run in game before window 233.
+Readers in `tools/botobs/bosses/`.
+
+**Window 233 (build `60f627b19`, item level 200): 90 of 90 kills, no deaths**, without healthstones in any raid (the soulwell failed).
+
+| Boss | 25N | 10N | What the readers show |
+|---|---|---|---|
+| Anub'Rekhan | 15/15, 2:35 | 15/15, 2:36 | 28 swarms: the tank leaves within 0.3 s, never closer than 24 yd, aspect up all the time. Melee lost 30-36% of their damage above scarabs that had dropped through the floor: fixed (`3d35d9583`), 45 pulls in window 234 ([jobs](rekhan-r2.jobs.json)) |
+| Faerlina | 15/15, 1:31 | 15/15, 1:26 | 25: each Embrace 2.0-3.6 s after it was due, never a Frenzy, so the server fix works. 10: one Frenzy of 2 s |
+| Maexxna | 15/15, 1:28 | 15/15, 1:55 | 105 cocoons, none died, free after 5-8 s (longest 9.9); nobody below the floor; 3 of 65 sprays without cover on the tank; 103 of 105 thrown, about 23 yd up |
+
+**Open:** at 10 most of Faerlina's worshippers still die to splash before their Embrace is due (10 Embraces came that way). It costs nothing in
+fights of 1:26, but a slower raid would meet the Frenzy without one. Next round for her: 10 pulls a design on one build, and that.
+
+What the pulls had to show:
 
 | Boss | Reader line | Works | Doesn't |
 |---|---|---|---|
