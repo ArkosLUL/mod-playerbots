@@ -21,7 +21,10 @@
 #include "SpellAuras.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
+#include "ThorimBalcony.h"
 #include "ThorimCamp.h"
+#include "ThorimColossus.h"
+#include "ThorimFrostNova.h"
 #include "ThorimLateHolds.h"
 #include "ThorimLightning.h"
 #include "ThorimOpening.h"
@@ -60,7 +63,8 @@ bool ThorimStrikeMissedSince(ThorimEncounterState const& state, uint32 sinceMs)
 
 bool ThorimHealHeldForChain(PlayerbotAI* botAI, Player* bot)
 {
-    return ThorimCampWaitingOnChain(botAI, bot) || ThorimRingWaitingOnChain(botAI, bot);
+    return ThorimCampWaitingOnChain(botAI, bot) || ThorimRingWaitingOnChain(botAI, bot) ||
+           ThorimFrostNovaCastHeld(botAI, bot);
 }
 
 namespace
@@ -304,4 +308,44 @@ Player* ThorimInnervateTarget(PlayerbotAI* botAI, Player* bot)
 }
 
 bool CastThorimInnervate(PlayerbotAI* botAI, Player* healer) { return botAI->CastSpell(SPELL_INNERVATE, healer); }
+
+Unit* ThorimFormBlockedRebirth(PlayerbotAI* botAI, Player* bot)
+{
+    if (!bot || bot->getClass() != CLASS_DRUID || !bot->IsAlive() || !bot->IsInCombat() || PlayerbotAI::IsTank(bot))
+        return nullptr;
+
+    ShapeshiftForm const form = bot->GetShapeshiftForm();
+    if (form != FORM_MOONKIN && form != FORM_CAT)
+        return nullptr;
+
+    AiObjectContext* context = botAI->GetAiObjectContext();
+    Unit* corpse = context->GetValue<Unit*>("party member to battle resurrect")->Get();
+    if (!corpse || bot->GetExactDist(corpse) > sPlayerbotAIConfig.SpellDistance)
+        return nullptr;
+
+    if (ThorimHealHeldForChain(botAI, bot) || IsThorimBalconyAdvanceDue(botAI, bot) ||
+        (ThorimRunicSmashArmed(botAI, bot) && IsThorimRunicSmashDodgeDue(botAI, bot)))
+        return nullptr;
+
+    uint32 const spellId = context->GetValue<uint32>("spell id", "rebirth")->Get();
+    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+    if (!info || !botAI->CanCastSpell(spellId, corpse) ||
+        int32(bot->GetPower(POWER_MANA)) < info->CalcPowerCost(bot, info->GetSchoolMask()) ||
+        !bot->IsWithinLOSInMap(corpse))
+        return nullptr;
+
+    return corpse;
+}
+
+bool CastThorimRebirth(PlayerbotAI* botAI, Unit* corpse)
+{
+    Player* bot = botAI->GetBot();
+    char const* form = bot->GetShapeshiftForm() == FORM_MOONKIN ? "moonkin form" : "cat form";
+    botAI->RemoveShapeshift();
+    if (!botAI->CastSpell("rebirth", corpse))
+        return false;
+
+    RaidObs::Note(bot, "thorim.rebirthform", form);
+    return true;
+}
 }

@@ -113,7 +113,7 @@ bool TryGetThorimPhase2Spot(PlayerbotAI* botAI, Player* bot, ThorimPhase2Role ro
         bool const stays = !bot->isMoving() && ThorimCampWalkEntersLitCone(botAI, bot, position) &&
                            !(novaStep && ThorimWalkBeatsCone(bot, position, getMSTime()));
         RaidObs::NoteDerived(bot, "thorim.conestay", stays ? "stay" : "none");
-        if (stays)
+        if (stays || ThorimFrostNovaWalkHeld(botAI, bot, position))
             position = bot->GetPosition();
 
         return true;

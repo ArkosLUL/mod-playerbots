@@ -124,6 +124,8 @@ bool ThorimSlowDispelTrigger::IsActive()
 
 bool ThorimInnervateTrigger::IsActive() { return ThorimInnervateTarget(botAI, bot) != nullptr; }
 
+bool ThorimRebirthFormTrigger::IsActive() { return ThorimFormBlockedRebirth(botAI, bot) != nullptr; }
+
 bool ThorimTankPickupTrigger::IsActive() { return IsThorimTankPickupDue(botAI, bot); }
 
 bool ThorimWaitingTankSwingTrigger::IsActive()

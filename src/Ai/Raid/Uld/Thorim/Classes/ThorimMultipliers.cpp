@@ -28,6 +28,7 @@
 #include "ThorimBalcony.h"
 #include "ThorimCamp.h"
 #include "ThorimColossus.h"
+#include "ThorimFrostNova.h"
 #include "ThorimLateHolds.h"
 #include "ThorimRing.h"
 #include "ThorimSquads.h"
@@ -147,7 +148,8 @@ static bool ThorimSpellPinsFeet(PlayerbotAI* botAI, Player* bot, CastSpellAction
 
 float ThorimChainWaitCastHoldMultiplier::GetValue(Action* action)
 {
-    if (!action || (!ThorimCampWaitingOnChain(botAI, bot) && !ThorimRingWaitingOnChain(botAI, bot)))
+    if (!action || (!ThorimCampWaitingOnChain(botAI, bot) && !ThorimRingWaitingOnChain(botAI, bot) &&
+                    !ThorimFrostNovaCastHeld(botAI, bot)))
         return 1.0f;
 
     auto const classify = [action]

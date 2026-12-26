@@ -1418,6 +1418,46 @@ class CampCone(unittest.TestCase):
         self.assertIn("under a lit orb 1; stood where they were outside the cone 1", text)
 
 
+class NovaRoots(unittest.TestCase):
+    def test_a_bot_that_stood_clear_and_walked_back_in(self):
+        records = nova_pull() + [
+            {"t": 3000, "e": "note", "g": CASTER, "k": "thorim.novahold", "txt": "hold"},
+            {"t": 7000, "e": "move", "g": CASTER, "k": "point", "ok": 1, "x": 2136.0, "y": -258.0,
+             "by": "thorim phase 2 positioning action"},
+            {"t": 8000, "e": "aura", "d": CASTER, "s": SIF, "sp": 62605, "dur": 5983, "p": 0}]
+        for rec in records:
+            if rec.get("e") == "snap" and rec["t"] >= 7500:
+                for row in rec["u"]:
+                    if row[0] == CASTER:
+                        row[1], row[2] = 2136.0, -258.0
+        text = printed(thorim.show_novaroots, load(sorted(records, key=lambda rec: rec.get("t", -1))))
+        self.assertIn("camp bots rooted 2, of them back in after they stood clear 1 (thorim phase 2 positioning "
+                      "action 1); the cone hit 0 of those, 0 dead; walks held for the root 1", text)
+
+    def test_a_bot_rooted_where_it_always_stood(self):
+        self.assertIn("rooted 1, of them back in after they stood clear 0 (none)",
+                      printed(thorim.show_novaroots, load(nova_pull())))
+
+
+class Rebirths(unittest.TestCase):
+    TRIES = [{"t": 5000, "e": "act", "g": CASTER, "a": "rebirth", "rel": 29.0, "vd": "FAILED"},
+             {"t": 6000, "e": "act", "g": CASTER, "a": "thorim rebirth form action", "rel": 29.5, "vd": "FAILED"}]
+
+    def test_a_druid_that_tried_and_never_cast(self):
+        text = printed(thorim.show_rebirths, load(sorted(shelter_pull() + self.TRIES, key=lambda rec: rec.get("t", -1))))
+        self.assertIn("Rebirth cast 0 (out of a form 0), failed tries 2, pulls with a druid that tried and never cast 1",
+                      text)
+
+    def test_a_cast_out_of_the_form(self):
+        records = shelter_pull() + self.TRIES + [
+            {"t": 0, "e": "spell", "sp": 48477, "n": "Rebirth"},
+            {"t": 7000, "e": "cast", "s": CASTER, "sp": 48477, "tgt": RANGED, "ct": 2000},
+            {"t": 7000, "e": "note", "g": CASTER, "k": "thorim.rebirthform", "txt": "moonkin form"}]
+        text = printed(thorim.show_rebirths, load(sorted(records, key=lambda rec: rec.get("t", -1))))
+        self.assertIn("Rebirth cast 1 (out of a form 1), failed tries 2, pulls with a druid that tried and never cast 0",
+                      text)
+
+
 def cc_pull() -> list[dict]:
     records = [pull()[0],
                {"t": 0, "e": "unit", "g": THORIM, "en": 32865, "n": "Thorim", "b": 1},

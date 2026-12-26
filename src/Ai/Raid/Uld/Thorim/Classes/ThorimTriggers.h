@@ -59,6 +59,15 @@ public:
     bool IsActive() override;
 };
 
+class ThorimRebirthFormTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "thorim rebirth form trigger";
+
+    ThorimRebirthFormTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class ThorimTankPickupTrigger : public Trigger
 {
 public:

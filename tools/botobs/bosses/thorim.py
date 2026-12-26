@@ -208,7 +208,14 @@
                                  target, the tanks' `tank face` walks
     thorim.py <file> --campcone  Lightning Charge on the camp after +40 s: hits, deaths, the hits after a class walk or
                                  as a Frost Nova step ended, the camp bots `thorim.conestay` kept in place
-    thorim.py --opening|--campcone --window <report.md>... the same over every pull the window reports list
+    thorim.py <file> --novaroots the camp bots Sif's Frost Nova rooted in phase 2: those who had stood clear of it
+                                 after she landed and walked back in before the root, by their last mover, the cone's
+                                 hits and deaths on them, and the walks held for it (`thorim.novahold`)
+    thorim.py <file> --rebirths  each druid's Rebirth casts from the pull's start, its failed tries and the pulls with
+                                 tries and no cast, the casts out of a form (`thorim.rebirthform`), and how long
+                                 damage dealers lay dead from phase 2 to +180 s or the first tank death
+    thorim.py --opening|--campcone|--novaroots|--rebirths --window <report.md>... the same over every pull the window
+                                 reports list
     thorim.py <file> --evade     before phase 2, each mob back at full health on a victim for 2 s or more after
                                  taking damage, its cannot-reach evade: from its last loss to the end, when it was
                                  full, whom it was on (a pet or the role) and how far off, the living bots within
@@ -508,6 +515,11 @@ TWIN_HOWL_MS = 6000
 GUARDIAN_TAUNT = "raid.guardiantaunt"
 NOVA_STEP = "thorim.novastep"
 NOVA_BREAK = "thorim.novabreak"
+NOVA_HOLD = "thorim.novahold"
+NOVA_CLEAR = 15.5
+REBIRTH_FORM = "thorim.rebirthform"
+REBIRTH_ACTIONS = ("rebirth", "thorim rebirth form action")
+DEAD_LOOK_MS = 180000
 NOVA_STEP_REACH = radius("ULDUAR_THORIM_FROST_NOVA_STEP_RADIUS")
 NOVA_ROOT_REACH = 15.0
 SIF_MOVED = radius("ULDUAR_THORIM_SIF_LANDING_MOVE")
@@ -4655,10 +4667,102 @@ def show_campcone(trace: Trace) -> None:
         print(f"  {line}")
 
 
+def novaroots_row(trace: Trace) -> dict | None:
+    start = phase2_start(trace)
+    if not mine(trace) or start is None:
+        return None
+    novas = FrostNovas(trace, start)
+    orders = collections.defaultdict(list)
+    for rec in trace.of("move"):
+        if rec.get("ok") and rec.get("g") in novas.camp:
+            orders[rec["g"]].append((rec["t"], str(rec.get("by") or "no order")))
+    row = {"rooted": 0, "back": 0, "hit": 0, "dead": 0, "movers": collections.Counter(),
+           "holds": sum(note.get("txt") == "hold" for note in notes(trace, NOVA_HOLD))}
+    for landed, spot in sif_landings(trace, start):
+        read = novas.read(landed, spot)
+        if read is None:
+            continue
+        root = landed + read["root"]
+        row["rooted"] += len(read["rooted"])
+        for guid in read["rooted"]:
+            away = [dist2((x, y), spot) for when, x, y in novas.places.get(guid, []) if landed <= when <= root]
+            if not away or max(away) < NOVA_CLEAR or away[-1] >= NOVA_CLEAR:
+                continue
+            row["back"] += 1
+            row["hit"] += guid in read["hit"]
+            row["dead"] += guid in read["dead"]
+            row["movers"][next((by for when, by in reversed(orders[guid]) if when <= root), "no order")] += 1
+    return row
+
+
+def novaroots_text(rows: list[dict]) -> list[str]:
+    total = {key: sum(row[key] for row in rows) for key in ("rooted", "back", "hit", "dead", "holds")}
+    movers = sum((row["movers"] for row in rows), collections.Counter())
+    listed = ", ".join(f"{name} {count}" for name, count in movers.most_common()) or "none"
+    return [f"camp bots rooted {total['rooted']}, of them back in after they stood clear {total['back']} ({listed}); "
+            f"the cone hit {total['hit']} of those, {total['dead']} dead; walks held for the root {total['holds']}"]
+
+
+def novaroots_window(rows: list[dict]) -> str:
+    return (f"rooted {sum(row['rooted'] for row in rows)}, back in {sum(row['back'] for row in rows)}, "
+            f"dead {sum(row['dead'] for row in rows)}")
+
+
+def show_novaroots(trace: Trace) -> None:
+    print("NOVA ROOTS")
+    row = novaroots_row(trace)
+    for line in novaroots_text([row]) if row else ["phase 2 never started"]:
+        print(f"  {line}")
+
+
+def rebirths_row(trace: Trace) -> dict | None:
+    start = phase2_start(trace)
+    if not mine(trace) or start is None:
+        return None
+    rebirth = {spell for spell, name in trace.spells.items() if name == "Rebirth"}
+    tries = [rec for rec in trace.of("act") if rec.get("a") in REBIRTH_ACTIONS and rec.get("vd") == "FAILED"]
+    casts = [rec for rec in trace.of("cast") if rec.get("sp") in rebirth]
+    first_tank = first_tank_death(trace, start)
+    end = min(start + DEAD_LOOK_MS, first_tank or start + DEAD_LOOK_MS)
+    dead, last = 0, None
+    dealers = {guid for guid in trace.roles if trace.role(guid) in ("melee", "ranged")}
+    for snap in frames(trace):
+        if start <= snap["t"] <= end:
+            if last is not None:
+                lying = sum(row[0] in dealers and row[5] <= 0 for row in snap.get("u", []))
+                dead += lying * min(snap["t"] - last, 1000)
+            last = snap["t"]
+    return {"casts": len(casts), "form": len(notes(trace, REBIRTH_FORM)), "failed": len(tries),
+            "stuck": bool({rec.get("g") for rec in tries} - {rec.get("s") for rec in casts}), "dead": dead / 1000.0}
+
+
+def rebirths_text(rows: list[dict]) -> list[str]:
+    return [f"Rebirth cast {sum(row['casts'] for row in rows)} (out of a form {sum(row['form'] for row in rows)}), "
+            f"failed tries {sum(row['failed'] for row in rows)}, pulls with a druid that tried and never cast "
+            f"{sum(row['stuck'] for row in rows)}",
+            f"damage dealers dead from phase 2 to +{DEAD_LOOK_MS // 1000} s or the first tank death "
+            f"{sum(row['dead'] for row in rows) / len(rows):.0f} s a pull"]
+
+
+def rebirths_window(rows: list[dict]) -> str:
+    return (f"casts {sum(row['casts'] for row in rows)}, failed tries {sum(row['failed'] for row in rows)}, tried and "
+            f"never cast in {sum(row['stuck'] for row in rows)}, dead {sum(row['dead'] for row in rows) / len(rows):.0f} "
+            "s a pull")
+
+
+def show_rebirths(trace: Trace) -> None:
+    print("REBIRTHS")
+    row = rebirths_row(trace)
+    for line in rebirths_text([row]) if row else ["phase 2 never started"]:
+        print(f"  {line}")
+
+
 WINDOWS = {"doors": ("DOORS", doors_row, doors_text, doors_window),
            "ahead": ("HEALS AHEAD", ahead_row, ahead_text, ahead_window),
            "opening": ("OPENING", opening_row, opening_text, opening_window),
-           "campcone": ("CAMP CONE", campcone_row, campcone_text, campcone_window)}
+           "campcone": ("CAMP CONE", campcone_row, campcone_text, campcone_window),
+           "novaroots": ("NOVA ROOTS", novaroots_row, novaroots_text, novaroots_window),
+           "rebirths": ("REBIRTHS", rebirths_row, rebirths_text, rebirths_window)}
 
 
 def window_row(section: str, path: pathlib.Path) -> dict | None:
@@ -5066,6 +5170,10 @@ SECTIONS = (
      "tank, Heroism, the threat redirects by target and the tanks' tank face walks", show_opening),
     ("campcone", "Lightning Charge on the camp after +40 s: hits, deaths, the hits after a class walk or as a Frost "
      "Nova step ended, and the bots kept in place outside the cone", show_campcone),
+    ("novaroots", "the camp bots Frost Nova rooted after they had stood clear of it, by their last mover, the cone "
+     "on them, and the walks held for the root", show_novaroots),
+    ("rebirths", "Rebirth casts, failed tries and casts out of a form, and how long damage dealers lay dead",
+     show_rebirths),
     ("evade", "each phase 1 mob back at full health on a victim after taking damage (a cannot-reach evade): how "
      "long, whom it was on, the bots near it without a target, and the pet recalls for it", show_evade),
     ("pettaunts", "Twin Howl casts by phase and the guardian taunt autocasts toggled, then each phase 2 stretch "
