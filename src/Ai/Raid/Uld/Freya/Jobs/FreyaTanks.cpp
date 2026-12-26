@@ -188,9 +188,14 @@ bool FreyaOffAnchor(Player* bot)
 
 bool BringFreyaBack(RaidWalkAction& walk, Player* bot)
 {
+    if (!FreyaOffAnchor(bot))
+        return false;
+
     FreyaHop& hop = MemoryOf(bot).home;
-    return FreyaOffAnchor(bot) &&
-           (Hopping(bot, hop) || HopTo(walk, bot, hop, ULDUAR_FREYA_TANK_ANCHOR, MovementPriority::MOVEMENT_COMBAT));
+    if (CannotWalk(bot))
+        return Drop(hop);
+
+    return Hopping(bot, hop) || HopTo(walk, bot, hop, ULDUAR_FREYA_TANK_ANCHOR, MovementPriority::MOVEMENT_COMBAT);
 }
 
 bool Redirects(Player* bot)
