@@ -87,6 +87,8 @@ char const* LongCastSpell(Player* bot)
             return tab == SHAMAN_TAB_ELEMENTAL ? "lightning bolt" : nullptr;
         case CLASS_PRIEST:
             return tab == PRIEST_TAB_SHADOW ? "vampiric touch" : nullptr;
+        case CLASS_HUNTER:
+            return "steady shot";
         default:
             return nullptr;
     }
@@ -265,6 +267,7 @@ bool RaidPrePullStepAction::Execute(Event /*event*/)
 
     record->stepsDone |= LONG_CAST_DONE;
     record->longCast = cast.spellId;
+    record->launchMs = state->memoMs + cast.castMs;
     Trace(*state, *record, cast.spell);
     return true;
 }

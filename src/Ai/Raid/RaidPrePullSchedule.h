@@ -22,12 +22,11 @@ namespace RaidPrePullSchedule
 constexpr std::uint32_t MIN_SECONDS = 3;
 constexpr std::uint32_t MAX_SECONDS = 30;
 
-constexpr std::int32_t LAUNCH_AFTER_ZERO_MS = 500;
-constexpr std::int32_t STOP_CASTS_AFTER_ZERO_MS = 200;
+constexpr std::int32_t LAUNCH_AFTER_ZERO_MS = 1000;
+constexpr std::int32_t SHORTEST_CAST_LEAD_MS = 300;
+constexpr std::int32_t STOP_BEFORE_LAUNCH_MS = 200;
 constexpr std::int32_t EXPIRE_AFTER_ZERO_MS = 3000;
 constexpr std::int32_t REST_ENDS_MS = 10000;
-
-static_assert(STOP_CASTS_AFTER_ZERO_MS < LAUNCH_AFTER_ZERO_MS, "a cast has to be stopped before it launches");
 
 enum class CommandKind : std::uint8_t
 {
@@ -104,10 +103,15 @@ constexpr std::int32_t POTION_BEFORE_CAST_MS = 700;
 constexpr std::int32_t IMAGE_BEFORE_CAST_MS = 2300;
 constexpr std::int32_t GLOBAL_COOLDOWN_MS = 1500;
 
+constexpr bool StopDue(std::uint32_t now, std::uint32_t launch)
+{
+    return UntilZeroMs(now, launch) <= STOP_BEFORE_LAUNCH_MS;
+}
+
 constexpr Window WindowOf(Step step, std::uint32_t longCastMs = 0)
 {
     std::int32_t const castStart =
-        longCastMs ? std::max(0, static_cast<std::int32_t>(longCastMs) - LAUNCH_AFTER_ZERO_MS) : 0;
+        std::max(SHORTEST_CAST_LEAD_MS, static_cast<std::int32_t>(longCastMs) - LAUNCH_AFTER_ZERO_MS);
     switch (step)
     {
         case Step::Army:

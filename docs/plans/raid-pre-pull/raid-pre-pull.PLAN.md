@@ -44,7 +44,7 @@ Sources: the pre-pull lists of the local WotLK simulator (`G:\DevStuff\GitHub\wo
 | Mirror Image | mages | 2 s | 3 to 1 s |
 | Misdirection, Tricks of the Trade on the main tank | hunters, rogues | just before the pull | 3 to 0.5 s |
 | Potion (damage dealers their usual one, tanks Indestructible Potion) | all but healers | 1 s | 1.5 to 0.2 s |
-| Long cast (Soul Fire, Shadow Bolt, Pyroblast or Frostbolt, Wrath, Lightning Bolt, Vampiric Touch) | casters | cast time before zero | launches 0.5 s after zero |
+| Long cast (Soul Fire, Shadow Bolt, Pyroblast or Frostbolt, Wrath, Lightning Bolt, Vampiric Touch, Steady Shot) | casters and hunters | cast time before zero | launches 1 s after zero |
 | Taunt, other tanks run in | tanks | zero | zero |
 
 - A potion drunk out of combat starts its cooldown at once, so a second one is possible in the fight
@@ -93,8 +93,10 @@ Shield and Divine Plea. They are class rotation work with small gains.
 - Before zero, warrior tanks take Defensive Stance and druid tanks bear form (`TwinTankFormSpell`, move it to
   `src/Util/EncounterHelpers`, next to `ClassTauntReady`).
 - With a human main tank nobody pulls for them. The other tank bots run up to 25.5 yd and go in once the boss is in combat.
-- **Nobody but a tank may start the fight.** Long casts launch 0.5 s after zero, and the shared clock interrupts them if the
-  boss is not in combat by then. The check runs from the clock on any bot's tick, since a casting bot may not tick.
+- **Nobody but a tank may start the fight.** Long casts launch 1 s after zero (round 1: Anub'arak enters combat 0 to 0.3 s
+  after it, the twins 0.4 to 1 s), and the shared clock interrupts each one 0.2 s before its launch if the boss is not in
+  combat by then. A cast shorter than 1.3 s starts 0.3 s before zero, so it launches earlier. The check runs from the clock
+  on any bot's tick, since a casting bot may not tick.
 - While a clock runs: no mount, ritual or caster form for tanks. In its last 10 s no food or drink, and bots that sit
   and eat stand up.
 - A cancelled or expired count also stops tanks who already run in.

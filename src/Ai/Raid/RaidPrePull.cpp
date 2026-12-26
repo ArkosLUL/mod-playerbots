@@ -8,6 +8,7 @@
 
 #include <array>
 #include <cstdio>
+#include <utility>
 #include <vector>
 
 #include "Chat.h"
@@ -122,19 +123,16 @@ void SayNumber(Player* bot, RaidPrePullState& state, uint32 number)
                     : Text("raid_prepull_now", "Pull now"));
 }
 
-void StopLongCasts(Player* bot, RaidPrePullState& state)
+void StopLongCast(Player* bot, ObjectGuid guid, RaidPrePullBot& record)
 {
-    state.castsStopped = true;
-    for (auto& [guid, record] : state.bots)
-    {
-        Player* caster = record.longCast ? ObjectAccessor::GetPlayer(*bot, guid) : nullptr;
-        Spell* spell = caster ? caster->GetCurrentSpell(CURRENT_GENERIC_SPELL) : nullptr;
-        if (!spell || spell->GetSpellInfo()->Id != record.longCast || spell->getState() != SPELL_STATE_PREPARING)
-            continue;
+    uint32 const spellId = std::exchange(record.longCast, 0);
+    Player* caster = spellId ? ObjectAccessor::GetPlayer(*bot, guid) : nullptr;
+    Spell* spell = caster ? caster->GetCurrentSpell(CURRENT_GENERIC_SPELL) : nullptr;
+    if (!spell || spell->GetSpellInfo()->Id != spellId || spell->getState() != SPELL_STATE_PREPARING)
+        return;
 
-        caster->InterruptSpell(CURRENT_GENERIC_SPELL);
-        record.trace += " stopped";
-    }
+    caster->InterruptSpell(CURRENT_GENERIC_SPELL);
+    record.trace += " stopped";
 }
 
 void StopRun(Player* tank)
@@ -153,7 +151,9 @@ void StopRun(Player* tank)
 
 void StandDown(Player* bot, RaidPrePullState& state)
 {
-    StopLongCasts(bot, state);
+    for (auto& [guid, record] : state.bots)
+        StopLongCast(bot, guid, record);
+
     for (auto const& [guid, record] : state.bots)
         if (Player* member = ObjectAccessor::GetPlayer(*bot, guid); member && PlayerbotAI::IsTank(member))
             StopRun(member);
@@ -249,8 +249,9 @@ void Advance(PlayerbotAI* botAI, RaidPrePullConfig const& config, RaidPrePullSta
             if (!state.restEnded && until <= REST_ENDS_MS)
                 EndRest(bot, state);
 
-            if (!state.castsStopped && until <= -STOP_CASTS_AFTER_ZERO_MS)
-                StopLongCasts(bot, state);
+            for (auto& [guid, record] : state.bots)
+                if (record.longCast && StopDue(now, record.launchMs))
+                    StopLongCast(bot, guid, record);
 
             if (state.scripted)
                 return;
