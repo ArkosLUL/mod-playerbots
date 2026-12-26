@@ -1078,13 +1078,18 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
       Hand, a tank dead before the 6th death in 2 of 30 (aim 6), no first swing on a non-tank in 58 landings. All of it stays.
     - The other seven setups won every pull: Mimiron 8:16, Freya 5:40, the Assembly 4:15, Flame Leviathan (A 4:30, B 4:14, C 4:45, target
       4:27), the Four Horsemen 25n 2:25 and 10n 2:54, Razuvious 25n 2:00 and 10n 2:55, medians. 444's round 10 started on it.
-  - **241b**, right after 241 on its build, before 242's restart: Sindragosa 25H and 25N, Mimiron and Freya, 30 more each, for the done bar.
-  - **242**, built on `3a9b15526` beside 241, 360 pulls: the Lich King 25H and 25N (r54, r55, 450), Halion 25H (449), XT-002, 30 each, and
+  - **241b**, 22:33 to 22:56 on 241's build, 30 more pulls each for the done bar, which all four now meet: Sindragosa 25H 56 kills of 60 (53
+    clean, median 6:15), 25N 60 of 60 (7:22 to 7:27), Mimiron 60 of 60 (8:15 to 8:22), Freya 60 of 60 (59 clean, B 5:44). 451 keeps
+    Sindragosa open.
+  - **242**, from 22:56 on `3a9b15526`, 360 pulls: the Lich King 25H and 25N (r54, r55, 450), Halion 25H (449), XT-002, 30 each, and
     `naxx-rebuild/final-1.jobs.json` (240). Merged for it: Lich King r54 `ba31b7d2e` and r55 `3a9b15526`, 449 and 450 `97ddb58ee`,
     XT-002 `4c7902cf5`, `nx/razuvious` `9308d569e`. Aims are in the bosses' logs. `src/Ai/Raid/Naxx` is frozen until `final-4` has
     played, 242 to 245.
   - **243** takes `final-2` and the second countdown round, the Twins and Anub'arak 25H, 30 each, with both `raid-pre-pull` settings at 1 for
-    that window only (the user's yes, 2026-12-26). Its session wants the start, the end and the report folder.
+    that window only (the user's yes, 2026-12-26). Its session wants the start, the end and the report folder. Merged for it: Thorim r76
+    `8394301c3`, which plays 30 pulls in 244, not in 243 with its countdown.
+  - **244** takes `final-3`, Thorim r76, and Sindragosa r44 (25H, 25N, a 25H recording) and Flame Leviathan r10 once merged. Its restart
+    puts both `raid-pre-pull` settings back. `raid-waiting-places`, or any raid added to the countdown, waits until `final-4` has played.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
   constellation kite at (1602, -279), Halion's note `hal.burstlet` flipping every tick.
