@@ -98,6 +98,16 @@ void DefaultPlacesStayOutsideAndApart()
             }
 }
 
+void ARouteIsMeasuredOnEveryLegAndBackToItsStart()
+{
+    std::vector<Point> const route = {{0.0f, 0.0f}, {100.0f, 0.0f}, {100.0f, 80.0f}};
+    CHECK(std::abs(RouteGap({50.0f, -30.0f}, {50.0f, -30.0f}, route) - 30.0f) < ROUNDING);
+    CHECK(std::abs(RouteGap({130.0f, 40.0f}, {130.0f, 60.0f}, route) - 30.0f) < ROUNDING);
+    CHECK(RouteGap({40.0f, 40.0f}, {60.0f, 40.0f}, route) < ROUNDING);
+    CHECK(RouteGap({50.0f, -30.0f}, {50.0f, 30.0f}, route) < ROUNDING);
+    CHECK(RouteGap({50.0f, -30.0f}, {50.0f, 30.0f}, {}) > 1000.0f);
+}
+
 void TheMainTankStandsInFront()
 {
     Point const tank = DefaultPlace(BOSS, 0.0f, 37.0f, Seat::Tank, 0);
@@ -115,6 +125,7 @@ int main()
     ABotAlreadyTooCloseStepsStraightOut();
     EveryDetourArrivesWithoutCuttingTheCircle();
     DefaultPlacesStayOutsideAndApart();
+    ARouteIsMeasuredOnEveryLegAndBackToItsStart();
     TheMainTankStandsInFront();
     std::printf("raid_waiting_geometry_test: OK\n");
     return 0;

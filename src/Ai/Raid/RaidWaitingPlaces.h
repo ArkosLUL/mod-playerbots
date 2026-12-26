@@ -23,6 +23,7 @@ struct RaidWaitingBoss
     float leaderRange = 0.0f;
     uint8 stepsOff = 0;
     std::optional<float> facing = std::nullopt;
+    std::optional<Position> stop = std::nullopt;
     std::optional<Position> (*opening)(PlayerbotAI* botAI, Creature* boss) = nullptr;
     bool (*ownPlaceReady)(PlayerbotAI* botAI) = nullptr;
 };

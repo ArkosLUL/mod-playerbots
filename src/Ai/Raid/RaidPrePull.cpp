@@ -419,6 +419,12 @@ std::string RaidPrePullStart(Player* leader, uint32 seconds, bool force)
     if (!missing.empty())
         return missing;
 
+    if (std::optional<uint32> const stands = config->walksOff ? config->walksOff(leader, seconds) : std::nullopt)
+        return Text("raid_prepull_walks_off",
+                    "The boss would walk off before zero. Start the count right after he stops near the raid, he "
+                    "stands there for %seconds seconds",
+                    {{"%seconds", std::to_string(*stands)}});
+
     if (!force)
     {
         std::string const notReady = NotReadyList(*config, arrival.id, leader);

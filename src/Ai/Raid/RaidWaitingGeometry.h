@@ -12,6 +12,8 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
+#include <vector>
 
 namespace RaidWaitingGeometry
 {
@@ -47,6 +49,25 @@ inline float LegGap(Point from, Point to, Point centre)
 inline bool LegClear(Point from, Point to, KeepOut const& keepOut)
 {
     return LegGap(from, to, keepOut.centre) >= keepOut.radius;
+}
+
+inline float SegmentGap(Point a, Point b, Point c, Point d)
+{
+    auto const side = [](Point from, Point to, Point point)
+    { return (to.x - from.x) * (point.y - from.y) - (to.y - from.y) * (point.x - from.x); };
+    if (side(a, b, c) * side(a, b, d) < 0.0f && side(c, d, a) * side(c, d, b) < 0.0f)
+        return 0.0f;
+
+    return std::min({LegGap(a, b, c), LegGap(a, b, d), LegGap(c, d, a), LegGap(c, d, b)});
+}
+
+inline float RouteGap(Point from, Point to, std::vector<Point> const& route)
+{
+    float gap = std::numeric_limits<float>::max();
+    for (std::size_t i = 0; i < route.size(); ++i)
+        gap = std::min(gap, SegmentGap(from, to, route[i], route[(i + 1) % route.size()]));
+
+    return gap;
 }
 
 inline Point PlaceOnWay(Point from, Point spot, KeepOut const& keepOut)
