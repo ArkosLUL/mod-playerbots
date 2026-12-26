@@ -1,42 +1,47 @@
 #include "ToCStagingHelpers.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <functional>
 #include <initializer_list>
-#include <iterator>
 #include <list>
+#include <optional>
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
+#include "Anubarak.h"
 #include "CombatManager.h"
 #include "Creature.h"
 #include "EncounterHelpers.h"
-#include "Group.h"
+#include "FactionChampions.h"
+#include "FactionChampionsGripChain.h"
 #include "InstanceScript.h"
+#include "Jaraxxus.h"
 #include "Map.h"
+#include "NorthrendBeasts.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RaidCombatHelpers.h"
+#include "RaidFight.h"
 #include "RaidInstanceState.h"
 #include "RaidObs.h"
 #include "SharedDefines.h"
 #include "Timer.h"
-#include "Anubarak.h"
 #include "ToCData.h"
-#include "FactionChampions.h"
-#include "FactionChampionsGripChain.h"
-#include "Jaraxxus.h"
-#include "NorthrendBeasts.h"
 #include "TwinValkyr.h"
 
 namespace TrialOfTheCrusaderHelpers
 {
 namespace
 {
+using RaidRows::Distance;
+using RaidRows::Point;
+
 std::vector<uint32> const BARRETT_ENTRIES = {34816, 35909, 35035, 35766, 35770, 35771};
 constexpr float BARRETT_SEARCH_RADIUS = 250.0f;
 constexpr uint32 BARRETT_SEARCH_MS = 500;
@@ -51,26 +56,14 @@ constexpr float ANUBARAK_ROOM_MAX_Z = 200.0f;
 constexpr float ARENA_STAND_Z = 394.5f;
 constexpr float ANUBARAK_STAND_Z = 142.2f;
 
-struct Point2
-{
-    float x;
-    float y;
-};
+constexpr Point LOC_GATE_FRONT{563.93f, 178.37f};
+constexpr Point LOC_DREADSCALE{575.74f, 171.5f};
+constexpr Point LOC_ACIDMAW{549.93f, 171.5f};
+constexpr Point LOC_CENTER{563.672974f, 139.571f};
+constexpr Point JARAXXUS_INTRO_SPOT{563.672974f, 129.571f};
+constexpr Point LOC_ANUBARAK{785.90f, 133.42f};
 
-struct Vec2
-{
-    float x;
-    float y;
-};
-
-constexpr Point2 LOC_GATE_FRONT{563.93f, 178.37f};
-constexpr Point2 LOC_DREADSCALE{575.74f, 171.5f};
-constexpr Point2 LOC_ACIDMAW{549.93f, 171.5f};
-constexpr Point2 LOC_CENTER{563.672974f, 139.571f};
-constexpr Point2 JARAXXUS_INTRO_SPOT{563.672974f, 129.571f};
-constexpr Point2 LOC_ANUBARAK{785.90f, 133.42f};
-
-constexpr Point2 FACTION_CHAMPION_LANDING[] = {
+constexpr Point FACTION_CHAMPION_LANDING[] = {
     {535.469f, 113.012f}, {526.417f, 137.465f}, {528.108f, 111.057f}, {519.92f, 134.285f},  {533.648f, 119.148f},
     {531.399f, 125.63f},  {528.958f, 131.47f},  {526.309f, 116.667f}, {524.238f, 122.411f}, {521.901f, 128.488f},
 };
@@ -88,7 +81,6 @@ struct RingSlot
 };
 
 constexpr float GORMOK_SWAP_STAND = 9.0f;
-constexpr float GORMOK_MELEE_STAND = GORMOK_CLEARANCE;
 constexpr float GORMOK_MELEE_DEG = 80.0f;
 constexpr float GORMOK_CASTER_INNER = 25.0f;
 constexpr RingSlot GORMOK_CASTER_SLOTS[] = {
@@ -97,23 +89,20 @@ constexpr RingSlot GORMOK_CASTER_SLOTS[] = {
     {40.0f, 25.0f},               {40.0f, 37.0f},
 };
 
-constexpr Point2 WORM_LATTICE_ORIGIN{566.27f, 157.5f};
+constexpr Point WORM_LATTICE_ORIGIN{566.27f, 157.5f};
 constexpr float WORM_LATTICE_STEP = 10.5f;
 constexpr float WORM_CASTER_ACIDMAW_MIN = WORM_SWEEP_CLEARANCE + 1.0f;
 constexpr float WORM_CASTER_DREADSCALE_MIN = WORM_MELEE_STACK_CLEARANCE;
 constexpr float WORM_CASTER_DREADSCALE_MAX = 36.0f;
-constexpr float WORM_STAGING_MELEE_STAND = DREADSCALE_CLEARANCE;
 constexpr float WORM_STAGING_MELEE_DEG[] = {54.0f, 90.0f};
 constexpr float WORM_STAGING_MELEE_NEAR_COS = 0.5878f;
 
-constexpr float ICEHOWL_MELEE_STAND = ICEHOWL_CLEARANCE;
 constexpr float ICEHOWL_RANGED_STAND = ICEHOWL_SPREAD_RANGED_MAX;
 constexpr float ICEHOWL_HEALER_STAND = ICEHOWL_RANGED_STAND + 2.5f;
 constexpr float ICEHOWL_RANGED_ARC_DEG = 72.0f;
 constexpr float ICEHOWL_BEARING_EPSILON_DEG = 0.01f;
 
 constexpr float JARAXXUS_ADD_TANK_STAND = 8.0f;
-constexpr float JARAXXUS_MELEE_STAND = JARAXXUS_CLEARANCE;
 constexpr float JARAXXUS_MELEE_DEGREES[] = {0.0f, 25.0f, -25.0f, 50.0f, -50.0f};
 constexpr float JARAXXUS_STACK_AHEAD = 21.0f;
 constexpr float JARAXXUS_STACK_RADIUS = 6.0f;
@@ -131,6 +120,7 @@ constexpr float CHAMPION_GRIP_POST = 54.0f;
 constexpr float CHAMPION_GRIP_CARRY = 24.0f;
 constexpr float CHAMPION_LAST_POST = CHAMPION_GRIP_POST + CHAMPION_GRIP_CARRY;
 constexpr float CHAMPION_GRIP_LANE = 10.0f;
+constexpr float CHAMPION_LANE_PENALTY = 1000.0f;
 constexpr float CHAMPION_HEAL_BEHIND = 12.0f;
 constexpr uint32 SPELL_DEATH_GRIP = 49576;
 constexpr float CHAMPION_LATTICE_STEP = 10.0f;
@@ -157,15 +147,14 @@ static_assert(GORMOK_CASTER_INNER >= GORMOK_CLEARANCE, "gormok release margin");
 constexpr float WORM_RELEASE_GAP = LOC_DREADSCALE.x - LOC_ACIDMAW.x;
 static_assert(LOC_DREADSCALE.y - LOC_ACIDMAW.y < 0.01f && LOC_ACIDMAW.y - LOC_DREADSCALE.y < 0.01f,
               "the worms' line runs along x");
-static_assert(WORM_RELEASE_GAP * WORM_RELEASE_GAP + WORM_STAGING_MELEE_STAND * WORM_STAGING_MELEE_STAND -
-                      2.0f * WORM_RELEASE_GAP * WORM_STAGING_MELEE_STAND * WORM_STAGING_MELEE_NEAR_COS >=
+static_assert(WORM_RELEASE_GAP * WORM_RELEASE_GAP + DREADSCALE_CLEARANCE * DREADSCALE_CLEARANCE -
+                      2.0f * WORM_RELEASE_GAP * DREADSCALE_CLEARANCE * WORM_STAGING_MELEE_NEAR_COS >=
                   ACIDMAW_CLEARANCE * ACIDMAW_CLEARANCE,
               "worm melee clear of Acidmaw's release");
 static_assert(WORM_CASTER_ACIDMAW_MIN >= ACIDMAW_CLEARANCE && WORM_CASTER_DREADSCALE_MIN >= DREADSCALE_CLEARANCE,
               "worm casters clear of both releases");
 static_assert(WORM_RELEASE_GAP > 2.0f * STAGING_DUTY_STAND, "each worm's holder stands nearest it");
-static_assert(ICEHOWL_MELEE_STAND >= ICEHOWL_CLEARANCE && ICEHOWL_RANGED_STAND >= ICEHOWL_CLEARANCE &&
-                  ICEHOWL_HEALER_STAND >= ICEHOWL_CLEARANCE,
+static_assert(ICEHOWL_RANGED_STAND >= ICEHOWL_CLEARANCE && ICEHOWL_HEALER_STAND >= ICEHOWL_CLEARANCE,
               "icehowl release margin");
 static_assert(ICEHOWL_SPREAD_RANGED_MIN <= ICEHOWL_RANGED_STAND && ICEHOWL_RANGED_STAND <= ICEHOWL_SPREAD_RANGED_MAX,
               "icehowl ranged sit in the breath spread's band");
@@ -181,7 +170,10 @@ enum class StandRole : uint8
     Melee
 };
 
-constexpr size_t STAND_ROLE_COUNT = 3;
+constexpr std::array<StandRole, 3> STAND_ROLES = {StandRole::Healer, StandRole::Ranged, StandRole::Melee};
+constexpr std::array<char const*, STAND_ROLES.size()> ROLE_NAMES = {"healer", "ranged", "melee"};
+constexpr std::array<char const*, 8> ARRIVAL_NAMES = {"none",     "gormok",    "worms", "icehowl",
+                                                      "jaraxxus", "champions", "twins", "anubarak"};
 
 struct DealtStand
 {
@@ -195,8 +187,7 @@ struct DealtStand
 struct StagingHold
 {
     Position raw;
-    Position spot;
-    bool hasSpot = false;
+    std::optional<Position> spot;
     bool parked = false;
 };
 
@@ -208,8 +199,7 @@ struct StageNote
 
 struct StagingState
 {
-    uint32 memoMs = 0;
-    bool memoValid = false;
+    std::optional<uint32> readMs;
     ToCStagingBoss arrival = ToCStagingBoss::None;
 
     std::unordered_map<ObjectGuid, StageNote> stageNotes;
@@ -217,13 +207,11 @@ struct StagingState
     uint32 closedMs = 0;
 
     ObjectGuid barrett;
-    uint32 barrettSearchMs = 0;
-    bool barrettSearched = false;
+    std::optional<uint32> barrettSearchMs;
     ToCEncounter gossipSeenFor = ToCEncounter::None;
 
     ToCStagingBoss dealArrival = ToCStagingBoss::None;
-    uint32 dealMs = 0;
-    bool dealValid = false;
+    std::optional<uint32> dealMs;
     std::unordered_map<ObjectGuid, DealtStand> stands;
 
     std::unordered_map<ObjectGuid, StagingHold> holds;
@@ -231,62 +219,80 @@ struct StagingState
 
 RaidInstanceState<StagingState> stagingStates;
 
-struct DutyStand
+Point PointOf(Position const& position) { return {position.GetPositionX(), position.GetPositionY()}; }
+
+Point Direction(Point from, Point to)
 {
-    ObjectGuid guid;
-    char const* role;
-    Position stand;
-    bool forced;
-    Position release;
-    float clearance;
-};
-
-struct Layout
-{
-    std::vector<Position> slots;
-    std::vector<size_t> order[STAND_ROLE_COUNT];
-};
-
-float DegToRad(float degrees) { return degrees * static_cast<float>(M_PI) / 180.0f; }
-
-float Dist(Point2 a, Point2 b) { return std::hypot(a.x - b.x, a.y - b.y); }
-
-Vec2 Direction(Point2 from, Point2 to)
-{
-    float const length = Dist(from, to);
+    float const length = Distance(from, to);
     if (length <= 0.0f)
         return {0.0f, 1.0f};
 
     return {(to.x - from.x) / length, (to.y - from.y) / length};
 }
 
-Vec2 Negate(Vec2 v) { return {-v.x, -v.y}; }
-
-Vec2 Rotate(Vec2 v, float degrees)
+Point Along(Point from, Point direction, float yards, float degrees = 0.0f)
 {
-    float const c = std::cos(DegToRad(degrees));
-    float const s = std::sin(DegToRad(degrees));
-    return {v.x * c - v.y * s, v.x * s + v.y * c};
+    float const c = std::cos(RaidRows::Radians(degrees));
+    float const s = std::sin(RaidRows::Radians(degrees));
+    return {from.x + (direction.x * c - direction.y * s) * yards, from.y + (direction.x * s + direction.y * c) * yards};
 }
 
-Point2 Along(Point2 from, Vec2 dir, float distance) { return {from.x + dir.x * distance, from.y + dir.y * distance}; }
-
-Point2 PointOf(Position const& position) { return {position.GetPositionX(), position.GetPositionY()}; }
-
-Position At(Point2 point, float z) { return Position(point.x, point.y, z); }
-
-std::vector<Point2> HexLattice(Point2 origin, float step, Point2 centre, float radius)
+struct Layout
 {
-    std::vector<Point2> points;
-    int32 const span = static_cast<int32>(std::ceil((Dist(origin, centre) + radius) / step)) * 2 + 1;
+    PlayerbotAI* botAI;
+    Player* bot;
+    std::vector<Player*> bots;
+    std::unordered_map<ObjectGuid, DealtStand>& stands;
+    float z = ARENA_STAND_Z;
+    std::vector<Position> slots;
+    std::array<std::vector<std::size_t>, STAND_ROLES.size()> order;
+
+    Position On(Point point) const { return Position(point.x, point.y, z); }
+
+    void Duty(ObjectGuid guid, DealtStand const& dealt)
+    {
+        if (std::ranges::any_of(bots, [guid](Player* member) { return member->GetGUID() == guid; }))
+            stands.try_emplace(guid, dealt);
+    }
+
+    void Duty(ObjectGuid guid, char const* role, Point stand) { Duty(guid, {On(stand), role, false, {}, 0.0f}); }
+
+    void HoldRelease(Player* tank, char const* role, Point stand, Point release, float clearance)
+    {
+        if (tank)
+            Duty(tank->GetGUID(), {On(stand), role, true, On(release), clearance});
+    }
+
+    void Slot(Point point, std::initializer_list<StandRole> roles)
+    {
+        if (z == ARENA_STAND_Z && Distance(point, PointOf(ARENA_CENTER)) > WORM_SPOT_FLOOR_RADIUS)
+            return;
+
+        for (StandRole role : roles)
+            order[static_cast<std::size_t>(role)].push_back(slots.size());
+
+        slots.push_back(On(point));
+    }
+
+    void Sort(StandRole role, std::function<float(Point)> const& key)
+    {
+        std::ranges::stable_sort(order[static_cast<std::size_t>(role)], {},
+                                 [&](std::size_t slot) { return key(PointOf(slots[slot])); });
+    }
+};
+
+std::vector<Point> HexLattice(Point origin, float step, Point centre, float radius)
+{
+    std::vector<Point> points;
+    int32 const span = static_cast<int32>(std::ceil((Distance(origin, centre) + radius) / step)) * 2 + 1;
     float const rowHeight = step * std::sqrt(3.0f) / 2.0f;
     for (int32 j = -span; j <= span; ++j)
     {
         for (int32 i = -span; i <= span; ++i)
         {
-            Point2 const point{origin.x + step * (static_cast<float>(i) + static_cast<float>(j) / 2.0f),
-                               origin.y + rowHeight * static_cast<float>(j)};
-            if (Dist(point, centre) <= radius + LATTICE_EPSILON)
+            Point const point{origin.x + step * (static_cast<float>(i) + static_cast<float>(j) / 2.0f),
+                              origin.y + rowHeight * static_cast<float>(j)};
+            if (Distance(point, centre) <= radius + LATTICE_EPSILON)
                 points.push_back(point);
         }
     }
@@ -294,554 +300,358 @@ std::vector<Point2> HexLattice(Point2 origin, float step, Point2 centre, float r
     return points;
 }
 
-bool OnArenaFloor(Point2 point) { return Dist(point, PointOf(ARENA_CENTER)) <= WORM_SPOT_FLOOR_RADIUS; }
-
-void AddArenaSlot(Layout& layout, Point2 point, std::initializer_list<StandRole> roles)
+Player* Nth(std::vector<Player*> const& roster, std::size_t place)
 {
-    if (!OnArenaFloor(point))
-        return;
-
-    for (StandRole role : roles)
-        layout.order[static_cast<size_t>(role)].push_back(layout.slots.size());
-
-    layout.slots.push_back(At(point, ARENA_STAND_Z));
+    return place < roster.size() ? roster[place] : nullptr;
 }
 
-void SortOrder(Layout& layout, StandRole role, std::function<float(Point2)> const& key)
+void LayoutGormok(Layout& layout)
 {
-    std::vector<size_t>& order = layout.order[static_cast<size_t>(role)];
-    std::stable_sort(order.begin(), order.end(),
-                     [&](size_t lhs, size_t rhs)
-                     { return key(PointOf(layout.slots[lhs])) < key(PointOf(layout.slots[rhs])); });
-}
-
-void AddForcedDuty(std::vector<DutyStand>& duties, Player* tank, char const* role, Point2 stand, Point2 release,
-                   float clearance)
-{
-    if (tank)
-        duties.push_back(
-            {tank->GetGUID(), role, At(stand, ARENA_STAND_Z), true, At(release, ARENA_STAND_Z), clearance});
-}
-
-void LayoutGormok(Player* bot, std::vector<DutyStand>& duties, Layout& layout)
-{
-    Point2 const release = LOC_GATE_FRONT;
-    Vec2 const u = Direction(release, LOC_CENTER);
-
-    std::vector<Player*> const roster = GetBeastsTankRoster(bot);
-    AddForcedDuty(duties, roster.size() > 0 ? roster[0] : nullptr, "tank", Along(release, u, STAGING_DUTY_STAND),
-                  release, GORMOK_CLEARANCE);
-    AddForcedDuty(duties, roster.size() > 1 ? roster[1] : nullptr, "swap", Along(release, u, GORMOK_SWAP_STAND),
-                  release, GORMOK_CLEARANCE);
+    std::vector<Player*> const roster = GetBeastsTankRoster(layout.bot);
+    Point const inward = Direction(LOC_GATE_FRONT, LOC_CENTER);
+    layout.HoldRelease(Nth(roster, 0), "tank", Along(LOC_GATE_FRONT, inward, STAGING_DUTY_STAND),
+                       LOC_GATE_FRONT, GORMOK_CLEARANCE);
+    layout.HoldRelease(Nth(roster, 1), "swap", Along(LOC_GATE_FRONT, inward, GORMOK_SWAP_STAND),
+                       LOC_GATE_FRONT, GORMOK_CLEARANCE);
 
     for (float side : {GORMOK_MELEE_DEG, -GORMOK_MELEE_DEG})
-        AddArenaSlot(layout, Along(release, Rotate(u, side), GORMOK_MELEE_STAND), {StandRole::Melee});
+        layout.Slot(Along(LOC_GATE_FRONT, inward, GORMOK_CLEARANCE, side), {StandRole::Melee});
 
     for (RingSlot const& slot : GORMOK_CASTER_SLOTS)
         for (float sign : {1.0f, -1.0f})
-            AddArenaSlot(layout, Along(release, Rotate(u, sign * slot.degrees), slot.radius),
-                         {StandRole::Healer, StandRole::Ranged});
+            layout.Slot(Along(LOC_GATE_FRONT, inward, slot.radius, sign * slot.degrees),
+                        {StandRole::Healer, StandRole::Ranged});
 }
 
-void LayoutWorms(PlayerbotAI* botAI, std::vector<DutyStand>& duties, Layout& layout)
+void LayoutWorms(Layout& layout)
 {
-    Point2 const dreadscale = LOC_DREADSCALE;
-    Point2 const acidmaw = LOC_ACIDMAW;
-    Vec2 const w = Direction(acidmaw, dreadscale);
-    Point2 const mobileStand = Along(dreadscale, w, STAGING_DUTY_STAND);
-    Point2 const stationaryStand = Along(acidmaw, Negate(w), STAGING_DUTY_STAND);
-
-    std::vector<Player*> const roster = GetBeastsTankRoster(botAI->GetBot());
-    AddForcedDuty(duties, roster.size() > 0 ? roster[0] : nullptr, "mobile", mobileStand, dreadscale,
-                  DREADSCALE_CLEARANCE);
-    AddForcedDuty(duties, roster.size() > 1 ? roster[1] : nullptr, "stationary", stationaryStand, acidmaw,
-                  ACIDMAW_CLEARANCE);
+    std::vector<Player*> const roster = GetBeastsTankRoster(layout.bot);
+    Point const toDreadscale = Direction(LOC_ACIDMAW, LOC_DREADSCALE);
+    Point const mobileStand = Along(LOC_DREADSCALE, toDreadscale, STAGING_DUTY_STAND);
+    Point const stationaryStand = Along(LOC_ACIDMAW, toDreadscale, -STAGING_DUTY_STAND);
+    layout.HoldRelease(Nth(roster, 0), "mobile", mobileStand, LOC_DREADSCALE, DREADSCALE_CLEARANCE);
+    layout.HoldRelease(Nth(roster, 1), "stationary", stationaryStand, LOC_ACIDMAW, ACIDMAW_CLEARANCE);
 
     for (float side : WORM_STAGING_MELEE_DEG)
-        AddArenaSlot(layout, Along(dreadscale, Rotate(Negate(w), side), WORM_STAGING_MELEE_STAND), {StandRole::Melee});
+        layout.Slot(Along(LOC_DREADSCALE, toDreadscale, -DREADSCALE_CLEARANCE, side), {StandRole::Melee});
 
-    float const spewClear = WormSpewHalfArc(botAI) + WORM_SPEW_CLEAR_PAD;
-    std::vector<Point2> const lattice =
-        HexLattice(WORM_LATTICE_ORIGIN, WORM_LATTICE_STEP, dreadscale, WORM_CASTER_DREADSCALE_MAX);
-    for (Point2 const& point : lattice)
+    float const spewClear = WormSpewHalfArc(layout.botAI) + WORM_SPEW_CLEAR_PAD;
+    for (Point point : HexLattice(WORM_LATTICE_ORIGIN, WORM_LATTICE_STEP, LOC_DREADSCALE, WORM_CASTER_DREADSCALE_MAX))
     {
-        float const fromDreadscale = Dist(point, dreadscale);
-        if (Dist(point, acidmaw) < WORM_CASTER_ACIDMAW_MIN || fromDreadscale < WORM_CASTER_DREADSCALE_MIN ||
-            fromDreadscale <= 0.0f)
+        float const away = Distance(point, LOC_DREADSCALE);
+        if (Distance(point, LOC_ACIDMAW) < WORM_CASTER_ACIDMAW_MIN || away < WORM_CASTER_DREADSCALE_MIN)
             continue;
 
-        float const along = ((point.x - dreadscale.x) * w.x + (point.y - dreadscale.y) * w.y) / fromDreadscale;
-        if (std::acos(std::clamp(along, -1.0f, 1.0f)) <= spewClear)
-            continue;
-
-        AddArenaSlot(layout, point, {StandRole::Healer, StandRole::Ranged});
+        float const along = ((point.x - LOC_DREADSCALE.x) * toDreadscale.x +
+                             (point.y - LOC_DREADSCALE.y) * toDreadscale.y) / away;
+        if (std::acos(std::clamp(along, -1.0f, 1.0f)) > spewClear)
+            layout.Slot(point, {StandRole::Healer, StandRole::Ranged});
     }
 
-    SortOrder(layout, StandRole::Healer,
-              [&](Point2 slot) { return std::max(Dist(slot, mobileStand), Dist(slot, stationaryStand)); });
-    SortOrder(layout, StandRole::Ranged, [&](Point2 slot) { return Dist(slot, dreadscale); });
+    layout.Sort(StandRole::Healer, [=](Point slot)
+                { return std::max(Distance(slot, mobileStand), Distance(slot, stationaryStand)); });
+    layout.Sort(StandRole::Ranged, [](Point slot) { return Distance(slot, LOC_DREADSCALE); });
 }
 
-void LayoutIcehowl(Player* bot, std::vector<DutyStand>& duties, Layout& layout)
+void LayoutIcehowl(Layout& layout)
 {
-    Point2 const release = LOC_GATE_FRONT;
-    Vec2 const n = Direction(LOC_CENTER, release);
-    Vec2 const back = Negate(n);
-    float const step = IcehowlBreathStepDeg(bot);
+    Point const toGate = Direction(LOC_CENTER, LOC_GATE_FRONT);
+    layout.HoldRelease(Nth(GetBeastsTankRoster(layout.bot), 0), "tank",
+                       Along(LOC_GATE_FRONT, toGate, STAGING_DUTY_STAND), LOC_GATE_FRONT, ICEHOWL_CLEARANCE);
 
-    std::vector<Player*> const roster = GetBeastsTankRoster(bot);
-    AddForcedDuty(duties, roster.size() > 0 ? roster[0] : nullptr, "tank", Along(release, n, STAGING_DUTY_STAND),
-                  release, ICEHOWL_CLEARANCE);
+    float const step = IcehowlBreathStepDeg(layout.bot);
+    if (step <= 0.0f)
+        return;
 
-    std::vector<float> bearings;
-    if (step > 0.0f)
+    std::vector<float> bearings = {0.0f};
+    for (int32 k = 1; static_cast<float>(k) * step <= ICEHOWL_SPREAD_HALF_ARC_DEG + ICEHOWL_BEARING_EPSILON_DEG; ++k)
+        bearings.insert(bearings.end(), {static_cast<float>(k) * step, -static_cast<float>(k) * step});
+
+    auto const place = [&](float yards, float arc, StandRole role)
     {
-        bearings.push_back(0.0f);
-        float const widest = ICEHOWL_SPREAD_HALF_ARC_DEG + ICEHOWL_BEARING_EPSILON_DEG;
-        for (int32 k = 1; static_cast<float>(k) * step <= widest; ++k)
-        {
-            bearings.push_back(static_cast<float>(k) * step);
-            bearings.push_back(-static_cast<float>(k) * step);
-        }
-    }
+        for (float bearing : bearings)
+            if (std::fabs(bearing) <= arc + ICEHOWL_BEARING_EPSILON_DEG)
+                layout.Slot(Along(LOC_GATE_FRONT, toGate, -yards, bearing), {role});
+    };
+    place(ICEHOWL_CLEARANCE, ICEHOWL_SPREAD_MELEE_ARC_DEG, StandRole::Melee);
+    place(ICEHOWL_RANGED_STAND, ICEHOWL_RANGED_ARC_DEG, StandRole::Ranged);
 
-    for (float bearing : bearings)
-        if (std::fabs(bearing) <= ICEHOWL_SPREAD_MELEE_ARC_DEG + ICEHOWL_BEARING_EPSILON_DEG)
-            AddArenaSlot(layout, Along(release, Rotate(back, bearing), ICEHOWL_MELEE_STAND), {StandRole::Melee});
-
-    std::vector<float> healerBearings = bearings;
-    std::stable_sort(healerBearings.begin(), healerBearings.end(),
-                     [](float lhs, float rhs)
-                     {
-                         return std::fabs(std::fabs(lhs) - ICEHOWL_SPREAD_HEALER_BEARING_DEG) <
-                                std::fabs(std::fabs(rhs) - ICEHOWL_SPREAD_HEALER_BEARING_DEG);
-                     });
-    for (float bearing : healerBearings)
-        AddArenaSlot(layout, Along(release, Rotate(back, bearing), ICEHOWL_HEALER_STAND), {StandRole::Healer});
-
-    for (float bearing : bearings)
-        if (std::fabs(bearing) <= ICEHOWL_RANGED_ARC_DEG + ICEHOWL_BEARING_EPSILON_DEG)
-            AddArenaSlot(layout, Along(release, Rotate(back, bearing), ICEHOWL_RANGED_STAND), {StandRole::Ranged});
+    std::ranges::stable_sort(bearings, {}, [](float bearing)
+                             { return std::fabs(std::fabs(bearing) - ICEHOWL_SPREAD_HEALER_BEARING_DEG); });
+    place(ICEHOWL_HEALER_STAND, ICEHOWL_SPREAD_HALF_ARC_DEG, StandRole::Healer);
 }
 
-Point2 JaraxxusAnchor(PlayerbotAI* botAI, uint32 stage)
+void LayoutJaraxxus(Layout& layout)
 {
-    if (stage == TOC_PROGRESS_BEASTS_DEAD)
-        return JARAXXUS_INTRO_SPOT;
+    InstanceScript* instance = layout.bot->GetInstanceScript();
+    bool const intro = instance && instance->GetData(TOC_DATA_INSTANCE_PROGRESS) == TOC_PROGRESS_BEASTS_DEAD;
+    Unit* jaraxxus = intro ? nullptr : GetJaraxxus(layout.botAI);
+    Point const anchor = intro ? JARAXXUS_INTRO_SPOT : jaraxxus ? PointOf(jaraxxus->GetPosition()) : LOC_CENTER;
+    Point const front{0.0f, 1.0f};
 
-    Unit* jaraxxus = GetJaraxxus(botAI);
-    return jaraxxus ? PointOf(jaraxxus->GetPosition()) : LOC_CENTER;
-}
-
-void LayoutJaraxxus(PlayerbotAI* botAI, uint32 stage, std::vector<Player*> const& bots,
-                    std::vector<DutyStand>& duties, Layout& layout)
-{
-    Point2 const anchor = JaraxxusAnchor(botAI, stage);
-    Vec2 const front{0.0f, 1.0f};
-
-    for (Player* member : bots)
+    auto const hold = [&](Player* tank, char const* role, float yards, float degrees)
+    { layout.HoldRelease(tank, role, Along(anchor, front, yards, degrees), anchor, JARAXXUS_CLEARANCE); };
+    for (Player* member : layout.bots)
     {
         if (PlayerbotAI::IsMainTank(member))
-            AddForcedDuty(duties, member, "tank", Along(anchor, front, STAGING_DUTY_STAND), anchor, JARAXXUS_CLEARANCE);
+            hold(member, "tank", STAGING_DUTY_STAND, 0.0f);
         else if (PlayerbotAI::IsAssistTankOfIndex(member, 0, true))
-            AddForcedDuty(duties, member, "addtank0", Along(anchor, Rotate(front, 90.0f), JARAXXUS_ADD_TANK_STAND),
-                          anchor, JARAXXUS_CLEARANCE);
+            hold(member, "addtank0", JARAXXUS_ADD_TANK_STAND, 90.0f);
         else if (PlayerbotAI::IsAssistTankOfIndex(member, 1, true))
-            AddForcedDuty(duties, member, "addtank1", Along(anchor, Rotate(front, -90.0f), JARAXXUS_ADD_TANK_STAND),
-                          anchor, JARAXXUS_CLEARANCE);
+            hold(member, "addtank1", JARAXXUS_ADD_TANK_STAND, -90.0f);
     }
 
     for (float degrees : JARAXXUS_MELEE_DEGREES)
-        AddArenaSlot(layout, Along(anchor, Rotate(Negate(front), degrees), JARAXXUS_MELEE_STAND), {StandRole::Melee});
+        layout.Slot(Along(anchor, front, -JARAXXUS_CLEARANCE, degrees), {StandRole::Melee});
 
-    Point2 const stack = Along(anchor, front, JARAXXUS_STACK_AHEAD);
-    for (Point2 const& point : HexLattice(stack, JARAXXUS_STACK_STEP, stack, JARAXXUS_STACK_RADIUS))
-        AddArenaSlot(layout, point, {StandRole::Healer, StandRole::Ranged});
+    Point const stack = Along(anchor, front, JARAXXUS_STACK_AHEAD);
+    for (Point point : HexLattice(stack, JARAXXUS_STACK_STEP, stack, JARAXXUS_STACK_RADIUS))
+        layout.Slot(point, {StandRole::Healer, StandRole::Ranged});
 
-    auto const inner = [&](Point2 slot) { return Dist(slot, stack); };
-    SortOrder(layout, StandRole::Healer, inner);
-    SortOrder(layout, StandRole::Ranged, inner);
+    for (StandRole role : {StandRole::Healer, StandRole::Ranged})
+        layout.Sort(role, [stack](Point slot) { return Distance(slot, stack); });
 }
 
-std::vector<Point2> ChampionLanding(Player* bot)
+struct ChampionField
 {
-    InstanceScript* instance = bot->GetInstanceScript();
-    bool const alliance = instance && instance->GetTeamIdInInstance() == TEAM_ALLIANCE;
+    std::vector<Point> landing;
+    Point centroid;
+    Point inward;
 
-    std::vector<Point2> landing;
-    for (Point2 const& slot : FACTION_CHAMPION_LANDING)
-        landing.push_back({alliance ? slot.x : 2.0f * LOC_CENTER.x - slot.x, slot.y});
-
-    return landing;
-}
-
-Point2 ChampionLandingCentroid(std::vector<Point2> const& landing)
-{
-    Point2 centroid{0.0f, 0.0f};
-    for (Point2 const& point : landing)
+    explicit ChampionField(Player* bot)
     {
-        centroid.x += point.x;
-        centroid.y += point.y;
+        InstanceScript* instance = bot->GetInstanceScript();
+        bool const alliance = instance && instance->GetTeamIdInInstance() == TEAM_ALLIANCE;
+        for (Point const& slot : FACTION_CHAMPION_LANDING)
+        {
+            landing.push_back({alliance ? slot.x : 2.0f * LOC_CENTER.x - slot.x, slot.y});
+            centroid.x += landing.back().x;
+            centroid.y += landing.back().y;
+        }
+        centroid.x /= static_cast<float>(landing.size());
+        centroid.y /= static_cast<float>(landing.size());
+        inward = Direction(centroid, PointOf(ARENA_CENTER));
     }
-    centroid.x /= static_cast<float>(landing.size());
-    centroid.y /= static_cast<float>(landing.size());
-    return centroid;
-}
 
-float ChampionSideOffset(size_t index)
+    Point TankStand(float side = 0.0f) const
+    {
+        Point const base = Along(centroid, inward, side, 90.0f);
+        for (float yards = 0.0f; yards < CHAMPION_TANK_SEARCH_MAX; yards += TANK_CLEARANCE_STEP)
+        {
+            Point const stand = Along(base, inward, yards);
+            if (std::ranges::all_of(landing, [stand](Point slot)
+                                    { return Distance(stand, slot) >= PROXIMITY_TANK_CLEARANCE; }))
+                return stand;
+        }
+
+        return Along(base, inward, CHAMPION_TANK_SEARCH_MAX);
+    }
+
+    Point ChainPost(std::size_t post, bool tank) const
+    {
+        if (post == 0)
+            return tank ? TankStand() : Along(TankStand(), inward, CHAMPION_TANK_LEAD);
+
+        return Along(centroid, inward, post == 1 ? CHAMPION_GRIP_POST : CHAMPION_LAST_POST);
+    }
+
+    bool InGripLane(Point slot) const
+    {
+        float const along = (slot.x - centroid.x) * inward.x + (slot.y - centroid.y) * inward.y;
+        if (along < 0.0f)
+            return Distance(slot, centroid) < CHAMPION_GRIP_LANE;
+        if (along > CHAMPION_LAST_POST)
+            return Distance(slot, Along(centroid, inward, CHAMPION_LAST_POST)) < CHAMPION_GRIP_LANE;
+
+        return std::fabs((slot.x - centroid.x) * inward.y - (slot.y - centroid.y) * inward.x) < CHAMPION_GRIP_LANE;
+    }
+};
+
+float ChampionSideOffset(std::size_t index)
 {
     float const steps = static_cast<float>((index + 1) / 2);
     return (index % 2 ? steps : -steps) * CHAMPION_SIDE_STEP;
 }
 
-Point2 ChampionTankStand(std::vector<Point2> const& landing, Point2 centroid, Vec2 inward, float side)
+void LayoutChampions(Layout& layout)
 {
-    Point2 const base = Along(centroid, Rotate(inward, 90.0f), side);
-    int32 const steps = static_cast<int32>(CHAMPION_TANK_SEARCH_MAX / TANK_CLEARANCE_STEP);
-    for (int32 step = 0; step < steps; ++step)
-    {
-        Point2 const stand = Along(base, inward, static_cast<float>(step) * TANK_CLEARANCE_STEP);
-        if (std::all_of(landing.begin(), landing.end(),
-                        [&](Point2 slot) { return Dist(stand, slot) >= PROXIMITY_TANK_CLEARANCE; }))
-            return stand;
-    }
-
-    return Along(base, inward, CHAMPION_TANK_SEARCH_MAX);
-}
-
-Point2 ChampionChainPost(std::vector<Point2> const& landing, Point2 centroid, Vec2 inward, uint32 post, bool tank)
-{
-    if (post == 0)
-    {
-        Point2 const line = ChampionTankStand(landing, centroid, inward, 0.0f);
-        return tank ? line : Along(line, inward, CHAMPION_TANK_LEAD);
-    }
-
-    return Along(centroid, inward, post == 1 ? CHAMPION_GRIP_POST : CHAMPION_LAST_POST);
-}
-
-void LayoutChampions(Player* bot, std::vector<Player*> const& bots, std::vector<DutyStand>& duties, Layout& layout)
-{
-    std::vector<Point2> const landing = ChampionLanding(bot);
-    Point2 const centroid = ChampionLandingCentroid(landing);
-
-    Point2 const centre = PointOf(ARENA_CENTER);
-    Vec2 const inward = Direction(centroid, centre);
+    ChampionField const field(layout.bot);
 
     std::vector<FactionChampionsGripChain::Dk> dks;
-    for (Player* member : bots)
+    for (Player* member : layout.bots)
         if (member->getClass() == CLASS_DEATH_KNIGHT && member->HasSpell(SPELL_DEATH_GRIP))
             dks.push_back({member->GetGUID().GetRawValue(), PlayerbotAI::IsTank(member)});
 
     std::vector<uint64> const links = FactionChampionsGripChain::OrderLinks(dks);
-    std::vector<Point2> tankStands;
-    size_t spares = 0;
-    for (Player* member : bots)
+    std::vector<Point> tankStands;
+    std::size_t spares = 0;
+    for (Player* member : layout.bots)
     {
-        auto const link = std::find(links.begin(), links.end(), member->GetGUID().GetRawValue());
-        uint32 const post = static_cast<uint32>(link - links.begin());
+        std::size_t const post = std::ranges::find(links, member->GetGUID().GetRawValue()) - links.begin();
+        bool const linked = post < links.size();
         bool const tank = PlayerbotAI::IsTank(member);
-        if (tank && (link == links.end() || post == 0))
+        if (tank && (!linked || post == 0))
         {
-            Point2 const stand = ChampionTankStand(landing, centroid, inward, ChampionSideOffset(tankStands.size()));
-            AddForcedDuty(duties, member, "tank", stand, centroid, 0.0f);
-            tankStands.push_back(stand);
+            tankStands.push_back(field.TankStand(ChampionSideOffset(tankStands.size())));
+            layout.HoldRelease(member, "tank", tankStands.back(), field.centroid, 0.0f);
         }
-        else if (link != links.end())
+        else if (linked)
         {
-            Point2 const stand = post < FactionChampionsGripChain::MAX_LINKS
-                                     ? ChampionChainPost(landing, centroid, inward, post, tank)
-                                     : Along(Along(centroid, inward, CHAMPION_GRIP_POST), Rotate(inward, 90.0f),
-                                             ChampionSideOffset(++spares));
-            duties.push_back({member->GetGUID(), "grip", At(stand, ARENA_STAND_Z), false, Position(), 0.0f});
+            Point const stand = post < FactionChampionsGripChain::MAX_LINKS
+                                    ? field.ChainPost(post, tank)
+                                    : Along(field.ChainPost(1, tank), field.inward, ChampionSideOffset(++spares), 90.0f);
+            layout.Duty(member->GetGUID(), "grip", stand);
         }
     }
 
-    auto const behindTanks = [&](Point2 point, Point2 slot)
+    std::vector<std::pair<Point, float>> keepOff;
+    for (Point slot : field.landing)
     {
-        if (tankStands.empty())
-            return true;
-
-        float nearestTank = Dist(tankStands.front(), slot);
-        for (Point2 const& stand : tankStands)
-            nearestTank = std::min(nearestTank, Dist(stand, slot));
-
-        return Dist(point, slot) >= nearestTank + CHAMPION_TANK_LEAD;
-    };
-
-    for (Point2 const& point : HexLattice(centre, CHAMPION_LATTICE_STEP, centre, WORM_SPOT_FLOOR_RADIUS))
-    {
-        bool const clear = std::all_of(landing.begin(), landing.end(), [&](Point2 slot)
-                                       { return Dist(point, slot) >= CHAMPION_CLEARANCE && behindTanks(point, slot); });
-        if (clear)
-            AddArenaSlot(layout, point, {StandRole::Healer, StandRole::Ranged, StandRole::Melee});
+        float yards = CHAMPION_CLEARANCE;
+        auto const toSlot = [slot](Point stand) { return Distance(stand, slot); };
+        if (!tankStands.empty())
+            yards = std::max(yards, toSlot(std::ranges::min(tankStands, {}, toSlot)) + CHAMPION_TANK_LEAD);
+        keepOff.emplace_back(slot, yards);
     }
 
-    Point2 const front = tankStands.empty() ? ChampionTankStand(landing, centroid, inward, 0.0f) : tankStands.front();
-    Point2 const healAnchor = Along(front, inward, CHAMPION_HEAL_BEHIND);
-    Point2 const lastPost = Along(centroid, inward, CHAMPION_LAST_POST);
-    auto const inLane = [&](Point2 slot)
-    {
-        float const along = (slot.x - centroid.x) * inward.x + (slot.y - centroid.y) * inward.y;
-        if (along < 0.0f)
-            return Dist(slot, centroid) < CHAMPION_GRIP_LANE;
-        if (along > CHAMPION_LAST_POST)
-            return Dist(slot, lastPost) < CHAMPION_GRIP_LANE;
+    Point const centre = PointOf(ARENA_CENTER);
+    for (Point point : HexLattice(centre, CHAMPION_LATTICE_STEP, centre, WORM_SPOT_FLOOR_RADIUS))
+        if (std::ranges::all_of(keepOff, [point](auto const& slot)
+                                { return Distance(point, slot.first) >= slot.second; }))
+            layout.Slot(point, {StandRole::Healer, StandRole::Ranged, StandRole::Melee});
 
-        return std::fabs((slot.x - centroid.x) * inward.y - (slot.y - centroid.y) * inward.x) < CHAMPION_GRIP_LANE;
-    };
-
-    constexpr float LANE_PENALTY = 1000.0f;
-    SortOrder(layout, StandRole::Healer,
-              [&](Point2 slot) { return Dist(slot, healAnchor) + (inLane(slot) ? LANE_PENALTY : 0.0f); });
-    SortOrder(layout, StandRole::Ranged,
-              [&](Point2 slot) { return -Dist(slot, centroid) + (inLane(slot) ? LANE_PENALTY : 0.0f); });
-    SortOrder(layout, StandRole::Melee, [&](Point2 slot) { return Dist(slot, centroid); });
+    Point const front = tankStands.empty() ? field.TankStand() : tankStands.front();
+    Point const healAnchor = Along(front, field.inward, CHAMPION_HEAL_BEHIND);
+    auto const penalty = [&field](Point slot) { return field.InGripLane(slot) ? CHAMPION_LANE_PENALTY : 0.0f; };
+    layout.Sort(StandRole::Healer, [&](Point slot) { return Distance(slot, healAnchor) + penalty(slot); });
+    layout.Sort(StandRole::Ranged, [&](Point slot) { return -Distance(slot, field.centroid) + penalty(slot); });
+    layout.Sort(StandRole::Melee, [&](Point slot) { return Distance(slot, field.centroid); });
 }
 
-void LayoutTwins(PlayerbotAI* botAI, std::vector<Player*> const& bots, std::vector<DutyStand>& duties)
+void LayoutTwins(Layout& layout)
 {
-    if (!TwinValkyrArrived(botAI))
+    if (!TwinValkyrArrived(layout.botAI))
         return;
 
-    for (Player* member : bots)
+    for (Player* member : layout.bots)
     {
-        TwinStand const stand = GetTwinCampStand(member);
+        TwinStand const& stand = GetTwinCampStand(member);
         if (stand.role != TwinStandRole::None)
-            duties.push_back({member->GetGUID(), stand.label, stand.spot, false, Position(), 0.0f});
+            layout.Duty(member->GetGUID(), {stand.spot, stand.label, false, {}, 0.0f});
     }
 }
 
-void LayoutAnubarak(Player* bot, std::vector<DutyStand>& duties, Layout& layout)
+void LayoutAnubarak(Layout& layout)
 {
-    Point2 const centre = PointOf(ANUBARAK_ROOM_CENTER);
-
-    auto const clearOfHim = [&](Point2 point)
+    Point const centre = PointOf(ANUBARAK_ROOM_CENTER);
+    auto const clearOfHim = [centre](Position const& stand)
     {
-        Vec2 const in = Direction(point, centre);
-        int32 const steps = static_cast<int32>(Dist(point, centre) / TANK_CLEARANCE_STEP);
+        Point const point = PointOf(stand);
+        Point const inward = Direction(point, centre);
+        int32 const steps = static_cast<int32>(Distance(point, centre) / TANK_CLEARANCE_STEP);
         for (int32 step = 0; step < steps; ++step)
         {
-            Point2 const stand = Along(point, in, static_cast<float>(step) * TANK_CLEARANCE_STEP);
-            if (Dist(stand, LOC_ANUBARAK) >= PROXIMITY_TANK_CLEARANCE)
-                return stand;
+            Point const clear = Along(point, inward, static_cast<float>(step) * TANK_CLEARANCE_STEP);
+            if (Distance(clear, LOC_ANUBARAK) >= PROXIMITY_TANK_CLEARANCE)
+                return clear;
         }
 
         return centre;
     };
 
-    AnubarakPrepullTanks const tanks = GetAnubarakPrepullTanks(bot);
-    Point2 const pickup = clearOfHim(PointOf(GetAnubarakPickupStand(bot)));
-    if (!tanks.pickup.IsEmpty())
-        duties.push_back({tanks.pickup, "pickup", At(pickup, ANUBARAK_STAND_Z), false, Position(), 0.0f});
-
-    char const* const sideNames[2] = {"side0", "side1"};
+    AnubarakPrepullTanks const tanks = GetAnubarakPrepullTanks(layout.bot);
+    layout.Duty(tanks.pickup, "pickup", clearOfHim(GetAnubarakPickupStand(layout.bot)));
     for (uint8 side = 0; side < 2; ++side)
         if (!tanks.side[side].IsEmpty())
-            duties.push_back({tanks.side[side], sideNames[side],
-                              At(clearOfHim(PointOf(GetAnubarakPrepullSideStand(bot, side))), ANUBARAK_STAND_Z),
-                              false, Position(), 0.0f});
+            layout.Duty(tanks.side[side], side ? "side1" : "side0",
+                        clearOfHim(GetAnubarakPrepullSideStand(layout.bot, side)));
 
-    auto const addSlot = [&](Point2 point, std::initializer_list<StandRole> roles)
+    auto const melee = [&layout](Point from, Point direction, float yards, auto const& bearings)
     {
-        for (StandRole role : roles)
-            layout.order[static_cast<size_t>(role)].push_back(layout.slots.size());
-
-        layout.slots.push_back(At(point, ANUBARAK_STAND_Z));
+        for (float degrees : bearings)
+            layout.Slot(Along(from, direction, yards, degrees), {StandRole::Melee});
     };
-
-    if (bot->GetMap()->IsHeroic())
+    auto const casters = [&layout](Point from, Point direction, auto const& ring)
     {
-        Vec2 const in = Direction(LOC_ANUBARAK, centre);
-        for (float degrees : ANUBARAK_HEROIC_MELEE_DEGREES)
-            addSlot(Along(LOC_ANUBARAK, Rotate(in, degrees), ANUBARAK_HEROIC_MELEE_STAND), {StandRole::Melee});
-
-        for (RingSlot const& slot : ANUBARAK_HEROIC_CASTER_SLOTS)
-            addSlot(Along(LOC_ANUBARAK, Rotate(in, slot.degrees), slot.radius), {StandRole::Healer, StandRole::Ranged});
-
+        for (RingSlot const& slot : ring)
+            layout.Slot(Along(from, direction, slot.radius, slot.degrees), {StandRole::Healer, StandRole::Ranged});
+    };
+    if (layout.bot->GetMap()->IsHeroic())
+    {
+        Point const inward = Direction(LOC_ANUBARAK, centre);
+        melee(LOC_ANUBARAK, inward, ANUBARAK_HEROIC_MELEE_STAND, ANUBARAK_HEROIC_MELEE_DEGREES);
+        casters(LOC_ANUBARAK, inward, ANUBARAK_HEROIC_CASTER_SLOTS);
         return;
     }
 
-    Vec2 const west{-1.0f, 0.0f};
-    for (float degrees : ANUBARAK_MELEE_DEGREES)
-        addSlot(Along(centre, Rotate(west, degrees), ANUBARAK_MELEE_STAND), {StandRole::Melee});
-
-    Vec2 const east{1.0f, 0.0f};
-    for (RingSlot const& slot : ANUBARAK_CASTER_SLOTS)
-        addSlot(Along(centre, Rotate(east, slot.degrees), slot.radius), {StandRole::Healer, StandRole::Ranged});
+    melee(centre, {-1.0f, 0.0f}, ANUBARAK_MELEE_STAND, ANUBARAK_MELEE_DEGREES);
+    casters(centre, {1.0f, 0.0f}, ANUBARAK_CASTER_SLOTS);
 }
 
-char const* ArrivalName(ToCStagingBoss arrival)
-{
-    switch (arrival)
-    {
-        case ToCStagingBoss::Gormok:
-            return "gormok";
-        case ToCStagingBoss::Worms:
-            return "worms";
-        case ToCStagingBoss::Icehowl:
-            return "icehowl";
-        case ToCStagingBoss::Jaraxxus:
-            return "jaraxxus";
-        case ToCStagingBoss::Champions:
-            return "champions";
-        case ToCStagingBoss::Twins:
-            return "twins";
-        case ToCStagingBoss::Anubarak:
-            return "anubarak";
-        default:
-            return "none";
-    }
-}
+constexpr std::array<void (*)(Layout&), ARRIVAL_NAMES.size()> LAYOUTS = {
+    nullptr, &LayoutGormok, &LayoutWorms, &LayoutIcehowl, &LayoutJaraxxus, &LayoutChampions, &LayoutTwins,
+    &LayoutAnubarak};
 
-char const* RoleName(StandRole role)
-{
-    switch (role)
-    {
-        case StandRole::Healer:
-            return "healer";
-        case StandRole::Ranged:
-            return "ranged";
-        default:
-            return "melee";
-    }
-}
-
-StandRole RoleOf(Player* member)
+std::size_t RoleOf(Player* member)
 {
     if (PlayerbotAI::IsHeal(member))
-        return StandRole::Healer;
+        return static_cast<std::size_t>(StandRole::Healer);
 
-    return PlayerbotAI::IsRangedDps(member) ? StandRole::Ranged : StandRole::Melee;
+    return static_cast<std::size_t>(PlayerbotAI::IsRangedDps(member) ? StandRole::Ranged : StandRole::Melee);
 }
 
 bool FightingSomething(Player* bot)
 {
     CombatManager const& combat = bot->GetCombatManager();
-    for (auto const& entry : combat.GetPvPCombatRefs())
-        if (!entry.second->IsSuppressedFor(bot))
-            return true;
-
-    for (auto const& entry : combat.GetPvECombatRefs())
-    {
-        if (entry.second->IsSuppressedFor(bot))
-            continue;
-
-        Unit* other = entry.second->GetOther(bot);
-        if (other->IsAlive() && !other->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) &&
-            !other->HasUnitFlag(UNIT_FLAG_NON_ATTACKABLE))
-            return true;
-    }
-
-    return false;
-}
-
-bool IsStagingBot(Player* member, uint32 instanceId)
-{
-    return member && member->IsInWorld() && member->IsAlive() && member->GetMapId() == TRIAL_OF_THE_CRUSADER_MAP_ID &&
-           member->GetInstanceId() == instanceId && GET_PLAYERBOT_AI(member);
+    auto const fights = [bot](auto const& entry) { return !entry.second->IsSuppressedFor(bot); };
+    return std::ranges::any_of(combat.GetPvPCombatRefs(), fights) ||
+           std::ranges::any_of(combat.GetPvECombatRefs(),
+                               [&](auto const& entry)
+                               {
+                                   Unit* other = entry.second->GetOther(bot);
+                                   return fights(entry) && other->IsAlive() &&
+                                          !other->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) &&
+                                          !other->HasUnitFlag(UNIT_FLAG_NON_ATTACKABLE);
+                               });
 }
 
 std::vector<Player*> StagingBots(Player* bot)
 {
-    std::vector<Player*> bots;
-    uint32 const instanceId = bot->GetInstanceId();
-    if (Group* group = bot->GetGroup())
-    {
-        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-            if (IsStagingBot(ref->GetSource(), instanceId))
-                bots.push_back(ref->GetSource());
-    }
-    else if (IsStagingBot(bot, instanceId))
-        bots.push_back(bot);
-
-    std::sort(bots.begin(), bots.end(), [](Player* lhs, Player* rhs) { return lhs->GetGUID() < rhs->GetGUID(); });
+    std::vector<Player*> bots = bot->GetGroup() ? RaidRows::Raiders(bot) : std::vector<Player*>{bot};
+    std::erase_if(bots,
+                  [bot](Player* member)
+                  {
+                      return !member->IsInWorld() || !member->IsAlive() ||
+                             member->GetMapId() != TRIAL_OF_THE_CRUSADER_MAP_ID ||
+                             member->GetInstanceId() != bot->GetInstanceId() || !GET_PLAYERBOT_AI(member);
+                  });
+    std::ranges::sort(bots, {}, [](Player* member) { return member->GetGUID().GetRawValue(); });
     return bots;
-}
-
-size_t const* PickSlot(std::vector<size_t> const& order, std::vector<uint32> const& taken)
-{
-    size_t const* best = nullptr;
-    for (size_t const& index : order)
-        if (!best || taken[index] < taken[*best])
-            best = &index;
-
-    return best;
 }
 
 void Deal(PlayerbotAI* botAI, StagingState& state, ToCStagingBoss arrival, uint32 now)
 {
     state.dealArrival = arrival;
     state.dealMs = now;
-    state.dealValid = true;
     state.stands.clear();
 
     Player* bot = botAI->GetBot();
-    InstanceScript* instance = bot->GetInstanceScript();
-    uint32 const stage = instance ? instance->GetData(TOC_DATA_INSTANCE_PROGRESS) : 0;
-    std::vector<Player*> const bots = StagingBots(bot);
-
-    std::vector<DutyStand> duties;
-    Layout layout;
-    switch (arrival)
-    {
-        case ToCStagingBoss::Gormok:
-            LayoutGormok(bot, duties, layout);
-            break;
-        case ToCStagingBoss::Worms:
-            LayoutWorms(botAI, duties, layout);
-            break;
-        case ToCStagingBoss::Icehowl:
-            LayoutIcehowl(bot, duties, layout);
-            break;
-        case ToCStagingBoss::Jaraxxus:
-            LayoutJaraxxus(botAI, stage, bots, duties, layout);
-            break;
-        case ToCStagingBoss::Champions:
-            LayoutChampions(bot, bots, duties, layout);
-            break;
-        case ToCStagingBoss::Twins:
-            LayoutTwins(botAI, bots, duties);
-            break;
-        case ToCStagingBoss::Anubarak:
-            LayoutAnubarak(bot, duties, layout);
-            break;
-        default:
-            return;
-    }
-
-    auto const isBot = [&bots](ObjectGuid const& guid)
-    { return std::any_of(bots.begin(), bots.end(), [&guid](Player* member) { return member->GetGUID() == guid; }); };
-
-    for (DutyStand const& duty : duties)
-    {
-        if (!isBot(duty.guid) || state.stands.count(duty.guid))
-            continue;
-
-        DealtStand& dealt = state.stands[duty.guid];
-        dealt.stand = duty.stand;
-        dealt.role = duty.role;
-        dealt.duty = duty.forced;
-        dealt.release = duty.release;
-        dealt.clearance = duty.clearance;
-    }
+    float const z = arrival == ToCStagingBoss::Anubarak ? ANUBARAK_STAND_Z : ARENA_STAND_Z;
+    Layout layout{botAI, bot, StagingBots(bot), state.stands, z, {}, {}};
+    LAYOUTS[static_cast<std::size_t>(arrival)](layout);
 
     std::vector<uint32> taken(layout.slots.size(), 0);
-    for (StandRole role : {StandRole::Healer, StandRole::Ranged, StandRole::Melee})
+    for (std::size_t role = 0; role < layout.order.size(); ++role)
     {
-        for (Player* member : bots)
+        std::vector<std::size_t> const& order = layout.order[role];
+        for (Player* member : layout.bots)
         {
-            if (state.stands.count(member->GetGUID()) || RoleOf(member) != role)
+            if (order.empty() || state.stands.contains(member->GetGUID()) || RoleOf(member) != role)
                 continue;
 
-            size_t const* pick = PickSlot(layout.order[static_cast<size_t>(role)], taken);
-            if (!pick)
-                continue;
-
-            ++taken[*pick];
-            DealtStand& dealt = state.stands[member->GetGUID()];
-            dealt.stand = layout.slots[*pick];
-            dealt.role = RoleName(role);
+            std::size_t const slot = std::ranges::min(order, {}, [&taken](std::size_t index) { return taken[index]; });
+            ++taken[slot];
+            state.stands[member->GetGUID()] = {layout.slots[slot], ROLE_NAMES[role], false, {}, 0.0f};
         }
     }
 }
@@ -856,34 +666,21 @@ StagingState* StateFor(Player* bot)
 
 Creature* FindBarrett(Player* bot, StagingState& state, uint32 now)
 {
-    Map* map = bot->GetMap();
-    if (!map)
-        return nullptr;
-
-    bool const lost = !state.barrett.IsEmpty();
-    if (lost)
-        if (Creature* barrett = map->GetCreature(state.barrett))
+    if (!state.barrett.IsEmpty())
+    {
+        if (Creature* barrett = bot->GetMap()->GetCreature(state.barrett))
             return barrett;
-
-    if (!lost && state.barrettSearched && getMSTimeDiff(state.barrettSearchMs, now) < BARRETT_SEARCH_MS)
+    }
+    else if (state.barrettSearchMs && getMSTimeDiff(*state.barrettSearchMs, now) < BARRETT_SEARCH_MS)
         return nullptr;
 
-    state.barrettSearched = true;
     state.barrettSearchMs = now;
-    state.barrett.Clear();
-
     std::list<Creature*> found;
     bot->GetCreatureListWithEntryInGrid(found, BARRETT_ENTRIES, BARRETT_SEARCH_RADIUS);
-    for (Creature* creature : found)
-    {
-        if (creature->IsAlive())
-        {
-            state.barrett = creature->GetGUID();
-            return creature;
-        }
-    }
-
-    return nullptr;
+    auto const living = std::ranges::find_if(found, [](Creature* creature) { return creature->IsAlive(); });
+    Creature* barrett = living != found.end() ? *living : nullptr;
+    state.barrett = barrett ? barrett->GetGUID() : ObjectGuid::Empty;
+    return barrett;
 }
 
 ToCStagingBoss NextBeast(Map* map, InstanceScript* instance)
@@ -893,7 +690,6 @@ ToCStagingBoss NextBeast(Map* map, InstanceScript* instance)
         ObjectGuid const guid = instance->GetGuidData(type);
         return guid.IsEmpty() ? nullptr : map->GetCreature(guid);
     };
-    auto const alive = [](Creature* creature) { return creature && creature->IsAlive(); };
 
     if (beast(TOC_DATA_ICEHOWL))
         return ToCStagingBoss::Icehowl;
@@ -901,19 +697,18 @@ ToCStagingBoss NextBeast(Map* map, InstanceScript* instance)
     Creature* const dreadscale = beast(TOC_DATA_DREADSCALE);
     Creature* const acidmaw = beast(TOC_DATA_ACIDMAW);
     if (dreadscale || acidmaw)
-        return alive(dreadscale) || alive(acidmaw) ? ToCStagingBoss::Worms : ToCStagingBoss::Icehowl;
+        return (dreadscale && dreadscale->IsAlive()) || (acidmaw && acidmaw->IsAlive()) ? ToCStagingBoss::Worms
+                                                                                        : ToCStagingBoss::Icehowl;
 
-    if (Creature* const gormok = beast(TOC_DATA_GORMOK))
-        return gormok->IsAlive() ? ToCStagingBoss::Gormok : ToCStagingBoss::Worms;
-
-    return ToCStagingBoss::Gormok;
+    Creature* const gormok = beast(TOC_DATA_GORMOK);
+    return gormok && !gormok->IsAlive() ? ToCStagingBoss::Worms : ToCStagingBoss::Gormok;
 }
 
-ToCStagingBoss ReadArrival(PlayerbotAI* botAI, Player* bot, StagingState& state, uint32 now)
+ToCStagingBoss ReadArrival(PlayerbotAI* botAI, StagingState& state, uint32 now)
 {
+    Player* bot = botAI->GetBot();
     InstanceScript* instance = bot->GetInstanceScript();
-    Map* map = bot->GetMap();
-    if (!instance || !map)
+    if (!instance)
         return ToCStagingBoss::None;
 
     uint32 const stage = instance->GetData(TOC_DATA_INSTANCE_PROGRESS);
@@ -927,17 +722,14 @@ ToCStagingBoss ReadArrival(PlayerbotAI* botAI, Player* bot, StagingState& state,
     if (gossip)
         state.gossipSeenFor = encounter;
 
-    if (encounter == ToCEncounter::None || !nothingLive)
-        return ToCStagingBoss::None;
-
     bool const retry = stage == TOC_PROGRESS_JARAXXUS_INTRO_DONE;
-    if (!retry && (gossip || state.gossipSeenFor != encounter))
+    if (!nothingLive || (!retry && (gossip || state.gossipSeenFor != encounter)))
         return ToCStagingBoss::None;
 
     switch (encounter)
     {
         case ToCEncounter::NorthrendBeasts:
-            return NextBeast(map, instance);
+            return NextBeast(bot->GetMap(), instance);
         case ToCEncounter::Jaraxxus:
             return ToCStagingBoss::Jaraxxus;
         case ToCEncounter::FactionChampions:
@@ -960,54 +752,44 @@ bool InArrivalRoom(Player* player, ToCStagingBoss arrival)
 DealtStand const* DealtFor(PlayerbotAI* botAI, StagingState& state, ToCStagingBoss arrival)
 {
     uint32 const now = getMSTime();
-    if (!state.dealValid || state.dealArrival != arrival || getMSTimeDiff(state.dealMs, now) >= STAGING_DEAL_MS)
+    if (!state.dealMs || state.dealArrival != arrival || getMSTimeDiff(*state.dealMs, now) >= STAGING_DEAL_MS)
         Deal(botAI, state, arrival, now);
 
     auto const itr = state.stands.find(botAI->GetBot()->GetGUID());
     return itr == state.stands.end() ? nullptr : &itr->second;
 }
 
-bool TwinsEssenceFirst(PlayerbotAI* botAI, ToCStagingBoss arrival)
+bool HasOtherWork(PlayerbotAI* botAI, ToCStagingBoss arrival)
 {
-    if (arrival != ToCStagingBoss::Twins || !TwinValkyrMustSwapEssence(botAI, false))
-        return false;
+    if (arrival == ToCStagingBoss::Champions)
+        return FactionChampionsChainGripDue(botAI);
 
-    return GetEssencePortal(botAI->GetBot(), GetWantedEssence(botAI).colour) != nullptr;
+    return arrival == ToCStagingBoss::Twins && TwinValkyrMustSwapEssence(botAI, false) &&
+           GetEssencePortal(botAI->GetBot(), GetWantedEssence(botAI).colour);
 }
 
 bool HumanInsideRelease(Player* bot, DealtStand const& dealt, Position const& spot)
 {
-    Group* group = bot->GetGroup();
-    if (!dealt.duty || !group)
+    if (!dealt.duty)
         return false;
 
     float const radius = std::max(dealt.clearance, spot.GetExactDist2d(dealt.release));
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        if (member && IsRealPlayer(member) && member->IsAlive() && member->IsInMap(bot) &&
-            member->GetExactDist2d(dealt.release) < radius)
-            return true;
-    }
-
-    return false;
+    return std::ranges::any_of(RaidRows::LivingRaiders(bot), [&](Player* member)
+                               { return IsRealPlayer(member) && member->GetExactDist2d(dealt.release) < radius; });
 }
 
-void NoteStage(Player* bot, StagingState& state, ToCStagingBoss arrival, DealtStand const* dealt,
-               Position const& spot)
+void NoteStage(Player* bot, StagingState& state, ToCStagingBoss arrival, DealtStand const* dealt, Position const& spot)
 {
     std::string label = "none";
     if (dealt)
     {
-        label = std::string(ArrivalName(arrival)) + "." + dealt->role + " " + RaidObs::DescribeDerived(spot);
+        label = std::string(ARRIVAL_NAMES[static_cast<std::size_t>(arrival)]) + "." + dealt->role + " " +
+                RaidObs::DescribeDerived(spot);
         if (HumanInsideRelease(bot, *dealt, spot))
             label += " human";
     }
 
-    StageNote& stageNote = state.stageNotes[bot->GetGUID()];
-    stageNote.arrival = arrival;
-    stageNote.label = label;
-
+    state.stageNotes[bot->GetGUID()] = {arrival, label};
     if (RaidObs::Active())
         RaidObs::NoteDerived(bot, "toc.stage", label);
 }
@@ -1019,9 +801,7 @@ void NoteClosedArrival(Player* bot, StagingState& state)
 
     if (getMSTimeDiff(state.closedMs, getMSTime()) > STAGING_NOTE_TAIL_MS)
     {
-        for (auto itr = state.stageNotes.begin(); itr != state.stageNotes.end();)
-            itr = itr->second.arrival == state.closedArrival ? state.stageNotes.erase(itr) : std::next(itr);
-
+        std::erase_if(state.stageNotes, [&](auto const& note) { return note.second.arrival == state.closedArrival; });
         state.closedArrival = ToCStagingBoss::None;
         return;
     }
@@ -1037,88 +817,66 @@ void NoteClosedArrival(Player* bot, StagingState& state)
 
 ToCStagingRead ReadStand(PlayerbotAI* botAI, bool note)
 {
-    ToCStagingRead read;
     Player* bot = botAI ? botAI->GetBot() : nullptr;
     StagingState* state = StateFor(bot);
     if (!state)
-        return read;
+        return {};
 
     ToCStagingBoss const arrival = GetToCStagingBoss(botAI);
     if (note)
         NoteClosedArrival(bot, *state);
 
-    if (arrival == ToCStagingBoss::None)
+    DealtStand const* dealt = arrival != ToCStagingBoss::None ? DealtFor(botAI, *state, arrival) : nullptr;
+    if (!dealt || HasOtherWork(botAI, arrival))
     {
         state->holds.erase(bot->GetGUID());
-        return read;
-    }
-
-    DealtStand const* dealt = DealtFor(botAI, *state, arrival);
-    bool const chainGrip = arrival == ToCStagingBoss::Champions && FactionChampionsChainGripDue(botAI);
-    if (!dealt || TwinsEssenceFirst(botAI, arrival) || chainGrip)
-    {
-        state->holds.erase(bot->GetGUID());
-        if (note)
+        if (note && arrival != ToCStagingBoss::None)
             NoteStage(bot, *state, arrival, nullptr, Position());
 
-        return read;
+        return {};
     }
 
     StagingHold& hold = state->holds[bot->GetGUID()];
     Position const stand = PushOutOfSlimePools(botAI, dealt->stand);
-    if (!hold.hasSpot || hold.raw.GetExactDist2d(stand) > STAGING_STAND_MOVED)
+    if (!hold.spot || hold.raw.GetExactDist2d(stand) > STAGING_STAND_MOVED)
     {
         Position const floor = EncounterHelpers::ValidateFloorPoint(bot, stand);
-        hold.raw = stand;
-        hold.spot = floor.GetExactDist(stand) <= STAGING_FLOOR_TOLERANCE ? floor : stand;
-        hold.hasSpot = true;
-        hold.parked = false;
+        hold = {stand, floor.GetExactDist(stand) <= STAGING_FLOOR_TOLERANCE ? floor : stand, false};
     }
 
-    float const distance = bot->GetExactDist2d(hold.spot);
-    bool const parked = hold.parked ? distance <= STAGING_UNPARK : distance <= STAGING_PARK;
-
-    read.held = true;
-    read.walk = !parked;
-    read.duty = dealt->duty;
-    read.spot = hold.spot;
-
+    bool const parked = bot->GetExactDist2d(*hold.spot) <= (hold.parked ? STAGING_UNPARK : STAGING_PARK);
     if (note)
-        NoteStage(bot, *state, arrival, dealt, hold.spot);
+        NoteStage(bot, *state, arrival, dealt, *hold.spot);
 
-    return read;
+    return {true, !parked, dealt->duty, *hold.spot};
 }
 }
 
 Position GetFactionChampionsLandingCentre(Player* bot)
 {
-    Point2 const centroid = ChampionLandingCentroid(ChampionLanding(bot));
-    return At(centroid, ARENA_STAND_Z);
+    Point const centre = ChampionField(bot).centroid;
+    return Position(centre.x, centre.y, ARENA_STAND_Z);
 }
 
 Position GetFactionChampionsChainPost(Player* bot, uint32 post, bool tank)
 {
-    std::vector<Point2> const landing = ChampionLanding(bot);
-    Point2 const centroid = ChampionLandingCentroid(landing);
-    Vec2 const inward = Direction(centroid, PointOf(ARENA_CENTER));
-    return At(ChampionChainPost(landing, centroid, inward, post, tank), ARENA_STAND_Z);
+    Point const stand = ChampionField(bot).ChainPost(post, tank);
+    return Position(stand.x, stand.y, ARENA_STAND_Z);
 }
 
 ToCStagingBoss GetToCStagedArrival(PlayerbotAI* botAI)
 {
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    StagingState* state = StateFor(bot);
+    StagingState* state = StateFor(botAI ? botAI->GetBot() : nullptr);
     if (!state)
         return ToCStagingBoss::None;
 
     uint32 const now = getMSTime();
-    if (state->memoValid && state->memoMs == now)
+    if (state->readMs == now)
         return state->arrival;
 
     ToCStagingBoss const previous = state->arrival;
-    state->memoValid = true;
-    state->memoMs = now;
-    state->arrival = ReadArrival(botAI, bot, *state, now);
+    state->readMs = now;
+    state->arrival = ReadArrival(botAI, *state, now);
     if (previous != ToCStagingBoss::None && state->arrival != previous)
     {
         state->closedArrival = previous;
@@ -1147,13 +905,8 @@ ToCStagingRead GetToCStagingRead(PlayerbotAI* botAI) { return ReadStand(botAI, t
 void UpdateToCStagingPark(PlayerbotAI* botAI)
 {
     ToCStagingRead const read = ReadStand(botAI, false);
-    StagingState* state = read.held ? StateFor(botAI->GetBot()) : nullptr;
-    if (!state)
-        return;
-
-    auto const itr = state->holds.find(botAI->GetBot()->GetGUID());
-    if (itr != state->holds.end())
-        itr->second.parked = !read.walk;
+    if (read.held)
+        StateFor(botAI->GetBot())->holds[botAI->GetBot()->GetGUID()].parked = !read.walk;
 }
 
 bool IsToCStagingHeld(PlayerbotAI* botAI) { return ReadStand(botAI, false).held; }

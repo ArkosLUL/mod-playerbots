@@ -7,91 +7,71 @@
 #include "TwinValkyrState.h"
 
 #include <algorithm>
-#include <vector>
 
-#include "Creature.h"
-#include "Group.h"
 #include "InstanceScript.h"
-#include "Map.h"
 #include "MotionMaster.h"
 #include "MoveSpline.h"
-#include "Player.h"
-#include "PlayerbotAI.h"
-#include "Spell.h"
-#include "SpellMgr.h"
-#include "Timer.h"
 #include "ToCEncounterGate.h"
-#include "ToCSharedHelpers.h"
 #include "TwinValkyrCamp.h"
-#include "TwinValkyrCover.h"
+#include "TwinValkyrCasts.h"
 #include "TwinValkyrLust.h"
 #include "TwinValkyrSoak.h"
 #include "TwinValkyrStateWrite.h"
 #include "TwinValkyrTanks.h"
-
-using namespace TrialOfTheCrusaderHelpers;
+#include "TwinValkyrVortex.h"
 
 namespace ToCTwinValkyr
 {
 namespace
 {
-constexpr float TWIN_ARENA_SCAN_RADIUS = 100.0f;
-constexpr float TWIN_FETCH_CLOSING = 1.0f;
-constexpr float TWIN_AT_SPOT = 12.0f;
-constexpr uint8 TWIN_LUST_SPECIALS = 3;
-constexpr uint32 TWIN_NORMAL_LUST_MS = 20000;
+constexpr float ARENA_SCAN_RADIUS = 100.0f;
+constexpr float FETCH_CLOSING = 1.0f;
+constexpr float AT_SPOT = 12.0f;
+constexpr uint8 LUST_SPECIALS = 3;
+constexpr uint32 NORMAL_LUST_MS = 20000;
 
-std::vector<uint32> const TWIN_ARENA_ENTRIES = {NPC_CONCENTRATED_LIGHT, NPC_CONCENTRATED_DARK,
-                                                static_cast<uint32>(ToCNpcs::NPC_LIGHT_ESSENCE),
-                                                static_cast<uint32>(ToCNpcs::NPC_DARK_ESSENCE)};
+constexpr uint8 LIGHT_VORTEX_SPECIAL = 0x1;
+constexpr uint8 LIGHT_PACT_SPECIAL = 0x4;
+constexpr uint8 ALL_SPECIALS = 0xF;
 
-Creature* AliveTwin(Map* map, InstanceScript* instance, uint32 type)
+uint8 SpecialOf(uint8 light, TwinColour colour)
 {
-    ObjectGuid const guid = instance->GetGuidData(type);
-    if (guid.IsEmpty())
-        return nullptr;
-
-    Creature* twin = map->GetCreature(guid);
-    return twin && twin->IsAlive() ? twin : nullptr;
+    return colour == TwinColour::None ? 0 : static_cast<uint8>(light << (Slot(colour) - 1));
 }
 
-ObjectGuid GuidOf(Creature* creature) { return creature ? creature->GetGUID() : ObjectGuid::Empty; }
-
-void ScanArena(Creature* twin, TwinValkyrState& state)
+void ScanArena(Creature* twin, TwinFight& fight)
 {
-    state.orbs.clear();
-    state.portals.clear();
+    fight.orbs.clear();
+    fight.portals.clear();
+    if (!twin)
+        return;
 
-    static ToCEntrySet const arenaSet(TWIN_ARENA_ENTRIES);
+    static ToCEntrySet const arenaSet({KITS[1].orb, KITS[2].orb, KITS[1].portal, KITS[2].portal});
     std::vector<Creature*> creatures;
-    GetCreatureListWithEntriesInGrid(twin, creatures, arenaSet, TWIN_ARENA_SCAN_RADIUS);
+    GetCreatureListWithEntriesInGrid(twin, creatures, arenaSet, ARENA_SCAN_RADIUS);
     for (Creature* creature : creatures)
     {
         if (!creature->IsAlive())
             continue;
 
         uint32 const entry = creature->GetEntry();
-        if (entry == static_cast<uint32>(ToCNpcs::NPC_LIGHT_ESSENCE) ||
-            entry == static_cast<uint32>(ToCNpcs::NPC_DARK_ESSENCE))
+        TwinColour const portal = FirstColour([entry](TwinColour colour) { return KitOf(colour).portal == entry; });
+        if (portal != TwinColour::None)
         {
-            TwinColour const colour =
-                entry == static_cast<uint32>(ToCNpcs::NPC_LIGHT_ESSENCE) ? TwinColour::Light : TwinColour::Dark;
-            state.portals.push_back({creature->GetGUID(), colour, creature->GetPosition()});
+            fight.portals.push_back({creature->GetGUID(), portal, creature->GetPosition()});
             continue;
         }
 
         TwinOrb orb;
-        orb.guid = creature->GetGUID();
-        orb.colour = entry == NPC_CONCENTRATED_LIGHT ? TwinColour::Light : TwinColour::Dark;
-        orb.position = creature->GetPosition();
-
-        float x = 0.0f;
-        float y = 0.0f;
+        orb.id = creature->GetGUID().GetRawValue();
+        orb.colour = entry == KITS[1].orb ? TwinColour::Light : TwinColour::Dark;
+        orb.at = At(creature);
         float z = 0.0f;
-        orb.destination = creature->GetMotionMaster()->GetDestination(x, y, z) ? Position(x, y, z) : orb.position;
-        orb.speed = creature->movespline->Finalized() ? 0.0f : creature->movespline->Velocity();
+        if (!creature->GetMotionMaster()->GetDestination(orb.to.x, orb.to.y, z))
+            orb.to = orb.at;
 
-        state.orbs.push_back(orb);
+        orb.speed = creature->movespline->Finalized() ? 0.0f : creature->movespline->Velocity();
+        fight.orbs.push_back(orb);
     }
 }
 
@@ -104,89 +84,56 @@ void TrackApproach(TwinApproach& approach, Creature* twin, Position const& spot,
     }
 
     float const distance = twin->GetExactDist2d(spot);
-    if (!approach.valid || distance < approach.mark - TWIN_FETCH_CLOSING)
-    {
-        approach.valid = true;
-        approach.mark = distance;
-        approach.sinceMs = now;
-        return;
-    }
-
-    approach.mark = std::max(approach.mark, distance);
+    if (!approach.valid || distance < approach.mark - FETCH_CLOSING)
+        approach = {true, distance, now};
+    else
+        approach.mark = std::max(approach.mark, distance);
 }
 
-bool AtSpot(TwinValkyrState const& state, Creature* twin)
+bool AtSpot(TwinFight const& fight, Creature* twin)
 {
     Unit* victim = twin ? twin->GetVictim() : nullptr;
-    if (!victim || std::find(state.tanks.begin(), state.tanks.end(), victim->GetGUID()) == state.tanks.end())
-        return false;
-
-    Position const spot = CampTankSpot(state.pull.camp, TwinColourOf(twin), state.tanks.size());
-    return state.pull.camp != TwinCamp::Staging && twin->GetExactDist2d(spot) <= TWIN_AT_SPOT;
+    return victim && std::ranges::find(fight.tanks, victim->GetGUID()) != fight.tanks.end() &&
+           fight.pull.camp != TwinCamp::Staging &&
+           twin->GetExactDist2d(TankSpot(fight, TwinColourOf(twin))) <= AT_SPOT;
 }
 
-uint8 SpecialRunning(TwinValkyrState const& state)
+void StartSpecial(TwinFight& fight, uint8 special, bool heroic, Player* bot)
 {
-    switch (state.vortex)
-    {
-        case TwinColour::Light:
-            return TWIN_SPECIAL_LIGHT_VORTEX;
-        case TwinColour::Dark:
-            return TWIN_SPECIAL_DARK_VORTEX;
-        default:
-            break;
-    }
-
-    ObjectGuid const pact = !state.pactTwin.IsEmpty() ? state.pactTwin : state.shieldedTwin;
-    if (pact.IsEmpty())
-        return 0;
-
-    return pact == state.fjola ? TWIN_SPECIAL_LIGHT_PACT : TWIN_SPECIAL_DARK_PACT;
-}
-
-uint8 VortexKindOf(TwinColour colour)
-{
-    return colour == TwinColour::Light ? TWIN_SPECIAL_LIGHT_VORTEX : TWIN_SPECIAL_DARK_VORTEX;
-}
-
-void StartSpecial(TwinPull& pull, uint8 kind, bool heroic, Player* bot)
-{
-    if ((pull.cycle & kind) || pull.cycle == TWIN_SPECIAL_ALL)
+    TwinPull& pull = fight.pull;
+    if ((pull.cycle & special) || pull.cycle == ALL_SPECIALS)
         pull.cycle = 0;
 
-    pull.cycle |= kind;
-    if (pull.specials < TWIN_LUST_SPECIALS)
-        ++pull.specials;
-
-    if (kind == TWIN_SPECIAL_LIGHT_VORTEX || kind == TWIN_SPECIAL_DARK_VORTEX)
+    pull.cycle |= special;
+    pull.specials = std::min<uint8>(pull.specials + 1, LUST_SPECIALS);
+    if (fight.vortex != TwinColour::None)
     {
-        pull.raid = kind == TWIN_SPECIAL_LIGHT_VORTEX ? TwinColour::Light : TwinColour::Dark;
+        pull.raid = fight.vortex;
         return;
     }
 
-    TwinColour const shielded = kind == TWIN_SPECIAL_LIGHT_PACT ? TwinColour::Light : TwinColour::Dark;
-    if (shielded != pull.raid)
+    if (special != SpecialOf(LIGHT_PACT_SPECIAL, pull.raid))
         return;
 
-    if ((pull.cycle & VortexKindOf(pull.raid)) || (heroic && !TwinValkyrLustAtHand(bot)))
+    if ((pull.cycle & SpecialOf(LIGHT_VORTEX_SPECIAL, pull.raid)) || (heroic && !LustAtHand(bot)))
         pull.raid = OtherColour(pull.raid);
     else
         pull.bruteShield = true;
 }
 
-bool LustWindowReached(TwinValkyrState const& state, Creature* fjola, Creature* eydis, bool heroic, uint32 now)
+bool LustWindowReached(TwinFight const& fight, ByColour<Creature*> const& twins, bool heroic, uint32 now)
 {
     if (heroic)
-        return state.pull.bruteShield || state.pull.specials >= TWIN_LUST_SPECIALS;
+        return fight.pull.bruteShield || fight.pull.specials >= LUST_SPECIALS;
 
-    return getMSTimeDiff(state.pull.startMs, now) >= TWIN_NORMAL_LUST_MS ||
-           (AtSpot(state, fjola) && AtSpot(state, eydis));
+    return getMSTimeDiff(fight.pull.startMs, now) >= NORMAL_LUST_MS ||
+           std::ranges::all_of(COLOURS, [&](TwinColour colour) { return AtSpot(fight, twins[Slot(colour)]); });
 }
 
-void UpdatePull(TwinValkyrState& state, Creature* fjola, Creature* eydis, Player* bot, Map* map, uint32 now)
+void UpdatePull(TwinFight& fight, ByColour<Creature*> const& twins, Player* bot, uint32 now)
 {
-    TwinPull& pull = state.pull;
-    if (!(fjola && fjola->IsInCombat()) && !(eydis && eydis->IsInCombat()))
+    TwinPull& pull = fight.pull;
+    if (std::ranges::none_of(twins, [](Creature* twin) { return twin && twin->IsInCombat(); }))
     {
         pull = TwinPull();
         return;
@@ -198,95 +145,91 @@ void UpdatePull(TwinValkyrState& state, Creature* fjola, Creature* eydis, Player
         pull.startMs = now;
     }
 
-    uint8 const special = SpecialRunning(state);
+    bool const heroic = bot->GetMap()->IsHeroic();
+    uint8 const special =
+        fight.vortex != TwinColour::None
+            ? SpecialOf(LIGHT_VORTEX_SPECIAL, fight.vortex)
+            : SpecialOf(LIGHT_PACT_SPECIAL, fight.pact != TwinColour::None ? fight.pact : fight.shield);
     if (special && special != pull.special)
-        StartSpecial(pull, special, map->IsHeroic(), bot);
+        StartSpecial(fight, special, heroic, bot);
 
     pull.special = special;
     if (!special)
         pull.camp = CampFor(pull.raid);
 
-    TrackApproach(pull.approach[0], fjola, CampTankSpot(pull.camp, TwinColour::Light, state.tanks.size()), now);
-    TrackApproach(pull.approach[1], eydis, CampTankSpot(pull.camp, TwinColour::Dark, state.tanks.size()), now);
+    for (TwinColour colour : COLOURS)
+        TrackApproach(pull.approach[Slot(colour)], twins[Slot(colour)], TankSpot(fight, colour), now);
 
-    if (!pull.lustOpen && LustWindowReached(state, fjola, eydis, map->IsHeroic(), now))
+    if (!pull.lustOpen && LustWindowReached(fight, twins, heroic, now))
     {
         pull.lustOpen = true;
         pull.lustOpenMs = now;
     }
 }
+
+void ListAllies(TwinFight& fight, Player* bot)
+{
+    fight.allies.clear();
+    if (!fight.pull.engaged && fight.orbs.empty())
+        return;
+
+    for (Player* member : LivingRaiders(bot))
+        fight.allies.push_back({member->GetGUID(), At(member), member->GetSpeed(MOVE_RUN), EssenceOf(member)});
+}
 }
 
 void TickTwinValkyr(PlayerbotAI* botAI)
 {
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    Map* map = bot ? bot->FindMap() : nullptr;
-    if (!map || map->GetId() != TRIAL_OF_THE_CRUSADER_MAP_ID || !bot->GetInstanceId())
+    Player* bot = botAI->GetBot();
+    if (!bot->IsInWorld() || bot->GetMapId() != TRIAL_OF_THE_CRUSADER_MAP_ID || !bot->GetInstanceId())
         return;
 
     InstanceScript* instance = bot->GetInstanceScript();
     if (!instance)
         return;
 
+    ForgetView(bot);
     TwinValkyrState& state = twinStates.For(bot->GetInstanceId());
+    TwinFight& fight = state.fight;
     uint32 const now = getMSTime();
-    if (state.memoValid && state.memoMs == now)
+    if (fight.valid && fight.stampMs == now)
         return;
 
-    state.memoMs = now;
-    state.memoValid = true;
+    fight.stampMs = now;
+    fight.valid = true;
 
-    Creature* fjola = AliveTwin(map, instance, TOC_DATA_FJOLA);
-    Creature* eydis = AliveTwin(map, instance, TOC_DATA_EYDIS);
-    state.fjola = GuidOf(fjola);
-    state.eydis = GuidOf(eydis);
+    ByColour<Creature*> const twins = {nullptr, LivingCreature(bot, instance->GetGuidData(TOC_DATA_FJOLA)),
+                                       LivingCreature(bot, instance->GetGuidData(TOC_DATA_EYDIS))};
+    auto const runs = [&](uint32 TwinKit::*spell)
+    { return FirstColour([&](TwinColour colour) { return RunningSpell(twins[Slot(colour)], KitOf(colour).*spell); }); };
+    for (TwinColour colour : COLOURS)
+        fight.twins[Slot(colour)] = twins[Slot(colour)] ? twins[Slot(colour)]->GetGUID() : ObjectGuid::Empty;
 
-    bool const lightVortex =
-        fjola && fjola->FindCurrentSpellBySpellId(sSpellMgr->GetSpellIdForDifficulty(SPELL_LIGHT_VORTEX, fjola));
-    bool const darkVortex =
-        eydis && eydis->FindCurrentSpellBySpellId(sSpellMgr->GetSpellIdForDifficulty(SPELL_DARK_VORTEX, eydis));
-    state.vortex = lightVortex ? TwinColour::Light : darkVortex ? TwinColour::Dark : TwinColour::None;
+    fight.vortex = runs(&TwinKit::vortex);
+    fight.pact = runs(&TwinKit::pact);
+    fight.shield = FirstColour([&](TwinColour colour)
+                               { return ToCAura(twins[Slot(colour)], KitOf(colour).shield) != nullptr; });
+    state.shield = fight.shield;
 
-    bool const lightPact =
-        fjola && fjola->FindCurrentSpellBySpellId(sSpellMgr->GetSpellIdForDifficulty(SPELL_LIGHT_TWIN_PACT, fjola));
-    bool const darkPact =
-        eydis && eydis->FindCurrentSpellBySpellId(sSpellMgr->GetSpellIdForDifficulty(SPELL_DARK_TWIN_PACT, eydis));
-    state.pactTwin = lightPact ? GuidOf(fjola) : darkPact ? GuidOf(eydis) : ObjectGuid::Empty;
-
-    bool const lightShield = fjola && fjola->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_LIGHT_SHIELD, fjola));
-    bool const darkShield = eydis && eydis->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_DARK_SHIELD, eydis));
-    state.shieldedTwin = lightShield ? GuidOf(fjola) : darkShield ? GuidOf(eydis) : ObjectGuid::Empty;
-    state.shield = lightShield ? TwinColour::Light : darkShield ? TwinColour::Dark : TwinColour::None;
-
-    if (fjola || eydis)
+    Creature* const living = twins[1] ? twins[1] : twins[2];
+    ScanArena(living, fight);
+    fight.tanks = ResolveTanks(bot);
+    UpdatePull(fight, twins, bot, now);
+    state.raid = fight.pull.raid;
+    state.camp = fight.pull.camp;
+    ListAllies(fight, bot);
+    if (living)
     {
-        ScanArena(fjola ? fjola : eydis, state);
+        DealStands(fight, bot, now);
     }
     else
     {
-        state.orbs.clear();
-        state.portals.clear();
+        fight.dealt = false;
+        fight.stands.clear();
+        fight.soakers.clear();
     }
 
-    Group* group = bot->GetGroup();
-    state.tankGroup = group ? group->GetGUID() : ObjectGuid::Empty;
-    state.tanks = group ? ResolveTwinTanks(group) : std::vector<ObjectGuid>();
-
-    UpdatePull(state, fjola, eydis, bot, map, now);
-    state.raid = state.pull.raid;
-    state.camp = state.pull.camp;
-    if (fjola || eydis)
-    {
-        DealStands(state, bot, now);
-    }
-    else
-    {
-        state.standDealValid = false;
-        state.stands.clear();
-        state.soakers.clear();
-    }
-
-    PlanSoaks(state, bot);
-    UpdateOrbCover(state, bot);
+    PlanSoaks(state);
+    UpdateOrbCover(state);
 }
 }

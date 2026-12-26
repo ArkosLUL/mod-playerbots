@@ -9,6 +9,8 @@
 #include <algorithm>
 
 #include "MimironApproach.h"
+#include "MimironCore.h"
+#include "MimironDodges.h"
 #include "MimironHandover.h"
 #include "MimironHazards.h"
 #include "MimironTanks.h"
@@ -29,7 +31,7 @@ std::vector<Player*> Phase3Members(Player* bot)
 
 std::optional<MimironSlot> Phase3Slot(Player* bot, Unit* acu)
 {
-    std::vector<Player*> const members = ViewOf(bot).ranged ? Phase3Members(bot) : std::vector<Player*>();
+    std::vector<Player*> const members = Phase3Members(bot);
     if (members.empty())
         return std::nullopt;
 
@@ -70,6 +72,23 @@ std::optional<MimironSlot> MeleeRingSlot(Player* bot, Unit* vx001, bool phase4)
                        index, count, phase4 ? ULDUAR_MIMIRON_SPREAD_TOLERANCE : ULDUAR_MIMIRON_PHASE2_CLUMP_TOLERANCE};
 }
 
+std::optional<MimironSlot> Phase3MeleeSlot(Player* bot, Unit* acu, bool walkIn)
+{
+    if (walkIn)
+        return MimironSlot{"p3melee", ULDUAR_MIMIRON_ROOM_CENTER};
+
+    if (PlayerbotAI::IsTank(bot))
+        return std::nullopt;
+
+    if (CoreLanding(bot))
+        return MimironSlot{"p3land", OnFloor(At(acu))};
+
+    bool const free = ViewOf(bot).AcuAirborne() && TargetsOf(bot, NPC_ASSAULT_BOT).empty() &&
+                      TargetsOf(bot, NPC_JUNK_BOT).empty();
+    Creature* const beam = free ? AssaultBeam(bot) : nullptr;
+    return beam ? std::optional(MimironSlot{"p3pad", OnFloor(At(beam))}) : std::nullopt;
+}
+
 std::optional<MimironSlot> AerialUnitSlot(Player* bot, Unit* acu, bool walkIn)
 {
     if (ViewOf(bot).mainTank)
@@ -80,8 +99,7 @@ std::optional<MimironSlot> AerialUnitSlot(Player* bot, Unit* acu, bool walkIn)
                            OnFloor(ClampToRoom(Ahead(At(acu), East() + ULDUAR_MIMIRON_BOMB_TANK_BEARING,
                                                      ULDUAR_MIMIRON_BOMB_TANK_DISTANCE)))};
 
-    std::optional<MimironSlot> const slot = Phase3Slot(bot, acu);
-    return slot || !walkIn ? slot : PocketSlot(bot);
+    return ViewOf(bot).ranged ? Phase3Slot(bot, acu) : Phase3MeleeSlot(bot, acu, walkIn);
 }
 
 Position Phase4TankSpot(Player* bot)
@@ -301,7 +319,7 @@ bool SpreadWalkDue(Player* bot)
 {
     MimironView const& view = ViewOf(bot);
     std::optional<MimironSlot> const& slot = SlotOf(bot);
-    if (!slot || bot->GetExactDist2d(slot->at) <= slot->tolerance)
+    if (!slot || bot->GetExactDist2d(slot->at) <= slot->tolerance || ShockWaits(bot))
         return false;
 
     Point const at = PointOf(slot->at);

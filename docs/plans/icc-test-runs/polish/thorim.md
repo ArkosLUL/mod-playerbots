@@ -3,8 +3,8 @@
 Trace slug `thorim`, traces `603_*_thorim_*`, raid `uld`: 25-man normal on
 pools `uld1`-`uld30` (ilvl 226, design A/B/C by (n-1) mod 3), hard mode (Sif
 joins phase 2), DC scenario `uld-thorim`. Reader `tools/botobs/bosses/thorim.py`
-(`--ahead --window <report.md>...` judges rounds 73 and 74, `--doors --window`
-the giants), tests in `tools/botobs/tests/test_thorim.py`. Mechanics and decisions:
+(with `--window <report.md>...`: `--opening` and `--campcone` judge round 75,
+`--ahead` 73 and 74, `--doors` the giants), tests in `tools/botobs/tests/test_thorim.py`. Mechanics and decisions:
 `docs/raids/ulduar/thorim.md`. Older rounds: [history](history/thorim.md).
 
 ## State
@@ -36,31 +36,37 @@ bear; the gauntlet tank is A's death knight, B's and C's bear. Healers: A holy
 paladin, disc, resto shaman, resto druid; B holy paladin, disc, resto shaman,
 holy priest; C disc, resto shaman, holy priest, resto druid.
 
-**Status on `24171ceaa`** (30 pulls, round 73's first): hard mode kept in 30,
-hard kills 21. Only A is at 8 of 10.
+**Status on `eda8d51cc`** (30 pulls, round 74's first): hard mode kept in 29,
+hard kills 21. A and C are at 8 of 10, B isn't.
 
-| Design | Hard kills, `24171ceaa` | `0a1cfda74` (30) | `f43c5bc90` (30) | `d7cf9fb65` (62) |
-|---|---|---|---|---|
-| A | 10 of 10 | 9 of 10 | 7 of 10 | 19 of 22 |
-| B | 4 of 10 | 6 of 10 | 6 of 10 | 9 of 20 |
-| C | 7 of 10 | 7 of 10 | 7 of 10 | 15 of 20 |
+| Design | Hard kills, `eda8d51cc` | `24171ceaa` (30) | `0a1cfda74` (30) | `f43c5bc90` (30) | `d7cf9fb65` (62) |
+|---|---|---|---|---|---|
+| A | 8 of 10 | 10 of 10 | 9 of 10 | 7 of 10 | 19 of 22 |
+| B | 3 of 10 | 4 of 10 | 6 of 10 | 6 of 10 | 9 of 20 |
+| C | 10 of 10 | 7 of 10 | 7 of 10 | 7 of 10 | 15 of 20 |
+
+A's ninth kill was in normal mode.
 
 10-man never ran.
 
-**Open failures, ranked** (counts of 3 and 5 from `9aed8c1b4`):
+**Open failures, ranked** (on `eda8d51cc`, 4 on `9aed8c1b4`):
 
-1. A tank dead within 4 s from 60% or more with the raid up: 16 of 30 pulls on
-   `24171ceaa` (B 7 of 10), 33 of the 60 before R73. R74 works on it.
-2. B's race: its healers dry by ~+160 s with no paladin damage dealer's second
-   Hand to spare.
-3. The bare tail of a late hold: Unbalancing Strike is the killing blow in 9 of
+1. B's healers and then its bear: 4 of B's 7 wipes lost a healer before the first
+   tank, which was the bear each time, at +147-203 s; 5 of 7 with 230.
+2. B's late openings: 5 of 10 pulls, 4-5 points of his health, three wipes at
+   0.5-5%. R75 works on it.
+3. A tank dead within 4 s from 60% or more with the raid up: 12 of 30 pulls (A 1,
+   B 8, C 3), 88k in 2.8 s; 16 before R74, 33 of the 60 before R73.
+4. The bare tail of a late hold: Unbalancing Strike is the killing blow in 9 of
    37 first tank deaths, 40-54k, every cover spent.
-4. The end after the last tank: he dies or not at 0-6%.
-5. Before the first tank death: Chain Lightning 60, Volley 17, Lightning Charge
-   16, Blizzard 10 deaths in 61 pulls.
-6. The gauntlet's clock: 72.2 s from the Colossus's death to the tank at the
+5. Chain Lightning: 44 deaths in 24 of 266 chains, 13 of them at +117 s, while the
+   raid moves for Sif's Frost Nova and Blizzard.
+6. Lightning Charge on the camp: 27 hits, 22 dead after +40 s (B 15). R75 works
+   on it.
+7. The end after the last tank: he dies or not at 0-6%.
+8. The gauntlet's clock: 72.2 s from the Colossus's death to the tank at the
    jump (74.2 without the drags), accepted by the user.
-7. Seen in the gauntlet: healers stand 7-10 yd from the Giant, inside Stomp (26k
+9. Seen in the gauntlet: healers stand 7-10 yd from the Giant, inside Stomp (26k
    a pull), since their trail stops 15 yd short of the tank with him between. A
    lane change on the walk to a pack costs up to ~3 s. Runic Barrier halves the
    damage on the Colossus for 20 s, and the cooldown row doesn't wait it out.
@@ -96,7 +102,11 @@ hard kills 21. Only A is at 8 of 10.
   Half held: the Colossus lives 19.4 s (23.9), the Giant still 30.6.
 - R73: heals timed to his swings. Half held: 16 of 30 pulls with a tank burst
   (33 of 60), a heal under way at 43% of his hits (33, aim 60).
-- R74: one healer a hit, Lightning Charge in the forecast. Not judged yet.
+- R74: one healer a hit, Lightning Charge in the forecast. Half held: 12 of 30
+  pulls with a tank burst (16), two heals on one hit 6.2% (11.9), its big hits
+  met 42% (35, aim 50).
+- R75: the tow to the tank spot kept free of `tank face`, threat redirected to the
+  holder, the camp kept out of the lit cone. Not judged yet.
 
 **Tried and rejected:**
 
@@ -118,6 +128,9 @@ hard kills 21. Only A is at 8 of 10.
 - Kicking Sif's Frostbolt (not selectable); dispelling 62338 or 62942
   (DispelType 0); the death knight for the bear (first to die in 20 of 22).
 - A smash dodge to the nearest safe-lane waypoint: pulls melee off their pack.
+- A shorter hold after an avoided strike: 2 of 14 such late holds died, 19 of 133
+  swapped ones did. Enraged Regeneration as the warrior's fallback: needs an
+  enrage, 30% over 10 s against a 3 s burst.
 - A Blizzard step inside his reach; `reach melee` held; the waiting tank's
   weapon strikes held.
 
@@ -161,82 +174,99 @@ hard kills 21. Only A is at 8 of 10.
 paladin's Divine Shield, to hold him after the last tank; the holder stepping
 1-4 yd out of the Lightning Charge cone after that orb's chain.
 
+**To run:** 30 pulls with `Playerbots.RaidPredictiveHealing` off, against as many
+with it on, on one build (decision 424). No fewer tank bursts or no more hard kills
+with it on: R73 and R74 go.
+
 **Open question:** none. The bear running the hallway in Cat Form with Dash
 (~5 s) stays unasked: he could land beside Thorim out of bear form.
 
-## Round 74 (decision 424: the shared heals ahead, Lightning Charge)
+## Round 75 (why B wins 3 of 10 where A and C win)
 
-**Read:** `q-thorim-1.md` (30 pulls, `24171ceaa`, round 73's first, no server
-freeze), all its traces, by `--ahead --window`; part 4 of `g-predict.PLAN.md`,
-measured on the same pulls.
+**Read:** the window's 30 pulls on `eda8d51cc` by `--ahead`, `--doors`, the new
+`--opening` and `--campcone`, each B pull's opening and deaths. 10 / 10 / 10
+pulls, heals ahead on.
 
-**Verdict on R73.** It helps, no back-out met, two aims missed:
+**Verdict on R74: kept.** No back-out met, most aims missed:
 
-| | Before | Aim, out | `24171ceaa` |
+| | `24171ceaa` | Aim, out | `eda8d51cc` (A / B / C) |
 |---|---|---|---|
-| Pulls with a tank dead within 4 s | 33 of 60 | ≤ 8 of 30 | 16 of 30 (A 3, B 7, C 6) |
-| Cast heal under way at his hits, % | 33 | ≥ 60 | 43 |
-| Hard kills | 42 of 60 | ≥ 24 of 30 | 21 (A 10, B 4, C 7) |
-| Healer mana at +120 / +160 s, % | 48 / 36 | out < 40 / < 28 | 50 / 33 |
-| Raid deaths before the first tank death a minute | 0.89 | out > 1.2 | 0.77 |
+| Heals ahead within 0.7 s of another's, % | 11.9 | < 4 | 6.2 (7.6 / 9.2 / 0) |
+| Big hits with a cast heal under way, % | 59 | out < 54 | 55 (64 / 62 / 39) |
+| Heals followed onto a later cast | 16 | 0 | 5 of 952, none let go |
+| Broken for a spike on a target under 25% | 0 | 0 | 0 |
+| Lightning Charge's big hits with a cast heal, % | 35 | ≥ 50, out ≤ 35 | 42 (60 / 56 / 29) |
+| Pulls with a tank dead within 4 s | 16 | ≤ 8 | 12 (1 / 8 / 3) |
 
-27 such deaths, a median 4 hits in 3.0 s for 77k; at the first hit of 11 a heal
-was under way. The heals land, and the bursts are still bigger than one heal.
+Healer mana 50 / 33% and 0.81 raid deaths a minute pass R73's lines. B meets more
+of its big hits than C, so more healing isn't what B lacks. The comparison with the
+setting off is still to be run.
 
-**Root causes** (the brief's, each replayed on the 30 pulls):
+**Root causes.** B's seven wipes are two kinds:
 
-- *Two healers for one hit.* `PlanAhead` counted only gains landing before the
-  hit, and a heal ahead lands 0.3 s after it: 11.9% of the landed ones came
-  within 0.7 s of another healer's, 30% overheal on the second (14%).
-- *A later cast taken for the heal ahead*, by spell id: 16 of 1,230, 6 of them
-  let go though they were none.
-- *Lightning Charge was not in the forecast*: a median 34% of a tank's health,
-  the tank at 97% as it lands. Of its 77 big hits 35% met a cast heal, of all
-  763 big hits 59%.
-- Casts broken for a spike: 13, none on anybody under 25% or dead after it.
+1. *A late opening* (219, 230, 236; also the kills 224, 239). Thorim stood over
+   10 yd off the tank spot for 9.3 s a pull after +10 s in B, 1.0 in A and 1.2 in C.
+   Heroism came at +25-32 s, he kept 4-5 points more health to +150 s, and the
+   three wipes ended with him at 0.5, 5 and 2%. B's other five kept A's pace to
+   +150 s (24.8% left, A 24.9), so this is B's damage gap.
+   - `tank face` took back each step of the tow, 0.1-0.3 s after it: 48 orders
+     from +10 to +33 s in 239, 17 in 224. B's warrior suffers most, as he taunts
+     from melee range far out.
+   - Melee took him back as the taunt ran out (a death knight held him from +13
+     to +31 s in 219). The class redirects are off here, and 31 of 88 Tricks and
+     Misdirections went to damage dealers.
+   - In 230 he stood 8.1 yd from the spot, 0.1 past the wait's radius.
+2. *A healer dead first, then the bear* (221, 222, 228, 234; the healer in 230 too):
+   the bear was B's first tank to die in all four, at +147-203 s. None of B's three
+   kills lost a healer before that. The five pulls' healers fell to Lightning Charge
+   (2), Chain Lightning (2), Sif's Frostbolt, Volley and Frost Nova (1 each).
 
-**Built.** Shared (`RaidPredictiveHealing`, items 1-4 of the brief): a hit whose
-heal is on its way is answered, unless that heal leaves the tank under the floor
-as the next hit comes; a healer's cast is followed, not its spell; a spike
-breaks no heal on a dying member, else the healthiest target's first; Beacon of
-Light copies count where they land. His own: `AddLightningCharge`
-(`ThorimPredict.cpp`), the hit due as the lit orb's timer runs out, for each tank
-in the 40° half cone. That cone named 137 of 141 tank hits a second before, 9 falsely.
+*The camp in the cone, every design*: 27 hits, 22 dead. 13 came after an `avoid
+aoe`, `flee` or reach walk, 11 as Frost Nova's step ended under a lit orb and sent
+the bot home across the cone (three at once in 230).
 
-**Replayed** (one healer a hit; nobody freed does anything else, so a floor):
+**Built**, all in Thorim's folder:
 
-| | Before | After |
-|---|---|---|
-| Heals ahead landed | 958 | 839 |
-| Within 0.7 s of another's, % | 11.9 | 4.9 |
-| Overheal, all / the second, % | 16 / 29 | 14 / 22 |
-| Big hits with a direct heal under way, % | 57.7 | 57.3 |
+- Tanks: `tank face` blocked in phase 2, reach and charge blocked while he hits the
+  bot off the spot.
+- Rogues and hunters redirect to the holder, or the anchor tank (the main tank
+  without one), from his landing to +40 s; the class Tricks held from the balcony
+  release on.
+- The ranged's opening ends with him within 10 yd of the spot (8).
+- Under a lit orb: no `avoid aoe` or `flee` for the camp, no reach walk from inside
+  the cone, no walk home across it (`thorim.conestay`), and a Frost Nova step
+  crosses it only if it beats it. Bots stand and cast more, walk less.
+- Review: a step still under way as its 6 s window ends is walked on, if it's the
+  nearer way out of the cone. 230's three were 16-33° off the orb on their way out,
+  still moving, when it turned them back through it; `conestay` holds only a bot
+  that stands outside.
 
-What is left are tanks under the floor even with the first heal, which take two on
-purpose. Lightning Charge: 77 of 83 big ones would leave the tank under 40% with
-a swing beside them, and 26 of those without a heal had a healer free as the orb lit.
+**Next window must show** (30 pulls, `--opening` and `--campcone`):
 
-**Next window must show** (30 pulls, `--ahead --window`; the lines from "heals
-ahead landed" down, each beside its value here):
-
-| | `24171ceaa` | Aim | Out |
+| | `eda8d51cc` (A / B / C) | Aim | Out |
 |---|---|---|---|
-| Heals ahead within 0.7 s of another's, % | 11.9 | < 4 | |
-| Big hits with a cast heal under way, % | 59 | no fewer | < 54 |
-| Heals followed onto a later cast | 16 | 0 | |
-| Broken for a spike on a target under 25% | 0 | 0 | |
-| Lightning Charge's big hits with a cast heal under way, % | 35 | ≥ 50 | ≤ 35 |
-| Pulls with a tank dead within 4 s | 16 | ≤ 8 | |
+| Off the tank spot after +10 s, s a pull | 3.9 (1.0 / 9.3 / 1.2) | ≤ 1.5 each | ≥ 3.9 |
+| Home after +20 s, pulls | 5 (0 / 4 / 1) | ≤ 1 | |
+| `tank face` walks | 181 | 0 | |
+| His swings on a non-tank to +45 s | 55 (0 / 25 / 30) | ≤ 25 | ≥ 55 |
+| Heroism after +20 s, pulls | 7 | ≤ 2 | |
+| Lightning Charge hits / deaths in the camp | 27 / 22 (B 19 / 15) | ≤ 12 / 8 | deaths ≥ 22 |
+| Class walks of the camp under a lit orb | 289, 138 of them reach walks from outside the cone, not blocked | ≤ 140 | |
+| Hard kills | 21 (8 / 3 / 10) | B ≥ 6, all ≥ 24 | |
 
-R73's mana and raid death lines keep judging the whole.
+- **Way out:** off the spot or non-tank swings at the out line: the redirect node
+  and `thorim tricks hold` go. Camp cone deaths at it, or Blizzard kills 5
+  or more ranged and healers in 30 pulls (0 now): the two camp blocks and `conestay` go. Over 4
+  chain deaths before +30 s (1 now): the radius back to 8.
+- **Pointing elsewhere:** B's openings on time and still under 6 kills: the second
+  kind is what's left, B's healers first, then the bear's holds.
 
-- **Then the comparison**: the same build with `Playerbots.RaidPredictiveHealing`
-  off, 30 pulls, the same number of raids. The reader splits a window by it. No
-  fewer such deaths or no more hard kills with it on: the heals go (R73's way out).
-- **Way out:** big hits under 54%: one healer a hit (`363a6dacc`). Lightning
-  Charge at 35% or less: delete `AddLightningCharge` and its call.
-- **Pointing elsewhere:** big hits met as aimed and the bursts still there: 77k in
-  3 s is more than the two heals ahead bring, so the holder's saves are next.
+**Looked at, not built:** the swap (after an avoided strike 2 of 14 longer holds
+died, 19 of 133 swapped ones did); the holder's own saves (at the first tank deaths
+only 234's bear had some unused; B's warrior had Enraged Regeneration in 219, 236
+and 239, but it needs an enrage and heals 30% over 10 s against 88k in 3 s); the
+chains at +117 s (7 lethal, 13 dead, no one cause); a chain wait that stops a bot
+where it already bridges (228, two dead).
 
-**Shared code:** the four items, the switch and the reader, all in the brief.
-**Navprobe:** no new coordinate. **Questions:** none.
+**Shared code:** none but the reader. **Navprobe:** no new coordinate.
+**Questions:** none.

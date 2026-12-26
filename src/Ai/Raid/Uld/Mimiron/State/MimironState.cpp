@@ -8,6 +8,7 @@
 
 #include <string>
 
+#include "Creature.h"
 #include "MimironStateWrite.h"
 #include "RaidEncounter.h"
 #include "UldEncounterGate.h"
@@ -47,6 +48,17 @@ MimironMine const* MineOf(Player* self)
     return mine != state->mine.end() ? &mine->second : nullptr;
 }
 
+bool SprayRests(Player* bot, Creature* fireBot)
+{
+    MimironState const* state = MimironStateOf(bot);
+    if (!state)
+        return false;
+
+    auto const sprayed = state->sprayedMs.find(fireBot->GetGUID());
+    return sprayed != state->sprayedMs.end() &&
+           GetMSTimeDiffToNow(sprayed->second) < ULDUAR_MIMIRON_FIREBOT_SPRAY_REST_MS;
+}
+
 bool ClaimMimironPlasmaWindow(Player* bot)
 {
     MimironFightState& state = StateFor(bot).fight;
@@ -77,6 +89,11 @@ void NoteMimironSacrifice(Player* bot, uint8 slot)
         RaidObs::Note(bot, "mimiron.sacrifice",
                       std::to_string(slot) + " " +
                           std::to_string(static_cast<int32>(getMSTime() - state.barrageEndsMs)));
+}
+
+void NoteMimironSpray(Unit* fireBot)
+{
+    mimironStates.For(fireBot->GetInstanceId()).sprayedMs[fireBot->GetGUID()] = getMSTime();
 }
 
 void NoteMimironFireDodge(Player* bot) { Mine(bot).fireDodgeMs = getMSTime(); }

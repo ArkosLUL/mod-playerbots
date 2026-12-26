@@ -79,7 +79,12 @@ bool RsHalionStandTrigger::IsActive()
 bool RsHalionTargetTrigger::IsActive()
 {
     Unit* target = GetHalionTarget(botAI);
-    return target && (AI_VALUE(Unit*, "current target") != target || RaidPetOffPick(botAI, target));
+    if (!target)
+        return false;
+
+    Unit* swing = GetHalionSwing(botAI, target);
+    return AI_VALUE(Unit*, "current target") != target || (swing && bot->GetVictim() != swing) ||
+           RaidPetOffPick(botAI, target);
 }
 
 bool RsHalionTauntTrigger::IsActive() { return HalionAreaTauntDue(botAI) || GetHalionTauntTarget(botAI); }

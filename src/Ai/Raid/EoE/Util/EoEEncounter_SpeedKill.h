@@ -22,6 +22,7 @@ bool MalygosSpeedKillReleased(Player* bot);
 bool MalygosSpeedKillOpens(Player* bot);
 bool IsLeftBanishedByMalygosSpeedKill(Unit* spark);
 
+bool MalygosSpeedKillHoldsPetStuns(Player* bot);
 bool MalygosSpeedKillNoticeOpen(PlayerbotAI* botAI);
 void TickMalygosSpeedKill(PlayerbotAI* botAI);
 void EndMalygosSpeedKill(Player* bot);

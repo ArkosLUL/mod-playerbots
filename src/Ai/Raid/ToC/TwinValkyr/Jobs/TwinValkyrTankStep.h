@@ -7,25 +7,21 @@
 #ifndef PLAYERBOTS_TOCTWINVALKYRTANKSTEP_H
 #define PLAYERBOTS_TOCTWINVALKYRTANKSTEP_H
 
+#include "RaidGeometry.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
 
 namespace TwinValkyrTankStep
 {
+using RaidRows::Distance;
+using RaidRows::Point;
+
 inline constexpr float TWIN_STEP_PAST = 7.5f;
 inline constexpr float TWIN_STEP_PER_YARD = 0.8f;
 inline constexpr float TWIN_STEP_DEEPER = 2.0f;
 inline constexpr float TWIN_HOME_GAP = 6.3f;
 inline constexpr float TWIN_HOME_SHORT = 2.4f;
-
-struct Point
-{
-    float x = 0.0f;
-    float y = 0.0f;
-};
-
-inline float Distance(Point a, Point b) { return std::hypot(a.x - b.x, a.y - b.y); }
 
 inline float StepAlong(Point twin, float lane, float stackAlong, float reach, uint32_t misses)
 {

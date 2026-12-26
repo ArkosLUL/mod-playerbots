@@ -71,6 +71,7 @@ void DefineHalion(EncounterBuilder& e)
     e.OwnTargeting("rs halion targeting", Role::Any, &IsHalionTargetOwned,
                    Family::DpsAssist | Family::TankAssist | Family::DpsAoe | Family::AggressiveTarget |
                        Family::AttackAnything | Family::AttackLeastHp | Family::AttackRti);
+    e.Block("rs halion swing", Role::Any, &IsHalionSwingApart, Family::Melee);
     e.OwnMovement("rs halion movement", Role::Any, &IsHalionMovementOwned, Family::Attack);
     e.Block("rs halion spell movers", Role::Any, &IsHalionMovementOwned,
             Family::Charge | Family::Blink | Family::Disengage);

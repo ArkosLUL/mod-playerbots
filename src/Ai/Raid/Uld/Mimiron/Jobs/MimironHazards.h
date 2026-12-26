@@ -60,6 +60,7 @@ bool FireSafe(MimironFloor const& floor, Point at);
 bool BombSafe(MimironFloor const& floor, Point at);
 bool MineSafe(MimironFloor const& floor, Point at);
 bool RocketSafe(MimironFloor const& floor, Point at);
+bool ShockMelee(Player* bot);
 bool ShockSafe(MimironFloor const& floor, Point at);
 bool BlastSafe(Player* bot, MimironFloor const& floor, Point at);
 bool SprayedBy(Stance const& lane, Point at, float halfWidth);

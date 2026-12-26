@@ -20,10 +20,11 @@ The orchestrator alone edits this table.
 | 1 | `t-tests`: test rows, `naxx` in the runner ([brief](t-tests.PLAN.md)) | merged 2026-12-25 (DC `4982dcf`, here `nx/t-tests`) | 15 rows, 10N and 25N, on the `os` pools; job file [first-window.jobs.json](first-window.jobs.json), 90 pulls. Needs `s-split` merged and a build |
 | 1 | `r-spider-plague`, `r-military-construct`, `r-thaddius-frostwyrm`: audit and tactic tables ([brief](g-research.PLAN.md)) | done 2026-12-25 | `audit/<slug>.md`, `tactics/<slug>.md` for all 15 bosses, ten open questions for the interview |
 | 2 | first pulls of today's play, then one interview with the user | done 2026-12-26: pulls in window 228, interview answered | 13 of 15 bosses died in every pull, Sapphiron and Thaddius did not: [first-pulls.md](first-pulls.md) |
-| 3 | the three server fixes (decision 4) | committed 2026-12-26: core `34e8843f2`, mod-individual-progression `540126e`, `17703b1` | window 231: ice blocks and mark damage work, Sapphiron 12/15 at 25 and 3/15 at 10: [first-pulls.md](first-pulls.md#window-231-item-level-200). Faerlina's fix not pulled yet: check it with `b-spider`'s pulls |
-| 3 | bots thrown to Maexxna's wall (shared code, user's yes 2026-12-26) | first half `f7be4cbe4`; second half on `nx/knockback`, merge once the server is back up | three bots in four were not thrown yet |
-| 3 | `b-spider` ([brief](b-boss.PLAN.md)) | started 2026-12-26 | |
-| 3 | `b-frostwyrm`, `b-construct`, `b-military`, `b-plague`: same brief, two at a time | wait for the review of `b-spider` | |
+| 3 | the three server fixes (decision 4) | committed 2026-12-26: core `34e8843f2`, mod-individual-progression `540126e`, `17703b1` | window 231: ice blocks and mark damage work, Sapphiron 12/15 at 25 and 3/15 at 10: [first-pulls.md](first-pulls.md#window-231-item-level-200). Faerlina's works in window 233 |
+| 3 | bots thrown to Maexxna's wall (shared code, user's yes 2026-12-26) | merged 2026-12-26: `f7be4cbe4`, `3fcca8e26` | works: 103 of 105 thrown in window 233 |
+| 3 | `b-spider` ([brief](b-boss.PLAN.md)) | merged 2026-12-26 (`11cf6b58e`), reviewed | 90 of 90 kills in window 233, no deaths: [Pulls of b-spider](#pulls-of-b-spider) |
+| 3 | `b-frostwyrm`, `b-construct`: same brief | started 2026-12-26 | |
+| 3 | `b-military`, `b-plague`: same brief | wait for a free lane | |
 | 4 | test pulls and rounds, by the raid progression loop's rules | | |
 | 5 | closeout | | |
 
@@ -209,6 +210,39 @@ row helpers offer a shorter form than a convention describes, the row helpers wi
    step, then the 10N check. Done: at least 8 of 10 clean kills in each roster design.
 5. **Closeout:** `docs/raids/naxxramas/` holds a README and one doc per boss, `docs/raids/naxxramas.md` is gone, the Naxx lines in
    `docs/raids/README.md` (layout, "Not migrated") are true again, this folder is deleted.
+
+## Pulls of b-spider
+
+Readers in `tools/botobs/bosses/`.
+
+**Window 233 (build `60f627b19`, item level 200): 90 of 90 kills, no deaths**, without healthstones in any raid (the soulwell failed).
+
+| Boss | 25N | 10N | What the readers show |
+|---|---|---|---|
+| Anub'Rekhan | 15/15, 2:35 | 15/15, 2:36 | 28 swarms: the tank leaves within 0.3 s, never closer than 24 yd, aspect up all the time. Melee lost 30-36% of their damage above scarabs that had dropped through the floor: fixed (`3d35d9583`), 45 pulls in window 234 ([jobs](rekhan-r2.jobs.json)) |
+| Faerlina | 15/15, 1:31 | 15/15, 1:26 | 25: each Embrace 2.0-3.6 s after it was due, never a Frenzy, so the server fix works. 10: one Frenzy of 2 s |
+| Maexxna | 15/15, 1:28 | 15/15, 1:55 | 105 cocoons, none died, free after 5-8 s (longest 9.9); nobody below the floor; 3 of 65 sprays without cover on the tank; 103 of 105 thrown, about 23 yd up |
+
+**Open:** at 10 most of Faerlina's worshippers still die to splash before their Embrace is due (10 Embraces came that way). It costs nothing in
+fights of 1:26, but a slower raid would meet the Frenzy without one. Next round for her: 10 pulls a design on one build, and that.
+
+What the pulls had to show:
+
+| Boss | Reader line | Works | Doesn't |
+|---|---|---|---|
+| Anub'Rekhan | `--swarms` | aspect up, tank ahead, hardly anyone hit | no aspect, tank hit pulse after pulse |
+| Anub'Rekhan | `rekhan.bursthold` | 1 from 15 s before the second swarm | never 1 |
+| Faerlina | `--embraces` | "mind control" (25) or "the raid's kill" (10) within 5 s of due, no Frenzy. At 25 this also tests the server fix `34e8843f2` | "nobody had picked", Frenzies |
+| Faerlina | `--poison`, `--rain` | median under 4 s; longest about 2 s | 8 s; 6 s |
+| Maexxna | `--floor` | "nobody", fire opened by 0:05 | any fall |
+| Maexxna | `--cocoons` | crew named, first shot within 5 s, free under 10 s, 0 died | "no shot", "died" |
+| Maexxna | `--sprays` | 0 without cover, poison or spiderlings | anything else |
+| Maexxna | place of a wrapped bot at the stun | every one thrown, 14-30 yd up (script `mx231b.py`, else from the positions) | bots that stay where they stood |
+| Maexxna | a bot freed above z 302 | back at its place in seconds | stays up, or z under 285 |
+
+- **Aspect of the Pack stays up for the whole swarm**, the user picked "until he is far enough ahead". Reason: a model with 0-1 hits against 4-7.
+  Told to the user, open to a veto. If the pulls show the tank hit as often as in the model without it, go back to the user's version.
+- **Tank deaths in a spray during Frenzy** although the buttons were pressed: stop damage at 32% until the next spray is over.
 
 ## Lane rules
 

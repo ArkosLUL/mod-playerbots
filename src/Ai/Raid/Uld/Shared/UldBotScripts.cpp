@@ -158,10 +158,13 @@ public:
     }
 };
 
+void AddSC_MimironBotScripts();
+
 void AddSC_UlduarBotScripts()
 {
     new VezaxHazardListenerScript();
     new VezaxVaporListenerScript();
     new YoggSaronBrainLinkListenerScript();
     new YoggSaronGuardianDeathListenerScript();
+    AddSC_MimironBotScripts();
 }

@@ -152,6 +152,8 @@ bool ThorimLateHoldExternalTrigger::IsActive()
     return ThorimLateHoldExternalTarget(botAI, bot, spell) != nullptr;
 }
 
+bool ThorimRedirectTrigger::IsActive() { return IsThorimRedirectDue(botAI, bot); }
+
 bool ThorimHandTrigger::IsActive()
 {
     uint32 spellId = 0;

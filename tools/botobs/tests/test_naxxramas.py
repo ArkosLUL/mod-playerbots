@@ -274,11 +274,13 @@ class FaerlinaEmbraces(unittest.TestCase):
         self.assertEqual(text, "poison: 3 doses, 3.0 s on a player at the median, 1 ran to the end\n")
         self.assertEqual(self.section("show_poison", []), "poison: none seen\n")
 
-    def test_rain_names_the_longest(self):
+    def test_rain_gives_single_stays(self):
         text = self.section("show_rain", [
             aura(10000, MAGE, 54099), aura(11500, MAGE, 54099, gone=True),
-            aura(10000, TANK, 54099), aura(16000, TANK, 54099, gone=True)])
-        self.assertIn("2 stood in one, 7.5 s in all; longest Bulwark (tank) 6.0 s, Frost (ranged) 1.5 s", text)
+            aura(10000, TANK, 54099), aura(16000, TANK, 54099, gone=True),
+            aura(20000, MAGE, 54099), aura(22000, MAGE, 54099, gone=True)])
+        self.assertIn("2 stood in one, 3 stays, 2.0 s at the median; longest stays Bulwark (tank) 6.0 s, "
+                      "Frost (ranged) 2.0 s, Frost (ranged) 1.5 s", text)
         self.assertIn("nobody stood in one", self.section("show_rain", []))
 
 

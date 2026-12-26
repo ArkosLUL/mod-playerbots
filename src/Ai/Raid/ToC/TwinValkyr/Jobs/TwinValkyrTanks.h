@@ -7,23 +7,23 @@
 #ifndef PLAYERBOTS_TOCTWINVALKYRTANKS_H
 #define PLAYERBOTS_TOCTWINVALKYRTANKS_H
 
-#include <vector>
-
-#include "ObjectGuid.h"
+#include "ToCSharedActions.h"
 #include "TwinValkyrCommon.h"
-
-class Group;
 
 namespace ToCTwinValkyr
 {
-std::vector<ObjectGuid> ResolveTwinTanks(Group* group);
-std::vector<ObjectGuid> TwinTankGuids(Player* bot);
-TwinTankRole TankRoleOf(Player* bot);
-
+GuidVector ResolveTanks(Player* bot);
 Player* GetTwinTank(Player* bot, Unit* twin);
 bool IsTwinTank(Player* bot, Unit* twin);
-bool TwinValkyrFetchDue(PlayerbotAI* botAI, Unit* twin);
-bool TwinValkyrStepOpen(PlayerbotAI* botAI, Unit* twin);
+bool FetchDue(Player* bot, Unit* twin);
+
+bool HoldsFjola(Player* bot);
+bool HoldsEydis(Player* bot);
+bool HoldsEitherTwin(Player* bot);
+bool HoldFjola(ToCTankAction& tank, Player* bot);
+bool HoldEydis(ToCTankAction& tank, Player* bot);
+
+inline RowAction TwinTank(ToCTankAction::Hold hold) { return MakeRow<ToCTankAction>(hold); }
 }
 
 #endif

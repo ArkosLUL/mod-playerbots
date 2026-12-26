@@ -6,8 +6,10 @@
 
 #include "HalionThreat.h"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
+#include <vector>
 
 #include "Creature.h"
 #include "EncounterHelpers.h"
@@ -36,11 +38,22 @@ constexpr uint32 SPELL_TRICKS_CAST = 57934;
 constexpr uint32 SPELL_TRICKS_PROC = 59628;
 constexpr std::array<char const*, 4> HOLD_NAMES = {"none", "opener", "threat", "balance"};
 
+bool IsOutsideHunter(Player* player)
+{
+    return IsDutyBot(player) && player->getClass() == CLASS_HUNTER && RealmOf(player) == HalionRealm::Physical;
+}
+
 bool KeepsMisdirection(HalionState const& state, Player* bot)
 {
     RsHalionPlan::RaidSize const size = SizeOf(bot);
-    return size.big && size.heroic && state.stage == HalionStage::Both && bot->getClass() == CLASS_HUNTER &&
-           RealmOf(bot) == HalionRealm::Physical;
+    if (!size.big || !size.heroic || state.stage != HalionStage::Both || !IsOutsideHunter(bot))
+        return false;
+
+    std::vector<Player*> const members = MembersOf(bot);
+    return std::none_of(members.begin(), members.end(),
+                        [bot](Player* member) {
+                            return member->IsAlive() && IsOutsideHunter(member) && member->GetGUID() < bot->GetGUID();
+                        });
 }
 
 bool RedirectReady(Player* bot)
@@ -52,12 +65,12 @@ bool RedirectReady(Player* bot)
            !bot->GetSpellHistory()->HasCooldown(SPELL_TRICKS_CAST);
 }
 
-void ReleaseDragon(HalionDragon& dragon, Player* bot, uint32 now)
+void ReleaseDragon(HalionDragon& dragon, Player* bot, bool afterLead, uint32 now)
 {
     if (!dragon.active || dragon.released)
         return;
 
-    if (!IsTankPlayer(PlayerOf(bot, dragon.victim)))
+    if (!IsTankPlayer(PlayerOf(bot, dragon.victim)) || (afterLead && dragon.homing.leads))
         dragon.heldMs = 0;
     else if (!dragon.heldMs)
         dragon.heldMs = now;
@@ -74,15 +87,23 @@ void NoteTank(HalionState const& state, HalionDragon& dragon, Player* bot)
         dragon.lastTank = dragon.victim;
 }
 
+Player* DragonTank(HalionState const& state, Player* bot)
+{
+    return HolderOf(state, bot, RealmOf(bot) == HalionRealm::Twilight ? Duty::TwilightTank : Duty::PhysicalTank);
+}
+
 bool NearsTheTank(HalionState const& state, Player* bot, HalionDragon const& dragon, bool braked)
 {
-    Player* holder = PlayerOf(bot, dragon.victim);
     Creature* unit = DragonUnit(state, bot);
-    if (!holder || holder == bot || !IsTankPlayer(holder) || !unit)
+    Player* tank = PlayerOf(bot, dragon.victim);
+    if (!tank || tank == bot || !IsTankPlayer(tank))
+        tank = DragonTank(state, bot);
+
+    if (!unit || !tank || tank == bot || RealmOf(tank) != RealmOf(bot))
         return false;
 
-    float const top = unit->GetThreatMgr().GetThreat(holder);
-    return top > 0.0f && unit->GetThreatMgr().GetThreat(bot) >= (braked ? BRAKE_UNTIL : BRAKE_AT) * top;
+    float const own = unit->GetThreatMgr().GetThreat(bot);
+    return own > 0.0f && own >= (braked ? BRAKE_UNTIL : BRAKE_AT) * unit->GetThreatMgr().GetThreat(tank);
 }
 
 HalionHold HoldFor(HalionState const& state, Player* bot, HalionHold before)
@@ -99,19 +120,15 @@ HalionHold HoldFor(HalionState const& state, Player* bot, HalionHold before)
 
     return IsEased(state, bot) ? HalionHold::Balance : HalionHold::None;
 }
-
-Player* DragonTank(HalionState const& state, Player* bot)
-{
-    return HolderOf(state, bot, RealmOf(bot) == HalionRealm::Twilight ? Duty::TwilightTank : Duty::PhysicalTank);
-}
 }
 
 void UpdateRelease(HalionState& state, Player* bot, uint32 now)
 {
     NoteTank(state, state.physical, bot);
     NoteTank(state, state.twilight, bot);
-    ReleaseDragon(state.physical, bot, now);
-    ReleaseDragon(state.twilight, bot, now);
+    bool const afterLead = state.stage == HalionStage::Both;
+    ReleaseDragon(state.physical, bot, afterLead, now);
+    ReleaseDragon(state.twilight, bot, afterLead, now);
 }
 
 void UpdateHold(HalionState& state, Player* bot)

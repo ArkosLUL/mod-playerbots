@@ -34,7 +34,8 @@ constexpr float TERENAS_FULL_PCT = 98.0f;
 constexpr float OWN_HEAL_PCT = 50.0f;
 constexpr float WARDEN_STAND = 2.5f;
 constexpr uint32 BEAR_BASH_RAGE = 100;
-char const* const KICKS[] = {"kick", "pummel", "shield bash", "mind freeze", "counterspell", "wind shear"};
+char const* const KICKS[] = {"kick",         "pummel",     "shield bash", "mind freeze",
+                             "counterspell", "wind shear", "strangulate", "silence"};
 
 struct WardenNuke
 {
@@ -186,7 +187,8 @@ bool StopKnown(PlayerbotAI* botAI, Unit* warden)
             KnownReady(bot, spellId) && InSpellRange(bot, warden, spellId))
             return true;
 
-    return LkReadyStun(bot, warden, false) || BashReady(botAI, warden);
+    return LkReadyStun(bot, warden, false) || BashReady(botAI, warden) ||
+           (bot->getClass() == CLASS_PRIEST && KnownReady(bot, SpellIdOf(botAI, DispelName(bot))));
 }
 
 void Give(LateBot& bs, std::string& note, LkHarvestDuty duty, char const* text, Unit* target, char const* spell = "")
@@ -233,6 +235,24 @@ bool StopRip(LateState const& st, LateBot& bs, PlayerbotAI* botAI, Creature* war
     return true;
 }
 
+bool DispelRip(LateState const& st, LateBot& bs, PlayerbotAI* botAI, std::string& note)
+{
+    Player* bot = botAI->GetBot();
+    char const* dispel = DispelName(bot);
+    Creature* terenas = CreatureOf(bot, st.terenas);
+    Unit* ripped = nullptr;
+    if (terenas && terenas->HasAura(LATE_SPELL_SOUL_RIP))
+        ripped = terenas;
+    else if (bot->HasAura(LATE_SPELL_SOUL_RIP))
+        ripped = bot;
+
+    if (!dispel || !ripped || !botAI->CanCastSpell(dispel, ripped))
+        return false;
+
+    Give(bs, note, LkHarvestDuty::Dispel, "dispel", ripped, dispel);
+    return true;
+}
+
 bool NeedsBerserker(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
@@ -244,22 +264,7 @@ bool NeedsBerserker(PlayerbotAI* botAI)
 void HealerDuty(LateState const& st, LateBot& bs, PlayerbotAI* botAI, Creature* warden, std::string& note)
 {
     Player* bot = botAI->GetBot();
-    Creature* terenas = CreatureOf(bot, st.terenas);
-    Unit* ripped = nullptr;
-    if (terenas && terenas->HasAura(LATE_SPELL_SOUL_RIP))
-        ripped = terenas;
-    else if (bot->HasAura(LATE_SPELL_SOUL_RIP))
-        ripped = bot;
-
-    if (char const* dispel = DispelName(bot))
-    {
-        if (ripped && botAI->CanCastSpell(dispel, ripped))
-        {
-            Give(bs, note, LkHarvestDuty::Dispel, "dispel", ripped, dispel);
-            return;
-        }
-    }
-    else if (StopRip(st, bs, botAI, warden, note))
+    if (DispelName(bot) ? DispelRip(st, bs, botAI, note) : StopRip(st, bs, botAI, warden, note))
         return;
 
     bool const bashNext = IsBear(bot) && Ripping(warden) && BashReady(botAI, warden);
@@ -275,6 +280,7 @@ void HealerDuty(LateState const& st, LateBot& bs, PlayerbotAI* botAI, Creature* 
         return;
     }
 
+    Creature* terenas = CreatureOf(bot, st.terenas);
     if (terenas)
         bs.terenasLow = terenas->GetHealthPct() < (bs.terenasLow ? TERENAS_FULL_PCT : TERENAS_HEAL_PCT);
 
@@ -328,7 +334,8 @@ void HarvestDuty(LateState const& st, LateBot& bs, PlayerbotAI* botAI, std::stri
 
     if (NeedsBerserker(botAI))
         Give(bs, note, LkHarvestDuty::Form, "stance", bot, "berserker stance");
-    else if (!StopRip(st, bs, botAI, warden, note))
+    else if (!StopRip(st, bs, botAI, warden, note) &&
+             (bot->getClass() != CLASS_PRIEST || st.ripScans < WARDEN_KICK_SCANS || !DispelRip(st, bs, botAI, note)))
     {
         bs.harvest = LkHarvestDuty::Warden;
         note = "warden";

@@ -109,7 +109,13 @@ bool TryGetThorimPhase2Spot(PlayerbotAI* botAI, Player* bot, ThorimPhase2Role ro
                                  (sheltered ? " orb " + std::to_string(uint32(orbIndex)) +
                                                   (waiting ? " wait" : (exited ? " exit" : (stepped ? " step" : "")))
                                             : " home"));
-        ThorimFrostNovaStep(botAI, bot, boss, position);
+        bool const novaStep = ThorimFrostNovaStep(botAI, bot, boss, position);
+        bool const stays = !bot->isMoving() && ThorimCampWalkEntersLitCone(botAI, bot, position) &&
+                           !(novaStep && ThorimWalkBeatsCone(bot, position, getMSTime()));
+        RaidObs::NoteDerived(bot, "thorim.conestay", stays ? "stay" : "none");
+        if (stays)
+            position = bot->GetPosition();
+
         return true;
     }
 

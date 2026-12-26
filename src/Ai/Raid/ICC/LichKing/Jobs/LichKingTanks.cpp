@@ -879,7 +879,7 @@ uint32 GetLkTankDefensive(PlayerbotAI* botAI, char const* noteKind)
         return button && botAI->CanCastSpell(button, bot) ? button : 0;
     }
 
-    if (StrikesHarder(*st, bot, boss, getMSTime()))
+    if (StrikesHarder(bot, boss))
         if (uint32 const button = StrongSave(botAI))
         {
             if (noteKind)

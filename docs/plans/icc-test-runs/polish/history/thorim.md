@@ -348,3 +348,80 @@ The replay only has the added heals, no spike answers, and takes 17.6 / 17.1 /
   mana kept for a late hold's external.
 - Look at: `broken` over 10% of the casts (a lit orb's cast break beats the heal
   ahead); a paladin's casts on the raid through his Beacon.
+
+## Round 74 (decision 424: the shared heals ahead, Lightning Charge)
+
+**Read:** `q-thorim-1.md` (30 pulls, `24171ceaa`, round 73's first, no server
+freeze), all its traces, by `--ahead --window`; part 4 of `g-predict.PLAN.md`,
+measured on the same pulls.
+
+**Verdict on R73.** It helps, no back-out met, two aims missed:
+
+| | Before | Aim, out | `24171ceaa` |
+|---|---|---|---|
+| Pulls with a tank dead within 4 s | 33 of 60 | ≤ 8 of 30 | 16 of 30 (A 3, B 7, C 6) |
+| Cast heal under way at his hits, % | 33 | ≥ 60 | 43 |
+| Hard kills | 42 of 60 | ≥ 24 of 30 | 21 (A 10, B 4, C 7) |
+| Healer mana at +120 / +160 s, % | 48 / 36 | out < 40 / < 28 | 50 / 33 |
+| Raid deaths before the first tank death a minute | 0.89 | out > 1.2 | 0.77 |
+
+27 such deaths, a median 4 hits in 3.0 s for 77k; at the first hit of 11 a heal
+was under way. The heals land, and the bursts are still bigger than one heal.
+
+**Root causes** (the brief's, each replayed on the 30 pulls):
+
+- *Two healers for one hit.* `PlanAhead` counted only gains landing before the
+  hit, and a heal ahead lands 0.3 s after it: 11.9% of the landed ones came
+  within 0.7 s of another healer's, 30% overheal on the second (14%).
+- *A later cast taken for the heal ahead*, by spell id: 16 of 1,230, 6 of them
+  let go though they were none.
+- *Lightning Charge was not in the forecast*: a median 34% of a tank's health,
+  the tank at 97% as it lands. Of its 77 big hits 35% met a cast heal, of all
+  763 big hits 59%.
+- Casts broken for a spike: 13, none on anybody under 25% or dead after it.
+
+**Built.** Shared (`RaidPredictiveHealing`, items 1-4 of the brief): a hit whose
+heal is on its way is answered, unless that heal leaves the tank under the floor
+as the next hit comes; a healer's cast is followed, not its spell; a spike
+breaks no heal on a dying member, else the healthiest target's first; Beacon of
+Light copies count where they land. His own: `AddLightningCharge`
+(`ThorimPredict.cpp`), the hit due as the lit orb's timer runs out, for each tank
+in the 40° half cone. That cone named 137 of 141 tank hits a second before, 9 falsely.
+
+**Replayed** (one healer a hit; nobody freed does anything else, so a floor):
+
+| | Before | After |
+|---|---|---|
+| Heals ahead landed | 958 | 839 |
+| Within 0.7 s of another's, % | 11.9 | 4.9 |
+| Overheal, all / the second, % | 16 / 29 | 14 / 22 |
+| Big hits with a direct heal under way, % | 57.7 | 57.3 |
+
+What is left are tanks under the floor even with the first heal, which take two on
+purpose. Lightning Charge: 77 of 83 big ones would leave the tank under 40% with
+a swing beside them, and 26 of those without a heal had a healer free as the orb lit.
+
+**Next window must show** (30 pulls, `--ahead --window`; the lines from "heals
+ahead landed" down, each beside its value here):
+
+| | `24171ceaa` | Aim | Out |
+|---|---|---|---|
+| Heals ahead within 0.7 s of another's, % | 11.9 | < 4 | |
+| Big hits with a cast heal under way, % | 59 | no fewer | < 54 |
+| Heals followed onto a later cast | 16 | 0 | |
+| Broken for a spike on a target under 25% | 0 | 0 | |
+| Lightning Charge's big hits with a cast heal under way, % | 35 | ≥ 50 | ≤ 35 |
+| Pulls with a tank dead within 4 s | 16 | ≤ 8 | |
+
+R73's mana and raid death lines keep judging the whole.
+
+- **Then the comparison**: the same build with `Playerbots.RaidPredictiveHealing`
+  off, 30 pulls, the same number of raids. The reader splits a window by it. No
+  fewer such deaths or no more hard kills with it on: the heals go (R73's way out).
+- **Way out:** big hits under 54%: one healer a hit (`363a6dacc`). Lightning
+  Charge at 35% or less: delete `AddLightningCharge` and its call.
+- **Pointing elsewhere:** big hits met as aimed and the bursts still there: 77k in
+  3 s is more than the two heals ahead bring, so the holder's saves are next.
+
+**Shared code:** the four items, the switch and the reader, all in the brief.
+**Navprobe:** no new coordinate. **Questions:** none.

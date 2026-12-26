@@ -716,6 +716,8 @@ bool ThorimLateHoldExternalAction::Execute(Event /*event*/)
     return holder && CastThorimLateHoldExternal(botAI, holder, spell);
 }
 
+Player* ThorimRedirectAction::GetRedirectTank() { return ThorimRedirectTank(botAI, bot); }
+
 bool ThorimHandAction::Execute(Event /*event*/)
 {
     uint32 spellId = 0;

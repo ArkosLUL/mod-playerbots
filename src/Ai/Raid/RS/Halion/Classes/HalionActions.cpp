@@ -183,7 +183,12 @@ bool RsHalionStandAction::Execute(Event /*event*/)
 bool RsHalionTargetAction::Execute(Event /*event*/)
 {
     Unit* target = GetHalionTarget(botAI);
-    return target && AttackDirect(target);
+    if (!target)
+        return false;
+
+    bool const turned = AttackDirect(target);
+    Unit* swing = GetHalionSwing(botAI, target);
+    return (swing && bot->GetVictim() != swing && bot->Attack(swing, true)) || turned;
 }
 
 bool RsHalionTauntAction::Execute(Event /*event*/)

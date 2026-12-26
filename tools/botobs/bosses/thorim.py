@@ -203,6 +203,12 @@
     thorim.py --ahead --window <report.md>... the same over every pull the window reports list, each figure beside its
                                  value before those heals and its aim, and the kills by composition; a window that ran
                                  with `Playerbots.RaidPredictiveHealing` on and off gets each half apart
+    thorim.py <file> --opening   phase 2's first minute: when Thorim stood within 10 yd of the tank spot for good, his
+                                 swings on anybody but a tank, Heroism, Misdirection and Tricks of the Trade by
+                                 target, the tanks' `tank face` walks
+    thorim.py <file> --campcone  Lightning Charge on the camp after +40 s: hits, deaths, the hits after a class walk or
+                                 as a Frost Nova step ended, the camp bots `thorim.conestay` kept in place
+    thorim.py --opening|--campcone --window <report.md>... the same over every pull the window reports list
     thorim.py <file> --evade     before phase 2, each mob back at full health on a victim for 2 s or more after
                                  taking damage, its cannot-reach evade: from its last loss to the end, when it was
                                  full, whom it was on (a pet or the role) and how far off, the living bots within
@@ -478,6 +484,20 @@ EVADE_MIN_MS = 2000
 EVADE_NEAR = 40.0
 EVADE_RECALL_SLACK_MS = 1000
 PET_UNREACH = "thorim.petunreach"
+OPENING_LOOK_MS = 60000
+OPENING_LOOSE_MS = 45000
+OPENING_LEAD_MS = 5000
+OPENING_DUE_S = 10.0
+OPENING_LATE_S = 20.0
+OPENING_HOME = 10.0
+LUSTS = (32182, 2825)
+REDIRECTS = (34477, 57934)
+PHASE2_ROLE = "thorim.p2role"
+LIT_ORB = "thorim.lightningorb"
+CONE_STAY = "thorim.conestay"
+CAMP_CONE_FROM_MS = 40000
+CAMP_CONE_MS = 6000
+CAMP_GENERIC_MOVERS = ("avoid aoe", "flee", "reach spell", "reach party member to heal")
 CAST_BREAK = "thorim.castbreak"
 REACT_LATE_MS = 800
 SNAPSHOT_MS = 250
@@ -4517,8 +4537,128 @@ def ahead_window(rows: list[dict]) -> str:
             f"{sum(row['kill'] and row['hard'] for row in rows)} in hard mode")
 
 
+def opening_row(trace: Trace) -> dict | None:
+    start = phase2_start(trace)
+    if not mine(trace) or start is None:
+        return None
+    boss = thorim_guid(trace)
+    away = [((t - start) / 1000.0, dist2((x, y), TANK_SPOT)) for t, x, y in track(trace, {boss}).get(boss, [])
+            if start <= t < start + OPENING_LOOK_MS]
+    loose = [t for t, gap in away if gap > OPENING_HOME]
+    tanks = tanks_of(trace)
+    until = start + OPENING_LOOSE_MS
+    swings = [rec for rec in trace.of("dmg") if rec.get("s") == boss and start <= rec["t"] < until
+              and rec.get("sp") in (0, None, UNBALANCING_STRIKE) and rec.get("d") in trace.roles]
+    casts = [rec for rec in trace.of("cast") if start - OPENING_LEAD_MS <= rec["t"] < until and not rec.get("tr")]
+    return {"home": (loose[-1] if loose else 0.0) if away and away[-1][1] <= OPENING_HOME else None,
+            "off": sum(b - a for (a, gap), (b, _) in zip(away, away[1:]) if a >= OPENING_DUE_S and gap > OPENING_HOME),
+            "loose": sum(rec["d"] not in tanks for rec in swings),
+            "dead": sum(start <= death["t"] < until and death["g"] in trace.roles and death["g"] not in tanks
+                        for death in combat_deaths(trace)),
+            "lust": next(((rec["t"] - start) / 1000.0 for rec in casts
+                          if rec.get("sp") in LUSTS and rec["t"] >= start), None),
+            "redirects": sum(rec.get("sp") in REDIRECTS and rec.get("tgt") in tanks for rec in casts),
+            "elsewhere": sum(rec.get("sp") in REDIRECTS and rec["t"] >= start and rec.get("tgt") not in tanks
+                             for rec in casts),
+            "face": sum(bool(rec.get("ok")) and rec.get("by") == "tank face" and rec["t"] >= start
+                        for rec in trace.of("move"))}
+
+
+def opening_text(rows: list[dict]) -> list[str]:
+    count = len(rows)
+    late = [row for row in rows if row["home"] is None or row["home"] > OPENING_LATE_S]
+    homes = [row["home"] for row in rows if row["home"] is not None]
+    lusts = [row["lust"] for row in rows if row["lust"] is not None]
+    middle = lambda values: f"{statistics.median(values):.1f}" if values else "-"
+    return [f"Thorim within {OPENING_HOME:.0f} yd of the tank spot for good at a median +{middle(homes)} s, after "
+            f"+{OPENING_LATE_S:.0f} s in {len(late)} of {count} pulls; off it after +{OPENING_DUE_S:.0f} s "
+            f"{sum(row['off'] for row in rows) / count:.1f} s a pull",
+            f"swings and strikes on a non-tank to +{OPENING_LOOSE_MS // 1000} s {sum(row['loose'] for row in rows)}, "
+            f"raiders but tanks dead {sum(row['dead'] for row in rows)}",
+            f"Heroism at a median +{middle(lusts)} s, after +{OPENING_LATE_S:.0f} s in "
+            f"{sum(value > OPENING_LATE_S for value in lusts)}",
+            f"Misdirection and Tricks of the Trade on a tank {sum(row['redirects'] for row in rows)}, on anybody else "
+            f"{sum(row['elsewhere'] for row in rows)}; tank face walks {sum(row['face'] for row in rows)}"]
+
+
+def opening_window(rows: list[dict]) -> str:
+    return (f"home late in {sum(row['home'] is None or row['home'] > OPENING_LATE_S for row in rows)}, "
+            f"{sum(row['off'] for row in rows) / len(rows):.1f} s off the spot a pull, swings on a non-tank "
+            f"{sum(row['loose'] for row in rows)}")
+
+
+def show_opening(trace: Trace) -> None:
+    print("OPENING")
+    row = opening_row(trace)
+    for line in opening_text([row]) if row else ["phase 2 never started"]:
+        print(f"  {line}")
+
+
+def campcone_row(trace: Trace) -> dict | None:
+    start = phase2_start(trace)
+    if not mine(trace) or start is None:
+        return None
+    boss = thorim_guid(trace)
+    lits: list[int] = []
+    for note in notes(trace, LIT_ORB):
+        if str(note.get("txt")) not in ("", "0") and note["t"] >= start + CAMP_CONE_FROM_MS \
+                and (not lits or note["t"] - lits[-1] > CAMP_CONE_MS):
+            lits.append(note["t"])
+    role = collections.defaultdict(list)
+    for note in notes(trace, PHASE2_ROLE):
+        role[note.get("g")].append((note["t"], note.get("txt")))
+
+    def camp(guid, when):
+        return next((txt for t, txt in reversed(role[guid]) if t <= when), None) == "ranged"
+
+    orders = [rec for rec in trace.of("move") if rec.get("ok") and rec.get("by") in CAMP_GENERIC_MOVERS]
+    ended = collections.defaultdict(list)
+    for note in notes(trace, NOVA_STEP):
+        if note.get("txt") == "none":
+            ended[note.get("g")].append(note["t"])
+    deaths = [(death["g"], death["t"]) for death in combat_deaths(trace)]
+    row = {"orbs": len(lits), "hits": 0, "dead": 0, "generic": 0, "nova": 0, "orders": 0,
+           "stays": sum(note.get("txt") == "stay" for note in notes(trace, CONE_STAY))}
+    for lit in lits:
+        window = [rec for rec in orders if lit <= rec["t"] <= lit + CAMP_CONE_MS and camp(rec["g"], rec["t"])]
+        row["orders"] += len(window)
+        for hit in trace.of("dmg"):
+            guid = hit.get("d")
+            if not lit <= hit["t"] <= lit + CAMP_CONE_MS or hit.get("s") != boss \
+                    or hit.get("sp") != LIGHTNING_CHARGE or not camp(guid, hit["t"]):
+                continue
+            row["hits"] += 1
+            row["dead"] += any(who == guid and hit["t"] - 100 <= t <= hit["t"] + 600 for who, t in deaths)
+            row["generic"] += any(rec["g"] == guid for rec in window)
+            row["nova"] += any(lit < t < hit["t"] for t in ended[guid])
+    return row
+
+
+def campcone_text(rows: list[dict]) -> list[str]:
+    total = {key: sum(row[key] for row in rows) for key in rows[0]}
+    return [f"{total['orbs']} lit orbs after +{CAMP_CONE_FROM_MS // 1000} s: Lightning Charge hit {total['hits']} camp "
+            f"bots, {total['dead']} dead",
+            f"of those hits after a class walk ({', '.join(CAMP_GENERIC_MOVERS)}) {total['generic']}, as a Frost Nova "
+            f"step ended {total['nova']}",
+            f"class walks of the camp under a lit orb {total['orders']}; stood where they were outside the cone "
+            f"{total['stays']}"]
+
+
+def campcone_window(rows: list[dict]) -> str:
+    return f"camp hits {sum(row['hits'] for row in rows)}, dead {sum(row['dead'] for row in rows)}"
+
+
+def show_campcone(trace: Trace) -> None:
+    print("CAMP CONE")
+    row = campcone_row(trace)
+    for line in campcone_text([row]) if row else ["phase 2 never started"]:
+        print(f"  {line}")
+
+
 WINDOWS = {"doors": ("DOORS", doors_row, doors_text, doors_window),
-           "ahead": ("HEALS AHEAD", ahead_row, ahead_text, ahead_window)}
+           "ahead": ("HEALS AHEAD", ahead_row, ahead_text, ahead_window),
+           "opening": ("OPENING", opening_row, opening_text, opening_window),
+           "campcone": ("CAMP CONE", campcone_row, campcone_text, campcone_window)}
 
 
 def window_row(section: str, path: pathlib.Path) -> dict | None:
@@ -4526,7 +4666,7 @@ def window_row(section: str, path: pathlib.Path) -> dict | None:
 
 
 def show_window(arguments: list[str]) -> int:
-    parser = argparse.ArgumentParser(description="--doors or --ahead over the pulls of one or more window reports")
+    parser = argparse.ArgumentParser(description="one section over the pulls of one or more window reports")
     which = parser.add_mutually_exclusive_group(required=True)
     for section in WINDOWS:
         which.add_argument(f"--{section}", dest="section", action="store_const", const=section)
@@ -4922,6 +5062,10 @@ SECTIONS = (
     ("ahead", "phase 2's heals timed before his swings: how many, who cast them and how they ended, the instants on a "
      "tank his next swing would kill, the share of his hits on a tank with a cast heal under way, the tanks dead within "
      "4 s from 60%% or more, and the healers' mana and the raid's deaths to the first tank death", show_ahead),
+    ("opening", "phase 2's first minute: when Thorim stood by the tank spot for good, his swings on anybody but a "
+     "tank, Heroism, the threat redirects by target and the tanks' tank face walks", show_opening),
+    ("campcone", "Lightning Charge on the camp after +40 s: hits, deaths, the hits after a class walk or as a Frost "
+     "Nova step ended, and the bots kept in place outside the cone", show_campcone),
     ("evade", "each phase 1 mob back at full health on a victim after taking damage (a cannot-reach evade): how "
      "long, whom it was on, the bots near it without a target, and the pet recalls for it", show_evade),
     ("pettaunts", "Twin Howl casts by phase and the guardian taunt autocasts toggled, then each phase 2 stretch "

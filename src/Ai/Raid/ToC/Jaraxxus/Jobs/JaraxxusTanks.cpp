@@ -8,138 +8,90 @@
 
 #include <algorithm>
 
-#include "Creature.h"
-#include "Playerbots.h"
-#include "RaidObs.h"
-#include "JaraxxusState.h"
-
-using namespace TrialOfTheCrusaderHelpers;
+#include "EncounterHelpers.h"
+#include "JaraxxusWalks.h"
 
 namespace ToCJaraxxus
 {
 namespace
 {
-Creature* SecondAlive(Player* bot, std::vector<ObjectGuid> const& guids)
+Unit* LooseInfernal(Player* bot)
 {
-    bool skipped = false;
-    for (ObjectGuid guid : guids)
-    {
-        Creature* creature = ResolveAlive(bot, guid);
-        if (!creature)
-            continue;
-
-        if (skipped)
-            return creature;
-
-        skipped = true;
-    }
-
-    return nullptr;
+    std::vector<Creature*> const& infernals = UnitsOf(bot, INFERNAL);
+    auto const urgency = [bot](Creature* infernal)
+    { return infernal->GetVictim() == bot ? 1 : HeldBy(infernal) ? 0 : 2; };
+    auto const pick = std::ranges::min_element(infernals, {}, urgency);
+    return pick != infernals.end() ? *pick : nullptr;
 }
 
-Unit* PickInfernal(Player* bot, JaraxxusScan const& scan)
+Unit* AddFor(Player* bot, int32 index)
 {
-    Unit* lowest = nullptr;
-    Unit* onBot = nullptr;
-    for (ObjectGuid guid : scan.infernals)
-    {
-        Creature* infernal = ResolveAlive(bot, guid);
-        if (!infernal)
-            continue;
-
-        if (!lowest)
-            lowest = infernal;
-
-        Unit* victim = infernal->GetVictim();
-        if (victim && victim != bot && victim->ToPlayer())
-            return infernal;
-
-        if (!onBot && victim == bot)
-            onBot = infernal;
-    }
-
-    return onBot ? onBot : lowest;
-}
-
-bool AnyLivingAssistTankOne(Player* bot)
-{
-    thread_local ToCGroupMemo<bool> assistTankOne;
-    return assistTankOne.Get(bot, [bot](bool& any)
-    {
-        std::vector<Player*> const members = AliveMembersOnMap(bot);
-        any = std::any_of(members.begin(), members.end(),
-                          [](Player* member) { return PlayerbotAI::IsAssistTankOfIndex(member, 1, true); });
-    });
-}
-}
-
-Unit* GetJaraxxusAssistTankAdd(PlayerbotAI* botAI, uint8 index)
-{
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    JaraxxusScan const* scan = ScanFor(bot);
-    if (!scan)
-        return nullptr;
-
-    Unit* add = nullptr;
+    std::vector<Creature*> const& mistresses = UnitsOf(bot, MISTRESS);
     if (index == 0)
     {
-        add = FirstAlive(bot, scan->mistresses);
-        if (!add && !AnyLivingAssistTankOne(bot))
-            add = PickInfernal(bot, *scan);
-    }
-    else if (index == 1)
-    {
-        add = PickInfernal(bot, *scan);
-        if (!add)
-            add = SecondAlive(bot, scan->mistresses);
+        if (!mistresses.empty())
+            return mistresses.front();
+
+        bool const covered = std::ranges::any_of(
+            ToCFighters(bot), [](Player* member) { return PlayerbotAI::IsAssistTankOfIndex(member, 1, true); });
+        return covered ? nullptr : LooseInfernal(bot);
     }
 
-    return add;
+    Unit* infernal = LooseInfernal(bot);
+    return infernal || mistresses.size() < 2 ? infernal : mistresses[1];
+}
 }
 
-void TraceAddTanks(PlayerbotAI* botAI, JaraxxusState& state)
+AssistDuty const& AssistDutyOf(Player* bot)
 {
-    Player* bot = botAI->GetBot();
-    for (uint8 index = 0; index < 2; ++index)
-    {
-        if (!PlayerbotAI::IsAssistTankOfIndex(bot, index, true))
-            continue;
+    return Once(ViewOf(bot).assist,
+                [bot]
+                {
+                    for (int32 index : {0, 1})
+                        if (PlayerbotAI::IsAssistTankOfIndex(bot, index, true))
+                            return AssistDuty{index, AddFor(bot, index)};
 
-        if (RaidObs::Active())
-        {
-            std::vector<Player*> const members = AliveMembersOnMap(bot);
-            std::vector<ObjectGuid> gone;
-            for (auto const& entry : state.addTank)
-            {
-                ObjectGuid const tank = entry.first;
-                if (std::none_of(members.begin(), members.end(),
-                                 [tank](Player* member) { return member->GetGUID() == tank; }))
-                    gone.push_back(tank);
-            }
-
-            for (ObjectGuid tank : gone)
-                state.addTank.erase(tank);
-        }
-
-        if (Unit* add = GetJaraxxusAssistTankAdd(botAI, index))
-            state.addTank.Set(bot->GetGUID(), add->GetGUID());
-        else
-            state.addTank.erase(bot->GetGUID());
-    }
+                    return AssistDuty{};
+                });
 }
 
-bool JaraxxusMainTankHolds(PlayerbotAI* botAI)
+bool HoldsJaraxxus(Player* bot)
 {
-    if (!botAI || !PlayerbotAI::IsMainTank(botAI->GetBot()))
+    return PlayerbotAI::IsMainTank(bot) && JaraxxusOf(bot) && JaraxxusOf(bot)->IsInCombat();
+}
+
+bool HoldJaraxxus(ToCTankAction& tank, Player* bot)
+{
+    Unit* boss = JaraxxusOf(bot);
+    if (!boss)
         return false;
 
-    Unit* jaraxxus = GetJaraxxus(botAI);
-    return jaraxxus && jaraxxus->IsInCombat();
+    if (CurrentTargetOf(bot) != boss)
+        return tank.Attack(boss);
+
+    float const toCenter = bot->GetExactDist2d(ARENA_CENTER);
+    if (boss->GetVictim() != bot || toCenter <= TOC_DRAG_DONE)
+        return false;
+
+    Point const step = Ahead(At(bot), Bearing(At(bot), {ARENA_CENTER.GetPositionX(), ARENA_CENTER.GetPositionY()}),
+                             std::min(TOC_DRAG_STEP, toCenter));
+    if (!WalkCrossesFlame(bot, Position(step.x, step.y)))
+        return tank.DragBossToAnchor(boss, ARENA_CENTER);
+
+    std::optional<Position> const detour = StepRoundFlames(bot, TOC_DRAG_STEP);
+    return detour && tank.MoveTo(bot->GetMapId(), detour->GetPositionX(), detour->GetPositionY(),
+                                 detour->GetPositionZ(), false, false, false, false, MovementPriority::MOVEMENT_COMBAT,
+                                 true, true);
 }
 
-bool JaraxxusAssistTankHolds(PlayerbotAI* botAI, uint8 index)
+bool HoldAdd(ToCTankAction& tank, Player* bot)
 {
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    return bot && PlayerbotAI::IsAssistTankOfIndex(bot, index, true) && GetJaraxxusAssistTankAdd(botAI, index);
+    Unit* add = AssistDutyOf(bot).add;
+    if (!add)
+        return false;
+
+    bool const attacked = CurrentTargetOf(bot) != add && tank.Attack(add);
+    bool const loose = HeldBy(add) && HeldBy(add) != bot;
+    return (loose && EncounterHelpers::CastClassTaunt(AiOf(bot), add)) || attacked;
 }
 }

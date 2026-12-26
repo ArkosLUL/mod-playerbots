@@ -153,7 +153,7 @@ so none of the four spark lines crosses the tank. All sit on the flat floor (r �
 
 | Who | Offset | |
 |---|---|---|
-| main tank | +23 | every Vortex sets him down on the centre, and he parks 1 to 12 yd from it, so melee slide up to 7 yd his way until 55%, 4 in the burn |
+| main tank | +23 | every Vortex sets him down on the centre, and he parks 1 to 13 yd from it, so melee slide up to 14 yd his way until 55%, 4 in the burn. With 7 they were out of reach from the first Vortex to the second in 7 of 30 pulls |
 | pool spot: melee, warlocks, ranged but hunters | −20 | 8 yd outside his 12, in melee reach (22.8) |
 | Death Knights on duty | −21 | |
 | side places, one per side | 23.5 from him at ±120° | where sparks from the tank's side are gripped first |
@@ -170,8 +170,19 @@ zeroed meanwhile.
 - **No grip flies past him.** Death Grip pulls in a straight line, and a spark within 12 yd of him
   hands its buff over: half such grips fed him. A grip needs 14 yd of clearance or a flight that
   only moves away from him, checked at planning and at the cast. So one from the tank's side goes
-  **by its side place**, is banished there and brought by a second grip.
+  **by its side place**, is banished there, the warlock stepping into reach before it lands, and
+  brought by a second grip.
 - With no grip ready a warlock steps forward and banishes the spark where it walks.
+- **After a Vortex a spark held away from the pool spot is brought at once**, if the grips it needs
+  are ready and the next Vortex is over 10 s off: its warlock steps to 28.5 yd and ends the Banish,
+  the Death Knight already in place. Left until the Banish's last 10 s, the third spark came 8 to 45
+  s late, and no grip was back for the fourth. One from the tank's side over 34 yd from its side
+  place is freed with the Death Knight waiting there and gripped as it walks into reach.
+- **A grip spent on a spark already on the pool spot is missing for the fourth.** It takes one under
+  16 yd from him or the centre, under 14 from the second landing on.
+- **A pet's stun or root stops a spark in mid grip**: Felguard Intercept, ghoul Gnaw, hunter pet
+  Charge (Swoop on a flying one). Bots' pets have them off autocast until the burn, with
+  `toggle pet spell` blocked, which would switch them on again every 5 s.
 - **A refresh lands 200 ms after the old Banish ends**, Chains of Ice (else Frost Nova or Hammer of
   Justice) holding the gap. **Landing before the end removes the hold instead.** That is also how a
   spark is **freed on demand**: for a fetch, at the release, and before a Vortex that would outlast
@@ -392,12 +403,14 @@ Iris every pull. Two tanks and five healers at 25, two and three at 10.
 **Done** by [the done rule](../systems/raid-test-runs.md#the-done-rule). **Normal P1**: 25N on
 `3d49bc45e` 60 kills of 60, 57 clean, medians 6:04 to 6:21; 10N on `d0bdaba21` 26 of 30 at 8:04.
 
-**Speed kill**, 25N on `dda78e56e`: 30 clean kills of 30, median 5:07, best 4:37 (`7a4835dc6`: 45 of
-47). Four pools at 26 of 30 burns, 1 health in 14, never in design C, which brings nine ranged. A burn
-before the third Vortex kills at 4:58, one after it at 5:55, one with three pools at 6:18. Medians:
-171 s from the landing to the release, which the fourth spark decides; 29 s to T0; 97 s to the kill, 71
-of them until the last add dies. The adds from the pools have no pull yet. The setting is server-wide,
-so its pulls and normal ones cannot share a window. Judged by kill time.
+**Speed kill**, 25N on `eda8d51cc`: 30 clean kills of 30, median 4:38, average 5:05, best 4:10
+(`dda78e56e`, adds not yet fought from the pools: 5:07). Four pools at 25 of 30 burns, 1 health in 17.
+The 19 burns before the third Vortex kill at a median 4:19, the 11 after it at 5:44, the 5 with two or
+three pools at 5:29 to 8:04. In 8 of those 11 the third spark was fetched 8 s or more after the second
+landing. An early burn releases 145 to 166 s after he lands, T0 comes 30 s later, the last add dies 40
+s after T0 and he 25 s after that. Bringing the third spark at once, the pet rule and the 14 yd slide
+have no pull yet. The setting is server-wide, so its pulls and normal ones cannot share a window.
+Judged by kill time.
 
 **Open:**
 
@@ -425,6 +438,7 @@ its place). The speed kill's, all `malygos.sk.*`:
 | `free` | a Banish over: `why` end, vortex, fetch, swap, release, or early, which nobody meant |
 | `kill`, `leak`, `lost` | the spark's end: a pool, his buff (`half=1` once past 50%), gone unseen |
 | `release`, `burn`, `half`, `adds` | his health and the pools up at each; `adds` is when he turns untouchable. `release` also has `kept`, sparks left banished, and `after`, ms since he landed |
+| `pets` | a bot's pets with a stun or root: `held` off autocast, `free` again |
 | `spent`, `cd` | a long cooldown not ready at the release; one used in the burn |
 | `out` | after the burn, where a ranged bot or healer fights the adds: `pools`, `stand`, `follow` a Scion, `low` on health so on the bubble rule, `healer` with no bubble in reach |
 | `back`, `told` | the fall back and its reason; the raid chat line |

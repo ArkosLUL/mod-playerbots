@@ -284,6 +284,15 @@ public:
     bool IsActive() override;
 };
 
+class ThorimRedirectTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "thorim threat redirect trigger";
+
+    ThorimRedirectTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class ThorimHandTrigger : public Trigger
 {
 public:

@@ -7,12 +7,15 @@
 #ifndef PLAYERBOTS_TOCTWINVALKYRTARGETS_H
 #define PLAYERBOTS_TOCTWINVALKYRTARGETS_H
 
-class PlayerbotAI;
-class Unit;
+#include "TwinValkyrCommon.h"
 
 namespace ToCTwinValkyr
 {
-Unit* GetTwinDpsTarget(PlayerbotAI* botAI);
+Unit* DpsTargetOf(Player* bot);
+inline Unit* GetTwinDpsTarget(PlayerbotAI* botAI) { return DpsTargetOf(botAI->GetBot()); }
+Unit* DpsPick(Player* bot);
+Player* RedirectTank(Player* bot);
+bool RedirectsThreat(Player* bot);
 }
 
 #endif
