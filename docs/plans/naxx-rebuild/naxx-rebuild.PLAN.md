@@ -386,7 +386,10 @@ only the tank.
   25. The platform hides her from Baron's corner, `Attack()` refuses a target out of sight, and the old code's walk into
   sight was lost in the rebuild. The first tank stopped at the platform's edge, 32 yd short. Fixed in `f9419357b`.
 - **Four Horsemen, window 240** (30 pulls, label `b-military-r2`): Lady dead within about 40 s of Baron, then Sir; few deaths to Holy Wrath.
-  The stages Lady and Sir have never been played, so read them in full.
+  The stages Lady and Sir have never been played, so read them in full. The review of them (`c494fe11e`) leaves three questions to
+  these pulls: does the raid reach Sir bunched up for a Holy Wrath (`WaitsInLine` does not stop a bot whose walk was ordered before
+  the 62 yd line), does Lady die before her marks and zones do the damage (12.5k a mark after 60-75 s), and do the melee run to and
+  fro once four or more zones lie around her.
 - **Razuvious, 30 of 30.** 1:56-2:07 at 25, 2:49-3:36 at 10. He was loose for 20 s in two of six sampled pulls at 10 and for 39 s in one
   at 25. Causes and fix: the renewal and Force Obedience lines of the boss doc.
 - **Left as it is:** at 10 a healer died in the first 7 s in 5 of 15 pulls. The first control comes at about 9 s, since the crystals lie
