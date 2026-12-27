@@ -6,6 +6,8 @@
     icecrown_gunship_battle.py <file> --duties    gsb.duty: who boards, who mans a cannon, who holds the deck
     icecrown_gunship_battle.py <file> --decks     per bot, time on each deck and the trips across
     icecrown_gunship_battle.py <file> --boarding  per freeze, when the party went and came back
+    icecrown_gunship_battle.py <file> --freezes   per freeze: the landings, the mage's end, the seats, his victims
+    icecrown_gunship_battle.py <file> --walking   yards on foot by duty, rocket hits, attackers on the home deck
     icecrown_gunship_battle.py <file> --targets   time per pick rule, and the stands held
     icecrown_gunship_battle.py <file> --cannons   what the cannons aimed at, and any overheat
     icecrown_gunship_battle.py <file> --dodges    Rocket Artillery and Burning Pitch dodges
@@ -20,7 +22,9 @@ What the generic views miss here:
 - **`gsb.deck` is by position against the core's own y bounds, not the transport**, so a bot just landed
   reads `enemy` before its transport check moves it across. `between` is airborne, `falling` under the deck
   until the core's Check for Players puts it back; a seated gunner reads `cannon`.
-- **`gsb.board` is per bot**: `wait` at the launch point until a tank holds the captain, `go`, `back` once
+- **`gsb.phase` reads `mage` from the freeze mage's appearance until the ice**, about 5 s, on builds from
+  2026-12-27. A boarding step up to 10 s before the ice belongs to that freeze.
+- **`gsb.board` is per bot**: `wait` at the launch point until a tank has landed, `go`, `back` once
   the mage dies, `retreat` on the captain's stacks. A bot outside the boarding party stays `home`.
 - **`gsb.fury` and `gsb.retreat` are per instance**: the stack count at each thaw, and the one a retreat
   latched at, back to 0 when his stacks fall off.
@@ -36,6 +40,8 @@ What the generic views miss here:
   the raid. His Cleave chains from the target his cast names to up to 2 players within 10 yd of it in
   his front half; `--cleave` gives each chain victim's `gsb.stand` and distance from that target, and how
   far the target stood from the nearest bot holding the `landing` stand.
+- **`--walking` counts as the 2026-12-20 study did** (5,800 yd a pull in 25H): a step across the middle of
+  the gap or faster than 14 yd/s is a jump, a charge or a knockback, not walking.
 - **The boarding party saves its personal burst for the first freeze mage.** Its damage dealers are those
   that crossed in the first freeze or held `boarder`; a cast before that mage died counts as saved only on
   their `mage` pick, which exists on his deck alone. The Gunship's hold shows as `icc burst window` vetoes.
@@ -79,6 +85,18 @@ TANK_BUTTONS = frozenset({"Last Stand", "Shield Wall", "Divine Protection", "Bar
                           "Survival Instincts", "Anti-Magic Shell", "Vampiric Blood", "Icebound Fortitude"})
 DIFFICULTIES = {0: "10N", 1: "25N", 2: "10H", 3: "25H"}
 CLEAVE = 15284
+FREEZE_MAGES = (37117, 37116)
+ATTACKERS = frozenset({36957, 36960, 36950, 36961})
+EXPLOSIONS = frozenset({69680, 69687, 69688, 69689})
+# The middle of the gap in world y: the Alliance raid's own deck lies above its value, the Horde's below
+ALLIANCE_GAP = 2033.5
+HORDE_GAP = 2438.0
+HORDE_SHIPS_FROM = 2250.0
+BOARD_LEAD_MS = 10000
+MAX_WALK_SPEED = 14.0
+MIN_STEP = 0.25
+MAGE_HURT_PCT = 99.5
+SAMPLE_GAP_MS = 1500
 CAPTAINS = (36939, 36948)
 CLEAVE_JUMP = 10.0
 HIT_GROUP_MS = 400
@@ -220,7 +238,7 @@ def boarding(trace: Trace) -> list[dict]:
         went, first_go, first_back, party, retreats = set(), None, None, None, 0
         for guid, spans in boards.items():
             for value, begin, _ in spans:
-                if not start <= begin <= stop + 15000:
+                if not start - BOARD_LEAD_MS <= begin <= stop + 15000:
                     continue
                 if value == "go":
                     went.add(guid)
@@ -234,6 +252,109 @@ def boarding(trace: Trace) -> list[dict]:
         out.append({"start": start, "stop": stop, "held": captain_held(trace, start, stop), "go": first_go,
                     "party": party, "back": first_back, "went": sorted(went), "retreats": retreats})
     return out
+
+
+def deck_side(y: float) -> str:
+    """`home` or `enemy`, by the side of the gap's middle a world y lies on."""
+    if y < HORDE_SHIPS_FROM:
+        return "home" if y >= ALLIANCE_GAP else "enemy"
+    return "home" if y <= HORDE_GAP else "enemy"
+
+
+def appeared(trace: Trace, start: int) -> int | None:
+    """When the mage of the freeze that began at `start` came onto his deck, by `gsb.phase`."""
+    return next((begin for value, begin, stop in phase_steps(trace) if value == "mage" and stop == start), None)
+
+
+def first_hurt(healths: dict[int, list[tuple]], start: int, stop: int) -> int | None:
+    """The first snapshot below full health of the mage this freeze killed. The two at the portal live on, and
+    a dead one keeps its corpse in the next freeze."""
+    for samples in healths.values():
+        inside = [(when, health) for when, health in samples if start - SAMPLE_GAP_MS <= when <= stop + SAMPLE_GAP_MS]
+        if inside and inside[0][1] >= 90 and inside[-1][1] <= 50:
+            return next((when for when, health in inside if when >= start and health < MAGE_HURT_PCT), None)
+    return None
+
+
+def freeze_rows(trace: Trace) -> list[dict]:
+    """Per freeze, all times in ms after the ice: `mage` seen, `tank` and `party` (the median boarder) landed,
+    `hit`, the first snapshot of him below full health (the traces hold no damage on him), and `seats`, each gunner's seat after the thaw (None: not before the next
+    freeze). `victims` are the captain's targets from the first landing to the thaw, as snapshot counts."""
+    end = pull_end(trace)
+    duty = holder_spans(trace, DUTY, end)
+    decks = holder_spans(trace, DECK, end)
+    mages = {guid for guid, entry in trace.entries.items() if entry in FREEZE_MAGES}
+    healths = track(trace, mages, cols=("t", "hp"))
+    captain = enemy_captain(trace)
+    aims = track(trace, {captain}, cols=("t", "target")).get(captain, []) if captain else []
+    windows = freezes(trace)
+    out = []
+    for index, (start, stop) in enumerate(windows):
+        landed: dict[int, int] = {}
+        for guid, spans in decks.items():
+            for value, begin, _ in spans:
+                if value == "enemy" and start - BOARD_LEAD_MS <= begin <= stop:
+                    landed.setdefault(guid, begin)
+        tanks = [when for guid, when in landed.items() if value_at(duty.get(guid, []), when) == "boardtank"]
+        party = sorted(when for guid, when in landed.items()
+                       if value_at(duty.get(guid, []), when) in ("boarder", "cannon"))
+        hit = first_hurt(healths, start, stop)
+        limit = windows[index + 1][0] if index + 1 < len(windows) else end
+        seats = []
+        for guid, spans in duty.items():
+            if value_at(spans, stop) != "cannon":
+                continue
+            seats.append(next((max(0, begin - stop) for value, begin, over in decks.get(guid, [])
+                               if value == "cannon" and stop < over and begin < limit), None))
+        first = min(landed.values(), default=None)
+        victims = collections.Counter()
+        for when, target in aims:
+            if first is not None and first <= when <= stop:
+                victims["nobody" if not target else value_at(duty.get(target, []), when) or "other"] += 1
+        seen = appeared(trace, start)
+        out.append({"start": start, "length": stop - start, "mage": None if seen is None else seen - start,
+                    "tank": min(tanks) - start if tanks else None,
+                    "party": party[len(party) // 2] - start if party else None,
+                    "hit": None if hit is None else hit - start,
+                    "seats": sorted(seats, key=lambda after: (after is None, after or 0)), "victims": victims})
+    return out
+
+
+def walked(trace: Trace) -> dict[str, dict[str, float]]:
+    """`duty -> {side: yards on foot}`."""
+    end = pull_end(trace)
+    duty = holder_spans(trace, DUTY, end)
+    decks = holder_spans(trace, DECK, end)
+    out: dict[str, dict[str, float]] = collections.defaultdict(lambda: collections.defaultdict(float))
+    for guid, spots in track(trace, roster_guids(trace), cols=("t", "x", "y", "hp")).items():
+        for (then, ax, ay, health), (now, bx, by, _) in zip(spots, spots[1:]):
+            if then < 0 or now > end or not 0 < now - then <= SAMPLE_GAP_MS or health <= 0:
+                continue
+            step = dist2((ax, ay), (bx, by))
+            if (step <= MIN_STEP or step * 1000 / (now - then) > MAX_WALK_SPEED or deck_side(ay) != deck_side(by)
+                    or value_at(decks.get(guid, []), then + 1) == "cannon"):
+                continue
+            out[value_at(duty.get(guid, []), then + 1) or "none"][deck_side(ay)] += step
+    return {who: dict(sides) for who, sides in out.items()}
+
+
+def rocket_hits(trace: Trace) -> collections.Counter:
+    """Rocket Artillery explosions that hit a bot, by its duty."""
+    duty = holder_spans(trace, DUTY, pull_end(trace))
+    roster = roster_guids(trace)
+    return collections.Counter(value_at(duty.get(rec["d"], []), rec["t"]) or "none" for rec in trace.of("dmg")
+                               if rec.get("sp") in EXPLOSIONS and rec.get("d") in roster)
+
+
+def attackers_home(trace: Trace) -> list[tuple[int, int]]:
+    """`(t, boarders alive on the raid's own deck)` per snapshot."""
+    found = {guid for guid, entry in trace.entries.items() if entry in ATTACKERS}
+    count = collections.Counter()
+    for spots in track(trace, found, cols=("t", "y", "hp")).values():
+        for when, y, health in spots:
+            if when >= 0 and health > 0 and deck_side(y) == "home":
+                count[when] += 1
+    return sorted(count.items())
 
 
 def span_time(trace: Trace, key: str) -> dict[str, tuple[int, int]]:
@@ -424,6 +545,50 @@ def show_boarding(trace: Trace) -> None:
         retreat = f"  {row['retreats']} retreat(s)" if row["retreats"] else ""
         print(f"  frozen {clock(row['start'])} for {clock(row['stop'] - row['start'])}: {steps}{retreat}"
               f"  ({len(row['went'])} bot(s))")
+
+
+def after(value: int | None) -> str:
+    return "never" if value is None else f"{value / 1000:+.1f}"
+
+
+def show_freezes(trace: Trace) -> None:
+    print("FREEZES (seconds from the ice)")
+    if not mine(trace):
+        return
+    rows = freeze_rows(trace)
+    if not rows:
+        print("  no freeze")
+        return
+    home = attackers_home(trace)
+    for row in rows:
+        total = sum(row["victims"].values())
+        aims = ", ".join(f"{who} {100 * count / total:.0f}%" for who, count in row["victims"].most_common())
+        seen = "" if row["mage"] is None else f"mage seen {after(row['mage'])}, "
+        alive = [next((count for when, count in reversed(home) if moment - SAMPLE_GAP_MS <= when <= moment), 0)
+                 for moment in (row["start"], row["start"] + row["length"])]
+        print(f"  {clock(row['start'])} for {row['length'] / 1000:.1f} s: {seen}tank landed {after(row['tank'])}, party "
+              f"{after(row['party'])}, first hit on the mage {after(row['hit'])}")
+        print("    gunners seated after the thaw: " + (", ".join(after(seat) for seat in row["seats"]) or "no gunner"))
+        print(f"    his target: {aims or 'no captain seen'}; attackers on our deck: {alive[0]} at the ice, "
+              f"{alive[1]} at the thaw")
+
+
+def show_walking(trace: Trace) -> None:
+    print("WALKING")
+    if not mine(trace):
+        return
+    rows = walked(trace)
+    total = sum(sum(sides.values()) for sides in rows.values())
+    minutes = pull_end(trace) / 60000
+    print(f"  {total:.0f} yd on foot by the raid" + (f", {total / minutes:.0f} a minute" if minutes > 0 else ""))
+    for who, sides in sorted(rows.items(), key=lambda item: -sum(item[1].values())):
+        print(f"    {who:<11}" + "".join(f"{side} deck {sides.get(side, 0):>5.0f}  " for side in ("home", "enemy")).rstrip())
+    hits = rocket_hits(trace)
+    print(f"  rocket hits: {sum(hits.values())}" + (f" ({by_pick(hits)})" if hits else ""))
+    home = attackers_home(trace)
+    if home:
+        when, most = max(home, key=lambda item: (item[1], -item[0]))
+        print(f"  attackers alive on the home deck: at most {most}, first at {clock(when)}")
 
 
 def show_targets(trace: Trace) -> None:
@@ -627,6 +792,8 @@ SECTIONS = (
     ("duties", "gsb.duty: who boards, who mans a cannon, who holds the deck", show_duties),
     ("decks", "per bot, time on each deck and the trips across", show_decks),
     ("boarding", "per freeze, when the party went and came back", show_boarding),
+    ("freezes", "per freeze: the landings, the mage's end, the seats after the thaw, the captain's victims", show_freezes),
+    ("walking", "yards on foot by duty, rocket hits, attackers on the home deck", show_walking),
     ("targets", "time per pick rule, and the stands held", show_targets),
     ("cannons", "what the cannons aimed at, and any overheat", show_cannons),
     ("dodges", "Rocket Artillery and Burning Pitch dodges", show_dodges),
@@ -637,7 +804,7 @@ SECTIONS = (
     ("guide", "the captain hold and the saved burst: pass or FAIL against each rule", show_guide),
 )
 
-SUMMARY = ("cleave",)
+SUMMARY = ("freezes", "walking", "cleave")
 
 
 def main() -> int:
