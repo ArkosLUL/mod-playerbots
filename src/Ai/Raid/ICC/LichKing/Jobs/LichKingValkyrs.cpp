@@ -41,6 +41,7 @@ namespace
 constexpr uint32 CONTROL_LEAD_MS = 500;
 constexpr uint32 CONTROL_FLIGHT_MS = 1000;
 constexpr float RESCUE_R = 47.0f;
+constexpr float LOST_R = 50.0f;
 constexpr float CARRY_SPEED = 3.0f;
 constexpr float DEALER_DPS = 10000.0f;
 constexpr float RANGED_WALK_FROM = 38.0f;
@@ -130,6 +131,9 @@ ObjectGuid PickFocus(LateState const& st, Player* bot, std::vector<Player*> cons
     ValkyrInfo const* current = nullptr;
     for (ValkyrInfo const* info : carriers)
     {
+        if (info->pos.GetExactDist2d(LK_CENTER) > LOST_R)
+            continue;
+
         if (info->guid == st.focus.Get())
             current = info;
         if (!best || rank(info) < rank(best))
