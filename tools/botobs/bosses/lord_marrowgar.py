@@ -88,8 +88,8 @@ What the generic views miss here:
 - **`lm.walk` is a tank's walk to its tank stand**, written while it holds one: `full` to the stand,
   `short` to the clear point nearest it while Coldflame covers the stand (on the half of the stand
   facing the tank), `held` with no such point 2.5 yd nearer the stand than the tank, also while it
-  waits on one, `wait` while the main tank stands still for the off-tank, `none` parked. A tank walks
-  through Coldflame on the way; `--recentre` adds up the main tank's `short` and `held` time inside its
+  waits on one, `wait` while the main tank stands still for the off-tank or, just after a counted
+  pull, for him to stop walking, `none` parked. A tank walks through Coldflame on the way; `--recentre` adds up the main tank's `short` and `held` time inside its
   pulls, and its `wait` time per phase, up to its death: a dead bot notes nothing, so its last value
   would run on.
 - **The main tank waits for the off-tank** from 2 s before Bone Slice resumes, while he stands within 8 yd

@@ -17,6 +17,7 @@
 #include "MarrowgarTargets.h"
 #include "Playerbots.h"
 #include "RaidObs.h"
+#include "RaidPrePull.h"
 
 namespace IccMarrowgar
 {
@@ -196,6 +197,15 @@ bool WaitsForOffTank(LmState const& state, Player* bot, Creature* boss, uint32 n
     Position walk;
     return FindTankWalk(offTank, standing ? beside->second.spot : bot->GetPosition(), state.circles, walk) !=
            TankWalkKind::Held;
+}
+
+bool WaitsForBossToStand(LmState const& state, Player* bot, Creature* boss, uint32 now)
+{
+    RaidPrePullState const* countdown = FindRaidPrePull(bot);
+    if (!countdown || countdown->phase != RaidPrePullPhase::Engaged || countdown->tank != bot->GetGUID())
+        return false;
+
+    return !BossSettled(state, now) || bot->GetExactDist2d(boss) > LM_CHASE_LEASH;
 }
 
 void StartPull(LmState& state, Player* bot, Position const& from)
@@ -496,7 +506,8 @@ void UpdateStand(LmState& state, PlayerbotAI* botAI, Creature* boss, IccLmPhase 
     float const distance = bot->GetExactDist2d(stand.spot);
     stand.parked = stand.parked ? distance <= LM_STAND_UNPARK : distance <= LM_STAND_PARK;
     stand.storm = phase != IccLmPhase::Normal;
-    stand.waiting = IsMainTankStand(kind) && WaitsForOffTank(state, bot, boss, now, stand);
+    stand.waiting = IsMainTankStand(kind) && (WaitsForBossToStand(state, bot, boss, now) ||
+                                              WaitsForOffTank(state, bot, boss, now, stand));
 
     if (RaidObs::Active())
         RaidObs::NoteDerived(bot, "lm.stand", StandName(kind));
