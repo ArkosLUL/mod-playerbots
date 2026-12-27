@@ -1282,8 +1282,22 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
 
     In the freeze Windows most likely did not run the server's core for 2.5 s (the bottlenecks session: two runnable threads whose CPU counters
     stood still, the only case in windows 228 to 253); what held the core is unknown. No boss or bot code points to it.
-  - **254**, from 18:26 on `cd3671c36`, 300 raids: Algalon again, Lich King 25H (r58 with 461) with a recording, Gunship 25H and 25N (r5 with
-    462), Iron Assembly, Mimiron, Jaraxxus 25H, Sartharion 10n, Blood-Queen 25H and 25N.
+  - **254**, 18:26 to 18:59 on `cd3671c36`, no countdown, 300 raids, none lost. The PC ran out of memory at about 18:45 (free memory 4.8 GB at
+    18:39, 1 MB at 18:45), and the pulls about then came out slower, at up to 4% of snapshots late:
+
+    | Boss | Kills (clean) | Median | Before | Next |
+    |---|---|---|---|---|
+    | Lich King 25H (r58 with 461) | 0, he has 47.0% left, best 39% | | 50.5%, best 40% | 461 stays (below); r60 is 463's round one |
+    | Gunship 25H / 25N (r5 with 462) | 30 (30) each | 1:42 / 1:16 | 30 each, 1:44 / 1:16 | 462 works, no long second freeze left: r6, 456's proposal 6 |
+    | Algalon | 30 (26): A 9, B 9, C 8 | 6:18 | 24, 6:19 | 24 was chance |
+    | Mimiron | 30 of 30 raids | | | none |
+    | Iron Assembly, Jaraxxus 25H | 30 (30) each | 4:13, 3:28 | 30 each, 4:15, 3:24 | none |
+    | Sartharion 10n | 26 (26): A 10, B 9, C 7 | 6:36 | 27, 6:17 | slower, look again in a window with memory free |
+    | Blood-Queen 25H | 30 (30) | 4:43 | 30, 4:39 | none |
+    | Blood-Queen 25N | 23 (22): A 8, B 6, C 9 | 5:22 | 30, 5:11 | her Berserk, 0.3 to 2.7% left; no code changed, so most likely the memory: 30 more in 256 |
+
+    461 against window 251, 30 pulls each: with 7 to 9 leftover Val'kyrs up and 14 or more damage dealers alive he loses 144k a second between waves
+    (96k; aim 130k). Life Siphon kills 14 with 12 or more alive (10) and 104 in all (70, so the limit of 25 can only mean the first figure).
   - **Merged for 249:** Gunship r4 (456's 1, 2, 3, 5 and the passenger fix `eda197f8a`) `2a7609eb6`.
   - **Merged for 250:** Halion r10 `fix` `1a067e078` (the clump stays out of the tank's beam gap), Flame Leviathan r12 `5e0b1fe0c`, Halion's
     waiting places `970aebdec`.

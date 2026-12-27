@@ -42,17 +42,17 @@ is not faster.
 | | 25H | 30 of 30 | 1:21 | 3 in 3 |
 | `3fdde6d96`, round 5 | 25N | 30 of 30 | 1:16 | 0 |
 | | 25H | 30 of 30 | 1:44 | 2 in 1 |
+| `cd3671c36`, 462 | 25N | 30 of 30 | 1:16 | 1 |
+| | 25H | 30 of 30 | 1:42 | 0 |
 
 Compositions A, B, C at 25H on `2a7609eb6`: 10 of 10 each, 1:21, 1:24, 1:31.
 
 **Open failures, ranked.**
 
-1. **Army of the Dead keeps the captain at 22 to 33 stacks**, so the board
-   starts the second freeze in `retreat`: 11 of 20 at 25H, 2 of 7 at 25N. The
-   tank goes 11 to 18 s late and the freeze lasts 27.7 s instead of 16.3. He was
-   on a ghoul before 12 of these 13 and before none of the other 14. Built
-   2026-12-27 (462): `icc gunship army hold`; plays in window 254. Read: a second
-   freeze that starts in `retreat` lasts 16 to 18 s, not 28.
+1. **A second full freeze costs 25 s at 25H**: 12 of 30 pulls end before it, at
+   1:14 to 1:24, the other 18 at 1:41 to 2:04. Army of the Dead's long ones are
+   gone (462, window 254): the second freeze is 16.1 s at 25H and 17.0 at 25N,
+   the longest 18.3. Next: proposal 6 alone (r6).
 2. The party walks 21 yd before and 31 after each jump and lands 7.9 s after the
    mage shows (25N 18, 31 and 6.7). R5, not run.
 3. A quarter of the jumps are stopped in the air by the ship check, and that
