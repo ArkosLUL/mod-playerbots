@@ -30,13 +30,14 @@ about 6 s: Thane (2542.9, -3015.0), Lady (2469.4, -2947.6), Baron (2583.9, -2971
 |---|---|
 | Before the pull, the baiters | (2527, -2999) for Lady, (2568, -2945) for Sir: 40 yd from all four and out of their sight |
 | Baiters | (2490, -2940) at Lady, (2510, -2918) at Sir, (2500, -2929) in reach of both |
-| Rear healers, resting players | (2520, -2950) on the platform, outside every mark |
+| Rear healers, resting players | (2520, -2944) on the platform, within 1 yd, outside every mark |
 | Thane's tank, Baron's tank | (2538, -3021), (2589, -2968): 73 yd apart, neither gets the other one's marks |
 | Stack at Thane | 2.5 yd behind him, 5.5 from his tank; hunters 6 yd from the tank on the other side |
 | Front healer | (2563.5, -2994.5), 37 yd to both tanks; (2490, -2960) while Lady is the target |
 | Spread at Sir | 11 places within 32 yd of him, five for healers within 41, all 14 yd or more apart |
 
-All checked with `navprobe` for floor, mesh and sight; rear healers see both baiters and the first two places at Sir. The stack
+All checked with `navprobe` for floor, mesh and sight. Rear healers see both baiters and the first two places at Sir, but a dwarf
+misses a gnome there: the platform's edge (y -2936.5) hides short players, the more the further south the healer stands. The stack
 follows the spot where a tank holds Thane still.
 
 ## The fight
@@ -74,11 +75,12 @@ follows the spot where a tank holds Thane still.
 | Baiters wait apart before the pull | The bosses reach their corners after 6 s, a baiter needed 14 s from the raid: two to three punishing volleys left the raid at 3-40% health at 0:10 on both sizes |
 | Swap on the third mark | The fourth costs 4,000, and 45 s away outlasts the 25 s, so every turn starts at none. The old clock swapped at four and five |
 | Lady before Sir, few melee at him | All melee on Sir in one heap cost six or seven deaths a pull to Holy Wrath |
-| Rear healers in the middle | In reach of both baiters, 51 and 53 yd from the rear pair |
+| Rear healers in the middle | In reach of both baiters, 51 yd from Lady and 47 from Sir |
 | No threat brake for the damage dealers | Each front boss has a tank of its own, the rear pair has no threat |
 
 ## Tried and dropped
 
+- **Rear healers at (2520, -2950)**: some never saw the baiter at Sir, and he died without a heal.
 - **Pulling three into one corner**, as speed kills do: ruled out, needs an overgeared raid.
 - **A clock for the swaps**: a clock per bot left a corner empty; one for all did not see a late start.
 - **Healers swapping along with the baiters**: they took every mark for nothing.
