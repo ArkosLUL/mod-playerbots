@@ -1,8 +1,9 @@
 # Shared changes to send upstream
 
 Changes to shared code (outside one raid's folder) that the raid strategy work needed, that live on
-`Custom` and that no pull request carries. The user wants them as pull requests later. **Nothing here
-is ordered yet**: a PR, a push and its text each wait for the user's go.
+`Custom` and that no pull request carries. The user started sending them on 2026-12-27, together with
+the bugfixes in our mod-individual-progression and issues for AzerothCore bugs. Every push, PR, issue
+and text still waits for the user's go.
 
 Checked 2026-12-27 against `upstream/test-staging` `dae520d16` and the heads of our eleven open PRs.
 Hashes are `Custom` commits; many also hold boss code, so take only the named files.
@@ -16,31 +17,57 @@ Hashes are `Custom` commits; many also hold boss code, so take only the named fi
   lines on `Custom` that are neither upstream nor in one of our open PRs (read-only, about a minute).
   Lines under `src/Bot/Debug/` are RaidObs and pmon, which never go into a PR.
 
+## First batch, prepared 2026-12-27
+
+Each row has its text beside this file, `shared-changes-upstream.<name>.HANDOVER.md` for a PR (the
+first line is the title) and `.ISSUE.md` for an issue, and its commit in `patches/<name>.patch`.
+Nothing is pushed or posted. A sent row moves to "Sent", and its text and patch go.
+
+To send one: apply the patch with `git am` on a branch from the base, push it to the user's fork, open
+the PR with the text. mod-playerbots takes no more than three PRs from the user that are not drafts,
+so open those as drafts; the user runs `/self-review` on each and ticks the two open boxes.
+
+| Name | Base | State |
+|---|---|---|
+| `stale-target-crash` | mod-playerbots `test-staging` `b9a62aff2` | From `2ecfc013c` and `cbb0e0175`, cut down: a bot's own spell target is always fresh, because the AI runs after the bot's own update. Only a value kept over time and another unit's cast target can be freed memory. `Custom`'s `Resolve()` lacks the branch's check that the bot has a map, without which `GetUnit` stops the server; take the branch's version when it comes back with an upstream merge |
+| `knockback-walls` | same | `f7be4cbe4`, `9ff3ba8c2` |
+| `kill-order-after-death` | same | from `1e29f574e` |
+| `heal-absorb` | same | From `9e9e1aaa5`. **Send with #3064**: upstream's healers never pick a player at full health, so alone it changes nothing |
+| `ac-faerlina` | issue | Fixed here by `34e8843f2` |
+| `ac-chase-crash` | issue | Fixed here by `d1a1b5463`. Reachable on master by reading, not reproduced |
+| `ac-frost-sphere` | issue | Seen in a recording. The user declined the fix on our server (2026-12-26) |
+| `ac-death-plague` | issue | Found by reading, no retail source and never seen: weak |
+
+The issues on the game form need the output of `.server debug` when they are filed. The crash log is
+`env/dist/logs/crashes/gdb-2026-12-07-19-54-08.txt`.
+
 ## 1. Fixes that stand alone
 
 Each needs nothing from our raid PRs. Suggested PRs, best first.
 
 | PR | What it does | Why | Commits | Files |
 |---|---|---|---|---|
-| Crash: despawned targets | A cached unit value keeps the GUID and looks the unit up again; a cast's stored target is looked up, not read | A unit that despawned between two checks was read after it was freed. Seed of Corruption's target crashed the server | `2ecfc013c`, `cbb0e0175` | `Value.{h,cpp}`, `PlayerbotAI.cpp`, `BattleGroundTactics.cpp`, `EncounterHelpers.cpp` |
-| Knockbacks | A knockback with negative speed pulls the bot instead of being lost; a throw that ends outside the building is shortened to end at the wall | Maexxna's Web Wrap throws raiders at a wall close to the outside, and bots stayed where they were | `f7be4cbe4`, `9ff3ba8c2` | `PlayerbotAI.cpp` |
 | Rebirth out of form | A druid who does not tank leaves Moonkin or Cat Form to cast Rebirth, at any mana, and only when the cast can go out | Balance and cat druids never cast it in their form | `23246e0f5`, `d9817f98c` | `DruidActions.{h,cpp}` |
 | Who gets a battle rez | No Rebirth on a player who still has a soulstone or Reincarnation to use | It wasted the raid's Rebirth | `ae7357f37` | `PartyMemberToResurrect.{h,cpp}`, `HealthTriggers.h`, `DruidActions.{h,cpp}`, `ValueContext.h` |
 | Battle rez on bosses only | Setting `Playerbots.BattleRezBossOnly`: Rebirth and Reincarnation wait for a boss fight | Trash used them up. Ships as 1 here; upstream turned down a boss-only Heroism (see "Turned down"), so offer it as 0 | `bc424ab95` | `AttackersValue.{h,cpp}`, `GenericTriggers.cpp`, `HealthTriggers.cpp`, conf |
 | Pet taunts | Pets and guardians do not taunt while the group has another tank | Growl, Torment, Suffering and the Spirit Wolves' Twin Howl pulled bosses off the tank | `76ffa8a9e`, `79210c53f`, resolved again in merge `111b14abc` | `PetsAction.{h,cpp}`, `Playerbots.cpp` |
 | Area taunts | `EncounterHelpers::ReadyAreaShout` and `CastAreaShout` cast Challenging Shout and Roar past the general check | The check asks whether the bot itself can be taunted, and players are immune, so bots never cast either. The generic tank strategies still have the fault: fix them in this PR too | `21817d9dd` | `EncounterHelpers.{h,cpp}` |
-| Trades | A bot's accept carries the offer's version and waits for an open window | The core drops an accept without it, so bots accepted no trade. Needs a core with that change | `df4f4e22c`, without Razorscale's files | `TradeStatusAction.{h,cpp}`, `RpgSubActions.cpp` |
 | Intervene | A warrior tank with an attacker on him does not Intervene | He ran away from the boss | `06e61760f` | `WarriorActions.{h,cpp}` |
 | Seed of Corruption | Never on a boss, on trash without the warlock's own Corruption first, and not where a Seed already is or flies to | Our own Seed removes Corruption there | `ae9c855fa`, `743f6af28` for `WarlockValues.cpp` | `WarlockActions.{h,cpp}`, `WarlockValues.{h,cpp}`, `WarlockAiObjectContext.cpp`. Overlaps #3007: send after it |
 | Infernal | Warlock bots know Inferno and carry Infernal Stones | Without both the spell never works | `4c188fed2`, `8f1020377` | `PlayerbotFactory.cpp` |
 | Shadowfiend | A healing priest holds it until half the mana is gone | It was cast near full mana | `e5fe0cc17` | `PriestTriggers.{h,cpp}` |
 | One potion a fight | Casters with their own mana tools, and hunters, keep the fight's one potion for damage; a potion on cooldown is not tried again each tick | The mana potion always won | `9bcc43b72`, `4bd3e88e3` for hunters | `UseItemAction.{h,cpp}`, `PlayerbotAI.{h,cpp}`, `ItemUsageValue.cpp`, `GenericWarlockStrategy.cpp`. After #3176 |
-| Heal absorbs | A heal is not cancelled at full health while the target has a heal absorb on it | Incinerate Flesh killed players who looked healthy | `9e9e1aaa5` | `PlayerbotAI.cpp` |
 | Spreading out | Bots spread round their own group when the master is not in it | Every bot got the same angle and the raid stood on one point | `61011f323` | `MovementActions.cpp` |
 | Raid strategies after a login | The strategy comes from the map the bot stands on, and is no longer saved | A bot saved in Serpentshrine Cavern kept that strategy in The Eye | `1dc491215` | `PlayerbotAI.{h,cpp}`, `PlayerbotRepository.{h,cpp}` |
-| Kill orders | The list of prioritized targets is cleared when the bot leaves combat | A bot raised by its soulstone after a wipe walked off alone to its last kill order | `1e29f574e` | `PlayerbotAI.cpp` |
 | Pause after a teleport | No 1 to 2 s pause after a near teleport in combat | There it is Blink, the Demonic Circle or a boss's teleport, and the pause got bots killed | `e131b1990` | `PlayerbotAI.cpp` |
 | Threat to the tank | Hunters and rogues redirect threat to the tank on packs before they use area damage; Tricks on the main tank checks its 20 yd | It came only after threat was lost, and an out of range Tricks was tried every tick | `75c202e85`, `191fbef94` | `HunterAiObjectContext.cpp`, `GenericHunterStrategy.cpp`, `RogueAiObjectContext.cpp`, the rogue strategies, `RogueValues.cpp` |
+| Ship passengers | A bot that jumps to another ship in an instance becomes that ship's passenger | Since upstream #3057 the check once a second skips every passenger of a moving ship, so at the Gunship Battle the enemy captain ignores bots who board | The Raid progression loop session builds and tests it on `Custom` with its Gunship round; send it after that | `PlayerbotAI.cpp` (`shipPassenger`) |
+
+Trades (`df4f4e22c`) are fixed upstream by #3116.
+
+**Open bug, fixed nowhere:** `PlayerbotAI::chatCommands` and `chatReplies` are plain lists that one
+thread fills while another empties them (`HandleCommands`). It crashed the server once
+(`env/dist/logs/crashes/gdb-2026-09-04-19-44-12.txt`).
 
 ## 2. Belongs to a PR that is open
 
@@ -121,21 +148,28 @@ limits, `destroygear`, bags, glyphs, hunter pets, rebuffing (`d9820a94b`), stat 
 ## 9. AzerothCore fixes
 
 In the server repo's `Custom`, by the user, not in AzerothCore. They go to
-`azerothcore/azerothcore-wotlk`, each as an issue or PR of its own. Check first whether the server
-still has the fault.
+`azerothcore/azerothcore-wotlk`, each as an issue or PR of its own. Checked 2026-12-27 against master
+`5b46939e2500`: the resistance fixes, Flame Leviathan's Freya adds and the crashes of the mail script
+and `.server debug` are fixed there. Faerlina and the chase crash are in the first batch.
 
 | Commit | What |
 |---|---|
-| `34e8843f2` | Faerlina's Widow's Embrace works on 25 players too |
-| `56ee3ed2b`, `c1c9ff79b`, `3da20bce6`, `887e46714` | Resistance counts against Algalon's Cosmic Smash, Mimiron's Water Spray, Yogg-Saron's shadow damage and Sif's spells |
-| `eb08f2b58` | Flame Leviathan's Freya adds no longer disappear |
-| `d1a1b5463`, `3d89793c7`, `ea83cc94b` | Three crashes: a chase target removed on arrival, one in the server mail script, `.server debug` |
 | `fb271727f` | Looking up a player no longer takes a lock |
 | `76f0fd6c3`, `e98ba65bc` | GM commands for a group: reset cooldowns, clear Sated and Exhaustion |
 
 Stay here: the Lich King buff changes (`445201df9`, `17cd37e61`), Algalon's longer timer
 (`1c4861931`), loot limits, navprobe, client and Docker tooling. `ba90ddaca` only takes back our own
 change `5ba79c3c4`.
+
+## 10. mod-individual-progression
+
+What our `Custom` has beyond the first batch: the Four Horsemen's movement (`79fdfcc`) is a feature,
+and Sapphiron's and Kel'Thuzad's damage in the 40-player raid (`a7c7c33`, `8ddbd7c`, `cbb1a7a`) is
+tuning. Neither is a bugfix, so both stay here.
+
+Once the PRs under "Sent" are merged, the next upstream merge into `Custom` replaces our own versions:
+`3825f44` (Yogg-Saron), `f83e098` and `481d8d2` (the files `wotlk_naxxramas_adds.sql` and
+`wotlk_icecrown_trash.sql` go), `540126e` and `17703b1`.
 
 ## Sent
 
@@ -148,3 +182,6 @@ change `5ba79c3c4`.
 | #3007 | Ritual of Souls | open |
 | #2988 | Holy Shield | merged |
 | AzerothCore #29158 | Banish on Malygos' Power Sparks | merged |
+| mod-individual-progression #1319 | Yogg-Saron's kill moves players on, not tested in game | open, 2026-12-27 |
+| mod-individual-progression #1320 | Level and health of seven 10-player adds | open, 2026-12-27 |
+| mod-individual-progression #1321 | Sapphiron's ice blocks and the Four Horsemen's marks on 10 and 25 | open, 2026-12-27 |
