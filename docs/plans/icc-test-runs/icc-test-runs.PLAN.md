@@ -1372,12 +1372,26 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
   - **Merged for 258:** Council r23 `fix` `1c3388590` (Bloodlust at 25N was held back by its own area spell hold), the Naxx session's `7e87675aa`
     (Kel'Thuzad), Halion r12 `build` `e188374c7` (464's 1, 3 and 4, round 11's lost damage back; no new places), the countdown session's
     `dd2ba5297` with mod-dungeon-clear `899fd87`.
-  - **259**, from 21:26 on `0e72df4a2`, the countdown on every second raid: the countdown session's 210 pulls, which the user approved there (Hodir,
-    Ignis and Loatheb 25n, Rotface 25n and 25h, Marrowgar and Blood-Queen 25h, 30 each), Lich King 25N (r61 again), Halion 25H's other 24.
-  - **Lanes running:** Sindragosa r45 `fix` (why the last tomb falls later), Lich King r62 `fix` (Shockwaves on the way into the first winter at
-    25H, the verdict on r60 and r61).
-  - **Next lanes:** Halion r13 (464's proposal 5, its condition is met; the stopped dealers; why one Inferno wave in five reaches his tank late),
-    Lich King r63 (467), then 463's round two, Anub'arak `fix` (Burrowers, over the 19 lost pulls), Rotface `positions`.
+  - **259**, 21:26 to 21:54 on `0e72df4a2`, the countdown on every second raid, 264 raids, none lost, 1.0% late, lowest free memory 13.3 GB:
+
+    | Boss | Kills (clean) | Median | Before | Next |
+    |---|---|---|---|---|
+    | Lich King 25N (r61) | **17** (10): A 7, B 5, C 5 | 12:28 to 12:55 | 9 on the slow server, 16 | 1.03 dead to Spirit Bursts a wave (out over 1.33), 79k a second in phase three (70k): r61 stays |
+    | Halion 25H (r12), the other 24 | 9: A 5, B 3, C 1 | 7:27 to 7:50 | | **23 of 60** (17 clean) with 258: A 11, B 7, C 5; r11 3 of 60 |
+    | Hodir, Ignis, Loatheb 25N | 30 (30) each | 2:38, 2:36, 2:55 | | the countdown session reads them |
+    | Rotface 25H / 25N | 30 (30) each | 3:38 / 3:54 | | the same |
+    | Marrowgar, Blood-Queen 25H | 30 (30) each | 2:35, 4:39 | | the same |
+
+  - **Merged for 260:** Lich King r62 `3f392d3a3` (the raid walks out of Frostmourne's bombs by their landing time; warlocks keep Shadowfury for the
+    way out to the first winter; r59 and r60 stay). No new places. Its question waits for 260: may the free tank, due to leave for the first
+    winter, let its own Shambling's running Shockwave cast end first (1.25 s)? Only if more than 2 stay unstopped.
+  - **260**, from 21:58 on `3f392d3a3`, the countdown on in every raid: Lich King 25H and 25N (r62), 30 each, with a recording at 25H, Sartharion 10N
+    (30, design C had 7 of 10 in 254).
+  - **Lanes running:** Sindragosa r45 `fix` (why the last tomb falls later), Lich King r63 `build` (467).
+  - **Next lanes:** Halion r13 `fix` (brief in the session's scratchpad `window259/halion-r13.md`: 464's proposal 5, its condition is met; late
+    Infernos; the stopped dealers; the late way in; the Ember tank), then 463's round two (also drop the rule that calls dealers onto siphoners under 10% health:
+    two thirds of the aim at them; its limit of 25 Life Siphon deaths is passed already at 49, so use 60), Anub'arak `fix` (Burrowers, over the
+    19 lost pulls), Rotface `positions`.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
   constellation kite at (1602, -279), Halion's note `hal.burstlet` flipping every tick.
@@ -5464,7 +5478,7 @@ proposal of the study is agreed.
      the pull) replaces 449 only once a window shows 75% at about 1:47. His health stays at 1.3: the user saw the figures and gave no word.
 465. **Ranged stay on the Lich King through the Vile Spirits** (2026-12-27, the user to the question of round 59: "Try the LK phase 3 change
      you suggested"). Every size and difficulty; the free tank's soak and taunts stay. Out again if a wave's Spirit Bursts kill a fifth more
-     (1.11 a wave at 25N in window 251, so over 1.33). Lich King r61.
+     (1.11 a wave at 25N in window 251, so over 1.33). Lich King r61. **Stays:** 1.03 a wave over 251 waves in window 259.
 466. **Lady Deathwhisper, Festergut and Sartharion 25 are closed on the board** (2026-12-27, the user asked why they run, then "Yes" to closing
      them): they play again only after an upstream merge (270). Sartharion 10 stays open: 26 of 30 kills in window 254, design C 7 of 10. The
      loop fills no window with bosses at the done rule any more, whatever the board's "More pulls" and "New code" lists say.
