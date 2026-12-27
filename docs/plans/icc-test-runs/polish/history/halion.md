@@ -528,3 +528,88 @@ needs 20 yd and rogues stand 23 yd from the tank by centres, but combat reach co
 
 **Places.** Ember tank in phase three, inside the ball already probed: (3165.4, 519.0) and (3162.8, 550.0), z 72.9, 17.6 yd from
 Halion. They turn with him.
+
+## Round 10 (build `1a067e078`, judged in round 11)
+
+**Read.** The 30 pulls at 25H of `a5e750673`, the analyst report on them, and all its claims that carry a change run again. Extra:
+292 volleys and 383 carriers read one by one, the planner replayed over 290 recorded volleys with seven forecast errors each (-9° to 9°).
+
+**Verdict on round 9.** Kills 0 to 8 (A 4, B 1, C 3).
+
+| Change | Figure | Before | Aim | Now |
+|---|---|---|---|---|
+| 1 corporeality | step 8 or higher with 21 up | 1.2% | out over 2% | **2.2%** (A 3.9, B 2.6, C 0.4): out met, replaced by change 3 |
+| 1 | pulls with a tank dead at step 7 or higher | 19 | out at 22 | 18 |
+| 2 threat | stopped in phase two; redirects on a tank | 109 s; 12% | 30 s; 90% | 0 s; 100% of 416: stays |
+| 2 | dragon on no tank after 50% | 0.34 s a minute | out over 0.3 | 0.18 |
+| 2 | Infernos held in phase three | 81% | out under 73% | 95% |
+| 3 Expose | armor debuff inside, phases two and three | 58, 34% | 85% | 79, 69% (B 55, 59; C's phase three 54): stays, repaired |
+| 4 Ember tank | Ember health in phase three | 1.58 | 1.45 | 1.38: stays |
+| all | left at 8:00 with 22 up | 2.9 to 7.5% | 2% or dead | 0.2 to 4.7%, four of six under 2 |
+
+**Changed**
+
+1. *The clump never takes the tank's gap* (`HalionPlan.h`, `HalionClump.cpp`). In 4 of 292 volleys three or more of it stood in the gap
+   before his mouth as the beams began, and those four pulls hold 31 of the 37 dead. In all four a
+   Consumption patch had moved the flank (72 to 112° for 97); the flank was picked by patches alone, and the gap by the
+   lead modulo 90°, so the tank's gap looked as good as the next one. Then the beams held them there for 9 s. Now the lead
+   counts from the tank's own gap and a flank or a side step that ends in it loses to any other. Replay: 40 people in
+   the wrong gap before, 0 of 24,192 after; beam time 3.5 s before, 0.3 s at most after, over 290 volleys; 0.05 s
+   a head and volley in a patch; walks 0.4 to 0.6 yd longer, for a place out of his mouth.
+2. *Points saved for Expose Armor.* 91 gaps, median 39.5 s between two, longer than it lasts: Rupture and Slice and Dice took the points
+   just before it ended, and a rogue needs about 10 s for new ones. From 11 s before the end he keeps them; refresh at 5 s (3).
+3. *Every second damage dealer stops at step 2 or lower*, not in the burn. Round 9's out was met; the old limit, 3, cost 129 s.
+4. *Externals not on a healthy tank*: at 80% health or more no longer for a volley or an Inferno (25H, from phase two on). Half of all
+   280 went up there. In replay none of the 36 in phase three was needed that early; 6 of 28 dead tanks would have had one.
+5. *A healing paladin gives Sacrifice from 90%.* 2 of 16 who gave it at 80 to 89% died of it, 0 of 54 from 90% with 15 or more up. Both pulls were lost.
+   The class node keeps to it too (`RsHalionHelpMultiplier`): it gave 2 of the 84, at 55 and 64%, to a caster nearly dead, who now gets
+   Hand of Protection instead.
+6. *Carriers dispelled from 75%*, healers still 90%: at 60 to 79% 6 of 79 died, from 80% on 3 of 170.
+7. *Reader*: `--ahead` has five lines on tanks and Cleaves (`guard_row`). The front-half line no longer aims at 20%: the flank is
+   planned 97° off, so 30% in front of 90° is the plan.
+
+**Next pulls must show** (25H, `--ahead --window`)
+
+| Change | Figure | Now | Must show | Back if |
+|---|---|---|---|---|
+| all | kills | 8 of 30 | 15 | under 8 |
+| 1 | killed by a Cleave under a tank before 8:00 | 37 | 6 | beams hit over 0.07 a minute (0.03) |
+| 2 | armor debuff inside | 79, 69% | 85% in both | the inside rogues' damage a second falls over 3% against the casters' |
+| 3 | step 8 or higher with 21 up | 2.2% | 1.2% | stopped over 20 s a pull (median) |
+| 4 | bursts before 8:00; externals at 80% or more | 10; 50% | 7; 25% | over 80 tanks dead in phase three before 8:00 (80), or an outside tank dead within 10 s of taking an Inferno in 3 pulls |
+| 5 | healing paladins dead of Sacrifice | 3 of 84 | 0 | first tank inside dead before 50% in over 3 of 30 (0) |
+| 6 | carriers dead | 7% | 5% | held over 8 s over 12% (6) |
+| all | 25N | 30 of 30, 4:30 | the same | below 8 of 10 a design |
+
+**Analyst and task, checked.** The walk into his mouth starts with the flank picked after a patch, not with the beam dodge. The 16 burst
+deaths hold 6 at the Berserk. One back-out was met after all (change 1).
+
+**Places.** None new: all lie in the ring of 12 to 28 yd round the middle that is probed.
+
+**Result** (window 250, `1a067e078`, 30 pulls at 25H):
+
+| Change | Figure | Before | Aim | Now |
+|---|---|---|---|---|
+| all | kills; clean | 8; 5 | 15 | 8; 8: just above its back-out, no gain |
+| 1 | killed by a Cleave under a tank before 8:00; beams | 37; 0.03 | 6; out over 0.07 | 19; 0.04: stays, half the aim |
+| 2 | armor debuff inside, phases two and three | 79, 69% | 85% | 81, 73%; the rogues' damage not read |
+| 3 | step 8 or higher with 21 up; stopped a pull | 2.2%; 0 s | 1.2%; out over 20 s | 1.8%; 13 s: stays |
+| 4 | bursts before 8:00; externals at 80% or more | 10; 50% | 7; 25% | 15; 31% |
+| 4 | tanks dead in phase three before 8:00 | 80 | out over 80 | 80 |
+| 5 | healing paladins dead of Sacrifice | 3 of 84 | 0 | 3 of 67 |
+| 6 | carriers dead; held over 8 s | 7; 6% | 5%; out over 12% | 5; 7%: stays |
+| all | raid deaths a minute in phase three | 1.91 | none | 2.44 |
+| all | 25N | 30 of 30, 4:30 | the same | 29 of 30, 4:30 |
+
+The 25N loss (`rsn6`, 724_62): at 2:51 one Cleave of the physical dragon, on his tank and 4 yd off home, killed 8 ranged outside.
+
+**Window 251** (`cae373483`, 30 more at 25H): 3 kills, both columns side by side in round 11.
+
+**The countdown** (15 pulls each, without against with): 25H 5 and 3 kills, 75% at 1:59.8 and 1:53.9; 25N 15 and 14 kills, 4:31.5 and
+4:25.8. 30 more pulls at 25H in window 251. Three faults for round 11, from its session:
+
+1. The main tank walks on 0.6 to 0.7 s after the taunt, so Halion still runs 18 yd off (3 of 30 counted pulls: 724_52, 724_56, 724_90). He
+   stands still from the taunt until Halion rests.
+2. A second death knight tank took him at 2.7, 4.3 and 7.0 s with Icy Touch (3 of 15 counted pulls with one: 724_32, 724_52, 724_66), and the
+   only two deaths of the first 40 s are in two of them. The other tanks wait longer than the damage dealers.
+3. `WaitsForTheFirstLead` can end once he rests at home instead of after 3 s.
