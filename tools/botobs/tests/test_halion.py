@@ -643,6 +643,48 @@ class HalionReader(unittest.TestCase):
         self.assertIn("50% (n 2)", text)
         self.assertIn("giving Hand of Sacrifice: 1 of 2", text)
 
+    def test_round_twelve_counts_melee_on_halion_the_last_waves_and_light(self):
+        extras = [{"g": 9200 + index, "n": f"Extra{index}", "r": "ranged", "c": 8, "h": 0} for index in range(18)]
+        late = (1 << 32) + 6
+
+        def scene(when: int) -> dict:
+            health = 90.0 - when / 10_000 * (1.0 if when < 440_000 else 1.1)
+            embers = [row(EMBER, x=MIDDLE[0] + 20.0)] if 30_000 <= when <= 50_000 else []
+            embers += [row(late)] if 380_000 <= when <= 480_000 else []
+            return {"t": when, "e": "snap", "hz": [], "u": [
+                row(HALION, health=health, target=MAGE if when < 3000 else TANK), row(TWILIGHT, health=health, target=INNER),
+                *embers, *([row(INFERNO)] if embers else []), row(ROGUE, target=HALION if when < 45_000 else EMBER),
+                row(MAGE, target=HALION), *(row(guid) for guid in (TANK, INNER, PRIEST)),
+                *(row(9200 + index) for index in range(18))]}
+        records = [rec for rec in pull() if rec["e"] not in ("snap", "death", "end", "dmg", "note")]
+        records[0]["roster"] = records[0]["roster"] + extras
+        trace = load([records[0], *sorted([
+            *records[1:], *(scene(when * 1000) for when in range(0, 491)),
+            {"t": 380_000, "e": "unit", "g": late, "en": halion.LIVING_EMBER, "n": "Living Ember", "mhp": 262_880},
+            note(0, "hal.phase", 1), note(60_000, "hal.phase", 2), note(120_000, "hal.phase", 3),
+            note(300_000, "hal.duty", 2, INNER), note(300_000, "hal.duty", 6, ROGUE), note(385_000, "hal.duty", 7, ROGUE),
+            note(380_000, "hal.left", 1),
+            {"t": 40_000, "e": "dmg", "s": MAGE, "d": EMBER, "sp": 1, "a": 5000, "ab": 0, "hp": 50.0},
+            {"t": 48_000, "e": "dmg", "s": ROGUE, "d": EMBER, "sp": 1, "a": 7000, "ab": 0, "hp": 50.0},
+            {"t": 200_000, "e": "cast", "s": PALADIN, "sp": halion.JUDGED_LIGHT, "tgt": TWILIGHT},
+            {"t": 210_000, "e": "cast", "s": PALADIN, "sp": halion.JUDGED_LIGHT, "tgt": TWILIGHT},
+            {"t": 210_000, "e": "cast", "s": PALADIN, "sp": halion.JUDGED_LIGHT, "tgt": HALION},
+            {"t": 400_000, "e": "death", "g": INNER, "killer": late, "rewind": []}], key=lambda rec: rec.get("t", -1)),
+            {"t": 490_000, "e": "end", "out": "wipe"}])
+        found = halion.stay_row(trace, halion.raid_frames(trace))
+        self.assertEqual(found["aim"], [9000, 14_000])
+        self.assertEqual((found["splash"], found["clear"]), (5000, [14, 14]))
+        self.assertEqual((found["lives"], found["old"], found["at75"], found["second"]), ([20_000], False, 0, 60_000))
+        self.assertEqual(found["health"], {20_000: 88.0, 60_000: 84.0, 105_000: 79.5, 240_000: 66.0})
+        self.assertEqual((found["turned"], found["embertank"], found["left"], found["sent"]), (3000, True, 1, 1))
+        self.assertEqual(found["light"][0], 30_000)
+        self.assertAlmostEqual(found["paces"][0][0], 4.0)
+        text = "\n".join(halion.stay_lines([found]))
+        self.assertIn("Embers of phase one live: 64%", text)
+        self.assertIn("75% at 1:00; his health at 0:20 88.0%, 1:00 84.0%, 1:45 79.5%, 4:00 66.0%", text)
+        self.assertIn("over 2 s in 1 of 1", text)
+        self.assertIn("one sent inside for them in 1", text)
+
     def test_the_balance_counts_strong_dragons_late_waves_and_who_took_over(self):
         prompt, late = (1 << 32) + 6, (1 << 32) + 7
         other = 9110
