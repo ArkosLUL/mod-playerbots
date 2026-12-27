@@ -218,12 +218,9 @@ row helpers offer a shorter form than a convention describes, the row helpers wi
    committed between the first part and the last. Windows 242 to 245: [1](final-1.jobs.json), [2](final-2.jobs.json),
    [3](final-3.jobs.json), [4](final-4.jobs.json).
 5. **Closeout.** Done with b-plague: the README and one doc per boss, the Naxx lines in `docs/raids/README.md`, the raid-wide files and
-   `EncounterHelpers::GetFirstAliveUnitByEntry` deleted. Left:
-   - `RotateAroundTheCenterPointAction` (`MovementActions.h:504`) has no user.
-   - `tools/doceval/tasks/window/rule.md` quotes `HeiganBossHelper` and `GetFirstAliveUnitByEntry`.
-   - The table "How far a creature's spell reaches" above is in no permanent doc yet.
-   - Optional: one Mind Control helper for Faerlina and Razuvious, one Pack helper for Anub'Rekhan and Heigan.
-   - Then this folder is deleted.
+   `EncounterHelpers::GetFirstAliveUnitByEntry` deleted. `RotateAroundTheCenterPointAction` stays, upstream uses it;
+   `tools/doceval/tasks/window/rule.md` stays, it is the old text a test measures. Left, once `final-8` has passed: move the
+   durable facts of this folder that no permanent doc has, then delete it.
 
 ## Pulls of b-spider
 
