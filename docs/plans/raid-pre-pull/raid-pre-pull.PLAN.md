@@ -98,8 +98,12 @@ gives about 6 s, what decides the fight comes later. Neither fault came back in 
 in 17 pulls (3 of 47 in all), and no death knight tank took him in 13 (3 of 28 in all).
 
 Lord Marrowgar and Blood-Queen (`a8a09a189`) are in `Custom` since 2026-12-27 (`b57adc3b1`), their counted test rows in
-mod-dungeon-clear `Custom` (`70fdf89`), all switched off and not tested in game yet. The user approved 120 test pulls, 30 each
-at 25 normal and 25 heroic, half with the countdown, asked for in a window after 255.
+mod-dungeon-clear `Custom` (`70fdf89`). The user approved 120 test pulls, 30 each at 25 normal and 25 heroic, half with the
+countdown: they play in window 256, traces `631_*` from epoch 1798393696 on, build `7c35375cf`.
+
+Hodir, Ignis, Loatheb and Rotface (`68a830122`, branch `raid-waiting-places`) are built and checked but not merged, their
+counted test rows `uld-hodir`, `uld-ignis`, `naxx-loatheb` and `icc-rotface` are `049d165` on mod-dungeon-clear
+`feat/pull-places`. The countdown is on by default now, so the merge switches these places on at the next server build.
 
 Round 1 (step 6) ran in window 238 on build `aeb1f818d`, 25 heroic, countdown on in every second raid. Each cell is with /
 without the countdown:
@@ -359,6 +363,26 @@ after 7 s; casters reach their nodes after 12 s. She stands at (4624.9, 2768.3),
 - Look at in the first pulls: does Blood Mirror still link the other tank, and is the first vampire still the planned one.
 
 `navprobe`: floor and sight to the boss for all 50 places of both. Test rows `icc-marrowgar` and `icc-blood-queen`, 60 s wait.
+
+**Hodir, Ignis, Loatheb, Rotface**, figures from 12 pulls each without the countdown at 25 (Rotface heroic). Tanks wait 27 yd
+off, melee behind them, unless a line says otherwise. `navprobe`: floor and sight to the boss for all 101 places.
+
+- **Hodir** (`HodirOpening.cpp`): he runs 47 yd to the raid, is back at his spot in the middle after 11 s, melee are on him after
+  14 s. Bots wait on the south side, his tank 14 yd from its fight spot. Casters wait in two groups west and east of the
+  middle, 5.5 yd apart, 29.5 and 34.5 yd from him: inside their 35 yd from the start, and 16 to 33 yd from where he ends up,
+  so nobody has to walk. Healers take the seats next to the middle. All steps on, death knights 43 yd off for Army.
+- **Ignis**: the shared rule, bearing south. He needs 30 s for the 101 yd to the middle of the room, because damage dealers pull
+  him off the tank in about a third of the pulls. He never aggroes on sight. The raid waits on the way he is led, all in reach at zero.
+  Steps off: totems, since the raid follows him.
+- **Loatheb** (`LoathebOpening.cpp`): he runs 20 yd to the raid and is back after 7 s. Everybody waits north. Casters stand on the
+  27 yd ring beside the tanks, in the order of their places: group C, then the two corners (5 to 9 yd to walk instead of
+  27), then ranged of A and B. The groups come from `UpdateSeats`, so they are the fight's. Steps off: Army, whose ghouls
+  would take the first spore (his strategy blocks it too), and totems.
+- **Rotface** (`RotfaceOpening.cpp`): he runs 23 yd to the raid and is home after 9 s. Healers and ranged wait evenly round him on
+  the 27 yd ring, healers spread among them, 5.5 yd straight out from the places his strategy picks. Tanks and melee wait at the
+  door. Steps off: Army (his strategy bans it) and totems.
+- Look at in the first pulls: does Ignis stay on the tank, does Hodir's first mage block break sooner, and do Rotface's bots
+  keep the place they waited at.
 
 **Freya gains nothing from a countdown** (70 pulls at 25, 2026-12-27). Attuned to Nature heals her back: she is at 98 to 100%
 until 4:00 and at 44% at 5:00, whatever the raid does before. A potion or a long cast at the pull is wasted, and each Army is
