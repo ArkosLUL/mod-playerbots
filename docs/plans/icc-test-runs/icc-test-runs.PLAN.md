@@ -1302,8 +1302,10 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     of walking a pull and leave it under two healers 12% of the time (2%). Asked the user. Plan `polish/plans/thorim-r77-positions.md`;
     its reader fix is in: the walk judge knows the Lightning Charge cone.
   - **Lanes running:** Lich King r59 `fix` at 25N (Spirit Burst; r58's changes 2, 4, 5), Valithria `positions` at 25N (the healers' walks).
-  - **Next lanes:** Gunship 456's proposal 6 alone (once 254 shows the Gunship with 462), Sindragosa (why the last tomb falls later), Council r23,
-    Blood-Queen 25N faster, Rotface `positions`.
+  - **Next lanes:** Lich King r60 `build` (463's round one, from Custom once r59 is merged), Gunship 456's proposal 6 alone (once 254 shows the
+    Gunship with 462), Sindragosa (why the last tomb falls later), Council r23, Blood-Queen 25N faster, Rotface `positions`.
+  - **255**, built beside 254 on `e6c2cf92c` (with the countdown session's `b57adc3b1`, Marrowgar's and Blood-Queen's waiting places, switched
+    off), 300 raids: Halion 25H (60 pulls) and 25N, Thorim, Deathwhisper 25N, XT-002, Vezax, Anub'arak 25H, Sartharion 25n, Festergut 25N.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
   constellation kite at (1602, -279), Halion's note `hal.burstlet` flipping every tick.
@@ -5372,6 +5374,16 @@ proposal of the study is agreed.
      Life Siphon kills more than 25 people in 30 pulls: back to 6 (window 251: 9 with 12 or more alive).
 462. **Death knights hold Army of the Dead on the Gunship** (2026-12-27, the same answer), and nothing else: 295 stands for every other
      personal cooldown. Aim: a second freeze that starts in `retreat` lasts 16 to 18 s, not 28.
+463. **All four proposals of the Val'kyr phase study go to the Lich King lanes, in its order** (2026-12-27, the user: "Pass all four to the
+     loop in that order"): § Proposals and Order of [the study](../lich-king-valkyr-study/lich-king-valkyr-study.PLAN.md). What a lane itself
+     finds wins where it contradicts the study, and its report says so. 443's 1.3 health stays.
+     - Round one: 1 (warlocks, hunters and mages come back alone from a drop, their Val'kyrs are left alone) with 4 (hunters' seats). Judged
+       on the share of these classes' drops that end on the floor, per class, and on drop deaths in waves one to six, not on kills. A spell
+       that turns out not to work in the fall leaves its class out, its Val'kyrs are shot as today, and the user is told: no made-up jump.
+     - Round two: 2 (nobody shoots siphoners on heroic). It replaces 461 and is built only after window 254: if 461's limit trips there (over
+       25 dead to Life Siphon in 30 pulls), it is not built and the figures go to the user.
+     - Round three: 3 (the seven stand apart from the pile), replaces 4 and moves the warlocks' circle. Its places are drafts checked for floor
+       only, so `raid-positions` lays them out first.
 
 ## Facts
 
