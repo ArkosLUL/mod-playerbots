@@ -84,7 +84,7 @@ bool TryGetThorimPhase2Spot(PlayerbotAI* botAI, Player* bot, ThorimPhase2Role ro
         if (!RangedSlotOf(bot, slot))
             return false;
 
-        position = RangedSpot(slot);
+        position = CampSpot(bot, slot);
 
         if (!boss)
             return true;
@@ -104,6 +104,11 @@ bool TryGetThorimPhase2Spot(PlayerbotAI* botAI, Player* bot, ThorimPhase2Role ro
         bool const sheltered =
             ThorimRangedSpot(botAI, bot, boss, slot, position, orbIndex, stepped, exited, waiting);
 
+        Position const camp = CampSpot(bot, slot);
+        RaidObs::NoteDerived(bot, "thorim.campspot",
+                             "slot " + std::to_string(uint32(slot)) + " " +
+                                 std::to_string(int32(std::lround(camp.GetPositionX()))) + " " +
+                                 std::to_string(int32(std::lround(camp.GetPositionY()))));
         RaidObs::NoteDerived(bot, "thorim.shelter",
                              "slot " + std::to_string(uint32(slot)) +
                                  (sheltered ? " orb " + std::to_string(uint32(orbIndex)) +

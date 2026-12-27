@@ -515,3 +515,100 @@ where it already bridges (228, two dead).
 
 **Shared code:** none but the reader. **Navprobe:** no new coordinate.
 **Questions:** none.
+
+## Round 76 (B without a battle rez, the camp rooted on its way back)
+
+**Read:** 60 pulls of round 75's code, 30 on `60f627b19` and 30 on `aeb1f818d`, by
+`--opening`, `--campcone`, `--ahead` and the new `--novaroots` and `--rebirths`. The
+analyst's figures were rerun. The brief's "B 3 of 10 on `60f627b19`" is `eda8d51cc`'s,
+before round 75; `60f627b19` is the 9 of 10.
+
+**How much of B's 9 against 4 is chance:** at B's 13 of 20, two sets of 10 differ by 5 or
+more in 3% of cases (Fisher p 0.057). So it may be chance or the server (136 hitches of
+0.5 s in the second set, none in the first), and either set alone misleads. B's gap is
+real: 13 of 20 against 38 of 40 (p 0.004).
+
+**Verdict on R75: kept.**
+
+| | Aim, out | `60f627b19` | `aeb1f818d` |
+|---|---|---|---|
+| Off the tank spot after +10 s, s a pull | ≤ 1.5, ≥ 3.9 | 0.2 (B 0.6) | 0.8 (B 1.5) |
+| Home after +20 s; `tank face` walks | ≤ 1; 0 | 0; 0 | 0; 0 |
+| Swings on a non-tank to +45 s | ≤ 25, ≥ 55 | 11 | 20 |
+| Heroism after +20 s, pulls | ≤ 2 | 2 | 4 |
+| Camp cone hits / deaths | ≤ 12 / 8, deaths ≥ 22 | 11 / 8 | 28 / 23 |
+| Class walks of the camp under a lit orb | ≤ 140 | 102 | 133 |
+| Hard kills (B) | ≥ 24 (6) | 27 (9) | 23 (4) |
+
+The second set's 23 camp deaths pass the out line, but the two sets together make 15.5 in
+30, and one of the 39 hits followed a class walk. The blocks do their job; what's left
+comes from the walk below. They stay.
+
+**What came first in B's seven losses** (s into phase 2). None had a late opening.
+
+| Pull | First | Left |
+|---|---|---|
+| `603_258` | healer to Frost Nova +117, two ranged by +121 | 1.2% |
+| `603_251` | healer to Volley +79, the bear +103 | 20% |
+| `603_249` | shaman and three melee to Volley and Blizzard +45, chain +118 (3) | 8.7% |
+| `603_244` | hunter to his strike +7, chain +102 | 6.4% |
+| `603_319` | Lightning Charge +46, chain +103 (3) | 8.2% |
+| `603_323` | melee +18, chain +72, Lightning Charge +76 and +91 | 24% |
+| `603_325` | chain +42 (2), chain +193 (5) | 1.1% |
+
+Chain Lightning isn't B's own: before the first tank death it kills 1.00 / 1.15 / 1.10 a
+pull. The scoreboard counts failed pulls only, and A has none.
+
+**Root causes:**
+
+1. *No battle rez.* B's one Rebirth besides the bear's is its Balance druid's, and
+   `caster form` does nothing at 65% mana or less: 415 failed tries in 9 of 20 pulls, all
+   at or under 65%, 8 of them without one cast. A's Balance druid fails too (37 tries), but
+   A and C have a Restoration druid.
+2. *The camp walks back into Frost Nova.* 97 camp bots were rooted, and 63 of them had
+   stood clear of her. As the orb lights 0.7-1.8 s before the root, the step point falls
+   in the cone, no other is found, and the shelter walk leads through her. 46 of the 63
+   were on it or on the walk home from the opening, 15 on a Blizzard escape, 2 on no walk the trace names.
+   The cone hit 19 and killed 11 (A 5, B 3, C 3). `eda8d51cc` had 25 of 52, 5 dead.
+   Of 26 with a known orb, 23 could still leave the cone after the root at run speed,
+   12 under Sif's slow.
+
+**Built**, all in Thorim's folder:
+
+- `ThorimFrostNovaWalkHeld`: a camp bot clear of her stands while its walk would have it
+  within 15.5 yd as the root lands (read off her cast), with no cast started in the lit
+  cone. It walks if that ends outside the cone and waiting wouldn't beat it. Bots stand
+  up to ~2 s more.
+- `thorim rebirth form`: a moonkin or cat, never a tank, drops the form and casts
+  Rebirth in one action, with the corpse in reach and sight and the mana for it.
+- Review: the healers' own rows (heals ahead, spike and strike heals) escaped the lit
+  cone's cast hold and now follow it, and failed tries count the new row's too.
+
+**Result** (window 243, 30 pulls on `b2819878e`): camp cone deaths 7, failed Rebirth tries 9, B's Rebirths 7: met. Rooted 46, back in
+after standing clear 22, 2 of them dead: short, 2 under the out. B's damage dealers dead 77 s a pull, 7 hard kills: short. Both changes
+stay. In B's 3 losses Chain Lightning took 10 of the first 18 dead, so its camp and ring crossings (item 2) are the next round.
+
+**Again on window 245** (`177bcd0c2`: the same rules, Rebirth's form drop now shared; 30 pulls): hard kills A 9, B 6, C 9. Rooted
+31, back in 20, 3 of them dead; camp cone deaths 11 (C 7); failed tries 0, B's Rebirths 7, its damage dealers dead 63 s
+a pull. No figure at an out line, so both stay.
+
+**Next window must show** (30 pulls):
+
+| | R75, per 30 pulls | Aim | Out |
+|---|---|---|---|
+| Rooted camp bots / back in after standing clear | 48 / 32 | ≤ 28 / 10 | rooted ≥ 48 |
+| Of those back in, dead in the cone | 5.5 | ≤ 1 | |
+| Camp cone deaths after +40 s | 15.5 | ≤ 10 | ≥ 23 |
+| B's Rebirths in 10 pulls | 1.5 | ≥ 7 | |
+| Failed Rebirth tries | 226 (B 208) | ≤ 30 | ≥ 200 |
+| B's damage dealers dead, s a pull | 127 | ≤ 60 | |
+| B's hard kills in 10 | 6.5 | ≥ 8 | |
+
+- **Way out:** rooted or camp deaths at the out line: the hold goes. Failed tries at it:
+  the Rebirth row goes.
+- **Pointing elsewhere:** both met and B under 8: Chain Lightning's camp and ring
+  crossings are what's left (item 2). The rez alone would likely have turned one of the
+  seven (`603_325`).
+
+**Shared code:** none but the reader. **Navprobe:** no new coordinate.
+**Question:** Rebirth's form drop for every boss: yes (452).

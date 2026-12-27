@@ -7,6 +7,7 @@
     icecrown_gunship_battle.py <file> --decks     per bot, time on each deck and the trips across
     icecrown_gunship_battle.py <file> --boarding  per freeze, when the party went and came back
     icecrown_gunship_battle.py <file> --freezes   per freeze: the landings, the mage's end, the seats, his victims
+    icecrown_gunship_battle.py <file> --jumps     rocket jumps per freeze: length, landing, yards before and after, stops
     icecrown_gunship_battle.py <file> --walking   yards on foot by duty, rocket hits, attackers on the home deck
     icecrown_gunship_battle.py <file> --targets   time per pick rule, and the stands held
     icecrown_gunship_battle.py <file> --cannons   what the cannons aimed at, and any overheat
@@ -41,7 +42,11 @@ What the generic views miss here:
   his front half; `--cleave` gives each chain victim's `gsb.stand` and distance from that target, and how
   far the target stood from the nearest bot holding the `landing` stand.
 - **`--walking` counts as the 2026-12-20 study did** (5,800 yd a pull in 25H): a step across the middle of
-  the gap or faster than 14 yd/s is a jump, a charge or a knockback, not walking.
+  the gap or faster than 14 yd/s is a jump, a charge or a knockback, not walking. A rocket jump flies at
+  13.5 yd/s, so the time under its flight aura is left out too: before round 5 that part counted as walking,
+  and yards read from older reports are too high by about 500 a pull.
+- **A jump ends where its flight aura comes off.** A bot still high over its start then, or between the
+  ships, was stopped on the way; `gsb.jump` `refused` is a jump the server did not start.
 - **The boarding party saves its personal burst for the first freeze mage.** Its damage dealers are those
   that crossed in the first freeze or held `boarder`; a cast before that mage died counts as saved only on
   their `mage` pick, which exists on his deck alone. The Gunship's hold shows as `icc burst window` vetoes.
@@ -50,6 +55,7 @@ from __future__ import annotations
 
 import collections
 import pathlib
+import statistics
 import sys
 
 # Run as a script from bosses/, so the raidobs package one level up is not on the path yet.
@@ -77,6 +83,7 @@ FURY = "gsb.fury"
 FURY_WINDOW = "gsb.furywindow"
 DEFENSIVE = "gsb.defensive"
 HUMAN_CALL = "gsb.humancall"
+JUMP = "gsb.jump"
 DECKS = ("friendly", "between", "enemy", "cannon", "falling")
 # A button counts for a stretch of windows from this long before it opens until this long after it closes
 WINDOW_LEAD_MS = 1500
@@ -97,6 +104,11 @@ MAX_WALK_SPEED = 14.0
 MIN_STEP = 0.25
 MAGE_HURT_PCT = 99.5
 SAMPLE_GAP_MS = 1500
+FLIGHT = 68721
+OFF_DECK = 1.5
+HOME_JUMPS_MS = 20000
+AFTER_LANDING_MS = 5000
+JUMP_LENGTHS = ((25.0, "up to 25 yd"), (32.0, "25 to 32 yd"), (float("inf"), "over 32 yd"))
 CAPTAINS = (36939, 36948)
 CLEAVE_JUMP = 10.0
 HIT_GROUP_MS = 400
@@ -279,7 +291,8 @@ def first_hurt(healths: dict[int, list[tuple]], start: int, stop: int) -> int | 
 def freeze_rows(trace: Trace) -> list[dict]:
     """Per freeze, all times in ms after the ice: `mage` seen, `tank` and `party` (the median boarder) landed,
     `hit`, the first snapshot of him below full health (the traces hold no damage on him), and `seats`, each gunner's seat after the thaw (None: not before the next
-    freeze). `victims` are the captain's targets from the first landing to the thaw, as snapshot counts."""
+    freeze). `victims` are the captain's targets from the first landing to the thaw, as snapshot counts, and `opener`
+    the first of them, `(duty, ms after the ice)`."""
     end = pull_end(trace)
     duty = holder_spans(trace, DUTY, end)
     decks = holder_spans(trace, DECK, end)
@@ -308,34 +321,119 @@ def freeze_rows(trace: Trace) -> list[dict]:
                                if value == "cannon" and stop < over and begin < limit), None))
         first = min(landed.values(), default=None)
         victims = collections.Counter()
+        opener = None
         for when, target in aims:
             if first is not None and first <= when <= stop:
+                if target and opener is None:
+                    opener = (value_at(duty.get(target, []), when) or "other", when - start)
                 victims["nobody" if not target else value_at(duty.get(target, []), when) or "other"] += 1
         seen = appeared(trace, start)
         out.append({"start": start, "length": stop - start, "mage": None if seen is None else seen - start,
                     "tank": min(tanks) - start if tanks else None,
                     "party": party[len(party) // 2] - start if party else None,
                     "hit": None if hit is None else hit - start,
-                    "seats": sorted(seats, key=lambda after: (after is None, after or 0)), "victims": victims})
+                    "seats": sorted(seats, key=lambda after: (after is None, after or 0)), "victims": victims,
+                    "opener": opener})
     return out
 
 
-def walked(trace: Trace) -> dict[str, dict[str, float]]:
-    """`duty -> {side: yards on foot}`."""
+def flights(trace: Trace) -> dict[int, list[tuple[int, int]]]:
+    """`(start, stop)` per rocket jump of a raid member, by its flight aura."""
+    roster = roster_guids(trace)
     end = pull_end(trace)
-    duty = holder_spans(trace, DUTY, end)
+    out: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
+    open_since: dict[int, int] = {}
+    for rec in trace.of("aura"):
+        guid = rec.get("d")
+        if rec.get("sp") != FLIGHT or guid not in roster:
+            continue
+        if not rec.get("r"):
+            open_since.setdefault(guid, rec["t"])
+        elif guid in open_since:
+            out[guid].append((open_since.pop(guid), rec["t"]))
+    for guid, start in open_since.items():
+        out[guid].append((start, end))
+    return dict(out)
+
+
+def foot_steps(trace: Trace) -> dict[int, list[tuple[int, str, float]]]:
+    """Per raid member, `(t, side, yards)` for each step on foot."""
+    end = pull_end(trace)
     decks = holder_spans(trace, DECK, end)
-    out: dict[str, dict[str, float]] = collections.defaultdict(lambda: collections.defaultdict(float))
+    air = flights(trace)
+    out: dict[int, list[tuple[int, str, float]]] = {}
     for guid, spots in track(trace, roster_guids(trace), cols=("t", "x", "y", "hp")).items():
+        steps = out.setdefault(guid, [])
         for (then, ax, ay, health), (now, bx, by, _) in zip(spots, spots[1:]):
             if then < 0 or now > end or not 0 < now - then <= SAMPLE_GAP_MS or health <= 0:
                 continue
             step = dist2((ax, ay), (bx, by))
             if (step <= MIN_STEP or step * 1000 / (now - then) > MAX_WALK_SPEED or deck_side(ay) != deck_side(by)
-                    or value_at(decks.get(guid, []), then + 1) == "cannon"):
+                    or value_at(decks.get(guid, []), then + 1) == "cannon"
+                    or any(start < now and then < stop for start, stop in air.get(guid, []))):
                 continue
-            out[value_at(duty.get(guid, []), then + 1) or "none"][deck_side(ay)] += step
+            steps.append((then, deck_side(ay), step))
+    return out
+
+
+def walked(trace: Trace) -> dict[str, dict[str, float]]:
+    """`duty -> {side: yards on foot}`."""
+    duty = holder_spans(trace, DUTY, pull_end(trace))
+    out: dict[str, dict[str, float]] = collections.defaultdict(lambda: collections.defaultdict(float))
+    for guid, steps in foot_steps(trace).items():
+        for then, side, step in steps:
+            out[value_at(duty.get(guid, []), then + 1) or "none"][side] += step
     return {who: dict(sides) for who, sides in out.items()}
+
+
+def jumps(trace: Trace) -> list[dict]:
+    """Per rocket jump: `t`, `guid`, `duty`, `way` (`out` or `home`), `yards` from its start to where it
+    landed, `landed` (None: not seen), and `stopped`, ended in the air before the other deck."""
+    duty = holder_spans(trace, DUTY, pull_end(trace))
+    air = flights(trace)
+    tracks = track(trace, set(air), cols=("t", "x", "y", "z"))
+    out = []
+    for guid, spans in air.items():
+        spots = tracks.get(guid, [])
+        for index, (start, stop) in enumerate(spans):
+            begin = at(trace, guid, start)
+            limit = spans[index + 1][0] if index + 1 < len(spans) else pull_end(trace) + 1
+            after = [spot for spot in spots if stop <= spot[0] < limit]
+            if begin is None or not after:
+                continue
+            from_side = deck_side(begin[1])
+            down = next((spot for spot in after if deck_side(spot[2]) != from_side and
+                         spot[3] <= begin[2] + OFF_DECK), None)
+            out.append({"t": start, "guid": guid, "duty": value_at(duty.get(guid, []), start) or "none",
+                        "way": "out" if from_side == "home" else "home",
+                        "yards": dist2(begin, down[1:]) if down else None, "landed": down[0] if down else None,
+                        "stopped": after[0] is not down})
+    return sorted(out, key=lambda jump: jump["t"])
+
+
+def jump_rows(trace: Trace) -> list[dict]:
+    """Per freeze, `out` from the mage's appearance to the thaw and `home` in the 20 s after it: its jumps,
+    each with `since` (from the appearance or the thaw to its landing, ms), `before` (yards on foot from then
+    to the jump) and `after` (yards on foot in the 5 s behind the landing)."""
+    steps = foot_steps(trace)
+    every = jumps(trace)
+
+    def on_foot(guid: int, start: int, stop: int) -> float:
+        return sum(step for then, _, step in steps.get(guid, []) if start <= then < stop)
+
+    out = []
+    for start, stop in freezes(trace):
+        seen = appeared(trace, start)
+        begin = start if seen is None else seen
+        row = {"start": start}
+        for way, low, high in (("out", begin, stop), ("home", stop, stop + HOME_JUMPS_MS)):
+            row[way] = [dict(jump, since=None if jump["landed"] is None else jump["landed"] - low,
+                             before=on_foot(jump["guid"], low, jump["t"]),
+                             after=0.0 if jump["landed"] is None else
+                             on_foot(jump["guid"], jump["landed"], jump["landed"] + AFTER_LANDING_MS))
+                        for jump in every if jump["way"] == way and low <= jump["t"] < high]
+        out.append(row)
+    return out
 
 
 def rocket_hits(trace: Trace) -> collections.Counter:
@@ -570,7 +668,40 @@ def show_freezes(trace: Trace) -> None:
               f"{after(row['party'])}, first hit on the mage {after(row['hit'])}")
         print("    gunners seated after the thaw: " + (", ".join(after(seat) for seat in row["seats"]) or "no gunner"))
         print(f"    his target: {aims or 'no captain seen'}; attackers on our deck: {alive[0]} at the ice, "
-              f"{alive[1]} at the thaw")
+              f"{alive[1]} at the thaw" +
+              (f"; he went first for {row['opener'][0]} at {after(row['opener'][1])}" if row["opener"] else ""))
+
+
+def show_jumps(trace: Trace) -> None:
+    print("JUMPS (seconds from the mage's appearance on the way out, from the thaw on the way home)")
+    if not mine(trace):
+        return
+    rows = jump_rows(trace)
+    if not rows:
+        print("  no freeze")
+        return
+    for row in rows:
+        print(f"  freeze at {clock(row['start'])}")
+        for way in ("out", "home"):
+            crossed = [jump for jump in row[way] if jump["landed"] is not None]
+            if not row[way]:
+                print(f"    {way:<4} no jump")
+                continue
+            lengths = collections.Counter(next(label for most, label in JUMP_LENGTHS if jump["yards"] <= most)
+                                          for jump in crossed)
+            print(f"    {way:<4} {len(row[way])} jump(s): " +
+                  ", ".join([f"{lengths[label]} {label}" for _, label in JUMP_LENGTHS if lengths[label]] +
+                            [f"{len(row[way]) - len(crossed)} never landed"] * (len(row[way]) > len(crossed))) +
+                  f"; {sum(jump['stopped'] for jump in row[way])} stopped in the air")
+            for who in sorted({jump["duty"] for jump in crossed}):
+                theirs = [jump for jump in crossed if jump["duty"] == who]
+                middle = {key: statistics.median(jump[key] for jump in theirs) for key in ("since", "before", "after")}
+                last = max(jump["since"] for jump in theirs)
+                print(f"         {who:<10} {len(theirs)}  landed {after(middle['since'])}, last {after(last)}; on foot "
+                      f"{middle['before']:.0f} yd before, {middle['after']:.0f} yd in the 5 s after")
+    refused = [rec for rec in notes(trace, JUMP) if rec.get("txt") == "refused"]
+    if refused:
+        print("  refused by the server: " + ", ".join(f"{trace.name(rec['g'])} {clock(rec['t'])}" for rec in refused))
 
 
 def show_walking(trace: Trace) -> None:
@@ -793,6 +924,7 @@ SECTIONS = (
     ("decks", "per bot, time on each deck and the trips across", show_decks),
     ("boarding", "per freeze, when the party went and came back", show_boarding),
     ("freezes", "per freeze: the landings, the mage's end, the seats after the thaw, the captain's victims", show_freezes),
+    ("jumps", "rocket jumps per freeze: length, landing, yards on foot before and after, stops", show_jumps),
     ("walking", "yards on foot by duty, rocket hits, attackers on the home deck", show_walking),
     ("targets", "time per pick rule, and the stands held", show_targets),
     ("cannons", "what the cannons aimed at, and any overheat", show_cannons),
@@ -804,7 +936,7 @@ SECTIONS = (
     ("guide", "the captain hold and the saved burst: pass or FAIL against each rule", show_guide),
 )
 
-SUMMARY = ("freezes", "walking", "cleave")
+SUMMARY = ("freezes", "jumps", "walking", "cleave")
 
 
 def main() -> int:

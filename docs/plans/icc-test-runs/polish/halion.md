@@ -188,5 +188,5 @@ hardly differ between late and prompt waves (18 and 15k), so the hunters' missin
 had both hunters 37-53 yd off: not answered. The plan left new places for hunters to `raid-positions`; their step aside stays in the
 old ring instead. Its limit for change 4, healers held over 8 s, was already passed (16%), so all carriers are counted.
 
-**Places, floor unchecked as spots.** 6 yd round the entry portals (3191.0, 533.3, 72.9) and (3121.0, 533.3, 72.9), inside the 50 yd
-probed. The hunters' ring is the old one.
+**Places.** 6 yd round the entry portals (3191.0, 533.3, 72.9) and (3121.0, 533.3, 72.9): floor on all sixteen points probed. The
+hunters' ring is the old one.

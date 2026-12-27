@@ -7,7 +7,7 @@
 #ifndef PLAYERBOTS_ICCGUNSHIPJUMPS_H
 #define PLAYERBOTS_ICCGUNSHIPJUMPS_H
 
-#include "GunshipCommon.h"
+#include "GunshipState.h"
 
 namespace IccGunship
 {
@@ -22,6 +22,9 @@ enum class GsbJump : uint8
 
 GsbJump GsbJumpPlan(PlayerbotAI* botAI, Position& spot);
 bool GsbInFlight(PlayerbotAI* botAI);
+bool GsbLandingClear(GsbState const& state, GsbSide const& side, Player* bot);
+bool GsbLaunchSpot(PlayerbotAI* botAI, GsbState const& state, GsbSide const& side, Position& spot);
+void UpdateFlight(PlayerbotAI* botAI, GsbState& state, GsbSide const& side, uint32 now, bool live);
 bool GsbHasRocketPack(Player* bot);
 bool GsbNeedsRocketPack(Player* bot);
 }

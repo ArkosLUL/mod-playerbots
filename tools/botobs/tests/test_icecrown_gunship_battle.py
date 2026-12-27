@@ -4,8 +4,8 @@
 
 A synthetic pull pins the freeze steps, the thaw stacks, the roster, the deck times, the boarding windows,
 the cannon aims, the dodges, the captain-name alias, the captain's Cleave chains, the burst cooldowns and
-the boarding party's burst saved for the first mage, a second one pins a freeze's landings and seats and the
-yards on foot, and the shared v14 fixture shows every section reads
+the boarding party's burst saved for the first mage, a second one pins a freeze's landings and seats, the
+yards on foot and the rocket jumps, and the shared v14 fixture shows every section reads
 empty on a trace that is not the gunship.
 """
 from __future__ import annotations
@@ -187,6 +187,28 @@ def crossing_pull() -> list[dict]:
         note(49500, ARROW, gsb.DECK, "cannon"),
         {"t": 40000, "e": "dmg", "s": ADD, "d": ARROW, "sp": 69689, "a": 8000, "ok": 0, "hp": 60.0},
         {"t": 41000, "e": "dmg", "s": CAPTAIN, "d": BULWARK, "sp": gsb.CLEAVE, "a": 9000, "ok": 0, "hp": 60.0},
+    ]
+
+
+def high(guid: int, x: float, y: float, z: float) -> list:
+    return spot(guid, x, y)[:3] + [z] + spot(guid, x, y)[4:]
+
+
+def flight(when: int, guid: int, over: int = 0) -> dict:
+    return {"t": when, "e": "aura", "d": guid, "s": guid, "sp": gsb.FLIGHT, "r": over, "st": 1, "dur": 300000}
+
+
+def jumping_pull() -> list[dict]:
+    """The boarder walks 6 yd, jumps 36 yd at 27.5 s and walks 5 yd after it; on the way home he stops over
+    the gap for a second. The gunner's jump was refused."""
+    path = [(25000, 0.0, 2041.0, 467.0), (26000, 6.0, 2041.0, 467.0), (27400, 6.0, 2041.0, 467.0),
+            (28000, 6.0, 2034.0, 474.0), (28500, 6.0, 2027.0, 476.0), (29000, 6.0, 2020.0, 476.0),
+            (30500, 6.0, 2005.0, 467.0), (31500, 6.0, 2000.0, 467.0), (48500, 6.0, 2000.0, 467.0),
+            (50000, 6.0, 2030.0, 474.0), (51000, 6.0, 2030.0, 474.0), (52000, 6.0, 2045.0, 467.0)]
+    kept = [rec for rec in crossing_pull() if rec.get("e") != "snap"]
+    return kept + [{"t": when, "e": "snap", "u": [high(SHIV, x, y, z)]} for when, x, y, z in path] + [
+        flight(27500, SHIV), flight(30200, SHIV, over=1), flight(48600, SHIV), flight(49900, SHIV, over=1),
+        note(26000, ARROW, gsb.JUMP, "refused"),
     ]
 
 
@@ -372,6 +394,7 @@ class SyntheticPull(unittest.TestCase):
                          (30000, 18000, -5000, 0, 2000, 3000))
         self.assertEqual(row["seats"], [1500, None])
         self.assertEqual(dict(row["victims"]), {"nobody": 1, "boardtank": 1, "boarder": 1})
+        self.assertEqual(row["opener"], ("boardtank", 3000))
 
     def test_a_go_before_the_ice_belongs_to_that_freeze(self):
         [freeze] = gsb.boarding(load(crossing_pull()))
@@ -382,6 +405,35 @@ class SyntheticPull(unittest.TestCase):
         self.assertEqual(gsb.walked(trace), {"boarder": {"home": 6.0, "enemy": 3.0}})
         self.assertEqual(gsb.rocket_hits(trace), {"cannon": 1})
         self.assertEqual(gsb.attackers_home(trace), [(20000, 1), (21000, 1), (21500, 1)])
+
+    def test_a_jump_is_not_walking(self):
+        self.assertEqual(gsb.walked(load(jumping_pull())), {"boarder": {"home": 6.0, "enemy": 5.0}})
+
+    def test_the_jumps_of_a_freeze_out_and_home(self):
+        [row] = gsb.jump_rows(load(jumping_pull()))
+        [out], [home] = row["out"], row["home"]
+        self.assertEqual((out["yards"], out["since"], out["before"], out["after"], out["stopped"]),
+                         (36.0, 5500, 6.0, 5.0, False))
+        self.assertEqual((home["yards"], home["since"], home["stopped"]), (45.0, 4000, True))
+
+    def test_jumps_section(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            gsb.show_jumps(load(jumping_pull()))
+        self.assertEqual(out.getvalue(), (
+            "JUMPS (seconds from the mage's appearance on the way out, from the thaw on the way home)\n"
+            "  freeze at 0:30.000\n"
+            "    out  1 jump(s): 1 over 32 yd; 0 stopped in the air\n"
+            "         boarder    1  landed +5.5, last +5.5; on foot 6 yd before, 5 yd in the 5 s after\n"
+            "    home 1 jump(s): 1 over 32 yd; 1 stopped in the air\n"
+            "         boarder    1  landed +4.0, last +4.0; on foot 0 yd before, 0 yd in the 5 s after\n"
+            "  refused by the server: Arrow 0:26.000\n"))
+
+    def test_a_jump_that_never_landed_still_shows(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            gsb.show_jumps(load([rec for rec in jumping_pull() if rec.get("t") != 52000]))
+        self.assertIn("    home 1 jump(s): 1 never landed; 1 stopped in the air\n", out.getvalue())
 
     def test_the_horde_raids_own_deck_is_the_southern_one(self):
         self.assertEqual([gsb.deck_side(y) for y in (2050.0, 2000.0, 2420.0, 2449.0)],

@@ -22,6 +22,7 @@ void EnsureRangedSlot(ThorimEncounterState& state, Player* bot);
 void UpdateThorimCamp(ThorimEncounterState& state, PlayerbotAI* botAI, Player* bot);
 bool RangedSlotOf(Player* bot, uint8& slot);
 Position const& RangedSpot(uint8 slot);
+Position CampSpot(Player* bot, uint8 slot);
 bool ThorimRangedSpot(PlayerbotAI* botAI, Player* bot, Unit* boss, uint8 slot, Position& out, uint8& orbIndex,
                       bool& stepped, bool& exited, bool& waiting);
 

@@ -1,5 +1,9 @@
 # Thorim round 77: where the raid stands in phase two
 
+**Built** after the user's yes to section 6 (decision 459), with the seventh spot at (2097.0, -249.0, 420.15): (2095.0, -247.0)
+has no floor one yard north or west of it. Its replay and what was built are in [round 77](../thorim.md). The reader fix
+is `edafefbe5`. Of the 25 kills in section 5, 24 are hard kills.
+
 Marks: **measured** (a command printed it), **sourced** (sheet and line), **guess**. "Camp" means the ranged and healers, "ring" the melee.
 
 ## 1. Answer

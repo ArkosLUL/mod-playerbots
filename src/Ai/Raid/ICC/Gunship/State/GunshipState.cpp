@@ -10,9 +10,10 @@
 
 #include "GunshipDefensives.h"
 #include "GunshipStateWrite.h"
-#include "Player.h"
-#include "PlayerbotAI.h"
+#include "LastMovementValue.h"
+#include "Playerbots.h"
 #include "Timer.h"
+#include "Transport.h"
 
 namespace IccGunship
 {
@@ -49,5 +50,23 @@ void NoteGsbTankDefensive(PlayerbotAI* botAI)
     GsbDeck const deck = GsbDeckOf(*side, bot);
     uint8 const window = std::max(SpentWindow(*state, bot, deck), DefensiveWindow(*state, *side, bot, deck));
     state->defensiveSpent[bot->GetGUID()] = GsbSpent{deck, window};
+}
+
+void NoteGsbJump(PlayerbotAI* botAI, Position const& landing)
+{
+    Player* bot = botAI->GetBot();
+    GsbState* state = bot->GetInstanceId() ? sGsbState.Find(bot->GetInstanceId()) : nullptr;
+    if (!state)
+        return;
+
+    state->flights[bot->GetGUID()] = GsbFlight{landing, getMSTime(), false};
+    HoldGsbShip(botAI);
+}
+
+void HoldGsbShip(PlayerbotAI* botAI)
+{
+    if (Transport* ship = botAI->GetBot()->GetTransport())
+        botAI->GetAiObjectContext()->GetValue<LastMovement&>("last movement")->Get().lastTransportEntry =
+            ship->GetEntry();
 }
 }

@@ -13,6 +13,7 @@
 #include "GluthState.h"
 #include "GluthTanks.h"
 #include "GluthTargets.h"
+#include "NaxxSupport.h"
 #include "RaidRows.h"
 #include "RaidTankDefensive.h"
 #include "Strategy.h"
@@ -57,8 +58,7 @@ void DefineGluth(EncounterBuilder& e)
                                &VetoThreat);
     e.Block("gluth zombie debuffs", Role::Any, Rule<&SparesZombies>, Family::DebuffOnAttacker, {"starfall"});
     e.Block("gluth taunts", Role::Tank, Rule<&LeavesTaunts>, Family::Taunt);
-    e.Block("gluth redirect owner", Role::Any, Rule<&Fighting>, 0,
-            {"tricks of the trade on main tank", "misdirection on main tank"});
+    e.Block("gluth redirect owner", Role::Any, Rule<&Fighting>, 0, CLASS_REDIRECTS);
     e.Block("gluth tank defensive hold", Role::Tank, Rule<&SavesButtons>, 0, HeldTankDefensiveNames());
     e.Block("gluth healthstone hold", Role::Dps, Rule<&LeavesHealthstone>, 0, {"healthstone"});
     e.Block("gluth earthbind keep", Role::Any, Rule<&KeepsEarthbind>, 0, EARTHBIND_REPLACERS);

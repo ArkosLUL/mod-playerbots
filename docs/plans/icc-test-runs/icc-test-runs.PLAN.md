@@ -1246,21 +1246,45 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     | Razuvious 25n, Sapphiron 10n, Gluth 25n | 30, 15, 15, all clean | 2:02, 3:27, 2:18 | | with the Naxx session |
 
     Halion's countdown: 25H 3 of 15 kills with it, 5 of 15 without; 25N 14 and 15 of 15. Its three small faults go into r11.
-  - **251**, from 16:52 on `cae373483`, both pre-pull settings at 1, 210 raids: Lich King 25H and 25N (r58) with a 25H recording from above, Halion 25H
-    again (countdown), `final-7.jobs.json` (Gluth and Thaddius, 30 each at 10 and 25). A second job on one boss and build adds no pulls: use the
-    job's `pulls` and `cap`.
+  - **251**, 16:52 to 17:18 on `cae373483`, both pre-pull settings at 1, 210 raids, none lost, 2.3% of snapshots late. A second job on one boss and
+    build adds no pulls: use the job's `pulls` and `cap`.
+
+    | Boss | Kills (clean) | Median | Before | Next |
+    |---|---|---|---|---|
+    | Lich King 25H (r58) | 0, he has 50.5% left, best 40% | | 51.0%, best 41% | Bloodlust at wave two works; its changes 2, 4 and 5 out of bounds: r59 |
+    | Lich King 25N (r58) | 12 (4): A 5, B 3, C 4 | 12:36 to 13:35 | 7, 7 and 8 | r59 `fix`: phase three, Spirit Burst |
+    | Halion 25H (r10 again) | 3 (1) | 8:02 | 8 (8) in 250 | 11 of 60 in all, four back-outs met: r11 `tactics` |
+    | Gluth 10n / 25n | 30 (30) each | 1:47 / 1:55 | | with the Naxx session |
+    | Thaddius 10n / 25n | 30 (30) each | 3:06 / 3:56 | | with the Naxx session |
+
+    Halion's countdown over both windows: 5 of 32 kills with it, 6 of 28 without, no harm and no gain; its session asks for no more pulls.
+  - **252**, 17:18 to 17:47 on `3fdde6d96`, no countdown, 270 raids, none lost, 0.78% of snapshots late:
+
+    | Boss | Kills (clean) | Median | Before | Next |
+    |---|---|---|---|---|
+    | Gunship 25H / 25N (r5) | 30 (30) each | 1:44 / 1:16 | 30 each, 1:21 / 1:16 | less walking, not faster: its log; the Army question is asked |
+    | Algalon | 24: A 10, B 7, C 7 | 6:18 | 29, 6:14; 113 of 120 on r54 | the server: 1.4% late in his pulls, 0.1% in 245; 30 more in 254 |
+    | Yogg-Saron alone | 28 | 10:06 | 29, 9:46 | over the user's bar (428) |
+    | Anub'arak 25H | 29 (29) | 7:23 | 27, 7:22 | none |
+    | Festergut 25N, Blood-Queen 25N | 30 (30) each | 4:14, 5:12 | 30 each, 4:16, 5:12 | none |
+    | Valithria 25H, Vesperon 10n | 30 (29), 30 (30) | 5:04, 0:25 | 30, 4:57; new | none |
+
+  - **253**, from 17:47 on `547835028`, 300 raids: Thorim (r77), Sindragosa 25H and 25N with a 25H recording, Lady Deathwhisper 25H, Festergut
+    25H, Flame Leviathan 25, Beasts 25H, `final-8.jobs.json` (Naxx, 90).
   - **Merged for 249:** Gunship r4 (456's 1, 2, 3, 5 and the passenger fix `eda197f8a`) `2a7609eb6`.
   - **Merged for 250:** Halion r10 `fix` `1a067e078` (the clump stays out of the tank's beam gap), Flame Leviathan r12 `5e0b1fe0c`, Halion's
     waiting places `970aebdec`.
   - **Merged for 251:** Lich King r58 `tactics` `cae373483` (455's free tank, the way out, raid cooldowns and Bloodlust for the Val'kyrs), the Naxx
     session's Gluth and Thaddius changes `a514bdf78`.
+  - **Merged for 252:** Gunship r5 `build` `3fdde6d96` (456's proposal 4). Its ten home places are ones bots already stood on; of the nine on the
+    enemy deck bots stood within 1 yd of two and 1 to 3 yd of the rest, and navprobe does not see ships.
+  - **Merged for 253:** Thorim r77 `build` `ce1386170` (459), the Naxx session's `547835028`.
   - **Thorim r77** `positions`: planned, not built. No layout cuts the chains that cross from group to group (28 today, 29 in the best draft
     over 60 pulls): two thirds come around Sif's landings with the camp walking, wherever its homes are. Seven spots would save a camp bot 8 s
     of walking a pull and leave it under two healers 12% of the time (2%). Asked the user. Plan `polish/plans/thorim-r77-positions.md`;
     its reader fix is in: the walk judge knows the Lightning Charge cone.
-  - **Lanes running:** Thorim r77 `build` (459, the seven-place camp), Gunship r5 `build` (456's proposal 4).
-  - **Next lanes:** Halion r11 `fix` (tank deaths in phase three, the countdown's three faults), Lich King r59 at 25N (the drain deaths, Spirit
-    Burst), Gunship 456's proposal 6 alone, Sindragosa (why the last tomb falls later), Council r23, Blood-Queen 25N faster, Valithria 25N and
+  - **Lanes running:** Halion r11 `tactics` at 25H (tank deaths in phase three), Lich King r59 `fix` at 25N (Spirit Burst; r58's changes 2, 4, 5).
+  - **Next lanes:** Gunship 456's proposal 6 alone, Sindragosa (why the last tomb falls later), Council r23, Blood-Queen 25N faster, Valithria 25N and
     Rotface `positions`.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
@@ -5323,6 +5347,12 @@ proposal of the study is agreed.
 459. **Thorim's phase two camp gets seven places** (2026-12-27, the user: "3. Try it"): r77's layout, only the covered place moves. The gain
      asked for is walking, 8 s a camp bot a pull; it goes out by the plan's table. The seventh place moves off the edge, to (2097, -249,
      420.15): (2095, -247) has no floor a yard north or west of it, this one has 2 yd on every side.
+460. **Bloodlust on the heroic Lich King stays at the second Val'kyr wave** (2026-12-27, the user: "Yes to all 3"), as r58 built it.
+461. **Heroic siphoners: ranged leave them alone until more than 12 are up** (2026-12-27, the same answer), and hit the Lich King. Amends
+     433's pick 6 (more than 6). Aim: he loses 130k a second between waves with 7 to 9 up and 14 or more dealers (now 78k); out under 100k.
+     Life Siphon kills more than 25 people in 30 pulls: back to 6 (window 251: 9 with 12 or more alive).
+462. **Death knights hold Army of the Dead on the Gunship** (2026-12-27, the same answer), and nothing else: 295 stands for every other
+     personal cooldown. Aim: a second freeze that starts in `retreat` lasts 16 to 18 s, not 28.
 
 ## Facts
 
