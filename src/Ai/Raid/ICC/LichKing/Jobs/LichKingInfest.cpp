@@ -15,6 +15,7 @@
 #include "Creature.h"
 #include "LichKingClock.h"
 #include "LichKingHealers.h"
+#include "LichKingValkyrs.h"
 #include "LichKingVile.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -22,6 +23,7 @@
 #include "RaidDefensive.h"
 #include "Spell.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "Timer.h"
@@ -57,6 +59,7 @@ constexpr uint32 SPELL_ANTI_MAGIC_ZONE_AURA = 50461;
 constexpr uint32 SPELL_SHADOW_RESISTANCE_AURA = 19876;
 constexpr uint32 SPELL_ANTI_MAGIC_SHELL = 48707;
 constexpr uint32 COVER_MIN_INSIDE = 3;
+constexpr uint32 COVERS_IN_THE_CALM = 2;
 constexpr RaidCover COVERS[] = {RaidCover::AuraMastery, RaidCover::DivineSacrifice, RaidCover::AntiMagicZone,
                                 RaidCover::DivineHymn, RaidCover::Tranquility};
 
@@ -78,11 +81,14 @@ bool CoverCanAct(LkState const& st, Player* member)
            !member->HasUnitState(UNIT_STATE_STUNNED);
 }
 
-bool CoverReady(LkState const& st, Player* member, RaidCover cover, std::vector<Player*> const& members)
+bool CoverReady(LkState const& st, Player* member, RaidCover cover, std::vector<Player*> const& members,
+                uint32 withinMs = 0)
 {
     PlayerbotAI* ai = CoverCanAct(st, member) ? GET_PLAYERBOT_AI(member) : nullptr;
     uint32 const spellId = ai ? RaidCoverSpellId(ai, cover) : 0;
-    if (!spellId || !KnownReady(member, spellId))
+    if (!spellId || !(withinMs ? member->HasSpell(spellId) &&
+                                     member->GetSpellHistory()->GetRemainingCooldown(spellId) <= withinMs
+                               : KnownReady(member, spellId) != nullptr))
         return false;
 
     switch (cover)
@@ -115,8 +121,33 @@ void DropCovers(LkState& st)
         st.cover.erase(guid);
 }
 
-void DealCover(LkState& st, std::vector<Player*> const& members)
+bool CoverSpared(LkState const& st, Player* bot, std::vector<Player*> const& members)
 {
+    LateState const* late = LateStateIn(bot->GetInstanceId());
+    if (late && IsLkWaveOn(*late))
+        return true;
+
+    size_t nextTime = 0;
+    for (RaidCover const cover : COVERS)
+        nextTime += std::count_if(members.begin(), members.end(),
+                                  [&](Player* member)
+                                  {
+                                      return IsLkDutyBot(member) &&
+                                             CoverReady(st, member, cover, members, INFEST_EVERY_MS);
+                                  });
+
+    return nextTime >= COVERS_IN_THE_CALM;
+}
+
+void DealCover(LkState& st, Player* bot, std::vector<Player*> const& members)
+{
+    bool const two = st.phase == IccLichKingPhaseId::Two;
+    if (two && !CoverSpared(st, bot, members))
+        return;
+
+    Player* taker = nullptr;
+    size_t dealt = 0;
+    int32 shortestMs = 0;
     for (size_t step = 0; step < std::size(COVERS); ++step)
     {
         size_t const i = (st.coverNext + step) % std::size(COVERS);
@@ -132,13 +163,27 @@ void DealCover(LkState& st, std::vector<Player*> const& members)
                 (!best || rank(member) < rank(best)))
                 best = member;
 
-        if (best)
+        if (!best)
+            continue;
+
+        int32 const cooldownMs =
+            two ? EncounterHelpers::SpellCooldownMs(best, RaidCoverSpellId(GET_PLAYERBOT_AI(best), COVERS[i])) : 0;
+        if (!taker || cooldownMs < shortestMs)
         {
-            st.cover[best->GetGUID()] = static_cast<uint8>(COVERS[i]);
-            st.coverNext = static_cast<uint8>((i + 1) % std::size(COVERS));
-            return;
+            taker = best;
+            dealt = i;
+            shortestMs = cooldownMs;
         }
+
+        if (!two)
+            break;
     }
+
+    if (!taker)
+        return;
+
+    st.cover[taker->GetGUID()] = static_cast<uint8>(COVERS[dealt]);
+    st.coverNext = static_cast<uint8>((dealt + 1) % std::size(COVERS));
 }
 
 void BreakForCover(LkState const& st, std::vector<Player*> const& members, uint32 now)
@@ -297,7 +342,7 @@ void UpdateInfest(LkState& st, Creature* boss, std::vector<Player*> const& membe
     UpdateInfestStop(st, boss, now);
 }
 
-void AssignInfestCover(LkState& st, std::vector<Player*> const& members, uint32 now)
+void AssignInfestCover(LkState& st, Player* bot, std::vector<Player*> const& members, uint32 now)
 {
     bool const inside = st.heroic && std::any_of(members.begin(), members.end(), [](Player* member)
                                                  { return member->IsAlive() && InFrostmourne(member); });
@@ -334,13 +379,16 @@ void AssignInfestCover(LkState& st, std::vector<Player*> const& members, uint32 
         return;
     }
 
-    if (!st.coverFor || std::abs(MsFrom(st.coverFor, hitFor)) >= SAME_HIT_MS)
+    bool const fresh = !st.coverFor || std::abs(MsFrom(st.coverFor, hitFor)) >= SAME_HIT_MS;
+    if (fresh)
     {
         st.coverFor = hitFor;
         st.coverLandMs = landMs;
         DropCovers(st);
-        DealCover(st, members);
     }
+
+    if (fresh || (st.phase == IccLichKingPhaseId::Two && st.cover.empty() && MsFrom(st.coverLandMs, now) < 0))
+        DealCover(st, bot, members);
 
     BreakForCover(st, members, now);
 }
