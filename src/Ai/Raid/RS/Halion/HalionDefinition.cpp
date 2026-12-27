@@ -77,6 +77,7 @@ void DefineHalion(EncounterBuilder& e)
     e.Node<RsHalionPilePaladinTrigger>("consecration", ACTION_HIGH + 3);
     e.Node<RsHalionDemoralizeTrigger>("demoralizing shout", ACTION_HIGH + 3);
     e.Node<RsHalionPileRogueTrigger>("fan of knives", ACTION_NORMAL + 5);
+    e.Node<RsHalionLightTrigger>("judgement of light", ACTION_DEFAULT + 0.5f);
 
     e.LiveMultiplier<RsHalionHoldMultiplier>(Family::Spell | Family::Melee | Family::Attack);
     e.LiveMultiplier<RsHalionCollectMultiplier>(Family::Spell);
@@ -98,6 +99,7 @@ void DefineHalion(EncounterBuilder& e)
     e.Block("rs halion expose before dice", Role::Melee, &SavesPointsOverSliceAndDice, 0, {"slice and dice"});
     e.Block("rs halion aura hold", Role::Any, &IsHalionAuraHolder, 0,
             {"devotion aura", "retribution aura", "concentration aura", "crusader aura", "frost resistance aura"});
+    e.Block("rs halion light judge", Role::Any, &JudgesHalionLight, 0, {"judgement of wisdom"});
     e.Block("rs halion lust hold", Role::Any, &IsHalionLustHeld, 0, {"heroism", "bloodlust"});
     e.Block("rs halion cover hold", Role::Any, &IsHalionCoverHeld, 0, RaidCoverClassNodes());
     e.Block("rs halion tank buffs", Role::Heal, &IsHalionTankBuffOwned, 0,

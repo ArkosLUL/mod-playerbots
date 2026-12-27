@@ -5,12 +5,14 @@
  */
 
 #include "HalionAuras.h"
-
+#include "Creature.h"
 #include "HalionCommon.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RaidResistAura.h"
+#include <algorithm>
+#include <vector>
 
 namespace RsHalion
 {
@@ -18,6 +20,7 @@ namespace
 {
 constexpr uint32 SPELL_FIRE_RESISTANCE_AURA_RANK_1 = 19891;
 constexpr uint32 SPELL_SHADOW_RESISTANCE_AURA_RANK_1 = 19876;
+constexpr uint32 SPELL_JUDGEMENT_OF_LIGHT_DEBUFF = 20185;
 constexpr float AURA_BEFORE_WAKE_PCT = 53.0f;
 
 RaidResistSchool SchoolOf(HalionRealm realm)
@@ -50,6 +53,23 @@ bool CanHold(Player* player, HalionRealm realm)
 
     PlayerbotAI* ai = GET_PLAYERBOT_AI(player);
     return ai->GetAiObjectContext()->GetValue<uint32>("spell id", RaidResistAuraName(SchoolOf(realm)))->Get() != 0;
+}
+
+bool CanJudgeLight(Player* player)
+{
+    if (!IsDutyBot(player) || player->getClass() != CLASS_PALADIN || IsTankPlayer(player) || IsHealer(player))
+        return false;
+
+    PlayerbotAI* ai = GET_PLAYERBOT_AI(player);
+    return ai->GetAiObjectContext()->GetValue<uint32>("spell id", "judgement of light")->Get() != 0;
+}
+
+bool JudgedByAnother(Creature* dragon, Player* bot)
+{
+    Unit::AuraApplicationMapBounds const range = dragon->GetAppliedAuras().equal_range(SPELL_JUDGEMENT_OF_LIGHT_DEBUFF);
+    return std::any_of(range.first, range.second,
+                       [bot](auto const& applied)
+                       { return applied.second->GetBase()->GetCasterGUID() != bot->GetGUID(); });
 }
 
 void DealAura(HalionState& state, Player* bot, std::vector<Player*> const& members, HalionRealm realm)
@@ -107,6 +127,20 @@ char const* GetHalionAura(PlayerbotAI* botAI)
 
     RaidResistSchool const school = static_cast<RaidResistSchool>(itr->second);
     return RunsAura(bot, school) ? nullptr : RaidResistAuraName(school);
+}
+
+bool JudgesHalionLight(PlayerbotAI* botAI)
+{
+    HalionState const* state = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!state || state->stage != HalionStage::Both || RealmOf(bot) != HalionRealm::Twilight || !CanJudgeLight(bot))
+        return false;
+
+    std::vector<Player*> const inside = LivingIn(MembersOf(bot), HalionRealm::Twilight);
+    bool const first = std::none_of(inside.begin(), inside.end(), [bot](Player* mate)
+                                    { return mate->GetGUID() < bot->GetGUID() && CanJudgeLight(mate); });
+    Creature* dragon = first ? DragonUnit(*state, bot) : nullptr;
+    return dragon && !JudgedByAnother(dragon, bot);
 }
 
 bool IsHalionAuraHolder(PlayerbotAI* botAI)
