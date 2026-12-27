@@ -539,7 +539,19 @@ progression loop's session; copies lie in `build-toc-wt/_naxx-final/w<window>/`.
 - **Kel'Thuzad at 10:** all three dead are healers, to Void Blast 27812 at 7:40-7:41, 2 s after the last Frost Blast (7:39). One was
   frozen in it, and a frozen player cannot leave a fissure; the other two not read.
 
-**Left to play:** `final-3` in window 245 (live since 13:05 on 2026-12-27, `177bcd0c2`), then `final-4` in window 246.
+**Window 245** (`177bcd0c2`, all of `final-3`): 240 of 240 valid pulls clean.
+
+| Boss | 25 | 10 |
+|---|---|---|
+| Noth | 30/30, 1:43, 2 deaths | 30/30, 2:29, none; designs A and B 3:13 and 3:04, C 1:45 |
+| Heigan | 30/30, 2:02, 2 deaths | 30/30, 2:29, none |
+| Anub'Rekhan | 30/30, 1:23, none | 30/30, 1:29, none |
+| Maexxna | 30/30, 1:29, 4 deaths | 30/30, 1:55, none |
+
+- **The opening again:** five of the eight dead are damage dealers the boss himself hit at 0:03-0:18 (Heigan 2, Maexxna 3), as at Sapphiron
+  at 25 and Gluth at 10. Traces not read. When building Sapphiron's hold, check whether these need the same.
+
+**Left to play:** `final-4` in window 246, live since 13:48 on 2026-12-27 (`a5e750673`).
 
 ## Lane rules
 
