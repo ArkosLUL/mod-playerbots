@@ -10,7 +10,8 @@ table with its `(lane may tune)` marks: `docs/plans/rs-rebuild/tactics/halion.md
 
 ## State
 
-Newest pulls read: `1a067e078`, round 10, 30 at 25H and 30 at 25N (window 250), every second one with the raid pull countdown (458).
+Newest pulls read: round 10, 30 at 25H and 30 at 25N on `1a067e078` (window 250) and 30 at 25H on `cae373483` (window 251, no change to him),
+every second one with the raid pull countdown (458). At 25H 11 kills of 60, 9 clean.
 The open failures below are still round 9's; round 10's figures are in its result table.
 
 **Fight model.** Phase one outside to 75%, phase two in the twilight realm to 50%, then both realms at once; berserk
@@ -195,6 +196,10 @@ deaths hold 6 at the Berserk. One back-out was met after all (change 1).
 | 6 | carriers dead; held over 8 s | 7; 6% | 5%; out over 12% | 5; 7%: stays |
 | all | raid deaths a minute in phase three | 1.91 | none | 2.44 |
 | all | 25N | 30 of 30, 4:30 | the same | 29 of 30, 4:30 |
+
+**Again in window 251** (`cae373483`, 30 pulls at 25H): 3 kills, 1 clean. Beams 0.12, stopped 26 s a pull, 91 tanks dead in phase three before
+8:00, 20 bursts, Cleaves 18, step 8 or higher 1.9%, carriers 6% dead and 11% held, Sacrifice 3 of 70: the outs of changes 1, 3 and 4 and of
+the kills are met. Round 11 judges the 60 together.
 
 The 25N loss (`rsn6`, 724_62): at 2:51 one Cleave of the physical dragon, on his tank and 4 yd off home, killed 8 ranged outside.
 

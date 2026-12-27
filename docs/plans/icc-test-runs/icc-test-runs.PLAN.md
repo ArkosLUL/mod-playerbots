@@ -1246,21 +1246,36 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     | Razuvious 25n, Sapphiron 10n, Gluth 25n | 30, 15, 15, all clean | 2:02, 3:27, 2:18 | | with the Naxx session |
 
     Halion's countdown: 25H 3 of 15 kills with it, 5 of 15 without; 25N 14 and 15 of 15. Its three small faults go into r11.
-  - **251**, from 16:52 on `cae373483`, both pre-pull settings at 1, 210 raids: Lich King 25H and 25N (r58) with a 25H recording from above, Halion 25H
-    again (countdown), `final-7.jobs.json` (Gluth and Thaddius, 30 each at 10 and 25). A second job on one boss and build adds no pulls: use the
-    job's `pulls` and `cap`.
+  - **251**, 16:52 to 17:18 on `cae373483`, both pre-pull settings at 1, 210 raids, none lost, 2.3% of snapshots late. A second job on one boss and
+    build adds no pulls: use the job's `pulls` and `cap`.
+
+    | Boss | Kills (clean) | Median | Before | Next |
+    |---|---|---|---|---|
+    | Lich King 25H (r58) | 0, he has 50.5% left, best 40% | | 51.0%, best 41% | Bloodlust at wave two works; its changes 2, 4 and 5 out of bounds: r59 |
+    | Lich King 25N (r58) | 12 (4): A 5, B 3, C 4 | 12:36 to 13:35 | 7, 7 and 8 | r59 `fix`: phase three, Spirit Burst |
+    | Halion 25H (r10 again) | 3 (1) | 8:02 | 8 (8) in 250 | 11 of 60 in all, four back-outs met: r11 `tactics` |
+    | Gluth 10n / 25n | 30 (30) each | 1:47 / 1:55 | | with the Naxx session |
+    | Thaddius 10n / 25n | 30 (30) each | 3:06 / 3:56 | | with the Naxx session |
+
+    Halion's countdown over both windows: 5 of 32 kills with it, 6 of 28 without, no harm and no gain; its session asks for no more pulls.
+  - **252**, from 17:18 on `3fdde6d96`, no countdown, 270 raids: Gunship 25H and 25N (r5), Anub'arak 25H, Festergut 25N, Algalon, Yogg-Saron alone,
+    Vesperon 10n, Valithria 25H, Blood-Queen 25N.
+  - **253**, built 17:35 on `eb91d9ef4`, 300 raids: Thorim (r77), Sindragosa 25H and 25N with a 25H recording, Lady Deathwhisper 25H, Festergut
+    25H, Flame Leviathan 25, Beasts 25H, `final-8.jobs.json` (Naxx, 90).
   - **Merged for 249:** Gunship r4 (456's 1, 2, 3, 5 and the passenger fix `eda197f8a`) `2a7609eb6`.
   - **Merged for 250:** Halion r10 `fix` `1a067e078` (the clump stays out of the tank's beam gap), Flame Leviathan r12 `5e0b1fe0c`, Halion's
     waiting places `970aebdec`.
   - **Merged for 251:** Lich King r58 `tactics` `cae373483` (455's free tank, the way out, raid cooldowns and Bloodlust for the Val'kyrs), the Naxx
     session's Gluth and Thaddius changes `a514bdf78`.
+  - **Merged for 252:** Gunship r5 `build` `3fdde6d96` (456's proposal 4). Its ten home places are ones bots already stood on; of the nine on the
+    enemy deck bots stood within 1 yd of two and 1 to 3 yd of the rest, and navprobe does not see ships.
+  - **Merged for 253:** Thorim r77 `build` `ce1386170` (459), the Naxx session's `547835028`.
   - **Thorim r77** `positions`: planned, not built. No layout cuts the chains that cross from group to group (28 today, 29 in the best draft
     over 60 pulls): two thirds come around Sif's landings with the camp walking, wherever its homes are. Seven spots would save a camp bot 8 s
     of walking a pull and leave it under two healers 12% of the time (2%). Asked the user. Plan `polish/plans/thorim-r77-positions.md`;
     its reader fix is in: the walk judge knows the Lightning Charge cone.
-  - **Lanes running:** Thorim r77 `build` (459, the seven-place camp), Gunship r5 `build` (456's proposal 4).
-  - **Next lanes:** Halion r11 `fix` (tank deaths in phase three, the countdown's three faults), Lich King r59 at 25N (the drain deaths, Spirit
-    Burst), Gunship 456's proposal 6 alone, Sindragosa (why the last tomb falls later), Council r23, Blood-Queen 25N faster, Valithria 25N and
+  - **Lanes running:** Halion r11 `tactics` at 25H (tank deaths in phase three), Lich King r59 `fix` at 25N (Spirit Burst; r58's changes 2, 4, 5).
+  - **Next lanes:** Gunship 456's proposal 6 alone, Sindragosa (why the last tomb falls later), Council r23, Blood-Queen 25N faster, Valithria 25N and
     Rotface `positions`.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a

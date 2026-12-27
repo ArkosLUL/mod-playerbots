@@ -28,8 +28,8 @@ every 60 s), gunners and mortars hit the home deck. Only the captain is
 boss-flagged. What kills raids: Cleave and his melee on the boarding party.
 
 **Status.** Every design clears it at both sizes; open for speed and less
-walking by decision 456. Round 5 (jumps from where a bot stands) has no pull
-yet.
+walking by decision 456. Round 5 (jumps from where a bot stands) walks less and
+is not faster.
 
 | Build | Size | Kills | Median | Deaths |
 |---|---|---|---|---|
@@ -40,6 +40,8 @@ yet.
 | | 25H | 30 of 30 | 2:37 | 0.4 a pull |
 | `2a7609eb6`, round 4 | 25N | 30 of 30 | 1:16 | 7 in 5 of 29 pulls |
 | | 25H | 30 of 30 | 1:21 | 3 in 3 |
+| `3fdde6d96`, round 5 | 25N | 30 of 30 | 1:16 | 0 |
+| | 25H | 30 of 30 | 1:44 | 2 in 1 |
 
 Compositions A, B, C at 25H on `2a7609eb6`: 10 of 10 each, 1:21, 1:24, 1:31.
 
@@ -178,6 +180,23 @@ judged apart):
 | Yards a pull | 2,050 or less (2,355) | 1,750 or less (2,009) |
 | Jumps stopped in the air | under 3% (26%) | under 3% (25%) |
 | Captain first on the board tank | 80% of freezes (32%) | 80% (37%) |
+
+**Result** (window 252, 30 pulls a size, all kills):
+
+| | 25H | 25N |
+|---|---|---|
+| Kill median | 1:44 (1:21) | 1:16 (1:16) |
+| Killed before a second full freeze | 14 (17) | 25 (23 of 29) |
+| First freeze | 16.4 s (17.3) | 16.7 s (16.5) |
+| First hit after the ice | 4.8 s (5.2) | 4.5 s (3.7) |
+| Yards a pull | 2,131 (2,355) | 1,594 (2,009) |
+| Jumps stopped in the air | 2.4% (26) | 2.0% (25) |
+| Captain first on the board tank | 38 of 48 freezes (32%) | 32 of 35 (37%) |
+| Deaths | 2 in 1 pull (3) | 0 (7) |
+
+Less walking, whole jumps, fewer dead; the freeze is no shorter at 25N, which is a back-out by the letter, and 25H is slower. The kill time at
+25H is two groups, 1:13 to 1:24 without a second full freeze and 1:44 to 2:23 with one: 14 against 17 pulls in the first is chance, and
+10 of the 16 long second freezes last 28 to 35 s, Army of the Dead's (open failure 1). It stays for now, and is judged again with the next pulls.
 
 **Back-outs**, each at either size, `git revert` of the round's code commit:
 deaths above 1 a pull; Cleave or the captain's melee kill more than 0.5 party
