@@ -1231,18 +1231,37 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     | Maexxna 25n / 10n | 30 (30) each | 1:30 / 2:00 | 30 each, 1:29 / 1:55 | with the contributions session |
     | Thaddius 25n / 10n | 30 (30) each | 3:56 / 3:07 | 30 each, 3:55 / 3:04 | with the Naxx session |
 
-  - **250**, built 16:22 on `1a067e078`, mod-dungeon-clear `ed0f6a8`, both pre-pull settings at 1, 345 raids: Halion 25H twice and 25N (r10, 458,
-    every second raid counts down), Flame Leviathan 10 (r12), Valithria 25H and 25N, Lady Deathwhisper 25N, Shadron 10n, the last five Naxx jobs.
+  - **250**, 16:25 to 16:52 on `1a067e078`, mod-dungeon-clear `ed0f6a8`, both pre-pull settings at 1 (every second raid counts down where the
+    row can), 315 raids, none lost, 0.64% of snapshots late (Halion's second job counted the first one's pulls and started none):
+
+    | Boss | Kills (clean) | Median | Before | Next |
+    |---|---|---|---|---|
+    | Halion 25H (r10) | 8 (8): A 4, B 2, C 2 | 7:45 | 8 (5), 7:51 | no gain (aim 15): r11 `fix`, its table in the polish log |
+    | Halion 25N (r10) | 29 (29): C 9 | 4:30 | 30, 4:30 | the same lane |
+    | Flame Leviathan 10 (r12, 457) | 30 (30) | 3:16 | 30, 3:27 to 3:32 | the throw while chased stays |
+    | Valithria 25H / 25N | 30 (30) each | 4:57 / 5:16 | 30 each, 4:58 / 5:28 | 25N `positions` |
+    | Lady Deathwhisper 25N | 30 (30) | 4:13 | 30, 4:10 to 4:13 | none |
+    | Shadron 10n | 30 (30) | 0:43 | 5 of 5, 0:44 | none |
+    | Heigan 25n / 10n | 30 (30) / 15 (15) | 2:04 / 2:36 | | with the Naxx session |
+    | Razuvious 25n, Sapphiron 10n, Gluth 25n | 30, 15, 15, all clean | 2:02, 3:27, 2:18 | | with the Naxx session |
+
+    Halion's countdown: 25H 3 of 15 kills with it, 5 of 15 without; 25N 14 and 15 of 15. Its three small faults go into r11.
+  - **251**, from 16:52 on `cae373483`, both pre-pull settings at 1, 210 raids: Lich King 25H and 25N (r58) with a 25H recording from above, Halion 25H
+    again (countdown), `final-7.jobs.json` (Gluth and Thaddius, 30 each at 10 and 25). A second job on one boss and build adds no pulls: use the
+    job's `pulls` and `cap`.
   - **Merged for 249:** Gunship r4 (456's 1, 2, 3, 5 and the passenger fix `eda197f8a`) `2a7609eb6`.
   - **Merged for 250:** Halion r10 `fix` `1a067e078` (the clump stays out of the tank's beam gap), Flame Leviathan r12 `5e0b1fe0c`, Halion's
     waiting places `970aebdec`.
+  - **Merged for 251:** Lich King r58 `tactics` `cae373483` (455's free tank, the way out, raid cooldowns and Bloodlust for the Val'kyrs), the Naxx
+    session's Gluth and Thaddius changes `a514bdf78`.
   - **Thorim r77** `positions`: planned, not built. No layout cuts the chains that cross from group to group (28 today, 29 in the best draft
     over 60 pulls): two thirds come around Sif's landings with the camp walking, wherever its homes are. Seven spots would save a camp bot 8 s
     of walking a pull and leave it under two healers 12% of the time (2%). Asked the user. Plan `polish/plans/thorim-r77-positions.md`;
     its reader fix is in: the walk judge knows the Lightning Charge cone.
-  - **Lanes running:** Lich King r58 `tactics` at 25H (455, the way out, the Val'kyr phase), Thorim r77 `build` (459, the seven-place camp).
-  - **Next lanes:** Gunship r5 (456's proposal 4, its plan is on the lane branch), Lich King r59 at 25N (the drain deaths, Spirit Burst), Sindragosa (why the
-    last tomb falls later), Council r23, Blood-Queen 25N faster, Valithria and Rotface `positions`.
+  - **Lanes running:** Thorim r77 `build` (459, the seven-place camp), Gunship r5 `build` (456's proposal 4).
+  - **Next lanes:** Halion r11 `fix` (tank deaths in phase three, the countdown's three faults), Lich King r59 at 25N (the drain deaths, Spirit
+    Burst), Gunship 456's proposal 6 alone, Sindragosa (why the last tomb falls later), Council r23, Blood-Queen 25N faster, Valithria 25N and
+    Rotface `positions`.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
   constellation kite at (1602, -279), Halion's note `hal.burstlet` flipping every tick.

@@ -10,8 +10,8 @@ table with its `(lane may tune)` marks: `docs/plans/rs-rebuild/tactics/halion.md
 
 ## State
 
-Newest pulls read: `a5e750673`, round 9, 30 at 25H (instances 91 to 120 of 2026-12-27). Round 10 is built on it and not
-pulled yet.
+Newest pulls read: `1a067e078`, round 10, 30 at 25H and 30 at 25N (window 250), every second one with the raid pull countdown (458).
+The open failures below are still round 9's; round 10's figures are in its result table.
 
 **Fight model.** Phase one outside to 75%, phase two in the twilight realm to 50%, then both realms at once; berserk
 after 8 min. Outside a meteor every 40 s with four arms of flame, on 25H with an Inferno and up to 12 Embers. Combustion
@@ -26,8 +26,8 @@ Every heroic swing, Cleave and breath is 22-39k, and two or three come within 2-
 
 | | Newest build pulled | Valid pulls | Result |
 |---|---|---|---|
-| 25N A, B, C | `a5e750673` | 10, 10, 10 | 30 of 30 kills, 4:30 |
-| 25H A, B, C | `a5e750673` | 10, 10, 10 | 4, 1 and 3 kills, 5 of them clean, 7:16 to 8:01 |
+| 25N A, B, C | `1a067e078` | 10, 10, 10 | 10, 10 and 9 kills, 4:30 |
+| 25H A, B, C | `1a067e078` | 10, 10, 10 | 4, 2 and 2 kills, all clean, median 7:45 |
 | 10N, 10H | none | 0 | never pulled |
 
 **The race at 25H.** A raid that keeps its people now gets there: 8 kills at a median 7:51, and six more with 22 or more up at 8:00
@@ -180,3 +180,29 @@ externals at an Inferno would save. What an Ember's health costs a real raid: a 
 deaths hold 6 at the Berserk. One back-out was met after all (change 1).
 
 **Places.** None new: all lie in the ring of 12 to 28 yd round the middle that is probed.
+
+**Result** (window 250, `1a067e078`, 30 pulls at 25H):
+
+| Change | Figure | Before | Aim | Now |
+|---|---|---|---|---|
+| all | kills; clean | 8; 5 | 15 | 8; 8: just above its back-out, no gain |
+| 1 | killed by a Cleave under a tank before 8:00; beams | 37; 0.03 | 6; out over 0.07 | 19; 0.04: stays, half the aim |
+| 2 | armor debuff inside, phases two and three | 79, 69% | 85% | 81, 73%; the rogues' damage not read |
+| 3 | step 8 or higher with 21 up; stopped a pull | 2.2%; 0 s | 1.2%; out over 20 s | 1.8%; 13 s: stays |
+| 4 | bursts before 8:00; externals at 80% or more | 10; 50% | 7; 25% | 15; 31% |
+| 4 | tanks dead in phase three before 8:00 | 80 | out over 80 | 80 |
+| 5 | healing paladins dead of Sacrifice | 3 of 84 | 0 | 3 of 67 |
+| 6 | carriers dead; held over 8 s | 7; 6% | 5%; out over 12% | 5; 7%: stays |
+| all | raid deaths a minute in phase three | 1.91 | none | 2.44 |
+| all | 25N | 30 of 30, 4:30 | the same | 29 of 30, 4:30 |
+
+The 25N loss (`rsn6`, 724_62): at 2:51 one Cleave of the physical dragon, on his tank and 4 yd off home, killed 8 ranged outside.
+
+**The countdown** (15 pulls each, without against with): 25H 5 and 3 kills, 75% at 1:59.8 and 1:53.9; 25N 15 and 14 kills, 4:31.5 and
+4:25.8. 30 more pulls at 25H in window 251. Three faults for round 11, from its session:
+
+1. The main tank walks on 0.6 to 0.7 s after the taunt, so Halion still runs 18 yd off (3 of 30 counted pulls: 724_52, 724_56, 724_90). He
+   stands still from the taunt until Halion rests.
+2. A second death knight tank took him at 2.7, 4.3 and 7.0 s with Icy Touch (3 of 15 counted pulls with one: 724_32, 724_52, 724_66), and the
+   only two deaths of the first 40 s are in two of them. The other tanks wait longer than the damage dealers.
+3. `WaitsForTheFirstLead` can end once he rests at home instead of after 3 s.

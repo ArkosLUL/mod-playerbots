@@ -82,7 +82,7 @@ each wipe. r11 needs its own pulls there.
   3:31, no back-out met on two builds)
 - r11: the stands at 10 too; at 25 a chased demolisher turns to throw, and a gunner loads once a spare is there.
   (unmeasured)
-- r12: the turn at 10 too (457). Not played yet.
+- r12: the turn at 10 too (457). (works: 1.17 turns a pull, median 3:31 and 3:26 to 3:14, 30 of 30 clean; stacks lost in reach 1.40, aim 1.0 missed)
 
 **Rejected.** Heading limits on the riders' turrets (r2: the limit was a bot
 gap). Aiming throws from behind him (r2: every seat reaches every turret once
@@ -114,6 +114,9 @@ Decision 457, 2026-12-27: a chased demolisher turns to throw at 10 too, so `MayS
 one-line change without a lane. Replayed on the 38 pulls of `f43c5bc90`: 1.8 turns a pull, 8 s faster, 1.4 s more a pull in
 his Ram's reach. **30 pulls at 10 must show** 1 turn a pull or more (0) and at most 1.0 stacks lost in reach while chased (1.67);
 out under 27 kills of 30 (60 of 60), or over 1.0 vehicles lost a pull (0.33).
+
+**Result** (window 250, `1a067e078`, 30 pulls at 10): 30 clean kills, median 3:14 (3:31 and 3:26 in windows 247 and 248). 1.17 turns, 1.40 stacks lost in reach while chased, 0.23
+vehicles lost, 5.62 stacks, past 70 yd 8.4%, 3.65 yd/s. No back-out met: it stays.
 
 ## Round 11 (decisions 444, rows 3 and 4, and 453, on `916110a81`)
 
