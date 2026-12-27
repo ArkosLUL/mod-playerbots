@@ -6,7 +6,8 @@ phase](../lich-king-valkyr-study/lich-king-valkyr-study.PLAN.md) (2026-12-27); w
 
 ## Status
 
-2026-12-27: measured, five proposals ranked below, waiting for the user's picks. Only the picks go to the raid progression loop.
+2026-12-28: all five proposals picked by the user ("Pass all five to the loop in that order") and sent to the raid progression loop: 1 and 2 in one round, 3
+and 4 in the next, then 5. The user was shown the kill rates at a lower health multiplier and gave no word, so it stays at 1.3.
 
 Sheets: [our pulls after 40%](facts/ours-late.md), [real raids after 40%](facts/videos.md).
 
@@ -134,7 +135,8 @@ one before, the kill comes at 10%, and every trip counts as clean: the pulls a l
   same moment.
 - **Worth:** 2% of his health by the Berserk. Four filmed raids use theirs 1 to 7 s after the second return.
 - **Price:** the second wave loses its Bloodlust: 0.3 dead in it now, 0.57 and 0.76 in the waves without. **Changes 460.**
-- **Walking:** none. Only after 1 and 2: without clean trips the second one is lost with the pull. **Back out if** fewer pulls reach 40% with 20 alive.
+- **Walking:** none. Only after 1 and 2: without clean trips the second one is lost with the pull. **Works if** he loses clearly more in that later window
+  than in the same window without it. **Back out if** fewer pulls reach 40% with 20 alive.
 
 **Order:** 1 and 2 in one round, then 3 and 4 in one round, then 5.
 
