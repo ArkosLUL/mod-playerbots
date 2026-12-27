@@ -261,6 +261,10 @@ death line fires, take those out first. In doubt, half a window with
 `Playerbots.RaidPredictiveHealing = 0`: `--ahead --window` prints both halves.
 Backing out is a revert of this round's commit.
 
+**Result** at 25H (window 220, 27 P3s, read 2026-12-27): stays. No tank dead within 4 s from 60% or more and none killed by his swings (3 in 21
+and 6 in 4 pulls), 25 kills of 27 (9 of 21), the lowest tenth of a tank's health after a swing 48% (34%), a heal under way at 40% of his
+swings (35, aim 50). Healer mana 46 and 55% (51, 58), under the 65% line that 25H never met before it either; raid deaths 2.19 a pull (8.33).
+
 **Shared code**, a commit each before this one: a cast's top roll read in one
 place (`bd210f754`); an absorb soaks only its own damage types, Anti-Magic
 Shell and Zone by their percent (`cb627a433`); Power Word: Shield counted as an

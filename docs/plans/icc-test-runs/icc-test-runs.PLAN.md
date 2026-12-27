@@ -1207,10 +1207,20 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
   - **Merged for 247:** Flame Leviathan r11 (444's proposals 3 and 4, 453) `09afb7a39`, Mimiron's two Frost Bomb mistakes `424fa3623`, Lich
     King r57 `fix` at 25N (what loses Harvest Souls inside the sword) `b5283f61e`, Lady Deathwhisper's hunters stunning the Deformed Fanatic
     through their pet `bffe98533` (the check asked for a beast and got the hunter, so it never fired).
-  - **248**, from 15:05 on `a42696d50`, mod-dungeon-clear `5a469e8`, both pre-pull settings at 1, 360 raids: Patchwerk (west) and Grobbulus 25n
-    for the countdown session, five of `final-5`'s jobs (Sapphiron 25n, Razuvious 10n, Loatheb 25n, the Four Horsemen 25n, Gluth 10n), XT-002,
-    Flame Leviathan 25 and 10, Sindragosa 25H and 25N, with an overhead recording of her.
-  - **249**, built on `2a7609eb6`, the pre-pull settings back at their defaults, 315 raids: Gunship 25H and 25N (r4), Sartharion 10n again,
+  - **248**, 15:05 to 15:42 on `a42696d50`, mod-dungeon-clear `5a469e8`, both pre-pull settings at 1, 360 raids, none lost, 2.6% of the snapshots
+    late (pings at p95 90 ms until 15:20, 57 after; as in 247 a camera recording ran in the slow part, but 246 had one too):
+
+    | Boss | Kills (clean) | Median | Before |
+    |---|---|---|---|
+    | Sindragosa 25H (r44) | 29 (26): A 8, B 8, C 10 clean | 6:20 | 27, 6:15 |
+    | Sindragosa 25N (r44) | 30 (30) | 7:30 | 30, 7:25 |
+    | XT-002 | 30 (30) | 7:09 | 30, 7:03 |
+    | Flame Leviathan 25 / 10 (r11) | 30 (30) / 30 (29) | 3:34 / 3:26 | 3:20 / 3:31 |
+    | Patchwerk west, Grobbulus 25n (countdown) | 30 (30) each | 2:18, 1:46 | with the countdown session |
+    | Sapphiron 25n, Razuvious 10n, Loatheb 25n, Four Horsemen 25n | 30 (30) each | 2:49, 2:45, 2:55, 2:27 | with the Naxx session |
+    | Gluth 10n | 29: A 9, B 10, C 10 | A 4:19, B 1:45, C 1:46 | with the Naxx session |
+
+  - **249**, from 15:42 (first pulls 16:01, after the instance reset) on `2a7609eb6`, the pre-pull settings back at their defaults, 315 raids: Gunship 25H and 25N (r4), Sartharion 10n again,
     the contributions session's 60 Maexxna pulls (`maexxna-throws.jobs.json`, for the throw fix `003feac5d`), the rest of `final-5` and
     `final-6` without their Maexxna rows.
   - **Merged for 249:** Gunship r4 (456's 1, 2, 3, 5 and the passenger fix `eda197f8a`) `2a7609eb6`.
