@@ -8,6 +8,7 @@
 #define PLAYERBOTS_ICCGUNSHIPSTATE_H
 
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #include "GunshipCommon.h"
@@ -24,7 +25,8 @@ enum class GsbStandKind : uint8
     Landing,
     Launch,
     Exit,
-    Edge
+    Edge,
+    Hold
 };
 
 struct GsbStand
@@ -67,6 +69,7 @@ struct GsbState
     RaidObs::ObsValue<uint32> fury{"gsb.fury", 0};
 
     std::unordered_map<ObjectGuid, GsbStand> stands;
+    std::unordered_set<ObjectGuid> placed;
     std::unordered_map<ObjectGuid, Position> notedCasts;
 
     RaidObs::ObsValue<uint32> furyWindow{"gsb.furywindow", 0};

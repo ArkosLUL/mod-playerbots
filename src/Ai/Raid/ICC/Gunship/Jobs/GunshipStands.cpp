@@ -32,6 +32,8 @@ char const* StandName(GsbStandKind kind)
             return "exit";
         case GsbStandKind::Edge:
             return "edge";
+        case GsbStandKind::Hold:
+            return "hold";
         default:
             return "none";
     }
@@ -68,6 +70,56 @@ bool EdgeSpot(GsbState const& state, Player* bot, Position& spot)
 
     spot = state.edgeSlots[slot->second % state.edgeSlots.size()];
     return true;
+}
+
+bool InReach(PlayerbotAI* botAI, GsbState const& state, GsbSide const& side)
+{
+    Player* bot = botAI->GetBot();
+    bool const heals = IsHealPlayer(bot);
+    float const range = botAI->GetRange(heals ? "heal" : "spell");
+    for (ObjectGuid const& guid : state.boarders)
+    {
+        Creature* boarder = AliveCreature(bot, guid);
+        if (boarder && GsbDeckOf(side, boarder) == GsbDeck::Home && !bot->IsWithinCombatRange(boarder, range))
+            return false;
+    }
+
+    if (heals)
+    {
+        for (auto const& [guid, duty] : state.duty)
+        {
+            Player* tank = duty == GsbDuty::HomeTank ? ObjectAccessor::GetPlayer(*bot, guid) : nullptr;
+            if (tank && tank->IsAlive() && !bot->IsWithinCombatRange(tank, range))
+                return false;
+        }
+
+        return true;
+    }
+
+    bool anyGunner = false;
+    for (ObjectGuid const& guid : state.gunners)
+        if (Creature* gunner = AliveCreature(bot, guid))
+        {
+            anyGunner = true;
+            if (bot->IsWithinCombatRange(gunner, range))
+                return true;
+        }
+
+    return !anyGunner;
+}
+
+GsbStandKind DeckStand(PlayerbotAI* botAI, GsbState const& state, GsbSide const& side, Position& spot)
+{
+    Player* bot = botAI->GetBot();
+    bool const hasSlot = EdgeSpot(state, bot, spot);
+    if (state.placed.count(bot->GetGUID()) &&
+        (!hasSlot || bot->GetExactDist2d(spot) <= GSB_STAND_UNPARK || InReach(botAI, state, side)))
+    {
+        spot = bot->GetPosition();
+        return GsbStandKind::Hold;
+    }
+
+    return hasSlot ? GsbStandKind::Edge : GsbStandKind::None;
 }
 
 GsbStandKind DesiredStand(PlayerbotAI* botAI, GsbState const& state, GsbSide const& side, Position& spot)
@@ -116,11 +168,11 @@ GsbStandKind DesiredStand(PlayerbotAI* botAI, GsbState const& state, GsbSide con
         case GsbDuty::HomeHeal:
         case GsbDuty::BoardHeal:
         case GsbDuty::HomeRanged:
-            return EdgeSpot(state, bot, spot) ? GsbStandKind::Edge : GsbStandKind::None;
+            return DeckStand(botAI, state, side, spot);
         case GsbDuty::Cannon:
             if (bot->GetVehicle() || !IsRangedDpsPlayer(bot) || GsbWantsCannon(botAI))
                 return GsbStandKind::None;
-            return EdgeSpot(state, bot, spot) ? GsbStandKind::Edge : GsbStandKind::None;
+            return DeckStand(botAI, state, side, spot);
         default:
             return GsbStandKind::None;
     }
@@ -151,6 +203,13 @@ void UpdateStand(PlayerbotAI* botAI, GsbState& state, GsbSide const& side)
         return;
     }
 
+    if (kind == GsbStandKind::Hold)
+    {
+        stand = GsbStand{spot, kind, true};
+        RaidObs::NoteDerived(bot, "gsb.stand", StandName(kind));
+        return;
+    }
+
     if (stand.kind != kind || stand.spot.GetExactDist2d(spot) > GSB_STAND_PARK)
     {
         stand.spot = spot;
@@ -160,6 +219,9 @@ void UpdateStand(PlayerbotAI* botAI, GsbState& state, GsbSide const& side)
 
     float const distance = bot->GetExactDist2d(stand.spot);
     stand.parked = stand.parked ? distance <= GSB_STAND_UNPARK : distance <= GSB_STAND_PARK;
+    if (kind == GsbStandKind::Edge && stand.parked)
+        state.placed.insert(bot->GetGUID());
+
     RaidObs::NoteDerived(bot, "gsb.stand", StandName(kind));
 }
 
@@ -178,7 +240,12 @@ GsbStandKind GsbStandOf(PlayerbotAI* botAI, Position& spot)
 bool GsbStandWalk(PlayerbotAI* botAI, Position& spot)
 {
     GsbStand const* stand = HeldStand(botAI);
-    if (!stand || stand->parked || SpotCovered(botAI, stand->spot))
+    if (!stand || stand->parked)
+        return false;
+
+    bool const passing = stand->kind == GsbStandKind::Launch;
+    if (!botAI->GetBot()->isMoving() &&
+        (passing ? SpotUnderRocket(botAI, stand->spot) : SpotCovered(botAI, stand->spot)))
         return false;
 
     spot = stand->spot;

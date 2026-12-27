@@ -17,8 +17,10 @@ bool ClearOf(std::vector<EncounterHelpers::HazardCircle> const& hazards, float x
 bool SweepDeck(Player* bot, GsbDeck deck, std::vector<EncounterHelpers::HazardCircle> const& hazards, float margin,
                Position const& prefer, Position& spot);
 bool SpotCovered(PlayerbotAI* botAI, Position const& spot);
+bool SpotUnderRocket(PlayerbotAI* botAI, Position const& spot);
+bool GsbWalkLeg(PlayerbotAI* botAI, Position const& end, Position const* inFlight, Position& leg);
 
-std::vector<EncounterHelpers::HazardCircle> GsbHazards(PlayerbotAI* botAI);
+std::vector<EncounterHelpers::HazardCircle> GsbHazards(PlayerbotAI* botAI, bool withCasts);
 bool GsbDodging(PlayerbotAI* botAI);
 bool GsbNearHazard(PlayerbotAI* botAI);
 bool GsbOnDeck(Player* bot, GsbDeck deck, float x, float y, float z);

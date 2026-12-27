@@ -96,7 +96,7 @@ GsbJump GsbJumpPlan(PlayerbotAI* botAI, Position& spot)
     Position const& from = deck == GsbDeck::Home ? side->launch : side->landing;
     if (bot->GetExactDist2d(from) > GSB_JUMP_READY)
     {
-        if (SpotCovered(botAI, from))
+        if (!bot->isMoving() && SpotUnderRocket(botAI, from))
             return GsbJump::None;
 
         spot = from;

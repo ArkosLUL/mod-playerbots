@@ -25,6 +25,7 @@ public:
 protected:
     Position const* WalkInFlight();
     bool WalkTo(Position const& spot, MovementPriority priority);
+    bool WalkClear(Position const& spot, MovementPriority priority);
     void DropWalk() { walking = false; }
 
 private:

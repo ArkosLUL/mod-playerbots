@@ -24,6 +24,8 @@ constexpr float GSB_HAZARD_SCAN = 80.0f;
 constexpr float DODGE_STEP = 1.5f;
 constexpr float DODGE_SWEEP = 12.0f;
 constexpr uint32 DODGE_HEADINGS = 16;
+constexpr float DETOUR_STEP = 3.0f;
+constexpr float DETOUR_MAX_EXTRA = 10.0f;
 
 struct DeckBox
 {
@@ -40,6 +42,7 @@ struct GsbHazard
     Position pos;
     float reach;
     char const* kind;
+    bool landing;
 };
 
 void NoteArtillery(GsbState& state, Player* bot, Creature* mortar, Position const& dest)
@@ -67,16 +70,16 @@ std::vector<GsbHazard> BuildHazards(PlayerbotAI* botAI)
         if (!cast || !cast->m_targets.HasDst())
             continue;
 
-        hazards.push_back({*cast->m_targets.GetDstPos(), GSB_ARTILLERY_RADIUS, "rocket"});
+        hazards.push_back({*cast->m_targets.GetDstPos(), GSB_ARTILLERY_RADIUS, "rocket", false});
     }
 
     for (Position const& marker :
          EncounterHelpers::GetDynamicObjectPositions(bot, GSB_HAZARD_SCAN, SPELL_GSB_ARTILLERY_MARKER))
-        hazards.push_back({marker, GSB_ARTILLERY_RADIUS, "rocket"});
+        hazards.push_back({marker, GSB_ARTILLERY_RADIUS, "rocket", true});
 
     for (Position const& pitch :
          EncounterHelpers::GetDynamicObjectPositions(bot, GSB_HAZARD_SCAN, SPELL_GSB_BURNING_PITCH))
-        hazards.push_back({pitch, GSB_PITCH_RADIUS + bot->GetCombatReach(), "pitch"});
+        hazards.push_back({pitch, GSB_PITCH_RADIUS + bot->GetCombatReach(), "pitch", true});
 
     return hazards;
 }
@@ -106,7 +109,7 @@ GsbHazard const* HazardWithin(PlayerbotAI* botAI, float margin)
 {
     Player* bot = botAI->GetBot();
     for (GsbHazard const& hazard : HazardsNow(botAI))
-        if (bot->GetExactDist2d(hazard.pos) < hazard.reach + margin)
+        if (hazard.landing && bot->GetExactDist2d(hazard.pos) < hazard.reach + margin)
             return &hazard;
 
     return nullptr;
@@ -171,11 +174,69 @@ bool SpotCovered(PlayerbotAI* botAI, Position const& spot)
     return false;
 }
 
-std::vector<EncounterHelpers::HazardCircle> GsbHazards(PlayerbotAI* botAI)
+bool SpotUnderRocket(PlayerbotAI* botAI, Position const& spot)
+{
+    return !ClearOf(GsbHazards(botAI, false), spot.GetPositionX(), spot.GetPositionY(), GSB_DODGE_TRIGGER_MARGIN);
+}
+
+bool GsbWalkLeg(PlayerbotAI* botAI, Position const& end, Position const* inFlight, Position& leg)
+{
+    Player* bot = botAI->GetBot();
+    std::vector<EncounterHelpers::HazardCircle> circles = GsbHazards(botAI, false);
+    for (EncounterHelpers::HazardCircle& circle : circles)
+        circle.second += GSB_DODGE_TRIGGER_MARGIN;
+
+    auto const clear = [&circles](Position const& from, Position const& to)
+    {
+        return std::none_of(circles.begin(), circles.end(), [&from, &to](EncounterHelpers::HazardCircle const& circle)
+                            { return EncounterHelpers::SegmentCrossesCircle(from, to, circle); });
+    };
+
+    Position const here = bot->GetPosition();
+    if (clear(here, end))
+    {
+        leg = end;
+        return true;
+    }
+
+    if (inFlight && clear(here, *inFlight) && clear(*inFlight, end))
+    {
+        leg = *inFlight;
+        return true;
+    }
+
+    GsbSide const* side = GsbSideOf(bot);
+    if (!side)
+        return false;
+
+    GsbDeck const deck = GsbDeckOf(*side, bot);
+    float best = here.GetExactDist2d(end) + DETOUR_MAX_EXTRA;
+    bool found = false;
+    for (float radius = DETOUR_STEP; radius <= DODGE_SWEEP; radius += DETOUR_STEP)
+        for (uint32 heading = 0; heading < DODGE_HEADINGS; ++heading)
+        {
+            float const angle = 2.0f * static_cast<float>(M_PI) * heading / DODGE_HEADINGS;
+            Position const via(here.GetPositionX() + radius * std::cos(angle),
+                               here.GetPositionY() + radius * std::sin(angle), here.GetPositionZ());
+            float const length = radius + via.GetExactDist2d(end);
+            if (length >= best || !clear(here, via) || !clear(via, end) ||
+                !GsbOnDeck(bot, deck, via.GetPositionX(), via.GetPositionY(), via.GetPositionZ()))
+                continue;
+
+            best = length;
+            leg = via;
+            found = true;
+        }
+
+    return found;
+}
+
+std::vector<EncounterHelpers::HazardCircle> GsbHazards(PlayerbotAI* botAI, bool withCasts)
 {
     std::vector<EncounterHelpers::HazardCircle> circles;
     for (GsbHazard const& hazard : HazardsNow(botAI))
-        circles.push_back({hazard.pos, hazard.reach});
+        if (hazard.landing || withCasts)
+            circles.push_back({hazard.pos, hazard.reach});
 
     return circles;
 }
