@@ -310,7 +310,19 @@ bool ReaperSwapDue(LkState const& st, Player* holder, Creature* boss)
            !boss->HasReactState(REACT_PASSIVE) && boss->GetVictim() == holder && HasReaper(holder, boss);
 }
 
-bool ReaperDueIn(LkState const& st, uint32 now, int32& dueInMs)
+bool ReaperWithin(LkState const& st, uint32 now, int32 leadMs)
+{
+    int32 dueIn = 0;
+    return LkReaperDueIn(st, now, dueIn) && dueIn <= leadMs && dueIn >= -REAPER_LATE_MS;
+}
+
+bool ReaperKept(LkState const& st, Player* tank, uint32 now, int32 leadMs)
+{
+    return tank && LkReaperTaker(st, tank) == tank && !IsLkSoaking(st, tank) && ReaperWithin(st, now, leadMs);
+}
+}
+
+bool LkReaperDueIn(LkState const& st, uint32 now, int32& dueInMs)
 {
     if ((st.phase != IccLichKingPhaseId::Two && st.phase != IccLichKingPhaseId::Three) || !st.quakeMs)
         return false;
@@ -330,19 +342,10 @@ bool ReaperDueIn(LkState const& st, uint32 now, int32& dueInMs)
     }
 
     dueInMs = lead - MsAfter(from, now);
+    while (dueInMs < -REAPER_LATE_MS)
+        dueInMs += REAPER_EVERY_MS;
+
     return true;
-}
-
-bool ReaperWithin(LkState const& st, uint32 now, int32 leadMs)
-{
-    int32 dueIn = 0;
-    return ReaperDueIn(st, now, dueIn) && dueIn <= leadMs && dueIn >= -REAPER_LATE_MS;
-}
-
-bool ReaperKept(LkState const& st, Player* tank, uint32 now, int32 leadMs)
-{
-    return tank && LkReaperTaker(st, tank) == tank && !IsLkSoaking(st, tank) && ReaperWithin(st, now, leadMs);
-}
 }
 
 Player* LkReaperTaker(LkState const& st, Player* bot)
