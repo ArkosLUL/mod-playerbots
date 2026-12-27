@@ -24,6 +24,8 @@ bool AttackHeld(Player* bot);
 bool PicksTarget(Player* bot);
 Unit* SapphironTarget(Player* bot);
 bool VetoAttack(Player* bot, Action* action, RaidSplashCache& splash);
+bool VetoThreat(Player* bot, Action* action, RaidSplashCache& splash);
+bool LeavesTaunts(Player* bot);
 bool VetoBurst(Player* bot, Action* action, RaidSplashCache& splash);
 
 void UpdateFlight(SapphironEncounterState& state, Player* bot, uint32 now);

@@ -7,6 +7,7 @@
 #ifndef _PLAYERBOT_THADDIUSSTATE_H
 #define _PLAYERBOT_THADDIUSSTATE_H
 
+#include "NaxxLead.h"
 #include "ObjectGuid.h"
 #include "RaidObs.h"
 #include "ThaddiusFight.h"
@@ -28,6 +29,9 @@ struct ThaddiusEncounterState
     RaidObs::ObsValue<ObjectGuid> stalaggTank{"thaddius.stalaggtank"};
     RaidObs::ObsValue<ObjectGuid> feugenTank{"thaddius.feugentank"};
     RaidObs::ObsValue<Side> held{"thaddius.held"};
+    uint32 addsMs = 0;
+    Naxxramas::TankLead stalaggLead{"thaddius.stalagg.opened", "thaddius.stalagg.braked"};
+    Naxxramas::TankLead feugenLead{"thaddius.feugen.opened", "thaddius.feugen.braked"};
 
     uint32 crossingMs = 0;
     bool shifting = false;

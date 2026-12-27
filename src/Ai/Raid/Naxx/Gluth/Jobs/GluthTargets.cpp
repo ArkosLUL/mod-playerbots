@@ -40,11 +40,15 @@ bool Reaches(Player* dealer, Creature* zombie) { return !StandsOff(dealer) || In
 
 Unit* PickTarget(Player* bot)
 {
+    bool const waits = AwaitsLead(GluthStateOf(bot).lead, bot);
     Unit* skull = PlayerbotAI::IsTank(bot) ? nullptr : GetRaidHumanSkull(AiOf(bot), &IsFightUnit);
-    if (skull)
+    if (skull && !(waits && skull == ViewOf(bot).boss))
         return skull;
     if (IsKiter(bot))
         return KiterTarget(bot);
+
+    if (waits)
+        return nullptr;
 
     Creature* mark = MarkOf(GluthStateOf(bot), bot, bot);
     return mark ? mark : ViewOf(bot).boss;
@@ -62,6 +66,11 @@ Unit* GluthTarget(Player* bot)
 }
 
 bool PicksTarget(Player* bot) { return Fighting(bot) && (PlayerbotAI::IsTank(bot) || IsRaidDpsBot(bot)); }
+
+bool VetoThreat(Player* bot, Action* action, RaidSplashCache& splash)
+{
+    return Fighting(bot) && BreaksLead(GluthStateOf(bot).lead, bot, action, splash, ViewOf(bot).boss);
+}
 
 bool SparesZombies(Player* bot) { return Fighting(bot) && !IsKiter(bot); }
 

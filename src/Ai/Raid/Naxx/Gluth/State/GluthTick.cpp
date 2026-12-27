@@ -44,6 +44,7 @@ void TickGluth(PlayerbotAI* botAI)
         UpdateMarks(state, bot);
     }
 
+    KeepLead(state.lead, bot, ViewOf(bot).boss);
     NoteJob(bot);
 }
 }

@@ -53,6 +53,8 @@ void DefineGluth(EncounterBuilder& e)
 
     e.OwnTargeting("gluth targeting", Role::Any, Rule<&PicksTarget>);
     e.LiveMultiplier<RaidVeto>(Family::AnyAction, "gluth burst hold", &VetoBurst);
+    e.LiveMultiplier<RaidVeto>(Family::Spell | Family::Melee | Family::DebuffOnAttacker, "gluth threat hold",
+                               &VetoThreat);
     e.Block("gluth zombie debuffs", Role::Any, Rule<&SparesZombies>, Family::DebuffOnAttacker, {"starfall"});
     e.Block("gluth taunts", Role::Tank, Rule<&LeavesTaunts>, Family::Taunt);
     e.Block("gluth redirect owner", Role::Any, Rule<&Fighting>, 0,

@@ -24,6 +24,8 @@ void UpdateHolder(HeiganEncounterState& state, Player* bot, uint32 now)
     state.holder = victim ? victim->GetGUID() : ObjectGuid::Empty;
     if (!state.tankHeldMs && victim && victim == BossTank(bot))
         state.tankHeldMs = now;
+
+    UpdateLead(state.lead, bot, ViewOf(bot).boss, BossTank(bot), getMSTimeDiff(state.fightStartMs, now));
 }
 }
 
@@ -53,6 +55,7 @@ void TickHeigan(PlayerbotAI* botAI)
         UpdateBurst(state, bot, now);
     }
 
+    KeepLead(state.lead, bot, ViewOf(bot).boss);
     NoteJob(bot);
 }
 }

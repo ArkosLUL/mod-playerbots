@@ -3,6 +3,7 @@
 
     thaddius.py <file>             every section
     thaddius.py <file> --phases    Stalagg and Feugen, transition, Thaddius
+    thaddius.py <file> --lead      when damage started, who held back for the tank's threat
     thaddius.py <file> --split     who stood at his staging place at the pull; each add's platform, tank and half
     thaddius.py <file> --adds      when each add fell or rose again, the holds and what they cost
     thaddius.py <file> --crossing  who was on his ground when he woke
@@ -41,8 +42,9 @@ PHASE_KEY = "thaddius.phase"
 PHASES = {"1": "Stalagg and Feugen", "2": "transition", "3": "Thaddius"}
 HOLDER_KEY = "thaddius.holder"
 SEEN = ((15929, "Stalagg"), (15930, "Feugen"))
-READER = Reader(ENCOUNTER, TITLE, PHASE_KEY, PHASES, holders=((HOLDER_KEY, TITLE),), creatures=SEEN)
-SUMMARY = ("phases", "split", "adds", "crossing", "charges", "burst", "deaths")
+LEADS = (("thaddius.stalagg", "Stalagg"), ("thaddius.feugen", "Feugen"))
+READER = Reader(ENCOUNTER, TITLE, PHASE_KEY, PHASES, holders=((HOLDER_KEY, TITLE),), creatures=SEEN, leads=LEADS)
+SUMMARY = ("phases", "lead", "split", "adds", "crossing", "charges", "burst", "deaths")
 
 SIDE_KEY = "thaddius.side"
 HELD_KEY = "thaddius.held"

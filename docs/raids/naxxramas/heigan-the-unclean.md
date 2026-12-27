@@ -47,11 +47,11 @@ stand 3 yd towards the arena on the ledge: their shocks reach 25 yd.
 
 ## Tanks, fever, cooldowns
 
-- **One tank.** The second dances and hits, and takes over when the first dies.
+- **One tank.** The second dances, hits under the [tank lead](README.md#tank-lead), never taunts, and takes over when the first dies.
 - **Redirects** wait from the start of the fast dance to its last eruption, so that they are ready when he comes down.
 - **Decrepit Fever**: tank first, then one patient per curer, by guid (`DiseasedFor`). The class cures are off, and the one who has the tank drops his cast.
 - **Tank button**: the fever is 2 s old and still on him.
-- **Cooldowns and Heroism**: once the tank has had him for 3 s. Held when the slow dance (for ranged: their time on the ledge) has less than 15 s
+- **Cooldowns and Heroism**: with the start of damage. Held when the slow dance (for ranged: their time on the ledge) has less than 15 s
   left, and in the fast dance; free below 10% health.
 
 ## Decisions
@@ -81,6 +81,7 @@ erupting section.
 | `heigan.phase`, `heigan.clock` | raid | `1` slow, `2` fast; `1` when the bots know the eruption times |
 | `heigan.place` | raid | Safe place for the next eruption, `0` without a clock |
 | `heigan.holder` | raid | Who he is on |
+| `heigan.opened`, `heigan.braked` | raid, per player | The tank lead |
 | `heigan.fevered` | raid | Players with Decrepit Fever |
 | `heigan.pack` | raid | The hunter with Aspect of the Pack |
 | `heigan.burst.held.melee`, `heigan.burst.held.ranged` | raid | `1` while their cooldowns wait |

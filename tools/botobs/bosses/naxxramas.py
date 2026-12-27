@@ -29,7 +29,8 @@ DAMAGE_COOLDOWNS = HEROISM | {1719, 3045, 11129, 12042, 12043, 12292, 12472, 137
 @dataclasses.dataclass(frozen=True)
 class Reader:
     """One boss's sections. `holders` pairs a probe key with the boss it follows; `creatures` pairs a
-    creature entry with its name, for a boss no probe follows."""
+    creature entry with its name, for a boss no probe follows; `leads` pairs a tank lead's key prefix with
+    the boss it guards."""
 
     encounter: str
     title: str
@@ -37,11 +38,13 @@ class Reader:
     phases: dict[str, str] = dataclasses.field(default_factory=dict)
     holders: tuple[tuple[str, str], ...] = ()
     creatures: tuple[tuple[int, str], ...] = ()
+    leads: tuple[tuple[str, str], ...] = ()
 
     @property
     def sections(self):
         return (
             ("phases", "when each phase began and ended", self.show_phases),
+            *((("lead", "when damage started, who held back for the tank's threat", self.show_leads),) if self.leads else ()),
             ("tanks", "who held the boss, any other player by name", self.show_tanks),
             ("deaths", "what killed the raid and when", self.show_deaths),
         )
@@ -61,6 +64,12 @@ class Reader:
         else:
             print(f"phases: {ONE_PHASE}")
 
+    def show_leads(self, trace: Trace) -> None:
+        if not self.live(trace):
+            return
+        for prefix, name in self.leads:
+            show_lead(trace, prefix, name)
+
     def show_tanks(self, trace: Trace) -> None:
         if not self.live(trace):
             return
@@ -76,6 +85,19 @@ class Reader:
             rs.show_deaths(trace, self.phase_key, self.phases)
         else:
             show_deaths(trace)
+
+
+def braked_seconds(trace: Trace, key: str) -> str:
+    held = {guid: sum(stop - start for value, start, stop in spans if value == "1") / 1000
+            for guid, spans in rs.values_by_bot(trace, key).items()}
+    return ", ".join(f"{trace.name(guid)} {seconds:.0f} s" for guid, seconds in
+                     sorted(held.items(), key=lambda item: -item[1]) if seconds) or "nobody"
+
+
+def show_lead(trace: Trace, prefix: str, name: str) -> None:
+    opened = next((start for value, start, _ in rs.steps(trace, f"{prefix}.opened") if value == "1"), None)
+    print(f"damage on {name} from: " + (clock(opened) if opened is not None else f"no {prefix}.opened note"))
+    print("  braked: " + braked_seconds(trace, f"{prefix}.braked"))
 
 
 def aura_spans(trace: Trace, spells: tuple[int, ...]) -> list[tuple[int, int, int]]:

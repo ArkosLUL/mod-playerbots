@@ -38,6 +38,7 @@ The leader is `GetRaidLeaderOnInstance`: a bot's master can be on another map.
 - **Owners**: a player's tank gets the add he holds. A dead owner is replaced by a free tank, else by the plate damage
   dealer of that half with the most health. Magnetic Pull swaps owners, that dealer too. Only the owner taunts, and only his
   add; no other tank row picks one.
+- Each half follows the [tank lead](README.md#tank-lead) of its owner.
 - **Places**: tanks at (3436.1, -2920.0) and (3522.9, -3002.6), 20 yd from the spawns; ranged and healers at (3441.0, -2942.0)
   and (3500.5, -2997.9). Nobody chases an add off its platform, nobody changes sides.
 - **Balance** (`thaddius.held`): from 30% on, the lower add is held when it is 5 points ahead, until 2 points; at 5% always;
@@ -82,6 +83,7 @@ The leader is `GetRaidLeaderOnInstance`: a bot's master can be on another map.
 | `thaddius.phase`, `thaddius.holder` | raid | `1` adds, `2` crossing, `3` Thaddius; who he is on |
 | `thaddius.side` | per player | `1` Stalagg, `2` Feugen |
 | `thaddius.stalaggtank`, `thaddius.feugentank` | raid | The owner of each add |
+| `thaddius.stalagg.opened`, `.braked`, `thaddius.feugen.opened`, `.braked` | raid, per player | The tank lead at each add |
 | `thaddius.held` | raid | The held add, `0` none |
 | `thaddius.shifts`, `thaddius.burst` | raid | Shifts landed; `1` once cooldowns are free |
 | `thaddius.camp` | per bot | `minus`, `plus`, `minus far`, `plus far`, `feet`, `no charge`, `crossing` |

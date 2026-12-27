@@ -3,9 +3,10 @@
 
     maexxna.py <file>             every section
     maexxna.py <file> --phases    above 30%, Frenzy, below 30%
+    maexxna.py <file> --lead      when damage started, who held back for the tank's threat
     maexxna.py <file> --cocoons   each cocoon: where it stood, how long it held, who shot it
     maexxna.py <file> --sprays    each Web Spray: the tank's health, cover and poison, the spiderlings left
-    maexxna.py <file> --floor     when the raid opened fire; who fell below the floor
+    maexxna.py <file> --floor     who fell below the floor
     maexxna.py <file> --tanks     who held the boss, anyone but a tank by name
     maexxna.py <file> --deaths    what killed the raid and when, by phase
     maexxna.py <file> --summary   the banner and every section but the tanks
@@ -37,9 +38,8 @@ PHASE_KEY = "maexxna.phase"
 PHASES = {"1": "above 30%", "2": "Frenzy, below 30%"}
 HOLDER_KEY = "maexxna.holder"
 CREW_KEY = "maexxna.crew"
-OPENED_KEY = "maexxna.opened"
-READER = Reader(ENCOUNTER, TITLE, PHASE_KEY, PHASES, holders=((HOLDER_KEY, TITLE),))
-SUMMARY = ("phases", "cocoons", "sprays", "floor", "deaths")
+READER = Reader(ENCOUNTER, TITLE, PHASE_KEY, PHASES, holders=((HOLDER_KEY, TITLE),), leads=(("maexxna", TITLE),))
+SUMMARY = ("phases", "lead", "cocoons", "sprays", "floor", "deaths")
 
 WEB_WRAP = (28622,)
 COCOONS = frozenset({16486, 30183, 351079})
@@ -130,8 +130,6 @@ def show_sprays(trace: Trace) -> None:
 def show_floor(trace: Trace) -> None:
     if not READER.live(trace):
         return
-    opened = next((start for value, start, _ in rs.steps(trace, OPENED_KEY) if value == "1"), None)
-    print("opened fire: " + (f"at {clock(opened)}" if opened is not None else f"no {OPENED_KEY} note"))
     raid, below, falls = roster_guids(trace), set(), []
     for snap in frames(trace):
         for row in snap.get("u", []):
@@ -149,7 +147,7 @@ def show_floor(trace: Trace) -> None:
 SECTIONS = (*READER.sections[:1],
             ("cocoons", "each cocoon: where it stood, how long it held, who shot it", show_cocoons),
             ("sprays", "each Web Spray: the tank's health, cover and poison, the spiderlings left", show_sprays),
-            ("floor", "when the raid opened fire; who fell below the floor", show_floor),
+            ("floor", "who fell below the floor", show_floor),
             *READER.sections[1:])
 
 

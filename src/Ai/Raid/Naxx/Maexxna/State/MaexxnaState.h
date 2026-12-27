@@ -7,6 +7,7 @@
 #ifndef _PLAYERBOT_MAEXXNASTATE_H
 #define _PLAYERBOT_MAEXXNASTATE_H
 
+#include "NaxxLead.h"
 #include "ObjectGuid.h"
 #include "RaidObs.h"
 
@@ -31,7 +32,7 @@ struct MaexxnaEncounterState
 
     RaidObs::ObsValue<MaexxnaPhase> phase{"maexxna.phase"};
     RaidObs::ObsValue<ObjectGuid> holder{"maexxna.holder"};
-    RaidObs::ObsValue<bool> opened{"maexxna.opened"};
+    Naxxramas::TankLead lead{"maexxna.opened", "maexxna.braked"};
 
     RaidObs::ObsValue<uint32> sprays{"maexxna.sprays"};
     uint32 sprayMs = 0;

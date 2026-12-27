@@ -24,7 +24,8 @@ Unit* LooseSpiderling(Player* bot);
 Unit* SpiderlingToNova(Player* bot);
 bool FrostTrapDue(Player* bot);
 
-bool VetoOpener(Player* bot, Action* action, RaidSplashCache& splash);
+bool VetoThreat(Player* bot, Action* action, RaidSplashCache& splash);
+bool LeavesTaunts(Player* bot);
 }
 
 #endif

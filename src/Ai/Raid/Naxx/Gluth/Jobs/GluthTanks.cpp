@@ -167,6 +167,7 @@ void UpdateHolder(GluthEncounterState& state, Player* bot)
     Player* tank = HolderTank(bot);
     state.holder = victim ? victim->GetGUID() : ObjectGuid::Empty;
     state.wounds = tank ? WoundsOn(tank) : 0;
+    UpdateLead(state.lead, bot, ViewOf(bot).boss, RedirectTank(bot), getMSTimeDiff(state.fightStartMs, getMSTime()));
 
     if (!Enraged(bot))
         state.enragedMs = 0;

@@ -15,6 +15,7 @@
 #include "RaidTankDefensive.h"
 #include "SpellAuras.h"
 #include "ThaddiusState.h"
+#include "Timer.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -190,6 +191,29 @@ void UpdateHold(ThaddiusEncounterState& state, FightView const& view)
     bool const holds = low <= HOLD_WINDOW_PCT && !burnsBoth && (low <= HOLD_FLOOR_PCT || gap >= margin);
     state.held = holds ? lower : Side::None;
 }
+
+TankLead const& LeadOf(ThaddiusEncounterState const& state, Side side)
+{
+    return side == Side::Stalagg ? state.stalaggLead : state.feugenLead;
+}
+
+Creature* OwnAdd(Player* bot) { return InPhase(bot, Phase::Adds) ? AddOf(bot, SideOf(bot)) : nullptr; }
+
+void UpdateLeads(ThaddiusEncounterState& state, Player* bot)
+{
+    if (!InPhase(bot, Phase::Adds))
+        return;
+
+    uint32 const now = getMSTime();
+    if (!state.addsMs)
+        state.addsMs = now;
+
+    uint32 const fightMs = getMSTimeDiff(state.addsMs, now);
+    if (Creature* stalagg = AddOf(bot, Side::Stalagg))
+        UpdateLead(state.stalaggLead, bot, stalagg, AddTank(bot, Side::Stalagg), fightMs);
+    if (Creature* feugen = AddOf(bot, Side::Feugen))
+        UpdateLead(state.feugenLead, bot, feugen, AddTank(bot, Side::Feugen), fightMs);
+}
 }
 
 Side SideOf(Player* member)
@@ -246,16 +270,26 @@ Unit* HeldAdd(Player* bot)
     return add && (TankSide(bot) != held || add->GetHealthPct() <= BURN_BOTH_PCT) ? add : nullptr;
 }
 
+bool AwaitsAddTank(Player* bot)
+{
+    return OwnAdd(bot) && AwaitsLead(LeadOf(ThaddiusStateOf(bot), SideOf(bot)), bot);
+}
+
 void KeepHold(Player* bot)
 {
     if (Unit* add = HeldAdd(bot))
         StopDamage(bot, add);
+    else if (Creature* own = OwnAdd(bot))
+        KeepLead(LeadOf(ThaddiusStateOf(bot), SideOf(bot)), bot, own);
 }
 
 bool VetoHeldAdd(Player* bot, Action* action, RaidSplashCache& splash)
 {
-    Unit* add = HeldAdd(bot);
-    return add && DamagesHeld(bot, action, splash, add);
+    if (Unit* add = HeldAdd(bot))
+        return DamagesHeld(bot, action, splash, add);
+
+    Creature* own = OwnAdd(bot);
+    return own && BreaksLead(LeadOf(ThaddiusStateOf(bot), SideOf(bot)), bot, action, splash, own);
 }
 
 void UpdateSplit(ThaddiusEncounterState& state, Player* bot)
@@ -267,5 +301,6 @@ void UpdateSplit(ThaddiusEncounterState& state, Player* bot)
     }
 
     UpdateHold(state, ViewOf(bot));
+    UpdateLeads(state, bot);
 }
 }
