@@ -613,3 +613,90 @@ The 25N loss (`rsn6`, 724_62): at 2:51 one Cleave of the physical dragon, on his
 2. A second death knight tank took him at 2.7, 4.3 and 7.0 s with Icy Touch (3 of 15 counted pulls with one: 724_32, 724_52, 724_66), and the
    only two deaths of the first 40 s are in two of them. The other tanks wait longer than the damage dealers.
 3. `WaitsForTheFirstLead` can end once he rests at home instead of after 3 s.
+
+## Round 11
+
+**Read.** The 60 pulls at 25H of windows 250 and 251, the plan `plans/halion-r11-tactics.md`, and each claim that carries a change
+run again.
+
+**Verdict on round 10** (30 and 30 pulls; kills A 4+1, B 2+1, C 2+1, was 8 in 30)
+
+| Change | Figure | Aim | 250 / 251 | Verdict |
+|---|---|---|---|---|
+| 1 clump | Cleave deaths, 37 before; beams a minute | 6; out over 0.07 | 19 / 18; 0.04 / 0.12 | stays: 10 of 251's 20 hits are one pull (724_98), 0.06 without it |
+| 2 Expose | armor debuff inside, phases two and three | 85% | 81, 73 / 80, 72% | stays |
+| 3 corporeality stop | stopped a pull; step 8 or higher | out over 20 s; 1.2% | 13 / 26 s; 1.8 / 1.9% | outside replaced by change 1 below, inside stays. The seconds counted dead bots too: living ones, 20 up, 10 and 12 s added up |
+| 4 externals | tanks dead in phase three; bursts | out over 80; 7 | 80 / 91; 15 / 20 | stays though its limit was met in 251: replay 23-24 of these deaths with it, 26 without |
+| 5 Sacrifice from 90% | healing paladins dead | 0 | 3 of 67 / 3 of 70 | stays |
+| 6 carriers from 75% | dead; held over 8 s | 5%; out over 12% | 5, 7 / 6, 11% | stays; healers 15% dead, change 4 below |
+
+**Changed**, one commit each
+
+1. *Nothing touches an Inferno before Halion's tank has held it 2 s* (`964eab1b5`). The wait bound only the chosen target; area
+   spells and damage over time hit it first in nearly every wave. 35 of 210 waves reached him later than 4.2 s and hold 217 of 288
+   Inferno deaths. In nine waves the hunters shot under 3 times (95 dead): it runs to one within 3 s and stops 10 yd off,
+   and both stand on one spot. The one it is not after now steps aside in their ring. Starfall waits from the marker on.
+   Soulshatter stays free (912 of 1591 casts came within 20 s of a wave).
+2. *Outside dealers balance the dragons by what they shoot* (`9319d7e75`). At step 7 or higher 15.1% of the time, and 16 of 37 first
+   tank deaths fall there. From 6 up nobody takes an Ember, at 7 half the ranged leave the Inferno for Halion, at 4 or lower no
+   more on Halion than dealers inside (6, then 4). Replay: 7.0 and 8.4% to 0.8 and 3.2%; 9 of 17 first deaths survive.
+3. *The next inside tank waits at the portal* (`9477b2541`). He stood 33 yd off until the beams ended. Replay: 5.1 s for 8.5.
+4. *A healer with Consumption heals himself* (`93e973849`). 0.7 of his 2.9 casts went to himself; 22 of 146 died, 11 still waiting for
+   90%. Freedom comes once he stands.
+5. *The first tank stands until Halion rests, other tanks wait until the first lead is over* (`01afa96c7`, `72eeb9510`). In 724_52 and
+   724_56 he halted at 0.6 s and led on at 0.9 s, Halion still running: 18 yd off. Only for a tank within 25 yd of home, where
+   Halion comes to rest by himself (32 of 60 pulls, 3 of them ran 6-19 yd off); the 28 taunted from farther were all led home once, in
+   6-10 s, and standing first would cost 4 s (simulation).
+6. *Reader* (`43bb6f0dc`): five lines at the end of `--ahead`, `balance_row`. The old corporeality seconds are gone.
+
+Walks: only the hunters' step aside (20 yd at most, else no shot) and the next tank's way to the portal are new.
+
+**Next 60 pulls must show** (25H, `--ahead --window`)
+
+| Change | Figure | Now | Must show | Back if |
+|---|---|---|---|---|
+| all | kills | 11 | 19 | no verdict from kills alone |
+| all | raid deaths a minute, phase three, 20 up | 2.4-2.8 | 1.7 | over 2.8 |
+| 1 | Infernos late on his tank; waves killing three | 35 of 210; 27 | 12; 10 | held in phase three under 85% (89, 85) |
+| 2 | step 7 or higher, 20 up; first tank deaths there | 15.1%; 16 of 37 | 5%; 5 | over 10%, over 12, or over 60 s of living dealers' time stopped a pull (11) |
+| 3 | next tank inside after a death there | 8.1 s (n 27) | 5.5 s | over 10 dead within 5 s of coming in (8) |
+| 4 | healer carriers dead | 15% (n 146) | 7% | over 15%, or all carriers held over 8 s over 12% (7, 11) |
+| 5 | 50% | 3:56, 3:57 | the same | later than 3:57 |
+| all | 25N | 59 of 60, 4:30 | the same | under 57, or after 4:40 |
+
+**The plan, checked.** Its limit for change 3, three tanks dead within 5 s of arriving, was already passed: 8 of 27. The warlock's spell
+came first in 209 of 210 waves, not 206. Change 1's gain is a guess on the high side: area damage and damage over time on a fresh Inferno
+hardly differ between late and prompt waves (18 and 15k), so the hunters' missing shots may weigh more. Two of the nine waves
+had both hunters 37-53 yd off: not answered. The plan left new places for hunters to `raid-positions`; their step aside stays in the
+old ring instead. Its limit for change 4, healers held over 8 s, was already passed (16%), so all carriers are counted.
+
+**Places.** 6 yd round the entry portals (3191.0, 533.3, 72.9) and (3121.0, 533.3, 72.9): floor on all sixteen points probed. The
+hunters' ring is the old one.
+
+**Result** (window 255, 60 pulls at 25H, `--ahead --window`): 3 kills (A 2, B 1, C 0), 25N 29 of 30 at 4:34.
+
+| Change | Figure | Aim | Out | Measured |
+|---|---|---|---|---|
+| all | raid deaths a minute, phase three, 20 up | 1.7 | 2.8 | 2.77 |
+| 1 | Infernos late on his tank; waves killing three | 6%; 5 in 30 | held in phase three under 85% | 20%; 31 in 60; held 87% (84% in phase one) |
+| 2 | step 7 or higher; first tank deaths there | 5%; 5 of 40 | 10%; 12; 60 s stopped | 8.7%; 5 of 37; 54 s (6 before) |
+| 3 | next tank inside after a death there | 5.5 s | over 10 dead in 5 s | 5.9 s; 8 |
+| 4 | healer carriers dead | 7% | 15% | 11% |
+| 5 | 50% | 3:56 | 3:57 | 3:58, **out** |
+
+75% falls at 2:16.7 (1:58). **He keeps more health from the first seconds on**, median % left of the pulls that got that far:
+
+| At | Rounds 9 and 10 (windows 246, 250, 251) | Round 11 |
+|---|---|---|
+| 0:15 | 97.0 to 97.4 | 97.6 |
+| 1:00 | 86.8 | 88.0 |
+| 1:30 | 81.3 | 83.0 |
+| 1:45 | 77.5 | 79.5 |
+| 4:00 | 48.2 to 48.6 | 51.4 |
+
+That is about 8% less damage in phase one. The server isn't the cause: window 251 had more snapshots late and was as fast as 246. The server's
+combat logs of these 60 pulls and the 120 before (Chronicle, damage to each unit in 5 s steps) locate it, 1.41M less on Halion by 1:45:
+
+- 0.20M in the first 15 s: the first tank stands until Halion rests (`01afa96c7`).
+- 0.74M round the first wave, 0.47M round the second: in their first 10 s Embers take 151k a second (186k) and Infernos 42k (68k), then live
+  5 to 10 s longer. That is most likely the hold on area spells near a fresh Inferno (`964eab1b5`), and it did not make the waves safer.
