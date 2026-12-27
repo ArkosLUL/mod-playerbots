@@ -280,8 +280,7 @@ struct HalionState
     uint32 humanCallMs = 0;
 
     RaidObs::ObsGuidMap<HalionRealm> lust{"hal.lust"};
-    bool lustOutside = false;
-    bool lustInside = false;
+    bool lustDone = false;
     RaidObs::ObsValue<bool> burn{"hal.burn"};
     HalionPace pace;
     std::unordered_set<ObjectGuid> eased;

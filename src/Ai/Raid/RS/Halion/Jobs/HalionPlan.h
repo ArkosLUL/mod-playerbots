@@ -99,7 +99,6 @@ struct Member
     uint32_t rank = 0;
     uint32_t standIn = 0;
     Fixed fixed = Fixed::Free;
-    bool lust = false;
     Duty held = Duty::None;
 };
 
@@ -202,37 +201,6 @@ inline std::vector<Duty> Split(std::vector<Member> const& members, RaidSize size
     deal(healers, HealersOutside(healers.size(), size), Fixed::Outside, Duty::OutsideHealer, Duty::InsideHealer);
     std::vector<std::size_t> const damage = pick(Kind::Damage);
     deal(damage, DamageInside(damage.size(), size), Fixed::Inside, Duty::InsideDamage, Duty::OutsideDamage);
-
-    auto const lustOn = [&](bool inside)
-    {
-        std::size_t count = 0;
-        for (std::size_t i = 0; i < members.size(); ++i)
-            count += members[i].lust && duty[i] != Duty::None && IsInsideDuty(duty[i]) == inside ? 1 : 0;
-
-        return count;
-    };
-
-    for (bool const from : {true, false})
-    {
-        if (lustOn(from) < 2 || lustOn(!from))
-            continue;
-
-        Duty const has = from ? Duty::InsideDamage : Duty::OutsideDamage;
-        Duty const wants = from ? Duty::OutsideDamage : Duty::InsideDamage;
-        auto const swaps = [&](std::size_t i, Duty side, bool lust)
-        { return duty[i] == side && members[i].lust == lust && members[i].fixed == Fixed::Free; };
-
-        auto const lust = std::find_if(damage.begin(), damage.end(),
-                                       [&](std::size_t i) { return swaps(i, has, true); });
-        auto const other = std::find_if(damage.begin(), damage.end(),
-                                        [&](std::size_t i) { return swaps(i, wants, false); });
-        if (lust != damage.end() && other != damage.end())
-        {
-            duty[*lust] = wants;
-            duty[*other] = has;
-        }
-        break;
-    }
 
     return duty;
 }

@@ -105,16 +105,6 @@ void PeopleStayWhereTheyStand()
     CHECK(Count(dealt, Duty::InsideDamage) == 9);
 }
 
-void EachRealmGetsAHeroism()
-{
-    std::vector<Member> raid = Raid(2, 5, 18);
-    raid[7].lust = true;
-    raid[8].lust = true;
-    std::vector<Duty> const dealt = Split(raid, BIG);
-    CHECK(IsInsideDuty(dealt[7]) != IsInsideDuty(dealt[8]));
-    CHECK(Count(dealt, Duty::InsideDamage) == 9);
-}
-
 std::vector<Member> Healers(std::vector<uint32_t> const& ranks)
 {
     std::vector<Member> raid = Raid(3, static_cast<int>(ranks.size()), 17);
@@ -1154,7 +1144,6 @@ int main()
     TheSplitIsTheTables();
     AThinRaidStillFillsBothRealms();
     PeopleStayWhereTheyStand();
-    EachRealmGetsAHeroism();
     TheShieldStaysOutAndTheBeaconGoesIn();
     TheGapsMeasureYardsToTheLine();
     AStandingRaidIsCaughtAndAWaitingOneIsNot();
