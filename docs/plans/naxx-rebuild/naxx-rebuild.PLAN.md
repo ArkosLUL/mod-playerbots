@@ -614,6 +614,21 @@ Fix, on `nx/razuvious`: at Gluth, Stalagg and Feugen healers wait too ([README](
 To play: [7](final-7.jobs.json) (Gluth and Thaddius, 30 pulls a size). **Watch:** Gluth's kiter (lowest health, deaths), zombies eaten,
 kill time against 1:40, swaps back to a tank with wounds; at both, healers and tanks dead in the first 15 s.
 
+**Window 250** (`1a067e078`, without the Gluth and healer fixes): 105 of 105 valid pulls clean.
+
+| Boss | Before | With the fixes |
+|---|---|---|
+| Heigan 25 | 2:02, 2 deaths | 30/30, 2:04, 3 deaths, melee at 0:10 to 0:11 |
+| Razuvious 25 | 2:02, 2 deaths | 30/30, 2:02, 1 death |
+| Sapphiron 10 | 3:24, none | 15/15, 3:27, none |
+| Heigan 10 | 2:29, none | 15/15, 2:36, none |
+| Gluth 25 | 1:54, 8 deaths | 15/15, 2:18, 9 deaths, eight to Zombie Chow; to compare with `final-7` |
+
+- **Heigan's three dead** (naxx17, naxx25, naxx26): both rogues cast Tricks of the Trade on the melee at 0:04 to 0:05, whose threat
+  then passed the tank's. Fixed on `nx/razuvious` (`e66354306`): with a tank lead, Tricks goes to tanks only.
+
+To play after the merge: [8](final-8.jobs.json) (Heigan 25, 30 pulls).
+
 ## Lane rules
 
 - **Paths.** Core `G:/DevStuff/GitHub/azerothcore-wotlk-pb`; core Naxx scripts
