@@ -1321,6 +1321,27 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     | Thaddius 25n / 10n | 30 / 30 | 3:58 / 3:11 | 30 each, 3:56 / 3:06 | none |
     | Kel'Thuzad 25n / 10n | 30 / 30 | 6:30 / 7:51 | | `7e87675aa`: 10n again in 258 |
     | Gluth 25n | 30: A 9 clean | 1:56 | 30, 1:55 | none |
+  - **257**, 20:32 to 21:04 on `94687f26f`, countdown on, 210 raids, none lost. The server was slow from 20:36 to 20:46 (5.2% of all snapshots late,
+    70-80% in the burst at 20:44): 90 raids needed 13 to 14 cores, and two builds of other sessions and a pb-check ran beside them:
+
+    | Boss | Kills (clean) | Median | Before | Next |
+    |---|---|---|---|---|
+    | Lich King 25H (r60, r61) | 0, he has **40.0%** left, best 36% | | 49.0%, best 37% | drops in waves 1 to 6 kill 3.6 a pull (8.6), 105k a second in phase two (82k), 15 of 30 reach phase three (1): r60 stays, r62 `fix` |
+    | Lich King 25N (r61) | 9 (3): A 2, B 4, C 3 | 12:30 to 13:37 | 16 | not judged: the burst hit the Vile Spirits; 1.69 dead a wave (out over 1.33). Again in 259 |
+    | Valithria 25H / 25N (r22) | 30 (30) each | 4:48 / 4:56 | 30, 5:01 / 5:16 | every aim met, no dream failed; zombies kill 30 a 30 kills at 25H (limit 28) |
+    | Gunship 25H / 25N (r6) | 30 (30, 29) each | 1:32 / 1:12 | 30, 1:42 / 1:16 | ranged walk 24 and 42 yd more a pull (limit 230), no back-out met; asked whether it stays |
+    | Anub'arak 25H | 26: A 8, B 9, C 9 | mean 7:37 | 27, 7:35 | no change: 191 of 210 over seven windows, his Burrowers cost most lost pulls: `fix` |
+
+  - **258**, 21:05 to 21:26 on `0e72df4a2` (mod-dungeon-clear `899fd87`), countdown on, 156 raids, none lost, 1.2% late:
+
+    | Boss | Kills (clean) | Median | Before | Next |
+    |---|---|---|---|---|
+    | Halion 25H (r12), 36 pulls | **14** (10) | 7:14 to 8:07 | 3 of 60, 11 of 60 before that | 75% at 1:48 (2:16), 47.6% at 4:00; dealers stopped 86 s a pull (out over 60): r13 |
+    | Halion 25N (r12) | 29 (28) | 4:34 | 29, 4:34 | none |
+    | Council 25H / 25N (r23) | 30 (30) / 30 (29) | 3:12 / 3:17 | 30, 3:24 / 3:20 | landings 0.7 and 1.0 a pull (2.1); 82 of 261 bombs go over 25 yd at 25H (16 of 275), but fewer land: kept |
+    | Kel'Thuzad 10n | 30 (30) | 7:48 | 30, 7:51 | none |
+
+    Its second Halion job ran 6 pulls instead of 30: a second row of the same boss needs `"pulls": 2, "cap": 3`. The other 24 play in 259.
   - **Merged for 249:** Gunship r4 (456's 1, 2, 3, 5 and the passenger fix `eda197f8a`) `2a7609eb6`.
   - **Merged for 250:** Halion r10 `fix` `1a067e078` (the clump stays out of the tank's beam gap), Flame Leviathan r12 `5e0b1fe0c`, Halion's
     waiting places `970aebdec`.
@@ -1351,12 +1372,12 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
   - **Merged for 258:** Council r23 `fix` `1c3388590` (Bloodlust at 25N was held back by its own area spell hold), the Naxx session's `7e87675aa`
     (Kel'Thuzad), Halion r12 `build` `e188374c7` (464's 1, 3 and 4, round 11's lost damage back; no new places), the countdown session's
     `dd2ba5297` with mod-dungeon-clear `899fd87`.
-  - **258:** Halion 25H (60) and 25N, Council 25H and 25N, Kel'Thuzad 10n, the countdown on in every raid. **259:** the countdown session's 210
-    pulls, which the user approved there: Hodir, Ignis and Loatheb 25n, Rotface 25n and 25h, Marrowgar and Blood-Queen 25h, 30 each, the
-    countdown on every second raid.
-  - **Lanes running:** Sindragosa r45 `fix` (why the last tomb falls later).
-  - **Next lanes:** Lich King `fix` (Shockwaves on the way into the first winter, 25H), Halion r13 (why one Inferno wave in five reaches his
-    tank late), Lich King 463's round two once r60 is read, Rotface `positions`.
+  - **259**, from 21:26 on `0e72df4a2`, the countdown on every second raid: the countdown session's 210 pulls, which the user approved there (Hodir,
+    Ignis and Loatheb 25n, Rotface 25n and 25h, Marrowgar and Blood-Queen 25h, 30 each), Lich King 25N (r61 again), Halion 25H's other 24.
+  - **Lanes running:** Sindragosa r45 `fix` (why the last tomb falls later), Lich King r62 `fix` (Shockwaves on the way into the first winter at
+    25H, the verdict on r60 and r61).
+  - **Next lanes:** Halion r13 (464's proposal 5, its condition is met; the stopped dealers; why one Inferno wave in five reaches his tank late),
+    Lich King r63 (467), then 463's round two, Anub'arak `fix` (Burrowers, over the 19 lost pulls), Rotface `positions`.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
   constellation kite at (1602, -279), Halion's note `hal.burstlet` flipping every tick.
@@ -5449,6 +5470,14 @@ proposal of the study is agreed.
      loop fills no window with bosses at the done rule any more, whatever the board's "More pulls" and "New code" lists say.
      A second "Yes" the same evening closed XT-002, Vezax, Iron Assembly, Flame Leviathan (25 and 10), Jaraxxus, Northrend Beasts, Shadron and
      Vesperon (25 and 10, alone), Ignis, Algalon and Mimiron.
+467. **Heals over time before each Lich King Infest** (2026-12-27, the user: "Can we maybe prepare for infest by pre-casting HoTs or something? I
+     think this is something real players do"). Only the shields go up ahead today (47, 227). From about 8 s before an Infest druids put
+     Rejuvenation and holy priests Renew on members with neither a shield nor a heal over time; Wild Growth, Circle of Healing and Chain Heal are
+     kept to land right after the hit; a healer low on mana skips it. Every size and difficulty, his strategy alone. A round of its own (r63).
+     - Measured, 30 pulls at 25H in window 257, 12 or more alive, no tanks: with a shield 0.5% of 8,346 hits end in death, without one but with
+       Rejuvenation 0.2% of 1,230, any heal over time 0.9% of 2,191, neither 2.4% of 3,392 (81 of the 138 dead). An Infest finds 8 without a
+       shield, 5 of them with nothing. In the 8 s before it the holy priest wands 3.4 times and casts Renew 0.9 times, the druid casts
+       Rejuvenation 1.6 times, Nourish 1.5. Scripts and data: the session's scratchpad `window259/hot/` (`hot.py`, `sum.py`, `pre.py`).
 
 ## Facts
 
