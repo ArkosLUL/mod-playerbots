@@ -1158,10 +1158,12 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
   - **246**, from 13:48 on `a5e750673`, mod-dungeon-clear `afaec99`, the countdown settings back at their defaults, 330 raids: `final-4`
     (Gothik, Thaddius, Patchwerk at 25n and 10n), the Lich King 25H and 25N for r56, Halion 25H and 25N for r9, XT-002 for the done bar. An
     overhead recording of the Lich King 25H runs beside it (408).
-  - **Merged for 247:** Flame Leviathan r11 (444's proposals 3 and 4, 453) `09afb7a39`, Mimiron's two Frost Bomb mistakes `424fa3623`.
-  - **Lanes running:** Lich King r57 `fix` at 25N (what loses Harvest Souls inside the sword), Thorim r77 `positions` (phase two places
-    that Chain Lightning cannot cross).
-  - **Next lanes:** Sindragosa (why the last tomb falls later), Council r23, Blood-Queen 25N faster, Valithria and Rotface `positions`.
+  - **Merged for 247:** Flame Leviathan r11 (444's proposals 3 and 4, 453) `09afb7a39`, Mimiron's two Frost Bomb mistakes `424fa3623`, Lich
+    King r57 `fix` at 25N (what loses Harvest Souls inside the sword) `b5283f61e`, Lady Deathwhisper's hunters stunning the Deformed Fanatic
+    through their pet `bffe98533` (the check asked for a beast and got the hunter, so it never fired).
+  - **Lanes running:** Thorim r77 `positions` (phase two places that Chain Lightning cannot cross), Gunship r4 `build` (456: 1, 2, 3 and 5).
+  - **Next lanes:** Lich King r58 `tactics` at 25H (the Val'kyr phase, with 455), Halion r10 `fix` at 25H (tanks dead to two hits within a
+    second), Sindragosa (why the last tomb falls later), Council r23, Blood-Queen 25N faster, Valithria and Rotface `positions`.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
   constellation kite at (1602, -279), Halion's note `hal.burstlet` flipping every tick.
@@ -5209,6 +5211,13 @@ proposal of the study is agreed.
      carries or who is dead does not count, and with too few in reach he goes to them. Never the Lich King's holder, or nobody drags him.
      - Round 58, on what window 246 shows of round 56. Round 56's first try is in `6a60c4118` (`Jobs/LichKingStack.cpp`), taken out in
        `bf6bef3e3`; it had no healer check and moved the holder too.
+456. **All six Gunship Battle changes from the 25H video study, and the passenger fix** (2026-12-27, the user to the study's session: "Pass
+     all 6 suggestions and the fix"): § Proposals of [the study](../gunship-video-study/gunship-video-study.PLAN.md), its order: 1, 2, 3 and 5
+     in one round, then 4, then 6 in a round of its own. Reopens a done boss. The aim is a faster kill with less walking, so 6 reports its
+     yards apart.
+     - Proposal 1 is general code by the user's choice, an exception to 442: in `PlayerbotAI::UpdateAI` the `shipPassenger` check must not
+       hold on instance maps. A commit of its own. Once tested, its hash and result go into the Gunship docs: another session sends it upstream
+       from there.
 
 ## Facts
 
