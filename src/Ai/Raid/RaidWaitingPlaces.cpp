@@ -20,6 +20,7 @@
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
+#include "RSWaitingBosses.h"
 #include "RaidInstanceState.h"
 #include "RaidWaitingGeometry.h"
 #include "ReadyCheckAction.h"
@@ -117,9 +118,10 @@ struct WaitingRaid
     RaidWaitingBosses const& (*bosses)();
 };
 
-constexpr std::array<WaitingRaid, 3> WAITING_RAIDS = {{{ICC_MAP_ID, &IccWaitingBosses},
+constexpr std::array<WaitingRaid, 4> WAITING_RAIDS = {{{ICC_MAP_ID, &IccWaitingBosses},
                                                        {ULDUAR_MAP_ID, &UldWaitingBosses},
-                                                       {MAP_NAXXRAMAS, &NaxxWaitingBosses}}};
+                                                       {MAP_NAXXRAMAS, &NaxxWaitingBosses},
+                                                       {MAP_THE_RUBY_SANCTUM, &RsWaitingBosses}}};
 
 RaidWaitingBosses const& BossesOf(uint32 mapId)
 {
