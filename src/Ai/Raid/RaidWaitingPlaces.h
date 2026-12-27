@@ -26,6 +26,7 @@ struct RaidWaitingBoss
     std::optional<Position> stop = std::nullopt;
     std::optional<Position> (*opening)(PlayerbotAI* botAI, Creature* boss) = nullptr;
     bool (*ownPlaceReady)(PlayerbotAI* botAI) = nullptr;
+    bool (*roomReady)(Creature* boss) = nullptr;
 };
 
 using RaidWaitingBosses = std::vector<RaidWaitingBoss>;

@@ -108,6 +108,36 @@ void ARouteIsMeasuredOnEveryLegAndBackToItsStart()
     CHECK(RouteGap({50.0f, -30.0f}, {50.0f, 30.0f}, {}) > 1000.0f);
 }
 
+void TheFrontRowsKeepOffARouteThatRunsPastTheStop()
+{
+    std::vector<Point> const route = {{BOSS.centre.x - 17.5f, BOSS.centre.y + 0.2f},
+                                      {BOSS.centre.x + 2.2f, BOSS.centre.y - 0.8f},
+                                      BOSS.centre,
+                                      {BOSS.centre.x - 19.0f, BOSS.centre.y - 6.0f},
+                                      {BOSS.centre.x - 40.0f, BOSS.centre.y - 60.0f}};
+    Point const tooNear = DefaultPlace(BOSS, 0.0f, 37.0f, Seat::Tank, 0);
+    CHECK(RouteGap(tooNear, tooNear, route) < BOSS.radius);
+
+    KeepOut const covered = CoverRouteAhead(BOSS, 0.0f, route);
+    CHECK(std::abs(covered.radius - (BOSS.radius + 2.2f)) < ROUNDING);
+    for (Seat seat : {Seat::Tank, Seat::Melee, Seat::Caster})
+        for (std::size_t i = 0; i < 15; ++i)
+        {
+            Point const place = DefaultPlace(covered, 0.0f, 37.0f, seat, i);
+            CHECK(RouteGap(place, place, route) >= BOSS.radius);
+        }
+}
+
+void ARouteBehindTheStopOrFarAheadMovesNobody()
+{
+    std::vector<Point> const behind = {BOSS.centre, {BOSS.centre.x + 20.0f, BOSS.centre.y}};
+    CHECK(std::abs(CoverRouteAhead(BOSS, RAID_PI, behind).radius - BOSS.radius) < ROUNDING);
+
+    std::vector<Point> const farAhead = {BOSS.centre, {BOSS.centre.x + 60.0f, BOSS.centre.y}};
+    CHECK(std::abs(CoverRouteAhead(BOSS, 0.0f, farAhead).radius - BOSS.radius) < ROUNDING);
+    CHECK(CoverRouteAhead(BOSS, 0.0f, {}).radius == BOSS.radius);
+}
+
 void TheMainTankStandsInFront()
 {
     Point const tank = DefaultPlace(BOSS, 0.0f, 37.0f, Seat::Tank, 0);
@@ -126,6 +156,8 @@ int main()
     EveryDetourArrivesWithoutCuttingTheCircle();
     DefaultPlacesStayOutsideAndApart();
     ARouteIsMeasuredOnEveryLegAndBackToItsStart();
+    TheFrontRowsKeepOffARouteThatRunsPastTheStop();
+    ARouteBehindTheStopOrFarAheadMovesNobody();
     TheMainTankStandsInFront();
     std::printf("raid_waiting_geometry_test: OK\n");
     return 0;

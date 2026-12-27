@@ -251,7 +251,7 @@ bool IsCleared(Player* leader, RaidWaitingBoss const& row, Creature* boss, float
     Position const centre = CentreOf(row, boss);
     KeepOut const keepOut = KeepOutOf(row, leader, boss);
     float const castRadius = CastRadius(leader, boss);
-    if (EnemyNear(leader, boss, centre, ENEMY_CLEARANCE))
+    if ((row.roomReady && !row.roomReady(boss)) || EnemyNear(leader, boss, centre, ENEMY_CLEARANCE))
         return false;
 
     for (std::size_t const seat : {std::size_t{0}, CASTERS_PER_ROW - 2, CASTERS_PER_ROW - 1})
@@ -439,10 +439,11 @@ void Look(PlayerbotAI* botAI, WaitingState const& state, WaitingBot& record, Cre
 
     Seat const seat = SeatOf(bot);
     float const castRadius = CastRadius(bot, boss);
+    KeepOut const seatsKeepOut = CoverRouteAhead(keepOut, state.facing, state.route);
     bool const keepsFront = seat == Seat::Tank && EncounterHelpers::GetGroupMainTank(bot) != bot;
     for (std::size_t i = keepsFront ? 1 : 0; i < SEATS_TRIED && paths < PATHS_TRIED; ++i)
     {
-        Point const point = DefaultPlace(keepOut, state.facing, castRadius, seat, i);
+        Point const point = DefaultPlace(seatsKeepOut, state.facing, castRadius, seat, i);
         if (!IsTaken(state, bot, point) && TakePlace(bot, boss, state, record, point, keepOut, paths))
             return;
     }
