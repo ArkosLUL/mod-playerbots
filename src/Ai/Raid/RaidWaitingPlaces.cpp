@@ -10,6 +10,7 @@
 #include "EncounterHelpers.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
+#include "Group.h"
 #include "ICCWaitingBosses.h"
 #include "Map.h"
 #include "MoveSpline.h"
@@ -32,6 +33,7 @@
 #include <cmath>
 #include <cstdio>
 #include <unordered_map>
+#include <utility>
 
 using namespace RaidWaitingGeometry;
 
@@ -430,8 +432,7 @@ Seat SeatOf(Player* bot)
 
 bool StepsBackForArmy(Player* bot, RaidWaitingBoss const& row)
 {
-    return bot->getClass() == CLASS_DEATH_KNIGHT && !PlayerbotAI::IsTank(bot) &&
-           !(row.stepsOff & RaidPrePullSchedule::StepBit(RaidPrePullSchedule::Step::Army));
+    return RaidWaitsWithArmy(bot) && !(row.stepsOff & RaidPrePullSchedule::StepBit(RaidPrePullSchedule::Step::Army));
 }
 
 void Look(PlayerbotAI* botAI, WaitingState const& state, WaitingBot& record, Creature* boss,
@@ -603,6 +604,36 @@ float RaidWaitingPathClearance(Creature* boss, Player* bot)
 }
 
 float RaidWaitingArmyClearance(Creature* boss, Player* bot) { return RaidWaitingClearance(boss, bot) + ARMY_SPREAD; }
+
+bool RaidWaitsWithArmy(Player* player)
+{
+    return player->getClass() == CLASS_DEATH_KNIGHT && !PlayerbotAI::IsTank(player);
+}
+
+std::optional<Position> RaidWaitingRowPlace(Player* bot, Creature* boss, float bearing, float firstRow,
+                                            RaidWaitingRank const& rank)
+{
+    std::optional<uint8> const own = rank(bot);
+    Group* group = bot->GetGroup();
+    if (!own || !group)
+        return std::nullopt;
+
+    std::size_t seat = 0;
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!member || member == bot || !member->IsInMap(bot))
+            continue;
+
+        std::optional<uint8> const theirs = rank(member);
+        if (theirs && std::pair(*theirs, member->GetGUID()) < std::pair(*own, bot->GetGUID()))
+            ++seat;
+    }
+
+    KeepOut const keepOut{At(*boss), RaidWaitingPathClearance(boss, bot)};
+    Point const place = DefaultPlace(keepOut, bearing, firstRow, Seat::Caster, seat);
+    return Position(place.x, place.y, boss->GetPositionZ());
+}
 
 bool IsRaidWaitingLegClear(Creature* boss, Position const& from, Position const& to, float clearance)
 {

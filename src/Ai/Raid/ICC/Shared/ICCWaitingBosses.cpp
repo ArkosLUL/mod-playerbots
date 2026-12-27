@@ -5,7 +5,11 @@
  */
 
 #include "ICCWaitingBosses.h"
+#include "BloodQueenCommon.h"
+#include "BloodQueenOpening.h"
 #include "FestergutStands.h"
+#include "MarrowgarOpening.h"
+#include <cmath>
 
 RaidWaitingBosses const& IccWaitingBosses()
 {
@@ -13,10 +17,20 @@ RaidWaitingBosses const& IccWaitingBosses()
     using RaidPrePullSchedule::StepBit;
 
     static RaidWaitingBosses const bosses = {
+        {.entry = IccMarrowgar::NPC_LORD_MARROWGAR,
+         .leaderRange = 60.0f,
+         .stepsOff = StepBit(Step::Totems),
+         .facing = IccMarrowgar::LM_WAITING_RAID_BEARING,
+         .opening = &IccMarrowgar::LmWaitingSpot},
         {.entry = IccFestergut::NPC_FG_FESTERGUT,
          .leaderRange = 60.0f,
          .stepsOff = StepBit(Step::Army),
          .ownPlaceReady = &IccFestergut::IsFgOpeningPlaced},
+        {.entry = IccBloodQueen::NPC_BQL_BLOOD_QUEEN,
+         .leaderRange = 60.0f,
+         .stepsOff = StepBit(Step::Totems) | StepBit(Step::MirrorImage) | StepBit(Step::Redirect),
+         .facing = static_cast<float>(M_PI),
+         .opening = &IccBloodQueen::BqlWaitingSpot},
     };
     return bosses;
 }
