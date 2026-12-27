@@ -113,9 +113,6 @@ void SteerOutside(HalionState& state, Player* bot, uint32 now)
         return;
     }
 
-    if (StandsUntilHeRests(state, tank, now))
-        return;
-
     SteerDragon(state.physical, tank, HOME_PLAY, NO_VOLLEYS, FiresIn(state, HalionRealm::Physical, now),
                 ArmsAhead(state, now), now);
 }
