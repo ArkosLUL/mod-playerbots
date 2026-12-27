@@ -191,7 +191,10 @@ Player* StoneSlot(Player* bot, std::vector<Player*> const& members)
     if (Player* tank = LkMainTank(bot, members))
         targets.push_back(tank);
 
-    std::vector<Player*> const healers = LkHealerOrder(members);
+    auto const rank = [](Player* healer)
+    { return healer->getClass() == CLASS_PALADIN ? 0 : healer->getClass() == CLASS_DRUID ? 1 : 2; };
+    std::vector<Player*> healers = LkHealerOrder(members);
+    std::stable_sort(healers.begin(), healers.end(), [&rank](Player* a, Player* b) { return rank(a) < rank(b); });
     for (size_t i = 0; i < healers.size() && i < STONED_HEALERS; ++i)
         targets.push_back(healers[i]);
 

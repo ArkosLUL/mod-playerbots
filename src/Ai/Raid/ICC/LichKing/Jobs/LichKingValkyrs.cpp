@@ -418,12 +418,6 @@ Creature* EarlyFor(LateState const& st, Player* bot)
     return IsRaidDpsBot(bot) && !st.early.IsEmpty() ? CreatureOf(bot, st.early) : nullptr;
 }
 
-bool IsLkWaveOn(LateState const& st)
-{
-    return std::any_of(st.valkyrs.begin(), st.valkyrs.end(),
-                       [&st](ValkyrInfo const& info) { return InWave(st, info); });
-}
-
 void UpdateValkyrs(LateState& st, Player* bot, Creature* boss, std::vector<Player*> const& members,
                    IccLichKingPhaseId phase, uint32 now)
 {
@@ -648,7 +642,7 @@ void EdgeDuty(LateState const& st, LateBot& bs, Player* bot, Position const* hom
     }
 
     float const away = bot->GetExactDist2d(*home);
-    if (away <= BACK_MIN)
+    if (away <= BACK_MIN || (st.defileActive && st.defileTarget == bot->GetGUID()))
         return;
 
     bs.edgeHome = *home;
@@ -745,7 +739,9 @@ bool IsLkWaveStunHeld(PlayerbotAI* botAI)
 {
     LateState const* st = LiveLateStateOf(botAI);
     LateBot const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
-    return bs && bs->phase == IccLichKingPhaseId::Two && !st->push && IsLkDutyBot(botAI->GetBot()) && IsLkWaveOn(*st);
+    return bs && bs->phase == IccLichKingPhaseId::Two && !st->push && IsLkDutyBot(botAI->GetBot()) &&
+           std::any_of(st->valkyrs.begin(), st->valkyrs.end(),
+                       [st](ValkyrInfo const& info) { return InWave(*st, info); });
 }
 
 Unit* GetLkSiphonTauntTarget(PlayerbotAI* botAI)

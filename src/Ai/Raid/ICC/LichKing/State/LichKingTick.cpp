@@ -82,13 +82,9 @@ void Scan(LkState& st, Creature* boss, uint32 now)
     st.scanned = true;
     st.scanMs = now;
     std::unordered_set<ObjectGuid> wasCasting;
-    std::unordered_map<ObjectGuid, uint32> shocked;
     for (AddInfo const& add : st.adds)
-    {
-        shocked[add.guid] = add.shockMs;
         if (add.enraging || add.shocking)
             wasCasting.insert(add.guid);
-    }
 
     st.adds.clear();
     st.spirits.clear();
@@ -161,8 +157,6 @@ void Scan(LkState& st, Creature* boss, uint32 now)
                 tanked[info.guid] = tankedMs;
                 info.settled = getMSTimeDiff(tankedMs, now) >= SHAMBLING_SETTLE_MS;
             }
-            auto const shock = shocked.find(info.guid);
-            info.shockMs = shock != shocked.end() ? shock->second : info.seenMs;
             uint32 const enrage = sSpellMgr->GetSpellIdForDifficulty(SPELL_LK_SHAMBLING_ENRAGE, add);
             info.enraged = add->HasAura(enrage);
             if (Spell* cast = LkStunnableCast(add))
@@ -170,8 +164,6 @@ void Scan(LkState& st, Creature* boss, uint32 now)
                 info.enraging = cast->GetSpellInfo()->Id == enrage;
                 info.shocking = !info.enraging;
                 info.castLeftMs = cast->GetCastTimeRemaining();
-                if (info.shocking)
-                    info.shockMs = now - static_cast<uint32>(std::max(0, cast->GetCastTime() - info.castLeftMs));
                 if (!wasCasting.count(info.guid))
                     st.dutiesRan = false;
             }
@@ -297,7 +289,7 @@ void RefreshDuties(LkState& st, Player* bot, Creature* boss, uint32 now)
     UpdatePace(st, boss->GetHealthPct(), now);
     UpdateLust(st, bot, boss, members, now);
     UpdateInfest(st, boss, members, now);
-    AssignInfestCover(st, bot, members, now);
+    AssignInfestCover(st, members, now);
     AssignTanks(st, bot, members, boss);
     UpdateHelp(st, boss, now);
     AssignHealers(st, members);

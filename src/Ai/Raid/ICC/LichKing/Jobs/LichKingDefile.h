@@ -23,6 +23,7 @@ bool PlanStep(LateState const& st, Player* bot, Position const& dest, Position& 
 void DetectDefileCast(LateState& st, Player* bot, uint32 now);
 bool ValkyrGrabDue(LateState const& st, uint32 now);
 void UpdateValkyrDue(LateState& st, Player* bot, uint32 now);
+bool IsLkSpreeHeld(PlayerbotAI* botAI);
 void UpdateSpread(LateState& st, Player* bot, IccLichKingPhaseId phase);
 bool DefileWalk(LateState& st, LateBot& bs, Player* bot, Position const* prefer, uint32 now, LateWalkKind& kind,
                 Position& spot, std::string& note);

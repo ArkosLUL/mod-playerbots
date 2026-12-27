@@ -228,10 +228,9 @@ trap hits from melee crossing traps.
     an Enrage no hunter reached killed it with one 85-95k blow: 4 of 30 pulls at 25H (`3a9b15526`), two of them then losing 9
     and 10 raiders to one Shockwave.
   - It can't simply leave with the raid: replayed on those pulls that puts 51 raider-seconds in the fronts, the priced way 11, as built then 18.
-  - It leaves ahead only with no Shockwave due within 8 s, the first 20-25 s after a Shambling appears, then every 20-25 s; else it
-    waits for the cast, 6 s at most, and reaching the ring in time comes first. Three times in 60 pulls (25H) one came
-    0.9-3.7 s after it set off, 9-13 yd ahead of its Shambling, and hit those standing where it started: 11 dead. No
-    melee stunner is within 8 yd then.
+  - It never waits for a Shockwave first. One hit those standing where it started three times in 60 pulls (25H), 11 dead, but a wait
+    of up to 6 s for one due within 8 s (`64e3d05fe`) only made it leave with the camp: they come 20.1-24.8 s apart, so the wait ended
+    first and the cast fell on the walk. Dead to them in the first winter went from 5 to 19 at 25N and from 0 to 17 at 25H, 30 pulls each.
 
 ### Shamblings
 
@@ -325,9 +324,9 @@ living hunter 39-57 yd off. Anesthetic Poison needs weapon poisons bots don't ma
   priest healing a Harvest Soul's victim not until its drain ends.
 - **One raid cooldown an Infest**, in turn (VG); the sheet's three paladins are one holy paladin here, so
   Anti-Magic Zone, Tranquility and, from phase two, Divine Hymn join the turn. Hymns stay out of the shield
-  window and of any Infest up until the first winter ends. In phase two one landing in a Val'kyr carry always gets one,
-  shortest cooldown first; one in the calm only if two are ready by the next, 22.5 s on. With 12 or more alive (25H,
-  `a5e750673` and `bffe98533`) an Infest in a carry kills 0.4 with one and 1.0 without, in the calm 0.1 and 0.2.
+  window and of any Infest up until the first winter ends. With 12 or more alive (25H) an Infest in a carry kills 0.4 with one and 1.0
+  without, in the calm 0.1 and 0.2, but saving them for the carries (`842fb9a40`) gained nothing: 53% of those covered against 46, 0.54
+  dead each against 0.53, and the calm's dead rose from 35 to 62 in 30 pulls. In 84 of the 87 uncovered ones no cooldown was ready.
 - **The stop at 71%** (`lk.infeststop`, user call, 402): 26 of 77 phase one Infest deaths came in the 11 of
   261 casts within 6 s of his 70%, as the raid left for its winter places. It waits for Infest only, once a
   pull, 10 s at most, and never past the next summon.
@@ -346,7 +345,9 @@ healers walked at once, healed the tanks 33k of 113k taken in 8 s, and 7 of 29 p
 edge set, where they would wait near C for the second winter's run, and not round a Val'kyr wave, as one
 grabbed off the stack starts near the edge.
 
-Soulstones go on the main tank and the first two healers.
+Soulstones go on the main tank and two healers (a pick in his strategy alone), a paladin first, then a druid: Terenas' fight inside
+the sword killed 10 of 10 restoration druids in 60 pulls at 25N and 3 of 15 healing priests. One who stays dead gives him Harvested
+Soul as they are put back, and one who gets up in there does not; a shaman has Reincarnation.
 
 ### Shadow Traps, heroic
 
@@ -449,7 +450,10 @@ User call (405): no snap puts a bot back on the platform.
   at the end. Whoever is within 13 yd of that spot steps off. The spread 3 s before each cast cost 37; 40 yd a
   member a Defile for 0.07; 0.11 others hit as it landed. All still spread from a target that does not run, a
   player's or a stunned bot. One spot each, dealt once a spread; spots shared or jumping mid-spread left 345 of
-  646 within 5 yd. The target breaks its cast: 51 of 323 were caught casting and set off a median 0.7 s late, up to 2.2,
+  646 within 5 yd. Nothing may carry the target back: in 6 of 7 Defiles in 120 pulls that landed on five or more, its own Killing Spree (3),
+  Demonic Circle: Teleport (2) or Disengage had, once onto 24 members and the whole raid died. So rogues hold Killing Spree
+  from 2.5 s before one is due (38 s after a Quake, 32.5 s after the last, up to 6 s late) until it has landed, as the server lets nobody cancel it,
+  and an edge caster it is cast at runs instead of going home. The target breaks its cast: 51 of 323 were caught casting and set off a median 0.7 s late, up to 2.2,
   and all 6 Defiles that hit five or more others within 4 s were theirs. From 43%, at the edge, it runs toward C
   (user call, 433), so the last puddle is not on the winter's places.
 - **Val'kyrs** (`lk.focus`, user call, 416): every DPS bot on one until she lets go or is over 50 yd from C, where a let-go
@@ -562,13 +566,18 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
 - Pulls through `6fb528b18` reached phase two only with the raid already dying in the first winter:
   every later threshold is a model. Frostmourne's floor is unprobed: on `360f5758b` 47 members stood and
   fought there, none under Z 1049.8.
-- A restoration druid mostly loses its fight inside Frostmourne: Bash stops the first Rip only.
+- A restoration druid loses its fight inside Frostmourne, as Bash stops the first Rip only; its Soulstone answers what that costs.
+- After a heroic Frostmourne he casts Defile at once, before a clock knows it: a rogue in Killing Spree then still ends in the raid.
+- While he is dragged, a spirit can still turn its cone on the raid at the camp, 4 dead in 30 pulls at 25H: a free tank that takes one over 27 yd away
+  after a Soul Reaper swap leads it back through the camp (3), and one lost to a raider or a Mirror Image goes its own way (the free tank waits).
 - At 25H the raid is too slow even with nobody dead: at its pace since the pull he dies at 16:17 to 17:12, the Berserk comes at 15:00,
   149k a second would make it (`bffe98533`).
 - Nothing keeps his holder alive after a lost Harvest: of 20 replayed, every cooldown and the tanks in turn save 1.6 at best, and he
   outruns a kiting tank.
 - Vile Spirits: 86 died to Spirit Bursts with two thirds of the raid alive in 30 pulls at 25N (`aeb1f818d`), mostly to two bursts within
-  3 s, and only 34 of the 82 off the tanks were a spirit's own target, so shields on those would save about 13.
+  3 s, and only 34 of the 82 off the tanks were a spirit's own target, so shields on those would save about 13. Replayed on 30 pulls of
+  `cae373483`: a stand 6 yd apart takes 0-7% off the raid's hits. Ranged DPS spend 16% of the phase aiming at spirits, 1.2 s on
+  each, and kill 8 of 1,848 (260k health each); one target kept to its death saves 3-7%.
 - A Shambling whose emerge taunt misses emerges onto its top threat, often a healer: 6 of 60 at 25N
   on `3a80eba9f`. The reach cap leaves one spawning more than 39 yd from a free tank holding
   another untaunted (3 of 12 such at 25H on `f12edcb70`), and nobody taunts one emerging after the
@@ -671,11 +680,10 @@ death; `--spirits` each spirit on a tank till it dies; `--shriek` nobody hit pas
 phase two under 3 deaths and 3 Soul Shriek hits on non-tanks a pull, an Ice Burst in 1 pull of 3, no
 healer-less second for the free tank; `--valkyrs` chained stuns, `inferno` in waves 1-3, no drop, `round` only
 beside a puddle, and in `--aims` 70% of full waves on one line, one freed in the first wave (every one at 25N)
-and no 2-3 min damage cooldown cast in the first winter, at 25H 70% of the Infests in a carry covered and Bloodlust in the
-second wave; `--defile` runs with no puddle hits, a target caught
-casting off within 0.3 s, nobody else walking but a step off it; `--vile` one soaker, still there 5 s in and
+and no 2-3 min damage cooldown cast in the first winter, at 25H Bloodlust in the second wave; `--defile` runs with no puddle hits, a
+target caught casting off within 0.3 s, none carried back onto five or more (`--aims`), nobody else walking but a step off it; `--vile` one soaker, still there 5 s in and
 alive, 85% of bursts on a tank before the next cast, none on the stack;
-`--frostmourne` 3 in 4 back from his sword and under 1 in 10 dead in the drain. 25H:
+`--frostmourne` 3 in 4 back from his sword, no Harvested Soul from a druid, and under 1 in 10 dead in the drain. 25H:
 the same plus `--traps` with no hit and `reach` over `hold`, Frenzy stuns and tank buttons, siphon taunts,
 bomb dodges with no death inside and no `winter2` after the return.
 
@@ -690,9 +698,9 @@ Two tanks at 25 and 10, five healers at 25, two at 10.
 **Done** by the rule: 8 of 10 clean kills (at most 5 deaths) per roster design on one build at 25N
 (`iccn`) and 25H (`icch`), then one pull per pool at 10N and 10H.
 
-Twenty-one pulls have beaten him, all at 25N: one on `360f5758b`, 13 alive at 14:30, one on `e548a2feb` at 13:36, five of 30
+Forty-one pulls have beaten him, all at 25N: one on `360f5758b`, 13 alive at 14:30, one on `e548a2feb` at 13:36, five of 30
 on `be4cc1a46` at a median 13:36, three of them clean, seven of 30 on `aeb1f818d` at 13:24 to 14:17, three clean, seven of 30 on `3a9b15526`
-at 13:15 to 13:34 (design medians), three clean. The harness calls a wipe 15 s after Fury of Frostmourne, so the
+at 13:15 to 13:34 (design medians), three clean, eight of 30 on `bffe98533`, twelve of 30 on `cae373483`. The harness calls a wipe 15 s after Fury of Frostmourne, so the
 reader calls the kill. Best health and median wipe over 30 pulls a size, for the builds that changed the plan; the window
 reports hold the rest:
 
@@ -729,10 +737,13 @@ thirds of the raid up in 12; 12 pulls, the free one in 5; 0, a heal under way at
 two leftover Shamblings killed 24 at 25H, each once the free tank had died in phase two's first 5 s. The
 first wave let 17 of 67; 74 of 81 go in time, 8.8; 5.4 a pull went over the edge.
 
-**Now**, on `bffe98533` (30 pulls a size). 25N, more classes stopping Soul Rip: 8 kills, 23 of 84 Harvest Souls lost, 12 in the drain, 61 of 72
-back from the sword; a tank dies within 20 s of 21 of them. The raid frees 342 of 375 passengers. 25H: no kill, the sixth death at
-6:58, 7:43 and 7:19 with him at 59, 53 and 56% (A, B, C), 70% at 2:56. 10 died in phase one, the free tank before phase two in 1 pull. Of
-678 Val'kyrs 269 let go at half her health; the first wave 77 of 84, 72 passengers alive. A wave with 14 or more dealers frees 1.99, with 10 to 13 0.52.
+**Now**, on `cae373483` (30 pulls a size). 25N: 12 kills, 5, 3 and 4 of 10 (A, B, C), four clean, at 12:36 to 13:35; the wipes end at a median
+26.5%, the sixth death at 8:34 to 9:45 with him at 28 to 39%. What broke the 18: a Shockwave on the way into the first winter (4), a restoration druid dead
+inside the sword (3), one Defile (1), a victim dead in the drain (3), else Spirit Bursts, 7.8 dead a pull. 25H: no kill, a median end at 50.5%; Bloodlust in the second
+wave in 26 pulls, 2.04 of its 3 passengers alive (1.28 before). It also had the way-out wait and the saved cooldowns, both out since.
+
+On `bffe98533` (30 pulls a size): 25N 8 kills, 23 of 84 Harvest Souls lost, 12 in the drain. 25H: the sixth death at 6:58, 7:43 and 7:19 with him at
+59, 53 and 56% (A, B, C). Of 678 Val'kyrs 269 let go at half her health. A wave with 14 or more dealers frees 1.99, with 10 to 13 0.52.
 
 25N on `3a9b15526` (30 pulls, area stuns counted for all they reach, druids stopping Soul Rip): 3, 0 and 4 kills of 10 (A, B, C), three
 clean, all A's; the sixth death of the wipes at 9:43, 9:09 and 10:09 with him at 32, 35 and 27%. 24 of 75 Harvest Souls are lost, 6 in the

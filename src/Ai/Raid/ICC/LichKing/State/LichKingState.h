@@ -75,7 +75,6 @@ struct AddInfo
     bool enraged = false;
     bool enraging = false;
     bool shocking = false;
-    uint32 shockMs = 0;
     int32 castLeftMs = 0;
     bool frenzied = false;
     bool plagued = false;
@@ -186,7 +185,6 @@ struct WayOut
     bool sided = false;
     uint32 sideFor = 0;
     uint32 leftMs = 0;
-    uint32 earlyMs = 0;
     bool groups[WINTER_GROUPS] = {};
     ObjectGuid tank;
     ObjectGuid healer;
@@ -554,6 +552,7 @@ struct LateState
 
     uint32 defileCastMs = 0;
     ObjectGuid defileTarget;
+    uint32 defileDueMs = 0;
     bool defileActive = false;
     bool defileRunValid = false;
     Position defileRunSpot;
