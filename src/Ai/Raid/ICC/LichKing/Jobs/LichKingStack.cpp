@@ -120,9 +120,9 @@ bool SpareTankAble(LateState const& st, Player* bot)
 
 Position LeftoverFace(LateState const& st, Player* bot, Position const& beside)
 {
-    float const side = std::max(beside.GetExactDist2d(st.stackCentre), 0.001f);
-    float const sx = (beside.GetPositionX() - st.stackCentre.GetPositionX()) / side;
-    float const sy = (beside.GetPositionY() - st.stackCentre.GetPositionY()) / side;
+    float const side = std::max(beside.GetExactDist2d(st.camp), 0.001f);
+    float const sx = (beside.GetPositionX() - st.camp.GetPositionX()) / side;
+    float const sy = (beside.GetPositionY() - st.camp.GetPositionY()) / side;
     auto const ahead = [&](Position const& pos)
     { return (pos.GetPositionX() - beside.GetPositionX()) * sx + (pos.GetPositionY() - beside.GetPositionY()) * sy; };
 
@@ -144,9 +144,9 @@ Position LeftoverFace(LateState const& st, Player* bot, Position const& beside)
         centroid = Position(sumX / count, sumY / count, FloorZ());
     }
 
-    float const away = std::max(centroid.GetExactDist2d(st.stackCentre), 0.001f);
-    float const ux = (centroid.GetPositionX() - st.stackCentre.GetPositionX()) / away;
-    float const uy = (centroid.GetPositionY() - st.stackCentre.GetPositionY()) / away;
+    float const away = std::max(centroid.GetExactDist2d(st.camp), 0.001f);
+    float const ux = (centroid.GetPositionX() - st.camp.GetPositionX()) / away;
+    float const uy = (centroid.GetPositionY() - st.camp.GetPositionY()) / away;
     float lead = 0.0f;
     for (Position const& pos : held)
         lead = std::max(lead, (pos.GetPositionX() - centroid.GetPositionX()) * ux +
@@ -161,7 +161,7 @@ bool LeftoverSpot(LateState const& st, Player* bot, float frame, Position& out)
     Accept const accept = [&](Position const& p) { return !PointFouled(st, bot, p); };
     for (float const side : LEFTOVER_SIDES)
     {
-        Position const beside = PointAt(st.anchor, frame + side, LEFTOVER_BESIDE);
+        Position const beside = PointAt(st.home, frame + side, LEFTOVER_BESIDE);
         if (PointFouled(st, bot, beside))
             continue;
 
@@ -301,7 +301,7 @@ void UpdateStack(LateState& st, Player* bot, Creature* boss, std::vector<Player*
     st.holderSpot = PointAt(st.anchor, frame + HOLDER_OFFSET.deg, HOLDER_OFFSET.r);
     st.freeSpot = PointAt(st.anchor, frame + FREE_OFFSET.deg, FREE_OFFSET.r);
     st.stackCentre = PointAt(st.anchor, frame + STACK_OFFSET.deg, STACK_OFFSET.r);
-    st.leftover = !LeftoversOf(bot).empty() && LeftoverSpot(st, bot, frame, st.leftoverSpot);
+    st.leftover = !LeftoversOf(bot).empty() && LeftoverSpot(st, bot, homeFrame, st.leftoverSpot);
     st.stackValid = true;
 
     st.loose = !two && StandsLoose(st, bot);
@@ -336,23 +336,25 @@ bool StackSpotOf(LateState const& st, Player* bot, IccLichKingPhaseId phase, Pos
         return false;
 
     std::string tag;
-    bool inCamp = false;
+    bool atHome = false;
     if (bot->GetGUID() == st.holder)
     {
         bool const keep = st.leftover && LeftoverOn(bot) && SpareTankAble(st, bot);
         want = keep ? st.leftoverSpot : st.holderSpot;
         tag = keep ? "holder leftover" : "holder";
+        atHome = keep;
     }
     else if (bot->GetGUID() == st.freeTank)
     {
         want = st.leftover ? st.leftoverSpot : st.freeSpot;
         tag = st.leftover ? "leftover" : "free";
+        atHome = st.leftover;
     }
     else
     {
         auto const itr = st.node.find(bot->GetGUID());
-        inCamp = StandsInCamp(bot);
-        std::vector<Position> const& nodes = inCamp ? st.campNodes : st.nodes;
+        atHome = StandsInCamp(bot);
+        std::vector<Position> const& nodes = atHome ? st.campNodes : st.nodes;
         if (itr == st.node.end() || nodes.empty())
             return false;
 
@@ -361,7 +363,7 @@ bool StackSpotOf(LateState const& st, Player* bot, IccLichKingPhaseId phase, Pos
         tag = (st.loose ? "loose " : "") + std::to_string(node + 1);
     }
 
-    char const* mode = st.frameFor == FRAME_DRAG ? (inCamp ? "" : "drag ") : st.frameFor == FRAME_EDGE ? "edge " : "";
+    char const* mode = st.frameFor == FRAME_DRAG ? (atHome ? "" : "drag ") : st.frameFor == FRAME_EDGE ? "edge " : "";
     note = phase == IccLichKingPhaseId::Two ? std::string("p2 ") + mode + tag
                                             : std::string("p3 ") + SideName(st.side.Get()) + " " + tag;
     return true;

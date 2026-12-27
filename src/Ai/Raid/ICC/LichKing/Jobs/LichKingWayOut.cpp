@@ -26,7 +26,6 @@ namespace
 {
 constexpr uint32 WATCH_MS = 22000;
 constexpr uint32 SPARE_MS = 2000;
-constexpr uint32 LEAD_SPARE_MS = 3000;
 
 constexpr uint32 ROUTE_EVERY_MS = 1000;
 constexpr float ROUTE_RADII[] = {15.0f, 25.0f, 35.0f, 45.0f, 55.0f};
@@ -38,9 +37,19 @@ constexpr float ROUTE_SHARD = 7.5f;
 constexpr float ROUTE_GOAL_R = 61.0f;
 constexpr float ROUTE_PAST = 16.0f;
 constexpr float SWEPT_COST = 6.0f;
+constexpr float ALONE_COST = 15.0f;
+constexpr float HEALED_WITHIN = 38.0f;
+constexpr float CALMED_WITHIN = 34.0f;
 constexpr float FRONT_REACH = 23.5f;
 constexpr float FRONT_INSIDE = 2.0f;
 constexpr float FRONT_COS = 0.5f;
+
+struct WayCrowd
+{
+    std::vector<Position> all;
+    std::vector<Position> healers;
+    std::vector<Position> hunters;
+};
 
 bool InFront(Position const& add, Position const& tank, Position const& spot)
 {
@@ -53,36 +62,53 @@ bool InFront(Position const& add, Position const& tank, Position const& spot)
     return along > FRONT_COS * away * add.GetExactDist2d(tank);
 }
 
-uint32 SweptOn(Position const& from, Position const& to, std::vector<Position> const& crowd)
+bool OutOfReach(std::vector<Position> const& helpers, Position const& spot, float reach)
 {
-    uint32 swept = 0;
+    return !helpers.empty() && std::none_of(helpers.begin(), helpers.end(), [&](Position const& helper)
+                                            { return helper.GetExactDist2d(spot) <= reach; });
+}
+
+float WayCost(Position const& from, Position const& to, WayCrowd const& crowd)
+{
+    float cost = 0.0f;
     float const way = from.GetExactDist2d(to);
     for (float walked = ROUTE_STEP; walked <= way; walked += ROUTE_STEP)
     {
         Position const tank = Toward(from, to, walked);
         Position const add = Toward(from, to, walked - ROUTE_TRAIL);
-        swept += std::count_if(crowd.begin(), crowd.end(),
-                               [&](Position const& spot) { return InFront(add, tank, spot); });
+        cost += SWEPT_COST * static_cast<float>(std::count_if(crowd.all.begin(), crowd.all.end(),
+                                                              [&](Position const& spot)
+                                                              { return InFront(add, tank, spot); }));
+        cost += OutOfReach(crowd.healers, tank, HEALED_WITHIN) ? ALONE_COST : 0.0f;
+        cost += OutOfReach(crowd.hunters, add, CALMED_WITHIN) ? ALONE_COST : 0.0f;
     }
 
-    return swept;
+    return cost;
 }
 
 void PickRoute(LkState& st, Player* tank, std::vector<Player*> const& members, bool leads)
 {
-    std::vector<Position> crowd;
+    WayCrowd crowd;
     if (leads)
         for (Player* member : members)
-            if (member != tank && member->IsAlive() && !member->GetVehicle())
-                crowd.push_back(member->GetPosition());
+        {
+            if (member == tank || !member->IsAlive() || member->GetVehicle())
+                continue;
+
+            crowd.all.push_back(member->GetPosition());
+            if (IsLkHealer(member))
+                crowd.healers.push_back(member->GetPosition());
+            if (member->getClass() == CLASS_HUNTER)
+                crowd.hunters.push_back(member->GetPosition());
+        }
 
     Position const from = tank->GetPosition();
     FloorContext const ctx = FloorContextOf(tank);
     bool found = false;
     float least = 0.0f;
-    auto const consider = [&](uint8 gap, uint32 swept, float yards, Position const* via)
+    auto const consider = [&](uint8 gap, float risk, float yards, Position const* via)
     {
-        float const cost = SWEPT_COST * static_cast<float>(swept) + yards;
+        float const cost = risk + yards;
         if (found && cost >= least)
             return;
 
@@ -98,7 +124,7 @@ void PickRoute(LkState& st, Player* tank, std::vector<Player*> const& members, b
     for (uint8 const gap : {FREE_GAP, HOLDER_GAP})
     {
         Position const goal = GapSpot(st.winterDeg.Get(), gap, ROUTE_GOAL_R);
-        consider(gap, SweptOn(from, goal, crowd), from.GetExactDist2d(goal), nullptr);
+        consider(gap, WayCost(from, goal, crowd), from.GetExactDist2d(goal), nullptr);
         if (!leads)
             continue;
 
@@ -113,7 +139,7 @@ void PickRoute(LkState& st, Player* tank, std::vector<Player*> const& members, b
                     !SegmentClearOfTraps(st, from, via) || !SegmentClearOfTraps(st, via, goal))
                     continue;
 
-                consider(gap, SweptOn(from, via, crowd) + SweptOn(via, goal, crowd), yards, &via);
+                consider(gap, WayCost(from, via, crowd) + WayCost(via, goal, crowd), yards, &via);
             }
     }
 }
@@ -142,8 +168,7 @@ void SendTank(LkState& st, Player* bot, std::vector<Player*> const& members, uin
     Position const goal = GapSpot(st.winterDeg.Get(), st.out.gap, ROUTE_GOAL_R);
     uint32 const outMs =
         st.out.through ? RunMs(tank, std::max(0.0f, st.out.yards - ROUTE_PAST)) : ExitRunMs(tank, goal);
-    bool const ahead =
-        work.own && !work.rising && !work.loose && RunMs(tank, st.out.yards) + LEAD_SPARE_MS >= seventyMs;
+    bool const ahead = work.own && !work.rising && !work.loose && RunMs(tank, st.out.yards) >= seventyMs;
     if (!ahead && outMs + SPARE_MS < seventyMs + landsMs)
         return;
 
