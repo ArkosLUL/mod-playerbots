@@ -5,12 +5,21 @@
  */
 
 #include "NaxxWaitingBosses.h"
+#include "Creature.h"
 #include <cmath>
 
 namespace
 {
 constexpr uint32 NPC_PATCHWERK = 16028;
+constexpr uint32 NPC_GROBBULUS = 15931;
+constexpr uint32 NPC_STITCHED_GIANT = 16025;
+constexpr float GIANTS_JOIN_RANGE = 300.0f;
+
+bool AreStitchedGiantsDead(Creature* grobbulus)
+{
+    return !grobbulus->FindNearestCreature(NPC_STITCHED_GIANT, GIANTS_JOIN_RANGE);
 }
+}  // namespace
 
 RaidWaitingBosses const& NaxxWaitingBosses()
 {
@@ -19,6 +28,11 @@ RaidWaitingBosses const& NaxxWaitingBosses()
          .leaderRange = 80.0f,
          .facing = static_cast<float>(M_PI),
          .stop = Position(3102.75f, -3145.54f, 294.063f)},
+        {.entry = NPC_GROBBULUS,
+         .leaderRange = 80.0f,
+         .facing = 0.0f,
+         .stop = Position(3249.86f, -3309.42f, 292.6f),
+         .roomReady = &AreStitchedGiantsDead},
     };
     return bosses;
 }

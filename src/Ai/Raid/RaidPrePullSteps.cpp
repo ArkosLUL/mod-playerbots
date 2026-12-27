@@ -11,7 +11,9 @@
 #include <unordered_set>
 
 #include "AiFactory.h"
+#include "Creature.h"
 #include "EncounterHelpers.h"
+#include "ObjectAccessor.h"
 #include "Playerbots.h"
 #include "RaidEncounter.h"
 #include "RaidPrePull.h"
@@ -152,10 +154,18 @@ bool DrinksPotion(Player* bot, RaidPrePullJob const& job)
     return sPlayerbotAIConfig.OffensivePotions && !StepOff(job, Step::Potion) && !PlayerbotAI::IsHeal(bot);
 }
 
-bool RowFits(Player* bot, StepRow const& row, RaidPrePullJob const& job)
+bool ArmyWakesBoss(Player* bot, RaidPrePullState const& state, RaidPrePullJob const& job)
+{
+    Creature* boss = state.scripted ? nullptr : ObjectAccessor::GetCreature(*bot, job.boss);
+    return boss && !boss->HasReactState(REACT_PASSIVE) && !boss->HasUnitFlag(UNIT_FLAG_NON_ATTACKABLE) &&
+           bot->GetExactDist2d(boss) < RaidWaitingArmyClearance(boss, bot);
+}
+
+bool RowFits(Player* bot, RaidPrePullState const& state, StepRow const& row, RaidPrePullJob const& job)
 {
     if (row.playerClass != bot->getClass() || StepOff(job, row.step) ||
-        (row.needsAura && !bot->HasAura(row.needsAura)))
+        (row.needsAura && !bot->HasAura(row.needsAura)) ||
+        (row.step == Step::Army && ArmyWakesBoss(bot, state, job)))
         return false;
 
     return row.who == Who::Any || (row.who == Who::Healer ? PlayerbotAI::IsHeal(bot) : PlayerbotAI::IsTank(bot));
@@ -247,7 +257,7 @@ bool RaidPrePullStepTrigger::IsActive()
 
     LongCast const cast = ReadLongCast(botAI, *state, record->job);
     for (uint32 row = 0; row < ROW_COUNT; ++row)
-        if (!(record->stepsDone & (1u << row)) && RowFits(bot, STEP_ROWS[row], record->job) &&
+        if (!(record->stepsDone & (1u << row)) && RowFits(bot, *state, STEP_ROWS[row], record->job) &&
             RowWindow(STEP_ROWS[row], cast.castMs).Holds(until))
             return true;
 
@@ -277,7 +287,7 @@ bool RaidPrePullStepAction::Execute(Event /*event*/)
     for (uint32 row = 0; row < ROW_COUNT; ++row)
     {
         StepRow const& step = STEP_ROWS[row];
-        if (record->stepsDone & (1u << row) || !RowFits(bot, step, record->job) ||
+        if (record->stepsDone & (1u << row) || !RowFits(bot, *state, step, record->job) ||
             !RowWindow(step, cast.castMs).Holds(until) || !CastRow(botAI, step, record->job))
             continue;
 

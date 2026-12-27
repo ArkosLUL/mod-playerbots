@@ -26,6 +26,7 @@ struct RaidWaitingBoss
     std::optional<Position> stop = std::nullopt;
     std::optional<Position> (*opening)(PlayerbotAI* botAI, Creature* boss) = nullptr;
     bool (*ownPlaceReady)(PlayerbotAI* botAI) = nullptr;
+    bool (*roomReady)(Creature* boss) = nullptr;
 };
 
 using RaidWaitingBosses = std::vector<RaidWaitingBoss>;
@@ -35,6 +36,7 @@ extern RaidPrePullConfig const RAID_WAITING_PRE_PULL;
 
 float RaidWaitingClearance(Creature* boss, Player* bot);
 float RaidWaitingPathClearance(Creature* boss, Player* bot);
+float RaidWaitingArmyClearance(Creature* boss, Player* bot);
 bool IsRaidWaitingLegClear(Creature* boss, Position const& from, Position const& to, float clearance);
 
 bool RaidPrePullGather(Player* leader);
