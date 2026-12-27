@@ -13,6 +13,8 @@
 
 namespace IccLichKing
 {
+constexpr int32 REAPER_STRIKE_LATE_MS = 4000;
+
 enum class LkTankRole : uint8
 {
     None = 0,

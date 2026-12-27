@@ -75,6 +75,7 @@ constexpr int32 REAPER_FIRST_MS = 40000;
 constexpr int32 REAPER_EVERY_MS = 30500;
 constexpr int32 REAPER_RETURN_MS = 7000;
 constexpr int32 REAPER_LEAD_MS = 5000;
+constexpr int32 REAPER_EARLY_MS = 500;
 constexpr int32 REAPER_LATE_MS = 10000;
 constexpr int32 REAPER_SAVE_MS = 15000;
 constexpr int32 REAPER_TAUNT_KEEP_MS = static_cast<int32>(TAUNT_COOLDOWN_MS);
@@ -368,8 +369,15 @@ void UpdateReaper(LkState& st, Creature* boss, std::vector<Player*> const& membe
         if (Aura const* aura = member->GetAura(spellId); aura && (!fresh || aura->GetDuration() > fresh->GetDuration()))
             fresh = aura;
 
+    // a strike that kills leaves no aura
+    int32 dueInMs = 0;
+    bool const holderDead = st.holder && std::none_of(members.begin(), members.end(), [&](Player* member)
+                                                      { return member->GetGUID() == st.holder; });
     if (fresh && !st.reaperOn)
         st.reaperMs = now - static_cast<uint32>(std::max(0, fresh->GetMaxDuration() - fresh->GetDuration()));
+    else if (!fresh && holderDead && LkReaperDueIn(st, now, dueInMs) && dueInMs <= REAPER_EARLY_MS &&
+             dueInMs >= -REAPER_STRIKE_LATE_MS)
+        st.reaperMs = now;
 
     st.reaperOn = fresh != nullptr;
 }

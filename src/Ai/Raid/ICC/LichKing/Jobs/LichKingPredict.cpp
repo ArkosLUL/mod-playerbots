@@ -36,7 +36,6 @@ namespace
 constexpr float HASTED_LAND_SHARE = 0.55f;
 constexpr float POST_SPARE = 8.0f;
 constexpr int32 STRIKE_SOON_MS = 500;
-constexpr int32 STRIKE_LATE_MS = 4000;
 
 std::vector<Player*> PredictedTanks(LkState const& st, std::vector<Player*> const& members)
 {
@@ -90,10 +89,16 @@ void AddReaperStrike(PredictiveHealing::Fight& fight, LkState const& st, Creatur
     auto const struck = std::find(fight.tanks.begin(), fight.tanks.end(), boss->GetVictim());
     SpellInfo const* info =
         sSpellMgr->GetSpellInfo(sSpellMgr->GetSpellIdForDifficulty(SPELL_LK_SOUL_REAPER, boss));
-    if (struck == fight.tanks.end() || !info || !LkReaperDueIn(st, now, dueInMs) || dueInMs < -STRIKE_LATE_MS)
+    if (struck == fight.tanks.end() || !info || !LkReaperDueIn(st, now, dueInMs) ||
+        dueInMs < -REAPER_STRIKE_LATE_MS)
         return;
 
+    // the clock restarts only on the next duty tick
     Player* tank = *struck;
+    if ((st.holder && !PlayerOf(tank, st.holder)) ||
+        std::any_of(fight.tanks.begin(), fight.tanks.end(), [boss](Player* other) { return HasReaper(other, boss); }))
+        return;
+
     SpellSchoolMask const schools = info->GetSchoolMask();
     for (SpellEffectInfo const& effect : info->Effects)
     {
