@@ -115,9 +115,11 @@ and at the tank's place the blast reaches nobody else.
   keeps his last one for it unless he is low. **Nothing else touches it until he has held it for 2 s**, or 14 s: no
   area spell, chain or damage over time whose reach takes it in (`RsHalionInfernoMultiplier`: 30 yd round a fresh one, 15 yd
   round one held where the 90% brake below applies), and no Starfall from the marker on, which would still fall at the
-  landing. An Inferno that reached him later than 4.2 s killed 6 raiders on average, a prompt one 0.4.
-- Hunters shoot earlier only under Misdirection. It runs to one and stops 10 yd off, under a bow's 11 yd: he steps up to 20 yd
-  along his ring to a place 12 yd clear of it. At 50% one of them keeps it, or the first Inferno of phase three comes
+  landing. Soulshatter stays free: it reads as an area spell but drops threat. An Inferno that reached him later than 4.2 s
+  killed 6 raiders on average, a prompt one 0.4.
+- Hunters shoot earlier only under Misdirection. It runs to one and stops 10 yd off, under a bow's 11 yd, and the other often
+  stands on the same spot: he steps up to 20 yd along his ring to a place 12 yd clear of it. The one it is after stays, it
+  would only follow. At 50% one of them keeps it, or the first Inferno of phase three comes
   without one; every other spends it on Halion, or he turns to casters.
 - **His abilities go to the Inferno until it dies, his swings stay on Halion** (`GetHalionSwing`, the generic melee
   node blocked meanwhile): it can't be taunted, so his damage is what holds it, and swings on it make Halion

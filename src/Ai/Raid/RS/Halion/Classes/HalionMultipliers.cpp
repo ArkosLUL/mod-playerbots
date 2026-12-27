@@ -5,7 +5,6 @@
  */
 
 #include "HalionMultipliers.h"
-
 #include "Creature.h"
 #include "DKActions.h"
 #include "EncounterHelpers.h"
@@ -21,6 +20,8 @@
 #include "RaidRedirectThreat.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
+#include <set>
+#include <string>
 
 using namespace RsHalion;
 
@@ -43,8 +44,9 @@ bool Cures(Action* action)
 
 bool HitsSeveral(PlayerbotAI* botAI, Action* action, RaidSplashCache& splash)
 {
+    static std::set<std::string> const harmless = {"horn of winter", "soulshatter"};
     if (IsRaidAreaDamage(botAI, action, splash))
-        return true;
+        return !harmless.contains(action->getName());
 
     RaidSplashCache::Facts& facts = splash.Of(action);
     uint32 const spellId = facts.cast && !facts.heal ? facts.spellId.Get(botAI, facts.cast) : 0;

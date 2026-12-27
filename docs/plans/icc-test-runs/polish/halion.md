@@ -153,7 +153,8 @@ run again.
 1. *Nothing touches an Inferno before Halion's tank has held it 2 s* (`964eab1b5`). The wait bound only the chosen target; area
    spells and damage over time hit it first in nearly every wave. 35 of 210 waves reached him later than 4.2 s and hold 217 of 288
    Inferno deaths. In nine waves the hunters shot under 3 times (95 dead): it runs to one within 3 s and stops 10 yd off,
-   and both stand on one spot. They now step aside in their ring. Starfall waits from the marker on.
+   and both stand on one spot. The one it is not after now steps aside in their ring. Starfall waits from the marker on.
+   Soulshatter stays free (912 of 1591 casts came within 20 s of a wave).
 2. *Outside dealers balance the dragons by what they shoot* (`9319d7e75`). At step 7 or higher 15.1% of the time, and 16 of 37 first
    tank deaths fall there. From 6 up nobody takes an Ember, at 7 half the ranged leave the Inferno for Halion, at 4 or lower no
    more on Halion than dealers inside (6, then 4). Replay: 7.0 and 8.4% to 0.8 and 3.2%; 9 of 17 first deaths survive.
@@ -184,7 +185,8 @@ Walks: only the hunters' step aside (20 yd at most, else no shot) and the next t
 **The plan, checked.** Its limit for change 3, three tanks dead within 5 s of arriving, was already passed: 8 of 27. The warlock's spell
 came first in 209 of 210 waves, not 206. Change 1's gain is a guess on the high side: area damage and damage over time on a fresh Inferno
 hardly differ between late and prompt waves (18 and 15k), so the hunters' missing shots may weigh more. Two of the nine waves
-had both hunters 37-53 yd off: not answered.
+had both hunters 37-53 yd off: not answered. The plan left new places for hunters to `raid-positions`; their step aside stays in the
+old ring instead. Its limit for change 4, healers held over 8 s, was already passed (16%), so all carriers are counted.
 
 **Places, floor unchecked as spots.** 6 yd round the entry portals (3191.0, 533.3, 72.9) and (3121.0, 533.3, 72.9), inside the 50 yd
 probed. The hunters' ring is the old one.
