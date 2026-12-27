@@ -241,6 +241,7 @@ from concurrent.futures import ProcessPoolExecutor
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
+from raidobs.areas import Area, cone  # noqa: E402
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.corpus import low_priority, readers  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
@@ -375,6 +376,7 @@ STALL_TAIL_MS = 2000
 STALL_SHOWN_MS = 1000
 STALL_SLACK_MS = 300
 TANK_CHARGES = ("feral charge - bear", "intercept", "charge")
+CONE_YD = 150.0
 CONE_HALF = math.degrees(radius("ULDUAR_THORIM_LIGHTNING_CHARGE_CONE_ANGLE")) / 2.0
 RING_CONE_HALF = CONE_HALF + math.degrees(radius("ULDUAR_THORIM_LIGHTNING_CHARGE_MARGIN"))
 CONE_STEP_EDGE = CONE_HALF + math.degrees(radius("ULDUAR_THORIM_CONE_STEP_MARGIN"))
@@ -1852,6 +1854,17 @@ def cone_windows(trace: Trace, start: int) -> list[tuple[int, int]]:
         if cast is not None:
             windows.append((when, cast))
     return windows
+
+
+def walk_areas(trace: Trace) -> list[Area]:
+    """Each Lightning Charge cone, which the shared grounds do not know."""
+    start = phase2_start(trace)
+    areas = []
+    for lit, cast in cone_windows(trace, start) if start is not None else []:
+        boss, orb = at(trace, thorim_guid(trace), cast, NEAREST), lit_orb_spot(trace, lit)
+        if boss and orb:
+            areas.append(cone("Lightning Charge", cast, boss, bearing(boss, orb), CONE_YD, 2 * CONE_HALF))
+    return areas
 
 
 def first_tank_death(trace: Trace, start: int) -> int | None:

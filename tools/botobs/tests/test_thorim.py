@@ -476,6 +476,14 @@ class Shelters(unittest.TestCase):
         self.assertIn("rows in the live cone 0 (stepped 0, hit 0, dead 0)",
                       printed(thorim.show_shelters, load(shelter_pull(orb=(2115.5, -306.5)))))
 
+    def test_the_walk_judge_gets_the_cone_from_him_towards_the_lit_orb(self):
+        area, = thorim.walk_areas(load(shelter_pull()))
+        self.assertEqual(("Lightning Charge", 10000), (area.name, area.start))
+        boss = thorim.at(load(shelter_pull()), THORIM, 10000, thorim.NEAREST)
+        self.assertTrue(area.covers((2115.5, -206.5), 10000))
+        self.assertFalse(area.covers((2 * boss[0] - 2115.5, 2 * boss[1] + 206.5), 10000))
+        self.assertEqual([], thorim.walk_areas(load(pull())))
+
     def test_the_shelter_table_parses(self):
         rows = thorim.parse_shelter_rows("std::array<ThorimShelterSpot, 2> const ULDUAR_THORIM_SHELTER_SPOTS = {{\n"
                                          "    {0, 4, Position(2142.00f, -255.35f, 419.771f)},\n"
