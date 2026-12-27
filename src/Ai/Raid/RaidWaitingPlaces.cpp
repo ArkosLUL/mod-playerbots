@@ -356,6 +356,9 @@ bool OpenNear(Player* leader, bool ownPlaceOnly)
             companyAt.push_back(At(*member));
         }
 
+    for (Position const& stop : found.row.companyStops)
+        companyAt.push_back(At(stop));
+
     std::vector<Point> const companyRoute = CompanyRoute(At(centre), companyAt);
     if (!found.row.ownPlaceReady && !IsCleared(leader, found.row, found.boss, facing, company, companyRoute))
         return false;
@@ -604,6 +607,20 @@ WaitingBot const* HeldRecord(PlayerbotAI* botAI)
     return found != state->bots.end() && Placed(found->second) ? &found->second : nullptr;
 }
 
+float CompanyNoticesAhead(Player* bot, WaitingState const& state)
+{
+    Creature* boss = ObjectAccessor::GetCreature(*bot, state.boss);
+    if (!boss)
+        return 0.0f;
+
+    std::vector<Point> company;
+    for (ObjectGuid const& guid : state.company)
+        if (Creature* member = ObjectAccessor::GetCreature(*bot, guid); member && member->IsAlive())
+            company.push_back(At(*member));
+
+    return NoticedAhead(At(*bot), {At(*boss), boss->GetAggroRange(bot)}, company);
+}
+
 RaidPrePullArrival WaitingArrival(PlayerbotAI* botAI)
 {
     WaitingState const* state = OpenState(botAI->GetBot());
@@ -622,6 +639,7 @@ RaidPrePullJob WaitingJob(PlayerbotAI* botAI, uint32 arrival, ObjectGuid /*selec
     RaidPrePullJob job;
     job.boss = state->boss;
     job.stepsOff = state->row.stepsOff;
+    job.tankWalkHeld = state->row.tankWalkHeld;
     if (Player* tank = PullerOf(*state, bot))
     {
         job.tank = tank->GetGUID();
@@ -633,6 +651,7 @@ RaidPrePullJob WaitingJob(PlayerbotAI* botAI, uint32 arrival, ObjectGuid /*selec
     if (counting && (job.takesBoss || job.runsAlong))
     {
         job.ready = true;
+        job.noticedAheadYd = CompanyNoticesAhead(bot, *state);
         return job;
     }
 

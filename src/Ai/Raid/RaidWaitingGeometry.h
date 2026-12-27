@@ -81,6 +81,29 @@ inline KeepOut CoverRouteAhead(KeepOut const& keepOut, float bearing, std::vecto
     return {keepOut.centre, keepOut.radius + ahead};
 }
 
+inline float NoticedAhead(Point from, KeepOut const& boss, std::vector<Point> const& company)
+{
+    float const length = Distance(from, boss.centre);
+    if (length <= boss.radius)
+        return 0.0f;
+
+    float const dx = (boss.centre.x - from.x) / length;
+    float const dy = (boss.centre.y - from.y) / length;
+    float ahead = 0.0f;
+    for (Point const& member : company)
+    {
+        float const along = (member.x - from.x) * dx + (member.y - from.y) * dy;
+        float const aside = (member.y - from.y) * dx - (member.x - from.x) * dy;
+        if (std::fabs(aside) >= boss.radius)
+            continue;
+
+        float const noticed = along - std::sqrt(boss.radius * boss.radius - aside * aside);
+        ahead = std::max(ahead, length - boss.radius - std::max(noticed, 0.0f));
+    }
+
+    return ahead;
+}
+
 inline std::vector<Point> CompanyRoute(Point centre, std::vector<Point> const& company)
 {
     std::vector<Point> route;

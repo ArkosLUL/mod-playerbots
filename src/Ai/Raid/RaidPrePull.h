@@ -33,6 +33,8 @@ struct RaidPrePullJob
     bool takesBoss = false;
     bool runsAlong = false;
     bool leavesAtZero = false;
+    float noticedAheadYd = 0.0f;
+    char const* tankWalkHeld = nullptr;
     uint8 stepsOff = 0;
     ObjectGuid boss;
     ObjectGuid tank;

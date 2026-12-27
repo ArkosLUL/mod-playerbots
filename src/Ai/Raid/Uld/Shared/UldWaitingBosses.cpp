@@ -44,6 +44,7 @@ RaidWaitingBosses const& UldWaitingBosses()
          .stepsOff = StepBit(Step::Army) | StepBit(Step::Totems) | StepBit(Step::MirrorImage),
          .facing = 0.0f,
          .company = true,
+         .companyStops = UldIronAssembly::BrundirStops(),
          .puller = &UldIronAssembly::SteelbreakerTank},
         {.entry = NPC_FLAME_LEVIATHAN, .noCountdown = true},
         {.entry = NPC_THORIM, .noCountdown = true},

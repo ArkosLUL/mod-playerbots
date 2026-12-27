@@ -244,6 +244,12 @@ RaidPrePullBot* RecordOf(Player* bot, RaidPrePullState* state)
     return itr != state->bots.end() && itr->second.job.ready ? &itr->second : nullptr;
 }
 
+bool HoldsBossFirst(RaidPrePullState const& state, RaidPrePullBot const& record)
+{
+    return state.phase == RaidPrePullPhase::Engaged && record.running && record.job.takesBoss &&
+           record.job.tankWalkHeld;
+}
+
 bool LateTauntDue(PlayerbotAI* botAI, RaidPrePullState const& state, RaidPrePullBot const& record)
 {
     if (state.phase != RaidPrePullPhase::Engaged || !record.job.takesBoss || record.taunted ||
@@ -403,14 +409,18 @@ bool RaidPrePullRunTrigger::IsActive()
 {
     RaidPrePullState* state = FindRaidPrePull(bot);
     RaidPrePullBot const* record = RecordOf(bot, state);
-    if (!record || state->phase != RaidPrePullPhase::Counting || (!record->job.takesBoss && !record->job.runsAlong))
+    if (!record || (!record->job.takesBoss && !record->job.runsAlong))
         return false;
 
     Unit* boss = botAI->GetUnit(record->job.boss);
     if (!boss)
         return false;
 
-    float const arriveYd = BOSS_AGGRO_RANGE + (record->job.takesBoss ? 0.0f : RUN_ALONG_BEHIND);
+    if (state->phase == RaidPrePullPhase::Engaged)
+        return HoldsBossFirst(*state, *record) && boss->IsAlive() && !bot->IsWithinMeleeRange(boss);
+
+    float const arriveYd =
+        BOSS_AGGRO_RANGE + record->job.noticedAheadYd + (record->job.takesBoss ? 0.0f : RUN_ALONG_BEHIND);
     int32 const leadMs =
         record->job.leavesAtZero ? 0
                                  : DepartMs(bot->GetExactDist2d(boss), arriveYd, bot->GetSpeed(MOVE_RUN));
@@ -437,8 +447,9 @@ bool RaidPrePullRunAction::Execute(Event /*event*/)
     }
 
     record->running = true;
-    if (bot->GetExactDist2d(boss) > boss->GetCombatReach() + RUN_STOP_DISTANCE)
-        MoveTo(boss, RUN_STOP_DISTANCE, MovementPriority::MOVEMENT_COMBAT);
+    float const stopYd = state->phase == RaidPrePullPhase::Engaged ? 0.0f : RUN_STOP_DISTANCE;
+    if (bot->GetExactDist2d(boss) > boss->GetCombatReach() + stopYd)
+        MoveTo(boss, stopYd, MovementPriority::MOVEMENT_COMBAT);
 
     return true;
 }
@@ -457,13 +468,22 @@ float RaidPrePullGuardMultiplier::GetValue(Action* action)
                                                : everyone.count(name)   ? Guard::Everyone
                                                : name == "battle shout" ? Guard::Tanks
                                                : name == "caster form"  ? Guard::Form
-                                                                        : Guard::None;
+                                               : ClassifyAction(action) & RaidEncounterRules::Family::AnyMovement
+                                                   ? Guard::Walk
+                                                   : Guard::None;
                                     });
-    if (guard == Guard::None || (guard == Guard::Tanks && !PlayerbotAI::IsTank(bot)))
+    if (guard == Guard::None || ((guard == Guard::Tanks || guard == Guard::Walk) && !PlayerbotAI::IsTank(bot)))
         return 1.0f;
 
     RaidPrePullState* state = FindRaidPrePull(bot);
-    if (!RecordOf(bot, state) || state->phase != RaidPrePullPhase::Counting)
+    RaidPrePullBot const* record = RecordOf(bot, state);
+    if (!record)
+        return 1.0f;
+
+    if (guard == Guard::Walk)
+        return HoldsBossFirst(*state, *record) && action->getName() == record->job.tankWalkHeld ? 0.0f : 1.0f;
+
+    if (state->phase != RaidPrePullPhase::Counting)
         return 1.0f;
 
     bool const resting = state->UntilZeroMs() > REST_ENDS_MS;
