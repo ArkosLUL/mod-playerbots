@@ -495,10 +495,16 @@ All under `tools/raidtest/`, run by the orchestrator only.
 - `freezewatch.py --out <dir>` runs in the background across restarts: a SOAP
   ping each second, thread states, the call stack of a world thread that
   computes 2.5 s without a wait (`world.log`; `worldstack.pl` reads it
-  without stopping the server), and on a ping 2.5 s late two
-  `freezestacks.sh` samples, the database's running queries and the log.
-  `freeze_survey.py <botobs dir> <since> <until>` finds whole-server freezes
-  in past traces.
+  without stopping the server), Windows' memory, paging and the VM's wait for
+  a CPU core (`windows.log`), and on a ping 2.5 s late two `freezestacks.sh`
+  samples, the database's running queries, the log and the programs with the
+  most memory. `freeze_survey.py <botobs dir> <since> <until>` finds
+  whole-server freezes in past traces.
+
+  The world thread's state in `threads.log` tells two freezes apart from
+  slow code: `D p9_client_rpc` waits for a file in a Windows folder; `R`
+  with CPU ticks that stand still, then jump by the lost time, got no core
+  from Windows.
 - `compose.stack-build.yml` adds the authserver, db-import and client-data
   images to a whole-stack rebuild (after a core sync), from the core root:
   `docker compose -f docker-compose.yml -f docker-compose.override.yml -f .agents/plans/worldserver-build/compose.build.yml -f modules/mod-playerbots/tools/raidtest/compose.stack-build.yml build --progress plain ac-worldserver ac-authserver ac-db-import ac-client-data-init`,

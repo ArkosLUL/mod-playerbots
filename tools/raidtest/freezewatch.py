@@ -11,6 +11,7 @@ import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import soap  # noqa: E402
+import winload  # noqa: E402
 
 CONTAINER = "ac-worldserver"
 LOCK_OWNER = pathlib.Path("G:/DevStuff/GitHub/.wave-loop/locks/server/owner")
@@ -69,7 +70,7 @@ def stacks() -> str:
 
 def run(cmd: list[str], timeout: float) -> str:
     try:
-        done = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        done = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=timeout)
         return done.stdout + (("\n[stderr]\n" + done.stderr) if done.stderr.strip() else "")
     except subprocess.TimeoutExpired:
         return f"[timed out after {timeout} s]"
@@ -124,6 +125,12 @@ class Watch:
             proc.wait()
             time.sleep(5)
 
+    def windows(self) -> None:
+        load = winload.WinLoad()
+        while True:
+            time.sleep(1)
+            self.log("windows.log", f"{utc()} {load.line()}")
+
     def pinger(self) -> None:
         while True:
             self.sent = time.time()
@@ -169,6 +176,7 @@ class Watch:
                    f'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -t -e "{DB}" 2>&1 | grep -v "Using a password"'],
             "stats": ["docker", "stats", "--no-stream", "--format",
                       "{{.Name}} cpu={{.CPUPerc}} mem={{.MemUsage}} io={{.BlockIO}}"],
+            "programs": winload.PROGRAMS,
         }
         results: dict[str, str] = {}
         workers = [threading.Thread(target=lambda k=k, c=c: results.__setitem__(k, run(c, 60)))
@@ -199,7 +207,7 @@ def main(argv: list[str]) -> int:
     args = ap.parse_args(argv)
     args.out.mkdir(parents=True, exist_ok=True)
     watch = Watch(args.out, args.trigger_ms, args.max_stacks, args.hours)
-    for target in (watch.sampler, watch.world_stacks, watch.pinger, watch.watchdog):
+    for target in (watch.sampler, watch.world_stacks, watch.windows, watch.pinger, watch.watchdog):
         threading.Thread(target=target, daemon=True).start()
     time.sleep(args.hours * 3600)
     return 0
