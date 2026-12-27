@@ -141,7 +141,6 @@ bool IccGunshipRocketJumpAction::Execute(Event /*event*/)
     DropWalk();
     if (plan == GsbJump::Glide)
     {
-        // Not MoveTo: without a ship under the bot its path ends on the ground far below the deck
         AI_VALUE(LastMovement&, "last movement").clear();
         return JumpTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(),
                       MovementPriority::MOVEMENT_FORCED);
