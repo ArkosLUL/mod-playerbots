@@ -71,6 +71,8 @@ constexpr float DOOR_EARLY = 2.0f;
 constexpr float PRE_HEAL_ENTRY = 6.0f;
 constexpr uint32 DOOR_EMBERS = 3;
 constexpr float SACRIFICE_MIN_PCT = 50.0f;
+constexpr float SACRIFICE_HEALER_PCT = 90.0f;
+constexpr float EXTERNAL_EARLY_PCT = 80.0f;
 constexpr float PRE_HEAL_VOLLEY = 5.0f;
 constexpr float PRE_HEAL_WAKE_PCT = 52.5f;
 constexpr uint32 PRE_HEAL_WAKE_MS = 10000;
@@ -233,6 +235,10 @@ bool WantsExternal(HalionState const& state, Player* tank, uint32 now)
     if (need == Need::None || (need == Need::Breath && tank->GetHealthPct() >= BREATH_HEROIC_PCT))
         return false;
 
+    bool const early = need == Need::Volley || need == Need::Inferno;
+    if (early && tank->GetHealthPct() >= EXTERNAL_EARLY_PCT && HitsHard(state, tank, now))
+        return false;
+
     bool const bySwing = HelpsOnlyBySwing(state, tank, need);
     bool const ready = !SavesForAdds(tank, need) && ReadyTankDefensiveSpell(tank, bySwing, 0, 0);
     bool const covered = IsCovered(state, tank, need, now);
@@ -250,7 +256,7 @@ char const* ExternalSpell(Player* helper, Player* tank)
     std::vector<char const*> names;
     if (helper->getClass() == CLASS_PRIEST)
         names = {"pain suppression", "guardian spirit"};
-    else if (helper->getClass() == CLASS_PALADIN && helper->GetHealthPct() >= SACRIFICE_MIN_PCT)
+    else if (CanSacrifice(helper))
         names = {"hand of sacrifice"};
 
     for (char const* name : names)
@@ -459,6 +465,13 @@ bool HasExternal(Player* tank)
 {
     return tank->HasAura(SPELL_PAIN_SUPPRESSION) || tank->HasAura(SPELL_GUARDIAN_SPIRIT) ||
            tank->HasAura(SPELL_HAND_OF_SACRIFICE);
+}
+
+bool CanSacrifice(Player* helper)
+{
+    bool const frail = IsHeroicRaid(helper) && IsHealer(helper);
+    return helper->getClass() == CLASS_PALADIN &&
+           helper->GetHealthPct() >= (frail ? SACRIFICE_HEALER_PCT : SACRIFICE_MIN_PCT);
 }
 
 Player* GetHalionExternalTarget(PlayerbotAI* botAI, std::string& spell)

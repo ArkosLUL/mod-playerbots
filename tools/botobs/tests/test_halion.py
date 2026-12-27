@@ -613,6 +613,37 @@ class HalionReader(unittest.TestCase):
         self.assertTrue(row["early"])
         self.assertTrue(halion.by_the_mouth(trace, blow))
 
+    def test_the_guard_counts_what_happened_before_the_berserk(self):
+        def scene(when: int, health: float) -> dict:
+            others = [row(9200 + index) for index in range(15)]
+            return {"t": when, "e": "snap", "hz": [], "u": [
+                row(TWILIGHT, target=INNER), row(INNER, health=health),
+                *(row(guid) for guid in (TANK, MAGE, PRIEST, PALADIN, DRUID)), *others]}
+        fallen = {"e": "death", "killer": TWILIGHT, "blow": [TWILIGHT, 40_000]}
+        raid = [{"g": 9200 + index, "n": f"Extra{index}", "r": "ranged", "c": 8, "h": 0} for index in range(15)]
+        records = [rec for rec in pull() if rec["e"] not in ("snap", "death", "end")]
+        records[0]["roster"] = records[0]["roster"] + raid
+        trace = load([records[0], *sorted([
+            *records[1:], *(scene(when * 1000, 90.0) for when in range(120, 161)), scene(161_000, 70.0),
+            note(120_000, "hal.corpphys", 5), note(120_000, "hal.corptwi", 5),
+            note(140_000, "hal.corptwi", 10), note(150_000, "hal.corptwi", 7),
+            {"t": 125_000, "e": "cast", "s": PALADIN, "sp": halion.SACRIFICE, "tgt": INNER},
+            {"t": 161_500, "e": "cast", "s": PALADIN, "sp": halion.SACRIFICE, "tgt": INNER},
+            hit(130_000, MAGE, halion.CLEAVE, 50_000, source=TWILIGHT),
+            {**fallen, "t": 130_020, "g": MAGE, "rewind": [[130_020, TWILIGHT, halion.CLEAVE, 50_000]]},
+            {**fallen, "t": 136_000, "g": PALADIN, "rewind": []},
+            hit(162_000, INNER, 0, 40_000, source=TWILIGHT), hit(163_000, INNER, 0, 40_000, source=TWILIGHT),
+            {**fallen, "t": 163_010, "g": INNER, "rewind": []}], key=lambda rec: rec.get("t", -1)),
+            {"t": 200_000, "e": "end", "out": "wipe"}])
+        found = halion.guard_row(trace, halion.raid_frames(trace))
+        self.assertEqual((found["bursts"], found["tanks"], found["cleaved"]), ([True], 1, 1))
+        self.assertEqual((found["sacrificed"], found["given"], found["externals"]), (1, 2, [1, 2]))
+        self.assertEqual(found["grown"][0], 10_000)
+        text = "\n".join(halion.guard_lines([found]))
+        self.assertIn("1 before 8:00, in 1 pulls, 0 at the Berserk", text)
+        self.assertIn("50% (n 2)", text)
+        self.assertIn("giving Hand of Sacrifice: 1 of 2", text)
+
 
 if __name__ == "__main__":
     unittest.main()

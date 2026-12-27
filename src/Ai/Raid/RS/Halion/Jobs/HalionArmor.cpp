@@ -20,7 +20,8 @@ namespace RsHalion
 namespace
 {
 constexpr uint8 EXPOSE_LEAST_POINTS = 4;
-constexpr int32 EXPOSE_REFRESH_MS = 3000;
+constexpr int32 EXPOSE_REFRESH_MS = 5000;
+constexpr int32 EXPOSE_SAVE_MS = 11000;
 
 bool SuppliesArmorDebuff(Player* member)
 {
@@ -43,9 +44,8 @@ bool FallsToThisRogue(Player* bot)
                             return first || SuppliesArmorDebuff(mate);
                         });
 }
-}
 
-Creature* GetHalionExposeTarget(PlayerbotAI* botAI)
+Creature* DragonToExpose(PlayerbotAI* botAI, int32 fromMs)
 {
     HalionState const* state = LiveState(botAI);
     Player* bot = botAI->GetBot();
@@ -54,12 +54,26 @@ Creature* GetHalionExposeTarget(PlayerbotAI* botAI)
 
     HalionMine const* mine = MineOf(bot);
     Creature* dragon = DragonUnit(*state, bot);
-    if (!dragon || !mine || mine->hold != HalionHold::None || bot->GetVictim() != dragon ||
-        bot->GetComboPoints(dragon) < EXPOSE_LEAST_POINTS || !FallsToThisRogue(bot))
+    if (!dragon || !mine || mine->hold != HalionHold::None || bot->GetVictim() != dragon || !FallsToThisRogue(bot))
         return nullptr;
 
     Aura const* exposed = botAI->GetAura("expose armor", dragon);
-    bool const lasts = exposed && exposed->GetDuration() > EXPOSE_REFRESH_MS;
+    bool const lasts = exposed && exposed->GetDuration() > fromMs;
     return lasts || botAI->HasAura("sunder armor", dragon) || botAI->HasAura("acid spit", dragon) ? nullptr : dragon;
+}
+}
+
+Creature* GetHalionExposeTarget(PlayerbotAI* botAI)
+{
+    Creature* dragon = DragonToExpose(botAI, EXPOSE_REFRESH_MS);
+    return dragon && botAI->GetBot()->GetComboPoints(dragon) >= EXPOSE_LEAST_POINTS ? dragon : nullptr;
+}
+
+bool SavesPointsForExpose(PlayerbotAI* botAI) { return DragonToExpose(botAI, EXPOSE_SAVE_MS) != nullptr; }
+
+bool SavesPointsOverSliceAndDice(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    return bot->getClass() == CLASS_ROGUE && botAI->HasAura("slice and dice", bot) && SavesPointsForExpose(botAI);
 }
 }

@@ -474,3 +474,57 @@ loses 16 and 25k in its first two 40 s.
 | 2 | 25N | 30 of 30, 4:48 | the same | below 8 of 10 a design |
 
 **Places.** None new.
+
+## Round 9
+
+**Read.** The 30 pulls at 25H of `3a9b15526` (window 242), the plan `plans/halion-r9-tactics.md`, and its replays run again.
+
+**Verdict on round 8.** 0 of 10 in A, B and C, 28 of 30 ended by the Berserk. All of it stays.
+
+| Change | Figure | Before | Aim | Now |
+|---|---|---|---|---|
+| 1 Ember tank's ban | waves another tank took | 5 of 68 | 2 | 9 of 111, healers killed by Embers 0: aim missed, not worse |
+| 2 falling meteor | an add alive at 50%; outside tank or healer dead in phase two | 3 of 24; 6 | none, out over 2 | 0 of 27; 1 |
+| 3 last moment | tank later than 20 s | 10 | falling meteor only | 2, as many as had one falling |
+| 3 | half the damage dealers inside; the slowest | 16.0; 40.1 s | 15; 17 | 8.1; 30.3 s |
+| 4 mouth | dead on arrival; first healer after the tank | 0.5; 2.2 s | 0.1, out over 6 s | 0.0; 4.0 s |
+| all | first tank inside dead before 50% | 0 | 0, out over 3 | 3: at the limit, watch |
+| Heroism | 50% | 4:08 | 3:50, out over 3:57 | gone back to phase three (449): 4:01.5 |
+
+**Changed**, the plan's four, in its order
+
+1. *Nobody stops for corporeality.* Every second damage dealer stopped at step 3 or lower, 129 s a pull. Without: 3.6 s sooner (A 2.4,
+   B 6.1, C 3.6), steps 7 and up as rare as with it (25 pulls replayed).
+2. *Threat.* The brake lets go later (90/80% for 20 s after a dragon wakes, then 100/95%), and inside every ready Tricks and
+   Misdirection goes to the tank: 88% went to damage dealers, who then overtook him. Replay: 4.3 s (A 6.0, B 6.9, C 0.6), crossings of
+   110% from 4 to 0. All who go out at 50% save theirs from 57% on, both hunters too: the second gives his to Halion's tank as he wakes.
+   Halion's tank leaves the Inferno for Halion at the same limits (`BrakeOf`): at the old 90/80% dealers now running at 90 to 100%
+   would have kept him off it. Not replayed.
+3. *Expose Armor for a realm without a warrior or worm*: B's inside dragon wore no armor debuff at all, C's 19% of phase three. The class
+   trigger looks at the whole raid.
+4. *Ember tank 3 yd past the ball's middle, phase three only*: Embers beside the Inferno 21% less of the time, a melee reach of 77% (95).
+   Worth nearer 1 s than the plan's 3 to 4.
+5. *Reader*: `--ahead` has five lines on the race. The walk judge knows the beams, from the new probe `hal.beam`: old traces show no
+   angle. For that `Area` got `hits` (shared, `raidobs/areas.py`, `walks.py`).
+
+**New walking.** The Ember tank's place only; he walks to the ball anyway.
+
+**Next pulls must show** (25H, `--ahead --window`)
+
+| Change | Figure | Now | Must show | Back if |
+|---|---|---|---|---|
+| all | left at 8:00 with 22 or more up | 2.9 to 7.5% | 2% or dead | |
+| 1 | stopped for corporeality | 129 s | 0 | step 8 or higher over 2% of the time with 21 alive, or tanks dead at step 7 and up in 3 more pulls (`--corporeality`) |
+| 2 | stopped for threat in phase two | 109 s | 30 s | a dragon on no tank over 0.3 s a minute after 50% (0.15), or one turned dragon kills three in 2 pulls: brake back to 90/80%, redirects stay |
+| 2 | redirects inside on a tank | 12% of 6.3 a pull | 90% | |
+| 2 | outside tank dead within 25 s after 50% | 0 of 27 | 0 | over 3 |
+| 2 | Infernos held four fifths of their time in phase three, 22 up | 81% | 81% | under 73% |
+| 3 | armor debuff inside, B; C in phase three | 0; 19% | 85% | B's melee in phase two gain under 3% on its casters while not stopped |
+| 4 | Ember health in phase three | 1.58 | 1.45 | over 1.50, or Embers kill more |
+
+**The plan, checked.** Wrong or missing: the edge of the ball ignores the melee's reach (4); row 29 of the tactic table did hold a stop
+for corporeality, tunable and now changed there; saving Misdirection for one hunter only would have undone round 6's split; Tricks
+needs 20 yd and rogues stand 23 yd from the tank by centres, but combat reach counts and it still goes out 2.6 to 3.1 times a rogue.
+
+**Places.** Ember tank in phase three, inside the ball already probed: (3165.4, 519.0) and (3162.8, 550.0), z 72.9, 17.6 yd from
+Halion. They turn with him.

@@ -114,6 +114,9 @@ float RsHalionHelpMultiplier::GetValue(Action* action)
     if (Cures(action))
         return IsHalionCureEarly(botAI, action->GetTarget()) ? 0.0f : 1.0f;
 
+    if (dynamic_cast<CastHandOfSacrificeOnPartyAction*>(action) && !CanSacrifice(bot))
+        return 0.0f;
+
     Unit* target = CastsExternal(action) ? action->GetTarget() : nullptr;
     return target && target->ToPlayer() && HasExternal(target->ToPlayer()) ? 0.0f : 1.0f;
 }

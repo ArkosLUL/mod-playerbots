@@ -169,12 +169,15 @@ void UpdateClump(HalionState& state, Player* bot, std::vector<Player*> const& me
     clump.facing = FacingAhead(state, bot, now);
     state.clumpFace = InSteps(clump.facing);
 
+    Cutter const cutter = CutterNow(state, now);
+    Volley const volley = VolleyOf(state, now);
     ClumpRules rules;
-    rules.flank = RsHalionPlan::ClumpFlank(clump.dragon, clump.facing, rules, clump.hazards);
+    rules.flank = RsHalionPlan::ClumpFlank(cutter, volley, clump.dragon, clump.facing, rules, clump.hazards);
     state.clumpFlank = static_cast<uint32>(std::lround(rules.flank / DEG));
-    clump.bearing = clump.known ? RsHalionPlan::ClumpBearing(CutterNow(state, now), VolleyOf(state, now), clump.dragon,
-                                                             clump.facing, clump.bearing, rules)
-                                : RsHalionPlan::Signed(clump.facing + rules.flank);
+    clump.bearing =
+        clump.known
+            ? RsHalionPlan::ClumpBearing(cutter, volley, clump.dragon, clump.facing, clump.bearing, rules)
+            : RsHalionPlan::Signed(clump.facing + rules.flank);
     clump.known = true;
     DealRows(clump, state, members);
 }
@@ -197,12 +200,15 @@ Point ClumpPlaceOf(HalionState const& state, Player* bot, uint32 now, bool& urge
     HalionPlaces const& places = PlacesOf(clump, row);
     auto const mine = places.index.find(bot->GetGUID());
     ClumpPlace const place = RsHalionPlan::PlaceInClump(row, mine != places.index.end() ? mine->second : 0);
-    Point const spot = RsHalionPlan::ClumpShift(
-        clump.dragon, clump.facing, Polar(clump.dragon, clump.bearing + place.off, place.out), clump.hazards);
+    Cutter const cutter = CutterNow(state, now);
+    Volley const volley = VolleyOf(state, now);
+    Point const spot = RsHalionPlan::ClumpShift(cutter, volley, clump.dragon, clump.facing,
+                                                Polar(clump.dragon, clump.bearing + place.off, place.out),
+                                                ClumpRules{}, clump.hazards);
 
     Point const from = At(bot);
     urgent = BeamHoldsOff(state, from, now) < BEAM_AHEAD;
-    return RsHalionPlan::ClumpStep(CutterNow(state, now), VolleyOf(state, now), from, spot, RunSpeed(bot));
+    return RsHalionPlan::ClumpStep(cutter, volley, from, spot, RunSpeed(bot));
 }
 
 Point TwilightTankPlaceOf(HalionState& state, Player* bot, uint32 now, bool& urgent)

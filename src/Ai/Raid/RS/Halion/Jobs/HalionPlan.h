@@ -704,25 +704,26 @@ struct ClumpRules
 
 inline float ArmAngle(float keep, float out) { return std::asin(std::clamp(keep / std::max(out, 0.1f), 0.0f, 1.0f)); }
 
-inline float ClumpBearing(Cutter const& cutter, Volley const& volley, Point dragon, float facing, float current,
-                          ClumpRules const& rules)
+inline float LeadBehindTank(Cutter const& cutter, Point dragon, float facing, Point p, float seconds)
+{
+    constexpr float TANK_OUT = 16.0f;
+    float const spacing = cutter.Spacing();
+    if (spacing > QUARTER + DEG)
+        return Lead(cutter, p, seconds);
+
+    Point const tank = Polar(dragon, facing, TANK_OUT);
+    float const behind = Turn(cutter.Way() * (Bearing(cutter.pivot, tank) - Bearing(cutter.pivot, p)), 2.0f * PI);
+    return Lead(cutter, tank, seconds) + spacing - behind;
+}
+
+inline float GapBearing(Cutter const& cutter, Volley const& volley, Point dragon, float facing, ClumpRules const& rules)
 {
     constexpr int STEPS = 40;
 
     float const wanted = facing + rules.flank;
-    if (volley.startsIn > rules.decide || volley.endsIn <= 0.0f)
-        return OffAngle(current, wanted) <= rules.idlePlay ? current : Signed(wanted);
-
     float const at = std::max(volley.startsIn, rules.react);
     float const least = rules.spread + ArmAngle(rules.behindKeep, rules.out);
     float const most = cutter.Spacing() - rules.spread - ArmAngle(rules.aheadKeep, rules.out);
-    auto const lead = [&](float bearing) { return Lead(cutter, Polar(dragon, bearing, rules.out), at); };
-
-    float const now = lead(current);
-    float const off = Signed(current - wanted);
-    if (off >= -rules.facePlay && off <= rules.tailPlay && now >= least && now <= most)
-        return current;
-
     float const lasts = least + rules.spare + std::fabs(cutter.rate) * (volley.endsIn - at);
     float const aim = std::min(lasts, most - rules.spare);
     float best = wanted;
@@ -731,7 +732,7 @@ inline float ClumpBearing(Cutter const& cutter, Volley const& volley, Point drag
     {
         float const share = static_cast<float>(step) / static_cast<float>(STEPS);
         float const bearing = wanted - rules.facePlay + (rules.facePlay + rules.tailPlay) * share;
-        float const there = lead(bearing);
+        float const there = LeadBehindTank(cutter, dragon, facing, Polar(dragon, bearing, rules.out), at);
         float const missed = std::max({least - there, there - most, 0.0f});
         float const cost = missed > 0.0f ? 10.0f + missed : std::fabs(aim - there);
         if (cost < bestCost)
@@ -742,6 +743,30 @@ inline float ClumpBearing(Cutter const& cutter, Volley const& volley, Point drag
     }
 
     return Signed(best);
+}
+
+inline float ClumpBearing(Cutter const& cutter, Volley const& volley, Point dragon, float facing, float current,
+                          ClumpRules const& rules)
+{
+    float const wanted = facing + rules.flank;
+    if (volley.startsIn > rules.decide || volley.endsIn <= 0.0f)
+        return OffAngle(current, wanted) <= rules.idlePlay ? current : Signed(wanted);
+
+    float const at = std::max(volley.startsIn, rules.react);
+    float const least = rules.spread + ArmAngle(rules.behindKeep, rules.out);
+    float const most = cutter.Spacing() - rules.spread - ArmAngle(rules.aheadKeep, rules.out);
+    float const now = LeadBehindTank(cutter, dragon, facing, Polar(dragon, current, rules.out), at);
+    float const off = Signed(current - wanted);
+    bool const holds = off >= -rules.facePlay && off <= rules.tailPlay && now >= least && now <= most;
+    return holds ? current : GapBearing(cutter, volley, dragon, facing, rules);
+}
+
+inline bool FitsBehindTank(Cutter const& cutter, Volley const& volley, Point dragon, float facing, Point p)
+{
+    constexpr float KEEP = 3.4f;
+    float const arm = ArmAngle(KEEP, Distance(cutter.pivot, p));
+    float const lead = LeadBehindTank(cutter, dragon, facing, p, std::max(volley.startsIn, 0.0f));
+    return lead >= arm && lead <= cutter.Spacing() - arm;
 }
 
 enum class ClumpRow : uint8_t
@@ -776,26 +801,34 @@ inline ClumpPlace PlaceInClump(ClumpRow row, uint32_t index)
     return {row == ClumpRow::Melee ? MELEE_COLUMN * column + MELEE_TAILWARD : COLUMN * column, NEAREST + ROW * line};
 }
 
-inline float ClumpFlank(Point dragon, float facing, ClumpRules const& rules, std::vector<Circle> const& hazards)
+inline float ClumpFlank(Cutter const& cutter, Volley const& volley, Point dragon, float facing, ClumpRules const& rules,
+                        std::vector<Circle> const& hazards)
 {
     constexpr float OFFERS[5] = {0.0f, -15.0f, 15.0f, -25.0f, 25.0f};
+    constexpr std::size_t WRONG_GAP = 100;
+    bool const fires = volley.startsIn <= VOLLEY_KNOWN && volley.endsIn > 0.0f;
 
     float best = rules.flank;
     std::size_t fewest = std::numeric_limits<std::size_t>::max();
     for (float const offer : OFFERS)
     {
-        float const flank = rules.flank + offer * DEG;
+        ClumpRules offered = rules;
+        offered.flank = rules.flank + offer * DEG;
+        float const parked = fires ? GapBearing(cutter, volley, dragon, facing, offered) : 0.0f;
         std::size_t hit = 0;
         for (ClumpRow const row : {ClumpRow::Melee, ClumpRow::Ranged, ClumpRow::Shooter})
             for (uint32_t index = 0; index < 5; ++index)
             {
                 ClumpPlace const place = PlaceInClump(row, index);
-                hit += Clear(Polar(dragon, facing + flank + place.off, place.out), hazards) ? 0 : 1;
+                hit += Clear(Polar(dragon, facing + offered.flank + place.off, place.out), hazards) ? 0 : 1;
+                if (fires &&
+                    !FitsBehindTank(cutter, volley, dragon, facing, Polar(dragon, parked + place.off, place.out)))
+                    hit += WRONG_GAP;
             }
 
         if (hit < fewest)
         {
-            best = flank;
+            best = offered.flank;
             fewest = hit;
         }
     }
@@ -803,7 +836,8 @@ inline float ClumpFlank(Point dragon, float facing, ClumpRules const& rules, std
     return best;
 }
 
-inline Point ClumpShift(Point dragon, float facing, Point place, std::vector<Circle> const& hazards)
+inline Point ClumpShift(Cutter const& cutter, Volley const& volley, Point dragon, float facing, Point place,
+                        ClumpRules const& rules, std::vector<Circle> const& hazards)
 {
     constexpr float NEAREST = 12.0f;
     constexpr float FARTHEST = 28.0f;
@@ -811,19 +845,24 @@ inline Point ClumpShift(Point dragon, float facing, Point place, std::vector<Cir
     constexpr float COLUMN = 5.0f;
     constexpr float FACE_KEEP = 45.0f;
     constexpr float TAIL_KEEP = 130.0f;
-    if (Clear(place, hazards))
+    constexpr float IN_FIRE = 1000.0f;
+    bool const fires = volley.startsIn <= rules.decide && volley.endsIn > 0.0f;
+    auto const fits = [&](Point p) { return !fires || FitsBehindTank(cutter, volley, dragon, facing, p); };
+    bool const serves = fits(place);
+    if (serves && Clear(place, hazards))
         return place;
 
     Point best = place;
-    float bestWay = std::numeric_limits<float>::max();
+    float bestWay = serves ? IN_FIRE : std::numeric_limits<float>::max();
     for (float off = FACE_KEEP; off <= TAIL_KEEP; off += COLUMN)
         for (float out = NEAREST; out <= FARTHEST; out += ROW)
         {
             Point const p = Polar(dragon, facing + off * DEG, out);
-            if (Clear(p, hazards) && Distance(p, place) < bestWay)
+            float const way = Distance(p, place) + (Clear(p, hazards) ? 0.0f : IN_FIRE);
+            if (fits(p) && way < bestWay)
             {
                 best = p;
-                bestWay = Distance(p, place);
+                bestWay = way;
             }
         }
 
