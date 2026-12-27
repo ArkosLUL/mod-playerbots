@@ -212,7 +212,7 @@ is the Catmull-Rom tangent plus π (`MotionTransport::Update`).
   | Alliance | z 467.0-467.1: (-378.0, 2009.3), (-379.4, 2008.9), (-376.5, 2009.8), (-378.5, 2011.0), (-379.9, 2010.5), (-377.1, 2011.4), (-379.0, 2012.6), (-380.5, 2012.2), (-379.6, 2014.3): 836 to 901 samples on the middle ones, 2 to 13 on the side ones | z 467.2-467.6: (-389.3, 2045.9) the launch point, (-386.8, 2046.4), (-391.6, 2045.1), (-384.4, 2047.1), (-389.9, 2048.2), (-387.5, 2048.9), (-392.3, 2047.5), (-385.1, 2049.5), (-394.7, 2046.9), (-382.7, 2050.2): 45 samples or more each |
   | Horde, never pulled | z 470.9: (-448.5, 2458.6), (-447.0, 2458.8), (-450.0, 2458.5), (-448.3, 2456.9), (-446.8, 2457.0), (-449.8, 2456.7), (-448.2, 2455.1), (-449.6, 2455.0), (-448.0, 2453.6), the deck part the Alliance raid stands on at home | z 470.5-471.1: (-444.8, 2420.1) the launch point, (-442.6, 2420.3), (-447.5, 2419.5), (-440.1, 2420.7), (-450.0, 2419.1), (-444.7, 2417.4), (-442.2, 2417.8), (-447.1, 2417.0), (-439.7, 2418.2), (-449.6, 2416.6), inside the core's crew slots |
 - **The ranged's places on the enemy ship** (`GsbSide::rangedPlaces`), 13 yd or more from the board tank's spot,
-  so out of his Cleave's chain, 1.4 yd or more apart; the last is one of the melee's nine:
+  so out of his Cleave's chain though in the captain's front half, 1.4 yd or more apart; the last is one of the melee's nine:
 
   | Raid | World x, y | Samples within 0.75 yd |
   |---|---|---|

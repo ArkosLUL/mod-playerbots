@@ -164,8 +164,12 @@ rate:
   within 39.5 yd, or a rocket on their place.
 - They land on seven places of their own between the healers' landing point and
   the melee's places, 21 to 29 yd from the mage, 13 yd or more from the tank's
-  spot; the captain stood 15 yd or more from each in 95% of snapshots. They stand
+  spot; the captain stood 14.6 yd or more from each in 95% of snapshots. They stand
   there and shoot; only a mage out of range moves them.
+- **Not as planned: the places are not out of his front.** He faces the rail, so
+  all seven lay in his front half in 99 to 100% of snapshots, as the landing point
+  does. Distance keeps them out of Cleave: it reaches 10 yd from his target, and
+  that target never stood within 13 yd of one from 2 s after the ice.
 - As boarders they save their burst for the first mage (297), so the first wave
   takes less of it from 0:12.
 - **Left on our deck**: home tank, 2 healers, 4 gunners in every design. In these
