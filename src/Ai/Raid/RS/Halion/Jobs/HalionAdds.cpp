@@ -42,8 +42,6 @@ constexpr float COLLECT_REACH = 30.0f;
 constexpr float AREA_TAUNT_REACH = 9.0f;
 constexpr uint32 AREA_TAUNT_FROM = 3;
 constexpr float AREA_TAUNT_TURNS_DRAGON = 30.0f;
-constexpr float RIVAL_AT = 0.9f;
-constexpr float RIVAL_UNTIL = 0.8f;
 
 bool IsAwake(HalionSighting const& add, uint32 wakesMs, uint32 now)
 {
@@ -151,7 +149,7 @@ Creature* PickEmber(HalionState const& state, Player* bot, float reach, uint32 n
     return best;
 }
 
-bool DragonNeedsTank(HalionState const& state, Player* tank)
+bool DragonNeedsTank(HalionState const& state, Player* tank, uint32 now)
 {
     Creature* dragon = tank && state.physical.active ? UnitOf(tank, state.physical.guid) : nullptr;
     if (!dragon)
@@ -163,7 +161,8 @@ bool DragonNeedsTank(HalionState const& state, Player* tank)
         if (ref->GetVictim() != tank)
             next = std::max(next, ref->GetThreat());
 
-    return dragon->GetVictim() != tank || next >= (state.dragonFirst ? RIVAL_UNTIL : RIVAL_AT) * own;
+    HalionBrake const brake = BrakeOf(state.physical, now);
+    return dragon->GetVictim() != tank || next >= (state.dragonFirst ? brake.until : brake.from) * own;
 }
 }
 
@@ -192,7 +191,7 @@ void UpdateAdds(HalionState& state, Player* bot, uint32 now)
 
     state.embers = embers;
     state.infernos = infernos;
-    state.dragonFirst = infernos && DragonNeedsTank(state, PlayerOf(bot, tank));
+    state.dragonFirst = infernos && DragonNeedsTank(state, PlayerOf(bot, tank), now);
     if (embers + infernos == 0)
         return;
 

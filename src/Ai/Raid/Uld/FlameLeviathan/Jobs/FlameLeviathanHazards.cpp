@@ -28,12 +28,9 @@ uint32 TowerOf(Unit* hazard)
     }
 }
 
-std::vector<Unit*> TowerHazards(Player* bot, uint32 towers)
+std::vector<Unit*> Harmful(Player* bot, std::vector<Unit*> hazards, uint32 towers)
 {
     FlameLeviathanState const* state = StateOf(bot);
-    std::vector<Unit*> hazards = Listed(bot, NearestNpcs(bot),
-                                        {NPC_FL_THORIM_HAMMER_TARGET, NPC_FL_MIMIRONS_INFERNO_TARGET,
-                                         NPC_FL_MIMIRONS_INFERNO, NPC_FL_HODIRS_FURY_TARGET});
     std::erase_if(hazards, [&](Unit* hazard)
                   {
                       uint32 const tower = TowerOf(hazard);
@@ -41,6 +38,15 @@ std::vector<Unit*> TowerHazards(Player* bot, uint32 towers)
                              (tower == FL_TOWER_FROST && !(state && state->furyArmed.count(hazard->GetGUID())));
                   });
     return hazards;
+}
+
+std::vector<Unit*> TowerHazards(Player* bot, uint32 towers)
+{
+    return Harmful(bot,
+                   Listed(bot, NearestNpcs(bot),
+                          {NPC_FL_THORIM_HAMMER_TARGET, NPC_FL_MIMIRONS_INFERNO_TARGET, NPC_FL_MIMIRONS_INFERNO,
+                           NPC_FL_HODIRS_FURY_TARGET}),
+                   towers);
 }
 }
 
@@ -100,6 +106,14 @@ Unit* HazardAtHull(Player* bot, uint32 strictTowers)
                   [&](Unit* hazard)
                   { return gap(hazard) < (TowerOf(hazard) & strictTowers ? 0.0f : ULDUAR_FL_TOWER_HAZARD_MARGIN); },
                   gap);
+}
+
+std::vector<Unit*> ArenaHazards(Player* bot)
+{
+    std::vector<Creature*> const spotted =
+        ArenaCreatures(bot, {NPC_FL_THORIM_HAMMER_TARGET, NPC_FL_MIMIRONS_INFERNO_TARGET, NPC_FL_MIMIRONS_INFERNO,
+                             NPC_FL_HODIRS_FURY_TARGET});
+    return Harmful(bot, {spotted.begin(), spotted.end()}, FL_TOWER_ALL);
 }
 
 std::vector<Unit*> HazardsNear(Player* bot, uint32 towers, float radius)

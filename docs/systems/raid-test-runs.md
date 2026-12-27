@@ -438,7 +438,8 @@ with their places. Before trusting a boss's figures:
   the boss's facts sheet: an ability no recorded bot was hit by (the Lich
   King's Shadow Trap, drawn at the reach that sets it off, not its blast),
   ground without a unit (the platform edge that falls), an ability that does
-  no damage or hits most of the raid at once. Hand-check a sample with
+  no damage or hits most of the raid at once. An `Area` that reaches only some
+  bots (one realm's) names them in `hits`. Hand-check a sample with
   `--rule`.
 - **Targets are taken as given:** running to a badly chosen one counts as
   needed.

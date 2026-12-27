@@ -351,8 +351,15 @@ phase chilled melee wear the newest tomb meanwhile (248): Chilled procs only fro
   stand but MT keeps 12, the dodge's 11 plus the yard a bot may park short.
 - **A beacon is a hazard only where it will freeze**, its spot or as far as it gets, never where it is now: half the
   last phase's splash dodges were from one walking past, who froze 10.5 yd or more away.
-- **Bomb hides spread over every held tomb** (**user call**), so melee wear each to its floor. A tomb within 3 yd of the
-  marker doesn't count, and a hide must be reached 1 s before the blast.
+- **One tomb pair a bot for all four bombs** (**user call**, 451, amending 142's new spread at each bomb), dealt at the
+  first marker. Tanks and melee go evenly over the pairs, counted per tomb, so a tomb without a partner gets half as
+  many; the ranged even out the rest. Healers take the nearest pair: any two hides of one bomb lie within 23 yd. Dealing
+  anew at each bomb made a damage dealer change pairs 1.14 times an air phase, a 2 s walk each; replayed, one deal wears
+  no fewer tombs.
+- **A bot leaves its pair** when it has no hide there in time, or once, a melee damage dealer, when the pair is worn and
+  another is not.
+- A tomb within 3 yd of the marker doesn't count, and a hide must be reached 1 s before the blast. Of a pair's two hides
+  the one clear of the partner's ice block goes first: 6% of the bots at a 25H blast stood in a block.
 - **Hide spots are checked by a navmesh raycast from the tomb**, not from the bot, which fails along the floor's edge;
   never under 2.5 yd from its centre, which is inside the ice block.
 
@@ -375,6 +382,11 @@ phase chilled melee wear the newest tomb meanwhile (248): Chilled procs only fro
   to spare, never on a last-phase tomb: 36980 is in the base gate's `personalBurstAdds`, so this strategy must hold it.
   No summons on a held tomb (Army of the Dead, Gargoyle, Mirror Image and the like): its floor can't stop them.
 - **After the blast bots spread by health per attacker**; all on one tomb took a median 9 s.
+- **Ranged and healers keep their place until the last air tomb is gone** (**user call**, 451). Let go with the tombs, 4
+  in 10 ran 8.6 yd from the one they hid behind (class rows `flee` and Disengage), those ranged at 60% of the damage of
+  the ones who stayed. In place they can't walk into sight, so their pick needs a tomb in sight.
+- **A hunter shoots a tomb outside Auto Shot's minimum range**, about 13.8 yd off a tomb's centre, while an open one is in
+  sight. Its own pair never is: 12.8 s of the 23 s to the 4th blast went to melee swings.
 - **Once she lands melee keep breaking air tombs until every prisoner is out** (**user call**), any 40° or more off her
   line to her tank and over 10 yd from it, nearest first. Her back half only left P1 and P3 to the ranged. The line runs
   to her victim, not along her facing: she touches down facing south in 1 of 4 landings. A tomb under her body stays
@@ -626,13 +638,13 @@ before these:
 | `360f5758b` | place 1's self heal, the heal pick counts Backlash, a Hand that kills its paladin dropped, Guardian Spirit and Avenging Wrath held from 45% | - | 22 |
 | `e548a2feb` | carriers cast no totems, place 1 left when nothing heals from it, healthy carriers first onto it, the self heal from 60% | - | 18 |
 | `90de859d4` | Judgement of Light kept up, healers' instants on walks, externals owed through the global cooldown and over walks | 30 | 53 of 60 |
+| `7bb049ffc` | the 80% floor and 50% drop of Hand of Sacrifice, retribution paladins' turn at it and at Judgement of Light, the holder's taunt as she lands, damage dealers' instants on walks | 30 | 28 |
 
-**Now**, on `90de859d4`: 25N all clean, 7:33. 25H 47 of 60 clean (A 17 of 20, B 12, C 18), 53 kills at a median 6:23.
-What B loses, the last phase loses: a tank dead before the 6th death in 10 of its 20 pulls (A 3, C 2), the holy paladin
-among the first 5 dead in 9 (A 3, C 2). Healers are 50 of the phase's first-six deaths in 60 pulls (A 14, B 27, C 9).
+**Now**, on `7bb049ffc`: 25N all clean, 7:24. 25H 27 of 30 clean, 9 of 10 in each design, at a median 6:15; a tank dead
+before the 6th death in 2 of 30.
 
-**Built since, not pulled**: the 80% floor and the 50% drop of Hand of Sacrifice, the retribution paladins' turn at it
-and at Judgement of Light, the holder's taunt as she lands, damage dealers' instants on walks.
+**Built since, not pulled**: one tomb pair a bot, ranged and healers in place until the last air tomb is gone, hunters'
+tomb picks.
 
 **Open**, ranked by 25H pulls missed on `90de859d4` (of 60, or of those graded):
 
@@ -679,7 +691,8 @@ Change-only per bot; per-bot keys read `none` when their duty ends. The docstrin
 explains each key at length, and what older builds wrote. Its `--help` lists the views, and `--guide` prints each
 tactic's threshold beside its result, `n/a` where the pull never met the condition; a number in a line's name is the
 plan decision it grades. `--window <report>...` pools `--aims`, `--cleave`, `--light`, `--ahead`, the opening's threat,
-the last phase's tank and healer deaths and the `--guide` fails over a window report's pulls.
+the last phase's tank and healer deaths, the air phases' walks, pair changes and tomb wear (`--air` prints them per
+phase) and the `--guide` fails over a window report's pulls.
 
 What the rows don't say:
 

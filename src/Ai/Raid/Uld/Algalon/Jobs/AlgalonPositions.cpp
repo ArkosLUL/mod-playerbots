@@ -557,18 +557,6 @@ void EnsureAlgalonSlotAssignments(Player* bot, AlgalonEncounterState& state)
     }
 }
 
-bool IsAlgalonRebirthFormDue(PlayerbotAI* botAI, Player* bot)
-{
-    if (bot->getClass() != CLASS_DRUID || !bot->HasAura(SPELL_ALGALON_MOONKIN_FORM) || bot->isMoving() ||
-        !AlgalonEngaged(botAI))
-        return false;
-
-    AlgalonEncounterState const* state = FindState(bot);
-    Unit* corpse = state ? RebirthCorpse(bot, *state) : nullptr;
-    return corpse && bot->GetExactDist2d(corpse) <= sPlayerbotAIConfig.SpellDistance &&
-           bot->IsWithinLOSInMap(corpse);
-}
-
 bool AlgalonHeadsForFarHole(Player* bot)
 {
     AlgalonEncounterState const* state = FindState(bot);

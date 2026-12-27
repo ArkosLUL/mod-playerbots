@@ -11,6 +11,7 @@
 
 class Player;
 class PlayerbotAI;
+class Unit;
 
 namespace UldThorim
 {

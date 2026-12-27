@@ -67,7 +67,7 @@ bool IntimidationReady(PlayerbotAI* memberAI, Player* member, Creature* add, uin
     Pet* pet = member->GetPet();
     return pet && pet->IsAlive() && pet->IsWithinMeleeRange(add) &&
            StunLands(add, sSpellMgr->GetSpellInfo(SPELL_LDW_INTIMIDATION_STUN)) &&
-           memberAI->CanCastSpell(spellId, member);
+           memberAI->CanCastSpell(spellId, pet);
 }
 
 bool SplashesVictim(PlayerbotAI* memberAI, Creature* add)

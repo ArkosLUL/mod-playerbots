@@ -174,6 +174,7 @@ std::vector<Point> Puddles(Player* bot, WorldObject const* from);
 std::vector<Point> HeartbreakPuddles(Player* bot, WorldObject const* from);
 std::vector<Point> OtherRaiders(Player* bot);
 float Room(std::vector<Point> const& taken, Point at);
+float LaneRoom(std::vector<Point> const& puddles, Point from, Point to, float most);
 inline Point PointOf(Position const& at) { return {at.GetPositionX(), at.GetPositionY()}; }
 
 template <class Rank>

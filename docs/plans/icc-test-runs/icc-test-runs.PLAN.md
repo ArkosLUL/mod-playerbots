@@ -1039,10 +1039,152 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
       60); a raised raider's health 88% (80), dead again 1 in 4; the bear's damage on stars 15k (102k), out at 2 pulls lost to him
       loose off a bear; stars over the band at the second Big Bang's cast 3 (4); stars paced off in its cast 0 (out at 4); B and C 8
       kills each.
-  - **240** started 20:56 on `f9419357b`, 390 pulls, from the list above.
+  - **240**, 20:57 to 21:39 on `f9419357b`, 390 pulls, no freeze, no pull lost, 0.46% of the snapshots late:
+
+    | Boss | Kills (clean) | Median | Before | Next step |
+    |---|---|---|---|---|
+    | Lich King r53, 25H | 0 | - | 0 | `fix`, below |
+    | Halion r8, 25H | 0 | - | 0 | Heroism, asked; then `tactics` |
+    | Algalon r54 | 28 (25) | 6:13 | 22, 6:18 | `pull`, in 240b |
+    | Hodir / Kologarn / Razorscale, old fixes | 30 / 30 / 30 (all) | 2:39 / 2:21 / 6:14 | 2:39 / 2:16 / 6:18 | - |
+    | XT-002, old fixes | 30 (29) | 7:21 | 30, 7:10 | `pull`, in 240b |
+    | Faction Champions, old fixes | 29 (27) | 5:12 | 30, 5:12 | `positions` |
+    | Anub'arak, old fixes | 30 (30) | 7:40 | 24 to 27 of 30, 7:43 | faster |
+    | Loatheb, Noth, Heigan, 25N and 10N | 90 of 90 | - | - | with the Naxx session |
+    | Four Horsemen, 25N and 10N | 30 of 30 | 2:26 / 2:58 | 0 of 30 | with the Naxx session |
+
+    - Lich King r53, against window 236 (r50): 10 of 30 pulls reach 40% (3), median wipe at 46.5% (51), dropped 9.1 a pull (12.7), let go at
+      half her health in the first wave 51 of 61 (47 of 79), freed a wave with 14 dealers or more 1.72 (1.31), damage on him in phase
+      two 91k (76k). Aims: ranged on a Val'kyr at 1.5 s 81% (70), passengers alive after the first wave 45 of 61, 74% (75), fresh
+      Shamblings lost 2 of 94 (2), Raging Spirits 7 of 88 (6), none left a tank for ranged. All of these stay.
+    - Missed: no hammer in 9 s on 26 of 61 first carriers (8), and she stood still 3.5 s (6), under change 3's 5.1 s. Judge it with r54,
+      which changes the stuns (446): out if her stops are no longer there.
+    - **New, phase two's start:** 49 deaths before the first wave in 12 pulls (25 in 12). A Shambling alive past the first winter, in 4
+      of 30 pulls (1), shot its Shockwave through the raid gathering in the middle, 43 dead; a Raging Spirit alive past it killed 8 with
+      one Soul Shriek. Three wipes at 69%: traces `631_10`, `631_17`, `631_25`. Four pulls called a fourth Shambling (1). For round 56, `fix`.
+    - Halion r8: 50% at a median 3:59.5 (4:08), so over the 3:57 that sends Heroism back to phase three: with the user. The rest is met or close: tank
+      late in 3 pulls (10), 0 dead at his mouth (0.5 a pull), an add alive at 50% in 2 of 29 (3 of 24), half the dealers inside at 16.3 s (16.0,
+      aim 15). Wipes at a median 23% (28%), five at 3% or less.
+    - Algalon r54 met every aim: explosions nobody covered 15 (63), dead within 3 s of one 19 (49), a raised raider's health 90%, dead again 12
+      of 47, the bear's damage on stars 11k (102k), stars over the band 2 (4), none paced off. All of it stays.
+  - **240b**, 21:37 to 21:58 on the same build: Algalon 57 of 60 with 240's (clean A 19, B 18, C 19 of 20) and XT-002 60 of 60 (19 of 20
+    each), so both meet the done bar. XT-002 stays open: melee behind the scrap pile lost sight of him and stood there, out of every
+    healer's reach, until a Tympanic Tantrum. Fixed in `4c7902cf5`: 30 of 30 in 242, Tantrum deaths in 4 pulls (20 of 30).
   - **241**, built on `7bb049ffc` beside 240, 240 pulls: Sindragosa 25H and 25N, Mimiron, Freya, the Assembly, Flame Leviathan, 30 each,
     and Naxxramas' Four Horsemen (`e61e051dd`) and Razuvious, 30 each. Merged for it: Sindragosa r43 with 448 `7bb049ffc`,
     `nx/razuvious` `e61e051dd`. Her aims are in [her log](polish/sindragosa.md). Flame Leviathan's 30 pulls are the ones 444 waits for.
+    - Sindragosa r43 met every aim: 28 kills (27 clean, 9 a design), median 6:15 (6:23); 25N 30 of 30, 7:24. Paladins dead within 13 s of a
+      last-phase Hand 1 of 37 (10 of 83, aim 2), the holy paladin gave 6 of the 37 (42 of 83), no holder dead within 5 s of a dropped
+      Hand, a tank dead before the 6th death in 2 of 30 (aim 6), no first swing on a non-tank in 58 landings. All of it stays.
+    - The other seven setups won every pull: Mimiron 8:16, Freya 5:40, the Assembly 4:15, Flame Leviathan (A 4:30, B 4:14, C 4:45, target
+      4:27), the Four Horsemen 25n 2:25 and 10n 2:54, Razuvious 25n 2:00 and 10n 2:55, medians. 444's round 10 started on it.
+  - **241b**, 22:33 to 22:56 on 241's build, 30 more pulls each for the done bar, which all four now meet: Sindragosa 25H 56 kills of 60 (53
+    clean, median 6:15), 25N 60 of 60 (7:22 to 7:27), Mimiron 60 of 60 (8:15 to 8:22), Freya 60 of 60 (59 clean, B 5:44). 451 keeps
+    Sindragosa open.
+  - **242**, from 22:56 on `3a9b15526`, 360 pulls: the Lich King 25H and 25N (r54, r55, 450), Halion 25H (449), XT-002, 30 each, and
+    `naxx-rebuild/final-1.jobs.json` (240). Merged for it: Lich King r54 `ba31b7d2e` and r55 `3a9b15526`, 449 and 450 `97ddb58ee`,
+    XT-002 `4c7902cf5`, `nx/razuvious` `9308d569e`. Aims are in the bosses' logs. `src/Ai/Raid/Naxx` is frozen until `final-4` has
+    played, 242 to 245.
+    - Halion 25H (449): 0 of 30, median wipe 18% (23% in 240), 28 of 30 ended by the Berserk. The kill would come at 8:11 to 8:32
+      against 8:00. Raids now live, the damage is short by 3 to 6%. Next is the board's `tactics` step; his 1.3 health modifier is the question
+      after that.
+    - Lich King 25H (r54, r55): 0 of 30, median wipe 54.5% (46.5%). r54's stuns work. r55's fewer steps meet three of their outs: 23 dead in
+      phase one (9), Shockwave killed 10 there (3), 42 leftover Shamblings (24) killed 27 more in the first winter. Round 56, `fix`, keeps the
+      steps and mends the Shamblings.
+    - Lich King 25N: 7 kills of 30 (7), 3 clean (3). r54's druids and healers win inside the sword more often (10 of 18 back,
+      5 of 19 before), but hunters and warlocks lost 9 of 16, so 24 of 75 Harvests are still lost and his tank died 39 times in phase three (44).
+      Val'kyr stuns and passengers met their aims, and so did r55 there (no traps, no steps).
+    - XT-002 30 of 30, 7:07 to 7:16. Naxxramas' `final-1` won every pull, 30 each, but Kel'Thuzad 10n played only 8 of 30 (stopped at
+      23:39 for 243). Its session reads the reports.
+  - **243**, 23:48 to 00:18 on `b2819878e`, the last window of 2026-12-26, no new pulls from 00:11 because the PC went off at 00:30. Merged
+    for it: `8394301c3`, `aaa722b1b`, `990f8963d` (`raid-waiting-places`), `b2819878e`. Both `raid-pre-pull` settings stood at 1 for it only
+    (the user's yes); just the ToC scenarios count down. 30 pulls each:
+    - The second countdown round: Twins 30 of 30 (3:18 to 3:26), Anub'arak 25H 27 of 30 (7:22 to 7:48). Its session reads them.
+    - Flame Leviathan r10 30 of 30, medians A 3:30, B 3:28, C 3:38 (4:30, 4:14, 4:45), target 4:27 met. Both changes stay, see his log.
+    - Sindragosa r44: 25H 27 of 30, 6:13 to 6:17 (28, 6:15); 25N 30 of 30, 7:18 to 7:31. The tomb rule works: 0.28 pair
+      changes a damage dealer (1.14) and 4.0 s of walking (6.1) at 25H, nobody backs off. But the last tomb falls 2.7 s after the 4th bomb
+      (2.0) at 25H and 3.1 s (2.7) at 25N, past change 2's out at 25H. The user ordered it (451), so it is their call.
+    - Thorim r76: A 8, B 7, C 9 of 10. Camp deaths and Rebirths met their aims, B is still short. Next
+      round: Chain Lightning's crossings.
+    - `final-2`: Razuvious 25n and 10n and Gluth 25n won all 30, Gluth 10n 26 of 27; Grobbulus and Sapphiron did not play.
+    - Recording: `sindragosa-25h-20261226-2352-overhead`, a kill.
+  - **244**, the first of 2026-12-27, from 12:34 on `73ffa1ea8` (`38b8f5668` `rr/old-mistakes`, `740519929`) and mod-dungeon-clear
+    `afaec99` (waiting places), 265 raids: 30 pulls each of Mimiron, Faction Champions 25H and Flame Leviathan for `rr/old-mistakes`, 30 of
+    XT-002 for the done bar, 22 of Kel'Thuzad 10n, 3 of Gluth 10n, Grobbulus and Sapphiron 25n and 10n (30 each). Both `raid-pre-pull`
+    settings at 0. Over at 13:05, no pull lost, 0.08% of the snapshots late:
+
+    | Boss | Kills (clean) | Median | Before | Next step |
+    |---|---|---|---|---|
+    | Faction Champions 25H | 30 (30) | 4:59 | 29, 5:12 | `positions` |
+    | Mimiron hard mode | 30 (26) | 8:14 | 30, 8:16 | two Frost Bomb mistakes, below |
+    | Flame Leviathan, four towers | 30 (30) | 3:29 | 30, 3:29 | r11, below |
+    | XT-002 | 29 (29) | 7:04 | 30, 7:07 | `pull` for the done bar |
+    | Kel'Thuzad 10n / Gluth 10n | 22 of 22 / 3 of 3 | 7:43 / - | 30 of 30 with 242 / 29 of 30 with 243 | with the Naxx session |
+    | Grobbulus 25n / 10n | 30 / 30 | 1:46 / 2:08 | - | with the Naxx session |
+    | Sapphiron 25n / 10n | 30 / 30 | 2:44 / 3:24 | - | with the Naxx session |
+
+    - `rr/old-mistakes` harms none of its three bosses: Mimiron's stuck Shock Blast escapes went from 17 to 0. Its session found two more
+      old mistakes there, at the Frost Bomb, and asks the user; 30 pulls of Mimiron follow its merge.
+    - XT-002's loss is on B, after 90 kills in a row (240, 240b, 242): 3 of its first 6 deaths are Searing Light.
+  - **Lanes beside it, both merged since:** Lich King r56 `fix` (`56cd58548`) and Halion r9 `tactics` with its build (`a5e750673`, its two
+    Ember tank spots navprobed: flat floor at 72.89).
+    - r56's analyst: r55's steps are not what kills. The free tank dies on the way out to the first winter (r55's change 5) in 4 of 30
+      pulls (0 in 240), its back to the Shamblings and out of its healers' reach; 45 of 48 Shambling kills follow a free tank's death. The
+      way out goes, the steps stay.
+    - r9's plan has four changes: Tricks and Misdirection to the tank with a threat brake, nobody stops for Corporeality, the Ember
+      tank farther from the Inferno, Expose Armor from the rogue. Together 12 to 22 s of the 15 to 28 s a full raid is short. For the
+      user once it has played: his 1.3 health modifier. Also asked: the raid countdown on Halion.
+  - **245**, from 13:05 on `177bcd0c2` (452 merged, `72ef81b22` healthstones), 420 raids: 30 pulls each of Thorim, Yogg-Saron with Freya
+    and Algalon for 452. It plays `final-3` (240) and tests the waiting places for the raid countdown session, with both `raid-pre-pull` settings at 1: `icc-festergut`
+    25H, `uld-vezax` 25N and `naxx-patchwerk-west` 25N, 30 each, and no other Festergut, Vezax, Patchwerk or ToC job. A Patchwerk pull may wait 5 minutes for him to walk up.
+    Over at 13:48, no pull lost, 0.63% of the snapshots late:
+
+    | Boss | Kills (clean) | Median | Before | Next step |
+    |---|---|---|---|---|
+    | Thorim hard mode (r76, 452) | 25: A 10, B 6, C 9 | 6:25 | 24, same code | r77 `positions`, running |
+    | Algalon (r54, 452) | 29 (25): 10, 10, 9 | 6:14 | 84 of 90, 6:12 | `pull` |
+    | Yogg-Saron with Freya (452) | 28: 9, 9, 10 | 9:46 | 29 of 30, 9:42 | `pull` |
+    | Noth 25n / 10n | 30 (30) / 30 (30) | 1:43 / 2:29 | - | with the Naxx session |
+    | Heigan 25n / 10n | 30 (30) / 30 (30) | 2:02 / 2:29 | - | with the Naxx session |
+    | Anub'Rekhan 25n / 10n | 30 (30) / 30 (30) | 1:23 / 1:29 | - | with the Naxx session |
+    | Maexxna 25n / 10n | 30 (30) / 30 (30) | 1:29 / 1:55 | - | with the Naxx session |
+    | Festergut 25H, General Vezax, Patchwerk (waiting places) | 30 each | - | - | with the countdown session |
+
+    - 452 works: on Thorim 32 Rebirths, 20 of them out of a form, no failed try, B's damage dealers dead 63 s a pull (77). It moves no
+      kill count outside chance on the three bosses.
+    - Algalon's heals ahead hold: a tank dead from 60% or more in 3 of 30 pulls (14 of 60 before them), raid deaths 1.5 a pull (2.85).
+      C's loss is Black Hole Explosion, 5 of its first 6 deaths.
+    - Yogg-Saron's two losses both end on Immortal Guardians; the first 6 deaths of A's are Crush.
+  - **246**, from 13:48 on `a5e750673`, mod-dungeon-clear `afaec99`, the countdown settings back at their defaults, 330 raids: `final-4`
+    (Gothik, Thaddius, Patchwerk at 25n and 10n), the Lich King 25H and 25N for r56, Halion 25H and 25N for r9, XT-002 for the done bar. An
+    overhead recording of the Lich King 25H runs beside it (408).
+    Over at 14:25, no pull lost, 0.25% of the snapshots late:
+
+    | Boss | Kills (clean) | Median | Before | Next step |
+    |---|---|---|---|---|
+    | Halion 25H (r9) | 8 (5), his first: A 4, B 1, C 3 | 7:54 (C) | 0 | r10 `fix` |
+    | Halion 25N (r9) | 30 (29) | 4:30 | 30 (29), 4:48 | `tactics` |
+    | Lich King 25H (r56) | 0, he ends at a median 51.5%, at best 44% | - | 0, 54.5% | r58 `tactics` |
+    | Lich King 25N (r56) | 7 (3): A 4, B 2, C 1 | 13:27 | 7 (3) | r57 plays in 247 |
+    | XT-002 | 30 (30) | 7:03 | 29 (29), 90 of 90 before that | meets the done rule |
+    | Gothik 25n / 10n | 30 (30) / 30 (30) | 5:00 / 5:06 | - | with the Naxx session |
+    | Thaddius 25n / 10n | 30 (30) / 30 (30) | 3:55 / 3:04 | - | with the Naxx session |
+    | Patchwerk 25n / 10n | 30 (30) / 30 (30) | 2:12 / 2:40 | - | with the Naxx session |
+
+    - Halion 25H: redirects 100% on a tank, no stops for threat or Corporeality; the armor debuff stands 79% of the time in the physical
+      realm, 69% inside (aim 85). A tank dies from 60% health or more in 11 of 30 pulls, two hits in about a second; design B loses to Cleave.
+      With 22 or more up at 8:00 he has 0.2 to 4.7% left.
+    - Lich King 25H, r56: deaths before the first Val'kyrs 66 to 34, 67 of 76 passengers of the first wave live (54 of 77). Its way out
+      meets two of its back-outs: 31 dead in phase one (23, out at 14), 21 of them to a Shockwave past the free tank's victim (10, out at 6).
+      Later waves are the wall: 252 of 608 Val'kyrs freed, 1.95 a wave with 14 or more damage dealers up, 0.66 with 10 to 13.
+  - **247**, on `bffe98533`, 330 raids: Flame Leviathan at 25 and 10 (r11), Mimiron, the Lich King 25N and 25H (r57, with a recording),
+    Lady Deathwhisper 25H, Blood-Queen 25N and 25H, Sartharion 10n, Shadron and Vesperon.
+  - **Merged for 247:** Flame Leviathan r11 (444's proposals 3 and 4, 453) `09afb7a39`, Mimiron's two Frost Bomb mistakes `424fa3623`, Lich
+    King r57 `fix` at 25N (what loses Harvest Souls inside the sword) `b5283f61e`, Lady Deathwhisper's hunters stunning the Deformed Fanatic
+    through their pet `bffe98533` (the check asked for a beast and got the hunter, so it never fired).
+  - **Lanes running:** Thorim r77 `positions` (phase two places that Chain Lightning cannot cross), Gunship r4 `build` (456: 1, 2, 3 and 5).
+  - **Next lanes:** Lich King r58 `tactics` at 25H (the Val'kyr phase, with 455), Halion r10 `fix` at 25H (tanks dead to two hits within a
+    second), Sindragosa (why the last tomb falls later), Council r23, Blood-Queen 25N faster, Valithria and Rotface `positions`.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
   constellation kite at (1602, -279), Halion's note `hal.burstlet` flipping every tick.
@@ -5064,6 +5206,39 @@ proposal of the study is agreed.
        breath, Blistering Cold and landing covers. Amends 399b and 432 a. A retribution one was ready at 32 of the holy paladin's 42
        last-phase Hands; 2 of 41 retribution Hands cost their paladin its life, 8 of 42 holy ones.
      - b) 443 c stays and is built, though it covers only 2.3% of the last phase.
+449. **Halion 25H: Heroism back in phase three** (2026-12-26, the user: "Yes to both"). At the pull (439's 6) 75% came 10 s sooner, but 50% at
+     3:59.5, over the 3:57 set for it. Built in `5c3dc5f7d`.
+450. **The Lich King's sword at normal: balance druids and holy paladins walk up to the Spirit Warden** (2026-12-26, the same answer), to 2.5
+     yd as restoration druids do, for Bash and the paladin's nukes. Amends r49's stand. Built in `d5877f01b`.
+451. **Sindragosa's air phase: one tomb pair a bot for all four bombs, nobody backs off a tomb** (2026-12-26, the user on the 22:02
+     recording: "I am not happy with bots moving back and forth between the 3 tombs, I think they spend more time walking and lose dps then
+     it help, if it is the opposite - tell me"; the affliction warlock ran from the tomb at 5:16, the survival hunter "wasted disengage
+     instead of attacking the other tomb he can shoot"). Amends 142's bomb hides over every held tomb: dealt once, not at each bomb.
+     - Window 241, 30 25H pulls: the changes cost 7% of the tombs' damage and bring nothing, but no kill time, since 302 of 360 tombs are at
+       10% before the 4th bomb all the same and she lands 5.4 s after it.
+     - The warlock and the hunter: the class rule "enemy too close", let loose as the tomb hold ends. 273 of 667 ranged and healer stays.
+     - Round 44, step `build`: plan `polish/plans/sindragosa-r44-build.md` on its branch. Told the user it starts as a lane ends.
+452. **Rebirth drops Moonkin and Cat Form on every boss** (2026-12-27, the user: "yes to both"), for druids who aren't tanking, in the
+     shared druid code; the 65% mana line stays for everything else. An ordered exception to 442. Yogg-Saron's, Algalon's and Thorim's
+     own copies go with it.
+453. **Flame Leviathan's demolishers stand still to throw at 10-man too** (2026-12-27, the same answer); the seats at 10 stay as they are
+     (444). Replay: 4:54 to 4:38.
+454. **Shared changes are kept in a list for later PRs** (2026-12-27, the user: "I want to keep a list of them so that we can PR them
+     later"): [shared-changes-upstream](../shared-changes-upstream/shared-changes-upstream.PLAN.md). A lane that changes shared code adds
+     its row with the merge.
+455. **Lich King phase two: the free tank stays at the camp with leftover adds while he is dragged to a Val'kyr** (2026-12-27, the user:
+     "Yes but he should be in rage of healers to not die"). Amends 324, which keeps them beside him for the cleave: that holds whenever
+     he is not dragged. 26 dead in 60 pulls as the adds turn on the way. The place counts only with healers in reach: a healer a Val'kyr
+     carries or who is dead does not count, and with too few in reach he goes to them. Never the Lich King's holder, or nobody drags him.
+     - Round 58, on what window 246 shows of round 56. Round 56's first try is in `6a60c4118` (`Jobs/LichKingStack.cpp`), taken out in
+       `bf6bef3e3`; it had no healer check and moved the holder too.
+456. **All six Gunship Battle changes from the 25H video study, and the passenger fix** (2026-12-27, the user to the study's session: "Pass
+     all 6 suggestions and the fix"): § Proposals of [the study](../gunship-video-study/gunship-video-study.PLAN.md), its order: 1, 2, 3 and 5
+     in one round, then 4, then 6 in a round of its own. Reopens a done boss. The aim is a faster kill with less walking, so 6 reports its
+     yards apart.
+     - Proposal 1 is general code by the user's choice, an exception to 442: in `PlayerbotAI::UpdateAI` the `shipPassenger` check must not
+       hold on instance maps. A commit of its own. Once tested, its hash and result go into the Gunship docs: another session sends it upstream
+       from there.
 
 ## Facts
 

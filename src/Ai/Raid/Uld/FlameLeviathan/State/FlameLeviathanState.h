@@ -43,6 +43,8 @@ struct FlameLeviathanMine
     uint32 detourSideMs = 0;
     Position detourGoal;
     std::optional<Position> dodgeGoal;
+    bool turning = false;
+    uint32 turnMs = 0;
 
     std::unordered_map<ObjectGuid, FlameLeviathanFlight> rockets;
     uint32 catapultSinceMs = 0;
@@ -57,6 +59,13 @@ struct FlameLeviathanSends
 {
     uint32 count = 0;
     uint32 last = 0;
+};
+
+struct FlameLeviathanStand
+{
+    Position goal;
+    bool driving = false;
+    char const* why = "hold";
 };
 
 struct FlameLeviathanPull
@@ -75,6 +84,8 @@ struct FlameLeviathanPull
     bool shutdownSoon = false;
     uint32 riders = 0;
     uint32 catapultOpenMs = 0;
+    std::unordered_map<ObjectGuid, uint32> gunOpenMs;
+    std::unordered_map<ObjectGuid, FlameLeviathanStand> stands;
 };
 
 struct FlameLeviathanState

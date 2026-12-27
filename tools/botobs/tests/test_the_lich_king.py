@@ -8,6 +8,7 @@ empty on a trace that is not the Lich King rather than raising.
 """
 from __future__ import annotations
 
+import collections
 import contextlib
 import io
 import json
@@ -138,7 +139,7 @@ def phase_one() -> list[dict]:
         note(4000, BULWARK, "lk.stand", "holder"),
         note(4000, BASTION, "lk.stand", "addtank"),
         note(4000, MEND, "lk.stand", "middle 1"),
-        note(4000, ARCANE, "lk.stand", "middle 1 circle"),
+        note(4000, ARCANE, "lk.stand", "middle 1"),
         note(100, MEND, "lk.target", "none"),
         note(4000, BULWARK, "lk.target", tag("boss", LICH_KING)),
         note(5000, SHIV, "lk.target", tag("boss", LICH_KING)),
@@ -570,7 +571,7 @@ class Stands(unittest.TestCase):
         self.assertEqual(printed(lk.show_stands, load(pull())), (
             "STANDS\n"
             "  lk.stand per bot: the phase one and winter stands held in order (moves between two)\n"
-            "    Arcane  opening/middle 1 circle/winter guard 2/quake (moved 4)\n"
+            "    Arcane  opening/middle 1/winter guard 2/quake (moved 4)\n"
             "    Bastion  opening/addtank/gap/gap reach (moved 3)\n"
             "    Bulwark  opening/holder/gap/gap lead/quake (moved 4)\n"
             "    Mend  opening/middle 1/winter group 1 (moved 2)\n"
@@ -1359,7 +1360,7 @@ class Frostmourne(unittest.TestCase):
             "    7:35.000  Mend: open\n"
             "  Harvest Souls with 18 in 25 of the raid alive: 0 of 0 dead in the drain, 0 of the 0 whose healers"
             " walked 10 yd or more in its first 5 s; back out of his sword 0 of 0 (nobody entered);"
-            " a tank dead within 20 s of 0 of 0 lost ones\n"
+            " a tank dead within 20 s of 0 of 0 lost ones; cast in there -\n"
             "  lk.harvest per bot: duties by rule\n"
             "    Mend  dispel 1, heal 2\n"
             "    Shiv  kick 1, warden 2\n"))
@@ -1572,10 +1573,9 @@ class Guide(unittest.TestCase):
             "    373 plague    no phase one Necrotic Plague  [lost 25% or less]  -\n"
             "    386 two dead  dead after 15 s, plague on it 0%  [the first two dead by the first winter]  PASS\n"
             "    386 places    no place of theirs in the trace  [75% each]  -\n"
-            "    386 steps     no step and no trap at a group's place  [every one, none for neither]  -\n"
+            "    386 steps     no step and no trap at a group's place  [every one, 0 for no trap]  -\n"
             "    386 traps     1 trap(s) crossed, 1 hit(s) on members (melee 1)  [0 hits]  FAIL\n"
-            "    386 end       no place of theirs in the trace  [the last step and 5 yd or less each,"
-            " the Shamblings 10]  -\n"
+            "    386 end       no lk.winterdeg, no first Remorseless Winter or nobody in the camp  [90% there]  -\n"
             "    386 ghouls    0% of 2 phase one ghoul samples on their holder; 0 of 1 ghouls reached it"
             "  [75% on their holder]  FAIL\n"
             "    386 front     no Shambling on the free tank  [0 hits, 5% of samples or less]  -\n"
@@ -2173,7 +2173,7 @@ def place(when: int, line: str, stop: tuple[int, int]) -> dict:
 
 
 def ring_pull(*records: dict) -> list[dict]:
-    """The opening places, a trap on him at 19.5 s and the step for it at 20 s."""
+    """The opening places, a trap on him at 19.5 s and his and the camp's step for it at 20 s."""
     return short_pull(
         {"t": 1, "e": "unit", "g": TRAP_B, "en": 39137, "n": "Shadow Trap"},
         place(50, "outer", OUTER[0]), place(50, "middle", MIDDLE[0]), place(50, "inner", INNER),
@@ -2181,7 +2181,8 @@ def ring_pull(*records: dict) -> list[dict]:
         frame(17000, ((LICH_KING, spot(*OUTER[0]), BULWARK, 95.0), (MEND, spot(*MIDDLE[0]), 0, 100.0),
                       (ARCANE, spot(*MIDDLE[0]), 0, 100.0), (SHAMBLING, spot(*INNER), BASTION, 100.0))),
         frame(19500, ((TRAP, spot(*OUTER[0]), 0, 100.0),)),
-        note(20000, 0, "lk.stepfor", str(TRAP)), note(20000, 0, "lk.step", "1"),
+        note(20000, 0, "lk.stepfor", str(TRAP)), note(20000, 0, "lk.outerstep", "1"),
+        note(20000, 0, "lk.middlestep", "1"),
         place(20000, "outer", OUTER[1]), place(20000, "middle", MIDDLE[1]), *records)
 
 
@@ -2357,6 +2358,20 @@ class HarvestSoul(unittest.TestCase):
                              *(frame(when, ((MEND, (500.0 + yards, -2120.0), 0, 100.0),))
                                for when, yards in ((75000, 0.0), (77000, 8.0), (79000, 20.0), (82000, 60.0))))
         self.assertEqual([row["walked"] for row in lk.harvest_rows(load(records))], [20.0])
+        died = [*records[:-1], blow(78000, SHIV, LICH_KING, 68980), records[-1]]
+        self.assertEqual([row["walked"] for row in lk.harvest_rows(load(died))], [8.0])
+
+    def test_the_stops_cast_in_his_sword(self):
+        pull = sword_pull(cast(70000, ARCANE, 19577), *taken(ARCANE, (84000, SWORD, 100.0), (100000, SWORD, 60.0)),
+                          cast(90000, ARCANE, 1122), cast(95000, ARCANE, 116), cast(96000, SHIV, 33786),
+                          frame(102000, ((ARCANE, CENTRE, 0, 90.0),)))
+        row, = lk.harvest_rows(load(pull))
+        self.assertEqual(dict(row["stops"]), {"Inferno": 1})
+        self.assertTrue(lk.harvest_text([row]).endswith("; cast in there Inferno 1"))
+
+    def test_vile_spirits_stunned_by_intimidation(self):
+        self.assertEqual(lk.vile_intimidations(load(late_pull(
+            cast(80000, SHIV, 24394, VILE), cast(84000, SHIV, 24394, RAGING), cast(85000, SHIV, 19577, VILE)))), 1)
 
     def test_dead_in_his_sword_or_back(self):
         inside = taken(ARCANE, (84000, SWORD, 100.0), (100000, SWORD, 60.0))
@@ -2367,14 +2382,22 @@ class HarvestSoul(unittest.TestCase):
         self.assertEqual(self.rows(*inside), [(None, None, False)])
 
     def test_the_line_counts_the_ended_with_the_raid_up(self):
-        row = {"t": 0, "g": MEND, "role": "heal", "up": True, "end": "back", "lost": None, "tank": False, "walked": 1.0}
-        rows = [row, {**row, "end": "inside", "tank": True}, {**row, "role": "melee", "walked": 12.0},
+        row = {"t": 0, "g": MEND, "role": "heal", "class": "priest", "up": True, "end": "back", "lost": None, "tank": False,
+               "walked": 1.0, "stops": collections.Counter()}
+        rows = [row, {**row, "end": "inside", "tank": True}, {**row, "role": "melee", "class": "druid", "walked": 12.0},
                 {**row, "end": "drain", "walked": 25.0},
                 {**row, "up": False}, {**row, "end": None}]
         self.assertEqual(lk.harvest_text(rows),
                          "Harvest Souls with 18 in 25 of the raid alive: 1 of 4 dead in the drain, 1 of the 2 whose"
                          " healers walked 10 yd or more in its first 5 s; back out of his sword 2 of 3"
-                         " (heal 1 of 2, melee 1 of 1); a tank dead within 20 s of 1 of 2 lost ones")
+                         " (heal priest 1 of 2, melee druid 1 of 1); a tank dead within 20 s of 1 of 2 lost ones; cast in there -")
+
+    def test_the_victims_class(self):
+        pull = sword_pull(*taken(SHIV, (77000, CENTRE, 40.0)), blow(80000, SHIV, LICH_KING, 68980))
+        pull[0] = {**pull[0], "roster": [{**member, "c": 11} for member in pull[0]["roster"]]}
+        self.assertEqual([harvest["class"] for harvest in lk.harvest_rows(load(pull))], ["druid"])
+        pull[0] = {**pull[0], "roster": [{**member, "c": 3, "s": 2} for member in pull[0]["roster"]]}
+        self.assertEqual([harvest["class"] for harvest in lk.harvest_rows(load(pull))], ["survival hunter"])
 
     def test_the_aims_carry_it_on_normal(self):
         told = sword_pull(*taken(SHIV, (77000, CENTRE, 40.0)), blow(80000, SHIV, LICH_KING, 68980))
@@ -2506,23 +2529,26 @@ def walking(when: int, back: bool = False, healer: int = 0) -> dict:
 class Round(unittest.TestCase):
     def test_a_step_for_a_trap_passes(self):
         self.assertEqual(guide_line(ring_pull(), "386 steps"),
-                         "    386 steps     1 of 1 traps at a group's place stepped for within 3 s; 1 step(s): 1 for a trap,"
-                         " 0 for his health, 0 for neither  [every one, none for neither]  PASS")
+                         "    386 steps     2 of 2 groups with a trap at their place stepped within 3 s; steps: him 1,"
+                         " ranged and healers 1, held Shamblings 0; 0 for no trap  [every one, 0 for no trap]  PASS")
 
-    def test_a_step_on_his_health_is_told_from_one_for_nothing(self):
-        records = ring_pull(frame(39900, ((LICH_KING, spot(*OUTER[1]), BULWARK, 81.0),)),
-                            note(40000, 0, "lk.stepfor", "0"), note(40000, 0, "lk.step", "2"))
-        self.assertIn("2 step(s): 1 for a trap, 1 for his health, 0 for neither", guide_line(records, "386 steps"))
-        early = records + [note(41000, 0, "lk.step", "5")]
-        line = guide_line(early, "386 steps")
-        self.assertIn("3 step(s): 1 for a trap, 1 for his health, 1 for neither", line)
+    def test_a_step_with_no_trap_named_fails(self):
+        records = ring_pull(note(40000, 0, "lk.stepfor", "0"), note(40000, 0, "lk.innerstep", "1"))
+        line = guide_line(records, "386 steps")
+        self.assertIn("held Shamblings 1; 1 for no trap", line)
         self.assertTrue(line.endswith("FAIL"))
+        self.assertIn("    held Shamblings  0:40.000 95% none\n", printed(lk.show_round, load(records)))
 
-    def test_a_trap_at_a_place_with_no_step_fails(self):
-        records = ring_pull(frame(35000, ((TRAP_B, spot(150, 20), 0, 100.0),)))
-        self.assertIn("1 of 2 traps at a group's place stepped for", guide_line(records, "386 steps"))
+    def test_only_the_group_a_trap_fouls_owes_a_step(self):
+        landed = frame(35000, ((TRAP_B, spot(150, 20), 0, 100.0),))
+        records = ring_pull(landed)
+        self.assertIn("2 of 4 groups with a trap at their place stepped", guide_line(records, "386 steps"))
         self.assertTrue(guide_line(records, "386 steps").endswith("FAIL"))
-        self.assertIn("no step within 3 s: 0:35.000 4 yd off\n", printed(lk.show_round, load(records)))
+        self.assertIn("no step within 3 s: ranged and healers 0:35.000 7 yd off, held Shamblings 0:35.000 4 yd off\n",
+                      printed(lk.show_round, load(records)))
+        stepped = ring_pull(landed, note(35200, 0, "lk.stepfor", str(TRAP_B)), note(35200, 0, "lk.middlestep", "2"),
+                            note(35200, 0, "lk.innerstep", "1"))
+        self.assertTrue(guide_line(stepped, "386 steps").endswith("PASS"))
 
     def test_a_trap_away_from_every_place_wants_no_step(self):
         records = ring_pull(frame(35000, ((TRAP_B, spot(330, 20), 0, 100.0),)))
@@ -2537,29 +2563,47 @@ class Round(unittest.TestCase):
                          "    386 places    him 100% of 2, ranged and healers 50% of 2, held Shamblings 100% of 3 samples"
                          " within 5 yd of their place, the Shamblings 10  [75% each]  FAIL")
         shown = printed(lk.show_round, load(records))
-        self.assertIn("  the steps, each with its cause and his health: 1 0:20.000 trap 95%\n", shown)
+        self.assertIn("    him  0:20.000 95%\n", shown)
+        self.assertIn("    held Shamblings  none\n", shown)
         self.assertIn("    ranged and healers  4.5, 50% of 2\n", shown)
 
-    def test_the_end_place_wants_the_last_step_and_every_group_there(self):
-        there = (frame(69000, ((LICH_KING, spot(*OUTER[1]), BULWARK, 71.0), (MEND, spot(*MIDDLE[1]), 0, 100.0))),
-                 note(70000, BULWARK, "lk.phase", "winter1"))
-        early = guide_line(ring_pull(*there), "386 end")
-        self.assertEqual(early, "    386 end       step 1 of 9 at 95%; off their places as the winter starts: him 0 yd,"
-                                " ranged and healers 0 yd  [the last step and 5 yd or less each, the Shamblings 10]"
-                                "  FAIL")
-        done = ring_pull(note(60000, 0, "lk.step", "9"), *there)
-        self.assertTrue(guide_line(done, "386 end").endswith("PASS"))
-
-    def test_held_shamblings_get_ten_yards_and_the_others_five(self):
-        def ended(his_gap: float, add_gap: float) -> str:
+    def test_the_first_winter_wants_the_camp_on_its_side_as_it_lands(self):
+        def ended(mend: tuple, arcane: tuple) -> str:
             return guide_line(ring_pull(
-                note(60000, 0, "lk.step", "9"),
-                frame(69000, ((LICH_KING, spot(OUTER[1][0], OUTER[1][1] - his_gap), BULWARK, 71.0),
-                              (SHAMBLING, spot(INNER[0], INNER[1] - add_gap), BASTION, 40.0))),
-                note(70000, BULWARK, "lk.phase", "winter1")), "386 end")
-        self.assertTrue(ended(4.0, 9.0).endswith("PASS"))
-        self.assertTrue(ended(4.0, 11.0).endswith("FAIL"))
-        self.assertTrue(ended(6.0, 9.0).endswith("FAIL"))
+                note(60000, BULWARK, "lk.winterdeg", "90"), note(70000, BULWARK, "lk.phase", "winter1"),
+                cast(73000, LICH_KING, 68981),
+                frame(75400, ((MEND, spot(*mend), 0, 100.0), (ARCANE, spot(*arcane), 0, 100.0))),
+                frame(75600, ((MEND, spot(*mend), 0, 100.0), (ARCANE, spot(*arcane), 0, 100.0)))), "386 end")
+        self.assertEqual(ended((90, 54), (115, 54)),
+                         "    386 end       side 90, 16 off his last place; 2 of 2 ranged and healers on it as"
+                         " Remorseless Winter lands  [90% there]  PASS")
+        self.assertIn("1 of 2 ranged and healers", ended((90, 40), (115, 54)))
+        self.assertTrue(ended((90, 54), (150, 54)).endswith("FAIL"))
+        self.assertIn("no lk.winterdeg", guide_line(ring_pull(note(70000, BULWARK, "lk.phase", "winter1")), "386 end"))
+
+    def test_who_sets_off_for_the_first_winter_ahead_of_it(self):
+        records = ring_pull(
+            note(50000, BULWARK, "lk.winterdeg", "90"), note(56000, BASTION, "lk.stand", "gap way"),
+            note(61000, BASTION, "lk.stand", "gap"), note(66000, ARCANE, "lk.stand", "winter guard 3"),
+            note(68000, MEND, "lk.stand", "winter group 3"), note(69000, SHIV, "lk.stand", "winter group 1"),
+            note(70000, BULWARK, "lk.phase", "winter1"))
+        self.assertIn("  the first winter's side 90; set off ahead of it: group 1 1.0 s, group 3 4.0 s,"
+                      " the free tank 14.0 s round the raid\n", printed(lk.show_round, load(records)))
+        self.assertIn("  ring steps a pull: him 1.0, ranged and healers 1.0, held Shamblings 0.0\n",
+                      printed(lk.show_aims, load(records)))
+        landed = load(records + [cast(73000, LICH_KING, 68981), *(
+            frame(when, ((MEND, spot(90, 54), 0, 100.0), (ARCANE, spot(115, 54), 0, 100.0))) for when in (75400, 75600))])
+        self.assertIn("the camp in 1, a median 4.0 s, the free tank in 1, 14.0 s; 2 of 2 ranged and healers on its side as"
+                      " it lands; sides 90 deg 1\n", printed(lk.show_aims, landed))
+        self.assertIn(("out", 56000, 70000 + lk.MOVE_MS["out"]), lk.raid_moves(load(records)))
+
+    def test_a_group_on_its_way_out_is_not_off_its_place(self):
+        gone = ring_pull(note(50000, BULWARK, "lk.winterdeg", "90"), note(50000, ARCANE, "lk.stand", "winter group 1"),
+                         frame(55000, ((MEND, spot(90, 54), 0, 100.0), (LICH_KING, spot(*OUTER[1]), BULWARK, 73.0))),
+                         note(70000, BULWARK, "lk.phase", "winter1"))
+        gaps = lk.ring_gaps(load(gone))
+        self.assertEqual([when for when, _ in gaps["middle"]], [17000])
+        self.assertEqual([when for when, _ in gaps["outer"]], [17000, 55000])
 
     def test_the_holder_backing_up_with_the_healers_standing_passes(self):
         records = ring_pull(*(walking(when) for when in (21000, 22000, 23000)))
@@ -2969,9 +3013,10 @@ def wave_pull() -> list[dict]:
 class Carries(unittest.TestCase):
     def test_the_figures(self):
         self.assertEqual(lk.carry_text([lk.carry_row(load(wave_pull()))]), [
-            "Val'kyrs, first wave: 1 of 2 let go at half her health; by pull 1 in 1; 1 passengers lived",
-            "Val'kyrs let go at half her health: 1 of 2, 1 within 50 yd of the middle, 1 of 2 in the first wave; no"
-            " Hammer of Justice within 9 s on 2 of 2 in the first wave, 2 of 2 in the first three; stood still a median 0.0 s in the first wave",
+            "Val'kyrs, first wave: 1 of 2 freed; by pull 1 in 1; 1 passengers lived",
+            "Val'kyrs freed: 1 of 2, 1 within 50 yd of the middle, 1 of 2 in the first wave; no Hammer of Justice within"
+            " 9 s on 2 of 2 in the first wave, 2 of 2 in the first three; stood still a median 0.0 s (0.0 on average) in"
+            " the first wave, - later",
             "Val'kyrs, every wave: 1.0 a pull dropped past the edge (melee 1), 1 of 2 passengers lived; a median 19.0 s carried,"
             " she at a median 80% as she lets go",
             "damage dealers while one is carried: 83% on a Val'kyr, 80% of them on the same one, 17% on him; walking"
@@ -3000,15 +3045,18 @@ class Carries(unittest.TestCase):
         self.assertEqual([row["wave"] for row in lk.carry_rows(load(later))], [1, 1, 2])
 
     def test_freed_by_her_lowest_health_round_the_let_go(self):
-        def row(*late: tuple[int, float]) -> dict:
+        def row(*late: tuple[int, float], diff: int = 3) -> dict:
             told = two_pull(frame(40000, ((VALKYR_A, CENTRE, 0, 100.0),)), *carried(VALKYR_A, MEND, 42000, 50000),
                             *(frame(when, ((VALKYR_A, spot(0, 55), 0, health),)) for when, health in late))
+            told[0] = {**told[0], "diff": diff}
             return lk.carry_rows(load(told))[0]
 
         self.assertTrue(row((49800, 52.0), (50300, 50.5))["freed"])
         self.assertFalse(row((49800, 52.0), (50300, 50.6))["freed"])
         self.assertFalse(row((49800, 52.0), (51600, 40.0))["freed"])
         self.assertFalse(row((49800, 45.0))["near"])
+        self.assertFalse(row((49800, 45.0), diff=1)["freed"])
+        self.assertTrue(row((49800, 20.0), (50300, 15.0), diff=1)["freed"])
 
     def test_a_hammer_and_the_time_she_stood(self):
         def row(*records: dict) -> dict:
@@ -3193,6 +3241,40 @@ class Unhealed(unittest.TestCase):
                                         (MEND, healer, 0, 100.0))))
         row = lk.unhealed_row(load(short_pull(*records)))
         self.assertEqual((row["alone"], [round(gap) for gap in row["off"]], row["shockwave"]), (2000, [4] * 5, 0))
+
+
+class LeftoverTank(unittest.TestCase):
+    def test_the_way_out_with_nobody_in_reach_and_its_death(self):
+        def out(when: int, camp: float) -> dict:
+            return frame(when, ((BASTION, spot(90, 40), 0, 100.0), (SHAMBLING, spot(90, 37), BASTION, 80.0),
+                                (MEND, spot(90, 40 - camp), 0, 100.0), (ARCANE, spot(90, 37 - camp), 0, 100.0)))
+        records = short_pull(note(50, BASTION, "lk.tank", "2"), cast(20000, ARCANE, 19801, SHAMBLING),
+                             note(50000, BASTION, "lk.stand", "gap way"), out(50000, 30), out(51000, 38), out(52000, 45),
+                             out(53000, 45), out(54000, 30), blow(54500, BASTION, SHAMBLING),
+                             note(56000, BULWARK, "lk.phase", "winter1"), cast(57000, LICH_KING, 68981))
+        row = lk.leftover_tank_row(load(records))
+        self.assertEqual((row["dead"], row["unhealed"], row["uncalmed"]), (True, 2000, 3000))
+        self.assertFalse(lk.leftover_tank_row(load([rec for rec in records if rec["e"] != "death"]))["dead"])
+
+    def test_a_first_winter_plague_on_a_tank_beside_its_shambling(self):
+        def stay(gap: float, until: int) -> list[int]:
+            return lk.leftover_tank_row(load(short_pull(
+                note(60000, BULWARK, "lk.phase", "winter1"),
+                *(frame(when, ((BASTION, spot(90, 61), 0, 100.0), (SHAMBLING, spot(90, 61 - gap), BASTION, 40.0)))
+                  for when in (62000, 63000)),
+                aura(62500, BASTION, 73787), aura(until, BASTION, 73787, 1))))["plagues"]
+        self.assertEqual(stay(4, 66700), [4200])
+        self.assertEqual(stay(4, 62700), [200])
+        self.assertEqual(stay(12, 66700), [])
+
+    def test_the_line_sums_them(self):
+        rows = [{"dead": True, "unhealed": 2000, "uncalmed": 5000, "plagues": [4200, 200], "opens": [2, 24, 3]},
+                {"dead": False, "unhealed": 0, "uncalmed": 0, "plagues": [], "opens": [1, 0, 0]}]
+        self.assertEqual(lk.leftover_tank_text(rows),
+                         "the free tank dead before phase two in 1 of 2 pull(s); on its way out no healer within 40 yd 1.0 s"
+                         " a pull, no hunter within 35 yd of its Shamblings 2.5 s; first winter plagues on a tank beside its"
+                         " Shambling 2, 1 for 2 s or more; Soul Shrieks and Shockwaves on a tank in phase two's first 60 s:"
+                         " 3 cast(s), 24 hit past it, 3 died")
 
 
 class MoveShockwaves(unittest.TestCase):

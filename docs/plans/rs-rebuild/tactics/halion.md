@@ -173,7 +173,8 @@ None stays, not even behind the `raid` cheat setting.
 - Clump inside: 90° from the tank (85° to 105°), centre 20 yd out `(lane may tune)`
 - Beams: tank starts at most 4 s early, raid moves when the arm behind is 6 yd away, 1.2 s to spare at the portals `(lane may tune)`
 - Outside team ready from 52%; Heroism with one shaman at 52% `(lane may tune)`
-- Corporeality: hold back at 30 or less, tank cooldown at 70 or more `(lane may tune)`
+- Corporeality: nobody holds back at any step (row 29's stop at 30 or less cost 3.6 s a pull), tank cooldown at 70 or more
+  `(lane may tune)`
 - Everything on the dragon below 4% or in the last 40 s `(lane may tune)`
 - 25H split: 6 damage dealers inside, 11 outside `(lane may tune)`
 

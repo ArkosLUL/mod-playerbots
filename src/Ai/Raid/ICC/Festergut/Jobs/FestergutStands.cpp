@@ -19,10 +19,10 @@
 #include "ICCSharedHelpers.h"
 #include "MoveSpline.h"
 #include "ObjectAccessor.h"
-#include "PetDefines.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
+#include "RaidWaitingPlaces.h"
 #include "SpellAuras.h"
 #include "SpellMgr.h"
 #include "Timer.h"
@@ -190,39 +190,14 @@ bool DesiredStand(FgState const& state, Player* bot, Creature* boss, uint8& id, 
     return true;
 }
 
-float OpeningClearance(Creature* boss, Player* bot)
+Position const* OpeningSlot(FgState const& state, Player* bot, Creature* boss)
 {
-    return boss->GetAggroRange(bot) + boss->m_CombatDistance + FG_OPENING_MARGIN;
-}
+    auto const held = state.slot.find(bot->GetGUID());
+    if (held == state.slot.end() || held->second < 1 || held->second > FG_SLOT_COUNT)
+        return nullptr;
 
-float OpeningPathClearance(Creature* boss, Player* bot)
-{
-    float clearance = OpeningClearance(boss, bot);
-    for (Unit* minion : bot->m_Controlled)
-    {
-        if (!minion || !minion->IsAlive() || !minion->IsCreature() || minion->IsTotem() ||
-            minion->GetCreatureType() == CREATURE_TYPE_NON_COMBAT_PET)
-            continue;
-
-        clearance = std::max(clearance, boss->GetAggroRange(minion) + boss->m_CombatDistance +
-                                            minion->GetCombatReach() + PET_FOLLOW_DIST + FG_OPENING_PET_MARGIN);
-    }
-
-    return clearance;
-}
-
-bool PathClear(Creature* boss, Position const& from, Position const& to, float clearance)
-{
-    float const dx = to.GetPositionX() - from.GetPositionX();
-    float const dy = to.GetPositionY() - from.GetPositionY();
-    float const lengthSq = dx * dx + dy * dy;
-    float const along =
-        lengthSq > 0.0f ? std::clamp(((boss->GetPositionX() - from.GetPositionX()) * dx +
-                                      (boss->GetPositionY() - from.GetPositionY()) * dy) / lengthSq,
-                                     0.0f, 1.0f)
-                        : 0.0f;
-    Position const nearest(from.GetPositionX() + dx * along, from.GetPositionY() + dy * along, from.GetPositionZ());
-    return boss->GetExactDist2d(nearest) >= clearance;
+    Position const* slot = &ICC_FG_SLOTS[held->second - 1];
+    return boss->GetExactDist2d(*slot) >= RaidWaitingClearance(boss, bot) ? slot : nullptr;
 }
 
 bool OpeningStand(FgState const& state, PlayerbotAI* botAI, Creature* boss, Position& spot)
@@ -231,17 +206,14 @@ bool OpeningStand(FgState const& state, PlayerbotAI* botAI, Creature* boss, Posi
     if (!state.openingReady || !bot->IsAlive() || !IsDutyBot(bot) || !FgLeaderInRoom(botAI))
         return false;
 
-    auto const held = state.slot.find(bot->GetGUID());
-    if (held == state.slot.end() || held->second < 1 || held->second > FG_SLOT_COUNT)
+    Position const* own = OpeningSlot(state, bot, boss);
+    if (!own)
         return false;
 
-    Position const& slot = ICC_FG_SLOTS[held->second - 1];
+    Position const& slot = *own;
     Position const from = bot->GetPosition();
-    if (boss->GetExactDist2d(slot) < OpeningClearance(boss, bot))
-        return false;
-
-    float const clearance = OpeningPathClearance(boss, bot);
-    if (PathClear(boss, from, slot, clearance))
+    float const clearance = RaidWaitingPathClearance(boss, bot);
+    if (IsRaidWaitingLegClear(boss, from, slot, clearance))
     {
         spot = slot;
         return true;
@@ -252,7 +224,7 @@ bool OpeningStand(FgState const& state, PlayerbotAI* botAI, Creature* boss, Posi
     for (Position const& via : ICC_FG_SLOTS)
     {
         float const rest = via.GetExactDist2d(slot);
-        if (rest < left && PathClear(boss, from, via, clearance))
+        if (rest < left && IsRaidWaitingLegClear(boss, from, via, clearance))
         {
             left = rest;
             spot = via;
@@ -430,6 +402,17 @@ bool IsFgOpeningReady(PlayerbotAI* botAI)
 {
     FgState const* state = OpeningState(botAI);
     return state && state->openingReady;
+}
+
+bool IsFgOpeningPlaced(PlayerbotAI* botAI)
+{
+    FgState const* state = OpeningState(botAI);
+    Creature* boss = GetFgIdleBoss(botAI);
+    if (!state || !state->openingReady || !boss)
+        return false;
+
+    Position const* slot = OpeningSlot(*state, botAI->GetBot(), boss);
+    return !slot || botAI->GetBot()->GetExactDist2d(*slot) <= FG_STAND_UNPARK;
 }
 
 bool IsFgOpeningStill(PlayerbotAI* botAI)

@@ -16,6 +16,8 @@ struct VezaxState;
 bool InFormation(Player* bot);
 void NoteFormation(Player* bot);
 void JoinCamp(VezaxState& state, Player* bot);
+bool TakesSlot(Player* member);
+void AssignSlots(VezaxState& state, Player* bot);
 
 std::optional<uint8> SlotOf(Player* bot);
 bool InRightBlock(uint8 slot);

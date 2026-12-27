@@ -407,7 +407,7 @@ bool IccLadyDeathwhisperStunAction::Execute(Event /*event*/)
         return false;
 
     EncounterHelpers::CommandPetAttack(pet, add);
-    return botAI->CastSpell(spell, bot);
+    return botAI->CastSpell(spell, pet);
 }
 
 bool IccLadyDeathwhisperSalvationAction::Execute(Event /*event*/)

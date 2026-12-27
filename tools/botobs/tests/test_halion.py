@@ -336,6 +336,44 @@ class HalionReader(unittest.TestCase):
         self.assertTrue(area.covers((MIDDLE[0] + 12.0, MIDDLE[1]), 206_000))
         self.assertFalse(area.covers((MIDDLE[0] + 14.0, MIDDLE[1]), 206_000))
 
+    def test_a_beam_turns_and_hits_only_those_inside(self):
+        trace = load(sorted([*pull(), note(82_900, "hal.beam", 90)], key=lambda rec: rec.get("t", -1)))
+        beam, = halion.walk_areas(trace)
+        self.assertEqual((beam.name, beam.start, beam.stop), ("Twilight Cutter", 83_000, 92_000))
+        north, east = (MIDDLE[0], MIDDLE[1] + 20.0), (MIDDLE[0] + 20.0, MIDDLE[1])
+        diagonal = (MIDDLE[0] + 14.0, MIDDLE[1] + 14.0)
+        self.assertTrue(beam.covers(north, 83_000) and beam.covers(east, 83_000))
+        self.assertFalse(beam.covers(diagonal, 83_000) or beam.covers(north, 87_000))
+        self.assertTrue(beam.covers(diagonal, 88_500))
+        self.assertTrue(beam.hits(MAGE, 88_500))
+        self.assertFalse(beam.hits(TANK, 88_500))
+        self.assertEqual(halion.walk_areas(self.trace), [])
+
+    def test_the_race_counts_the_damage_lost(self):
+        names = {7386: "Sunder Armor", 8647: "Expose Armor"}
+        extra = [*({"t": 0, "e": "spell", "sp": spell, "n": name} for spell, name in names.items()),
+                 note(80_000, "hal.hold", "threat", MAGE), note(90_000, "hal.hold", "none", MAGE),
+                 note(130_000, "hal.hold", "balance", MAGE), note(135_000, "hal.hold", "none", MAGE),
+                 {"t": 80_000, "e": "cast", "s": ROGUE, "sp": halion.TRICKS, "tgt": INNER},
+                 {"t": 80_100, "e": "cast", "s": ROGUE, "sp": halion.TRICKS, "tgt": INNER},
+                 {"t": 85_500, "e": "cast", "s": ROGUE, "sp": halion.TRICKS, "tgt": MAGE},
+                 {"t": 50_000, "e": "cast", "s": ROGUE, "sp": halion.TRICKS, "tgt": INNER},
+                 {"t": 80_000, "e": "cast", "s": ROGUE, "sp": 8647, "tgt": TWILIGHT},
+                 {"t": 90_000, "e": "cast", "s": ROGUE, "sp": 7386, "tgt": TWILIGHT},
+                 {**hit(42_000, EMBER, 48638, 200_000, ROGUE), "ok": 5680}]
+        records = [rec for rec in pull() if rec["e"] != "death"]
+        found = halion.race_row(load(sorted([*records, *extra], key=lambda rec: rec.get("t", -1))))
+        self.assertEqual((found["threat"], found["balance"]), (10_000, 5000))
+        self.assertEqual(found["redirects"], [1, 2])
+        self.assertEqual(found["armor"], {"2": [40_000, 48_000], "3": [0, 80_000]})
+        self.assertEqual(found["embers"], {"1": [1.5], "3": []})
+        self.assertIsNone(found["left"])
+        text = "\n".join(halion.race_lines([found]))
+        self.assertIn("for threat in phase two 10 s, for corporeality 5 s", text)
+        self.assertIn("50% (n 2) on a tank", text)
+        self.assertIn("phase 2 83%, phase 3 0%", text)
+        self.assertIn("phase 1 1.50 (n 1)", text)
+
     def test_covers_say_whether_they_were_cast(self):
         text = printed(halion.show_covers, self.trace)
         self.assertIn("heroism: 2:11.000 by Lay", text)
@@ -351,19 +389,13 @@ class HalionReader(unittest.TestCase):
         self.assertRegex(text, r"adds +FAIL")
 
     def test_heroism_is_asked_of_living_shamans_only(self):
-        with mock.patch.dict(self.trace.classes, {PALADIN: halion.SHAMAN, DRUID: halion.SHAMAN}), \
-                mock.patch.dict(self.trace.header, {"diff": 1}):
+        with mock.patch.dict(self.trace.classes, {PALADIN: halion.SHAMAN, DRUID: halion.SHAMAN}):
             self.assertEqual(halion.guide_heroism(self.trace), (True, "1 living shaman(s), cast in: physical"))
-
-    def test_a_25_heroic_raid_casts_heroism_in_the_first_minute(self):
-        self.assertEqual(halion.guide_heroism(self.trace), (False, "first cast at 2:11.000"))
-        cast = {"t": 8_000, "e": "cast", "s": PALADIN, "sp": 32182, "tgt": 0}
-        self.assertTrue(halion.guide_heroism(load(sorted([*pull(), cast], key=lambda rec: rec.get("t", -1))))[0])
 
     def test_a_lone_shaman_may_cast_just_before_phase_three(self):
         cast = {"t": 80_000, "e": "cast", "s": PALADIN, "sp": 32182, "tgt": 0}
         trace = load([*pull()[:-1], cast, pull()[-1]])
-        with mock.patch.dict(trace.classes, {PALADIN: halion.SHAMAN}), mock.patch.dict(trace.header, {"diff": 1}):
+        with mock.patch.dict(trace.classes, {PALADIN: halion.SHAMAN}):
             self.assertEqual(halion.guide_heroism(trace), (False, "cast early at 1:20.000"))
             with mock.patch.object(halion, "LONE_LUST_PCT", 100.0):
                 self.assertTrue(halion.guide_heroism(trace)[0])

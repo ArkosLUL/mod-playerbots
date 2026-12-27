@@ -54,8 +54,14 @@ registers it at 17.0 / 25.5, Balance's Faerie Fire at 29.5.
 - **Dash works only in Cat Form**: `spell_dru_dash` refuses the cast outside it, and its aura gives
   no speed there.
 - **A form is kept at or under 65% mana**: `CastCasterFormAction::isUseful`
-  wants mana above `Playerbots.MediumHealth` (shipped 65), so a cat or
-  moonkin druid that low can't drop form to cast Rebirth on any boss. The
-  user kept this shared line; Yogg-Saron drops the form for Rebirth itself.
+  wants mana above `Playerbots.MediumHealth` (shipped 65). The user kept
+  this shared line, but for Rebirth.
+- **Rebirth drops Moonkin and Cat Form at any mana**, never a tank's (user
+  call): `CastRebirthAction::CastOn` does both in one action, noted as
+  `raid.rebirthform`. A hold that must keep the form blocks `rebirth` beside
+  `caster form`. In a form `CanCastSpell` passes before sight, phase, range,
+  silence and reagents, and it never reads mana. So `CanRebirthOutOfForm`
+  asks the core again with only the form ignored, else a corpse in Halion's
+  other realm flips the form every GCD.
 - **No shared bear-form hold for tank druids**: the user kept the holds per
   boss (Algalon's among them).

@@ -21,7 +21,10 @@
 #include "SpellAuras.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
+#include "ThorimBalcony.h"
 #include "ThorimCamp.h"
+#include "ThorimColossus.h"
+#include "ThorimFrostNova.h"
 #include "ThorimLateHolds.h"
 #include "ThorimLightning.h"
 #include "ThorimOpening.h"
@@ -60,7 +63,8 @@ bool ThorimStrikeMissedSince(ThorimEncounterState const& state, uint32 sinceMs)
 
 bool ThorimHealHeldForChain(PlayerbotAI* botAI, Player* bot)
 {
-    return ThorimCampWaitingOnChain(botAI, bot) || ThorimRingWaitingOnChain(botAI, bot);
+    return ThorimCampWaitingOnChain(botAI, bot) || ThorimRingWaitingOnChain(botAI, bot) ||
+           ThorimFrostNovaCastHeld(botAI, bot);
 }
 
 namespace

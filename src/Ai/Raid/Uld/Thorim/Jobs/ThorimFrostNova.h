@@ -24,6 +24,8 @@ bool ThorimFrostNovaPending(Player* bot);
 bool ThorimFrostNovaStepping(Player* bot);
 bool ThorimFrostNovaStepShort(Player* bot, Position const& spot);
 bool ThorimFrostNovaStep(PlayerbotAI* botAI, Player* bot, Unit* boss, Position& spot);
+bool ThorimFrostNovaWalkHeld(PlayerbotAI* botAI, Player* bot, Position const& destination);
+bool ThorimFrostNovaCastHeld(PlayerbotAI* botAI, Player* bot);
 }
 
 #endif

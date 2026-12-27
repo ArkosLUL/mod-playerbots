@@ -29,6 +29,8 @@ a kill with 7 dead at 6:25).
 **Done call.** Passed the done rule and closed on `75bd5a0f4` (10/9/10).
 Reopened 2026-12-22 for decision 395 only: the stop rules don't apply.
 
+**Status on `38b8f5668`** (window 244, 30 pulls): 30 kills, all clean, median 4:59 (A 4:58, B 4:58, C 5:07), 5:12 in window 240.
+
 **Open failures, ranked** (30 deaths on `9aed8c1b4`).
 
 1. Melee from Gorgrim (DK) 7 and Narrhok (Warrior) 4, Overpower 3: the melee

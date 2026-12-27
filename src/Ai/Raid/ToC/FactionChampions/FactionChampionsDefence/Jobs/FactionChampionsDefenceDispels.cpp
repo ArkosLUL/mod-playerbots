@@ -220,7 +220,10 @@ void UpdatePurge(FactionChampionsDefenceState& state, std::vector<Member> const&
         return Lowest(
             purgers,
             [champion](Member const& member)
-            { return InControl(member.player) && member->IsWithinDistInMap(champion, PURGE_RANGE); },
+            {
+                return InControl(member.player) && member->IsWithinDistInMap(champion, PURGE_RANGE) &&
+                       member->IsWithinLOSInMap(champion);
+            },
             [](Member const& member) { return member->GetGUID().GetRawValue(); });
     };
 

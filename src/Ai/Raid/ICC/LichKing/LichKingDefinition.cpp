@@ -107,7 +107,6 @@ void DefineLichKing(EncounterBuilder& e)
     e.BetweenPulls(&OnFrozenThrone,
                    [](EncounterBuilder& s)
                    {
-                       s.Node<IccLichKingCircleTrigger, IccLichKingCircleAction>(ACTION_RAID + 2.5f);
                        s.Node<IccLichKingStandTrigger, IccLichKingStandAction>(ACTION_RAID + 2, EncounterRow::Mover);
                    });
     e.Node<IccLichKingBeaconTrigger, IccLichKingBeaconAction>(ACTION_RAID + 1.75f);
@@ -145,7 +144,12 @@ void DefineLichKing(EncounterBuilder& e)
     e.Block("icc lich king stun hold", Role::Any, &IsLkStunKept, 0,
             {"hammer of justice", "hammer of justice on enemy healer", "hammer of justice on snare target",
              "concussion blow", "bash", "bash on enemy healer", "kidney shot"});
-    e.Block("icc lich king form hold", Role::Any, &IsLkFormHeld, 0, {"battle stance", "tree form"});
+    e.Block("icc lich king wave stun hold", Role::Any, &IsLkWaveStunHeld, 0,
+            {"shockwave", "shockwave on snare target", "holy wrath", "shadowfury", "war stomp", "intimidation"});
+    e.Block("icc lich king vile stun hold", Role::Any, &IsLkVileStunHeld, 0, {"intimidation"});
+    e.Block("icc lich king form hold", Role::Any, &IsLkFormHeld, 0,
+            {"battle stance", "tree form", "innervate", "innervate on healer", "intimidation"});
+    e.Block("icc lich king bear hold", Role::Any, &IsLkBearHeld, 0, {"cat form", "moonkin form"});
     e.Block("icc lich king army hold", Role::Any, &IsLkArmyHeld, 0, {"army of the dead"});
     e.Block("icc lich king image hold", Role::Any, &IsLkImageHeld, 0, {"mirror image"});
     e.Block("icc lich king summon hold", Role::Any, &IsLkSummonHeld, 0,

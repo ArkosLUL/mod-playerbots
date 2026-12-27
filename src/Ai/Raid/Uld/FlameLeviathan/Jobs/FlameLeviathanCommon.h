@@ -105,6 +105,8 @@ enum FlameLeviathanTowerFlags
 
 inline constexpr float ULDUAR_FL_TOWER_HAZARD_MARGIN = 8.0f;
 
+inline constexpr float ULDUAR_FL_ARENA_SCAN = 200.0f;
+
 inline constexpr float ULDUAR_FL_TOWER_HAZARD_CLEAR_SCAN = 45.0f;
 
 inline constexpr float ULDUAR_FL_FURY_RADIUS = 10.0f;
@@ -119,10 +121,22 @@ extern std::vector<Position> const ULDUAR_FL_ARENA_CORNERS;
 inline constexpr float ULDUAR_FL_SIEGE_STAND_DIST = 8.0f;
 
 inline constexpr float ULDUAR_FL_CHOPPER_STAND_DIST = 20.0f;
-inline constexpr float ULDUAR_FL_DEMOLISHER_BAND = 50.0f;
 
 inline constexpr float ULDUAR_FL_STATION_LEAD_S = 1.5f;
 inline constexpr float ULDUAR_FL_STATION_LEAD_MAX = 10.0f;
+
+inline constexpr float ULDUAR_FL_STAND_NEAR = 28.0f;
+inline constexpr float ULDUAR_FL_STAND_FAR = 58.0f;
+inline constexpr float ULDUAR_FL_STAND_PICK_NEAR = 34.0f;
+inline constexpr float ULDUAR_FL_STAND_PICK_FAR = 50.0f;
+inline constexpr float ULDUAR_FL_STAND_CROWD = 8.0f;
+inline constexpr float ULDUAR_FL_STAND_SPACING = 11.0f;
+inline constexpr float ULDUAR_FL_STAND_CRATE_PICK = 45.0f;
+inline constexpr uint32 ULDUAR_FL_STAND_LOW_FUEL = 25;
+inline constexpr float ULDUAR_FL_STAND_LEAD_S = 2.0f;
+inline constexpr float ULDUAR_FL_STAND_ARRIVE = 3.0f;
+inline constexpr float ULDUAR_FL_STAND_PATCH_MARGIN = 1.0f;
+inline constexpr float ULDUAR_FL_STAND_PICK_SLACK = 0.5f;
 
 inline constexpr float ULDUAR_FL_CENTRE_TURN_DEADZONE = 15.0f;
 inline constexpr float ULDUAR_FL_TAR_LEAD_DIST = 30.0f;
@@ -209,9 +223,6 @@ inline constexpr uint32 ULDUAR_FL_CRATE_YIELD_MS = 2000;
 
 inline constexpr float ULDUAR_FL_CRATE_GRAB_RANGE = 49.0f;
 
-inline constexpr uint32 ULDUAR_FL_CRATE_DETOUR_ENERGY = 15;
-inline constexpr float ULDUAR_FL_CRATE_DETOUR_RADIUS = 60.0f;
-
 inline constexpr float ULDUAR_FL_LIFT_DROP_RADIUS = 20.0f;
 
 inline constexpr float ULDUAR_FL_KITE_WALL_INSET = 15.0f;
@@ -224,6 +235,10 @@ inline constexpr float ULDUAR_FL_KITE_DETOUR_STEP = 25.0f;
 inline constexpr float ULDUAR_FL_KITE_DETOUR_MAX_TURN = float(M_PI) / 2.0f;
 inline constexpr float ULDUAR_FL_KITE_REROUTE_MIN_TURN = float(M_PI) / 2.0f;
 inline constexpr float ULDUAR_FL_KITE_REROUTE_LOOKAHEAD = 2.0f * ULDUAR_FL_KITE_FIRE_LOOKAHEAD;
+
+inline constexpr uint32 ULDUAR_FL_TURN_MS = 1300;
+inline constexpr uint32 ULDUAR_FL_TURN_AIM_MS = 650;
+inline constexpr uint32 ULDUAR_FL_TURN_AGAIN_MS = 8000;
 
 inline constexpr int32 ULDUAR_FL_DETOUR_SIDE_STEPS = 2;
 inline constexpr uint32 ULDUAR_FL_DETOUR_SIDE_HOLD_MS = 3000;
@@ -246,6 +261,10 @@ inline constexpr uint32 ULDUAR_FL_GRAB_LAND_SLACK_MS = 1000;
 inline constexpr uint32 ULDUAR_FL_GRAB_HOLD_MAX_MS = 5000;
 inline constexpr float ULDUAR_FL_CATAPULT_STACK_YD = 4.5f;
 
+inline constexpr int32 ULDUAR_FL_SEATS_25 = 25;
+inline constexpr int32 ULDUAR_FL_SPARE_GUNNERS_25 = 2;
+inline constexpr uint32 ULDUAR_FL_PLAYER_REGUN_MS = 5000;
+
 inline constexpr float ULDUAR_FL_PICKUP_ARRIVE = 3.0f;
 inline constexpr uint32 ULDUAR_FL_PICKUP_TIMEOUT_MS = 20000;
 inline constexpr float ULDUAR_FL_REGUN_RADIUS = 15.0f;
@@ -264,6 +283,7 @@ GuidVector GuidsFrom(Player* bot, char const* value);
 GuidVector const& NearestNpcs(Player* bot);
 GuidVector const& PossibleTargets(Player* bot);
 void ForgetView(Player* bot);
+std::vector<Creature*> ArenaCreatures(Player* bot, std::vector<uint32> const& entries);
 std::vector<Unit*> Listed(Player* bot, GuidVector const& guids, std::initializer_list<uint32> entries);
 
 Position SpotAt(Position const& from, float bearing, float yards);
@@ -272,7 +292,6 @@ float TurnBetween(float bearing, float reference);
 Position ArenaCentre();
 Position CornerPostPoint(uint8 corner);
 bool InArena(Position const& pos, float margin = 0.0f);
-float DemolisherStandDist(Unit* boss);
 
 Unit* Boss(Player* bot);
 bool Engaged(Player* bot);
@@ -282,6 +301,7 @@ bool IsVentChanneling(Unit* boss);
 Unit* PassengerOf(Unit* hull, int8 seat);
 Player* PlayerIn(Unit* hull, int8 seat);
 Unit* GunOf(Unit* demolisher);
+Unit* GunHolder(Unit* demolisher);
 Player* CatapultPassenger(Unit* demolisher);
 Player* ChopperPassenger(Unit* chopper);
 bool IsGunnerless(Unit* demolisher);
@@ -293,6 +313,7 @@ Unit* DrivenHull(Player* member, uint32 entry);
 bool IsPursued(Player* member);
 bool IsCrewUsable(Player* member);
 bool CanRide(Player* member);
+bool RidesAsSpare(Player* bot);
 bool LeaveVehicle(Player* bot);
 
 bool InConeRange(Unit* caster, Unit* target, float radius);

@@ -13,6 +13,7 @@
 #include "Creature.h"
 #include "InstanceScript.h"
 #include "Playerbots.h"
+#include "RaidDifficulty.h"
 #include "Spell.h"
 #include "SpellMgr.h"
 #include "UldEncounterGate.h"
@@ -68,6 +69,14 @@ GuidVector const& PossibleTargets(Player* bot)
 }
 
 void ForgetView(Player* bot) { tickSights.Forget(bot); }
+
+std::vector<Creature*> ArenaCreatures(Player* bot, std::vector<uint32> const& entries)
+{
+    static RaidCreatureList arena(ArenaCentre(), ULDUAR_FL_ARENA_SCAN,
+                                  {NPC_FL_THORIM_HAMMER_TARGET, NPC_FL_MIMIRONS_INFERNO_TARGET,
+                                   NPC_FL_MIMIRONS_INFERNO, NPC_FL_HODIRS_FURY_TARGET, NPC_FL_PYRITE_CONTAINER});
+    return arena.All(bot, entries);
+}
 
 std::vector<Unit*> Listed(Player* bot, GuidVector const& guids, std::initializer_list<uint32> entries)
 {
@@ -126,12 +135,6 @@ bool InArena(Position const& pos, float margin)
     return within(&Position::GetPositionX) && within(&Position::GetPositionY);
 }
 
-float DemolisherStandDist(Unit* boss)
-{
-    return std::min(ULDUAR_FL_DEMOLISHER_BAND,
-                    ULDUAR_FL_HURL_BOULDER_MAX_RANGE - boss->GetCombatReach() - 2.0f * ULDUAR_FL_ARRIVE_TOLERANCE);
-}
-
 Unit* Boss(Player* bot)
 {
     InstanceScript* instance = bot->GetInstanceScript();
@@ -172,6 +175,13 @@ Unit* GunOf(Unit* demolisher)
     return gun && gun->GetVehicleKit() ? gun : nullptr;
 }
 
+Unit* GunHolder(Unit* demolisher)
+{
+    Unit* gunner = PassengerOf(GunOf(demolisher), 0);
+    return gunner || demolisher->GetMap()->Is25ManRaid() ? gunner
+                                                         : PassengerOf(demolisher, ULDUAR_FL_DEMOLISHER_CATAPULT_SEAT);
+}
+
 Player* CatapultPassenger(Unit* demolisher)
 {
     return demolisher && demolisher->GetEntry() == NPC_SALVAGED_DEMOLISHER
@@ -188,8 +198,7 @@ Player* ChopperPassenger(Unit* chopper)
 bool IsGunnerless(Unit* demolisher)
 {
     return demolisher && demolisher->IsAlive() && demolisher->GetEntry() == NPC_SALVAGED_DEMOLISHER &&
-           PassengerOf(demolisher, 0) && !PassengerOf(demolisher, ULDUAR_FL_DEMOLISHER_CATAPULT_SEAT) &&
-           GunOf(demolisher) && !PassengerOf(GunOf(demolisher), 0);
+           PassengerOf(demolisher, 0) && GunOf(demolisher) && !GunHolder(demolisher);
 }
 
 Seat SeatOf(Player* member)
@@ -265,6 +274,8 @@ bool IsCrewUsable(Player* member)
 }
 
 bool CanRide(Player* member) { return PlayerbotAI::IsRangedDps(member, true) && member->getClass() != CLASS_HUNTER; }
+
+bool RidesAsSpare(Player* bot) { return IsRaid25Man(bot) && Boss(bot) && CanRide(bot); }
 
 bool LeaveVehicle(Player* bot)
 {

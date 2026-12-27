@@ -28,14 +28,20 @@ namespace
 bool FleeOrBurn(MimironMover& mover, Player* bot, std::string const& what, Point from, float escape)
 {
     float const gap = escape - Distance(from, At(bot));
-    return mover.Flee({.what = what, .from = from, .distance = gap, .clearRadius = escape, .interrupt = true}) ||
+    return mover.Flee({.what = what,
+                       .from = from,
+                       .distance = gap,
+                       .clearRadius = escape,
+                       .interrupt = true,
+                       .keepsLeg = true}) ||
            mover.Flee({.what = what + " fire",
                        .from = from,
                        .distance = gap,
                        .clearRadius = escape,
                        .interrupt = true,
                        .fallback = MimironFallback::OnFloor,
-                       .allowFire = true});
+                       .allowFire = true,
+                       .keepsLeg = true});
 }
 
 bool EscapeSpray(MimironMover& mover, Player* bot, Stance const& lane)
@@ -317,7 +323,8 @@ bool DodgeFrostBomb(MimironMover& mover, Player* bot)
                        .fallback = MimironFallback::OnFloor,
                        .sectorScreen = true,
                        .frostBomb = true,
-                       .toward = lean});
+                       .toward = lean,
+                       .keepsLeg = true});
 }
 
 bool BombBotDue(Player* bot) { return BlastNear(bot, ULDUAR_MIMIRON_BOMB_BOT_BLAST_CLEARANCE).has_value(); }
@@ -386,6 +393,12 @@ bool NearFrostBomb(Player* bot)
     return ViewOf(bot).nearRoom &&
            AnyNear(FloorOf(bot).bombs, At(bot),
                    ULDUAR_MIMIRON_FROST_BOMB_CLEARANCE + ULDUAR_MIMIRON_FROST_BOMB_HOLD_MARGIN);
+}
+
+bool ChargesIntoFrostBomb(Player* bot)
+{
+    Unit* const target = ViewOf(bot).nearRoom ? CurrentTargetOf(bot) : nullptr;
+    return target && !LegBombSafe(At(bot), FloorOf(bot), At(target));
 }
 
 bool NearRocket(Player* bot)

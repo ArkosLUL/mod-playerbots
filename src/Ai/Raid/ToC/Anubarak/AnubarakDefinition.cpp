@@ -244,7 +244,7 @@ void DefineAnubarak(EncounterBuilder& e)
             {"divine shield", "ice block", "vanish", "feign death"});
     e.Block("anubarak kite sprint reserve", Role::Any, Rule<&AnubarakKiteSprintKept>, 0, {"sprint", "dash"});
     e.Block("anubarak kite cat hold", Role::Any, Rule<&AnubarakKiteCatHeld>, 0,
-            {"caster form", "bear form", "dire bear form", "tree of life", "moonkin form"});
+            {"caster form", "bear form", "dire bear form", "tree of life", "moonkin form", "rebirth"});
     e.Block("anubarak main tank bear hold", Role::Any, Rule<&AnubarakMainTankKeepsBear>, 0, {"caster form"});
     e.Block("anubarak main tank shout guard", Role::Any, Rule<&AnubarakMainTankEngaged>, 0,
             {"challenging roar", "challenging shout"});

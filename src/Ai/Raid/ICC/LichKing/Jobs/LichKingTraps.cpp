@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <vector>
 
 #include "Creature.h"
@@ -55,7 +56,9 @@ TrapInfo const* NearestTrapInfo(LkState const& st, Position const& pos)
 float LeaveReach(LkState const& st, TrapInfo const& trap)
 {
     uint32 const age = getMSTimeDiff(trap.seenMs, getMSTime()) + TRAP_ARMS_SLACK_MS;
-    return trap.guid == st.stepFor.Get() && age < TRAP_ARMS_MS
+    bool const stepped = std::any_of(std::begin(st.ring), std::end(st.ring),
+                                     [&](RingPlace const& place) { return place.stepFor == trap.guid; });
+    return stepped && age < TRAP_ARMS_MS
                ? static_cast<float>(TRAP_ARMS_MS - age) / 1000.0f * LEAVE_SPEED
                : 0.0f;
 }

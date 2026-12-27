@@ -23,6 +23,7 @@ Unit* FrozenVehicle(Player* bot, float minRange, float maxRange);
 Unit* BestAdd(Player* bot, float minRange, float maxRange, float splash, std::optional<Position> const& post = {});
 Unit* AddInCone(Player* bot, float radius);
 std::vector<Unit*> FreeCrates(Player* bot);
+std::vector<Unit*> ArenaCrates(Player* bot);
 std::optional<FlameLeviathanLiftShot> Mechanolift(Player* bot);
 }
 

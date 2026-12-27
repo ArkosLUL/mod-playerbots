@@ -20,6 +20,10 @@ namespace UldXT002
 {
 namespace
 {
+constexpr float WAY_BACK_STEP = 10.0f;
+constexpr int WAY_BACK_TURN_DEG = 20;
+constexpr int WAY_BACK_TURNS = 4;
+
 struct Formation
 {
     std::vector<Player*> ring;
@@ -146,6 +150,38 @@ bool OnTankStand(Player* bot, Position const& stand)
 {
     return bot->GetExactDist(stand) <= ULDUAR_XT002_MAINTANK_SPOT_TOLERANCE;
 }
+
+bool CutOffFromXT002(Player* bot)
+{
+    XT002View const& view = ViewOf(bot);
+    return view.engaged && view.melee && !CurrentTargetOf(bot) && !bot->IsWithinLOSInMap(view.xt002);
+}
+
+std::vector<Position> WaysBackToXT002(Player* bot)
+{
+    Unit* xt002 = ViewOf(bot).xt002;
+    Point const from = At(bot);
+    std::vector<Point> const puddles = Puddles(bot, bot);
+
+    std::vector<std::pair<std::pair<float, int>, Position>> ways;
+    auto const offer = [&](Point to, int detour)
+    {
+        float const room = LaneRoom(puddles, from, to, ULDUAR_XT002_BOMB_CELL_PREFERRED_CLEARANCE);
+        ways.push_back({{-room, detour}, Position(to.x, to.y, xt002->GetPositionZ())});
+    };
+
+    offer(Ahead(At(xt002), Bearing(At(xt002), from), MeleeStandReach(bot, xt002)), 0);
+    for (int turn = -WAY_BACK_TURNS; turn <= WAY_BACK_TURNS; ++turn)
+        offer(Ahead(from, Bearing(from, At(xt002)) + Radians(turn * WAY_BACK_TURN_DEG), WAY_BACK_STEP),
+              1 + std::abs(turn));
+
+    return BestFirst(std::move(ways));
+}
+
+bool WalkBackToXT002(RaidWalkAction& walker, Player* bot)
+{
+    return !bot->isMoving() && walker.Take(WaysBackToXT002(bot), ULDUAR_XT002_MOVE_CANDIDATE_ATTEMPTS);
+}
 }
 
 std::vector<Point> OtherSlots(Player* bot)
@@ -183,9 +219,13 @@ bool StandWalkDue(Player* bot)
 {
     XT002View const& view = ViewOf(bot);
     bool const homeWalk = view.tank && HomeWalkDue(bot);
-    if ((!view.tank && !view.rangedDps && !view.heal) || !view.engaged || view.Carrying() ||
+    bool const cutOff = CutOffFromXT002(bot);
+    if ((!view.tank && !view.rangedDps && !view.heal && !cutOff) || !view.engaged || view.Carrying() ||
         (HazardDodgeDue(bot) && InsideHazard(bot)))
         return false;
+
+    if (cutOff)
+        return true;
 
     if (!view.tank)
         return !SentToCarrier(bot) && SlotOf(bot) &&
@@ -202,6 +242,9 @@ bool StandWalkDue(Player* bot)
 
 bool WalkToStand(RaidWalkAction& walker, Player* bot)
 {
+    if (CutOffFromXT002(bot))
+        return WalkBackToXT002(walker, bot);
+
     if (!ViewOf(bot).tank)
     {
         std::optional<Position> const& slot = SlotOf(bot);

@@ -34,6 +34,7 @@ Unit* Phase4MkII(Player* bot);
 bool LethalWindow(Player* bot);
 bool NearFire(Player* bot);
 bool NearFrostBomb(Player* bot);
+bool ChargesIntoFrostBomb(Player* bot);
 bool NearRocket(Player* bot);
 bool NearBombBotBlast(Player* bot);
 bool HeldByFire(Player* bot);

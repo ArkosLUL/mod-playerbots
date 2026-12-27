@@ -15,6 +15,8 @@ class Player;
 
 namespace RsHalion
 {
+constexpr float LEAVERS_KNOWN_PCT = 57.0f;
+
 void UpdateRoles(HalionState& state, Player* bot, std::vector<Player*> const& members, uint32 now);
 void ForecastLeavers(HalionState& state, Player* bot, std::vector<Player*> const& members);
 bool ChangesRealm(HalionState const& state, Player const* player);

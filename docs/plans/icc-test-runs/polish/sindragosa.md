@@ -61,26 +61,25 @@ under 7%. No casts from 37% to the phase's start. No floor in the far shadow
 (r38; `Jobs/SindragosaBuffet`). The tomb model holds air tombs to 0.4 s after the 4th
 blast, floor 10%, 10-man 15% (359; `--model`).
 
-**Status** on 90de859d4 (r42). 25N 30 of 30 clean, done rule met. 25H, 60 pulls: 53 kills at a median 6:23, clean A 17,
-B 12, C 18 of 20: A and C pass, B does not. It is lost in the last phase. 10-man not
-pulled. Round 43 is built, not pulled.
+**Status** on b2819878e (r44). 25N 30 of 30, 7:18 to 7:31. 25H 27 of 30 kills, 9 of 10 clean in each design, medians 6:13 to
+6:17. Both pass 8 of 10. On 7bb049ffc (r43) 30 of 30 at 7:24 and 28 of 30 at 6:15. 10-man not pulled.
 
-**Open failures** of 25H, ranked by cost (60 pulls):
+**Open failures** of 25H, ranked by cost:
 
-1. *Tanks dying in the last phase:* before the 6th death in 15 (A 3, B 10, C 2), 10 at 3 or more Buffet stacks, mostly
-   to a breath.
-2. *The holy paladin dying there:* among the first 5 dead in 14 (A 3, B 9, C 2); healers are 50 of the first-six deaths
-   (A 14, B 27, C 9).
-3. *Hides:* `buffet peak` 56, `407 ticks` 55, `buffet cover` 54.
-4. *Swaps:* `swap stacks` 29, `swap rhythm` 29; 100 of 178 to a tank without a stack (aim 75%).
-5. *Chilled to the Bone:* 15% of the last phase's damage off the tanks, no bug found.
-6. *Backlash on others:* `backlash` 56 (waived, 187).
+1. *No target:* 22-23% of the raid's damage in each design, up to 87 s of the kill, mostly forced.
+2. *Walks:* 27 s of casting a ranged bot a pull, 81% of its walking not needed; `stand` costs most, then the bomb hides
+   (r44).
+3. *Last-phase deaths:* Cleave took 5 of the first 6 dead in C's one failed pull.
+4. On 90de859d4, of 60 pulls: `buffet peak` 56, `407 ticks` 55, `buffet cover` 54, `swap stacks` 29, `swap rhythm` 29,
+   `backlash` 56 (waived, 187); Chilled to the Bone 15% of the last phase's damage off the tanks, no bug found.
 
 **Fixes in place**
 
 - r1-r42: hold, but healthy carriers first onto place 1 (r41) went out again.
 - r43: a carrier's Hand of Sacrifice from 80% health, dropped under 50%; the retribution paladin's Hand and Light
-  (448); the holder's taunt as she lands; damage dealers' instants on walks. Not pulled.
+  (448); the holder's taunt as she lands; damage dealers' instants on walks. Holds, every aim met.
+- r44: one tomb pair a bot; ranged and healers in place until the last air tomb is gone; hunters' picks outside their
+  minimum range (451). Works, but the tombs don't fall sooner, see round 44's result.
 
 **Causes found, not fixed** (boss doc, Known gaps): Backlash bursts, healers dead as air prisoners (188, 300), no Divine
 Guardian from a carrier.
@@ -109,8 +108,8 @@ Guardian from a carrier.
 **User answers in force** (`icc-test-runs.PLAN.md` Decisions): every difficulty
 and size, a design without the class skips the job (30); Instability hold (83);
 healer split (85); Nitro budget (114); spare Aura Mastery (118); every mechanic
-in every pull (131); heroic grip stop (141); bomb hides over every held tomb
-(142); a heroic carrier keeps its ground node into the air until Instability
+in every pull (131); heroic grip stop (141); one tomb pair a bot for all four bombs, no
+backing off a tomb after the 4th (451, amending 142); a heroic carrier keeps its ground node into the air until Instability
 drops (149); HoTs and shields on both tanks through her fly-in (172); the stuck
 rule waived for `backlash` until it passes (187), for `asphyxiation` (188) and
 `131 tail smash` (276) while each round's fix holds for its own cause; melee DPS
@@ -177,7 +176,7 @@ heroic dealers without Instability stay with the ranged, heroic carriers silent
 from 37% to the phase's start (lane may tune), the far shadow's carrier stopped
 only within 20.1 yd (414 h-k); heals timed before the hits on the tank that holds
 her (415); the holy paladin's Beacon of Light on that tank, moved at each swap
-(423). Done call: 25N done; 25H not; baseline f6aff54e5.
+(423). Done call: 25N done; 25H at 8 of 10 on 7bb049ffc; baseline f6aff54e5.
 
 **Open questions**
 
@@ -189,83 +188,87 @@ her (415); the holy paladin's Beacon of Light on that tank, moved at each swap
    would keep only the healers without Unchained Magic. Today one always stays (407d). I recommend no: since round 42 5
    of 53 stays begun that low ended in a death, before 14 of 50.
 
-## Round 43 (90de859d4 pulled: round 42 judged)
+## Round 44 (7bb049ffc pulled: round 43 judged)
 
-**Read:** the 60 25H pulls of windows 235 and 237 through the pooled reader output and scripts over every last phase to
-its 6th death, all 180 landings, and window 237's 30 25N pulls. Each analyst claim a fix rests on was run again.
+**Read:** window 241's 30 25H and 30 25N pulls, 60 and 87 air phases, by the plan's scripts, the reader's new figures and a
+replay. Plan: [sindragosa-r44-build](plans/sindragosa-r44-build.md), the user's order (451).
 
-**Verdict on round 42:** it holds, nothing goes out.
+**Verdict on round 43:** every aim met, all of it stays.
 
-| | Expected | Window 235 | Window 237 |
+| | 90de859d4, 60 pulls | Aim in 30 | 7bb049ffc, 30 pulls |
 |---|---|---|---|
-| Judgement of Light on her, last phase | 70% or more | 93% | 93% |
-| free healers' casts a second walking | 0.45 or more | 0.53 | 0.55 |
-| dips under 35% answered in 1.5 s, a healer ready / only a Hand | 9 in 10 | 30 of 32 / 5 of 5 | 24 of 28 / 12 of 13 |
-| `cold hits` / `366 cold runs` | 2 / 1 pulls | 3 / 2 | 2 / 2 |
-| healers among the first 6 dead (A/B/C) | under 30 | 15 (4/8/3) | 35 (10/19/6): missed |
-| a tank dead before the 6th death | 6 or fewer | 4 (1/3/0) | 11 (2/7/2): missed, back-out was over 12 |
-| healer mana at the end | 50% or more | 67% | 62% |
-| clean | 8/8/8 | 9/7/9 | 8/5/9: B missed |
+| kills / clean, A/B/C | 53 / 17, 12, 18 of 20 | 8/8/8 | 28 / 9, 9, 9 of 10 |
+| median kill | 6:23 | 6:23 or less | 6:15 |
+| paladins dead within 13 s of a last-phase Hand | 10 of 83 | 2 or fewer | 1 of 37 |
+| last-phase Hands from the holy paladin | 42 of 83 | under a third | 6 of 37 |
+| holders dead within 5 s of a dropped Hand | 0 replayed | 0 | 0 |
+| a tank dead before the 6th death | 15 | 6 or fewer | 2 |
+| her first swing on a non-tank as she lands | 6 of 180 | 1 or fewer | 0 of 58 |
 
-Per design: A and C reach 8 of 10 in both, B in neither. Kills 26 and 27, median 6:23. 25N 30 of 30, 7:33.
+25N 30 of 30, 7:24 (7:33).
 
-**Why B loses more.** A tank falls before the 6th death in 10 of its 20 pulls (A 3, C 2), the holy paladin is among the
-first 5 dead in 9 (A 3, C 2), and 11 of those 14 pulls are not clean. The two belong together: with the paladin dead or
-tombed 19 of 46 dips under 35% end in the holder's death within 4 s, else 2 of 242. B holds her with a druid and a
-warrior, who dip more. Raid damage and healing are alike in all three.
+**Checked against the plan**
 
-**Causes and fixes** (`Jobs/SindragosaSupport`, `Tanks`, `Walks`, `Classes/SindragosaActions`)
+- Pair changes were undercounted: the script counts a hide only from the marker's note, up to 0.25 s after bots picked, and
+  missed 22% of them. A damage dealer changes 1.14 times an air phase at 25H, not 0.94, and 640 of 825 at least once, not
+  581.
+- Hunters: the plan's one case is the rule. Of the 23 s to the 4th blast 12.8 s went to a tomb in melee reach, 9.8 s of it
+  with another over 13.9 yd off standing. Auto Shots: none from within 8.8 yd, 20 from there to 13.8, 227 from beyond.
+- 278 of 4,560 bots at a 25H blast stood within 2.2 yd of a tomb, inside its ice block (358 forbids it).
 
-1. *Tuned, Hand of Sacrifice from a carrier.* 7 of 15 the holy paladin cast under Unchained Magic cost it its life
-   within 13 s, 1 of 27 without. A carrier now needs 80% health, not 50%: that refuses 10 of the 15, 5 of the 7 deaths
-   among them. The cover then falls to a retribution paladin (432 a), ready at 7 of those 10. Two had nobody.
-2. *Tuned, the Hand is dropped sooner:* paladin under 50% (was 30%) and 20 points below the holder, who still needs 50%.
-   Replayed over 83 Hands it cuts 52, 5 of the 10 deaths 1.5-8.6 s early. No holder fell under 35% in the time cut, 3
-   did with those hits put back in the last 2 s, none died.
-3. *Bug, her first swing after an air phase kills a damage dealer:* 6 of 180 landings (A 2, B 1, C 3), 75-205k each. In
-   5 the holder had been tombed in that air phase (5 of 23 such landings, 1 of 157 others). The core suppresses the
-   threat of a tank it saw stunned until he makes threat again or taunts, and the taunt duty waited for a victim, which
-   she lacks in the air. The holder now taunts in the last 15 yd of the descent.
-4. *Bug, damage dealers cast nothing as they walk:* a walk under way took each tick. Ranged cast 24% of their walking
-   time, melee 19%, standing 74% and 66%. A stand, Buffet hide or Unchained walk under way now leaves the tick to their
-   rotation, whose cast times stay refused while moving. Walks out of a hazard keep every tick, carriers stay silent.
+**Replay** of the deal on the recorded markers, tombs and damage rates. It walks and changes pairs less than the bots did
+(3.8 s for 6.1), so compare its rows with each other:
 
-No reason to walk is added, none removed.
+| Tombs at 12.5% before the 4th blast | 25H, of 360 | 25N, of 425 | changes a dealer, 25H | walk, 25H |
+|---|---|---|---|---|
+| dealt at each bomb (7bb049ffc) | 292 | 201 | 0.58 | 3.8 s |
+| one deal, even per pair | 307 | 225 | 0.00 | 2.8 s |
+| one deal, even per tomb (built) | 307 | 244 | 0.00 | 2.8 s |
+| the same, ranged to the nearest pair | 319 | 251 | 0.00 | 2.3 s |
 
-**Decision 448, built into this round:**
+A tank weighed as half a damage dealer changed nothing, so the deal counts bots. The last row goes past the plan: an idea
+if the walk stays over 4.5 s.
 
-5. *Who gives the Hand.* A retribution paladin was ready at 32 of the holy paladin's 42 last-phase Hands; 2 of 41
-   retribution Hands cost their paladin its life within 13 s, 8 of 42 holy ones. It now goes ahead of the holy paladin's
-   at the breath, Cold and landing covers and, under 35%, while that one carries Unchained Magic, a global cooldown
-   counted as ready. Priests stay first, a carrying retribution paladin last.
-6. *A stand-in for Judgement of Light* (443 c): in the last phase, one retribution paladin, its Wisdom held meanwhile.
-   One was up with the Light off her and the holy paladin dead or tombed for 168 s of 7,317 (A 46, B 100, C 22): 2.3%
-   of the phase, about 0.25% of its healing.
+**Changes**
 
-**Left alone:** B's druid and warrior take 10 of the 15 first tank deaths at 3 or more Buffet stacks, mostly to a
-breath: open question 1. Paladins that died without a Hand were mostly silent carriers without a place, under Frost
-Aura.
+1. *One pair for all four bombs* (`DealTombPairs`, `UpdateBombHide`, `Jobs/SindragosaWalks.cpp`). It waits 0.25 s from the
+   first tomb, so a scan between two landings deals no half set. The one walk left at a marker: to the side of its own
+   pair the bomb can't see. Tombs up to 6 yd apart make a pair (partners 3.0-4.9 yd, pairs 9.6 or more). Not in the plan:
+   of a pair's hides in time, one outside the partner's ice block goes before a nearer one inside it. With none in time
+   the nearest hide of any pair is taken, as before.
+2. *Ranged and healers stay after the 4th blast* until no air tomb stands or she lands (`UpdateWalks`). `owned` feeds only
+   the two movement blocks, so no cast waits by it. The release pick now wants a tomb in sight, since they can't walk into
+   it. Nor can healers step into reach of anyone for those 2-3 s, as before the blast.
+3. *Hunters' picks*, before and after the blast, skip a tomb inside Auto Shot's minimum range while an open one beyond it
+   is in sight (`Jobs/SindragosaTargets.cpp`). With one pair, as on 10-man, they fight on as before.
 
-**Next window must show** (25H; `--window`, `--guide`):
+**Result** (window 243, 30 pulls each on b2819878e, 60 and 89 air phases):
 
-| | 90de859d4, 60 pulls | Expected in 30 | Back out |
+| | 25H (before) | 25N (before) | Aim |
 |---|---|---|---|
-| paladins dead within 13 s of a last-phase Hand | 10 of 83 | 2 or fewer | retribution ones over 4: 5 goes |
-| last-phase Hands from the holy paladin | 42 of 83 | under a third | - |
-| holders dead within 5 s of a dropped Hand | 0 replayed | 0 | over 3: 2 goes |
-| the holy paladin among the first 5 dead | 14 (3/9/2) | 4 or fewer | - |
-| a tank dead before the 6th death | 15 (3/10/2) | 6 or fewer | over 12: 1 goes |
-| her first swing on a non-tank as she lands | 6 of 180 | 1 or fewer of 90 | a tank dead within 10 s of a landing in over 2 pulls: 3 goes |
-| casting while walking, ranged / melee | 24% / 19% | 35% / 25% or more | - |
-| `cold hits` / `366 cold runs` | 5 / 4 pulls | 2 / 2 | over 4 of either: 4 goes |
-| ranged out of her sight at a covered Buffet cast | 83% | 83% | under 75%: 4 goes |
-| clean, A/B/C | 17/12/18 of 20 | 8/8/8 | - |
-| median kill | 6:23 | 6:23 or less | - |
+| pair changes a damage dealer an air phase | 0.28 (1.14) | 0.16 (0.99) | missed at 25H by little; met |
+| walk, tombs' landing to the 4th blast | 4.0 s (6.1) | 3.6 s (5.6) | met |
+| tombs at 12.5% before the 4th blast | 287 of 360 (302) | 340 of 445 (285 of 435) | missed; met |
+| tombs broken early / deaths to Frost Bomb | 0 / 0 | 0 / 0 | met |
+| ranged and healers backing off after it | 0 of 666 (273 of 667) | 0 of 1,040 (434 of 1,022) | met |
+| last tomb gone after it, median | 2.7 s (2.0) | 3.1 s (2.7) | missed; at 25H past 2's out of 2.4 s |
 
-25N stays 30 of 30 clean; 2-4 run there too.
+Kills and kill time are the same as before. The user ordered both changes (451), so 2 stays until they decide. Why the last tomb
+falls 0.4 to 0.7 s later isn't known; that is the next read of these pulls, with `hopsum.py`'s hunter figure, not taken yet.
 
-**Reader:** `--window` counts her first swings on non-tanks as she lands. `399 low cover` and `432 sacrifice` hold a
-carrier's Hand to the 80% floor. `338 circle` graded grips whose warlock ran behind the last phase's tomb, as 385 asks:
-178 of the 183 others ported, so it no longer does.
+**Next window must show** (30 pulls each; `--window`, `air phases`). Nothing broke early and nobody died to a Frost Bomb in
+147 air phases, so the plan's "half as many again" is a count here.
 
-**No new place, no tank place or run touched. Shared code:** none.
+| | 25H now | 25N now | Expected | Back out |
+|---|---|---|---|---|
+| pair changes a damage dealer an air phase | 1.14 | 0.99 | 0.2 or fewer | - |
+| walk, tombs' landing to the 4th blast | 6.1 s | 5.6 s | 4.5 s or less | - |
+| tombs at 12.5% before the 4th blast | 302 of 360 | 285 of 435 | 320; 310 | under 260; 245: 1 goes |
+| tombs broken early / deaths to Frost Bomb | 0 / 0 | 0 / 0 | 0 / 0 | over 4 or over 2: 1 goes |
+| ranged and healers backing off after it | 273 of 667 | 434 of 1,022 | 0 | - |
+| last tomb gone after it, median | 2.0 s | 2.7 s | 1.7 s; 2.4 s or less | over 2.4 s; 3.2 s: 2 goes |
+| a hunter's damage to the 4th blast (`hopsum.py`) | 227k | - | 250k or more | under 200k: 3 goes |
+| clean, A/B/C | 9/9/9 | 10/10/10 | 8 or more each | - |
+
+**Reader:** `--air` prints and `--window` pools the first six rows. **No new place, no tank place or run touched. Shared
+code:** none.

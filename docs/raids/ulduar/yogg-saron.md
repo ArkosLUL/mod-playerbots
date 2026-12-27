@@ -132,10 +132,6 @@ along.
 **A battle rez waits for the handover** (`yogg-saron battle rez hold`): nothing re-buffs in combat, so rezzed bots came
 back on 83-87% bars and died to one nova. Reincarnation is out of every rule's reach. **User call**: left alone.
 
-- **`yogg-saron rebirth form` leaves the form and casts Rebirth in one action**: the shared node's `caster form`
-  prerequisite does nothing at or under 65% mana, so a moonkin's Rebirth failed 2-76 times a pull. As a plain `Action`
-  it escapes the exit cast hold, so it asks `YoggSaronExitHoldsCast` itself; it wants line of sight, or a corpse out of
-  sight flips the form every GCD.
 - **A bear tank Rebirths once, in phase 2. User call** (`YoggSaronTankRebirthCorpse`): no Guardian or Crusher on it,
   none within 11 yd, no other druid tank out of form; a tank first, then healer, melee, ranged.
 
@@ -1147,7 +1143,7 @@ recorder dropped it, not proof the thing never happened.
 
 | Topic | `yogg.` keys (values) |
 |---|---|
-| Phase and pull | `phase`, `engaged`, `handover` (`clearing` a tank / `away` / `lead` / `holding` / `clear`), `leftover`, `rebirthform`, `tankrez` |
+| Phase and pull | `phase`, `engaged`, `handover` (`clearing` a tank / `away` / `lead` / `holding` / `clear`), `leftover`, `tankrez` |
 | Phase 1 | `p1dodge`, `p1station` (`door` / `band` / `stack`), `p1leash`, `p1pull`, `p1focus`, `p1taunt` (`counts` / `beyond`: whether the death would still count for Sara), `p1leave`, `cloudreach`, `novaraid`, `novadef`, `novaext`, `sachold`, `humancall` |
 | Platform | `knockback`, `crush`, `deathray`, `castcut`, `rayportal` (`clear` / `side` / `dash` / `held`), `raydetour` / `raymelee` / `rayspell` / `rayheal`, `levelwalk`, `detour`, `stunned`, `petguard`, `judgement`, `powerbreak`, `walk`, `walkstep` |
 | Portals, Sanity | `wave`, `brainlust` (`brain` / `burn`: where Heroism goes, one a wave), `portal` (`notteam` / `waiting` / `spreading` / `holding` / `late` / `clicking`), `portalslot`, `brainteam`, `benched`, `portalcancel`, `brainlink`, `sanity` (`low` / `topping` / `refill` / `idle`: the walk's reason, not a level), `squeeze` |

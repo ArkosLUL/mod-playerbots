@@ -15,7 +15,7 @@ namespace UldFlameLeviathan
 {
 bool IsFuelledForThrow(Unit* demolisher);
 bool HasCrateRoom(FlameLeviathanState const& state, Player* gunner, Unit* demolisher);
-bool WantsCrateDetour(Player* driver);
+bool WantsCrate(FlameLeviathanState const& state, Player* driver);
 std::vector<Player*> CratesOwedTo(FlameLeviathanState const& state, Player* bot, Unit* demolisher);
 uint32 PyriteReserve(Unit* demolisher, Unit* boss);
 Aura* TrackBarrels(Player* driver, Unit* boss);

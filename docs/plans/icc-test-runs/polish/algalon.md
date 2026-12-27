@@ -23,6 +23,9 @@ killed, later 3 of 21, 12 never got there (150 pulls, three tanks). Each damage 
 s, each Big Bang ~9 s. From Berserk on the raid still takes 2-4% off him. A break starts in Big Bang 2 or with a healer
 dying; then swap tanks, Barrage and paced stars.
 
+**Status on `177bcd0c2`** (r54, window 245, 30 pulls): 29 kills, 25 clean, A 10, B 10, C 9 of 10, median 6:14. On r54's first
+build 84 of 90 (windows 240, 240b). A tank dead from 60% or more in 3 of 30 pulls (aim 3), raid deaths 1.5 a pull.
+
 **Status on `94dc0dac7`** (30 pulls, three tanks, rounds 51 to 53 in it): 22 kills, A 9, B 7, C 6 of 10, median 6:17.
 Kills entered phase 2 at P1 + 285 to 308 s; the wipes at 307, 315, 321, 325, 328 and 346, two never. Before: 26
 (`0a1cfda74`), 26 (`0cbe79887`), 23 (`5f85eeacb`), 19 (`f7be4cbe4`).

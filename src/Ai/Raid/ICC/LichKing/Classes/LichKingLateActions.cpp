@@ -19,6 +19,10 @@
 #include "RaidCombatHelpers.h"
 #include "RaidDefensive.h"
 #include "RaidObs.h"
+#include "SpellAuraDefines.h"
+#include "SpellHistory.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
 #include "Timer.h"
 
 using namespace IccLichKing;
@@ -94,12 +98,21 @@ bool IccLichKingHarvestSoulAction::Execute(Event /*event*/)
         case LkHarvestDuty::Stun:
             return LkCastControl(botAI, target, bs->harvestStun);
         case LkHarvestDuty::Form:
-            bot->RemoveAurasDueToSpell(SPELL_LK_TREE_OF_LIFE);
-            if (!bs->harvestSpell.empty())
-                return botAI->CastSpell(bs->harvestSpell, target);
+        {
+            SpellInfo const* form =
+                bs->harvestSpell.empty() ? nullptr
+                                         : sSpellMgr->GetSpellInfo(SpellIdOf(botAI, bs->harvestSpell.c_str()));
+            if (form && bot->GetSpellHistory()->HasGlobalCooldown(form))
+                return false;
 
-            botAI->RemoveShapeshift();
-            return true;
+            if (!form || (bot->getClass() == CLASS_DRUID && form->HasAura(SPELL_AURA_MOD_SHAPESHIFT)))
+            {
+                bot->RemoveAurasDueToSpell(SPELL_LK_TREE_OF_LIFE);
+                botAI->RemoveShapeshift();
+            }
+
+            return !form || botAI->CastSpell(form->Id, target);
+        }
         case LkHarvestDuty::Heal:
             return CastRaidThroughputHeal(botAI, target);
         case LkHarvestDuty::Nuke:

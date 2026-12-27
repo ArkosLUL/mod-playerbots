@@ -245,7 +245,7 @@ class Judge:
             if since > until or first and since >= first[0] or area.bearer and area.bearer == guid:
                 continue
             for when in range(since, until + 1, SAMPLE_MS):
-                if area.covers(point, when):
+                if area.covers(point, when) and (area.hits is None or area.hits(guid, when)):
                     if first is None or when < first[0]:
                         first = (when, area.name)
                     break

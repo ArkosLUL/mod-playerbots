@@ -14,6 +14,9 @@
 
 namespace IccLichKing
 {
+constexpr uint8 FREE_GAP = 0;
+constexpr uint8 HOLDER_GAP = 1;
+
 struct ShamblingWork
 {
     AddInfo const* loose = nullptr;
@@ -24,6 +27,7 @@ struct ShamblingWork
     bool held = false;
 };
 
+Position GapSpot(float side, uint8 gap, float r);
 bool HumanTankHolds(Player* bot, ObjectGuid const& victim);
 bool IsSpiritTank(LkState const& st, ObjectGuid const& guid);
 ObjectGuid ShamblingTank(LkState const& st);

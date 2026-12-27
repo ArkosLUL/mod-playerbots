@@ -11,6 +11,7 @@
 #include <limits>
 
 #include "FlameLeviathanCrew.h"
+#include "Group.h"
 #include "MotionMaster.h"
 #include "RaidDifficulty.h"
 #include "UldScripts.h"
@@ -37,10 +38,9 @@ enum class SeatRole : uint8
 };
 
 constexpr std::pair<Seat, SeatRole> FIRST_PICKS[] = {
-    {Seat::DemolisherGunner, SeatRole::RangedDps}, {Seat::DemolisherGunner, SeatRole::Hunter},
-    {Seat::SiegeDriver, SeatRole::Tank},           {Seat::SiegeDriver, SeatRole::MeleeDps},
-    {Seat::DemolisherDriver, SeatRole::Heal},      {Seat::ChopperDriver, SeatRole::Heal},
-    {Seat::SiegeGunner, SeatRole::MeleeDps}};
+    {Seat::DemolisherGunner, SeatRole::Hunter}, {Seat::SiegeDriver, SeatRole::Tank},
+    {Seat::SiegeDriver, SeatRole::MeleeDps},    {Seat::DemolisherDriver, SeatRole::Heal},
+    {Seat::ChopperDriver, SeatRole::Heal},      {Seat::SiegeGunner, SeatRole::MeleeDps}};
 
 struct Candidate
 {
@@ -63,11 +63,22 @@ SeatRole RoleOf(Player* member)
     return SeatRole::MeleeDps;
 }
 
+int32 SpareGunners(Player* bot)
+{
+    Group* group = bot->GetGroup();
+    return group && IsRaid25Man(bot)
+               ? std::clamp(int32(group->GetMembersCount()) - (ULDUAR_FL_SEATS_25 - ULDUAR_FL_SPARE_GUNNERS_25), 0,
+                            ULDUAR_FL_SPARE_GUNNERS_25)
+               : 0;
+}
+
 std::unordered_map<ObjectGuid, Seat> SeatPlan(Player* bot)
 {
+    int32 const spares = SpareGunners(bot);
     std::unordered_map<Seat, int32> open;
     for (Seat const seat : BOARDING_SEATS)
         open[seat] = IsRaid25Man(bot) ? 5 : 2;
+    open[Seat::ChopperPassenger] = spares;
 
     std::vector<Candidate> onFoot;
     for (Player* member : Raiders(bot))
@@ -89,6 +100,9 @@ std::unordered_map<ObjectGuid, Seat> SeatPlan(Player* bot)
                 --open[seat];
             }
     };
+    deal(Seat::DemolisherGunner, SeatRole::RangedDps);
+    deal(Seat::ChopperPassenger, SeatRole::RangedDps);
+    open[Seat::ChopperDriver] -= spares - std::max(open[Seat::ChopperPassenger], 0);
     for (auto const& [seat, role] : FIRST_PICKS)
         deal(seat, role);
     for (Seat const seat : BOARDING_SEATS)
@@ -111,6 +125,13 @@ Seat PlannedSeat(Player* bot)
     return it != state->plan.end() ? it->second : Seat::None;
 }
 
+bool IsChopperDriverPlanned(Player* bot)
+{
+    FlameLeviathanState const* state = StateOf(bot);
+    return state && std::ranges::any_of(state->plan,
+                                        [](auto const& each) { return each.second == Seat::ChopperDriver; });
+}
+
 bool IsOpenFor(Unit* hull, Seat seat, bool& waiting)
 {
     Vehicle* kit = hull->GetVehicleKit();
@@ -127,6 +148,11 @@ bool IsOpenFor(Unit* hull, Seat seat, bool& waiting)
             return entry == NPC_SALVAGED_DEMOLISHER && !driven;
         case Seat::ChopperDriver:
             return entry == NPC_VEHICLE_CHOPPER && !driven;
+        case Seat::ChopperPassenger:
+        {
+            Player* driver = entry == NPC_VEHICLE_CHOPPER ? PlayerIn(hull, 0) : nullptr;
+            return driver && AiOf(driver) && !PassengerOf(hull, ULDUAR_FL_CHOPPER_REAR_SEAT);
+        }
         case Seat::SiegeGunner:
         {
             Unit* turret = entry == NPC_SALVAGED_SIEGE_ENGINE ? kit->GetPassenger(7) : nullptr;
@@ -137,7 +163,7 @@ bool IsOpenFor(Unit* hull, Seat seat, bool& waiting)
         default:
         {
             Unit* gun = entry == NPC_SALVAGED_DEMOLISHER ? GunOf(hull) : nullptr;
-            if (!gun || PassengerOf(gun, 0) || PassengerOf(hull, ULDUAR_FL_DEMOLISHER_CATAPULT_SEAT))
+            if (!gun || GunHolder(hull))
                 return false;
             break;
         }
@@ -172,6 +198,9 @@ Unit* VehicleToBoard(Player* bot)
     std::vector<Unit*> const hulls =
         Listed(bot, GuidsFrom(bot, "nearest vehicles far"),
                {NPC_SALVAGED_DEMOLISHER, NPC_SALVAGED_SIEGE_ENGINE, NPC_VEHICLE_CHOPPER});
+    bool const engaged = Engaged(bot);
+    Unit* boss = Boss(bot);
+    bool const walledIn = boss && boss->IsInCombat();
     bool waiting = false;
     auto const nearest = [&](Seat seat, float maxDist = std::numeric_limits<float>::max())
     {
@@ -180,13 +209,15 @@ Unit* VehicleToBoard(Player* bot)
             [&](Unit* hull)
             {
                 return hull->IsAlive() && !hull->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) &&
-                       bot->GetExactDist(hull) <= maxDist && IsOpenFor(hull, seat, waiting) &&
+                       bot->GetExactDist(hull) <= maxDist &&
+                       (!walledIn || InArena(hull->GetPosition(), ULDUAR_FL_ON_FOOT_ARENA_MARGIN)) &&
+                       IsOpenFor(hull, seat, waiting) &&
                        !(seat == Seat::DemolisherGunner && IsBarredFromGun(bot, hull));
             },
             [bot](Unit* hull) { return bot->GetExactDist(hull); });
     };
 
-    if (Engaged(bot))
+    if (engaged)
     {
         if (Unit* hull = nearest(Seat::DemolisherGunner, ULDUAR_FL_REGUN_RADIUS))
             return hull;
@@ -197,7 +228,7 @@ Unit* VehicleToBoard(Player* bot)
     else if (Seat const planned = PlannedSeat(bot); planned != Seat::None)
     {
         Unit* hull = nearest(planned);
-        if (hull || waiting)
+        if (hull || waiting || (planned == Seat::ChopperPassenger && IsChopperDriverPlanned(bot)))
             return hull;
     }
 

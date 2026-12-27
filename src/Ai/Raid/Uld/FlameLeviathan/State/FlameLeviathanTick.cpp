@@ -9,6 +9,7 @@
 #include "FlameLeviathanCrew.h"
 #include "FlameLeviathanHazards.h"
 #include "FlameLeviathanPosts.h"
+#include "FlameLeviathanStands.h"
 #include "FlameLeviathanStateWrite.h"
 #include "FlameLeviathanVents.h"
 #include "UldScripts.h"
@@ -123,5 +124,6 @@ void TickFlameLeviathan(PlayerbotAI* botAI)
     TickTurrets(state, boss);
     TickSeats(state, bot);
     TickCatapultSlots(state, bot, boss);
+    TickStands(state, bot, boss);
 }
 }

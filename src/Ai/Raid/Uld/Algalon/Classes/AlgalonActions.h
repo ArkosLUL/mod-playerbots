@@ -303,18 +303,6 @@ public:
     bool Execute(Event event) override;
 };
 
-class AlgalonRebirthFormAction : public Action
-{
-public:
-    static constexpr char const* Name = "algalon rebirth form action";
-
-    AlgalonRebirthFormAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
-    bool Execute(Event event) override;
-
-private:
-    uint32 _droppedMs = 0;
-};
-
 class AlgalonRaidPositionAction : public MovementAction
 {
 public:

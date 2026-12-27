@@ -13,6 +13,7 @@
 #include <unordered_set>
 #include <vector>
 
+#include "LichKingStack.h"
 #include "LichKingTanks.h"
 #include "LichKingTargets.h"
 #include "Player.h"
@@ -27,9 +28,7 @@ namespace IccLichKing
 {
 namespace
 {
-constexpr uint8 FREE_GAP = 0;
-constexpr uint8 HOLDER_GAP = 1;
-constexpr float GAP_DEG[][2] = {{227.75f, 253.25f}, {12.75f, -12.75f}};
+constexpr float GAP_DEG[] = {12.75f, -12.75f};
 constexpr float PILE_RADIUS = 57.0f;
 constexpr float PILE_NEAR = 8.0f;
 constexpr float PILE_HOME = 2.0f;
@@ -46,22 +45,18 @@ constexpr float INNER_STEP = 0.5f;
 constexpr float SHAMBLING_CLEAR = 3.9f;
 constexpr float INNER_INSET = 0.5f;
 
-constexpr Polar ASIDE{180.0f, 38.0f};
+constexpr float ASIDE_R = 38.0f;
 constexpr float ASIDE_TURN = 80.0f;
+constexpr float ASIDE_HEALED = 36.0f;
 constexpr float ASIDE_INNER = 28.0f;
 constexpr float ASIDE_OUTER = 40.0f;
 constexpr uint32 WALK_IN_MS = 15500;
 
-float GapDeg(LkState const& st, ObjectGuid const& tank)
-{
-    auto const itr = st.winterGap.find(tank);
-    uint8 const gap = itr != st.winterGap.end() ? itr->second : FREE_GAP;
-    return st.phase == IccLichKingPhaseId::Winter1 ? GAP_DEG[0][gap] : st.winterDeg.Get() + GAP_DEG[1][gap];
-}
-
 Position PileSpot(LkState const& st, ObjectGuid const& tank)
 {
-    return PolarSpot({GapDeg(st, tank), st.ringStandable ? PILE_RADIUS : SPUR_HOLD});
+    auto const itr = st.winterGap.find(tank);
+    return GapSpot(st.winterDeg.Get(), itr != st.winterGap.end() ? itr->second : FREE_GAP,
+                   st.ringStandable ? PILE_RADIUS : SPUR_HOLD);
 }
 
 Position OnRing(Position const& pos)
@@ -71,12 +66,14 @@ Position OnRing(Position const& pos)
 
 void AssignGaps(LkState& st)
 {
+    uint8 const freeGap = st.phase == IccLichKingPhaseId::Winter2 ? FREE_GAP : st.out.gap;
+    uint8 const holderGap = freeGap == FREE_GAP ? HOLDER_GAP : FREE_GAP;
     for (ObjectGuid const& tank : st.spiritTanks)
     {
         if (st.winterGap.count(tank))
             continue;
 
-        uint8 const wanted = tank == st.freeTank ? FREE_GAP : HOLDER_GAP;
+        uint8 const wanted = tank == st.freeTank ? freeGap : holderGap;
         bool const taken = std::any_of(st.spiritTanks.begin(), st.spiritTanks.end(),
                                        [&](ObjectGuid const& other)
                                        {
@@ -182,6 +179,8 @@ bool QuakeRecent(LkState const& st, uint32 now)
     return st.quakeMs && (st.quake || st.phase == after) && getMSTimeDiff(st.quakeMs, now) < WALK_IN_MS;
 }
 }
+
+Position GapSpot(float side, uint8 gap, float r) { return PolarSpot({side + GAP_DEG[gap], r}); }
 
 bool HumanTankHolds(Player* bot, ObjectGuid const& victim)
 {
@@ -333,8 +332,11 @@ uint8 SideAfterWinter(LkState const& st)
 
 Position AsideSpot(LkState const& st, Player* bot)
 {
-    float const turn = SideAfterWinter(st) == SIDE_WEST ? -ASIDE_TURN : ASIDE_TURN;
-    Position const spot = PolarSpot(st.quakeSecond ? Polar{st.winterDeg.Get() + turn, ASIDE.r} : ASIDE);
+    bool const back = st.quakeSecond ? SideAfterWinter(st) == SIDE_WEST : st.out.gap != FREE_GAP;
+    Position spot = PolarSpot({st.winterDeg.Get() + (back ? -ASIDE_TURN : ASIDE_TURN), ASIDE_R});
+    if (!st.quakeSecond && spot.GetExactDist2d(FirstCamp()) > ASIDE_HEALED)
+        spot = Toward(FirstCamp(), spot, ASIDE_HEALED);
+
     ObjectGuid const own = bot->GetGUID();
     Position const* due = nullptr;
     for (SpiritInfo const& spirit : st.spirits)
@@ -374,7 +376,7 @@ void AssignSpirits(LkState& st, Player* bot)
         itr = keep ? std::next(itr) : st.spiritTank.erase(itr);
     }
 
-    if (winter)
+    if (IsWinter(st.phase) || (st.phase == IccLichKingPhaseId::One && st.out.tank))
         AssignGaps(st);
     else
         st.winterGap.clear();
