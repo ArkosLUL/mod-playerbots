@@ -54,6 +54,7 @@ void DefineLoatheb(EncounterBuilder& e)
     e.LiveMultiplier<RaidVeto>(Family::AnyAction, "loatheb burst hold", &VetoBurst);
     e.LiveMultiplier<RaidVeto>(Family::Spell, "loatheb heal hold", &VetoLostHeal);
     e.Block("loatheb window only", Role::Any, Rule<&HealsNothing>, 0, WINDOW_ONLY);
+    e.Block("loatheb ghouls", Role::Any, Rule<&Fighting>, 0, {"army of the dead"});
 
     e.Block("loatheb tank defensive hold", Role::Tank, Rule<&SavesTankButtons>, 0, HeldTankDefensiveNames());
     e.Block("loatheb taunts", Role::Tank, Rule<&LeavesTaunts>, Family::Taunt);

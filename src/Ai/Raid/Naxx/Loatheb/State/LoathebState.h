@@ -58,7 +58,7 @@ struct LoathebEncounterState
     std::unordered_set<ObjectGuid> buffed;
 
     std::vector<SporeTrack> spores;
-    SeatGroup lastDue = SeatGroup::None;
+    std::unordered_map<SeatGroup, uint32> lastSpore;
     uint32 feeds = 0;
     RaidObs::ObsValue<uint32> sporeCount{"loatheb.spores"};
     RaidObs::ObsValue<SeatGroup> due{"loatheb.spore.due"};
