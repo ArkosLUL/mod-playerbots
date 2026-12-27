@@ -12,6 +12,9 @@ unmodified 3.3.5a client. The user plans to propose it upstream, so it must not 
 
 ## Status
 
+**On by default since 2026-12-27**, on the user's word ("Turn it on, I am happy how it works"), given with Halion's second study.
+"Switched off" below is how each part was merged. A test that compares needs `Playerbots.RaidPrePullAlternate = 1` now.
+
 2026-12-26: steps 0 to 5 are in `Custom` (`f3310cbc2`, mod-dungeon-clear `58b4115`), switched off.
 
 Step 8 is in `Custom` (`990f8963d`, `740519929`), switched off: the shared part (`RaidWaitingPlaces.*`,
@@ -399,7 +402,7 @@ does at zero.
 - `UseOffensivePotion::isUseful` (`UseItemAction.cpp:605`) requires combat: also allow it while the potion step is due.
 - `PlayerbotFactory::InitPotions` (`:4521`): stock tanks with Indestructible Potion (40093), under the same
   `OffensivePotions` setting.
-- Two settings in `PlayerbotAIConfig`: `Playerbots.RaidPrePull` (off until the user accepts the results, then 1), and the
+- Two settings in `PlayerbotAIConfig`: `Playerbots.RaidPrePull` (1 since the user accepted the results), and the
   test-only `Playerbots.RaidPrePullAlternate`, on in every second instance (pattern of `a2aea4f09`), removed before upstream.
 
 ## Trial of the Crusader

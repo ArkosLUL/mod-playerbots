@@ -449,9 +449,10 @@ Playerbots.RaidPredictiveHealing = 1
 # walk to their waiting places and answer once they stand there. Without a running countdown, /rw pull 0 lets
 # them leave the places again. Patchwerk walks up and down, so do the ready check at the end of his route where
 # the raid comes in, and start the countdown right after he stops there.
-# Works in Trial of the Crusader, at Festergut, at General Vezax and at Patchwerk.
-# Default: 0 (disabled)
-Playerbots.RaidPrePull = 0
+# Works in Trial of the Crusader, at Lord Marrowgar, Festergut, Blood-Queen Lana'thel, General Vezax, Patchwerk, Grobbulus
+# and Halion.
+# Default: 1 (enabled)
+Playerbots.RaidPrePull = 1
 
 # For tests only: use RaidPrePull in every second raid instance, to compare raids with and without it.
 # Default: 0 (disabled)
