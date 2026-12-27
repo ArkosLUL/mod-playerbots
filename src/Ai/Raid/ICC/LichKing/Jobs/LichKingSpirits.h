@@ -38,6 +38,7 @@ bool WalksIn(LkState const& st, uint32 now);
 void NoteShrieks(LkState& st, Creature* boss, std::vector<Player*> const& members, uint32 now);
 void AssignSpirits(LkState& st, Player* bot);
 bool IsAside(LkState const& st, uint32 now);
+bool KeepsSpiritsOut(LkState const& st, Player* tank, uint32 now);
 uint8 SideAfterWinter(LkState const& st);
 Position AsideSpot(LkState const& st, Player* bot);
 Position GapStand(LkState const& st, LkBotState& bs, Player* bot, std::string& note);
