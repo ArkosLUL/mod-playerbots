@@ -66,6 +66,28 @@ and 30 at 25 normal, the countdown on in every second raid. **Compare its two ha
 `724_*` from epoch 1798372000 on): he runs 20 yd to the raid and is home again after 8 s, the raid has dealt a median 0.7M by
 10 s and about 270k a second from 12 s on, 8 kills at a median 7:56.
 
+Window 250 played 15 pulls with and 15 without at each size (traces `724_*` from epoch 1798381500 on, build `1a067e078`), the
+other 30 at 25 heroic play in window 251 on the same Halion code. Each cell is with / without the countdown:
+
+| | 25 normal | 25 heroic |
+|---|---|---|
+| Kills | 14/15, 15/15 | 3/15, 5/15 |
+| Mean kill time from the first hit | 265.8 ± 1.3 / 271.5 ± 2.2 s | 457 ± 8 / 463 ± 4 s |
+| 75% reached at | 65.7 ± 0.5 / 66.3 ± 0.5 s | 113.9 ± 1.5 / 119.8 ± 2.5 s |
+| Raid damage by 10 s | 1.08M / 0.66M | 1.09M / 0.66M |
+| Main tank at his place after | 3.6 / 10.2 s | 4.0 / 9.8 s |
+
+- All 30 counted fights began 0.0 to 0.3 s after zero, all 750 bots stood in place, all damage dealing death knights cast Army
+  from 42.5 yd, and the raid still drank its usual potion in the fight.
+- The normal wipe is not the start's doing: 8 died to one Cleave at 2:51, as phase three began.
+- **In 3 of 30 he still ran 18 yd off** (`724_52`, `724_56`, `724_90`). The tank walks on for 0.6 to 0.7 s after the taunt, so
+  Halion is over 5 yd off home when he halts, and `SteerHome` starts a lead while he still runs. In the good pulls the tank
+  halts at 0.4 s. Fix: he stands still from the taunt until Halion has rested.
+- **In 3 of 15 with a death knight tank that tank took him** at 2.7, 4.3 and 7.0 s, with Icy Touch right after the opener hold
+  ended at 2.3 s (`724_32`, `724_52`, `724_66`). The only two deaths in the first 40 s are in two of these. Fix: the other
+  tanks wait longer than the damage dealers.
+- Both fixes and the melee's 3 s wait lie in Halion's own strategy and are handed to the progression loop's next Halion round.
+
 Round 1 (step 6) ran in window 238 on build `aeb1f818d`, 25 heroic, countdown on in every second raid. Each cell is with /
 without the countdown:
 
