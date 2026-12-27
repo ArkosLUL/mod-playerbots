@@ -67,6 +67,7 @@ Nobody interrupts, stuns or silences him at either size: a kicked bolt leaves a 
 - **Frost resistance**: a paladin's aura, one with Aura Mastery first; without a paladin a shaman's totem, a healer's first.
 - **One raid cooldown per flight** from the first block on: Aura Mastery with the frost aura up, else Divine Sacrifice with
   Divine Guardian.
+  Open: nobody replaces a caster who is frozen before he presses it.
 - **Damage cooldowns** wait from 10 s before a flight until he has landed. Heroism at the pull ends just before the first one.
 
 ## Decisions

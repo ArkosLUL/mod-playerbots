@@ -77,6 +77,7 @@ rises from 141.3 to 142.0 between 15 and 20 yd from the middle. All places are c
 - **Tank buttons**: the boss tank when nobody is left to interrupt a cast, the Guardian tank from his third Guardian on.
 - **Raid cooldowns**: Divine Hymn or Tranquility at the second volley under 45%; Divine Sacrifice first with three or more frozen or under
   40% health. 15 s or more apart.
+  Open: a volley counts as answered once a caster is picked, even if he never casts.
 
 ## Decisions
 
