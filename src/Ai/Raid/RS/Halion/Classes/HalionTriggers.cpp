@@ -157,6 +157,17 @@ bool RsHalionDemoralizeTrigger::IsActive()
            !botAI->HasAura("vindication", dragon);
 }
 
+bool RsHalionLightTrigger::IsActive() { return JudgesHalionLight(botAI); }
+
+bool RsHalionPileTrigger::IsActive() { return bot->getClass() == _caster && !HalionPileAt(botAI).empty(); }
+
+bool RsHalionDecayTrigger::IsActive()
+{
+    uint32 spellId = 0;
+    Position spot;
+    return GetHalionDecay(botAI, spellId, spot);
+}
+
 bool RsHalionHealAheadTrigger::IsActive()
 {
     PredictiveHealing::HealAhead plan;

@@ -9,7 +9,6 @@
 #include "HalionActions.h"
 #include "HalionArmor.h"
 #include "HalionAuras.h"
-#include "HalionBall.h"
 #include "HalionBuffs.h"
 #include "HalionClump.h"
 #include "HalionCovers.h"
@@ -70,12 +69,19 @@ void DefineHalion(EncounterBuilder& e)
     e.Node<RsHalionStandTrigger, RsHalionStandAction>(ACTION_RAID + 2, EncounterRow::Mover);
     e.Node<RsHalionChainHealTrigger, RsHalionChainHealAction>(ACTION_RAID + 1.5f);
     e.Node<RsHalionRealmHealTrigger, RsHalionRealmHealAction>(ACTION_MEDIUM_HEAL + 7.5f);
+    e.Node<RsHalionDecayTrigger, RsHalionDecayAction>(ACTION_HIGH + 9.5f);
+    e.Node<RsHalionPileWarriorTrigger>("whirlwind", ACTION_HIGH + 6.5f);
+    e.Node<RsHalionPileCatTrigger>("swipe (cat)", ACTION_HIGH + 5);
     e.Node<RsHalionExposeTrigger, RsHalionExposeAction>(ACTION_HIGH + 4.6f);
+    e.Node<RsHalionPilePaladinTrigger>("divine storm", ACTION_HIGH + 4);
+    e.Node<RsHalionPilePaladinTrigger>("consecration", ACTION_HIGH + 3);
     e.Node<RsHalionDemoralizeTrigger>("demoralizing shout", ACTION_HIGH + 3);
+    e.Node<RsHalionPileRogueTrigger>("fan of knives", ACTION_NORMAL + 5);
+    e.Node<RsHalionLightTrigger>("judgement of light", ACTION_DEFAULT + 0.5f);
 
     e.LiveMultiplier<RsHalionHoldMultiplier>(Family::Spell | Family::Melee | Family::Attack);
     e.LiveMultiplier<RsHalionCollectMultiplier>(Family::Spell);
-    e.LiveMultiplier<RsHalionInfernoMultiplier>(Family::Spell);
+    e.LiveMultiplier<RsHalionEmberMultiplier>(Family::Spell);
     e.LiveMultiplier<RsHalionHelpMultiplier>(Family::Spell);
 
     e.OwnTargeting("rs halion targeting", Role::Any, &IsHalionTargetOwned,
@@ -86,7 +92,6 @@ void DefineHalion(EncounterBuilder& e)
     e.Block("rs halion spell movers", Role::Any, &IsHalionMovementOwned,
             Family::Charge | Family::Blink | Family::Disengage);
     e.Block("rs halion spree hold", Role::Any, &IsHalionSpreeHeld, 0, {"killing spree"});
-    e.Block("rs halion starfall hold", Role::Any, &IsHalionWaveComing, 0, {"starfall"});
     e.Block("rs halion taunts", Role::Any, &IsHalionTargetOwned, Family::Taunt,
             {"misdirection on main tank", "tricks of the trade on main tank"});
     e.Block("rs halion tricks hold", Role::Any, &IsHalionTricksOwned, 0, {"tricks of the trade"});
@@ -94,6 +99,7 @@ void DefineHalion(EncounterBuilder& e)
     e.Block("rs halion expose before dice", Role::Melee, &SavesPointsOverSliceAndDice, 0, {"slice and dice"});
     e.Block("rs halion aura hold", Role::Any, &IsHalionAuraHolder, 0,
             {"devotion aura", "retribution aura", "concentration aura", "crusader aura", "frost resistance aura"});
+    e.Block("rs halion light judge", Role::Any, &JudgesHalionLight, 0, {"judgement of wisdom"});
     e.Block("rs halion lust hold", Role::Any, &IsHalionLustHeld, 0, {"heroism", "bloodlust"});
     e.Block("rs halion cover hold", Role::Any, &IsHalionCoverHeld, 0, RaidCoverClassNodes());
     e.Block("rs halion tank buffs", Role::Heal, &IsHalionTankBuffOwned, 0,

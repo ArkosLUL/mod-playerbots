@@ -7,7 +7,9 @@
 #include "HalionAdds.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <tuple>
+#include <vector>
 
 #include "Creature.h"
 #include "EncounterHelpers.h"
@@ -17,6 +19,7 @@
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RSData.h"
+#include "RaidDirectTargeting.h"
 #include "RaidObs.h"
 #include "Timer.h"
 
@@ -35,13 +38,14 @@ constexpr uint32 INFERNO_SPARED_MS = 8000;
 constexpr float INFERNO_SPLASHED = 14.0f;
 constexpr float INFERNO_AT_TANK = 15.0f;
 constexpr float INFERNO_BRAKE = 0.9f;
-constexpr float FRESH_INFERNO_REACH = 30.0f;
-constexpr float HELD_INFERNO_REACH = 15.0f;
 constexpr uint32 EMBER_WAKES_MS = 4000;
 constexpr float SHOT_NEAREST = 12.0f;
 constexpr float MELEE_EMBER_REACH = 8.0f;
 constexpr float RANGED_EMBER_REACH = 34.0f;
 constexpr float COLLECT_REACH = 30.0f;
+constexpr float PILE_REACH = 8.0f;
+constexpr std::size_t PILE_FROM = 3;
+constexpr uint32 LEFT_FROM_MS = 375000;
 constexpr float AREA_TAUNT_REACH = 9.0f;
 constexpr uint32 AREA_TAUNT_FROM = 3;
 constexpr float AREA_TAUNT_TURNS_DRAGON = 30.0f;
@@ -94,17 +98,13 @@ bool InfernoOpen(HalionState const& state, HalionSighting const& inferno, Player
            IsAwake(inferno, INFERNO_FREE_MS, now) || RunsLoose(state, inferno, bot, now);
 }
 
-bool TankReaches(Player* tank, Creature* inferno)
-{
-    return tank && Distance(At(tank), At(inferno)) <= INFERNO_AT_TANK &&
-           inferno->GetThreatMgr().GetThreat(tank) > 0.0f;
-}
-
 bool WouldPullInferno(HalionState const& state, Creature* inferno, Player* bot)
 {
     Player* tank = HolderOf(state, bot, Duty::PhysicalTank);
     ThreatManager const& threat = inferno->GetThreatMgr();
-    Unit* holder = TankReaches(tank, inferno) ? tank : inferno->GetVictim();
+    bool const tankReaches =
+        tank && Distance(At(tank), At(inferno)) <= INFERNO_AT_TANK && threat.GetThreat(tank) > 0.0f;
+    Unit* holder = tankReaches ? tank : inferno->GetVictim();
     if (!holder || holder == bot)
         return false;
 
@@ -132,8 +132,17 @@ Creature* PickInferno(HalionState const& state, Player* bot, uint32 now)
     return best;
 }
 
+bool IsEmber(Unit* unit) { return unit->GetEntry() == NPC_LIVING_EMBER; }
+
+bool IsLeft(HalionState const& state, HalionSighting const& ember)
+{
+    return state.stage == HalionStage::Both && TankOf(state, Duty::EmberTank) &&
+           getMSTimeDiff(state.startedMs, ember.firstMs) >= LEFT_FROM_MS;
+}
+
 Creature* PickEmber(HalionState const& state, Player* bot, float reach, uint32 now)
 {
+    bool const collects = CollectsEmbers(state, bot);
     Creature* best = nullptr;
     std::tuple<int32, bool, float> bestKey;
     ObjectGuid const current = bot->GetTarget();
@@ -141,7 +150,9 @@ Creature* PickEmber(HalionState const& state, Player* bot, float reach, uint32 n
             [&](ObjectGuid guid, HalionSighting const& ember)
             {
                 float const out = Distance(At(bot), ember.at);
-                Creature* unit = out <= reach && IsAwake(ember, EMBER_WAKES_MS, now) ? UnitOf(bot, guid) : nullptr;
+                bool const wanted = out <= reach && IsAwake(ember, EMBER_WAKES_MS, now) &&
+                                    (collects || !IsLeft(state, ember));
+                Creature* unit = wanted ? UnitOf(bot, guid) : nullptr;
                 if (!unit || !bot->IsValidAttackTarget(unit))
                     return;
 
@@ -156,12 +167,22 @@ Creature* PickEmber(HalionState const& state, Player* bot, float reach, uint32 n
     return best;
 }
 
-bool TurnsToDragon(HalionState const& state, Player* bot)
+bool IsHeldBack(HalionState const& state, Player* bot)
 {
     auto const mine = state.mine.find(bot->GetGUID());
+    return mine != state.mine.end() && mine->second.hold != HalionHold::None;
+}
+
+bool TurnsToDragon(HalionState const& state, Player* bot)
+{
     return state.stage == HalionStage::Both && state.physicalStep >= RsHalionPlan::STEP_AHEAD &&
-           DutyOf(state, bot) == Duty::OutsideDamage &&
-           (mine == state.mine.end() || mine->second.hold == HalionHold::None);
+           DutyOf(state, bot) == Duty::OutsideDamage && !IsHeldBack(state, bot);
+}
+
+bool StaysOnDragon(HalionState const& state, Player* bot)
+{
+    bool const behind = state.stage == HalionStage::Both && state.physicalStep <= RsHalionPlan::STEP_BEHIND;
+    return !PlayerbotAI::IsRanged(bot) && state.physical.active && !behind && !IsHeldBack(state, bot);
 }
 
 bool LeavesInferno(HalionState const& state, Creature* inferno, Player* bot, uint32 now)
@@ -192,11 +213,13 @@ bool DragonNeedsTank(HalionState const& state, Player* tank, uint32 now)
 void UpdateAdds(HalionState& state, Player* bot, uint32 now)
 {
     uint32 embers = 0;
+    uint32 left = 0;
     uint32 infernos = 0;
     ObjectGuid const tank = TankOf(state, Duty::PhysicalTank);
     for (auto& [guid, sighting] : state.sightings)
     {
         embers += sighting.entry == NPC_LIVING_EMBER ? 1 : 0;
+        left += sighting.entry == NPC_LIVING_EMBER && IsLeft(state, sighting) ? 1 : 0;
         if (sighting.entry != NPC_LIVING_INFERNO)
             continue;
 
@@ -213,6 +236,7 @@ void UpdateAdds(HalionState& state, Player* bot, uint32 now)
     }
 
     state.embers = embers;
+    state.embersLeft = left;
     state.infernos = infernos;
     state.dragonFirst = infernos && DragonNeedsTank(state, PlayerOf(bot, tank), now);
     if (embers + infernos == 0)
@@ -286,7 +310,7 @@ Creature* PickAdd(HalionState const& state, Player* bot, uint32 now)
     if (inferno && turns && LeavesInferno(state, inferno, bot, now))
         return nullptr;
 
-    if (inferno || state.burn || turns)
+    if (inferno || state.burn || turns || StaysOnDragon(state, bot))
         return inferno;
 
     return PickEmber(state, bot, ranged ? RANGED_EMBER_REACH : MELEE_EMBER_REACH, now);
@@ -316,6 +340,84 @@ Creature* PickStrayEmber(HalionState const& state, Player* bot)
     return best;
 }
 
+std::vector<Point> HalionPileAt(PlayerbotAI* botAI)
+{
+    std::vector<Point> pile;
+    HalionState const* state = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!state || !state->embers || !IsDutyBot(bot) || !PlayerbotAI::IsMelee(bot) || PlayerbotAI::IsTank(bot) ||
+        IsHealer(bot) || RealmOf(bot) != HalionRealm::Physical)
+        return pile;
+
+    Duty const duty = DutyOf(*state, bot);
+    if (duty != Duty::OutsideDamage && duty != Duty::InsideDamage)
+        return pile;
+
+    uint32 const now = getMSTime();
+    EachAdd(*state, NPC_LIVING_EMBER,
+            [&](ObjectGuid /*guid*/, HalionSighting const& ember)
+            {
+                if (IsAwake(ember, EMBER_WAKES_MS, now) && !IsLeft(*state, ember) &&
+                    Distance(At(bot), ember.at) <= PILE_REACH)
+                    pile.push_back(ember.at);
+            });
+    if (pile.size() < PILE_FROM)
+        pile.clear();
+
+    return pile;
+}
+
+bool GetHalionDecay(PlayerbotAI* botAI, uint32& spellId, Position& spot)
+{
+    Player* bot = botAI->GetBot();
+    if (bot->getClass() != CLASS_DEATH_KNIGHT || GetHalionHeldDragon(botAI))
+        return false;
+
+    std::vector<Point> const pile = HalionPileAt(botAI);
+    if (pile.empty())
+        return false;
+
+    spellId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", "death and decay")->Get();
+    if (!spellId || bot->GetSpellHistory()->HasCooldown(spellId))
+        return false;
+
+    Point middle;
+    for (Point const& at : pile)
+    {
+        middle.x += at.x / static_cast<float>(pile.size());
+        middle.y += at.y / static_cast<float>(pile.size());
+    }
+
+    spot = Spot(middle);
+    return true;
+}
+
+bool FeedsLeftEmbers(PlayerbotAI* botAI, Unit* target, bool several, bool atSelf)
+{
+    HalionState const* state = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!state || !state->embersLeft || !target || !IsDutyBot(bot) || DutyOf(*state, bot) != Duty::OutsideDamage ||
+        RealmOf(bot) != HalionRealm::Physical)
+        return false;
+
+    auto const aimed = state->sightings.find(target->GetGUID());
+    if (aimed != state->sightings.end() && aimed->second.entry == NPC_LIVING_EMBER && IsLeft(*state, aimed->second))
+        return GetRaidHumanSkull(botAI, &IsEmber) != target;
+
+    if (!several)
+        return false;
+
+    Unit* centre = atSelf ? bot : target;
+    Creature* dragon = DragonUnit(*state, bot);
+    std::size_t others = dragon && centre->IsWithinCombatRange(dragon, PILE_REACH) ? 1 : 0;
+    for (auto const& [guid, add] : state->sightings)
+        others += (add.entry == NPC_LIVING_INFERNO || (add.entry == NPC_LIVING_EMBER && !IsLeft(*state, add))) &&
+                          Distance(At(centre), add.at) <= PILE_REACH
+                      ? 1
+                      : 0;
+    return others < PILE_FROM;
+}
+
 bool HalionAreaTauntDue(PlayerbotAI* botAI)
 {
     HalionState const* state = LiveState(botAI);
@@ -333,46 +435,6 @@ bool HalionAreaTauntDue(PlayerbotAI* botAI)
                 strays += IsStrayEmber(*state, ember) && Distance(At(bot), ember.at) <= AREA_TAUNT_REACH ? 1 : 0;
             });
     return strays >= AREA_TAUNT_FROM;
-}
-
-bool MindsHalionInferno(PlayerbotAI* botAI)
-{
-    HalionState const* state = LiveState(botAI);
-    Player* bot = botAI->GetBot();
-    if (!state || !state->infernos || !IsDutyBot(bot) || RealmOf(bot) != HalionRealm::Physical)
-        return false;
-
-    Duty const duty = DutyOf(*state, bot);
-    return duty == Duty::OutsideDamage || duty == Duty::InsideDamage;
-}
-
-bool WouldRouseHalionInferno(PlayerbotAI* botAI, Unit* target, bool area)
-{
-    HalionState const* state = LiveState(botAI);
-    if (!state)
-        return false;
-
-    Player* bot = botAI->GetBot();
-    uint32 const now = getMSTime();
-    bool rouses = false;
-    EachAdd(*state, NPC_LIVING_INFERNO,
-            [&](ObjectGuid guid, HalionSighting const& inferno)
-            {
-                Creature* unit = rouses ? nullptr : UnitOf(bot, guid);
-                if (!unit)
-                    return;
-
-                bool const open = InfernoOpen(*state, inferno, bot, now);
-                if (open && (!TankReaches(HolderOf(*state, bot, Duty::PhysicalTank), unit) ||
-                             !WouldPullInferno(*state, unit, bot)))
-                    return;
-
-                float const reach = open ? HELD_INFERNO_REACH : FRESH_INFERNO_REACH;
-                bool const splashed = area && (Distance(At(bot), inferno.at) <= reach ||
-                                               (target && Distance(At(target), inferno.at) <= reach));
-                rouses = target == unit || splashed;
-            });
-    return rouses;
 }
 
 std::vector<Circle> InfernosTooNear(HalionState const& state, Player* shooter, uint32 now)

@@ -238,6 +238,7 @@ struct HalionState
     ObjectGuid stayHealer;
     std::size_t healersPlanned = 0;
     std::size_t damagePlanned = 0;
+    bool sentInside = false;
 
     RaidObs::ObsValue<HalionEntry> entry{"hal.entry"};
     uint32 entryMs = 0;
@@ -248,6 +249,7 @@ struct HalionState
     HalionMeteor meteor;
     RaidObs::ObsValue<HalionMark> meteorOn{"hal.meteor"};
     RaidObs::ObsValue<uint32> embers{"hal.embers"};
+    RaidObs::ObsValue<uint32> embersLeft{"hal.left"};
     RaidObs::ObsValue<uint32> infernos{"hal.infernos"};
     bool dragonFirst = false;
     RaidObs::ObsGuidMap<ObjectGuid> grip{"hal.grip"};

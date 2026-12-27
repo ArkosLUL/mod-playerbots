@@ -113,9 +113,6 @@ void SteerOutside(HalionState& state, Player* bot, uint32 now)
         return;
     }
 
-    if (StandsUntilHeRests(state, tank, now))
-        return;
-
     SteerDragon(state.physical, tank, HOME_PLAY, NO_VOLLEYS, FiresIn(state, HalionRealm::Physical, now),
                 ArmsAhead(state, now), now);
 }
@@ -322,14 +319,6 @@ void UpdateBall(HalionState& state, Player* bot, std::vector<Player*> const& mem
     std::sort(guids.begin(), guids.end());
     DealPlaces(state.ballPlaces, guids);
     FollowArrivals(state, crew, now);
-}
-
-bool IsHalionWaveComing(PlayerbotAI* botAI)
-{
-    HalionState const* state = LiveState(botAI);
-    Player* bot = botAI->GetBot();
-    return state && IsDutyBot(bot) && IsBigHeroic(bot) && RealmOf(bot) == HalionRealm::Physical &&
-           WaveFalls(*state, getMSTime());
 }
 
 Point BallSlotOf(HalionState& state, Player* bot, uint32 now)

@@ -226,6 +226,15 @@ public:
     bool IsActive() override;
 };
 
+class RsHalionLightTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "rs halion light";
+
+    RsHalionLightTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class RsHalionTankBuffTrigger : public Trigger
 {
 public:
@@ -241,6 +250,57 @@ public:
     static constexpr char const* Name = "rs halion demoralize";
 
     RsHalionDemoralizeTrigger(PlayerbotAI* botAI) : DebuffOnBossTrigger(botAI, "demoralizing shout") {}
+    bool IsActive() override;
+};
+
+class RsHalionPileTrigger : public Trigger
+{
+public:
+    RsHalionPileTrigger(PlayerbotAI* botAI, char const* name, uint8 caster) : Trigger(botAI, name), _caster(caster) {}
+    bool IsActive() override;
+
+private:
+    uint8 _caster;
+};
+
+class RsHalionPileWarriorTrigger : public RsHalionPileTrigger
+{
+public:
+    static constexpr char const* Name = "rs halion pile warrior";
+
+    RsHalionPileWarriorTrigger(PlayerbotAI* botAI) : RsHalionPileTrigger(botAI, Name, CLASS_WARRIOR) {}
+};
+
+class RsHalionPilePaladinTrigger : public RsHalionPileTrigger
+{
+public:
+    static constexpr char const* Name = "rs halion pile paladin";
+
+    RsHalionPilePaladinTrigger(PlayerbotAI* botAI) : RsHalionPileTrigger(botAI, Name, CLASS_PALADIN) {}
+};
+
+class RsHalionPileRogueTrigger : public RsHalionPileTrigger
+{
+public:
+    static constexpr char const* Name = "rs halion pile rogue";
+
+    RsHalionPileRogueTrigger(PlayerbotAI* botAI) : RsHalionPileTrigger(botAI, Name, CLASS_ROGUE) {}
+};
+
+class RsHalionPileCatTrigger : public RsHalionPileTrigger
+{
+public:
+    static constexpr char const* Name = "rs halion pile cat";
+
+    RsHalionPileCatTrigger(PlayerbotAI* botAI) : RsHalionPileTrigger(botAI, Name, CLASS_DRUID) {}
+};
+
+class RsHalionDecayTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "rs halion decay";
+
+    RsHalionDecayTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
     bool IsActive() override;
 };
 

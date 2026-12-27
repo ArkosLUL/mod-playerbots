@@ -233,6 +233,21 @@ ARRIVES_WITHIN_MS = 21_000
 ARRIVES_TO_DIE_MS = 5000
 SACRIFICE = 6940
 SACRIFICE_MS = 12_500
+WAVE_TOGETHER_MS = 5000
+WAVE_SETTLES_MS = 6000
+EMBER_OLD_MS = 35_000
+HEALTH_AT = (20_000, 60_000, 105_000, 240_000)
+FIRST_HOLD_MS = 10_000
+LATE_PACES = ((360_000, 400_000), (440_000, BERSERK_MS))
+LEFT_FROM_MS = 375_000
+LEFT_KEY = "hal.left"
+LEFT_ALONE_MS = 395_000
+PILE_CLEAR_YD = 15.0
+OUTSIDE_DAMAGE = "6"
+INSIDE_DAMAGE = "7"
+PACE_LEAST_MS = 15_000
+JUDGED_LIGHT = 20185
+JUDGED_MS = 20_000
 
 
 def live(trace: Trace) -> bool:
@@ -1746,6 +1761,7 @@ def raid_row(trace: Trace) -> dict:
         "race": race_row(trace),
         "guard": guard_row(trace, frames),
         "balance": balance_row(trace, frames),
+        "stay": stay_row(trace, frames),
     }
 
 
@@ -1780,7 +1796,8 @@ def raid_lines(rows: list[dict]) -> list[str]:
                      f"{statistics.median(row['burn'] for row in burned):.3f}% in it" + RAID_WAS["burned"])
     return (lines + entry_lines([row["entry"] for row in rows]) + last_phase_lines([row["last"] for row in rows])
             + race_lines([row["race"] for row in rows]) + guard_lines([row["guard"] for row in rows])
-            + balance_lines([row["balance"] for row in rows]))
+            + balance_lines([row["balance"] for row in rows])
+            + stay_lines([row["stay"] for row in rows]))
 
 
 def share(count: int, total: int) -> str:
@@ -2105,6 +2122,175 @@ def balance_lines(rows: list[dict]) -> list[str]:
             f"{share(long, carried_all)}" + BALANCE_WAS["carriers"]]
 
 
+def ember_waves(trace: Trace) -> list[dict]:
+    """Every wave of Embers: when it came, when its last one was seen alive, how long each lived."""
+    waves: list[dict] = []
+    for life in sorted((life for life in add_lives(trace).values() if life["entry"] == LIVING_EMBER),
+                       key=lambda life: life["first"]):
+        if not waves or life["first"] - waves[-1]["came"] > WAVE_TOGETHER_MS:
+            waves.append({"came": life["first"], "last": life["last"], "lives": []})
+        waves[-1]["last"] = max(waves[-1]["last"], life["last"])
+        waves[-1]["lives"].append(life["last"] - life["first"])
+    return waves
+
+
+def melee_aim(trace: Trace, frames: list, waves: list[dict]) -> list[int]:
+    """While waves live, 6 s after they came: how long the living melee had Halion as target, and Halion or an add."""
+    spans = [(wave["came"] + WAVE_SETTLES_MS, wave["last"]) for wave in waves]
+    melee = [guid for guid in roster_guids(trace) if trace.role(guid) == "melee"]
+    out = [0, 0]
+    for (when, rows, _), after in zip(frames, frames[1:]):
+        if not within(spans, when):
+            continue
+        lasts = min(after[0] - when, rs.SNAP_GAP_MS)
+        for guid in melee:
+            aim = trace.entries.get(rows[guid][rs.SNAP_TARGET]) if guid in rows and rows[guid][rs.SNAP_HEALTH] > 0 else None
+            if aim == HALION or aim in ADDS:
+                out[0] += lasts * (aim == HALION)
+                out[1] += lasts
+    return out
+
+
+def splashed(trace: Trace, frames: list, until: int) -> int:
+    """Damage to Embers by those who had another target, pets under their owner."""
+    starts, total = [when for when, _, _ in frames], 0
+    for rec in trace.of("dmg"):
+        ember, by = rec.get("d"), trace.owners.get(rec.get("s"), rec.get("s"))
+        if trace.entries.get(ember) != LIVING_EMBER or rec["t"] >= until or not is_player(by):
+            continue
+        index = bisect.bisect_right(starts, rec["t"]) - 1
+        rows = frames[index][1] if index >= 0 else {}
+        if by in rows and rows[by][rs.SNAP_TARGET] != ember:
+            total += rec.get("a", 0) - (rec.get("ok") or 0)
+    return total
+
+
+def pile_clear(trace: Trace, frames: list, waves: list[dict]) -> list[int]:
+    """While waves live, 6 s after they came: how often an Ember stood over 15 yd from every Inferno, and all looks."""
+    spans = [(wave["came"] + WAVE_SETTLES_MS, wave["last"]) for wave in waves]
+    out = [0, 0]
+    for when, rows, _ in frames:
+        if not within(spans, when):
+            continue
+        adds = {entry: [guid for guid, row in rows.items() if trace.entries.get(guid) == entry and row[rs.SNAP_HEALTH] > 0]
+                for entry in ADDS}
+        for ember in adds[LIVING_EMBER] if adds[LIVING_INFERNO] else ():
+            out[0] += min(rs.gap(rows, ember, guid) for guid in adds[LIVING_INFERNO]) > PILE_CLEAR_YD
+            out[1] += 1
+    return out
+
+
+def dragon_health(trace: Trace, frames: list, when: int) -> float | None:
+    seen = frame_at(frames, when)
+    return min((row[rs.SNAP_HEALTH] for guid, row in seen[1].items() if trace.entries.get(guid) in DRAGONS
+                and row[rs.SNAP_HEALTH] > 0), default=None) if seen else None
+
+
+def late_pace(trace: Trace, frames: list, span: tuple[int, int]) -> tuple[float, float] | None:
+    """With 20 or more up at its end: his health lost in a span, and the seconds the living damage dealers had for it. A
+    kill within the span ends it a second early, and 15 s are the least."""
+    stop = min(span[1], rs.pull_end(trace) - 1000)
+    if stop - span[0] < PACE_LEAST_MS:
+        return None
+    health, ended = [dragon_health(trace, frames, when) for when in (span[0], stop)], frame_at(frames, stop)
+    if None in health or ended[2] < RAID_UP:
+        return None
+    dealers = [guid for guid in roster_guids(trace) if trace.role(guid) in ("melee", "ranged")]
+    seconds = sum(min(after[0] - when, rs.SNAP_GAP_MS) / 1000 * sum(
+        guid in rows and rows[guid][rs.SNAP_HEALTH] > 0 for guid in dealers)
+        for (when, rows, _), after in zip(frames, frames[1:]) if span[0] <= when < stop)
+    return health[0] - health[1], seconds
+
+
+def judged_ms(trace: Trace, start: int, stop: int) -> list[int]:
+    """How long the inside dragon wore Judgement of Light, off the casts, and how long he was looked at."""
+    worn, reached = 0, start
+    for rec in trace.of("cast"):
+        if rec.get("sp") != JUDGED_LIGHT or trace.entries.get(rec.get("tgt")) != TWILIGHT_HALION or rec["t"] >= stop:
+            continue
+        begin, end = max(rec["t"], reached), min(rec["t"] + JUDGED_MS, stop)
+        worn += max(end - begin, 0)
+        reached = max(reached, end)
+    return [worn, max(stop - start, 0)]
+
+
+def stay_row(trace: Trace, frames: list) -> dict:
+    """What round 12 changed: melee who stay on Halion, his health early on, the last waves, Light inside."""
+    spans, until = phase_spans(trace), standing_until(trace)
+    second, third = spans.get("2"), spans.get("3")
+    ends = second[0] if second else rs.pull_end(trace)
+    waves = [wave for wave in ember_waves(trace) if wave["came"] < ends]
+    duties = rs.values_by_bot(trace, DUTY_KEY)
+    clipped = [{**wave, "last": min(wave["last"], ends)} for wave in waves]
+    seen = frame_at(frames, ends) if second else None
+    tanks = [death["t"] for death in combat_deaths(trace)
+             if LEFT_ALONE_MS <= death["t"] < BERSERK_MS
+             and rs.value_at(duties.get(death.get("g"), []), death["t"] - 1) == EMBER_TANK]
+    fell = frame_at(frames, tanks[0] - 1) if tanks else None
+    return {
+        "aim": melee_aim(trace, frames, clipped),
+        "clear": pile_clear(trace, frames, clipped),
+        "splash": splashed(trace, frames, ends) / max(len(waves), 1) if waves else None,
+        "lives": [life for wave in waves for life in wave["lives"]],
+        "old": any(wave["last"] - wave["came"] > EMBER_OLD_MS for wave in clipped),
+        "at75": sum(trace.entries.get(guid) == LIVING_EMBER and row[rs.SNAP_HEALTH] > 0 for guid, row in seen[1].items())
+        if seen else None,
+        "second": second[0] if second else None,
+        "health": {when: dragon_health(trace, frames, when) for when in HEALTH_AT if rs.pull_end(trace) >= when},
+        "turned": on_no_tank(trace, frames, 0, FIRST_HOLD_MS),
+        "paces": [late_pace(trace, frames, span) for span in LATE_PACES] if third else [None, None],
+        "embertank": fell is not None and fell[2] >= RAID_UP,
+        "reached": rs.pull_end(trace) >= LEFT_FROM_MS,
+        "left": max((int(value) for value, _, _ in rs.steps(trace, LEFT_KEY) if value.isdigit()), default=0),
+        "sent": sum(before[0] == OUTSIDE_DAMAGE and value == INSIDE_DAMAGE and start >= LEFT_FROM_MS
+                    for held in duties.values() for before, (value, start, _) in zip(held, held[1:])),
+        "light": judged_ms(trace, third[0], min(third[1], until)) if third and until > third[0] else [0, 0],
+    }
+
+
+def stay_lines(rows: list[dict]) -> list[str]:
+    """`stay_row` over pulls, each figure with its aim and what it was before round 12."""
+    def middle(values: list, shape: str) -> str:
+        known = [value for value in values if value is not None]
+        return shape.format(statistics.median(known)) if known else "-"
+
+    aim, of = (sum(row["aim"][index] for row in rows) for index in (0, 1))
+    clear, looks = (sum(row["clear"][index] for row in rows) for index in (0, 1))
+    lives = [life for row in rows for life in row["lives"]]
+    second = [row["second"] for row in rows if row["second"] is not None]
+    both = [row["paces"] for row in rows if None not in row["paces"]]
+    paces = [sum(pull[index][0] for pull in both) * 1000 / max(sum(pull[index][1] for pull in both), 1) for index in (0, 1)]
+    worn, watched = (sum(row["light"][index] for row in rows) for index in (0, 1))
+    turned = [row["turned"] for row in rows if row["turned"]]
+    reached = total_of(rows, "reached")
+
+    def minute(when: float) -> str:
+        return f"{int(when) // 60_000}:{int(when) // 1000 % 60:02}"
+
+    return [f"melee with Halion as target while Embers of phase one live: {aim / max(of, 1):.0%}; damage on Embers by those "
+            "with another target " + middle([None if row["splash"] is None else row["splash"] / 1000 for row in rows], "{:.0f}k")
+            + " a wave" + STAY_WAS["aim"],
+            "an Ember of phase one lived " + middle([life / 1000 for life in lives], "{:.1f} s")
+            + f" (median, n {len(lives)}), one over {EMBER_OLD_MS // 1000} s before 75% in {total_of(rows, 'old')} of "
+            f"{len(rows)} pulls; alive at 75% " + middle([row["at75"] for row in rows], "{:.0f}")
+            + f" (median), over 8 in {sum((row['at75'] or 0) > 8 for row in rows)}; over {PILE_CLEAR_YD:.0f} yd from an "
+            f"Inferno {clear / max(looks, 1):.0%} of their time"
+            + STAY_WAS["lives"],
+            "75% at " + (minute(statistics.median(second)) if second else "-") + "; his health at "
+            + ", ".join(f"{minute(when)} " + middle([row["health"].get(when) for row in rows], "{:.1f}%") for when in HEALTH_AT)
+            + STAY_WAS["health"],
+            f"Halion on a healer or dealer in the first {FIRST_HOLD_MS // 1000} s: {sum(turned) / max(len(rows), 1) / 1000:.1f} s a "
+            f"pull, over 2 s in {sum(span > 2000 for span in turned)} of {len(rows)}" + STAY_WAS["turned"],
+            f"his health lost by 1000 s of a living dealer, {RAID_UP} or more up: {paces[0]:.1f}% from 6:00 to "
+            f"6:40, {paces[1]:.1f}% from 7:20 on (n {len(both)}); "
+            f"Embers left alone in {sum(row['left'] > 0 for row in rows)} of {reached} pulls that got there, "
+            f"one sent inside for them in {total_of(rows, 'sent')}"
+            + STAY_WAS["paces"],
+            f"the Ember tank dead from 6:35 on, {RAID_UP} or more up: {total_of(rows, 'embertank')} of "
+            f"{reached} pulls" + STAY_WAS["embertank"],
+            f"the inside dragon judged with Light in phase three: {worn / max(watched, 1):.0%}" + STAY_WAS["light"]]
+
+
 def ahead_span(trace: Trace) -> tuple[int, int] | None:
     """From the first way in at 75% on, on heroic: before it and on normal no heal is cast ahead."""
     second = phase_spans(trace).get("2")
@@ -2147,6 +2333,14 @@ BALANCE_WAS = {"far": "; aim 5% and 5 of 40, back out over 10%, or over 12 in 60
                "waves": "; aim 6% and 5 in 30 pulls, was 17% (n 210), 217 of 288, 25 in 60 pulls",
                "relief": "; aim 5.5 s, back out over 10 dead in 60 pulls, was 8.1 s (n 27) and 8",
                "carriers": "; aim 7%, back out over 15%, was 15% (n 146) and 16%"}
+STAY_WAS = {"aim": "; aim 80%, was 8%; back out under 1100k, was 1425k, before that 1119k to 1247k",
+            "lives": "; back out over 6 in 60 pulls or over 8 alive, was 18.0 s, 6 of 60, 1, before that 16 s, 3 of 90, 6",
+            "health": "; aim 1:52, 95%, 86%, 76.5%, 47.5%, was 2:16, 95.8%, 87.9%, 79.4%, 49.5%, before that with the countdown "
+                      "1:56, 94.6%, 86.3%, 76.8%, 48.4%, without 1:59, 95.6%, 87.0%, 77.7%, 48.1%",
+            "turned": "; back out over 0.4 s, was 0.2 s and 0, before that 0.0 s with the countdown",
+            "paces": "; aim a tenth more from 7:20 on, was 10.4% and 11.3%, before that 10.9% and 11.3%",
+            "embertank": "; back out over 1 in 10, was 6 of 57, before that 7 of 87",
+            "light": "; aim 90%, was 7%"}
 AHEAD_WAS = {"bursts": "was 11 of 30 pulls, 16 deaths, 8 with one under way",
              "kills": "aim 24 of 30, was 8 of 30, before that 0 of 30",
              "under": "was 64%",

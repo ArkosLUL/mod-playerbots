@@ -16,7 +16,6 @@
 #include "HalionAdds.h"
 #include "HalionCommon.h"
 #include "HalionGrips.h"
-#include "HalionHoming.h"
 #include "HalionRoles.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -139,19 +138,13 @@ bool IsBraked(HalionState const& state, Player* player)
            (mine->second.hold == HalionHold::Opener || mine->second.hold == HalionHold::Threat);
 }
 
-bool AwaitsTheMainTank(HalionState const& state, Player* bot)
-{
-    return IsTankPlayer(bot) && FirstLeadRuns(state, getMSTime()) &&
-           IsDutyBot(HolderOf(state, bot, Duty::PhysicalTank));
-}
-
 HalionHold HoldFor(HalionState const& state, Player* bot, HalionHold before)
 {
     HalionDragon const& dragon = DragonIn(state, RealmOf(bot));
     if (!dragon.active || !IsDutyBot(bot) || IsHealer(bot) || OwnsDragon(state, bot) || RedirectRuns(bot))
         return HalionHold::None;
 
-    if (!dragon.released || AwaitsTheMainTank(state, bot))
+    if (!dragon.released)
         return HalionHold::Opener;
 
     if (NearsTheTank(state, bot, dragon, before == HalionHold::Threat))

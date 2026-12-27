@@ -21,6 +21,7 @@ void UpdateAuras(HalionState& state, Player* bot, std::vector<Player*> const& me
 bool RunsHalionAura(Player* paladin, HalionRealm realm);
 char const* GetHalionAura(PlayerbotAI* botAI);
 bool IsHalionAuraHolder(PlayerbotAI* botAI);
+bool JudgesHalionLight(PlayerbotAI* botAI);
 }
 
 #endif
