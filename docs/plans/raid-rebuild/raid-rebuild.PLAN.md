@@ -192,7 +192,7 @@ Three more came up later, two from the reviewer and one from window 241. The use
 
 **Two more on Mimiron, both in the old code too.** The user ordered both fixed on 2026-12-27, the circling in phase 4 too
 ("Yes but frost bomb is also in P4 so makes sense to make them consistent"): `9f45ff08f` and `3b6b40d27` on
-`rr/old-mistakes`, to merge into `Custom` once window 246's build is done, then 30 pulls of Mimiron hard mode in window
+`rr/old-mistakes`, merged into `Custom` as `424fa3623`; 30 pulls of Mimiron hard mode follow in window
 247. Frost Bomb blasts hit 20 raiders in window 244 and killed 15 (8 hits in window 241, 14 in window 233). No victim ran a Shock Blast or Rocket Strike escape, so
 `c1174aac1` is not the cause. Scripts in `build-toc-wt/perf/_pmon/`: `bomb_victims.py`, `bomb_flips.py`,
 `bomb_returns.py`, `bot_legs.py`.
