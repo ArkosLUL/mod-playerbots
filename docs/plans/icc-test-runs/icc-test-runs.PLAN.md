@@ -1434,8 +1434,9 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
       landing 72% (48; aim 75), the tank's ranged pull 78% (17; aim 80). Missed: 17 waves kill three or more (23; aim 10).
     - *What loses now:* his tank dies within 4 s from 60% or more with the raid up in 24 of 60 pulls (11 of 30), 43 Cleave deaths while a tank
       holds him, 2.13 raid deaths a minute in phase three, and C runs into the Berserk (10 of its 15 pulls without a clean kill), 0.4 to 3.5% left at 8:00.
-    - *Lich King r63:* verdict still to read, `the_lich_king.py --window` on `w263-the-lich-king.md`: members with neither cover an Infest (1.7), phase two
-      Infest deaths with 12 or more alive (122 in 261, 185 in 260, 96 in 257; aim 60, out over 85), healers' mana at its end (35%).
+    - *Lich King r63 covers the raid but saves nobody:* members with neither cover 2.0 an Infest (1.7 in 261, 4.8 without it), yet 152 Infest deaths in phase
+      two with 12 or more alive (122 in 261; without it 185 in 260, 96 in 257; aim 60, out over 85). Healers' mana at
+      its end 32% (35; 36 without it). Over its limit twice, but 467 is the user's: asked, with the advice to keep it until a round tops up hurt raiders.
   - **Merged, in no build yet:** Lich King r64 `04fbfe99a` (463's round two; warlocks stun a Frenzied Shambling again if nobody else can; tanks with spirits wait 1.5 and
     2.5 s at the second Quake; Soul Reaper's strike in the heal forecast). Its limits for 30 pulls at 25H, with r64's own figures in his polish log: out
     under 80k/s on him with 13 or more siphoners up or over 25 Life Siphon deaths with 12 or more alive; free tank dead before phase two over 4;
@@ -1447,11 +1448,12 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     - Putricide r42 `positions`, on branch `rt/polish-professor-putricide-r42` (`062f442fa`): stand walks give the turn back for instant casts, melee may
       also stop 2, 4 or 6 yd behind him. About 4 to 6 s of a 6:57 kill. Ready for step `build`.
   - **Next, once the PC is on:** no lane, window or server runs. Start window 264's build at once (Lich King 25H and 25N, 30 each, r64, with a recording at
-    25H), and two lanes beside it: Lich King r66 (470's first round and the circle bug) in `rt-polish-the-lich-king`, Putricide r42 `build`.
+    25H; 75 countdown pulls for the countdown session's `a3b22a94c`, which says the user approved them there: Heigan 30, Sartharion 30, Iron Assembly 15, 25N;
+    it wants the start time and the build), and two lanes beside it: Lich King r66 (470's first round and the circle bug) in `rt-polish-the-lich-king`, Putricide r42 `build`.
     Then Halion r14 `fix` (his tank's deaths, Cleave, C's Berserk) in `rt-polish-vezax`, then Rotface `positions`.
   - **Asked of the user on 2026-12-27, open:** close Sindragosa (25H, 25N), Sartharion 10N and Anub'arak 25H; the Lich King's free tank stands until his own
     Shambling's running Shockwave cast ends (at most 1.25 s) on the walk to the first winter; one more melee inside at Halion from 50% on, not from 6:15;
-    Halion's Heroism later if the raid still wears the debuff at the pull; leave out 463's round three.
+    Halion's Heroism later if the raid still wears the debuff at the pull; leave out 463's round three; keep r63.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
   constellation kite at (1602, -279), Halion's note `hal.burstlet` flipping every tick.

@@ -92,7 +92,7 @@ At 25h A loses most to Val'kyr drops (4.8 of its first six dead, 2.2 in B, C): n
 
 1. 25h, too slow even with nobody dead (Berserk 15:00): 114k a second in phase two, 72k between waves with 13 or more siphoners up (r64).
 2. 25h, Val'kyr drops: 9.6 a pull, 3.5 dead of them in waves one to six, the largest killer with the raid up (125 of 293). Her health stays (443).
-3. 25h, Infest in phase two: 122 dead with 12 or more alive (185 on `3f392d3a3`), 70 of them in a carry (r63, verdict open).
+3. 25h, Infest in phase two: 122 dead with 12 or more alive (185 on `3f392d3a3`), 70 of them in a carry (r63), 152 and 75 in window 263.
 4. 25h, Soul Shriek at the second Quake, 27 dead in 18 (r64); in phase two and the first winter about 25 more with the raid up: a lone tank at the
    plain holder spot (13 of 24 casts hit), the free tank leading in (6 of about 10), `KeepReaperReach` pulling it between spirit and raid (one pull, 10 dead).
 5. Vile Spirits, 25n: Spirit Burst 8.3 deaths a pull (`2aad9b056`), two or more within 4 s on healthy members; no fix is left.
@@ -114,7 +114,7 @@ At 25h A loses most to Val'kyr drops (4.8 of its first six dead, 2.2 in B, C): n
   stone for the druid: work.
 - r60, warlocks, hunters and mages back alone from a drop, hunters 12 yd from him; r61, nobody shoots a Vile Spirit: work.
 - r62, the sword's bombs dodged by their landing times, a Shadowfury kept for the way out: work, stay; barred from Frenzies: out (r64).
-- r63, heals over time before each Infest, group heals right after it: pulls read, verdict still to come.
+- r63, heals over time before each Infest, group heals right after it: cover up (members with neither 4.8 to 1.7 and 2.0), deaths not down (122, 152; 185 and 96 without it). The user decides.
 - r64, nobody shoots a siphoner; tanks wait with their spirits at the second Quake; Soul Reaper's strike forecast: no pulls yet.
 
 **Ideas tried and rejected** (more in the boss doc's Duties, the older ones at the end of `history/the-lich-king.md`):
