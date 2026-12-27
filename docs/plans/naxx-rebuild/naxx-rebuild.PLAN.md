@@ -134,7 +134,7 @@ The user's answers:
    the core's `boss_faerlina.cpp`.
 5. **Test gear is item level 200** (2026-12-26), a raid that enters Naxxramas for the first time: 30 pools of its own, `naxx1`-`naxx30`,
    and `naxx31` for recordings.
-   The `os` pools stay as they are. A short check at 213 closes the effort.
+   The `os` pools stay as they are. No check at 213 at the end (the user, 2026-12-27).
 6. **Four Horsemen, rear healers in the middle of the room**, on the platform, out of both marks.
 7. **Four Horsemen, the last two:** the user asked what real speed kills do and then ruled their play out ("I think this strategy is
    for speedruns with overgeared characters, not for progression"). The progression play it is: Lady first with everyone but the
@@ -223,7 +223,7 @@ row helpers offer a shorter form than a convention describes, the row helpers wi
    - `tools/doceval/tasks/window/rule.md` quotes `HeiganBossHelper` and `GetFirstAliveUnitByEntry`.
    - The table "How far a creature's spell reaches" above is in no permanent doc yet.
    - Optional: one Mind Control helper for Faerlina and Razuvious, one Pack helper for Anub'Rekhan and Heigan.
-   - A short check at item level 213, then this folder is deleted.
+   - Then this folder is deleted.
 
 ## Pulls of b-spider
 
