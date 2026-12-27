@@ -1331,11 +1331,12 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
   - **256**, both countdown settings on: Lich King 25H and 25N (r59) with a recording, Marrowgar and Blood-Queen 25H and 25N (the countdown session's
     120 pulls), Thaddius and Kel'Thuzad 25n and 10n, Gluth 25n (the Naxx session's 150). Its first build recompiled every file and at the four
     jobs allowed beside a window would have taken over half an hour: stopped at 19:36 and started again at twelve, the raids being over.
-  - **Merged for 257:** Valithria r22 `positions` `7c35375cf` (portal healers stop 5.5 yd short of a portal, land in an arc, wait past each cloud;
+  - **Merged for 257:** Gunship r6 `build` `966abcfb7` (456's proposal 6; its landing places on the enemy deck are ones bots stood on), Valithria r22 `positions` `7c35375cf` (portal healers stop 5.5 yd short of a portal, land in an arc, wait past each cloud;
     replayed 5:16 to 4:58 at 25N, 5:01 to 4:53 at 25H). It is in 256's build too, without pulls there. r21's changes 3 and 6 broke their
     limits at 25H (abominations 26 dead per 30 kills against 12, zombies 35 against 28) with 59 of 60 pulls clean: kept, the user told.
-  - **Lanes running:** Lich King r60 `build` (463's round one), Gunship r6 `build` (456's proposal 6 alone).
-  - **Next lanes:** Halion r12 `fix` first, as soon as a lane ends, then Sindragosa (why the last tomb falls later), Council r23, Blood-Queen 25N faster, Rotface `positions`.
+  - **Lanes running:** Lich King r60 `build` (463's round one), Halion r12 `build` (464 and round 11's lost damage, located in the combat logs:
+    `polish/plans/halion-r12-build.md`).
+  - **Next lanes:** Halion r13 (why one Inferno wave in five reaches his tank late), Sindragosa (why the last tomb falls later), Council r23, Blood-Queen 25N faster, Rotface `positions`.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
   constellation kite at (1602, -279), Halion's note `hal.burstlet` flipping every tick.
@@ -5414,6 +5415,12 @@ proposal of the study is agreed.
        25 dead to Life Siphon in 30 pulls), it is not built and the figures go to the user.
      - Round three: 3 (the seven stand apart from the pile), replaces 4 and moves the warlocks' circle. Its places are drafts checked for floor
        only, so `raid-positions` lays them out first.
+464. **All five proposals of the second Halion study go to his lanes** (2026-12-27, the user's picks, recorded in
+     [the study](../halion-breakthrough-study/halion-breakthrough-study.PLAN.md)): 1 (melee stay on Halion while Embers are up), 3 (Embers from
+     6:35 on are left to their tank) and 4 (one retribution paladin inside judges Light) in one round, after round 11's lost damage is mended in
+     the same round. 2, the raid pull countdown, is on by default for every boss that has it (`b2f0af436`, the user: "Turn it on, I am happy how
+     it works"), so kill times shift by a few seconds from window 257 on; a window without it needs `Playerbots.RaidPrePull = 0`. 5 (Heroism at
+     the pull) replaces 449 only once a window shows 75% at about 1:47. His health stays at 1.3: the user saw the figures and gave no word.
 
 ## Facts
 

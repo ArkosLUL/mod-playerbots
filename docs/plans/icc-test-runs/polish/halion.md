@@ -212,6 +212,9 @@ hunters' ring is the old one.
 | 1:45 | 77.5 | 79.5 |
 | 4:00 | 48.2 to 48.6 | 51.4 |
 
-That is about 8% less damage in phase one. The server isn't the cause: window 251 had more snapshots late and was as fast as 246. First
-suspect, unproven: `964eab1b5`, whose hold takes every area spell from every dealer within 30 yd of a fresh Inferno and Starfall from the
-marker on, and it did not even make the waves safer. Lesser ones: `01afa96c7` (the first tank stands until Halion rests), `512e9ea2d`.
+That is about 8% less damage in phase one. The server isn't the cause: window 251 had more snapshots late and was as fast as 246. The server's
+combat logs of these 60 pulls and the 120 before (Chronicle, damage to each unit in 5 s steps) locate it, 1.41M less on Halion by 1:45:
+
+- 0.20M in the first 15 s: the first tank stands until Halion rests (`01afa96c7`).
+- 0.74M round the first wave, 0.47M round the second: in their first 10 s Embers take 151k a second (186k) and Infernos 42k (68k), then live
+  5 to 10 s longer. That is most likely the hold on area spells near a fresh Inferno (`964eab1b5`), and it did not make the waves safer.
