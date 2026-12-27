@@ -179,9 +179,31 @@ Three more came up later, two from the reviewer and one from window 241. The use
   hardly moves. Shock Blast: 18 to 21 such escapes in 30 pulls of the old code, 19 in window 233, 17 in window 241, and
   nearly every Shock Blast death is one of them (hits: 3, 5, 2 and 10). The victims start to run as the cast begins, so
   `c3c27da43` (melee leave later) is not the cause. Fix: walk on to the chosen landing while the screens pass it.
-  Check with `shock_flips.py` and `shock_jitter.py` in `build-toc-wt/perf/_pmon/`: escapes with 6 or more turns should go to
-  about 0. Rocket Strike shares the fix (`FleeOrBurn`). The Frost Bomb escape turns round too (tanks in windows 233 and
-  the timing run), but it follows the MK II's target on purpose, so it keeps its code; ask the user before changing it.
+  Rocket Strike shares the fix (`FleeOrBurn`).
+
+**All three good** in window 244 (build `38b8f5668`), 30 kills of 30 each:
+
+- Mimiron 8:14 (8:17 in window 241). Shock Blast escapes with 6 or more turns (`shock_flips.py`): 0 of 2358; Shock Blast
+  deaths 4 in 3 pulls (12 in 8 pulls). Two kills took 10:15 with 10 and 8 deaths, begun by Heat Wave and Rapid Burst as
+  phase 2 opened; earlier windows have such pulls too (9:33 to 9:50).
+- Faction Champions 4:59, the fastest window of the new code; `fc_settle.py`: 1.9% faster than the old code in this window,
+  +1.4% (95%: -2.5 to +10.8 s) over all 129 new kills.
+- Flame Leviathan 3:28 (3:29 in window 243, the same round 10 without the fix), no death to Flame Vents.
+
+**Two more on Mimiron, both in the old code too; the user has not decided.** Frost Bomb blasts hit 20 raiders in window 244
+and killed 15 (8 hits in window 241, 14 in window 233). No victim ran a Shock Blast or Rocket Strike escape, so
+`c1174aac1` is not the cause. Scripts in `build-toc-wt/perf/_pmon/`: `bomb_victims.py`, `bomb_flips.py`,
+`bomb_returns.py`, `bot_legs.py`.
+
+- 14 of the 20 never got 30 yd away (3 of 8 and 0 of 14 before), 13 of them in 4 pulls at phase 2's second bomb.
+  `DodgeFrostBomb` picks its leg again every 0.17 s. With the straight ways out screened off (Rapid Burst, fire) it takes
+  the one 90° to the side, measured from the bot's new place each time, so the bot circles the bomb at 20 to 22 yd until
+  the blast. Fix: `keepsLeg` for the phase 2 escape. In phase 4 the escape follows the MK II's target on purpose, and
+  escapes with 6 or more turns cost one hit in 200 pulls there, so it stays.
+- 3 of the 20 had been out and charged back in 1 to 3 s before the blast (4 of 8 and 8 of 14 before): a flames
+  dodge took them past 38 yd from the bomb, where `mimiron frost bomb guard` (`NearFrostBomb`) ends, and Charge, Intercept
+  or Feral Charge landed them inside. Fix: the guard also holds a charge whose way ends in a live bomb's blast
+  (`LegBombSafe` from the bot to its target).
 
 | Boss | Where | What | Fix |
 |---|---|---|---|
