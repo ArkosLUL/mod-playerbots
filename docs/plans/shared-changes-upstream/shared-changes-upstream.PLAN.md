@@ -25,12 +25,12 @@ Nothing is pushed or posted. A sent row moves to "Sent", and its text and patch 
 
 To send one: apply the patch with `git am` on a branch from the base, push it to the user's fork, open
 the PR with the text. mod-playerbots takes no more than three PRs from the user that are not drafts,
-so open those as drafts; the user runs `/self-review` on each and ticks the two open boxes.
+so open those as drafts. Each gets a `/self-review` first, its report posted as a comment and never
+committed; the user ticks the AC guidelines box.
 
 | Name | Base | State |
 |---|---|---|
 | `knockback-walls` | mod-playerbots `test-staging` `b9a62aff2` | From `f7be4cbe4` and `9ff3ba8c2`, changed: `Custom` halves a throw's speed, so in 94 of 134 Web Wraps the stun caught the bot in the air at two thirds of the way. The branch keeps the speed and shortens the flight, on `Custom` since 2026-12-27. **Test it on Maexxna before the PR**: [jobs](maexxna-throws.jobs.json), compare with window 245. The core caps the flight at 28 yd/s, so a bot over 56 yd from the wall is still stunned in the air. #3014 rewrites the same code but still loses the pull |
-| `kill-order-after-death` | same | from `1e29f574e` |
 | `heal-absorb` | same | From `9e9e1aaa5`. **Send with #3064**: upstream's healers never pick a player at full health, so alone it changes nothing |
 | `ac-faerlina` | issue | Fixed here by `34e8843f2` |
 | `ac-chase-crash` | issue | Fixed here by `d1a1b5463`. Reachable on master by reading, not reproduced |
@@ -185,4 +185,5 @@ Once the PRs under "Sent" are merged, the next upstream merge into `Custom` repl
 | mod-individual-progression #1319 | Yogg-Saron's kill moves players on, not tested in game | open, 2026-12-27 |
 | mod-individual-progression #1320 | Level and health of seven 10-player adds | open, 2026-12-27 |
 | mod-individual-progression #1321 | Sapphiron's ice blocks and the Four Horsemen's marks on 10 and 25 | open, 2026-12-27 |
+| #3188 | A bot forgets its attack order when it dies, from `1e29f574e` | draft, 2026-12-27 |
 | #3185 (Vezajin's) | Cached units kept by GUID, the same as our `2ecfc013c` and `cbb0e0175`. Asked there to add the four reads of a boss's spell target that can be freed memory: `GetInfernoTarget`, `GetAirBurstTarget`, `AssignCthunSpots`, `RaidOnyxiaSpreadOutAction::Execute`. If Vezajin says no, a small PR of ours: `m_targets.GetUnitTargetGUID()` instead of the pointer. `Custom`'s `Resolve()` calls `GetUnit` without a check that the bot has a map, which stops the server; #3185 has the check, so take its version with the merge | open, asked 2026-12-27 |
