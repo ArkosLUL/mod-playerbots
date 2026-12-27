@@ -181,7 +181,8 @@ tank was dead with two thirds of the raid up in 12 of 28 pulls. The shared part 
   Reaper's delayed hit takes a median 44k and up to 84k at 25H, so a save goes only where one would kill.
 - Soul Reaper's strike is forecast for his victim by the clock (30.5 s after the last, never early, a median 0.3 s late, 3.1 at p95),
   as nothing announces it. Unforecast, it killed 36 tanks in 90 pulls at 25H with the raid up, a median 54k, half of them with a swing
-  0.6 s or less before, nearly all with an outside cooldown ready. A strike that kills leaves no aura: the clock runs on by itself.
+  0.6 s or less before, nearly all with an outside cooldown ready. A strike that kills leaves no aura, so
+  his tank's death from 0.5 s before to 4 s after the due time restarts the clock, or the next tank would be saved from a hit that isn't coming.
 - A healer on a Shadow Trap or Defile run lets the walk win, or it would drop the heal every tick. A
   plague carrier gives only instants, so its walk goes on.
 - Nothing but a save presses a save spell (`save hold`), except the last resort under 25%.
@@ -420,7 +421,7 @@ only the gaps between groups help; the 60° between the two clusters before boug
   and the free tank takes every spirit aside, as at the first: brought in among the raid their Soul Shriek hit 307
   and killed 46 in 22 pulls at 25N, up to 40 s into phase three. Nearly every spirit shrieks from 0.3 s before to 3.1 s after that cast,
   then not for 10 s: walking in at once, the tanks turned the cones across the raid, 77 dead in 42 second winters at 25H. So the free
-  tank with a spirit stays put for 1.5 s, his holder with one on it for 2.5 (`quake stay`), both inside before the ring breaks at 6.6.
+  tank stays put for 1.5 s while a bot tank has a spirit, his holder with one on it for 2.5 (`quake stay`), both inside before the ring breaks at 6.6.
   Bots wait for the second winter on the broken ring's
   spurs at 46 yd, inside the crack triggers; at 42 its first ticks killed 108.
 

@@ -196,25 +196,28 @@ Shamblings swing at a tank 0.17 times a second on all three builds.
 2. **Shadowfury** goes on a Frenzied Shambling again when nobody else can stun it, there is no Tranquilizing Shot and the raid isn't crossing its cone.
 3. **Second Quake:** nearly every spirit shrieks between 0.3 s before and 3.1 s after its cast (67 casts in 42 winters). The tanks stand outside with the spirits facing out, where
    466 of 473 casts hit nobody; they walked in at once and turned the cones over the raid, about 30 of 50 hit. Now the free tank stays 1.5 s and
-   his holder 2.5 s, only with a spirit on them. Replayed over the recorded places: no group hit in the first 3.2 s (0.3 to 1.4 before), both within 44 yd 5.5 s
-   after the cast, the ring breaks at 6.6. The free tank's gap in that winter now lies on the side it leaves to, as its way crossed the raid in 7 of 37.
+   his holder 2.5 s, the first while a bot tank has a spirit, the second with one on it. Replayed over the recorded places: no group hit in the first 3.2 s (0.3 to
+   1.4 before), both within 44 yd 5.7 s after the cast at the latest, the ring breaks at 6.6. The free tank's gap in that winter now lies on the side it leaves to
+   (the two tanks swap gaps in a west winter), as its way crossed the raid in 7 of 37; a side changed in the winter's first second picks the gaps again.
 4. **Soul Reaper's strike** is in the forecast (`AddReaperStrike`), as heals ahead and saves only knew hits that announce themselves. 36 tanks in 90 pulls died on it in phase
-   two with the raid up, 30 of 70 with his swing in the last 0.6 s and no cut up, 27 of 704 else. The clock runs on after a strike that kills: such a
-   strike left the bots without a due time before. 414's rule holds: a save only where the next hits would kill, none kept. Phase three gets the heals only.
+   two with the raid up, 30 of 70 with his swing in the last 0.6 s and no cut up, 27 of 704 else. A strike that kills leaves no aura, and
+   left the bots without a due time before: now his tank's death at the due time restarts the clock (another tank lived on in 26 of 44 such kills on the two
+   newer builds). 414's rule holds: a save only where the next hits would kill, none kept. Phase three gets the heals only.
 
 **Next pulls must show** (30 at 25h, `--window`; before: `94687f26f`; `3f392d3a3`; `2aad9b056`). 1 and 2-4 come out separately:
 
 | Figure | Before | Aim | Out |
 |---|---|---|---|
 | He loses between waves, 13 or more siphoners up | 65k; 54k; 72k | 130k | under 80k with the next line worse: 1 back to 18 |
-| Life Siphon kills (12 or more alive) | 49 (16); 67 (15); 48 (14) | 50 (15) | over 60 with over 25 of them at 12 or more alive: 1 back to 18 |
+| Life Siphon kills (12 or more alive) | 49 (16); 67 (15); 48 (14) | 50 (15) | over 25 with 12 or more alive (461's limit): 1 back to 18. Over 60 in all: the user decides |
 | Free tank dead before phase two | 1; 6; 4 | 1 | over 4: not the bar, look again |
 | Shadowfury ready as it leaves | 1; 23; 19 | 18 | under 12: barred from Frenzies again |
 | Dead to Soul Shriek in the second Quake's first 4 s, a winter | 1.8; 2.6; 1.5 | 0.3 | over 1: 3 out |
 | A spirit tank fallen at the second Quake | not counted | 0 | 2: 3 out (`FREE_STAY_MS`, `HOLDER_STAY_MS`) |
 | Tanks killed by a Soul Reaper's strike, phase two, raid up | 11; 16; 9 | 5 | over 12, or over 6 paladins dead to Hand of Sacrifice (2-3): 4 out |
 
-463's own limit is 60 Life Siphon kills in all. `3f392d3a3` had 67 with the old rule, so alone it can't tell; the kills with 12 or more alive hold still.
+463 names 25 Life Siphon kills, read since window 254 as those with 12 or more alive (14 there, 104 in all); the 60 in all is the session's figure, not the user's.
+`3f392d3a3` had 67 with the old rule, so the total alone can't tell.
 
 **Not built:** the first winter's lead-in and a lone tank's place (State, 4), too few casts or a new stand.
 
