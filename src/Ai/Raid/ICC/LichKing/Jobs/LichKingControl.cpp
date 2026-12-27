@@ -61,7 +61,7 @@ Position InfernoSpot(Unit* target)
     float const lead = target->isMoving() ? std::min(target->GetSpeed(MOVE_RUN) * castSec, INFERNO_LEAD_MAX) : 0.0f;
     float const facing = target->GetOrientation();
     return Position(target->GetPositionX() + lead * std::cos(facing), target->GetPositionY() + lead * std::sin(facing),
-                    FLOOR_Z);
+                    IccLichKingInFrostmourne(target) ? FM_FLOOR_Z : FLOOR_Z);
 }
 
 enum class StunNeed : uint8
@@ -163,7 +163,7 @@ uint32 ReadyIntimidation(PlayerbotAI* ai, Player* member, Unit* target, bool now
     SpellInfo const* info = KnownReady(member, SPELL_INTIMIDATION);
     SpellInfo const* stun = sSpellMgr->GetSpellInfo(SPELL_INTIMIDATION_STUN);
     if (!pet || !pet->IsAlive() || !info || !stun || !pet->IsWithinMeleeRange(target) || !StunLands(target, stun) ||
-        (now && !ai->CanCastSpell(SPELL_INTIMIDATION, member)))
+        (now && !ai->CanCastSpell(SPELL_INTIMIDATION, pet)))
         return 0;
 
     return SPELL_INTIMIDATION;
@@ -721,8 +721,12 @@ bool LkCastControl(PlayerbotAI* botAI, Unit* target, uint32 spellId)
 
     if (spellId == SPELL_INTIMIDATION)
     {
+        Pet* pet = bot->GetPet();
+        if (!pet)
+            return false;
+
         CommandPetAttack(botAI, target);
-        return botAI->CastSpell(spellId, bot);
+        return botAI->CastSpell(spellId, pet);
     }
 
     return botAI->CastSpell(spellId, target);
