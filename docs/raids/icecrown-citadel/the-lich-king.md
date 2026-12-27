@@ -228,6 +228,10 @@ trap hits from melee crossing traps.
     an Enrage no hunter reached killed it with one 85-95k blow: 4 of 30 pulls at 25H (`3a9b15526`), two of them then losing 9
     and 10 raiders to one Shockwave.
   - It can't simply leave with the raid: replayed on those pulls that puts 51 raider-seconds in the fronts, the priced way 11, as built then 18.
+  - It leaves ahead only with no Shockwave due within 8 s, the first 20-25 s after a Shambling appears, then every 20-25 s; else it
+    waits for the cast, 6 s at most, and reaching the ring in time comes first. Three times in 60 pulls (25H) one came
+    0.9-3.7 s after it set off, 9-13 yd ahead of its Shambling, and hit those standing where it started: 11 dead. No
+    melee stunner is within 8 yd then.
 
 ### Shamblings
 
@@ -321,7 +325,9 @@ living hunter 39-57 yd off. Anesthetic Poison needs weapon poisons bots don't ma
   priest healing a Harvest Soul's victim not until its drain ends.
 - **One raid cooldown an Infest**, in turn (VG); the sheet's three paladins are one holy paladin here, so
   Anti-Magic Zone, Tranquility and, from phase two, Divine Hymn join the turn. Hymns stay out of the shield
-  window and of any Infest up until the first winter ends.
+  window and of any Infest up until the first winter ends. In phase two one landing in a Val'kyr carry always gets one,
+  shortest cooldown first; one in the calm only if two are ready by the next, 22.5 s on. With 12 or more alive (25H,
+  `a5e750673` and `bffe98533`) an Infest in a carry kills 0.4 with one and 1.0 without, in the calm 0.1 and 0.2.
 - **The stop at 71%** (`lk.infeststop`, user call, 402): 26 of 77 phase one Infest deaths came in the 11 of
   261 casts within 6 s of his 70%, as the raid left for its winter places. It waits for Infest only, once a
   pull, 10 s at most, and never past the next summon.
@@ -434,6 +440,9 @@ User call (405): no snap puts a bot back on the platform.
   Shambling **beside him** (user call, 324), itself past it on the line out from the stack, so the stack's
   cleave takes it and Soul Shriek, cast at the tank, points off the stack. 16 yd north, the spot before, left
   spirit melee and Soul Shriek the second and third killers. Leftover Shamblings come before spirits (414).
+  - While he is dragged to a carrier, a free tank with one on it stands on that spot as laid from the camp (user call, 455),
+    stepping toward the healers until 2 are within 38 yd. Taken along, it led them through the stack: 37 raiders hit in 30
+    pulls at 25H. Never the holder: he would no longer be dragged.
 - **Soul Shriek**: melee stand behind a spirit, not where reach parks them; ranged take one within 30 yd only,
   since a far node's reach fights the stack walk. A stack walk goes round its cone.
 - **Defile** (user call, 433): only the target runs, toward C off the camp, since the puddle lands where it stands
@@ -443,7 +452,8 @@ User call (405): no snap puts a bot back on the platform.
   646 within 5 yd. The target breaks its cast: 51 of 323 were caught casting and set off a median 0.7 s late, up to 2.2,
   and all 6 Defiles that hit five or more others within 4 s were theirs. From 43%, at the edge, it runs toward C
   (user call, 433), so the last puddle is not on the winter's places.
-- **Val'kyrs** (`lk.focus`, user call, 416): every DPS bot on one until she lets go, one with a healer first.
+- **Val'kyrs** (`lk.focus`, user call, 416): every DPS bot on one until she lets go or is over 50 yd from C, where a let-go
+  kills her passenger anyway, one with a healer first. With none left inside they hit him, ranged the siphoners past 6.
   At 25H a wave takes 286k a second and the raid does 190k, so split over three it freed 33 of 142, none in 34
   of 59 pulls. The class rotations' own area spells go into three carriers within 8 yd: 29-70% of a class's casts.
   From 41% a wave already carrying is finished first and a later one ignored (`push`): at the second winter's cast, a
@@ -500,23 +510,28 @@ User call (405): no snap puts a bot back on the platform.
   other tank does the same job, told to press a button once one is within 10 yd.
   Without a living second tank the raid stands 6 yd apart. Divine Sacrifice once a spirit reaches
   the stack (VG), Divine Guardian first since it covers the whole raid.
-- **Lust** on the pull, while Plague Siphon ramps, and again in phase three once every spirit is dead.
+- **Lust** (`lk.lust`) on the pull, while Plague Siphon ramps, and again in phase three once every spirit is dead. It is
+  kept for the second Val'kyr wave where the carriers' health to the let-go is over dealers x 10k x 21 s: 25H, 5.84M
+  against 3.8M, not 25N (2.7M) nor 10-man. Its elected shaman casts it itself (`wave lust`, over its heals ahead), as the class row needs a
+  tank holding the target. Missed, any later wave with 14 dealers takes it. Phase one gets it after all from 90 s on if the pace puts 70% past
+  the fourth Shambling. At 25H the first wave saves 2.5 of 3, the second 1.3; replayed, 20% more damage there saves 0.4-0.8 more.
 - **Harvest Soul's drain, normal**: priests shield non-tanks before it, two raid healers (one at 10) heal the victim alone, even
   at full health (`lk.drainheal`), and it gets a Hand of Sacrifice, else Pain Suppression, while another outside cooldown stays
   ready for his tank (`lk.drainsave`). Unhealed it is dead in 3-5 s. The two healers stand still meanwhile: walking on
   with the raid 10 yd or more they lost 7 of 18, else 3 of 53 (25N, a count that ran on past the victim's death, so too harsh on walking).
 - **Normal Frostmourne** (`lk.harvest`): a lost fight costs the raid more than anything else in phase three. DPS stop Soul Rip
   with a kick, else Strangulate, Silence, Silencing Shot, Spell Lock or Wyvern Sting, Maim, a stun (Intimidation too), Inferno, Bash from
-  bear form, Cyclone while Bash is down, a shadow priest's Dispel Magic; an arms warrior
+  bear form, a shadow priest's Dispel Magic; an arms warrior
   changes to Berserker Stance, which Pummel needs. Healers dispel (a shaman kicks, a druid bashes). A victim arrives 19 yd
   from the warden; balance and restoration druids walk to 2.5 yd from it for Bash, holy paladins for Judgement
   (10 yd), Shield of Righteousness, Consecration and Holy Wrath.
-  A bot in the middle of a cast skips its own tick, so the raid outside breaks that cast as the Rip starts, but never Inferno or Cyclone.
+  A bot in the middle of a cast skips its own tick, so the raid outside breaks that cast as the Rip starts, but never Inferno.
   - The warden is immune to fear and horror only; stuns, sleep, banish and silence all end the channel. A stun as a Rip is due skips it.
-  - A dealer with a stop came back 43 of 43 times, one without 2 of 11 (25N, `3a9b15526`).
+  - A dealer with a stop came back 43 of 43 times, one without 2 of 11 (25N, `3a9b15526`). On `bffe98533` beast mastery and
+    survival hunters and warlocks came back 9 of 9.
   - Intimidation takes a beast and Holy Wrath demons and undead only, so `CanCastSpell` refuses both with the bot as target: ask with
     the pet, and with the warden.
-  - A cycloned warden is immune to all damage for 6 s: the druid heals Terenas meanwhile. It still pays, as a full Rip heals the warden 90k.
+  - No Cyclone: it stops the Rip, but the warden is immune to all damage for 6 s, and 0 of 6 restoration druids came back with it (`bffe98533`).
   - A holy paladin opens with Hammer of Justice: replayed, that and Holy Wrath bring it back at 49-56 s instead of 8-31k short.
   - Healers bring Terenas to 75%, whose damage grows with his health, then hit the warden until he is under 60%, and heal him
     while no nuke is ready. A model fitted to 46 returns ends the fight 2-3 s sooner so than at 98 and 80%: priests came back at
@@ -547,7 +562,9 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
 - Pulls through `6fb528b18` reached phase two only with the raid already dying in the first winter:
   every later threshold is a model. Frostmourne's floor is unprobed: on `360f5758b` 47 members stood and
   fought there, none under Z 1049.8.
-- A restoration druid's fight inside Frostmourne is a coin flip even with both Rips stopped: replayed, back at 58-59 s of the 60 or 2-23k short.
+- A restoration druid mostly loses its fight inside Frostmourne: Bash stops the first Rip only.
+- At 25H the raid is too slow even with nobody dead: at its pace since the pull he dies at 16:17 to 17:12, the Berserk comes at 15:00,
+  149k a second would make it (`bffe98533`).
 - Nothing keeps his holder alive after a lost Harvest: of 20 replayed, every cooldown and the tanks in turn save 1.6 at best, and he
   outruns a kiting tank.
 - Vile Spirits: 86 died to Spirit Bursts with two thirds of the raid alive in 30 pulls at 25N (`aeb1f818d`), mostly to two bursts within
@@ -612,9 +629,6 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
   15 in 4 of 30 pulls); replays show far less of it than traces do.
 - With the first winter on a side 60° off his bearing, melee and the holder run up to 45 yd at 70%. The free tank's Shamblings are still
   out of every hunter's reach for 2.4 s a pull on its way out (replayed; 8.4 before).
-- The leftover spot turns with him as he is dragged toward a Val'kyr, so the free tank walks its leftovers through the stack: in
-  60 pulls at 25H 11 Soul Shrieks and Shockwaves within 4 s of the turn hit 88 raiders and killed 26. Keeping them at the camp then
-  is a question to the user (round 56), as 324 wants them beside him.
 - Walking into phase two (25H, `f9419357b`), once each in 30 pulls: a Shambling stunned on the way stayed behind, so its next Shockwave
   went through the raid at the free tank past it (14 dead); of two spirits aside, the first shrieked again on the walk in (8 dead).
   Waiting for both to have 6 s left helps 2 of 4 such pulls in the replay.
@@ -657,7 +671,8 @@ death; `--spirits` each spirit on a tank till it dies; `--shriek` nobody hit pas
 phase two under 3 deaths and 3 Soul Shriek hits on non-tanks a pull, an Ice Burst in 1 pull of 3, no
 healer-less second for the free tank; `--valkyrs` chained stuns, `inferno` in waves 1-3, no drop, `round` only
 beside a puddle, and in `--aims` 70% of full waves on one line, one freed in the first wave (every one at 25N)
-and no 2-3 min damage cooldown cast in the first winter; `--defile` runs with no puddle hits, a target caught
+and no 2-3 min damage cooldown cast in the first winter, at 25H 70% of the Infests in a carry covered and Bloodlust in the
+second wave; `--defile` runs with no puddle hits, a target caught
 casting off within 0.3 s, nobody else walking but a step off it; `--vile` one soaker, still there 5 s in and
 alive, 85% of bursts on a tank before the next cast, none on the stack;
 `--frostmourne` 3 in 4 back from his sword and under 1 in 10 dead in the drain. 25H:
@@ -714,7 +729,12 @@ thirds of the raid up in 12; 12 pulls, the free one in 5; 0, a heal under way at
 two leftover Shamblings killed 24 at 25H, each once the free tank had died in phase two's first 5 s. The
 first wave let 17 of 67; 74 of 81 go in time, 8.8; 5.4 a pull went over the edge.
 
-**Now**, 25N on `3a9b15526` (30 pulls, area stuns counted for all they reach, druids stopping Soul Rip): 3, 0 and 4 kills of 10 (A, B, C), three
+**Now**, on `bffe98533` (30 pulls a size). 25N, more classes stopping Soul Rip: 8 kills, 23 of 84 Harvest Souls lost, 12 in the drain, 61 of 72
+back from the sword; a tank dies within 20 s of 21 of them. The raid frees 342 of 375 passengers. 25H: no kill, the sixth death at
+6:58, 7:43 and 7:19 with him at 59, 53 and 56% (A, B, C), 70% at 2:56. 10 died in phase one, the free tank before phase two in 1 pull. Of
+678 Val'kyrs 269 let go at half her health; the first wave 77 of 84, 72 passengers alive. A wave with 14 or more dealers frees 1.99, with 10 to 13 0.52.
+
+25N on `3a9b15526` (30 pulls, area stuns counted for all they reach, druids stopping Soul Rip): 3, 0 and 4 kills of 10 (A, B, C), three
 clean, all A's; the sixth death of the wipes at 9:43, 9:09 and 10:09 with him at 32, 35 and 27%. 24 of 75 Harvest Souls are lost, 6 in the
 drain and 18 inside, by design 5 of 29, 8 of 16, 11 of 30; a tank dies within 20 s of 21 of them. Back from the sword: every melee, mage and
 shaman dealer, 4 of 9 hunters (no beast mastery one), 3 of 7 warlocks, 6 of 14 healers. The raid frees 354 of 375 passengers.
@@ -760,6 +780,7 @@ raid), Raging Spirit melee at both, the Val'kyr drag and drops.
 | `lk.outerstep`, `lk.middlestep`, `lk.innerstep`, `lk.stepfor` | traced value | how many ring steps each group took; the Shadow Trap the newest one was for |
 | `lk.outer`, `lk.middle`, `lk.inner` | traced value | the three groups' places in force; the inner one following its Shamblings is no step |
 | `lk.healer` | traced map, healer bot | `1` on the tanks, `2` free, `3` on the raid |
+| `lk.lust`, `lk.lustby` | traced value | `0` lust at the pull, `1` kept for a Val'kyr wave, `2` kept, then let go in phase one; the shaman a wave has it from |
 | `lk.brake`, `lk.addbrake`, `lk.spiritbrake`, `lk.spiritwait` | traced set | `1` braked on him by threat; on a Shambling; on a Raging Spirit; on one not yet settled; `0` free |
 | `lk.infest` | traced value | the shield window before `1` a phase one or two Infest, `2` a Harvest Soul or Harvest Souls, `3` a landing of the Vile Spirits; `0` |
 | `lk.infeststop` | traced value | `1` while DPS are off him at 71% for an Infest, `0` |
@@ -777,7 +798,7 @@ raid), Raging Spirit melee at both, the Val'kyr drag and drops.
 | `lk.side` | traced value | `1` east, `2` west, `0` before phase three |
 | `lk.winterdeg` | traced value | the bearing the winter's groups stand on, the first winter's picked in phase one |
 | `lk.stand` | per bot | `opening`, `melee opening`, `holder <n>` (its outer stop, `slid` off a trap), `holder return` (up again, at the outer place), `addtank`, `addtank face` (past its Shamblings along `away`), `addtank reach` (to taunt range, forced), `addtank fetch` (to its far Shambling), `addtank pickup` (into its pickup spell's reach of the ghouls), `middle <n>` (its middle stop; `engage` at M2 while he engages, `wait` behind a step, `slid` off a trap), `cover <shambling>`, `winter group <n>`, `winter guard <n>`, `winter sphere`, `gap way` (the free tank's waypoint round the raid; like the other winter stands in phase one: on the way out), `gap` (a spirit tank facing its pile out), `gap lead` (leading it in), `gap fetch` (to a Shambling it doesn't hold), `gap reach` (to taunt range), `spirit` (melee by a held spirit or leftover), `quake` (standing, or the second winter's hold), `quake aside` (the free tank with the spirits), `quake in` (to the stack), `quake sphere` (stopped to shoot one), `none` |
-| `lk.stack` | per bot | `p2 holder`, `p2 holder leftover` (the holder while a spirit or Shambling is on it), `p2 free`, `p2 leftover` (the free tank while one lives), `p2 aside` (it still waits for the first shrieks), `p2 <n>`, `p2 spirit`, each `p2` but `spirit` also as `p2 drag …` (tanks and melee) or `p2 edge …`, `p3 east\|west holder\|holder leftover\|free\|leftover\|<n>\|loose <n>\|spirit`, `p3 aside` (the free tank with the spirits after the second Quake), `fm`, `none` (n from 1, nearest him); a free tank's spot pulled into taunt reach adds `reaper`, a walk detouring or held by a Soul Shriek cone ends `cone`, a healer's walk held to heal, in phase three only for a Harvest Soul's victim, ends `heal`, one stopped for an Ice Sphere `sphere` |
+| `lk.stack` | per bot | `p2 holder`, `p2 holder leftover` (the holder while a spirit or Shambling is on it), `p2 free`, `p2 leftover` (the free tank while one lives), `p2 camp leftover` (one on it, he dragged away), `p2 aside` (it still waits for the first shrieks), `p2 <n>`, `p2 spirit`, each `p2` but `spirit` also as `p2 drag …` (tanks and melee) or `p2 edge …`, `p3 east\|west holder\|holder leftover\|free\|leftover\|<n>\|loose <n>\|spirit`, `p3 aside` (the free tank with the spirits after the second Quake), `fm`, `none` (n from 1, nearest him); a free tank's spot pulled into taunt reach adds `reaper`, a walk detouring or held by a Soul Shriek cone ends `cone`, a healer's walk held to heal, in phase three only for a Harvest Soul's victim, ends `heal`, one stopped for an Ice Sphere `sphere` |
 | `lk.taunt` | per tank, DK, paladin | `reaper`, `back`, `return`, `spirit`, `vile`, `add`, `emerge` with the unit, `none` |
 | `lk.pickup` | per tank, DPS DK | the ghoul holder's pickup: `dnd`, `boil`, `clap`, `swipe`, or `grip`, `shield`, `throw`, `faerie` with the ghoul, `defense` with the member; `walk <rule>` into its reach; `none` |
 | `lk.plague` | per bot | `walk <add>`, `delivered <add>`, `isolate`, a pile plague isolating: `far` (no run reaches the pile before the first tick), `stranded` (no walk found); `none` |
@@ -792,7 +813,7 @@ raid), Raging Spirit melee at both, the Val'kyr drag and drops.
 | `lk.drop` | per bot a Val'kyr takes | `carried`, then as she lets go `fall` (no floor under it) or `floor`, `body` for one dead in her arms |
 | `lk.siphon` | free tank, heroic | the siphoner after each taunt, `none` |
 | `lk.vile` | per bot | `soak`, `trap`, `sacrifice`, `none` |
-| `lk.harvest` | per victim, normal | `warden`, `kick`, `maim`, `stun`, `inferno`, `cyclone`, `dispel`; `bear` and `rage` towards Bash, `caster` out of a form, `stance` for Pummel; `heal` Terenas, `self`, `nuke` a healer on the warden; `none` |
+| `lk.harvest` | per victim, normal | `warden`, `kick`, `maim`, `stun`, `inferno`, `dispel`; `bear` and `rage` towards Bash, `caster` out of a form, `stance` for Pummel; `heal` Terenas, `self`, `nuke` a healer on the warden; `none` |
 | `lk.drainheal`, `lk.drainsave` | traced set, healer bot; traced value | the healers kept on the victim in the drain; who gives it an outside cooldown, `0` |
 | `lk.bombdodge` | per bot, heroic Frostmourne | the leader's `safe`, `dodge`, `stuck`; `none` |
 | `lk.target` | per bot | rule and unit: `skull`, `outro`, `valkyr`, `early` (a Val'kyr before the grab), `siphon`, `vile`, `warden`, `wicked`, `frostmourne`, `held`, `brake`, `winter`, `sphere`, `spirit`, `spiritbrake`, `leftover`, `walkback`, `redirect`, `boss`, `infeststop`, `emerge`, `loose`, `add`, `frenzy`, `help`, `none` |

@@ -16,11 +16,13 @@ namespace IccLichKing
 {
 constexpr uint32 SPELL_LK_DISENGAGE = 781;
 constexpr float HEROIC_DROP_PCT = 50.0f;
+constexpr float DEALER_DPS = 10000.0f;
 constexpr int32 PUSH_PCT = 41;
 
 Creature* CarrierOf(LateState const& st, Player* bot, ObjectGuid const& guid);
 Creature* FocusFor(LateState const& st, Player* bot);
 Creature* EarlyFor(LateState const& st, Player* bot);
+bool IsLkWaveOn(LateState const& st);
 void UpdateValkyrs(LateState& st, Player* bot, Creature* boss, std::vector<Player*> const& members,
                    IccLichKingPhaseId phase, uint32 now);
 void UpdateChase(LateState const& st, LateBot& bs, Player* bot, IccLichKingPhaseId phase);

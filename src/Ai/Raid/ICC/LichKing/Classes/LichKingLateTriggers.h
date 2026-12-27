@@ -81,6 +81,15 @@ public:
     bool IsActive() override;
 };
 
+class IccLichKingWaveLustTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lich king wave lust";
+
+    IccLichKingWaveLustTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccLichKingValkyrBurstTrigger : public Trigger
 {
 public:

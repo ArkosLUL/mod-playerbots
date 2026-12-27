@@ -11,6 +11,7 @@
 #include "LichKingControl.h"
 #include "LichKingCooldowns.h"
 #include "LichKingFrostmourne.h"
+#include "LichKingLust.h"
 #include "LichKingState.h"
 #include "LichKingValkyrs.h"
 #include "LichKingVile.h"
@@ -141,6 +142,12 @@ bool IccLichKingEdgeCastAction::Execute(Event /*event*/)
 
     NoteLkEdgeCast(botAI);
     return true;
+}
+
+bool IccLichKingWaveLustAction::Execute(Event /*event*/)
+{
+    char const* name = GetLkWaveLust(botAI);
+    return name && botAI->CastSpell(name, bot);
 }
 
 bool IccLichKingValkyrBurstAction::Execute(Event /*event*/)

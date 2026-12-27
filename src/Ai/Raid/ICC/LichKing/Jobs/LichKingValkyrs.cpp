@@ -41,8 +41,8 @@ namespace
 constexpr uint32 CONTROL_LEAD_MS = 500;
 constexpr uint32 CONTROL_FLIGHT_MS = 1000;
 constexpr float RESCUE_R = 47.0f;
+constexpr float LOST_R = 50.0f;
 constexpr float CARRY_SPEED = 3.0f;
-constexpr float DEALER_DPS = 10000.0f;
 constexpr float RANGED_WALK_FROM = 38.0f;
 constexpr float FOLLOW_SLACK = 10.0f;
 constexpr float EDGE_CASTER_R = 36.0f;
@@ -130,6 +130,9 @@ ObjectGuid PickFocus(LateState const& st, Player* bot, std::vector<Player*> cons
     ValkyrInfo const* current = nullptr;
     for (ValkyrInfo const* info : carriers)
     {
+        if (info->pos.GetExactDist2d(LK_CENTER) > LOST_R)
+            continue;
+
         if (info->guid == st.focus.Get())
             current = info;
         if (!best || rank(info) < rank(best))
@@ -413,6 +416,12 @@ Creature* FocusFor(LateState const& st, Player* bot)
 Creature* EarlyFor(LateState const& st, Player* bot)
 {
     return IsRaidDpsBot(bot) && !st.early.IsEmpty() ? CreatureOf(bot, st.early) : nullptr;
+}
+
+bool IsLkWaveOn(LateState const& st)
+{
+    return std::any_of(st.valkyrs.begin(), st.valkyrs.end(),
+                       [&st](ValkyrInfo const& info) { return InWave(st, info); });
 }
 
 void UpdateValkyrs(LateState& st, Player* bot, Creature* boss, std::vector<Player*> const& members,
@@ -736,9 +745,7 @@ bool IsLkWaveStunHeld(PlayerbotAI* botAI)
 {
     LateState const* st = LiveLateStateOf(botAI);
     LateBot const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
-    return bs && bs->phase == IccLichKingPhaseId::Two && !st->push && IsLkDutyBot(botAI->GetBot()) &&
-           std::any_of(st->valkyrs.begin(), st->valkyrs.end(),
-                       [st](ValkyrInfo const& info) { return InWave(*st, info); });
+    return bs && bs->phase == IccLichKingPhaseId::Two && !st->push && IsLkDutyBot(botAI->GetBot()) && IsLkWaveOn(*st);
 }
 
 Unit* GetLkSiphonTauntTarget(PlayerbotAI* botAI)

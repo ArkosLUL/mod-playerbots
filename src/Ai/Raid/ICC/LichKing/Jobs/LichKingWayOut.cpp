@@ -26,6 +26,9 @@ namespace
 {
 constexpr uint32 WATCH_MS = 22000;
 constexpr uint32 SPARE_MS = 2000;
+constexpr uint32 SHOCKWAVE_EVERY_MS = 20000;
+constexpr uint32 SHOCKWAVE_AHEAD_MS = 8000;
+constexpr uint32 SHOCKWAVE_WAIT_MS = 6000;
 
 constexpr uint32 ROUTE_EVERY_MS = 1000;
 constexpr float ROUTE_RADII[] = {15.0f, 25.0f, 35.0f, 45.0f, 55.0f};
@@ -144,6 +147,18 @@ void PickRoute(LkState& st, Player* tank, std::vector<Player*> const& members, b
     }
 }
 
+bool ShockwaveNear(LkState const& st, uint32 now)
+{
+    bool const waited = getMSTimeDiff(st.out.earlyMs, now) >= SHOCKWAVE_WAIT_MS;
+    return std::any_of(st.adds.begin(), st.adds.end(),
+                       [&](AddInfo const& add)
+                       {
+                           return add.entry == NPC_LK_SHAMBLING_HORROR && add.victim == st.freeTank &&
+                                  (add.shocking || (!waited && getMSTimeDiff(add.shockMs, now) + SHOCKWAVE_AHEAD_MS >=
+                                                                   SHOCKWAVE_EVERY_MS));
+                       });
+}
+
 void SendTank(LkState& st, Player* bot, std::vector<Player*> const& members, uint32 seventyMs, uint32 landsMs,
               uint32 now)
 {
@@ -168,8 +183,11 @@ void SendTank(LkState& st, Player* bot, std::vector<Player*> const& members, uin
     Position const goal = GapSpot(st.winterDeg.Get(), st.out.gap, ROUTE_GOAL_R);
     uint32 const outMs =
         st.out.through ? RunMs(tank, std::max(0.0f, st.out.yards - ROUTE_PAST)) : ExitRunMs(tank, goal);
-    bool const ahead = work.own && !work.rising && !work.loose && RunMs(tank, st.out.yards) >= seventyMs;
-    if (!ahead && outMs + SPARE_MS < seventyMs + landsMs)
+    bool const early = work.own && !work.rising && !work.loose && RunMs(tank, st.out.yards) >= seventyMs;
+    if (early && !st.out.earlyMs)
+        st.out.earlyMs = now;
+
+    if ((!early || ShockwaveNear(st, now)) && outMs + SPARE_MS < seventyMs + landsMs)
         return;
 
     st.out.tank = st.freeTank;

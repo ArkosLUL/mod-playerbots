@@ -8,6 +8,7 @@
 
 #include "LichKingCooldowns.h"
 #include "LichKingFrostmourne.h"
+#include "LichKingLust.h"
 #include "LichKingState.h"
 #include "LichKingValkyrs.h"
 #include "LichKingVile.h"
@@ -62,6 +63,8 @@ bool IccLichKingEdgeCastTrigger::IsActive()
     Position home;
     return GetLkEdgeCast(botAI, home) != 0;
 }
+
+bool IccLichKingWaveLustTrigger::IsActive() { return GetLkWaveLust(botAI) != nullptr; }
 
 bool IccLichKingValkyrBurstTrigger::IsActive() { return IsLkValkyrBurstOpen(botAI); }
 

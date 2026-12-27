@@ -1532,7 +1532,7 @@ class Guide(unittest.TestCase):
             "    infest cover  1 of 2 Infests with a raid cooldown (Aura Mastery 1); 1 lk.cover note(s)  [half]  PASS\n"
             "    return cover  1 of 1 returns with a raid cooldown  [every one]  PASS\n"
             "    lust          phase one at 0:03.000; phase three none, not due before 10:03.000"
-            "  [phase one, phase three once due]  PASS\n"
+            "  [phase one or a kept one in a wave, phase three once due]  PASS\n"
             "    tanks         first holder Bulwark (warrior), free tank Bastion (warrior)"
             "  [no paladin holder beside another tank]  PASS\n"
             "    healer split  raid healers 80% on the rest  [50% each]  PASS\n"
@@ -1778,7 +1778,7 @@ class Guide(unittest.TestCase):
         records = [rec for rec in guide_pull() if not (rec.get("e") == "cast" and rec.get("sp") == 32182)]
         out = printed(lk.show_guide, load(records))
         self.assertIn("    lust          phase one none; phase three none, due from 6:05.000"
-                      "  [phase one, phase three once due]  FAIL\n", out)
+                      "  [phase one or a kept one in a wave, phase three once due]  FAIL\n", out)
 
     def test_not_in_summary(self):
         self.assertNotIn("guide", lk.SUMMARY)
@@ -3103,6 +3103,56 @@ class Carries(unittest.TestCase):
         told = lk.aims_text([lk.aims_row(load(wave_pull())), lk.aims_row(load(short_pull()))])
         self.assertTrue(any(line.startswith("phase two, tank deaths") for line in told))
         self.assertTrue(any(line.startswith("Val'kyrs, first wave: 1 of 2") for line in told))
+
+
+class Waves(unittest.TestCase):
+    LUST = {"t": 1, "e": "spell", "sp": 32182, "n": "Heroism"}
+
+    def row(self, *records: dict) -> dict:
+        seen = frame(41000, ((VALKYR_A, CENTRE, 0, 100.0),))
+        return lk.wave_row(load(two_pull(seen, *carried(VALKYR_A, MEND, 42000, 50000), *records)))
+
+    def test_a_carrier_shot_at_past_saving(self):
+        shots = [frame(when, ((VALKYR_A, spot(0, yards), 0, health),))
+                 for when, yards, health in ((42000, 0, 100.0), (46000, 45, 90.0), (47000, 52, 80.0), (48000, 55, 70.0),
+                                             (51000, 60, 40.0))]
+        records = two_pull(*carried(VALKYR_A, MEND, 42000, 50000), *shots)
+        records.insert(1, {"t": 1, "e": "mhp", "g": VALKYR_A, "mhp": 4000000})
+        trace = load(records)
+        trace.maxhp[VALKYR_A] = 4000000
+        self.assertEqual(round(lk.wave_row(trace)["past"]), 400000)
+
+    def test_infests_split_by_a_carry_and_leave_out_a_small_raid(self):
+        cover = {"t": 1, "e": "spell", "sp": 31821, "n": "Aura Mastery"}
+        records = (cover, cast(41000, LICH_KING, 73781), cast(43000, BULWARK, 31821), cast(60000, LICH_KING, 73781))
+        self.assertEqual(self.row(*records)["infests"], [])
+        with mock.patch.object(lk, "COVER_ALIVE", 3):
+            row = self.row(*records)
+        self.assertEqual(row["infests"], [[True, True, 0], [False, False, 0]])
+        self.assertIn("in a carry 100% of 1 covered, 0 died; in the calm 0% of 1 covered, 0 died", lk.wave_text([row])[1])
+
+    def test_the_wave_bloodlust_went_off_in(self):
+        self.assertEqual(self.row()["lust"], None)
+        self.assertEqual(self.row(self.LUST, cast(43000, MEND, 32182))["lust"], ("two", 1))
+        self.assertIn("first Bloodlust: none 1, phase two wave 1 1;",
+                      lk.wave_text([self.row(self.LUST, cast(43000, MEND, 32182)), self.row()])[2])
+
+    def test_leftover_adds_on_the_free_tank_in_a_carry(self):
+        on = frame(43000, ((RAGING, spot(240, 8), BASTION, 60.0),))
+        shrieks = [{**cast(when, RAGING, 73800), "ct": 500} for when in (43500, 60000)]
+        row = self.row(note(41000, BASTION, "lk.stack", "p2 camp leftover"), on, frame(43500, ((BASTION, spot(240, 8), 0, 100.0),)),
+                       *shrieks, dmg(44000, SHIV, 73800, RAGING), dmg(60500, SHIV, 73800, RAGING), blow(44100, SHIV, RAGING),
+                       blow(44200, BASTION, RAGING))
+        self.assertEqual((row["camp"], row["opens"], row["free"]), (500, [1, 1, 1], 1))
+        self.assertEqual(self.row(on, blow(60000, BASTION, RAGING))["free"], 0)
+
+    def test_a_kept_bloodlust_passes_in_a_wave(self):
+        kept = note(200, 0, "lk.lust", "1")
+        told = two_pull(*carried(VALKYR_A, MEND, 42000, 50000), frame(41000, ((VALKYR_A, CENTRE, 0, 100.0),)), kept, self.LUST)
+        self.assertTrue(guide_line(told, "lust").endswith("-"))
+        told.insert(-1, cast(43000, SHIV, 32182))
+        self.assertIn("kept, wave 1 at 0:43.000", guide_line(told, "lust"))
+        self.assertTrue(guide_line(told, "lust").endswith("PASS"))
 
 
 def grabs(*starts: tuple[int, int, tuple[float, float], tuple[float, float], float]) -> list[dict]:

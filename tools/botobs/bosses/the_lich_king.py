@@ -115,6 +115,12 @@ What the generic views miss here:
   tank died in, pulls with a snapshot gap over 2 s in it left out; whom each Raging Spirit's first swing hit, and those a
   tank taunted within 3 s of its first snapshot, `lost` when that swing still hit a raider; and in phase one the time the
   free tank had no healer within 40 yd, its distance to `lk.inner` and the members Shockwave killed past its victim.
+- **Round 58's lines in `--aims`** cover phase two: the health carriers lost past 50 yd from the middle, a pull; the
+  Infests landing with 12 or more alive, in a carry and in the calm, how many had a raid cooldown within 1.5 s and whom
+  they killed; when the first Heroism or Bloodlust went off, in which wave, and the passengers alive a full wave by
+  its number (`lk.lust` is 0 for the pull, 1 kept for a wave, 2 kept and let go in phase one for a slow pace,
+  `lk.lustby` the shaman it is due from); and in a carry the time on `lk.stack` `p2 camp leftover`, the leftover adds'
+  Soul Shrieks and Shockwaves with who they hit past the victim and killed, and the free tank's deaths with one on him.
 - **`--ahead` is what decision 413 is judged by**, summed in `--aims` and `--window` too. `lk.ahead` is a tank healer's
   cast started before a hit: `cast <tank> by <attacker> size N left P`, P the health percent that hit would leave
   without it, then `through`, `let go` (nobody needed it 0.2 s before landing) or `broken`. `lk.spike` is a heal for a
@@ -239,7 +245,8 @@ What the generic views miss here:
   walk to C makes the swap moot); tank deaths within 10 s of a Soul Reaper while two thirds of the raid had not
   died; each phase
   one or two Infest with a raid cooldown cast within 1.5 s of its landing, each heroic return from
-  Frostmourne with one from 1 s before to 2.5 s after; Heroism or Bloodlust in phase one, and in phase
+  Frostmourne with one from 1 s before to 2.5 s after; Heroism or Bloodlust in phase one, or, where `lk.lust` kept
+  it, while a Val'kyr carries somebody, and in phase
   three once Sated, the phase's start and every Raging Spirit seen by then are past; the first holder's
   class; deaths in phase two whose last snapshot
   sat under Z 835 or past 60 yd from C; how many DPS kept a Val'kyr bucket 0.5 s past his first
@@ -391,6 +398,7 @@ KEY_PHASES = {
     "lk.infeststop": frozenset({"one"}),
     "lk.pet": frozenset(WINTERS),
     "lk.focus": frozenset({"two"}),
+    "lk.lustby": frozenset({"two"}),
     "lk.burst": frozenset({"two"}),
     "lk.ahead": frozenset({"one", "two"}),
     "lk.spike": frozenset({"one", "two"}),
@@ -580,6 +588,10 @@ LINE_LOOK_MS = 600
 LINE_FLOWN_YD = 8.0
 SIPHON_Z = 850.0
 SIPHONERS_BEFORE_HIM = 6
+COVER_ALIVE = 12
+CAMP_LEFTOVER = "p2 camp leftover"
+LEFTOVER_LEAD_MS = 1000
+LEFTOVER_TAIL_MS = 2000
 WAVE_DEALERS = (14, 10, 0)
 SIXTH = 6
 DEFILE_BEFORE_MS = 4300
@@ -3061,6 +3073,14 @@ def guide_lust(trace: Trace) -> tuple[str, bool | None]:
     first = [when for when in lusts if phase_at(steps, when) == "one"]
     threes = [(start, stop) for value, start, stop in steps if value == "three"]
     said = f"phase one {'at ' + clock(first[0]) if first else 'none'}"
+    if not first and any(rec.get("txt") == "1" for rec in notes(trace, "lk.lust")):
+        carries = carry_rows(trace)
+        first = [when for when in lusts if any(row["t"] <= when < row["stop"] for row in carries)]
+        waves = max((row["wave"] for row in carries), default=0)
+        said = (f"kept, wave {wave_at(carries, first[0])} at {clock(first[0])}" if first
+                else f"kept, not cast in {waves} wave(s)")
+        if not first and waves < 2:
+            return said, None
     if not threes:
         return said + "; phase three not reached", bool(first)
     start, stop = threes[0][0], threes[-1][1]
@@ -3168,6 +3188,91 @@ def carry_rows(trace: Trace) -> list[dict]:
                     "lived": not any(who == guid and stop - RIDER_LEAD_MS <= when <= stop + RIDER_DEATH_MS
                                      for when, who in deaths)})
     return out
+
+
+def wave_at(carries: list[dict], when: int) -> int:
+    """The number of the last wave grabbed by `when`, 0 before the first."""
+    return max((row["wave"] for row in carries if row["t"] <= when), default=0)
+
+
+def wave_row(trace: Trace) -> dict | None:
+    """Round 58's figures, one pull that reached phase two: `past`, the health carriers lost past FREED_NEAR_YD from C;
+    `infests`, `[in a carry, covered, died]` per Infest landing in phase two with COVER_ALIVE or more alive; `lust`, the
+    phase and the wave of the first Heroism or Bloodlust, None without one; `waves`, the passengers alive per wave with
+    FULL_WAVE carried; `camp`, the ms on CAMP_LEFTOVER in a carry; `opens`, `[casts, hit, died]` of the Soul Shrieks and
+    Shockwaves from LEFTOVER_LEAD_MS before one to LEFTOVER_TAIL_MS after; `free`, his deaths then with a leftover add on him."""
+    steps = icc.phase_steps(trace)
+    if not any(value == "two" for value, _, _ in steps):
+        return None
+    carries = carry_rows(trace)
+
+    def carried(when: int) -> bool:
+        return any(row["t"] <= when < row["stop"] for row in carries)
+
+    lives = valkyr_lives(trace)
+    past = 0.0
+    for row in carries:
+        rows = [(when, unit) for when, unit in lives[row["valkyr"]] if row["t"] <= when <= row["stop"]]
+        past += sum(max(before[SNAP_HEALTH] - after[SNAP_HEALTH], 0.0) / 100 * trace.maxhp.get(row["valkyr"], 0)
+                    for (_, before), (_, after) in zip(rows, rows[1:])
+                    if dist2(before[1:3], LK_CENTRE) > FREED_NEAR_YD)
+
+    roster = roster_guids(trace)
+    alive = alive_check(trace, roster)
+    covered = {row["t"]: bool(row["covers"]) for row in cover_rows(trace)}
+    infests = [[carried(row["land"]), covered.get(row["cast"], False), row["died"]] for row in infest_rows(trace)
+               if phase_at(steps, row["land"]) == "two"
+               and sum(alive(guid, row["land"]) for guid in roster) >= COVER_ALIVE]
+
+    lusts = [when for when, _, _ in casts_named(trace, LUST_NAMES)]
+    waves: dict[int, list[bool]] = {}
+    for row in carries:
+        waves.setdefault(row["wave"], []).append(row["lived"])
+
+    roles = spans_of(trace, "lk.tank")
+    camps = [(start, stop) for spans in spans_of(trace, "lk.stack").values() for value, start, stop in spans
+             if value.startswith(CAMP_LEFTOVER)]
+    stamps = [rec["t"] for rec in trace.of("snap") if carried(rec["t"])]
+    camp = sum(min(after - when, SNAP_GAP_MS) for when, after in zip(stamps, stamps[1:])
+               if any(start <= when < stop for start, stop in camps))
+    casts = [(row, row["hit"]) for row in shriek_rows(trace)]
+    casts += [(row, row["inside"] + row["cone"]) for row in shockwave_rows(trace)]
+    opens = [0, 0, 0]
+    for row, hit in casts:
+        if any(held["t"] - LEFTOVER_LEAD_MS <= row["cast"] < held["stop"] + LEFTOVER_TAIL_MS for held in carries):
+            opens = [opens[0] + 1, opens[1] + hit, opens[2] + row["died"]]
+    held = {row[SNAP_VICTIM]: when for entry in (SHAMBLING_HORROR, RAGING_SPIRIT) for when, row in samples_of(trace, entry)
+            if len(row) > SNAP_VICTIM and row[SNAP_HEALTH] > 0 and row[SNAP_VICTIM] in roster
+            and carried(when) and role_at(roles, row[SNAP_VICTIM], when) == "free"}
+    free = sum(carried(rec["t"]) and 0 <= rec["t"] - held.get(rec["g"], -math.inf) <= SNAP_GAP_MS
+               for rec in combat_deaths(trace))
+    return {"past": past, "infests": infests, "camp": camp, "opens": opens, "free": free,
+            "lust": (phase_at(steps, lusts[0]), wave_at(carries, lusts[0])) if lusts else None,
+            "waves": {wave: sum(lived) for wave, lived in waves.items() if len(lived) >= FULL_WAVE}}
+
+
+def wave_text(rows: list[dict]) -> list[str]:
+    """Round 58's figures over `rows`' pulls."""
+    count = max(len(rows), 1)
+    told = []
+    for name, wanted in (("in a carry", True), ("in the calm", False)):
+        infests = [infest for row in rows for infest in row["infests"] if infest[0] is wanted]
+        told.append(f"{name} {share(sum(row[1] for row in infests), len(infests))} of {len(infests)} covered,"
+                    f" {sum(row[2] for row in infests)} died")
+    lusts = collections.Counter(f"phase {row['lust'][0]}" + (f" wave {row['lust'][1]}" if row["lust"][0] == "two" else "")
+                                if row["lust"] else "none" for row in rows)
+    waves: dict[int, list[int]] = {}
+    for row in rows:
+        for wave, lived in row["waves"].items():
+            waves.setdefault(wave, []).append(lived)
+    alive = ", ".join(f"wave {wave} {sum(lived) / len(lived):.2f} in {len(lived)}" for wave, lived in sorted(waves.items()))
+    casts, hit, died = (sum(row["opens"][index] for row in rows) for index in range(3))
+    return [f"carriers past {FREED_NEAR_YD:.0f} yd lost {sum(row['past'] for row in rows) / count / 1e6:.2f}M a pull",
+            f"phase two Infests with {COVER_ALIVE} or more alive: {'; '.join(told)}",
+            f"first Bloodlust: {counted(lusts)}; passengers alive a wave of {FULL_WAVE}: {alive or '-'}",
+            f"the free tank in a carry: {sum(row['camp'] for row in rows) / 1000 / count:.1f} s a pull at the camp with"
+            f" leftover adds, their {casts} Soul Shrieks and Shockwaves hit {hit} past the victim, {died} died;"
+            f" {sum(row['free'] for row in rows)} death(s) of his with one on him"]
 
 
 def carry_aims(trace: Trace, carries: list[dict]) -> collections.Counter:
@@ -6051,7 +6156,7 @@ def leftover_tank_text(rows: list[dict]) -> str:
 
 
 def aims_row(trace: Trace) -> dict:
-    """What decisions 402, 403, 410, 413, 414, 416, 423, 433, 445 and 447 and rounds 48 to 57 are judged by, one
+    """What decisions 402, 403, 410, 413, 414, 416, 423, 433, 445 and 447 and rounds 48 to 58 are judged by, one
     pull."""
     first = first_winter(trace)
     end = icc.pull_end(trace)
@@ -6066,6 +6171,7 @@ def aims_row(trace: Trace) -> dict:
             "pets": winter_pets(trace), "tolls": winter_tolls(trace), "ahead": ahead_row(trace),
             "two": two_row(trace), "three": three_row(trace), "defiles": defile_starts(trace),
             "carry": carry_row(trace), "ready": wave_ready_row(trace), "still": still_row(trace), "moves": move_shockwaves(trace),
+            "wave": wave_row(trace),
             "cooldowns": cooldown_row(trace), "spent": spent_row(trace), "entrance": entrance_row(trace),
             "swings": first_swings(trace), "unhealed": unhealed_row(trace), "vile": vile_waves(trace),
             "crossings": vile_crossings(trace),
@@ -6147,6 +6253,7 @@ def aims_text(rows: list[dict]) -> list[str]:
         lines += [f"phase two, {line}" for line in two_text(twos)]
         lines += carry_text([row["carry"] for row in rows if row["carry"]])
         lines += still_text([row["still"] for row in rows if row["still"]])
+        lines += wave_text([row["wave"] for row in rows if row["wave"]])
         lines.append(defile_start_text([row["defiles"] for row in rows]))
     threes = [row["three"] for row in rows if row["three"]]
     if threes:
@@ -6215,7 +6322,7 @@ GUIDE = (
     ("reaper deaths", "0", guide_reaper_deaths),
     ("infest cover", "half", guide_infest_cover),
     ("return cover", "every one", guide_return_cover),
-    ("lust", "phase one, phase three once due", guide_lust),
+    ("lust", "phase one or a kept one in a wave, phase three once due", guide_lust),
     ("tanks", "no paladin holder beside another tank", guide_tanks),
     ("healer split", f"{HEAL_SHARE:.0%} each", guide_healers),
     ("soulstones", "tanks and healers only", guide_soulstones),
