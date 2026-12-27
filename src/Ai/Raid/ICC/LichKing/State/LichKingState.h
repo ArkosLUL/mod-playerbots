@@ -280,6 +280,11 @@ struct LkState
     uint32 paceMs = 0;
     float pacePct = 100.0f;
 
+    bool lustJudged = false;
+    bool lustSpent = false;
+    RaidObs::ObsValue<uint8> lust{"lk.lust"};
+    RaidObs::ObsValue<ObjectGuid> lustBy{"lk.lustby"};
+
     uint32 scanMs = 0;
     bool scanned = false;
     std::vector<AddInfo> adds;

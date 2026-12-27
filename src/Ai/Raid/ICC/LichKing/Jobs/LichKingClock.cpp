@@ -40,6 +40,12 @@ uint32 NextShamblingInMs(LkState const& st, uint32 now)
     return static_cast<uint32>(std::max(0, static_cast<int32>(due - now)));
 }
 
+uint32 ShamblingSeenInMs(LkState const& st, uint32 count, uint32 now)
+{
+    uint32 const due = st.pullMs + FIRST_SHAMBLING_MS + (count - 1) * SHAMBLING_PERIOD_MS + SUMMON_CAST_MS;
+    return static_cast<uint32>(std::max(0, static_cast<int32>(due - now)));
+}
+
 uint32 SeventyInMs(LkState const& st, float healthPct, uint32 now)
 {
     float const lost = st.pacePct - healthPct;

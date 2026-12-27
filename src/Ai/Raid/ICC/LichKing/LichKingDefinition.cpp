@@ -96,6 +96,7 @@ void DefineLichKing(EncounterBuilder& e)
     e.Node<IccLichKingSplashStopTrigger, IccLichKingSplashStopAction>(ACTION_RAID + 9.25f);
     e.Node<IccLichKingTranquilizeTrigger, IccLichKingTranquilizeAction>(ACTION_RAID + 9);
     e.Node<IccLichKingStunTrigger, IccLichKingStunAction>(ACTION_RAID + 8);
+    e.Node<IccLichKingWaveLustTrigger, IccLichKingWaveLustAction>(ACTION_RAID + 7.5f);
     e.Node<IccLichKingValkyrControlTrigger, IccLichKingValkyrControlAction>(ACTION_RAID + 7);
     e.Node<IccLichKingSilenceDispelTrigger, IccLichKingSilenceDispelAction>(ACTION_RAID + 6);
     e.Node<IccLichKingHarvestSoulTrigger, IccLichKingHarvestSoulAction>(ACTION_RAID + 5);

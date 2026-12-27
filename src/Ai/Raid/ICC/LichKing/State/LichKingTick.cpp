@@ -23,6 +23,7 @@
 #include "LichKingHealers.h"
 #include "LichKingHelp.h"
 #include "LichKingInfest.h"
+#include "LichKingLust.h"
 #include "LichKingPlague.h"
 #include "LichKingPredict.h"
 #include "LichKingRedirects.h"
@@ -286,6 +287,7 @@ void RefreshDuties(LkState& st, Player* bot, Creature* boss, uint32 now)
     UpdateReaper(st, boss, members, now);
     UpdateRound(st, bot, boss, members, now);
     UpdatePace(st, boss->GetHealthPct(), now);
+    UpdateLust(st, bot, boss, members, now);
     UpdateInfest(st, boss, members, now);
     AssignInfestCover(st, bot, members, now);
     AssignTanks(st, bot, members, boss);
