@@ -5203,6 +5203,12 @@ proposal of the study is agreed.
 454. **Shared changes are kept in a list for later PRs** (2026-12-27, the user: "I want to keep a list of them so that we can PR them
      later"): [shared-changes-upstream](../shared-changes-upstream/shared-changes-upstream.PLAN.md). A lane that changes shared code adds
      its row with the merge.
+455. **Lich King phase two: the free tank stays at the camp with leftover adds while he is dragged to a Val'kyr** (2026-12-27, the user:
+     "Yes but he should be in rage of healers to not die"). Amends 324, which keeps them beside him for the cleave: that holds whenever
+     he is not dragged. 26 dead in 60 pulls as the adds turn on the way. The place counts only with healers in reach: a healer a Val'kyr
+     carries or who is dead does not count, and with too few in reach he goes to them. Never the Lich King's holder, or nobody drags him.
+     - Round 58, on what window 246 shows of round 56. Round 56's first try is in `6a60c4118` (`Jobs/LichKingStack.cpp`), taken out in
+       `bf6bef3e3`; it had no healer check and moved the holder too.
 
 ## Facts
 
