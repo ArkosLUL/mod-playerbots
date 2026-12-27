@@ -331,6 +331,9 @@ What the generic views miss here:
   `--aims` has per class the grabs, calls and ends, the deaths by a drop up to wave six, who was freed beside one left alone,
   and the hunters' Steady Shots and distance to him in phase two while they aim at him with nobody carried: on a
   siphoner they cast Volley instead.
+- **`--aims` splits his phase two loss by the siphoners up**, between waves only (no living Val'kyr below them), with the share
+  of living ranged damage dealers aiming at one and Life Siphon's kills, those with 12 or more of the raid alive apart
+  (decision 463's round two is judged by it). A Soul Reaper that kills leaves no aura, so its strikes are counted by his casts.
 """
 from __future__ import annotations
 
@@ -513,6 +516,8 @@ SOUL_SHRIEK = (69242, 73800, 73801, 73802)
 SHRIEK_CAST_MS = 500
 SHRIEK_HIT_MS = 1000
 SHRIEK_AFTER_QUAKE_MS = 40000
+SHRIEK_AT_QUAKE_MS = 4000
+SHRIEK_QUAKE_LEAD_MS = 500
 VILE_SPIRIT = 37799
 WICKED_SPIRIT = 39190
 NECROTIC_PLAGUE = (70337, 73912, 73913, 73914)
@@ -578,6 +583,8 @@ REAPER_SWAP_MS = 3000
 EXTERNAL_LEAD_MS = 1000
 REAPER_EXTERNALS = {33206: "Pain Suppression", 6940: "Hand of Sacrifice", 47788: "Guardian Spirit"}
 REAPER_DEATH_MS = 10000
+STRIKE_LEAD_MS = 50
+STRIKE_DEATH_MS = 300
 COVER_NAMES = frozenset({"Aura Mastery", "Divine Sacrifice", "Anti-Magic Zone", "Divine Hymn", "Tranquility"})
 COVER_LEAD_MS = 1500
 COVER_LATE_MS = 1500
@@ -626,7 +633,9 @@ FULL_WAVE = 3
 LINE_LOOK_MS = 600
 LINE_FLOWN_YD = 8.0
 SIPHON_Z = 850.0
-SIPHONERS_BEFORE_HIM = 6
+SIPHONERS_MANY = 6
+SIPHONER_BANDS = ((0, "up to 6"), (7, "7 to 12"), (13, "13 or more"))
+LIFE_SIPHON = (73488, 73782, 73783, 73784)
 COVER_ALIVE = 12
 CAMP_LEFTOVER = "p2 camp leftover"
 LEFTOVER_LEAD_MS = 1000
@@ -2222,14 +2231,17 @@ def second_winter_text(rows: list[dict]) -> str:
 
 def late_shrieks(trace: Trace) -> dict | None:
     """Soul Shrieks from the second Quake's cast to SHRIEK_AFTER_QUAKE_MS later: `casts`, `hit` and `died` past the
-    victim; None without that Quake."""
+    victim, `opens` the same three to SHRIEK_AT_QUAKE_MS after it; None without that Quake."""
     winters = [(start, stop) for value, start, stop in icc.phase_steps(trace) if value == "winter2"]
     quake = next((rec["t"] for rec in trace.of("cast") if rec.get("sp") == QUAKE
                   and any(start <= rec["t"] <= stop for start, stop in winters)), None)
     if quake is None:
         return None
-    rows = [row for row in shriek_rows(trace) if quake <= row["cast"] <= quake + SHRIEK_AFTER_QUAKE_MS]
-    return {"casts": len(rows), "hit": sum(row["hit"] for row in rows), "died": sum(row["died"] for row in rows)}
+    every = shriek_rows(trace)
+    rows = [row for row in every if quake <= row["cast"] <= quake + SHRIEK_AFTER_QUAKE_MS]
+    opens = [row for row in every if -SHRIEK_QUAKE_LEAD_MS <= row["cast"] - quake <= SHRIEK_AT_QUAKE_MS]
+    return {"casts": len(rows), "hit": sum(row["hit"] for row in rows), "died": sum(row["died"] for row in rows),
+            "opens": [len(opens), sum(row["hit"] for row in opens), sum(row["died"] for row in opens)]}
 
 
 def show_winters(trace: Trace) -> None:
@@ -3075,16 +3087,44 @@ def raid_up(trace: Trace):
     return lambda when: (len(roster) - bisect.bisect_left(stamps, when)) * whole >= len(roster) * part
 
 
+def strike_rows(trace: Trace) -> list[dict]:
+    """Per Soul Reaper cast of his on a tank: `t`, `tank`, `phase`, `died` on the strike itself, `up` as raid_up tells."""
+    tanks = tank_guids(trace)
+    steps = icc.phase_steps(trace)
+    up = raid_up(trace)
+    deaths = [(rec["t"], rec["g"]) for rec in combat_deaths(trace) if rec["g"] in tanks]
+    return [{"t": rec["t"], "tank": rec["tgt"], "phase": phase_at(steps, rec["t"]), "up": up(rec["t"]),
+             "died": any(guid == rec["tgt"] and -STRIKE_LEAD_MS <= when - rec["t"] <= STRIKE_DEATH_MS
+                         for when, guid in deaths)}
+            for rec in trace.of("cast") if rec.get("sp") in SOUL_REAPER and trace.entries.get(rec.get("s")) == THE_LICH_KING
+            and rec.get("tgt") in tanks]
+
+
+def reaper_times(trace: Trace) -> list[int]:
+    """Every Soul Reaper on the raid, those that killed on the strike and so left no aura too."""
+    return sorted([row["t"] for row in reaper_rows(trace)]
+                  + [row["t"] - STRIKE_LEAD_MS for row in strike_rows(trace) if row["died"]])
+
+
+def strike_text(rows: list[dict]) -> str:
+    told = []
+    for phase in ("two", "three"):
+        struck = [row for row in rows if row["phase"] == phase]
+        told.append(f"phase {phase} {len(struck)}, {sum(row['died'] for row in struck)} killed by it,"
+                    f" {sum(row['died'] and row['up'] for row in struck)} with the raid up")
+    return f"Soul Reaper strikes on a tank: {'; '.join(told)}"
+
+
 def guide_reaper_deaths(trace: Trace) -> tuple[str, bool | None]:
-    rows = reaper_rows(trace)
-    if not rows:
+    rows, times = reaper_rows(trace), reaper_times(trace)
+    if not times:
         return "no Soul Reaper", None
     up = raid_up(trace)
     tanks = tank_guids(trace)
     deaths = [rec["t"] for rec in combat_deaths(trace) if rec["g"] in tanks and up(rec["t"])]
-    lost = sum(any(0 <= when - row["t"] <= REAPER_DEATH_MS for when in deaths) for row in rows)
+    lost = sum(any(0 <= when - start <= REAPER_DEATH_MS for when in deaths) for start in times)
     used = collections.Counter(row["external"] for row in rows if row["external"])
-    return (f"a tank dead within {REAPER_DEATH_MS // 1000} s of {lost} of {len(rows)} Soul Reapers with the raid up;"
+    return (f"a tank dead within {REAPER_DEATH_MS // 1000} s of {lost} of {len(times)} Soul Reapers with the raid up;"
             f" externals {counted(used)}", not lost)
 
 
@@ -3781,7 +3821,7 @@ def still_row(trace: Trace) -> dict | None:
         if inside(when) and row[3] >= SIPHON_Z and row[SNAP_HEALTH] > 0:
             siphoners[when] += 1
     stamps = [rec["t"] for rec in trace.of("snap") if inside(rec["t"])]
-    crowded = [when for when in stamps if siphoners[when] > SIPHONERS_BEFORE_HIM]
+    crowded = [when for when in stamps if siphoners[when] > SIPHONERS_MANY]
     infests = [row for row in infest_rows(trace) if inside(row["land"])]
     his = [(when, row[0], row[SNAP_HEALTH]) for when, row in samples_of(trace, THE_LICH_KING) if inside(when)]
     lost = sum(max(before[2] - after[2], 0.0) for before, after in zip(his, his[1:]))
@@ -3793,6 +3833,55 @@ def still_row(trace: Trace) -> dict | None:
             "ms": sum(stop - start for start, stop in twos), "crowded": sum(gaps.get(when, 0) for when in crowded),
             "infests": [(row["died"], any(abs(when - row["land"]) <= SNAP_GAP_MS for when in crowded)) for row in infests],
             "tanks": sum(death["up"] for death in tank_deaths(trace, "two")[0])}
+
+
+def siphoner_row(trace: Trace) -> dict | None:
+    """Decision 463's second round, one heroic pull that reached phase two: `bands`, `[ms, damage on him]` between waves by the
+    siphoners up; `aims`, the living ranged damage dealers' snapshots there with a target and those on a siphoner; `kills` and
+    `early`, Life Siphon's, and those with COVER_ALIVE or more alive."""
+    twos = [(start, stop) for value, start, stop in icc.phase_steps(trace) if value == "two"]
+    if not twos or not heroic(trace):
+        return None
+
+    roster = roster_guids(trace)
+    ranged = {guid for guid in roster if trace.role(guid) == "ranged"}
+    bands = {least: [0, 0.0] for least, _ in SIPHONER_BANDS}
+    aims = [0, 0]
+    before = None
+    for rec in trace.of("snap"):
+        if not any(start <= rec["t"] < stop for start, stop in twos):
+            before = None
+            continue
+        rows = [row for row in rec.get("u", []) if len(row) > SNAP_VICTIM and row[SNAP_HEALTH] > 0]
+        his = next((row for row in rows if trace.entries.get(row[0]) == THE_LICH_KING), None)
+        valkyrs = [row for row in rows if trace.entries.get(row[0]) == VALKYR_SHADOWGUARD]
+        siphoners = {row[0] for row in valkyrs if row[3] >= SIPHON_Z}
+        if not his or len(siphoners) < len(valkyrs):
+            before = None
+            continue
+        if before and rec["t"] - before[0] <= SNAP_GAP_MS:
+            band = bands[max(least for least in bands if least <= len(siphoners))]
+            band[0] += rec["t"] - before[0]
+            band[1] += max(before[1] - his[SNAP_HEALTH], 0.0) / 100 * trace.maxhp.get(his[0], 0)
+        before = (rec["t"], his[SNAP_HEALTH])
+        targets = [row[SNAP_VICTIM] for row in rows if row[0] in ranged and row[SNAP_VICTIM]] if siphoners else []
+        aims = [aims[0] + len(targets), aims[1] + sum(target in siphoners for target in targets)]
+
+    alive = alive_check(trace, roster)
+    kills = [sum(alive(guid, rec["t"]) for guid in roster) >= COVER_ALIVE
+             for rec in combat_deaths(trace) if last_blow(rec) in LIFE_SIPHON and rec["g"] in roster]
+    return {"bands": bands, "aims": aims, "kills": len(kills), "early": sum(kills)}
+
+
+def siphoner_text(rows: list[dict]) -> str:
+    told = []
+    for least, name in SIPHONER_BANDS:
+        ms, lost = (sum(row["bands"][least][index] for row in rows) for index in (0, 1))
+        told.append(f"{name} {f'{lost / ms:.0f}k' if ms else '-'} ({ms / 60000:.1f} min)")
+    every, on = (sum(row["aims"][index] for row in rows) for index in (0, 1))
+    return (f"phase two between waves, damage a second on him by siphoners up: {', '.join(told)}; ranged aim at a siphoner"
+            f" {share(on, every)}; Life Siphon kills {sum(row['kills'] for row in rows)},"
+            f" {sum(row['early'] for row in rows)} with {COVER_ALIVE} or more alive")
 
 
 def still_text(rows: list[dict]) -> list[str]:
@@ -3821,7 +3910,7 @@ def still_text(rows: list[dict]) -> list[str]:
     lines.append(f"phase two: {sum(row['damage'] for row in rows) / minutes / 60000:.0f}k damage a second on him;"
                  f" {sum(row['tanks'] for row in rows) / minutes:.2f} tank deaths a minute; Infest deaths"
                  f" {died / minutes:.2f} a minute, {f'{thick / crowded:.2f}' if crowded else '-'} with more than"
-                 f" {SIPHONERS_BEFORE_HIM} siphoners up ({crowded:.1f} min)")
+                 f" {SIPHONERS_MANY} siphoners up ({crowded:.1f} min)")
     if numbers:
         lines.append("phase two Infest deaths by number: "
                      + ", ".join(f"{number}: {sum(deaths)} in {len(deaths)}" for number, deaths in sorted(numbers.items())))
@@ -6089,7 +6178,7 @@ def two_row(trace: Trace) -> dict | None:
     under = {"his": [blow["healed"] for blow in blows if blow["duty"] == "holder" and blow["his"] and not blow["reaper"]],
              "reaper": [blow["healed"] for blow in blows if blow["reaper"]],
              "free": [blow["healed"] for blow in blows if blow["duty"] == "free" and not blow["reaper"]]}
-    reapers = [row["t"] for row in reaper_rows(trace)]
+    reapers = reaper_times(trace)
     deaths = [{**death, "reaper": any(0 <= death["t"] - when <= REAPER_DEATH_MS for when in reapers)}
               for death in tank_deaths(trace, "two")[0] if death["up"]]
     return {**prediction_row(trace, AHEAD, SPIKE, twos), "ms": sum(stop - start for start, stop in twos),
@@ -6652,7 +6741,8 @@ def aims_row(trace: Trace) -> dict:
             "two": two_row(trace), "three": three_row(trace), "defiles": defile_starts(trace),
             "crowds": defile_crowds(trace), "fury": fury_row(trace), "bombs": bomb_rows(trace),
             "prep": prep_row(trace),
-            "carry": carry_row(trace), "ready": wave_ready_row(trace), "still": still_row(trace), "moves": move_shockwaves(trace),
+            "carry": carry_row(trace), "ready": wave_ready_row(trace), "still": still_row(trace),
+            "siphoners": siphoner_row(trace), "strikes": strike_rows(trace), "moves": move_shockwaves(trace),
             "wave": wave_row(trace), "returns": returns_row(trace),
             "cooldowns": cooldown_row(trace), "spent": spent_row(trace), "entrance": entrance_row(trace),
             "swings": first_swings(trace), "unhealed": unhealed_row(trace), "vile": vile_waves(trace),
@@ -6713,7 +6803,8 @@ def aims_text(rows: list[dict]) -> list[str]:
     if shrieks:
         lines.append(f"Soul Shrieks within {SHRIEK_AFTER_QUAKE_MS // 1000} s of the second Quake, {len(shrieks)} pull(s):"
                      f" {sum(row['casts'] for row in shrieks)} cast(s), {sum(row['hit'] for row in shrieks)} hit past the"
-                     f" victim, {sum(row['died'] for row in shrieks)} died")
+                     f" victim, {sum(row['died'] for row in shrieks)} died; in its first {SHRIEK_AT_QUAKE_MS // 1000} s"
+                     " {} cast(s), {} hit, {} died".format(*(sum(row["opens"][index] for row in shrieks) for index in range(3))))
     if any(row["vile"] for row in rows):
         lines.append(vile_text([row["vile"] for row in rows]))
         lines.append(crossing_text([row["crossings"] for row in rows]))
@@ -6740,6 +6831,9 @@ def aims_text(rows: list[dict]) -> list[str]:
         lines += [f"phase two, {line}" for line in two_text(twos)]
         lines += carry_text([row["carry"] for row in rows if row["carry"]])
         lines += still_text([row["still"] for row in rows if row["still"]])
+        lines.append(strike_text([strike for row in rows for strike in row["strikes"]]))
+        if any(row["siphoners"] for row in rows):
+            lines.append(siphoner_text([row["siphoners"] for row in rows if row["siphoners"]]))
         lines += wave_text([row["wave"] for row in rows if row["wave"]])
         lines += returns_text([row["returns"] for row in rows if row["returns"]])
         lines.append(defile_start_text([row["defiles"] for row in rows]))

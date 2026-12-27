@@ -1215,7 +1215,13 @@ class SecondWinter(unittest.TestCase):
         told = lk.late_shrieks(load(late_pull(
             cast(62000, RAGING, 73800), dmg(62500, SHIV, 73800, RAGING), cast(65000, LICH_KING, 72262),
             cast(72000, RAGING, 73800), dmg(72500, SHIV, 73800, RAGING), blow(72600, SHIV, RAGING, 73800))))
-        self.assertEqual(told, {"casts": 1, "hit": 1, "died": 1})
+        self.assertEqual(told, {"casts": 1, "hit": 1, "died": 1, "opens": [0, 0, 0]})
+
+    def test_a_shriek_as_the_second_quake_begins_counts_apart(self):
+        told = lk.late_shrieks(load(late_pull(
+            cast(65000, LICH_KING, 72262), cast(64800, RAGING, 73800), dmg(65300, SHIV, 73800, RAGING),
+            blow(65400, SHIV, RAGING, 73800), cast(70000, RAGING, 73800))))
+        self.assertEqual(told["opens"], [1, 1, 1])
 
     def test_the_sixth_death(self):
         self.assertIsNone(lk.sixth_after_winter(load(short_pull())))
@@ -3317,6 +3323,39 @@ class Still(unittest.TestCase):
         self.assertTrue(told[0].startswith("phase two: 20k damage a second on him; 1.00 tank deaths a minute; Infest"
                                            " deaths 1.00 a minute, "))
         self.assertEqual(told[1], "phase two Infest deaths by number: 1: 2 in 2")
+
+    def test_between_waves_his_damage_by_siphoners_and_life_siphon(self):
+        def sky(when: int, his: float, low: bool = False) -> dict:
+            row = frame(when, ((LICH_KING, CENTRE, 0, his), (ARCANE, CENTRE, VALKYR_A, 100.0),
+                               (SHIV, CENTRE, LICH_KING, 100.0),
+                               *((CREATURE | 990 + index, CENTRE, 0, 40.0) for index in range(13)),
+                               *([(VALKYR_A, CENTRE, 0, 90.0)] if low else [])))
+            for unit in row["u"][3:16]:
+                unit[3] = 857.0
+            return row
+
+        units = [{"t": 1, "e": "unit", "g": guid, "en": 36609, "n": "Val'kyr Shadowguard"}
+                 for guid in (VALKYR_A, *(CREATURE | 990 + index for index in range(13)))]
+        records = two_pull(*units, *(sky(when, his) for when, his in ((40000, 60.0), (41000, 59.5), (42000, 59.0))),
+                           sky(43000, 50.0, low=True), blow(45000, MEND, VALKYR_A, 73784))
+        records.insert(1, {"t": 1, "e": "unit", "g": LICH_KING, "en": 36597, "n": "The Lich King", "mhp": 60000000})
+        row = lk.siphoner_row(load(records))
+        self.assertEqual(row, {"bands": {0: [0, 0.0], 7: [0, 0.0], 13: [2000, 600000.0]}, "aims": [3, 0], "kills": 1,
+                               "early": 0})
+        self.assertEqual(lk.siphoner_text([row]),
+                         "phase two between waves, damage a second on him by siphoners up: up to 6 - (0.0 min), 7 to 12 -"
+                         " (0.0 min), 13 or more 300k (0.0 min); ranged aim at a siphoner 0%; Life Siphon kills 1, 0 with"
+                         " 12 or more alive")
+
+    def test_a_soul_reaper_that_kills_is_told_from_his_cast(self):
+        records = two_pull({"t": 1, "e": "unit", "g": LICH_KING, "en": 36597, "n": "The Lich King"},
+                           cast(45000, LICH_KING, 73799, BULWARK), blow(45020, BULWARK, LICH_KING, 73799),
+                           cast(76000, LICH_KING, 73799, BASTION), aura(76010, BASTION, 73799))
+        trace = load(records)
+        self.assertEqual(lk.strike_text(lk.strike_rows(trace)),
+                         "Soul Reaper strikes on a tank: phase two 2, 1 killed by it, 1 with the raid up; phase three 0, 0"
+                         " killed by it, 0 with the raid up")
+        self.assertIn("a tank dead within 10 s of 1 of 2 Soul Reapers", guide_line(records, "reaper deaths"))
 
     def test_the_aims_carry_it(self):
         told = lk.aims_text([lk.aims_row(load(two_pull())), lk.aims_row(load(short_pull()))])
