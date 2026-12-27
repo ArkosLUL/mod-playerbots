@@ -167,9 +167,9 @@ a bug. The caster/physical split reuses the same predicate `InitConsumables` use
 oil vs sharpening stone, so the two stay consistent.
 
 `"offensive potion"` in `burstCooldownNames` buys the trash hold, `UseOffensivePotion` in
-`IsDpsCooldownAction` every per-boss window. The `OffensivePotionTrigger` expresses "want to" (DPS, in
-combat, boss target) behind its own dwell (above); the multipliers decide "not yet". A window that
-opens at the pull and again later (Illidan) must hold the potion for the later one.
+`IsDpsCooldownAction` every per-boss window. The `OffensivePotionTrigger` expresses "want to" (DPS and
+boss target both in combat) behind its own dwell (above); the multipliers decide "not yet". A window
+that opens at the pull and again later (Illidan) must hold the potion for the later one.
 
 **An instant consumable doesn't stop a moving bot.** `UseItemAction::UseItem` stops a moving bot and
 fails, so on any walk that yields its tick the action re-fired every tick and stopped it every time,

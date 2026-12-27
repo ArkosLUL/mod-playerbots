@@ -24,7 +24,7 @@ bool OffensivePotionTrigger::IsActive()
     }
 
     Unit* target = AI_VALUE(Unit*, "current target");
-    if (!EncounterHelpers::IsBossCreature(target))
+    if (!EncounterHelpers::IsBossCreature(target) || !target->IsInCombat())
     {
         holdState.Reset();
         return false;

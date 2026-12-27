@@ -171,7 +171,7 @@ Once the PRs under "Sent" are merged, the next upstream merge into `Custom` repl
 | PR | What | State |
 |---|---|---|
 | #3175 | Item use during Auto Shot and on the move. Tested old against new on a separate server 2026-12-27; on the move only a healing potion on command | open |
-| #3176 | Offensive potions. Since 2026-12-27 also: a DPS bot with one drinks no mana potion on a boss, simpler than `Custom`'s class list (`9bcc43b72`, `4bd3e88e3`). Tested old against new on a separate server 2026-12-27, on dummies and Gruul, not on Illidan. The test found that a bot in combat with trash drank before the boss fight began; the fix waits as a local commit (`25cd4b8f9`), not pushed | draft, on #3175 |
+| #3176 | Offensive potions. Since 2026-12-27 also: a DPS bot with one drinks no mana potion on a boss, simpler than `Custom`'s class list (`9bcc43b72`, `4bd3e88e3`). Tested old against new on a separate server 2026-12-27, on dummies and Gruul, not on Illidan. The test found that a bot in combat with trash drank before the boss fight began; the fix (`25cd4b8f9`) was pushed the same day, and `Custom` has the same check | draft, on #3175 |
 | #3177 | Hysteria on the best physical damage dealer. Tested old against new on a separate server 2026-12-27 | open |
 | #3182 | Server load, six fixes. Tested old against new on a separate server 2026-12-27, without `pmon` and the remake at the player's level | draft |
 | #3007 | Ritual of Souls | open |
