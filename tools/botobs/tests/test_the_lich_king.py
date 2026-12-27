@@ -1747,6 +1747,11 @@ class Guide(unittest.TestCase):
         self.assertIn("    edge casters  no Val'kyr wave to judge (1 cut off by the wipe, without a walk out or with"
                       " no warlock or hunter left)  [every wave]  -\n", printed(lk.show_guide, load(records)))
 
+    def test_a_return_from_a_drop_is_not_the_edge_casters(self):
+        when, guid = next((rec["t"], rec["s"]) for rec in guide_pull() if rec["e"] == "cast" and rec.get("sp") == 48020)
+        records = guide_pull() + [note(when - 200, guid, "lk.drop", "fall")]
+        self.assertIn("  0 of 1 Val'kyr waves with", guide_line(records, "edge casters"))
+
     def test_a_wave_nobody_walked_out_for_is_not_judged(self):
         records = [rec for rec in guide_pull() if not str(rec.get("txt", "")).startswith("edge ")]
         self.assertTrue(guide_line(records, "edge casters").endswith("  -"))
@@ -2527,6 +2532,18 @@ class GuideDrops(unittest.TestCase):
             trace = load(sorted(floor_pull(*records, *hits), key=lambda rec: rec.get("t", 0)))
             self.assertEqual([row["died"] for row in lk.infest_rows(trace)], [died])
 
+    def test_one_back_by_its_own_spell_is_neither_a_miss_nor_the_drops_death(self):
+        back = [*carry(ARCANE), note(150000, ARCANE, "lk.drop", "fall"), note(150000, ARCANE, "lk.back", "cast blink"),
+                cast(150700, ARCANE, 1953), note(150900, ARCANE, "lk.back", "blink")]
+        records = floor_pull(*back, fallen(158000, ARCANE))
+        self.assertTrue(guide_line(records, "409 drops").endswith("-"))
+        self.assertEqual(lk.death_mechanics(load(records)), {})
+        self.assertIn("  no floor  back by blink, dead 8.0 s later\n",
+                      printed(lk.show_valkyrs, load(records)))
+        short = floor_pull(*back[:-1], note(150900, ARCANE, "lk.back", "failed short"), fallen(156000, ARCANE))
+        self.assertEqual(len(lk.death_mechanics(load(short))), 1)
+        self.assertIn("dead 6.0 s later, failed short\n", printed(lk.show_valkyrs, load(short)))
+
     def test_the_valkyr_section_lists_each_one_let_go(self):
         out = printed(lk.show_valkyrs, load(floor_pull(*FALLEN, *carry(MEND, 45.0)[1:],
                                                        aloft(150200, (VALKYR_A, 845.9), (MEND, 844.0), out=43.0))))
@@ -3028,6 +3045,63 @@ def wave_pull() -> list[dict]:
         frame(49500, ((VALKYR_A, spot(0, 40), 0, 45.0), (VALKYR_B, spot(120, 20), 0, 90.0))),
         frame(61500, ((VALKYR_B, spot(120, 58), 0, 80.0),)), note(62000, SHIV, "lk.drop", "fall"),
         blow(64000, SHIV, VALKYR_B), cast(48000, ARCANE, 12042), cast(70000, ARCANE, 12472))
+
+
+def returns_pull(*records: dict) -> list[dict]:
+    """A warlock left alone and Shiv called in one wave, both dropped past the edge, Shiv dead."""
+    return with_class(two_pull(
+        frame(40000, ((VALKYR_A, CENTRE, 0, 100.0), (VALKYR_B, CENTRE, 0, 100.0))),
+        *carried(VALKYR_A, ARCANE, 42000, 54000), *carried(VALKYR_B, SHIV, 42000, 54000),
+        frame(53500, ((VALKYR_A, spot(0, 64), 0, 100.0), (VALKYR_B, spot(120, 64), 0, 80.0))),
+        note(54100, ARCANE, "lk.drop", "fall"), note(54100, SHIV, "lk.drop", "fall"), blow(57000, SHIV, VALKYR_B),
+        *records), ARCANE, WARLOCK)
+
+
+class Returns(unittest.TestCase):
+    def told(self, *records: dict) -> list[str]:
+        return lk.returns_text([lk.returns_row(load(returns_pull(*records)))])
+
+    def test_one_left_alone_is_back_by_its_spell(self):
+        told = self.told(note(42200, ARCANE, "lk.alone", "teleport"), note(54100, ARCANE, "lk.back", "cast teleport"),
+                         note(54300, ARCANE, "lk.back", "teleport"))
+        self.assertEqual(told[:3], [
+            "warlocks carried: 1, 1 left alone, 0 called; 0 freed before, 1 dropped past the edge, 1 back on the floor"
+            " (100%), 0 dead",
+            "deaths by a drop in waves 1 to 6: 1.0 a pull; no pull reaches wave 6",
+            "called passengers freed a wave: beside one left alone 0.00 of 1.00 in 1, else -"])
+
+    def test_a_failed_way_back_names_its_reason(self):
+        told = self.told(note(42200, ARCANE, "lk.alone", "teleport"), note(50000, ARCANE, "lk.alone", "called cooldown"),
+                         note(54100, ARCANE, "lk.back", "failed not ready"), blow(57500, ARCANE, VALKYR_A))
+        self.assertEqual(told[0], "warlocks carried: 1, 0 left alone, 1 called (cooldown 1); 0 freed before, 1 dropped past"
+                                  " the edge, 0 back on the floor (0%), 1 dead (not ready 1)")
+        self.assertIn("else 0.00 of 2.00 in 1", told[2])
+
+    def test_a_pull_before_the_notes(self):
+        told = self.told(blow(57500, ARCANE, VALKYR_A))
+        self.assertTrue(told[0].endswith("0 back on the floor (0%), 1 dead (no way back tried 1)"))
+        self.assertTrue(told[1].startswith("deaths by a drop in waves 1 to 6: 2.0 a pull"))
+
+    def test_a_back_note_of_the_next_carry_is_not_this_ones(self):
+        records = returns_pull(note(54100, ARCANE, "lk.back", "failed too late"), note(60000, ARCANE, "lk.back", "none"),
+                               note(66000, ARCANE, "lk.back", "teleport"))
+        self.assertEqual(lk.way_back(load(records), ARCANE, 54100), "failed too late")
+
+    def test_the_hunters_shots_count_with_nobody_carried(self):
+        steady = {"t": 1, "e": "spell", "sp": 49052, "n": "Steady Shot"}
+        stand = [frame(when, ((LICH_KING, CENTRE, BULWARK, 50.0),
+                              (ARCANE, spot(0, 12 if when < 70000 else 6), LICH_KING if when < 79000 else VALKYR_A, 100.0)))
+                 for when in range(60000, 82000, 1000)]
+        records = returns_pull(steady, *stand, *(cast(when, ARCANE, 49052) for when in (45000, 65100, 69100, 75100, 80100)))
+        told = lk.returns_text([lk.returns_row(load(with_class(records, ARCANE, 3)))])
+        self.assertEqual(told[3], "hunters on him with nobody carried: 9.5 Steady Shots a minute (6.7 under 10 yd, 12.0"
+                                  " from there on), a median 12.0 yd from him, 47% under 10")
+
+    def test_the_guide_asks_only_for_the_called(self):
+        alone = [note(42200, ARCANE, "lk.alone", "teleport")]
+        self.assertIn("0 of the first wave's 1 freed, 1 left alone", guide_line(returns_pull(*alone), "416 freed"))
+        back = [*alone, note(54300, ARCANE, "lk.back", "teleport")]
+        self.assertIn("1 dropped past the edge, 2 carried", guide_line(returns_pull(*back), "416 edge"))
 
 
 class Carries(unittest.TestCase):

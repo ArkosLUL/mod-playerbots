@@ -20,6 +20,7 @@
 #include "LichKingHealers.h"
 #include "LichKingPlague.h"
 #include "LichKingPredict.h"
+#include "LichKingReturns.h"
 #include "LichKingRound.h"
 #include "LichKingSight.h"
 #include "LichKingSpirits.h"
@@ -772,6 +773,14 @@ void UpdateBot(LateState& st, LateBot& bs, PlayerbotAI* botAI, Creature* boss, I
         }
         else if (assigned && bot->GetGUID() == st.freeTank && IsLkReaperTauntKept(botAI))
             KeepReaperReach(st, bot, boss, want, stackNote);
+
+        Position circle;
+        bs.circle = assigned && CircleDue(st, bs, bot, want, now, circle);
+        if (bs.circle)
+        {
+            want = circle;
+            stackNote = "p2 circle";
+        }
 
         Position const* prefer = assigned ? &want : nullptr;
         EdgeDuty(st, bs, bot, prefer, phase, now);

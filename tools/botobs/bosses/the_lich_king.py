@@ -181,8 +181,9 @@ What the generic views miss here:
   stun for one, `0` nobody. The first winter's held cooldowns are the `icc lich king wave hold` vetoes, a bot and a
   name counted once, and one went on the first wave when that bot cast it, or noted it in `lk.burst`, from its first
   grip to its last let-go; the 2-3 minute ones cast in the winter are the figure older builds have too.
-- **Phase two's `lk.stack` reads `p2 drag N`** for the tanks and melee while they follow a carrying Val'kyr, and
-  `p2 edge N` from 43% to 40%. `lk.target` `walkback` is him walking back to C before a winter.
+- **Phase two's `lk.stack` reads `p2 drag N`** for the tanks and melee while they follow a carrying Val'kyr,
+  `p2 far N` for a hunter, whose seat is on the far side of the pile from him, `p2 circle` for a warlock walking to the
+  place of its Demonic Circle, and `p2 edge N` from 43% to 40%. `lk.target` `walkback` is him walking back to C before a winter.
 - **`lk.defile` is the Defile listener's**, one note per cast on its target; `lk.defilerun` is what
   each bot did about it, `clear` a step off its landing spot, `spread` a bot leaving the stack for a target
   that does not run. `--defile` counts the others hit in the 1.5 s after each landing and the yards a member
@@ -317,6 +318,15 @@ What the generic views miss here:
   note (a real player, builds before it) `--valkyrs` and `--guide` read a release off the snapshots: a living
   member within 1 yd of a Val'kyr, then not, past the edge from 58 yd of C, the farthest the broken floor
   reaches.
+- **Warlocks, hunters and mages come back from a drop alone** (decision 463). `lk.alone` on the carried bot is its spell
+  (`teleport`, `disengage`, `blink`) while nobody is called onto its Val'kyr, or `called` and why: `cooldown`, `cost`,
+  `form`, `spell` it doesn't know, `circle` missing or running out, the drop out of its `reach`, no `floor` to land on.
+  `lk.back` is the way back: `cast` and the spell, the spell alone once it stands on the floor, or `failed` and why:
+  `not ready`, `out of reach`, `too late`, `refused` by the core, `short` for one cast that ended off the floor, by the
+  falling flag, the facing or a wall. A drop with a way back is no drop's death and no `409` miss.
+  `--aims` has per class the grabs, calls and ends, the deaths by a drop up to wave six, who was freed beside one left alone,
+  and the hunters' Steady Shots and distance to him in phase two while they aim at him with nobody carried: on a
+  siphoner they cast Volley instead.
 """
 from __future__ import annotations
 
@@ -383,6 +393,8 @@ KEY_PHASES = {
     "lk.valkyr": frozenset({"two"}),
     "lk.siphon": frozenset({"two"}),
     "lk.drop": frozenset({"two"}),
+    "lk.alone": frozenset({"two"}),
+    "lk.back": frozenset({"two"}),
     "lk.side": frozenset({"three"}),
     "lk.vile": frozenset({"three"}),
     "lk.harvest": frozenset({"three"}),
@@ -700,6 +712,12 @@ CARRIED_DIP_MS = 4000
 CARRIED_DEATH_MS = 10000
 DROP = "lk.drop"
 DROP_MECHANIC = "dropped past the edge by a Val'kyr"
+ALONE = "lk.alone"
+BACK = "lk.back"
+RETURNS = ("teleport", "disengage", "blink")
+RETURN_CLASSES = ("warlock", "hunter", "mage")
+STEADY_SHOT = frozenset({"Steady Shot"})
+HUNTER_NEAR_YD = 10.0
 HELD_YD = 1.0
 HELD_BREAK_MS = 1500
 PAST_YD = 58.0
@@ -2498,6 +2516,8 @@ def show_valkyrs(trace: Trace) -> None:
             told = {"fall": "no floor", "floor": "floor"}.get(drop["judged"], "not judged")
             far = f"{drop['r']:.0f} yd" if drop["r"] is not None else "?"
             died = "alive" if drop["died"] is None else f"dead {drop['died'] / 1000:.1f} s later"
+            if drop["back"]:
+                died = f"back by {drop['back']}, {died}" if drop["back"] in RETURNS else f"{died}, {drop['back']}"
             print(f"    {clock(drop['t']):>9}  {icc.who(trace, drop['g'])}  {far}  {told}  {died}")
 
 
@@ -3292,6 +3312,135 @@ def wave_text(rows: list[dict]) -> list[str]:
             f" {sum(row['free'] for row in rows)} death(s) of his with one on him"]
 
 
+def lost_over(drop: dict) -> bool:
+    return drop["past"] and drop["back"] not in RETURNS
+
+
+def ride_calls(trace: Trace, carries: list[dict]) -> dict[int, str]:
+    """Per Val'kyr whose passenger could come back alone, what its `lk.alone` said last before she let it go."""
+    spans = spans_of(trace, ALONE)
+    out = {}
+    for carry in carries:
+        held = [value for value, start, stop in spans.get(carry["g"], [])
+                if start <= carry["stop"] and stop > carry["t"] and not off(value)]
+        if held:
+            out[carry["valkyr"]] = held[-1]
+    return out
+
+
+def returns_row(trace: Trace) -> dict | None:
+    """What decision 463 is judged by, one pull that reached phase two: `rides`, per carry its `wave`, `cls` for a
+    damage dealing warlock, hunter or mage bot, `call` its `lk.alone`, `end` and `why`, a failed way back's reason, and
+    `freed`; `six`, the living and his health as wave SIXTH is grabbed; and of the living hunters aiming at him with
+    nobody carried `shots` and `ms`, their Steady Shots and time, `[under HUNTER_NEAR_YD of him, else]`, and `yards`."""
+    twos = [(start, stop) for value, start, stop in icc.phase_steps(trace) if value == "two"]
+    if not twos:
+        return None
+    carries = carry_rows(trace)
+    calls = ride_calls(trace, carries)
+    drops = valkyr_drops(trace)
+    roster = roster_guids(trace)
+    rides = []
+    for carry in carries:
+        drop = next((drop for drop in drops if drop["g"] == carry["g"]
+                     and abs(drop["t"] - carry["stop"]) <= HELD_BREAK_MS), None)
+        cls = class_of(trace, carry["g"])
+        why = drop["back"] if drop and drop["past"] else None
+        if not drop or not drop["past"]:
+            end = "freed" if carry["lived"] else "dead before"
+        elif why in RETURNS:
+            end = why
+        else:
+            end = "alive" if drop["died"] is None else "dead"
+        rides.append({"wave": carry["wave"], "call": calls.get(carry["valkyr"]), "end": end, "freed": carry["freed"],
+                      "cls": cls if cls in RETURN_CLASSES and carry["role"] == "ranged"
+                      and carry["g"] not in trace.humans else None,
+                      "why": why.removeprefix("failed ") if why and end == "dead" else None})
+
+    six = min((carry["t"] for carry in carries if carry["wave"] == SIXTH), default=None)
+    alive = alive_check(trace, roster)
+    hunters = {guid for guid in roster if class_of(trace, guid) == "hunter"}
+
+    def calm(when: int) -> bool:
+        return (any(start <= when < stop for start, stop in twos)
+                and not any(carry["t"] <= when < carry["stop"] for carry in carries))
+
+    snaps = [rec for rec in trace.of("snap") if hunters and calm(rec["t"])]
+    shots, ms, yards = [0, 0], [0, 0], []
+    stood: dict[int, list[tuple[int, int | None]]] = {guid: [] for guid in hunters}
+    for rec, after in zip(snaps, snaps[1:]):
+        rows = rec.get("u", [])
+        him = next((row for row in rows if trace.entries.get(row[0]) == THE_LICH_KING), None)
+        for row in rows:
+            if row[0] not in hunters:
+                continue
+            on_him = him and len(row) > SNAP_VICTIM and row[SNAP_HEALTH] > 0 and row[SNAP_VICTIM] == him[0]
+            band = int(dist2(row[1:3], him[1:3]) >= HUNTER_NEAR_YD) if on_him else None
+            stood[row[0]].append((rec["t"], band))
+            if on_him:
+                ms[band] += min(after["t"] - rec["t"], SNAP_GAP_MS)
+                yards.append(dist2(row[1:3], him[1:3]))
+    for when, guid, _ in casts_named(trace, STEADY_SHOT):
+        last = next(((stamp, band) for stamp, band in reversed(stood.get(guid, [])) if stamp <= when), None)
+        if last and last[1] is not None and when - last[0] <= SNAP_GAP_MS:
+            shots[last[1]] += 1
+    return {"rides": rides, "ms": ms, "yards": yards, "shots": shots,
+            "six": None if six is None else (sum(alive(guid, six) for guid in roster),
+                                             float(health_at(his_health(trace), six).rstrip("%").replace("?", "nan")))}
+
+
+def returns_text(rows: list[dict]) -> list[str]:
+    """Decision 463's figures over `rows`' pulls."""
+    rides = [ride for row in rows for ride in row["rides"]]
+    lines = []
+    for cls in RETURN_CLASSES:
+        own = [ride for ride in rides if ride["cls"] == cls]
+        if not own:
+            continue
+        calls = collections.Counter(ride["call"].removeprefix("called ") for ride in own
+                                    if ride["call"] and ride["call"].startswith("called"))
+        alone = sum(ride["call"] in RETURNS for ride in own)
+        fell = [ride for ride in own if ride["end"] in (*RETURNS, "dead", "alive")]
+        back = sum(ride["end"] in RETURNS for ride in fell)
+        whys = collections.Counter(ride["why"] or "no way back tried" for ride in fell if ride["end"] == "dead")
+        lines.append(f"{cls}s carried: {len(own)}, {alone} left alone, {sum(calls.values())} called"
+                     + (f" ({counted(calls)})" if calls else "")
+                     + f"; {sum(ride['end'] == 'freed' for ride in own)} freed before, {len(fell)} dropped past the edge,"
+                     f" {back} back on the floor ({share(back, len(fell))}), {sum(whys.values())} dead"
+                     + (f" ({counted(whys)})" if whys else ""))
+    count = max(len(rows), 1)
+    dead = sum(ride["end"] == "dead" and ride["wave"] <= SIXTH for ride in rides)
+    six = [row["six"] for row in rows if row["six"]]
+    then = (f"{len(six)} pull(s) reach wave {SIXTH} with a median {median([up for up, _ in six])} alive and him at"
+            f" {median([pct for _, pct in six]):.1f}%" if six else f"no pull reaches wave {SIXTH}")
+    lines.append(f"deaths by a drop in waves 1 to {SIXTH}: {dead / count:.1f} a pull; {then}")
+
+    waves: dict[tuple[int, int], list[dict]] = {}
+    for index, row in enumerate(rows):
+        for ride in row["rides"]:
+            waves.setdefault((index, ride["wave"]), []).append(ride)
+    told = []
+    for name, wanted in (("beside one left alone", True), ("else", False)):
+        others = [[ride["freed"] for ride in held if ride["call"] not in RETURNS] for held in waves.values()
+                  if any(ride["call"] in RETURNS for ride in held) is wanted]
+        freed = sum(map(sum, others))
+        told.append(f"{name} {freed / len(others):.2f} of {sum(map(len, others)) / len(others):.2f} in {len(others)}"
+                    if others else f"{name} -")
+    lines.append(f"called passengers freed a wave: {', '.join(told)}")
+    shots, ms = ([sum(row[key][band] for row in rows) for band in (0, 1)] for key in ("shots", "ms"))
+    yards = [far for row in rows for far in row["yards"]]
+
+    def rate(count: int, time: int) -> str:
+        return f"{count * 60000 / time:.1f}" if time else "-"
+
+    if yards:
+        lines.append(f"hunters on him with nobody carried: {rate(sum(shots), sum(ms))} Steady Shots a minute"
+                     f" ({rate(shots[0], ms[0])} under {HUNTER_NEAR_YD:.0f} yd, {rate(shots[1], ms[1])} from there on), a"
+                     f" median {median(yards):.1f} yd from him,"
+                     f" {share(sum(far < HUNTER_NEAR_YD for far in yards), len(yards))} under {HUNTER_NEAR_YD:.0f}")
+    return lines
+
+
 def carry_aims(trace: Trace, carries: list[dict]) -> collections.Counter:
     """The living damage dealers on foot, in snapshots while somebody is carried: `all`, on a `valkyr`, on the `one` the
     most of them are on, on `him`, and per role `melee` and `ranged` with those `melee walk` and `ranged walk`."""
@@ -3669,15 +3818,19 @@ def guide_freed(trace: Trace) -> tuple[str, bool | None]:
     first = [row for row in carry_rows(trace) if row["wave"] == 1]
     if not first:
         return "nobody carried", None
-    freed = sum(row["freed"] for row in first)
-    return f"{freed} of the first wave's {len(first)} freed", freed >= (1 if heroic(trace) else len(first))
+    calls = ride_calls(trace, first)
+    called = [row for row in first if calls.get(row["valkyr"]) not in RETURNS]
+    freed = sum(row["freed"] for row in called)
+    alone = f", {len(first) - len(called)} left alone" if len(called) < len(first) else ""
+    return (f"{freed} of the first wave's {len(called)} freed{alone}",
+            freed >= (min(1, len(called)) if heroic(trace) else len(called)))
 
 
 def guide_over_edge(trace: Trace) -> tuple[str, bool | None]:
     rows = carry_rows(trace)
     if not rows:
         return "nobody carried", None
-    past = sum(drop["past"] for drop in valkyr_drops(trace))
+    past = sum(lost_over(drop) for drop in valkyr_drops(trace))
     return f"{past} dropped past the edge, {len(rows)} carried", past <= OVER_EDGE
 
 
@@ -3871,7 +4024,9 @@ def guide_edge_casters(trace: Trace) -> tuple[str, bool | None]:
     tail = f" ({skipped} cut off by the wipe, without a walk out or with no warlock or hunter left)" if skipped else ""
     if not judged:
         return f"no Val'kyr wave to judge{tail}", None
-    backs = [rec["t"] for rec in trace.of("cast") if rec.get("sp") in EDGE_RETURNS and rec.get("s") in roster]
+    fell = [(drop["g"], drop["t"]) for drop in valkyr_drops(trace) if drop["past"]]
+    backs = [rec["t"] for rec in trace.of("cast") if rec.get("sp") in EDGE_RETURNS and rec.get("s") in roster
+             and not any(rec["s"] == guid and when <= rec["t"] <= when + FALL_MS for guid, when in fell)]
     covered = sum(any(start <= when <= stop + EDGE_BACK_MS for when in backs) for start, stop in judged)
     return (f"{covered} of {len(judged)} Val'kyr waves with a Circle Teleport or Disengage back{tail}",
             covered == len(judged))
@@ -4927,11 +5082,22 @@ def floor_deaths(trace: Trace) -> list[dict]:
     return out
 
 
+def way_back(trace: Trace, guid: int, when: int) -> str | None:
+    """The last `lk.back` of a member dropped at `when`, before it is carried again; None for one that tried nothing."""
+    last = None
+    for rec in sorted((rec for rec in notes(trace, BACK) if rec.get("g") == guid), key=lambda rec: rec["t"]):
+        if when <= rec["t"] <= when + FALL_MS:
+            if off(rec["txt"]):
+                break
+            last = rec["txt"]
+    return last
+
+
 def falls(trace: Trace) -> set[tuple[int, int]]:
     """`(guid, t)` of each death of a member falling from a Val'kyr's drop, whatever landed the last blow in the air."""
     began: dict[int, list[int]] = {}
     for rec in notes(trace, DROP):
-        if rec["txt"] == "fall":
+        if rec["txt"] == "fall" and way_back(trace, rec.get("g"), rec["t"]) not in RETURNS:
             began.setdefault(rec.get("g"), []).append(rec["t"])
     return {(rec["g"], rec["t"]) for rec in trace.of("death") if rec.get("cause") != "reset"
             and any(start <= rec["t"] <= start + FALL_MS for start in began.get(rec.get("g"), []))}
@@ -4970,7 +5136,8 @@ def valkyr_releases(trace: Trace) -> list[dict]:
 def valkyr_drops(trace: Trace) -> list[dict]:
     """Each living member a Val'kyr let go: `t`, `g`, `r`, `judged`, what its `lk.drop` said (`fall`, `floor`, None
     without one: a real player, or a build before the note), `past`, dropped with no floor under it (past the farthest
-    the broken floor reaches when nothing judged it), and `died`, ms until its death within FALL_MS, else None."""
+    the broken floor reaches when nothing judged it), `died`, ms until its death within FALL_MS, else None, and `back`,
+    its way_back."""
     out = [{"t": rec["t"], "g": rec.get("g"), "r": None, "judged": rec["txt"]} for rec in notes(trace, DROP)
            if rec["txt"] in ("fall", "floor")]
     judged = list(out)
@@ -4987,13 +5154,14 @@ def valkyr_drops(trace: Trace) -> list[dict]:
                                                     and drop["g"] not in trace.humans)
         drop["died"] = next((when - drop["t"] for when, guid in deaths
                              if guid == drop["g"] and drop["t"] <= when <= drop["t"] + FALL_MS), None)
+        drop["back"] = way_back(trace, drop["g"], drop["t"])
     return sorted(out, key=lambda drop: drop["t"])
 
 
 def guide_drops(trace: Trace) -> tuple[str, bool | None]:
     if "two" not in reached(trace):
         return "phase two not reached", None
-    past = [drop for drop in valkyr_drops(trace) if drop["past"]]
+    past = [drop for drop in valkyr_drops(trace) if lost_over(drop)]
     end = icc.pull_end(trace)
     told = [drop for drop in past if drop["died"] is not None or drop["t"] + FALL_MS <= end]
     if not told:
@@ -6206,7 +6374,7 @@ def leftover_tank_text(rows: list[dict]) -> str:
 
 
 def aims_row(trace: Trace) -> dict:
-    """What decisions 402, 403, 410, 413, 414, 416, 423, 433, 445 and 447 and rounds 48 to 58 are judged by, one
+    """What decisions 402, 403, 410, 413, 414, 416, 423, 433, 445, 447 and 463 and rounds 48 to 58 are judged by, one
     pull."""
     first = first_winter(trace)
     end = icc.pull_end(trace)
@@ -6222,7 +6390,7 @@ def aims_row(trace: Trace) -> dict:
             "two": two_row(trace), "three": three_row(trace), "defiles": defile_starts(trace),
             "crowds": defile_crowds(trace),
             "carry": carry_row(trace), "ready": wave_ready_row(trace), "still": still_row(trace), "moves": move_shockwaves(trace),
-            "wave": wave_row(trace),
+            "wave": wave_row(trace), "returns": returns_row(trace),
             "cooldowns": cooldown_row(trace), "spent": spent_row(trace), "entrance": entrance_row(trace),
             "swings": first_swings(trace), "unhealed": unhealed_row(trace), "vile": vile_waves(trace),
             "crossings": vile_crossings(trace),
@@ -6305,6 +6473,7 @@ def aims_text(rows: list[dict]) -> list[str]:
         lines += carry_text([row["carry"] for row in rows if row["carry"]])
         lines += still_text([row["still"] for row in rows if row["still"]])
         lines += wave_text([row["wave"] for row in rows if row["wave"]])
+        lines += returns_text([row["returns"] for row in rows if row["returns"]])
         lines.append(defile_start_text([row["defiles"] for row in rows]))
         lines.append(defile_crowd_text([crowd for row in rows for crowd in row["crowds"]]))
     threes = [row["three"] for row in rows if row["three"]]

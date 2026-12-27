@@ -490,6 +490,7 @@ struct LateBot
     Position edgeHome;
     uint32 edgeBackMs = 0;
     uint32 edgeCast = 0;
+    bool circle = false;
 
     ObjectGuid controlTarget;
     uint32 controlSpell = 0;
@@ -543,6 +544,7 @@ struct LateState
     bool stackValid = false;
     std::vector<Position> nodes;
     std::vector<Position> campNodes;
+    std::vector<Position> farNodes;
     std::unordered_map<ObjectGuid, size_t> node;
 
     RaidObs::ObsValue<uint8> side{"lk.side"};
@@ -563,6 +565,7 @@ struct LateState
 
     RaidObs::ObsValue<ObjectGuid> focus{"lk.focus"};
     ObjectGuid early;
+    std::unordered_set<ObjectGuid> alone;
     bool push = false;
     std::unordered_map<ObjectGuid, uint32> carriedMs;
     std::unordered_map<ObjectGuid, ControlCast> stunCast;

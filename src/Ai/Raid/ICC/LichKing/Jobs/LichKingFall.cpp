@@ -7,11 +7,13 @@
 #include "LichKingFall.h"
 
 #include <iterator>
+#include <string>
 #include <unordered_map>
 #include <unordered_set>
 
 #include "ICCSharedHelpers.h"
 #include "LichKingCommon.h"
+#include "LichKingReturns.h"
 #include "Map.h"
 #include "MotionMaster.h"
 #include "MoveSpline.h"
@@ -37,6 +39,9 @@ struct Fall
 {
     float fromZ = 0.0f;
     bool dead = false;
+    uint32 spell = 0;
+    uint32 cast = 0;
+    bool refused = false;
 };
 
 struct FallState
@@ -77,7 +82,10 @@ void NoteCarried(FallState& st, Player* bot, uint32 now)
     st.scanMs = now;
     for (Player* member : LkMembersOnMap(bot))
         if (IsLkDutyBot(member) && OnValkyr(member) && st.carried.insert(member->GetGUID()).second)
+        {
             NoteDerived(member, "lk.drop", "carried");
+            NoteDerived(member, "lk.back", "none");
+        }
 }
 
 void NoteDrops(FallState& st, Player* bot)
@@ -98,7 +106,7 @@ void NoteDrops(FallState& st, Player* bot)
             bool const body = !member->IsAlive();
             NoteDerived(member, "lk.drop", body ? "body" : floor ? "floor" : "fall");
             if (!floor)
-                st.falls[member->GetGUID()] = {member->GetPositionZ(), body};
+                st.falls[member->GetGUID()] = {member->GetPositionZ(), body, body ? 0 : ReturnSpellOf(member)};
 
             if (!floor && !body)
             {
@@ -158,17 +166,72 @@ bool KeepFalling(Player* member, Fall const& fall)
     return true;
 }
 
+void TryReturn(Player* member, Fall& fall)
+{
+    char const* why = "";
+    if (CastReturn(member, fall.spell, why))
+    {
+        fall.cast = fall.spell;
+        fall.spell = 0;
+        NoteDerived(member, "lk.back", std::string("cast ") + ReturnName(fall.cast));
+        return;
+    }
+
+    if (!fall.refused)
+        NoteDerived(member, "lk.back", std::string("failed ") + why);
+
+    fall.refused = true;
+}
+
+bool KeepReturning(Player* member, Fall& fall)
+{
+    if (member->IsBeingTeleported())
+        return true;
+
+    Movement::MoveSpline const& spline = *member->movespline;
+    if (spline.Initialized() && !spline.Finalized())
+        return true;
+
+    float const z = member->GetPositionZ();
+    if (z < FLOOR_Z - LANDED_YD || !IsLkFloorUnder(member))
+    {
+        fall.cast = 0;
+        NoteDerived(member, "lk.back", "failed short");
+        return KeepFalling(member, fall);
+    }
+
+    if (z > FLOOR_Z + LANDED_YD)
+    {
+        member->GetMotionMaster()->MoveFall();
+        member->RemoveUnitMovementFlag(MOVEMENTFLAG_FALLING);
+        return true;
+    }
+
+    member->SetFallInformation(0, z);
+    NoteDerived(member, "lk.back", ReturnName(fall.cast));
+    return false;
+}
+
+bool KeepFall(Player* member, Fall& fall)
+{
+    if (fall.spell)
+        TryReturn(member, fall);
+
+    return fall.cast ? KeepReturning(member, fall) : KeepFalling(member, fall);
+}
+
 void UpdateFalls(FallState& st, Player* bot)
 {
     for (auto itr = st.falls.begin(); itr != st.falls.end();)
     {
         Player* member = ObjectAccessor::GetPlayer(*bot, itr->first);
         Fall& fall = itr->second;
-        bool keep = IccSameInstance(bot, member) && OnPlatform(member) && !member->IsBeingTeleported();
+        bool keep =
+            IccSameInstance(bot, member) && OnPlatform(member) && (fall.cast || !member->IsBeingTeleported());
         if (keep && !member->IsAlive())
             fall.dead = true;
         else if (keep)
-            keep = !fall.dead && KeepFalling(member, fall);
+            keep = !fall.dead && KeepFall(member, fall);
 
         itr = keep ? std::next(itr) : st.falls.erase(itr);
     }
