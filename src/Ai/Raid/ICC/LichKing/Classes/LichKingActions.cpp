@@ -17,6 +17,7 @@
 #include "LichKingControl.h"
 #include "LichKingDispels.h"
 #include "LichKingHealers.h"
+#include "LichKingHots.h"
 #include "LichKingInfest.h"
 #include "LichKingPets.h"
 #include "LichKingPredict.h"
@@ -241,6 +242,13 @@ bool IccLichKingInfestShieldAction::Execute(Event /*event*/)
 {
     uint32 spellId = 0;
     Unit* member = GetLkInfestShieldTarget(botAI, spellId);
+    return member && botAI->CastSpell(spellId, member);
+}
+
+bool IccLichKingInfestHotAction::Execute(Event /*event*/)
+{
+    uint32 spellId = 0;
+    Player* member = GetLkInfestHotTarget(botAI, spellId);
     return member && botAI->CastSpell(spellId, member);
 }
 

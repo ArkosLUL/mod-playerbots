@@ -15,6 +15,7 @@
 #include "LichKingFall.h"
 #include "LichKingFrostmourne.h"
 #include "LichKingHealers.h"
+#include "LichKingHots.h"
 #include "LichKingInfest.h"
 #include "LichKingMultipliers.h"
 #include "LichKingPets.h"
@@ -100,6 +101,7 @@ void DefineLichKing(EncounterBuilder& e)
     e.Node<IccLichKingStunTrigger, IccLichKingStunAction>(ACTION_RAID + 8);
     e.Node<IccLichKingValkyrControlTrigger, IccLichKingValkyrControlAction>(ACTION_RAID + 7);
     e.Node<IccLichKingSilenceDispelTrigger, IccLichKingSilenceDispelAction>(ACTION_RAID + 6);
+    e.Node<IccLichKingInfestHotTrigger, IccLichKingInfestHotAction>(ACTION_RAID + 5.5f);
     e.Node<IccLichKingHarvestSoulTrigger, IccLichKingHarvestSoulAction>(ACTION_RAID + 5);
     e.Node<IccLichKingSpiritRedirectTrigger, IccLichKingSpiritRedirectAction>(ACTION_RAID + 4.25f);
     e.Node<IccLichKingShamblingRedirectTrigger, IccLichKingShamblingRedirectAction>(ACTION_RAID + 4.25f);
@@ -161,6 +163,9 @@ void DefineLichKing(EncounterBuilder& e)
             {"blizzard", "hurricane", "volley", "mind sear", "rain of fire"});
     e.Block("icc lich king cover hold", Role::Any, &IsLkCoverHeld, 0, RaidCoverClassNodes());
     e.Block("icc lich king hymn hold", Role::Any, &IsLkHymnHeld, 0, {"hymn of hope", "divine hymn"});
+    e.Block("icc lich king group heal hold", Role::Any, &IsLkGroupHealHeld, 0,
+            {"wild growth on party", "wild growth blanket", "circle of healing on party"});
+    e.Block("icc lich king chain heal hold", Role::Any, &IsLkChainHealHeld, 0, {"chain heal on party"});
     e.Block("icc lich king external hold", Role::Any, &IsLkExternalHeld, 0,
             {"pain suppression", "pain suppression on party", "guardian spirit on party"});
     e.Block("icc lich king save hold", Role::Any, &IsLkSaveHeld, 0,

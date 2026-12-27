@@ -375,6 +375,8 @@ struct LkState
     uint32 infestMs = 0;
     bool infestCasting = false;
     RaidObs::ObsValue<uint8> infest{"lk.infest"};
+    uint32 infestLandMs = 0;
+    RaidObs::ObsGuidMap<ObjectGuid> infestHot{"lk.hot"};
     bool infested = false;
     RaidObs::ObsValue<uint8> infestStop{"lk.infeststop"};
     uint32 infestStopMs = 0;
