@@ -22,6 +22,7 @@ bool ThorimOpeningSpot(PlayerbotAI* botAI, Player* bot, Position& out);
 bool ThorimLustHeld(PlayerbotAI* botAI);
 
 struct ThorimEncounterState;
+bool ThorimOpeningOver(ThorimEncounterState const& state, Player* member);
 void UpdateThorimOpening(ThorimEncounterState& state, PlayerbotAI* botAI, Player* bot);
 }
 

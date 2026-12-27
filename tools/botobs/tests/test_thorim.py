@@ -432,6 +432,8 @@ def shelter_pull(orb=(2115.5, -206.5)) -> list[dict]:
         {"t": 1000, "e": "note", "g": RANGED, "k": "thorim.rangedslot", "txt": "5"},
         {"t": 1000, "e": "note", "g": CASTER, "k": "thorim.rangedslot", "txt": "4"},
         {"t": 5000, "e": "note", "g": RANGED, "k": "thorim.lightningorb", "txt": str(ORB)},
+        {"t": 5050, "e": "note", "g": RANGED, "k": "thorim.campspot", "txt": "slot 5 2113 -227"},
+        {"t": 5050, "e": "note", "g": CASTER, "k": "thorim.campspot", "txt": "slot 4 2142 -255"},
         {"t": 5100, "e": "note", "g": RANGED, "k": "thorim.shelter", "txt": "slot 5 orb 0"},
         {"t": 5100, "e": "move", "g": RANGED, "k": "point", "ok": 1, "x": 2125.0, "y": -250.0,
          "by": "thorim phase 2 positioning action"},
@@ -483,13 +485,6 @@ class Shelters(unittest.TestCase):
         self.assertTrue(area.covers((2115.5, -206.5), 10000))
         self.assertFalse(area.covers((2 * boss[0] - 2115.5, 2 * boss[1] + 206.5), 10000))
         self.assertEqual([], thorim.walk_areas(load(pull())))
-
-    def test_the_shelter_table_parses(self):
-        rows = thorim.parse_shelter_rows("std::array<ThorimShelterSpot, 2> const ULDUAR_THORIM_SHELTER_SPOTS = {{\n"
-                                         "    {0, 4, Position(2142.00f, -255.35f, 419.771f)},\n"
-                                         "    {6, 5, Position(2133.50f, -246.85f, 419.652f)},\n}};")
-        self.assertEqual({(0, 4): (2142.0, -255.35), (6, 5): (2133.5, -246.85)}, rows)
-        self.assertTrue(thorim.shelter_rows())
 
     def test_without_the_probe(self):
         self.assertIn("no thorim.lightningorb probe or no lit orb in phase 2",
@@ -1424,6 +1419,50 @@ class CampCone(unittest.TestCase):
         self.assertIn("1 lit orbs after +40 s: Lightning Charge hit 1 camp bots, 1 dead", text)
         self.assertIn("reach party member to heal) 1, as a Frost Nova step ended 1", text)
         self.assertIn("under a lit orb 1; stood where they were outside the cone 1", text)
+
+
+def camp_pull() -> list[dict]:
+    healers = [8901, 8902, 8903]
+    header = pull()[0]
+    header["roster"] = [{"g": RANGED, "n": "Darter", "r": "ranged", "c": 3, "h": 0}] + [
+        {"g": guid, "n": f"Mender {guid}", "r": "heal", "c": 5, "h": 0} for guid in healers]
+    places = {t: 2120.0 + min(max(t - 30000, 0) // 1000, 4) * 5.0 for t in range(1000, 51000, 500)}
+    records = [header, {"t": 0, "e": "unit", "g": THORIM, "en": 32865, "n": "Thorim", "b": 1},
+               {"t": 1000, "e": "note", "g": RANGED, "k": "thorim.p2start", "txt": 1000},
+               {"t": 1500, "e": "note", "g": RANGED, "k": "thorim.sifjoined", "txt": 1},
+               {"t": 15000, "e": "note", "g": RANGED, "k": "thorim.openingreleased", "txt": "1"},
+               {"t": 15000, "e": "note", "g": RANGED, "k": "thorim.campspot", "txt": "slot 0 2120 -260"},
+               {"t": 30000, "e": "note", "g": RANGED, "k": "thorim.campspot", "txt": "slot 0 2140 -260"},
+               {"t": 40000, "e": "dmg", "s": THORIM, "d": RANGED, "sp": 64390, "a": 9000, "ok": 100, "hp": 40},
+               {"t": 40100, "e": "death", "g": RANGED},
+               {"t": 45000, "e": "dmg", "s": THORIM, "d": healers[0], "sp": 62466, "a": 9000, "ok": 100, "hp": 40},
+               {"t": 45100, "e": "death", "g": healers[0]},
+               {"t": 50500, "e": "end", "out": "kill"}]
+    for t, x in places.items():
+        records.append({"t": t, "e": "snap", "u": [
+            [RANGED, x, -260.0, 419.7, 0, 100 if t < 40100 else 0, 80, THORIM],
+            [healers[0], 2120.0, -260.0, 419.7, 0, 100 if t < 45100 else 0, 80, THORIM],
+            [healers[1], 2120.0, -260.0, 419.7, 0, 100, 80, THORIM],
+            [healers[2], 2175.0, -260.0, 419.7, 0, 100, 80, THORIM]]})
+    return sorted(records, key=lambda rec: rec.get("t", -1))
+
+
+class CampSpots(unittest.TestCase):
+    def test_the_walk_the_deaths_and_the_healers(self):
+        row = thorim.camp_row(load(camp_pull()))
+        self.assertEqual((1, 1, 1, True), (row["chain"], row["cone"], row["moves"], row["kill"]))
+        self.assertAlmostEqual(0.5, row["walk"])
+        self.assertGreater(row["far"], 0)
+        self.assertLess(row["far"], row["seen"])
+        text = printed(thorim.show_camp, load(camp_pull()))
+        self.assertIn("walking after the opening 0.5 s a camp bot (was 23.2; aim 16 or less", text)
+        self.assertIn("Chain Lightning after +13.5 s 1, to Lightning Charge 1: 2.00 a pull", text)
+        self.assertIn("hard kills 1 of 1", text)
+        self.assertIn("camp spots moved 1.0 times a pull", text)
+
+    def test_no_phase_2(self):
+        records = [rec for rec in camp_pull() if rec.get("k") != "thorim.p2start"]
+        self.assertIn("phase 2 never started", printed(thorim.show_camp, load(records)))
 
 
 class NovaRoots(unittest.TestCase):

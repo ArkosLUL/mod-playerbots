@@ -148,6 +148,13 @@ void UpdateThorimOpening(ThorimEncounterState& state, PlayerbotAI* botAI, Player
         EnsureOpeningSlot(state, bot);
 }
 
+bool ThorimOpeningOver(ThorimEncounterState const& state, Player* member)
+{
+    uint32 const startMs = state.phase2StartMs.Get();
+    return state.openingReleased.count(member->GetGUID()) ||
+           (startMs && GetMSTimeDiffToNow(startMs) >= ULDUAR_THORIM_OPENING_HOLD_MAX_MS);
+}
+
 bool ThorimPhase2OpeningHold(PlayerbotAI* botAI, Player* bot, Position const& holdSpot)
 {
     uint32 elapsed = 0;

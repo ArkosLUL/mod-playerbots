@@ -117,6 +117,16 @@ static size_t ThorimBlizzardLegOf(Position const& bunny)
     return from;
 }
 
+float ThorimBlizzardTrailDistance(Position const& spot)
+{
+    float nearest = std::numeric_limits<float>::max();
+    for (size_t leg = 0; leg + 1 < ULDUAR_THORIM_SIF_BLIZZARD_PATH.size(); ++leg)
+        nearest = std::min(nearest, ThorimSegmentDistance2d(spot, ULDUAR_THORIM_SIF_BLIZZARD_PATH[leg],
+                                                            ULDUAR_THORIM_SIF_BLIZZARD_PATH[leg + 1]));
+
+    return nearest;
+}
+
 std::vector<std::pair<Position, Position>> ThorimBlizzardPathAhead(Player* bot)
 {
     std::vector<std::pair<Position, Position>> legs;
