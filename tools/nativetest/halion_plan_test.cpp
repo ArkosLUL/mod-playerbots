@@ -1067,6 +1067,27 @@ void ShootersStayInRangeAndOutOfTheFire()
     }
 }
 
+void AShooterFindsRoomBesideAnInferno()
+{
+    int tried = 0;
+    int found = 0;
+    for (float const side : {1.0f, -1.0f})
+        for (int step = 0; step < 7; ++step)
+            for (float const out : {27.0f, 33.0f})
+                for (int around = 0; around < 12; ++around)
+                {
+                    float const angle = (97.0f + 5.5f * static_cast<float>(step)) * DEG;
+                    Point const from = Polar(DRAGON, PI + side * angle, out);
+                    Point const inferno = Polar(from, static_cast<float>(around) * 30.0f * DEG, 10.0f);
+                    std::vector<Circle> const crowders{{inferno, 12.0f}};
+                    Point const aside = ShooterSlot(DRAGON, PI, side, from, crowders, nullptr, 3.5f);
+                    ++tried;
+                    found += Clear(aside, crowders) && Distance(aside, from) <= 20.0f ? 1 : 0;
+                }
+
+    CHECK(found * 20 >= tried * 19);
+}
+
 void ABurstWaitsOnlyWhenTheChangeWouldEatIt()
 {
     CHECK(!BurstWasted({14.0f, 12.0f}, false));
@@ -1143,6 +1164,7 @@ int main()
     TheBallKeepsOffTheArms();
     TheEmberTankLeavesTheInferno();
     ShootersStayInRangeAndOutOfTheFire();
+    AShooterFindsRoomBesideAnInferno();
     TheTankStepsOffAFlame();
     AGripNeverFeedsTheInferno();
     ABurstWaitsOnlyWhenTheChangeWouldEatIt();

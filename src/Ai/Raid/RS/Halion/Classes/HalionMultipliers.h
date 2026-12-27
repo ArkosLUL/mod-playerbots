@@ -32,6 +32,16 @@ private:
     RaidSplashCache _splash;
 };
 
+class RsHalionInfernoMultiplier : public Multiplier
+{
+public:
+    RsHalionInfernoMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "rs halion inferno") {}
+    float GetValue(Action* action) override;
+
+private:
+    RaidSplashCache _splash;
+};
+
 class RsHalionBurstMultiplier : public RaidBurstWindowMultiplier
 {
 public:
