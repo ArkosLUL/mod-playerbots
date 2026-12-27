@@ -100,8 +100,8 @@ is judged in 2D: its creatures hang up to 20 yd above the floor.
 | spurs | stand's bearing, 46 | every winter stand while the ring is down or the floor gone |
 | Quake hold | own bearing, 38 | the second winter: anyone past 40 yd |
 | aside | the winter's side ± 80°, 38 | from the first Quake's cast, for 15.5 s at most: the free tank with every Raging Spirit, until each has shrieked; with only a Shambling, until phase two. With one still to take past 27 yd, that far from it, 28-40 yd out. First Quake: on its gap's side, pulled to 36 yd from K2, as healers there reach 41.5. Second: away from phase three's first side, in phase three at most 30 yd from the stack |
-| phase two | camp K2 (240, 8), him 5 yd north of it at (278, 7); a puddle on it: (300, 12), then (150, 12) | about him: the holder (0, 3), the free tank (20, 4), while a Raging Spirit or Shambling lives on the leftover spot, laid at the camp even while he is dragged: B at (90, 5) from his place there, else (-90, 5), the tank 2.5 yd past the leftovers within 8 yd of B and not on its stack side (none: B) on the line from the stack centre through their centroid, so Soul Shriek points off the stack and the holder, the holder there too while one is on it and another tank, bot or player, can act, the rest on 19 nodes 1 yd apart within 2 yd of K2, melee nearest him |
-| drag | called carrier's bearing, up to 32 | him, the tanks (one holding a leftover stays) and melee while a Val'kyr carries: the phase two set turned to point 0° at it, him at most 34 yd from the camp so healers there reach his tank |
+| phase two | camp K2 (240, 8), him 5 yd north of it at (278, 7); a puddle on it: (300, 12), then (150, 12) | about him: the holder (0, 3), the free tank (20, 4), while a Raging Spirit or Shambling lives on the leftover spot: B beside him at (90, 5), else (-90, 5), the tank 2.5 yd past the leftovers within 8 yd of B and not on its stack side (none: B) on the line from the stack centre through their centroid, so Soul Shriek points off the stack and the holder, the holder there too while one is on it and another tank, bot or player, can act, the rest on 19 nodes 1 yd apart within 2 yd of K2, melee nearest him |
+| drag | called carrier's bearing, up to 32 | him, the tanks and melee while a Val'kyr carries: the phase two set turned to point 0° at it, him at most 34 yd from the camp so healers there reach his tank |
 | edge | 345, 34 | him from 43% to 40%, once no Val'kyr lives (**user call**, 440): the phase two set turned to 345°, its camp at (345, 29) kept through a carry |
 | edge casters | called carrier's bearing, 36, 10° apart | warlock and hunter DPS once she is over 38 yd from them, until another is called; other ranged step to 10 yd inside their reach of her |
 | ledge | carrier's bearing, up to 43 | a chaser out of reach of a carrier past the broken ring |
@@ -306,7 +306,7 @@ living hunter 39-57 yd off. Anesthetic Poison needs weapon poisons bots don't ma
 - **The cure rule follows the core**, on live positions in the cure's own tick: a jump reaches 10 yd in 3D
   to a player, 10 yd from its combat reach to an add. The delivery spot keeps 4.5 yd clear of members; 7
   pile plagues had jumped onto one 0.5-1.1 yd off.
-- **A tank beside its own Shambling is cured at once in every phase**: in the winters the cure waited for the tick, so the plague sat
+- **The free tank beside its Shambling is cured at once**, after phase one any tank with one on it: in the winters the cure waited for the tick, so the plague sat
   on the free tank a median 3.5 s instead of on the leftover, and one 10-stack tick of 1.28M killed it (25H, `3a9b15526`).
 - **Isolate instead** when no walk reaches the pile before the first tick (`far`) or a trap blocks each one
   (`stranded`): 22 carriers stood still until the emergency cure jumped it onto a neighbour.
@@ -434,8 +434,6 @@ User call (405): no snap puts a bot back on the platform.
   Shambling **beside him** (user call, 324), itself past it on the line out from the stack, so the stack's
   cleave takes it and Soul Shriek, cast at the tank, points off the stack. 16 yd north, the spot before, left
   spirit melee and Soul Shriek the second and third killers. Leftover Shamblings come before spirits (414).
-  - **It stays there while he is dragged.** Turned with him, the free tank walked its leftovers through the stack: in 60 pulls at 25H
-    11 Soul Shrieks and Shockwaves within 4 s of the turn hit 88 raiders and killed 26, just as the first Val'kyrs grab.
 - **Soul Shriek**: melee stand behind a spirit, not where reach parks them; ranged take one within 30 yd only,
   since a far node's reach fights the stack walk. A stack walk goes round its cone.
 - **Defile** (user call, 433): only the target runs, toward C off the camp, since the puddle lands where it stands
@@ -605,6 +603,9 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
   15 in 4 of 30 pulls); replays show far less of it than traces do.
 - With the first winter on a side 60° off his bearing, melee and the holder run up to 45 yd at 70%. The free tank's Shamblings are still
   out of every hunter's reach for 2.4 s a pull on its way out (replayed; 8.4 before).
+- The leftover spot turns with him as he is dragged toward a Val'kyr, so the free tank walks its leftovers through the stack: in
+  60 pulls at 25H 11 Soul Shrieks and Shockwaves within 4 s of the turn hit 88 raiders and killed 26. Keeping them at the camp then
+  is a question to the user (round 56), as 324 wants them beside him.
 - Walking into phase two (25H, `f9419357b`), once each in 30 pulls: a Shambling stunned on the way stayed behind, so its next Shockwave
   went through the raid at the free tank past it (14 dead); of two spirits aside, the first shrieked again on the walk in (8 dead).
   Waiting for both to have 6 s left helps 2 of 4 such pulls in the replay.

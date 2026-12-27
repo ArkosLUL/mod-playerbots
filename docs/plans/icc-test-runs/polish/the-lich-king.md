@@ -126,7 +126,7 @@ pace he dies at 15:29 to 16:44, past the Berserk.
   still 6.3 s in 25h's first wave; 25n frees 355 of 375 (335 of 381). Missed: lost Harvests, 24 of 75, now hunters' (4 of 9 back) and
   warlocks' (3 of 7).
 - r55 (447), a step a group, the first winter's side, the camp's way out: work. Its free tank's way out killed it: mended in r56.
-- r56, that way inside healers' and hunters' reach, the winter plague cured at once, leftovers kept at the camp in a drag: no pulls yet.
+- r56, that way inside healers' and hunters' reach, the winter plague cured at once: no pulls yet.
 
 **Ideas tried and rejected** (more in the boss doc's Duties, the older ones at the end of `history/the-lich-king.md`):
 
@@ -164,9 +164,9 @@ all three (r54). 447: phase one's groups step each for itself (r55).
 Every mechanic is polished until bots do it in every pull.
 
 **Open questions:** (150, 8) as the first camp (round 48); the test harness waiting during his outro (round 49); a video of a
-healer inside the sword (round 50); balance druids and holy paladins beside the warden (round 54).
+healer inside the sword (round 50); leftovers while he is dragged (round 56).
 
-## Round 56 (25h, phase one's end: the free tank's way out; the winter plague; leftovers in a drag)
+## Round 56 (25h, phase one's end: the free tank's way out; the winter plague)
 
 **Read:** window 242's 30 pulls at 25h and 30 at 25n on `3a9b15526`, against window 240's 30 at 25h on `f9419357b`.
 
@@ -187,9 +187,9 @@ tank's part is mended, not taken out:
    fronts is not it: no phase one cast on the free tank had its place in the cone.
 2. *The plague waits on the tank in the winter.* `PileBound` was phase one's only, so with its Shambling 3 yd off the cure came at the tick:
    22 of 32 stays lasted 2 s or more (14 of 19 in window 240). In one the 10-stack tick, 1.28M, killed it, and nine by the next Shockwave.
-3. *Leftovers are dragged through the stack.* The leftover spot turned with him toward the first carrier, so the free tank crossed the
-   camp ahead of its spirit or Shambling: 11 casts, 88 hit, 26 dead over both windows. Ten Soul Shrieks then hit 66; 39 from the
-   camp spot hit 15.
+3. *Leftovers are dragged through the stack* (not fixed, question 1). The leftover spot turns with him toward the first carrier, so the
+   free tank crosses the camp ahead of its spirit or Shambling: 11 casts, 88 hit, 26 dead over both windows, 21 of them to one Shockwave.
+   Ten Soul Shrieks then hit 66; 39 from the camp spot hit 15.
 
 **Built** (one code path, every size):
 
@@ -197,9 +197,8 @@ tank's part is mended, not taken out:
    before 70%, without the 3 s on top (it left a median 17.7 s ahead). Replayed, as built then to now: raider-seconds in fronts 17.7 to 10.7, no healer
    1.2 to 0 s, no hunter 8.4 to 2.4 s, way 78 to 66 yd.
 2. `Jobs/LichKingPlague.cpp`: outside phase one a tank with a Shambling on it counts as at the pile, so the cure is phase one's.
-3. `Jobs/LichKingStack.cpp`: the leftover spot hangs off the camp's own set, not the dragged one. The tank stands still there.
 
-Who walks and why: the free tank only, to be out before the winter lands; 3 takes a walk away.
+Who walks and why: the free tank only, to be out before the winter lands.
 
 **Reader:** `--aims` has a line for all three (`leftover_tank_row`), with a test.
 
@@ -212,16 +211,19 @@ Who walks and why: the free tank only, to be out before the winter lands; 3 take
 | 1 | on its way out, no healer; no hunter in reach, s a pull | 2.0; 4.0 | 0.3; 2 | 1.5; 4 |
 | 1 | raiders hit by Remorseless Winter | 0 | 0 | 8 |
 | 2 | winter plagues on a tank beside its Shambling for 2 s or more | 22 of 32 | 2 | 10 |
-| 3 | phase two's first 60 s, Soul Shriek and Shockwave hits past a tank | 59 | 20 | 50 |
-| 3 | first wave's passengers alive | 54 of 77 | 58 | 48 |
+| - | phase two's first 60 s, Soul Shriek and Shockwave hits past a tank | 59 | the same, for question 1 | |
 | - | Shamblings alive at the first winter | 42 | 42, no gain expected | 48, a flag |
 | - | 70%; walks a raider, phase one | 2:55; 16.4 | the same | 3:00; 18 |
 | - | dead before the first Val'kyrs | 66 in 12 pulls | 25 | |
 
-Out alone: 1 by `SendTank`, so the free tank goes at the winter; 2 by `PileBound`; 3 by `LeftoverSpot`'s frame. 25n: 70% at 2:06 and 2 deaths in
-phase one no worse.
+Out alone: 1 by `SendTank`, so the free tank goes at the winter; 2 by `PileBound`. 25n: 70% at 2:06 and 2 deaths in phase one no worse.
 
 **Not fixed:** two one-off causes on the walk into phase two (Known gaps); the free tank under two Shamblings, one Frenzied, at 3:15 with
 healers in reach; spirits turning through the middle group at the Quake's taunts, 1-2 dead in 5 of 60 pulls.
 
-**Places:** none new. **Shared code:** none. **Questions:** none new.
+**Places:** none new. **Shared code:** none.
+
+**Question 1:** may the free tank keep a leftover spirit or Shambling at the camp while he is dragged toward a Val'kyr? Decision 324 wants it
+beside him for the stack's cleave, and he is dragged up to 34 yd away. Recommended: yes, for the 26 dead of cause 3; not replayed. It was
+built in `6a60c4118` (`Jobs/LichKingStack.cpp`) and taken out in review. Leave the holder out if it is built: with a leftover on him he would
+stand at the camp too, and the Lich King would not be dragged at all.
