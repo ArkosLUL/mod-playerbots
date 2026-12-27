@@ -11,6 +11,7 @@
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include <algorithm>
+#include <array>
 
 namespace NaxxKelthuzad
 {
@@ -36,6 +37,11 @@ constexpr float CROWD_COST = 2.0f;
 constexpr float OUTWARDS_MOST = 1.0f;
 constexpr float ADDS_STEP_MOST = 16.0f;
 constexpr float HIS_REACH = 8.6f;
+
+constexpr uint32 SPELL_DIVINE_SHIELD = 642;
+constexpr uint32 SPELL_ICE_BLOCK = 45438;
+constexpr uint32 SPELL_DISPERSION = 47585;
+constexpr std::array<uint32, 3> FROZEN_SHIELDS = {SPELL_DIVINE_SHIELD, SPELL_ICE_BLOCK, SPELL_DISPERSION};
 
 constexpr float INNER_FLOOR = 141.29f;
 constexpr float OUTER_FLOOR = 142.02f;
@@ -115,6 +121,19 @@ float FloorZ(Point at)
 
 std::optional<Stand> FissureStep(Player* bot) { return InFight(bot) ? StepOf(bot) : std::nullopt; }
 
+uint32 FrozenShield(Player* bot)
+{
+    if (!FissureStep(bot) || !Frozen(bot))
+        return 0;
+
+    auto const shield = std::find_if(FROZEN_SHIELDS.begin(), FROZEN_SHIELDS.end(),
+                                     [bot](uint32 spellId)
+                                     { return bot->HasSpell(spellId) && !bot->GetSpellHistory()->HasCooldown(spellId); });
+    return shield == FROZEN_SHIELDS.end() ? 0 : *shield;
+}
+
+bool RaiseFrozenShield(Player* bot) { return AiOf(bot)->CastSpell(FrozenShield(bot), bot); }
+
 std::optional<Stand> WeaverStep(Player* bot) { return InAddsPhase(bot) ? StepOf(bot) : std::nullopt; }
 
 bool WayBlocked(Player* bot, Point to)
@@ -142,6 +161,12 @@ void CutCastsInFissures(Player* bot)
                                              [member](Creature* fissure)
                                              { return Distance(At(fissure), At(member)) < FISSURE_INSIDE; }))
             CutCast(member);
+}
+
+void DropTankShield(Player* bot)
+{
+    if (!ViewOf(bot).fissures.empty() && PlayerbotAI::IsTank(bot) && !Frozen(bot) && !FissureStep(bot))
+        bot->RemoveAurasDueToSpell(SPELL_DIVINE_SHIELD);
 }
 
 void UpdateStep(KelthuzadEncounterState& state, Player* bot)

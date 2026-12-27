@@ -14,10 +14,13 @@ namespace NaxxKelthuzad
 float FloorZ(Point at);
 
 std::optional<Stand> FissureStep(Player* bot);
+uint32 FrozenShield(Player* bot);
+bool RaiseFrozenShield(Player* bot);
 std::optional<Stand> WeaverStep(Player* bot);
 bool WayBlocked(Player* bot, Point to);
 
 void CutCastsInFissures(Player* bot);
+void DropTankShield(Player* bot);
 void UpdateStep(KelthuzadEncounterState& state, Player* bot);
 }
 

@@ -9,6 +9,7 @@
 #include "KelthuzadHazards.h"
 #include "Map.h"
 #include "NaxxInterrupts.h"
+#include "NaxxSupport.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -228,7 +229,7 @@ bool ControlChained(Player* bot)
     if (!spellId)
         return false;
 
-    if (sSpellMgr->AssertSpellInfo(spellId)->CheckShapeshift(bot->GetShapeshiftForm()) != SPELL_CAST_OK)
+    if (!FormAllows(bot, spellId))
     {
         AiOf(bot)->RemoveShapeshift();
         AiOf(bot)->RemoveAura("tree of life");

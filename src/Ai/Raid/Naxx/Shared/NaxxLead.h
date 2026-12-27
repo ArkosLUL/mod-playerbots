@@ -29,6 +29,8 @@ struct TankLead
     RaidObs::ObsGuidSet braked;
 };
 
+bool HasGrip(Player* tank, Unit* boss);
+
 void UpdateLead(TankLead& lead, Player* bot, Unit* boss, std::vector<Player*> const& tanks, uint32 fightMs);
 void UpdateLead(TankLead& lead, Player* bot, Unit* boss, Player* tank, uint32 fightMs);
 

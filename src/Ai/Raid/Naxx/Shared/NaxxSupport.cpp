@@ -8,6 +8,7 @@
 
 #include "Creature.h"
 #include "Map.h"
+#include "NaxxInterrupts.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -82,8 +83,7 @@ using CureOf = uint32 (*)(Player*);
 uint32 FirstCastable(Player* bot, std::initializer_list<uint32> cures)
 {
     for (uint32 const spellId : cures)
-        if (bot->HasSpell(spellId) &&
-            sSpellMgr->AssertSpellInfo(spellId)->CheckShapeshift(bot->GetShapeshiftForm()) == SPELL_CAST_OK)
+        if (bot->HasSpell(spellId) && FormAllows(bot, spellId))
             return spellId;
 
     return 0;
@@ -329,7 +329,14 @@ uint32 ReadyRaidCover(Player* member, RaidCover cover)
         return 0;
 
     uint32 const spellId = RaidCoverSpellId(AiOf(member), cover);
-    return spellId && AiOf(member)->CanCastSpell(spellId, member) ? spellId : 0;
+    bool const ready = spellId && FormAllows(member, spellId) && CanPay(member, spellId) &&
+                       AiOf(member)->CanCastSpell(spellId, member);
+    return ready ? spellId : 0;
+}
+
+bool FormAllows(Player* member, uint32 spellId)
+{
+    return sSpellMgr->AssertSpellInfo(spellId)->CheckShapeshift(member->GetShapeshiftForm()) == SPELL_CAST_OK;
 }
 
 Unit* NovaTarget(Player* bot, std::vector<Creature*> const& adds)

@@ -25,6 +25,7 @@ namespace
 constexpr uint32 HELD_MS = 3000;
 constexpr uint32 LATEST_MS = 10000;
 constexpr uint32 EARLY_MS = 15000;
+constexpr int32 GRIP_HEALTH_PCT = 15;
 
 bool IsFighter(Player* member) { return PlayerbotAI::IsTank(member) || IsRaidDpsBot(member); }
 
@@ -65,19 +66,26 @@ bool RedirectsPastLead(TankLead const& lead, Player* bot, Action* action)
 }
 }
 
+bool HasGrip(Player* tank, Unit* boss)
+{
+    return boss->GetThreatMgr().GetThreat(tank) >= tank->CountPctFromMaxHealth(GRIP_HEALTH_PCT);
+}
+
 void UpdateLead(TankLead& lead, Player* bot, Unit* boss, std::vector<Player*> const& tanks, uint32 fightMs)
 {
     uint32 const now = getMSTime();
+    Player* holder = RaidRows::HeldBy(boss);
     lead.tanks.clear();
     for (Player* tank : tanks)
         lead.tanks.push_back(tank->GetGUID());
 
-    if (std::find(tanks.begin(), tanks.end(), RaidRows::HeldBy(boss)) == tanks.end())
+    if (std::find(tanks.begin(), tanks.end(), holder) == tanks.end())
         lead.heldSinceMs = 0;
     else if (!lead.heldSinceMs)
         lead.heldSinceMs = now;
 
-    bool const held = lead.heldSinceMs && getMSTimeDiff(lead.heldSinceMs, now) >= HELD_MS;
+    bool const held =
+        lead.heldSinceMs && getMSTimeDiff(lead.heldSinceMs, now) >= HELD_MS && HasGrip(holder, boss);
     lead.opened = lead.opened.Get() || held || fightMs >= LATEST_MS;
     lead.early = fightMs < EARLY_MS;
     UpdateBraked(lead.braked, bot, boss, ThreatRival(boss, tanks),
