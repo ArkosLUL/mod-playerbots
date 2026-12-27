@@ -1873,12 +1873,11 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
     if (!RaidObs::Active())
         return;
 
-    if (bs.hideTomb && bs.hideMarker)
-    {
+    bool const bombHide = bs.hideTomb && bs.hideMarker;
+    NoteDerived(bot, "sg.pair",
+                bombHide ? std::to_string(bs.pair) + (PairOf(st, bs.hideTomb) == bs.pair ? "" : " away") : "none");
+    if (bombHide)
         NoteDerived(bot, "sg.hide", Tag("bomb", bs.hideTomb) + (bs.hideWait ? " wait" : ""));
-        NoteDerived(bot, "sg.pair",
-                    std::to_string(bs.pair) + (PairOf(st, bs.hideTomb) == bs.pair ? "" : " away"));
-    }
     else if (bs.buffetTomb)
         NoteDerived(bot, "sg.hide", Tag("buffet", bs.buffetTomb));
     else if (bs.freeWait)

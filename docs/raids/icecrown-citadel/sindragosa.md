@@ -682,7 +682,7 @@ its back-out beside it.
 | `sg.unchained` | `carrier` or `spot N` (`far` the far shadow, `park` where Instability started), with ` wait` or ` hold`; `stay N` waiting there for the next cast |
 | `sg.chilled`, `sg.splash` | `stop`; `dodge`, `blocked` |
 | `sg.hide` | `bomb <tomb>` (` wait` still casting), `buffet <tomb>`, `wait` (the free tank off a beacon) |
-| `sg.pair` | the tomb pair a bot was dealt, ` away` while it hides at another |
+| `sg.pair` | while a bot hides from a bomb: the tomb pair it was dealt, ` away` at another; else `none` |
 | `sg.tombbreak`, `sg.tombhands` | `1` on the newest last-phase tomb let go; on a ranged bot asked to help break it |
 | `sg.target` | the resolver's rule: `skull`, `boss`, `flying`, `air`, `opener`, `brake`, `chilled`, `flank`, `tombed`, `held`; air tombs `hide`, `near`, `tomb`, `lead`, `release`; ground `break`, `tomb`, `melee`, `wear` |
 | `sg.defensive`, `sg.humancall` | the tank's button, `covered`, `none` ready, `idle`; the call to a human tank |

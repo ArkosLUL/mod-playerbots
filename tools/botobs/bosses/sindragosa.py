@@ -368,7 +368,6 @@ FROZEN_MS = 1000
 HOLD_SLACK = 3.0
 HOLD_PULL_SLACK = 10.0
 HOLD_FACING_DEG = 270.0
-HOLDER_BEARING_DEG = 270.0
 HOLD_FACING_SLACK_DEG = 45.0
 HOLD_FROM_MS = 5000
 HOLD_UNTIL_MS = 15000
@@ -822,7 +821,7 @@ def turned_breaths(trace: Trace) -> list[TurnedBreath]:
         cell = pos.at(boss, at + SWAP_TURN_READ_MS)
         if at < start or taker is None or cell is None:
             continue
-        off = bearing_off(math.degrees(cell[3]), HOLDER_BEARING_DEG)
+        off = bearing_off(math.degrees(cell[3]), HOLD_FACING_DEG)
         if off < SWAP_TURN_DEG:
             continue
         hits_on = [(when, guid) for when, guid in struck if at <= when <= at + BREATH_CAST_MS + BREATH_HIT_MS]

@@ -256,7 +256,8 @@ the fix still leaves far fewer slow phases (37 to 1, 104 to 80), but with 10% le
 1. *The west pair gets its share* (`DealTombPairs`, `UpdateBombHide`, `Jobs/SindragosaWalks.cpp`). Every pair is dealt, in
    time or not; a bot that can't make its own pair's hide takes the nearest and goes to its pair at the next marker,
    once 15 yd. Dealt as soon as nobody is beaconed and every frozen player has his tomb (the core spawns each 0.5 s after the
-   freeze), else after the 0.25 s as before. Still one pair a bot (451). On 10-man, one pair, only the earlier deal shows.
+   freeze), else after the 0.25 s as before. Still one pair a bot (451); r44's plan left a pair without a hide in time
+   undealt and let a bot leave its own for good. On 10-man, one pair, only the earlier deal shows.
 2. *The swap taunt from 1.5 yd off T*, from 5 (`Jobs/SindragosaTanks.cpp`): 4° of turn at most, 0.5 s later. Place 1 lies 4°
    outside a straight cone. Who swaps and when stays.
 
