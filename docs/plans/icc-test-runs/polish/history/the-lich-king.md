@@ -5210,3 +5210,73 @@ more: 1.99 a wave with 14 dealers, 1.95 before. Stays.
 | Dropped past the edge a pull | 10.1 | 12.4, as the raid sees more waves |
 
 It stays. 463's second round takes the limit away.
+
+## Round 59 (25n's phase three; round 58 judged at 25h)
+
+**Read:** `cae373483`, 30 pulls at 25n and 30 at 25h, against the 60 of `bffe98533` and the reports of both.
+
+**25n, 12 kills** (A 5, B 3, C 4; 8 before), the sixth death of the wipes at 9:19, 9:45 and 8:34 with him at 30, 28 and 39%. What broke the 18:
+
+| Wipes | Cause | Answer |
+|---|---|---|
+| 4 (631_75, 79, 84, 90) | a Shockwave on the way into the first winter, 3-4 dead each | change 5 out |
+| 3 (631_78, 88, 89) | the restoration druid dies inside the sword 66.4 s in and gives him Harvested Soul; the next Harvest comes 7.5 s later, its victim takes 27-30k a tick, both tanks die | stone |
+| 1 (631_77) | a Defile carried back onto 24 members | Defile |
+| 3 (631_74, 76, 86) | a victim dead in the drain, every save on cooldown | none: 37 of 38 with a save lived |
+| 7 | Spirit Bursts, two or more within 4 s on members at 85% or more | question |
+
+**Verdict on r58, 25h** (no kill, median end 50.5% against 51.0; sixth death A 6:56, B 8:07, C 8:15 against 6:58, 7:43, 7:19):
+
+1. Past 50 yd: 0.96M a pull (1.63M, aim 0.3, out over 1M), 68 of 84 first passengers alive. **Stays.** Still going there: damage over time and
+   its procs, Death and Decay, poisons and seals of the melee, and pets (862 s of aiming in 30 pulls).
+2. Cooldowns for a carry's Infest: 53% covered (out under 55), 162 dead (out over 160). **Out.** 84 of 87 uncovered ones had none ready: order can't
+   make more, and the calm's dead rose from 35 to 62.
+3. Bloodlust at wave two: 26 of 30, 2.04 passengers (aim 1.75), 70% at 3:02, a fourth Shambling in 1. **Stays.**
+4. The free tank at the camp: by the count it was set on, every Shriek and Shockwave in a carry, 10 dead (8 before, aim 2, out over 6), so its back-out is met.
+   6 of the 10 came with him elsewhere and the add on somebody else (631_35, 631_44). With him there it is 17 casts, 13 hits, **4 dead**, none by a Shockwave.
+   **Stays** on those 4, and the figure is now that count. Not mended: 3 of the 4 (631_59) died as he led a spirit he had just taunted from 27 yd off through the camp, 1 after a spirit had left him for the other tank.
+   Neither is the place's fault, and one pull each is too little to lay a way round from.
+5. The wait for a Shockwave: 7 into the raid on the way out (out over 6). **Out.** They come 20.1-24.8 s apart, so a wait begun at 12 s ends at 18 without
+   one, and he leaves with the camp: 5.9 to 1.2 s ahead of 70% at 25n, 15 of the 19 dead in the 18 pulls he led by under 1 s.
+6. Cyclone out: 12 kills at 25n. **Stays out.**
+
+**Changes,** one commit each, every size and difficulty:
+
+1. Defile. 7 of 1,316 in 120 pulls landed on five or more within 7 yd; in 6 the target's own ability had carried it back: Killing Spree (3 of the 3 rogues
+   targeted in one), and `edge cast`, which knows no Defile, by Demonic Circle: Teleport (2) and Disengage (1). `EdgeDuty` casts nothing home while the bot is the
+   target. `IsLkSpreeHeld` holds Killing Spree from 2.5 s before a Defile is due to 9 s after or its landing. Against 1,316 casts the clock is 0.1 s early to
+   6.3 s late, but for one 25 s off; it holds 94 of 738, all 3 bad ones among them. The core refuses to cancel the spree (its second effect takes enemies), so none is cancelled.
+2. The stones: main tank, then a paladin, a druid, the rest (`StoneSlot`). It was a paladin and a discipline priest. Out of the sword at 25n on both builds: druids 0 of 10, priests 12 of 15.
+3. Round 58's 5 and 2 back out.
+
+**Reader:** `opens` counts only casts with the free tank at the camp; `--aims` has the Defiles landing on five or more with what moved the target, and
+whom he got Harvested Soul from. `--round`'s first camp stand is mostly the free tank's own healer, who leaves with him: that is why "the camp also left later".
+
+**Replayed and dropped:** a looser stand against Spirit Bursts, 5 yd bursts 0-7% fewer hits, 6 yd up to 23% in one pull; ranged keeping one spirit to its death, 3-7%.
+
+**Next pulls must show** (30 a size, `--window`):
+
+| Change | Figure | Before | Aim | Out |
+|---|---|---|---|---|
+| Defile | landed on five or more, moved by its own ability | 25n 1, 25h 4 | 0 | 2 in either size, or Killing Sprees at 25n under 5.5 a pull (6.6) |
+| stone | Harvested Soul from a healing druid, 25n | 4 | 1 | 3; or healing priests back under 7 in 10 |
+| 5 back | dead to Shockwaves in the first winter, 25n | 19 | 6 | over 12: look again |
+| 5 back | Shockwaves into the raid on the way out, 25h | 7 | 4 | over 7: look again |
+| 2 back | Infest dead in phase two, 12 or more alive, 25h | 162 | 145 | over 180: look again |
+| r58's 4 | dead at the camp to a leftover's cone, 25h | 4 | 4 | over 6 |
+| all | kills, 25n | 12 | 15 | none alone |
+
+**Out alone:** `IsLkSpreeHeld` returning false; the target's test in `EdgeDuty`; the `stable_sort` in `StoneSlot`.
+
+**Places:** none new. **Shared code:** none.
+
+**Question:** ranged damage dealers stop shooting Vile Spirits and stay on him. They spend 16% of phase three aiming at them, a median 1.2 s on each, and killed 8 of
+1,848. Staying on him gives him 0.2-0.3M more a wave, 9-13% more damage: he dies 25-35 s sooner, about one wave fewer. A target order, so not mine. Recommended:
+yes, back if Spirit Burst deaths a wave rise by a fifth.
+
+**Ideas tried and rejected, moved here from the State:**
+
+- Waiting aside at the Quake until no shriek falls on the walk in (replayed, r56): helps 2 pulls in 60.
+- Cancelling Killing Spree on a Defile's target (r59): the core takes it for a harmful spell and refuses a player that too.
+- A stun, or another side, for the Shockwave as the free tank sets off (r58, reasoned): no melee stunner near, those hit stand where it starts.
+- Another order of Val'kyrs (replayed, r53): 34 to 37 of 66 let go in time against 35; spread evenly 19.

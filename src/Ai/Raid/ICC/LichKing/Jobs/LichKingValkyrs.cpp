@@ -19,6 +19,7 @@
 #include "ICCSharedHelpers.h"
 #include "LichKingControl.h"
 #include "LichKingDefile.h"
+#include "LichKingReturns.h"
 #include "LichKingTanks.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -54,8 +55,6 @@ constexpr uint32 EDGE_BACK_MS = 3000;
 constexpr float LEDGE_R = 43.0f;
 constexpr float LEDGE_SLACK = 4.0f;
 constexpr float BACK_MIN = 12.0f;
-constexpr float CIRCLE_AT_HOME = 3.0f;
-constexpr float CIRCLE_NEAR_HOME = 8.0f;
 constexpr float CIRCLE_REACH = 40.0f;
 constexpr uint32 WAVE_GAP_MS = 20000;
 constexpr uint8 INFERNO_WAVES = 3;
@@ -184,7 +183,8 @@ std::vector<ObjectGuid> AreaStunCatch(LateState const& st, Player* member, Creat
     std::vector<ObjectGuid> caught;
     for (ValkyrInfo const& info : st.valkyrs)
     {
-        Creature* valkyr = InWave(st, info) ? CreatureOf(member, info.guid) : nullptr;
+        bool const called = InWave(st, info) && !st.alone.count(info.guid);
+        Creature* valkyr = called ? CreatureOf(member, info.guid) : nullptr;
         if (!valkyr || !LkAreaStunReaches(member, target, valkyr, spellId))
             continue;
 
@@ -246,7 +246,7 @@ std::unordered_set<ObjectGuid> ElectHammers(LateState& st, Player* bot, std::vec
 
         auto const since = st.carriedMs.find(info.guid);
         bool const carried = since != st.carriedMs.end();
-        if (!st.hammered.count(info.guid) &&
+        if (!st.hammered.count(info.guid) && !st.alone.count(info.guid) &&
             (carried ? info.carrier && getMSTimeDiff(since->second, now) < HAMMER_UNTIL_MS : info.coming))
             owed.push_back(info.guid);
     }
@@ -447,10 +447,11 @@ void UpdateValkyrs(LateState& st, Player* bot, Creature* boss, std::vector<Playe
     for (auto itr = st.siphonTaunted.begin(); itr != st.siphonTaunted.end();)
         itr = present.count(itr->first) ? std::next(itr) : st.siphonTaunted.erase(itr);
 
+    st.alone = LeftAlone(st, members, phase);
     std::vector<ValkyrInfo const*> carriers;
     if (phase == IccLichKingPhaseId::Two)
         for (ValkyrInfo const& info : st.valkyrs)
-            if (info.carrier)
+            if (info.carrier && !st.alone.count(info.guid))
                 carriers.push_back(&info);
 
     st.push = phase == IccLichKingPhaseId::Two && !boss->HealthAbovePct(PUSH_PCT) && (st.push || carriers.empty());
@@ -630,13 +631,8 @@ void EdgeDuty(LateState const& st, LateBot& bs, Player* bot, Position const* hom
     if (!home || !bs.edgeBackMs || getMSTimeDiff(bs.edgeBackMs, now) > EDGE_BACK_MS)
     {
         bs.edgeBackMs = 0;
-        if (cls == CLASS_WARLOCK && phase == IccLichKingPhaseId::Two && home &&
-            bot->GetExactDist2d(*home) <= CIRCLE_AT_HOME && KnownReady(bot, SPELL_DEMONIC_CIRCLE_SUMMON))
-        {
-            GameObject* circle = bot->GetGameObject(SPELL_DEMONIC_CIRCLE_SUMMON);
-            if (!circle || circle->GetExactDist2d(*home) > CIRCLE_NEAR_HOME)
-                bs.edgeCast = SPELL_DEMONIC_CIRCLE_SUMMON;
-        }
+        if (bs.circle && home && bot->GetExactDist2d(*home) <= UNPARK)
+            bs.edgeCast = SPELL_DEMONIC_CIRCLE_SUMMON;
 
         return;
     }

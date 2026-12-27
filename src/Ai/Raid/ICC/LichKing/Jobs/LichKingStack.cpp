@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <string>
 #include <utility>
 #include <vector>
@@ -15,6 +16,7 @@
 #include "Creature.h"
 #include "ICCSharedHelpers.h"
 #include "LichKingDefile.h"
+#include "LichKingReturns.h"
 #include "LichKingValkyrs.h"
 #include "LichKingVile.h"
 #include "Player.h"
@@ -35,11 +37,13 @@ struct FrameOffset
 constexpr FrameOffset HOLDER_OFFSET{0.0f, 3.0f};
 constexpr FrameOffset FREE_OFFSET{20.0f, 4.0f};
 constexpr FrameOffset STACK_OFFSET{180.0f, 5.0f};
+constexpr FrameOffset FAR_OFFSET{173.0f, 9.0f};
 constexpr float LATTICE_STEP = 2.0f;
 constexpr float LOOSE_STEP = 6.0f;
 constexpr int LOOSE_RINGS = 3;
 constexpr float CAMP_STEP = 1.0f;
 constexpr int LATTICE_RINGS = 2;
+constexpr int FAR_RINGS = 1;
 constexpr Polar CAMPS[] = {{240.0f, 8.0f}, {300.0f, 12.0f}, {150.0f, 12.0f}};
 constexpr float ANCHOR_SLIDE_MAX = 20.0f;
 constexpr float ANCHOR_SLIDE_STEP = 1.0f;
@@ -271,6 +275,11 @@ std::vector<Position> Lattice(LateState const& st, Player* bot, Position const& 
 }
 
 bool StandsInCamp(Player* member) { return PlayerbotAI::IsRanged(member) || IsLkHealer(member); }
+
+bool StandsFar(LateState const& st, Player* member)
+{
+    return !st.farNodes.empty() && member->getClass() == CLASS_HUNTER && StandsInCamp(member);
+}
 }
 
 void UpdateStack(LateState& st, Player* bot, Creature* boss, std::vector<Player*> const& members,
@@ -286,6 +295,7 @@ void UpdateStack(LateState& st, Player* bot, Creature* boss, std::vector<Player*
         st.homeFor = 0;
         st.nodes.clear();
         st.campNodes.clear();
+        st.farNodes.clear();
         st.node.clear();
         return;
     }
@@ -350,24 +360,33 @@ void UpdateStack(LateState& st, Player* bot, Creature* boss, std::vector<Player*
     int const rings = st.loose ? LOOSE_RINGS : LATTICE_RINGS;
     st.nodes = Lattice(st, bot, st.stackCentre, st.anchor, step, rings);
     st.campNodes = drag ? Lattice(st, bot, st.camp, st.home, step, rings) : st.nodes;
+    Position const farSeat = PointAt(st.home, homeFrame + FAR_OFFSET.deg, FAR_OFFSET.r);
+    st.farNodes = two ? Lattice(st, bot, farSeat, farSeat, CAMP_STEP, FAR_RINGS) : std::vector<Position>();
 
     std::vector<Player*> melee;
     std::vector<Player*> others;
+    std::vector<Player*> hunters;
     for (Player* member : members)
     {
         if (!IsLkDutyBot(member) || !member->IsAlive() || member->GetGUID() == st.holder ||
             member->GetGUID() == st.freeTank)
             continue;
 
-        (StandsInCamp(member) ? others : melee).push_back(member);
+        std::vector<Player*>& group = StandsFar(st, member) ? hunters : StandsInCamp(member) ? others : melee;
+        group.push_back(member);
     }
 
     std::sort(melee.begin(), melee.end(), IccGuidLess());
     std::sort(others.begin(), others.end(), IccGuidLess());
+    std::sort(hunters.begin(), hunters.end(), IccGuidLess());
     melee.insert(melee.end(), others.begin(), others.end());
     st.node.clear();
     size_t rank = 0;
     for (Player* member : melee)
+        st.node[member->GetGUID()] = rank++;
+
+    rank = 0;
+    for (Player* member : hunters)
         st.node[member->GetGUID()] = rank++;
 }
 
@@ -394,13 +413,14 @@ bool StackSpotOf(LateState const& st, Player* bot, IccLichKingPhaseId phase, Pos
     {
         auto const itr = st.node.find(bot->GetGUID());
         inCamp = StandsInCamp(bot);
-        std::vector<Position> const& nodes = inCamp ? st.campNodes : st.nodes;
+        bool const seatFar = StandsFar(st, bot);
+        std::vector<Position> const& nodes = seatFar ? st.farNodes : inCamp ? st.campNodes : st.nodes;
         if (itr == st.node.end() || nodes.empty())
             return false;
 
         size_t const node = itr->second % nodes.size();
         want = nodes[node];
-        tag = (st.loose ? "loose " : "") + std::to_string(node + 1);
+        tag = (seatFar ? "far " : st.loose ? "loose " : "") + std::to_string(node + 1);
     }
 
     char const* mode = st.frameFor == FRAME_DRAG ? (inCamp ? "" : "drag ") : st.frameFor == FRAME_EDGE ? "edge " : "";
@@ -413,6 +433,16 @@ bool StackOnEdge(LateState const& st) { return st.frameFor == FRAME_EDGE; }
 
 bool CampOnEdge(LateState const& st) { return st.homeFor == FRAME_EDGE; }
 
+size_t CampOf(LateState const& st)
+{
+    auto const nearest = std::min_element(std::begin(CAMPS), std::end(CAMPS),
+                                          [&st](Polar const& a, Polar const& b) {
+                                              return st.camp.GetExactDist2d(PolarSpot(a)) <
+                                                     st.camp.GetExactDist2d(PolarSpot(b));
+                                          });
+    return static_cast<size_t>(nearest - std::begin(CAMPS));
+}
+
 Position FirstCamp() { return PolarSpot(CAMPS[0]); }
 
 Position WalkInSpot(LkState const& st, Player* bot, Creature* boss)
@@ -423,6 +453,9 @@ Position WalkInSpot(LkState const& st, Player* bot, Creature* boss)
     UpdateStack(ahead, bot, boss, LkMembersOnMap(bot), IccLichKingPhaseId::Two);
 
     Position spot;
+    if (CircleWanted(ahead, bot, spot))
+        return spot;
+
     std::string note;
     return StackSpotOf(ahead, bot, IccLichKingPhaseId::Two, spot, note) ? spot : ahead.stackCentre;
 }
