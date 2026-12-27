@@ -264,7 +264,6 @@ void NoteBursts(VdState& st, std::vector<Player*> const& dreamers, std::vector<C
         bool const refreshed = before->second > 0 && before->second < REFRESH_FLOOR_MS;
         bool const gathers = shared && !refreshed && !StacksCapped(dreamer) &&
                              dreamer->GetExactDist(shared) <= CLOUD_VIGOR_RANGE;
-        // a burst can come just after the shared cloud moved on, the one it left is still up then
         Creature* burst = NearestCloud(gathers ? gathered : clouds, dreamer);
         if (burst && dreamer->GetExactDist(burst) <= CLOUD_BURST_RANGE)
             st.popped[burst->GetGUID()] = now;
