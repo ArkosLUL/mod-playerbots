@@ -60,9 +60,11 @@ They ran in window 248 on 2026-12-27, build `a42696d50`, 25 normal, 15 pulls wit
   his whole round.
 
 Halion (`128775a9f`) is in `Custom` since 2026-12-27 (`970aebdec`), his counted test row in mod-dungeon-clear `Custom`
-(`ed0f6a8`), both switched off and not tested yet. The user wants normal and heroic. His 30 pulls at 25 heroic in window 246
-(traces `724_*` from epoch 1798372000 on) are the figures to beat: he runs 20 yd to the raid and is home again after 8 s, the
-raid has dealt a median 0.7M by 10 s and about 270k a second from 12 s on, 8 kills at a median 7:56.
+(`ed0f6a8`), both switched off and not tested yet. The user wants normal and heroic, so window 250 plays 60 pulls at 25 heroic
+and 30 at 25 normal, the countdown on in every second raid. **Compare its two halves only:** round 10 of his strategy
+(`1a067e078`) is in the same build. How his pull went without the countdown, 30 pulls at 25 heroic in window 246 (traces
+`724_*` from epoch 1798372000 on): he runs 20 yd to the raid and is home again after 8 s, the raid has dealt a median 0.7M by
+10 s and about 270k a second from 12 s on, 8 kills at a median 7:56.
 
 Round 1 (step 6) ran in window 238 on build `aeb1f818d`, 25 heroic, countdown on in every second raid. Each cell is with /
 without the countdown:
