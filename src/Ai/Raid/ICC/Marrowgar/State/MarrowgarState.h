@@ -110,6 +110,16 @@ struct LmState
     std::unordered_map<ObjectGuid, Stand> stands;
 };
 
+struct LmRoster
+{
+    Player* mainTank = nullptr;
+    std::vector<Player*> bots;
+    std::vector<Player*> tanks;
+    std::vector<Player*> ranged;
+    std::vector<Player*> baits;
+};
+
+LmRoster ReadLmRoster(Player* bot);
 LmState const* LiveState(PlayerbotAI* botAI);
 LmState const* LmStateOf(Player* player);
 bool BossSettled(LmState const& state, uint32 now);
