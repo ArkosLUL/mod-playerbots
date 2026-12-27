@@ -1280,7 +1280,8 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     | Festergut 25H, Beasts 25H, Flame Leviathan 25 | 30 (30) each | 3:49, 6:34, 3:26 | 30 each, 3:47, 6:36, 3:34 | none |
     | Naxx 25n: Heigan 30, Razuvious, Four Horsemen, Patchwerk, Loatheb 15 each | 90 (90) | 2:08, 2:00, 2:28, 2:13, 2:54 | | the Naxx rewrite is closed (`1ce709b1f`), its raid is one like the others |
 
-    In the freeze the world thread ran on one core for 2.7 s with memory and disk free: not a load from beside it. With the bottlenecks session.
+    In the freeze Windows most likely did not run the server's core for 2.5 s (the bottlenecks session: two runnable threads whose CPU counters
+    stood still, the only case in windows 228 to 253); what held the core is unknown. No boss or bot code points to it.
   - **254**, from 18:26 on `cd3671c36`, 300 raids: Algalon again, Lich King 25H (r58 with 461) with a recording, Gunship 25H and 25N (r5 with
     462), Iron Assembly, Mimiron, Jaraxxus 25H, Sartharion 10n, Blood-Queen 25H and 25N.
   - **Merged for 249:** Gunship r4 (456's 1, 2, 3, 5 and the passenger fix `eda197f8a`) `2a7609eb6`.
