@@ -1220,16 +1220,28 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     | Sapphiron 25n, Razuvious 10n, Loatheb 25n, Four Horsemen 25n | 30 (30) each | 2:49, 2:45, 2:55, 2:27 | with the Naxx session |
     | Gluth 10n | 29: A 9, B 10, C 10 | A 4:19, B 1:45, C 1:46 | with the Naxx session |
 
-  - **249**, from 15:42 (first pulls 16:01, after the instance reset) on `2a7609eb6`, the pre-pull settings back at their defaults, 315 raids: Gunship 25H and 25N (r4), Sartharion 10n again,
-    the contributions session's 60 Maexxna pulls (`maexxna-throws.jobs.json`, for the throw fix `003feac5d`), the rest of `final-5` and
-    `final-6` without their Maexxna rows.
+  - **249**, 15:42 to 16:25 (first pulls 16:01, after the instance reset) on `2a7609eb6`, the pre-pull settings back at their defaults, 220 of 315
+    raids, none lost, 0.26% of the snapshots late: cut short with only the Naxx raids left, 30 at a time; their five jobs moved to 250.
+
+    | Boss | Kills (clean) | Median | Before | Next |
+    |---|---|---|---|---|
+    | Gunship 25H (r4) | 30 (30) | 1:21 | 30, 2:36 | every aim met, r5 `build` (proposal 4) |
+    | Gunship 25N (r4) | 30 (30) | 1:16 | 30, 2:02 | the same |
+    | Sartharion 10n | 27 (27): A 9, B 10, C 8 | 6:17 | 22 in 247, 28 twice on 12-25 | none: 247 was chance, on the slowest server of the day |
+    | Maexxna 25n / 10n | 30 (30) each | 1:30 / 2:00 | 30 each, 1:29 / 1:55 | with the contributions session |
+    | Thaddius 25n / 10n | 30 (30) each | 3:56 / 3:07 | 30 each, 3:55 / 3:04 | with the Naxx session |
+
+  - **250**, built 16:22 on `1a067e078`, mod-dungeon-clear `ed0f6a8`, both pre-pull settings at 1, 345 raids: Halion 25H twice and 25N (r10, 458,
+    every second raid counts down), Flame Leviathan 10 (r12), Valithria 25H and 25N, Lady Deathwhisper 25N, Shadron 10n, the last five Naxx jobs.
   - **Merged for 249:** Gunship r4 (456's 1, 2, 3, 5 and the passenger fix `eda197f8a`) `2a7609eb6`.
+  - **Merged for 250:** Halion r10 `fix` `1a067e078` (the clump stays out of the tank's beam gap), Flame Leviathan r12 `5e0b1fe0c`, Halion's
+    waiting places `970aebdec`.
   - **Thorim r77** `positions`: planned, not built. No layout cuts the chains that cross from group to group (28 today, 29 in the best draft
     over 60 pulls): two thirds come around Sif's landings with the camp walking, wherever its homes are. Seven spots would save a camp bot 8 s
     of walking a pull and leave it under two healers 12% of the time (2%). Asked the user. Plan `polish/plans/thorim-r77-positions.md`;
     its reader fix is in: the walk judge knows the Lightning Charge cone.
-  - **Lanes running:** Lich King r58 `tactics` at 25H (455, the way out, the Val'kyr phase), Halion r10 `fix` at 25H.
-  - **Next lanes:** Gunship 456's proposal 4 once r4 has played, Lich King r59 at 25N (the drain deaths, Spirit Burst), Sindragosa (why the
+  - **Lanes running:** Lich King r58 `tactics` at 25H (455, the way out, the Val'kyr phase), Thorim r77 `build` (459, the seven-place camp).
+  - **Next lanes:** Gunship r5 (456's proposal 4, its plan is on the lane branch), Lich King r59 at 25N (the drain deaths, Spirit Burst), Sindragosa (why the
     last tomb falls later), Council r23, Blood-Queen 25N faster, Valithria and Rotface `positions`.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a

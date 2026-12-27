@@ -37,6 +37,8 @@ was met at all four difficulties on `670b6c835`.
 | | 10N, 10H | 60 of 60 | 1:29, 2:13 | 3 and 11 |
 | `9aed8c1b4`, captain ignores boarders | 25N | 30 of 30 | 2:03 | 29 in 17 |
 | | 25H | 30 of 30 | 2:37 | 0.4 a pull |
+| `2a7609eb6`, round 4 | 25N | 30 of 30 | 1:16 | 7 in 5 of 29 pulls |
+| | 25H | 30 of 30 | 1:21 | 3 in 3 |
 
 Compositions A, B, C at 25H on `9aed8c1b4`: 10 of 10 kills each. Round 4 has no
 pull yet.
@@ -169,6 +171,25 @@ the thaw, and his landing as tank lets the party go like a bot's.
 | Captain on the board tank | over half of every freeze | the same |
 | Rocket hits a pull | not above 10.7 | not above 5.5 |
 | Falls between the ships | 0 (0.9 before the merge) | 0 |
+
+**Result** (window 249, 30 pulls at 25H and 29 at 25N read): every aim met, no
+back-out, all of it stays.
+
+| | 25H | 25N |
+|---|---|---|
+| Kill median | 1:21 | 1:16 |
+| First freeze | 17.3 s | 16.5 s |
+| First hit on the mage after the ice | 5.2 s | 3.7 s |
+| Yards a pull | 2,944 | 2,487 |
+| Fourth cannon after the thaw | 1.3 s | 1.4 s |
+| Captain on the board tank | 75% of a freeze | 78% |
+| Rocket hits a pull | 2.4 | 0.9 |
+| Attackers on the home deck at once | 5 at most | 5 at most |
+| Falls between the ships | 0 | 0 |
+
+At 25H the captain was on the board tank for less than half of 14 of 50
+freezes. The fourth cannon came later than 4 s after 1 of 43 freezes (7 more
+lasted until the kill). Cleave killed the 3 dead at 25H and 6 of the 7 at 25N.
 
 **Back-outs.** All of it: deaths above 1 a pull at either size (0.4 at 25H, 29
 in 30 at 25N), or a wave that overruns the home deck: more than 6 attackers
