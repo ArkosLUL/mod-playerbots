@@ -32,6 +32,7 @@ bool TankHolds(Unit* boss, Player* tank);
 
 std::vector<Player*> const& TanksOf(Player* bot);
 Unit* AssignedBoss(Player* bot);
+Player* SteelbreakerTank(Player* bot);
 
 Position DesignedSpot(Unit* boss);
 std::optional<Position> BossRuneOfPower(Player* bot, Unit* boss);

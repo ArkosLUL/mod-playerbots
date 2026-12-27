@@ -266,14 +266,51 @@ for a bot that is staged (`GetToCStagingBoss` is not `None`), so heroic overlaps
 8. Waiting places, once round 1 shows that the count does no harm in ToC; round 2 need not be done. Shared rule, ready check
    and native test first, tried on Festergut (moves its own code), one boss that stands still and one on a route. Test pulls,
    then the other bosses in small groups. The user sees the places first for every boss outside the "stands still" row.
-9. General mode: in a raid without a config the main tank takes the leader's selected enemy, with the normal step times and
-   the default places of step 8.
-   Bosses whose strategy has its own Army rule keep it (Saurfang, Freya, Yogg-Saron, Vezax, Malygos, Sartharion, Lich King,
-   Blood Princes, Blood-Queen, Rotface, Halion).
+9. General mode, see "The general countdown and eleven more bosses" below. Built 2026-12-27, not run in game.
 10. Docs: new `docs/systems/raid-pre-pull.md`; update the ToC README and boss docs, `docs/raids/README.md`,
    `consumables-and-burst.md`, `warlock.md:166`. Delete the plan.
 
 Each step ends with `pb-check` (`PB_REPO` set to the worktree) over the changed paths and a commit on the branch.
+
+### The general countdown and eleven more bosses
+
+Built on 2026-12-27 on the user's word ("Let's do 2 and 3"), a fresh reviewer read it, findings fixed.
+
+**General countdown.** In every raid but the Trial of the Crusader the leader selects a boss without a row and does a ready check
+within 60 yd of him. `SelectedBoss` in `RaidWaitingPlaces.cpp` builds a row for him: default places toward the leader, the main
+tank pulls, every step but totems (fire totems start fights early). It takes only a boss who is idle, hostile, attackable, not
+passive and standing still. Every other ready check works as before.
+
+- Enemies standing within 25 yd of him count as his company (`.company`): the bots keep the clearance from each of them. An enemy
+  who walks there refuses the ready check, he may be a patrol.
+- `.noCountdown` rows refuse a boss: his strategy already sets up the start (Saurfang, Putricide, Blood Princes, Sindragosa, Lich
+  King, Thorim, Mimiron, Algalon, Zarithrian, Thaddius with Stalagg and Feugen, Razuvious, Twin Emperors, C'Thun), or he has no
+  safe place (Gluth attacks everyone within 50 yd on his floor) or is fought from vehicles (Flame Leviathan).
+
+**Rows with default places:** Kologarn, Onyxia, Saviana, Baltharus, Anub'Rekhan, Faerlina, Heigan (he wanders 4 yd, so the
+clearance grows by that around his home). **With places of their own:**
+
+| Boss | Places |
+|---|---|
+| Iron Assembly | default places, but the tank who holds Steelbreaker in the fight pulls (`.puller`) |
+| Sartharion | main tank on the line to the corner he drags him to, everyone else in rows at 300 degrees, out of the boss's way |
+| Maexxna | healers and ranged on their fight places |
+| Four Horsemen | the two baiters, the first healer and the stack on their fight places, without sight to the boss (`.openingInSight`) |
+
+Floor and sight to the boss were checked with `navprobe` for the default places of all eleven. In today's pulls without a
+countdown all but Kologarn first run 14 to 50 yd to the raid, which costs 5 to 10 s.
+
+Test rows in mod-dungeon-clear `feat/pull-places`: the ten of these bosses that have one (Onyxia has none), and for the general
+countdown Sapphiron, Tenebron, Shadron and Vesperon.
+
+**Next, ordered by the user on 2026-12-27: Malygos.** He can not be attacked before the Focusing Iris is used, then his script
+starts the fight.
+
+### Window 262
+
+Hodir, 25 normal, 30 pulls with the countdown and the fixed totems (traces `603_*` from epoch 1798404960 on, build
+`e0a6bebbe`): 30 kills, every fight began 0.0 to 0.3 s after zero (3.6 to 4.0 s before it in window 259), always on a tank.
+Mean kill time 152.2 ± 1.7 s, against 157.0 s without the countdown in window 259. Nothing is left to fix.
 
 ## Verification
 

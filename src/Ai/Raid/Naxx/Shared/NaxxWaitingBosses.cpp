@@ -6,7 +6,9 @@
 
 #include "NaxxWaitingBosses.h"
 #include "Creature.h"
+#include "FourHorsemenStands.h"
 #include "LoathebOpening.h"
+#include "MaexxnaStands.h"
 #include <cmath>
 
 namespace
@@ -14,6 +16,18 @@ namespace
 constexpr uint32 NPC_PATCHWERK = 16028;
 constexpr uint32 NPC_GROBBULUS = 15931;
 constexpr uint32 NPC_LOATHEB = 16011;
+constexpr uint32 NPC_ANUBREKHAN = 15956;
+constexpr uint32 NPC_FAERLINA = 15953;
+constexpr uint32 NPC_MAEXXNA = 15952;
+constexpr uint32 NPC_HEIGAN = 15936;
+constexpr uint32 NPC_THANE_KORTHAZZ = 16064;
+constexpr float THANE_CORNER_BEARING = -65.0f * static_cast<float>(M_PI) / 180.0f;
+constexpr float MAEXXNA_RAID_BEARING = 100.0f * static_cast<float>(M_PI) / 180.0f;
+constexpr uint32 NPC_GLUTH = 15932;
+constexpr uint32 NPC_THADDIUS = 15928;
+constexpr uint32 NPC_STALAGG = 15929;
+constexpr uint32 NPC_FEUGEN = 15930;
+constexpr uint32 NPC_RAZUVIOUS = 16061;
 constexpr uint32 NPC_STITCHED_GIANT = 16025;
 constexpr float GIANTS_JOIN_RANGE = 300.0f;
 
@@ -43,6 +57,37 @@ RaidWaitingBosses const& NaxxWaitingBosses()
          .stepsOff = StepBit(Step::Army) | StepBit(Step::Totems),
          .facing = static_cast<float>(M_PI_2),
          .opening = &NaxxLoatheb::LoathebWaitingSpot},
+        {.entry = NPC_ANUBREKHAN,
+         .leaderRange = 60.0f,
+         .stepsOff = StepBit(Step::Totems),
+         .facing = static_cast<float>(M_PI)},
+        {.entry = NPC_FAERLINA,
+         .leaderRange = 60.0f,
+         .stepsOff = StepBit(Step::Totems),
+         .facing = static_cast<float>(-M_PI_2),
+         .company = true},
+        {.entry = NPC_MAEXXNA,
+         .leaderRange = 60.0f,
+         .stepsOff = StepBit(Step::Totems),
+         .facing = MAEXXNA_RAID_BEARING,
+         .opening = &NaxxMaexxna::MaexxnaWaitingSpot},
+        {.entry = NPC_HEIGAN,
+         .leaderRange = 60.0f,
+         .stepsOff = StepBit(Step::Totems),
+         .facing = static_cast<float>(M_PI_2)},
+        {.entry = NPC_THANE_KORTHAZZ,
+         .leaderRange = 80.0f,
+         .stepsOff = StepBit(Step::Totems) | StepBit(Step::MirrorImage) | StepBit(Step::Redirect) |
+                     StepBit(Step::Potion),
+         .facing = THANE_CORNER_BEARING,
+         .company = true,
+         .openingInSight = false,
+         .opening = &NaxxFourHorsemen::HorsemenWaitingSpot},
+        {.entry = NPC_GLUTH, .noCountdown = true},
+        {.entry = NPC_THADDIUS, .noCountdown = true},
+        {.entry = NPC_STALAGG, .noCountdown = true},
+        {.entry = NPC_FEUGEN, .noCountdown = true},
+        {.entry = NPC_RAZUVIOUS, .noCountdown = true},
     };
     return bosses;
 }

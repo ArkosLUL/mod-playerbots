@@ -312,6 +312,12 @@ Unit* AssignedBoss(Player* bot)
                 });
 }
 
+Player* SteelbreakerTank(Player* bot)
+{
+    Unit* steelbreaker = ViewOf(bot).members.steelbreaker;
+    return steelbreaker ? TankOf(bot, steelbreaker) : nullptr;
+}
+
 Position DesignedSpot(Unit* boss)
 {
     MemberDesign const* design = DesignOf(boss);

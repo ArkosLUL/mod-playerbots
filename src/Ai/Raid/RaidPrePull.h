@@ -96,6 +96,7 @@ struct RaidPrePullClock
 };
 
 bool IsRaidPrePullOn(uint32 instanceId);
+RaidPrePullConfig const* RaidPrePullConfigFor(uint32 mapId);
 
 RaidPrePullState* TickRaidPrePull(PlayerbotAI* botAI);
 RaidPrePullState* FindRaidPrePull(Player* bot);

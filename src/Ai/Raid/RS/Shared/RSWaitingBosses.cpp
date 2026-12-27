@@ -80,6 +80,15 @@ RaidWaitingBosses const& RsWaitingBosses()
          .facing = HALION_RAID_BEARING,
          .opening = &HalionWaitingSpot,
          .roomReady = &IsHalionAwake},
+        {.entry = NPC_SAVIANA_RAGEFIRE,
+         .leaderRange = 60.0f,
+         .stepsOff = StepBit(Step::Totems),
+         .facing = -RAID_PI / 2.0f},
+        {.entry = NPC_BALTHARUS_THE_WARBORN,
+         .leaderRange = 60.0f,
+         .stepsOff = StepBit(Step::Totems),
+         .facing = RAID_PI / 2.0f},
+        {.entry = NPC_GENERAL_ZARITHRIAN, .noCountdown = true},
     };
     return bosses;
 }

@@ -8,6 +8,7 @@
 #define _PLAYERBOT_FOURHORSEMENSTANDS_H
 
 #include "FourHorsemenFight.h"
+#include "Position.h"
 #include <optional>
 
 namespace NaxxFourHorsemen
@@ -16,6 +17,7 @@ std::optional<Stand> HomeOf(Player* bot);
 std::optional<Stand> BaitStand(Player* bot);
 std::optional<Stand> Place(Player* bot);
 bool HoldsPlace(Player* bot);
+std::optional<Position> HorsemenWaitingSpot(PlayerbotAI* botAI, Creature* thane);
 void NoteDuty(Player* bot);
 }
 

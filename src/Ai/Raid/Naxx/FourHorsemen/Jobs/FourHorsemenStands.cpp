@@ -15,6 +15,7 @@
 #include "PlayerbotAI.h"
 #include "RaidDifficulty.h"
 #include "RaidObs.h"
+#include "RaidWaitingPlaces.h"
 #include <algorithm>
 #include <tuple>
 
@@ -183,6 +184,20 @@ std::optional<Stand> Place(Player* bot)
 }
 
 bool HoldsPlace(Player* bot) { return ZoneStep(bot) || HomeOf(bot) || WaitsBeforeSir(bot); }
+
+std::optional<Position> HorsemenWaitingSpot(PlayerbotAI* botAI, Creature* /*thane*/)
+{
+    Player* bot = botAI->GetBot();
+    std::optional<Stand> stand = StagePlace(bot);
+    if (!stand && (PlayerbotAI::IsTank(bot) || RaidWaitsWithArmy(bot)))
+        return std::nullopt;
+
+    if (!stand)
+        stand = PlayerbotAI::IsHeal(bot) && JobOf(bot) == HealerJob::Front ? OnFloor(FRONT_HEALER_PLACE)
+                                                                           : StackPlace(bot);
+
+    return Position(stand->at.x, stand->at.y, FLOOR_Z);
+}
 
 void NoteDuty(Player* bot)
 {
