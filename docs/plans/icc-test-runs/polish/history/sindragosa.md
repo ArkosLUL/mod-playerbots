@@ -3580,3 +3580,88 @@ carrier's Hand to the 80% floor. `338 circle` graded grips whose warlock ran beh
 178 of the 183 others ported, so it no longer does.
 
 **No new place, no tank place or run touched. Shared code:** none.
+
+## Round 44 (7bb049ffc pulled: round 43 judged)
+
+**Read:** window 241's 30 25H and 30 25N pulls, 60 and 87 air phases, by the plan's scripts, the reader's new figures and a
+replay. Plan: [sindragosa-r44-build](../plans/sindragosa-r44-build.md), the user's order (451).
+
+**Verdict on round 43:** every aim met, all of it stays.
+
+| | 90de859d4, 60 pulls | Aim in 30 | 7bb049ffc, 30 pulls |
+|---|---|---|---|
+| kills / clean, A/B/C | 53 / 17, 12, 18 of 20 | 8/8/8 | 28 / 9, 9, 9 of 10 |
+| median kill | 6:23 | 6:23 or less | 6:15 |
+| paladins dead within 13 s of a last-phase Hand | 10 of 83 | 2 or fewer | 1 of 37 |
+| last-phase Hands from the holy paladin | 42 of 83 | under a third | 6 of 37 |
+| holders dead within 5 s of a dropped Hand | 0 replayed | 0 | 0 |
+| a tank dead before the 6th death | 15 | 6 or fewer | 2 |
+| her first swing on a non-tank as she lands | 6 of 180 | 1 or fewer | 0 of 58 |
+
+25N 30 of 30, 7:24 (7:33).
+
+**Checked against the plan**
+
+- Pair changes were undercounted: the script counts a hide only from the marker's note, up to 0.25 s after bots picked, and
+  missed 22% of them. A damage dealer changes 1.14 times an air phase at 25H, not 0.94, and 640 of 825 at least once, not
+  581.
+- Hunters: the plan's one case is the rule. Of the 23 s to the 4th blast 12.8 s went to a tomb in melee reach, 9.8 s of it
+  with another over 13.9 yd off standing. Auto Shots: none from within 8.8 yd, 20 from there to 13.8, 227 from beyond.
+- 278 of 4,560 bots at a 25H blast stood within 2.2 yd of a tomb, inside its ice block (358 forbids it).
+
+**Replay** of the deal on the recorded markers, tombs and damage rates. It walks and changes pairs less than the bots did
+(3.8 s for 6.1), so compare its rows with each other:
+
+| Tombs at 12.5% before the 4th blast | 25H, of 360 | 25N, of 425 | changes a dealer, 25H | walk, 25H |
+|---|---|---|---|---|
+| dealt at each bomb (7bb049ffc) | 292 | 201 | 0.58 | 3.8 s |
+| one deal, even per pair | 307 | 225 | 0.00 | 2.8 s |
+| one deal, even per tomb (built) | 307 | 244 | 0.00 | 2.8 s |
+| the same, ranged to the nearest pair | 319 | 251 | 0.00 | 2.3 s |
+
+A tank weighed as half a damage dealer changed nothing, so the deal counts bots. The last row goes past the plan: an idea
+if the walk stays over 4.5 s.
+
+**Changes**
+
+1. *One pair for all four bombs* (`DealTombPairs`, `UpdateBombHide`, `Jobs/SindragosaWalks.cpp`). It waits 0.25 s from the
+   first tomb, so a scan between two landings deals no half set. The one walk left at a marker: to the side of its own
+   pair the bomb can't see. Tombs up to 6 yd apart make a pair (partners 3.0-4.9 yd, pairs 9.6 or more). Not in the plan:
+   of a pair's hides in time, one outside the partner's ice block goes before a nearer one inside it. With none in time
+   the nearest hide of any pair is taken, as before.
+2. *Ranged and healers stay after the 4th blast* until no air tomb stands or she lands (`UpdateWalks`). `owned` feeds only
+   the two movement blocks, so no cast waits by it. The release pick now wants a tomb in sight, since they can't walk into
+   it. Nor can healers step into reach of anyone for those 2-3 s, as before the blast.
+3. *Hunters' picks*, before and after the blast, skip a tomb inside Auto Shot's minimum range while an open one beyond it
+   is in sight (`Jobs/SindragosaTargets.cpp`). With one pair, as on 10-man, they fight on as before.
+
+**Result** (window 243, 30 pulls each on b2819878e, 60 and 89 air phases):
+
+| | 25H (before) | 25N (before) | Aim |
+|---|---|---|---|
+| pair changes a damage dealer an air phase | 0.28 (1.14) | 0.16 (0.99) | missed at 25H by little; met |
+| walk, tombs' landing to the 4th blast | 4.0 s (6.1) | 3.6 s (5.6) | met |
+| tombs at 12.5% before the 4th blast | 287 of 360 (302) | 340 of 445 (285 of 435) | missed; met |
+| tombs broken early / deaths to Frost Bomb | 0 / 0 | 0 / 0 | met |
+| ranged and healers backing off after it | 0 of 666 (273 of 667) | 0 of 1,040 (434 of 1,022) | met |
+| last tomb gone after it, median | 2.7 s (2.0) | 3.1 s (2.7) | missed; at 25H past 2's out of 2.4 s |
+
+Kills and kill time are the same as before. The user ordered both changes (451), so 2 stays until they decide. Why the last tomb
+falls 0.4 to 0.7 s later isn't known; that is the next read of these pulls, with `hopsum.py`'s hunter figure, not taken yet.
+
+**Next window must show** (30 pulls each; `--window`, `air phases`). Nothing broke early and nobody died to a Frost Bomb in
+147 air phases, so the plan's "half as many again" is a count here.
+
+| | 25H now | 25N now | Expected | Back out |
+|---|---|---|---|---|
+| pair changes a damage dealer an air phase | 1.14 | 0.99 | 0.2 or fewer | - |
+| walk, tombs' landing to the 4th blast | 6.1 s | 5.6 s | 4.5 s or less | - |
+| tombs at 12.5% before the 4th blast | 302 of 360 | 285 of 435 | 320; 310 | under 260; 245: 1 goes |
+| tombs broken early / deaths to Frost Bomb | 0 / 0 | 0 / 0 | 0 / 0 | over 4 or over 2: 1 goes |
+| ranged and healers backing off after it | 273 of 667 | 434 of 1,022 | 0 | - |
+| last tomb gone after it, median | 2.0 s | 2.7 s | 1.7 s; 2.4 s or less | over 2.4 s; 3.2 s: 2 goes |
+| a hunter's damage to the 4th blast (`hopsum.py`) | 227k | - | 250k or more | under 200k: 3 goes |
+| clean, A/B/C | 9/9/9 | 10/10/10 | 8 or more each | - |
+
+**Reader:** `--air` prints and `--window` pools the first six rows. **No new place, no tank place or run touched. Shared
+code:** none.

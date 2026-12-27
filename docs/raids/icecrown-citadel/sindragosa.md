@@ -168,8 +168,10 @@ buffet or splash walk.
   breath hits one tank: 16 s after it 7 of 744 breaths still hit both tanks. The early taunt brings about 4 Buffet
   stacks into the next breath rather than 2. The user lets the taunt move to 8-10 s after the breath if holder deaths
   rise.
-- **Taunted only from within 5 yd of T**, so she doesn't turn: swappers that taunted from M or mid-walk turned her
-  breath onto the raid (about 77 hits in 6 pulls).
+- **Taunted only from within 1.5 yd of T**, so she doesn't turn: swappers that taunted from M or mid-walk turned her
+  breath onto the raid (about 77 hits in 6 pulls). From 5 yd she still turned 10°, and place 1 lies 4° outside a straight
+  cone: 6 of 120 first last-phase breaths were cast right after such a taunt and killed 4 healers there, the other 114
+  hit only tanks.
 - **At 2 Buffet stacks or less** (**user call**, over 1), after the video: holds of at most 31 s, handed over at up to 5
   stacks, taken at 0-2. A free tank at 2 sheds first (399), taken once clean, only while the holder has 4 or less and a
   tomb stands with nobody beaconed or the next lands within 2 s: early holds begun at 0-1 stacks lost their tank 5 of 62
@@ -351,13 +353,16 @@ phase chilled melee wear the newest tomb meanwhile (248): Chilled procs only fro
   stand but MT keeps 12, the dodge's 11 plus the yard a bot may park short.
 - **A beacon is a hazard only where it will freeze**, its spot or as far as it gets, never where it is now: half the
   last phase's splash dodges were from one walking past, who froze 10.5 yd or more away.
-- **One tomb pair a bot for all four bombs** (**user call**, 451, amending 142's new spread at each bomb), dealt at the
-  first marker. Tanks and melee go evenly over the pairs, counted per tomb, so a tomb without a partner gets half as
-  many; the ranged even out the rest. Healers take the nearest pair: any two hides of one bomb lie within 23 yd. Dealing
-  anew at each bomb made a damage dealer change pairs 1.14 times an air phase, a 2 s walk each; replayed, one deal wears
-  no fewer tombs.
-- **A bot leaves its pair** when it has no hide there in time, or once, a melee damage dealer, when the pair is worn and
-  another is not.
+- **One tomb pair a bot for all four bombs** (**user call**, 451, amending 142's new spread at each bomb), dealt once every
+  frozen player has his tomb, which spawns 0.5 s after the freeze. Tanks and melee go evenly over the pairs, counted per
+  tomb, so a tomb without a partner gets half as many; the ranged even out the rest. Healers take the nearest pair: any
+  two hides of one bomb lie within 23 yd. Dealing anew at each bomb made a damage dealer change pairs 1.14 times an air
+  phase, a 2 s walk each.
+- **The deal ignores the time to the first blast.** P1's hides lie 24 yd off the stage, 3.4 s and the 1 s margin with
+  about 4.7 s left: dealt only when in time, P1 got 1 to 3 of 15 bots, kept half its health and fell last, 3.9 s after the
+  4th blast. Sending the ranged to the nearest pair starves it further.
+- **A bot without a hide at its pair in time takes the nearest and returns with the next marker**; made its pair for good,
+  that hide emptied P1 too. Only a melee damage dealer changes pairs, once, when its own is worn and another is not.
 - A tomb within 3 yd of the marker doesn't count, and a hide must be reached 1 s before the blast. Of a pair's two hides
   the one clear of the partner's ice block goes first: 6% of the bots at a 25H blast stood in a block.
 - **Hide spots are checked by a navmesh raycast from the tomb**, not from the bot, which fails along the floor's edge;
@@ -639,18 +644,18 @@ before these:
 | `e548a2feb` | carriers cast no totems, place 1 left when nothing heals from it, healthy carriers first onto it, the self heal from 60% | - | 18 |
 | `90de859d4` | Judgement of Light kept up, healers' instants on walks, externals owed through the global cooldown and over walks | 30 | 53 of 60 |
 | `7bb049ffc` | the 80% floor and 50% drop of Hand of Sacrifice, retribution paladins' turn at it and at Judgement of Light, the holder's taunt as she lands, damage dealers' instants on walks | 30 | 28 |
+| `b2819878e`, `547835028` | one tomb pair a bot, ranged and healers in place until the last air tomb is gone, hunters' tomb picks | 60 of 60 | 55 of 60 |
 
-**Now**, on `7bb049ffc`: 25N all clean, 7:24. 25H 27 of 30 clean, 9 of 10 in each design, at a median 6:15; a tank dead
-before the 6th death in 2 of 30.
+**Now**, on those two: 25N all clean, 7:18 to 7:31. 25H clean A 19, B 17, C 19 of 20, medians 6:13 to 6:23.
 
-**Built since, not pulled**: one tomb pair a bot, ranged and healers in place until the last air tomb is gone, hunters'
-tomb picks.
+**Built since, not pulled**: every tomb pair dealt and kept, the swap taunt from 1.5 yd off T.
 
-**Open**, ranked by 25H pulls missed on `90de859d4` (of 60, or of those graded):
+**Open**, ranked by 25H pulls missed on `547835028` (of 30, or of those graded):
 
-1. The last phase: `buffet peak` 56, `407 ticks` 55, `buffet cover` 54, `swap stacks` 29, `swap rhythm` 29.
-2. `backlash` 56, `244 free cast` 34 of 54.
-3. `melee flank` 59 (2.6 s a kill, mostly the line's own rule), `383 healer ground` 36 of 59, `cold healers` 30.
+1. The last phase: `buffet peak` 28, `407 ticks` 27, `buffet cover` 27, `swap stacks` 14, `swap rhythm` 14.
+2. The air tombs: `359 hold` 26, `asphyxiation` 19, `356 break` 14, P1 short of bots.
+3. `backlash` 30, `244 free cast` 14 of 27.
+4. `melee flank` 29 (2.6 s a kill, mostly the line's own rule), `383 healer ground` 19, `cold healers` 14.
 
 25N on `0cbe79887` misses the same lines, and `ice guard` before the prisoners kept their shield.
 
@@ -677,6 +682,7 @@ its back-out beside it.
 | `sg.unchained` | `carrier` or `spot N` (`far` the far shadow, `park` where Instability started), with ` wait` or ` hold`; `stay N` waiting there for the next cast |
 | `sg.chilled`, `sg.splash` | `stop`; `dodge`, `blocked` |
 | `sg.hide` | `bomb <tomb>` (` wait` still casting), `buffet <tomb>`, `wait` (the free tank off a beacon) |
+| `sg.pair` | the tomb pair a bot was dealt, ` away` while it hides at another |
 | `sg.tombbreak`, `sg.tombhands` | `1` on the newest last-phase tomb let go; on a ranged bot asked to help break it |
 | `sg.target` | the resolver's rule: `skull`, `boss`, `flying`, `air`, `opener`, `brake`, `chilled`, `flank`, `tombed`, `held`; air tombs `hide`, `near`, `tomb`, `lead`, `release`; ground `break`, `tomb`, `melee`, `wear` |
 | `sg.defensive`, `sg.humancall` | the tank's button, `covered`, `none` ready, `idle`; the call to a human tank |
@@ -692,7 +698,7 @@ explains each key at length, and what older builds wrote. Its `--help` lists the
 tactic's threshold beside its result, `n/a` where the pull never met the condition; a number in a line's name is the
 plan decision it grades. `--window <report>...` pools `--aims`, `--cleave`, `--light`, `--ahead`, the opening's threat,
 the last phase's tank and healer deaths, the air phases' walks, pair changes and tomb wear (`--air` prints them per
-phase) and the `--guide` fails over a window report's pulls.
+phase), the breaths a swap taunt turned (`--tanks`) and the `--guide` fails over a window report's pulls.
 
 What the rows don't say:
 

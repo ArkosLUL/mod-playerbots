@@ -22,9 +22,9 @@ beacon every 18-22 s, its tomb about 7 s later, splash 10 yd centre to centre).
 Air: she flies to the beacon point (4476.0, 2484.4, 247.9), casts 2/5/2/6
 beacons, bombs four times from the far station (markers 6 s apart, each blast
 5.5 s after its marker, tombs block sight) and lands at L 5.5 s after the 4th;
-air damage only as she rises, beacons and lands. Ice Tombs (652,626 at 25, 301)
-land about 0.25 s before the 1st marker, so the 4th blast comes about 23.9 s
-after them and Asphyxiation (8% a s, 22.5 s after landing) 1.4 s before it.
+air damage only as she rises, beacons and lands. The freeze comes about 0.25 s
+before the 1st marker, its Ice Tombs (652,626 at 25, 301) 0.5 s later, the 4th
+blast 23.9 s after it and Asphyxiation (8% a s) 1.4 s before that.
 Blistering Cold: Icy Grip 33.5 s after the pull (32-37 s after touchdown),
 skipping holders of her Tank Marker 71038 (her melee in the last 30 s), then a 5
 s cast, 25 yd. Tail Smash 20 s after the pull (16-20 s after touchdown), then
@@ -34,8 +34,7 @@ front; Frost Breath is a 24° cone (10N 75°), 60 yd. 25H Frost Bomb hits
 150-200k, prisoners too, whose block (69700) cuts Frost by 99% until they give
 an attack order; 25H runs under the 30% zone buff (205). Heroic's last
 phase is lost to healing: Unchained Magic silences 2.7 of the 5 healers for 30
-of every 32.6 s (80 on the real server, the user: no report now), and Frost Aura
-on Buffet stacks takes the raid first.
+of every 32.6 s (80 on the real server, the user: no report now).
 
 **Layout** (every stand and its bounds: boss doc, Layout; 334-340 r24, F r25, S,
 H, HT r28, MT r35). Held at L (4419.19, 2484.57) facing east, her side to the
@@ -61,25 +60,26 @@ under 7%. No casts from 37% to the phase's start. No floor in the far shadow
 (r38; `Jobs/SindragosaBuffet`). The tomb model holds air tombs to 0.4 s after the 4th
 blast, floor 10%, 10-man 15% (359; `--model`).
 
-**Status** on b2819878e (r44). 25N 30 of 30, 7:18 to 7:31. 25H 27 of 30 kills, 9 of 10 clean in each design, medians 6:13 to
-6:17. Both pass 8 of 10. On 7bb049ffc (r43) 30 of 30 at 7:24 and 28 of 30 at 6:15. 10-man not pulled.
+**Status** on b2819878e and 547835028 (both r44's code). 25N 60 of 60, 7:18 to 7:31. 25H clean A 19, B 17, C 19 of 20,
+medians 6:13 to 6:23. Both pass 8 of 10. 10-man not pulled.
 
 **Open failures** of 25H, ranked by cost:
 
-1. *No target:* 22-23% of the raid's damage in each design, up to 87 s of the kill, mostly forced.
-2. *Walks:* 27 s of casting a ranged bot a pull, 81% of its walking not needed; `stand` costs most, then the bomb hides
-   (r44).
-3. *Last-phase deaths:* Cleave took 5 of the first 6 dead in C's one failed pull.
-4. On 90de859d4, of 60 pulls: `buffet peak` 56, `407 ticks` 55, `buffet cover` 54, `swap stacks` 29, `swap rhythm` 29,
-   `backlash` 56 (waived, 187); Chilled to the Bone 15% of the last phase's damage off the tanks, no bug found.
+1. *The last air tomb* 2.7 s after the 4th bomb (25N 3.4): the west pair short of bots, mended in r45, not pulled.
+2. *No target:* 22-23% of the raid's damage in each design, up to 86 s of the kill, mostly forced.
+3. *Walks:* 24 s of casting a ranged or healer bot a pull, 79% of its walking not needed; `stand` costs most.
+4. *Last-phase deaths:* her breath through the raid once the holder falls; one a swap taunt turned (r45).
+5. Of 30 on 547835028: `buffet peak` 28, `407 ticks` 27, `buffet cover` 27, `swap stacks` 14, `swap rhythm` 14, `backlash`
+   30 (waived, 187); Chilled to the Bone 15% of the last phase's raid damage, no bug found.
 
 **Fixes in place**
 
-- r1-r42: hold, but healthy carriers first onto place 1 (r41) went out again.
+- r1-r42: hold, but r41's healthy carriers first onto place 1.
 - r43: a carrier's Hand of Sacrifice from 80% health, dropped under 50%; the retribution paladin's Hand and Light
   (448); the holder's taunt as she lands; damage dealers' instants on walks. Holds, every aim met.
 - r44: one tomb pair a bot; ranged and healers in place until the last air tomb is gone; hunters' picks outside their
-  minimum range (451). Works, but the tombs don't fall sooner, see round 44's result.
+  minimum range (451). Walks and changes fell, 2 and 3 hold, the deal starved the west pair.
+- r45: every pair dealt and kept; the swap taunt from 1.5 yd off T. Not pulled.
 
 **Causes found, not fixed** (boss doc, Known gaps): Backlash bursts, healers dead as air prisoners (188, 300), no Divine
 Guardian from a carrier.
@@ -87,10 +87,11 @@ Guardian from a carrier.
 **Ideas rejected**
 
 - Her facing south, raid east; holding her on the balcony; re-dragging her
-  south in the last phase (breath and tail over the raid).
+  south in the last phase.
 - Bomb hides on the nearest tomb within 5% of the healthiest (r3): all on one.
   A Frost Resistance Totem (r10): party-only. A healers' Cold run across her
   breath line (r11). Floor height off her snapshot z (r14): 3.4 yd too high.
+- Ranged dealt to the nearest tomb pair, the west pair a bot more (r45 replay): fewer tombs worn, no gain.
 - Covering a stacked hider's tomb (r23, r24): 388's 40% floor instead. Ground
   area spells aimed at a tomb (r25): no sight.
 - Place 1 moved into the healers' sight (r40): within Backlash of T.
@@ -100,10 +101,9 @@ Guardian from a carrier.
 - S2, M2, hides a yard farther out (r33); far shadow stop 20.5 yd (r37): no gain.
 - Externals and tank buttons at every ground Cold (r10-r38): none left for the
   last phase.
-- Carriers at 70% health first onto place 1 (r41): 23 of 154 stays ended in a
-  death, 22 of 162 before.
-- A stop at 3 Instability by health (r40 replay): 2-4 of 31 saved. A discipline
-  priest's Pain Suppression on itself blocked (r40): 11 of 12 priests lived.
+- Carriers at 70% health first onto place 1 (r41): no fewer deaths.
+- A stop at 3 Instability by health (r40 replay): 2-4 of 31 saved. Pain Suppression
+  off oneself (r40): 11 of 12 priests lived.
 
 **User answers in force** (`icc-test-runs.PLAN.md` Decisions): every difficulty
 and size, a design without the class skips the job (30); Instability hold (83);
@@ -176,7 +176,7 @@ heroic dealers without Instability stay with the ranged, heroic carriers silent
 from 37% to the phase's start (lane may tune), the far shadow's carrier stopped
 only within 20.1 yd (414 h-k); heals timed before the hits on the tank that holds
 her (415); the holy paladin's Beacon of Light on that tank, moved at each swap
-(423). Done call: 25N done; 25H at 8 of 10 on 7bb049ffc; baseline f6aff54e5.
+(423). Done call: 25N done; 25H at 8 of 10 since 7bb049ffc.
 
 **Open questions**
 
@@ -188,87 +188,91 @@ her (415); the holy paladin's Beacon of Light on that tank, moved at each swap
    would keep only the healers without Unchained Magic. Today one always stays (407d). I recommend no: since round 42 5
    of 53 stays begun that low ended in a death, before 14 of 50.
 
-## Round 44 (7bb049ffc pulled: round 43 judged)
+## Round 45 (547835028 pulled: round 44 judged)
 
-**Read:** window 241's 30 25H and 30 25N pulls, 60 and 87 air phases, by the plan's scripts, the reader's new figures and a
-replay. Plan: [sindragosa-r44-build](plans/sindragosa-r44-build.md), the user's order (451).
+**Read:** windows 243 and 253, 60 pulls a size on round 44's code, 120 air phases at 25H and 177 at 25N, beside 60 25H
+pulls on `7bb049ffc`; a replay of the tomb deal on all of them; every last-phase breath of the 120 25H pulls.
 
-**Verdict on round 43:** every aim met, all of it stays.
+**Verdict on round 44** (25H, windows 243 / 253; A/B/C are 253's):
 
-| | 90de859d4, 60 pulls | Aim in 30 | 7bb049ffc, 30 pulls |
-|---|---|---|---|
-| kills / clean, A/B/C | 53 / 17, 12, 18 of 20 | 8/8/8 | 28 / 9, 9, 9 of 10 |
-| median kill | 6:23 | 6:23 or less | 6:15 |
-| paladins dead within 13 s of a last-phase Hand | 10 of 83 | 2 or fewer | 1 of 37 |
-| last-phase Hands from the holy paladin | 42 of 83 | under a third | 6 of 37 |
-| holders dead within 5 s of a dropped Hand | 0 replayed | 0 | 0 |
-| a tank dead before the 6th death | 15 | 6 or fewer | 2 |
-| her first swing on a non-tank as she lands | 6 of 180 | 1 or fewer | 0 of 58 |
-
-25N 30 of 30, 7:24 (7:33).
-
-**Checked against the plan**
-
-- Pair changes were undercounted: the script counts a hide only from the marker's note, up to 0.25 s after bots picked, and
-  missed 22% of them. A damage dealer changes 1.14 times an air phase at 25H, not 0.94, and 640 of 825 at least once, not
-  581.
-- Hunters: the plan's one case is the rule. Of the 23 s to the 4th blast 12.8 s went to a tomb in melee reach, 9.8 s of it
-  with another over 13.9 yd off standing. Auto Shots: none from within 8.8 yd, 20 from there to 13.8, 227 from beyond.
-- 278 of 4,560 bots at a 25H blast stood within 2.2 yd of a tomb, inside its ice block (358 forbids it).
-
-**Replay** of the deal on the recorded markers, tombs and damage rates. It walks and changes pairs less than the bots did
-(3.8 s for 6.1), so compare its rows with each other:
-
-| Tombs at 12.5% before the 4th blast | 25H, of 360 | 25N, of 425 | changes a dealer, 25H | walk, 25H |
+| | before | aim | now | A/B/C |
 |---|---|---|---|---|
-| dealt at each bomb (7bb049ffc) | 292 | 201 | 0.58 | 3.8 s |
-| one deal, even per pair | 307 | 225 | 0.00 | 2.8 s |
-| one deal, even per tomb (built) | 307 | 244 | 0.00 | 2.8 s |
-| the same, ranged to the nearest pair | 319 | 251 | 0.00 | 2.3 s |
+| pair changes a damage dealer an air phase | 1.14 | 0.2 | 0.28 / 0.24 | 0.23, 0.29, 0.21 |
+| walk, tombs' landing to the 4th blast | 6.2 s | 4.5 s | 4.0 / 4.0 s | 3.8, 4.3, 4.0 |
+| tombs at 12.5% before it, of 360 | 302, 278 | 320 | 287 / 268 | 83, 92, 93 of 120 |
+| last tomb gone after it, median | 2.0 s | 2.4 s or less | 2.7 / 2.7 s | 2.7, 2.5, 2.9 |
+| a hunter's damage to the 4th blast (`hopsum.py`) | 227k, 223k | 250k | 223k / 223k | - |
+| broken early, bomb deaths, backing off | 0, 2, 40% | 0 | 0 / 0 | 0 |
+| clean | 9/9/9 | 8 each | 9/9/9, 10/8/10 | |
 
-A tank weighed as half a damage dealer changed nothing, so the deal counts bots. The last row goes past the plan: an idea
-if the walk stays over 4.5 s.
+25N: 0.16, 3.6 s, 343 of 438, last tomb 3.1 / 3.4 s, 30 of 30 twice.
+
+- *Change 2 (standing still) stays*, though 2.7 and 3.4 s are past its outs of 2.4 and 3.2 s: it isn't the cause. With
+  every tomb at 12.5% or less at the blast the last goes in 1.7 s (1.9 before), the raid's damage on tombs in those 2 s
+  is the same (174k a second, 176k).
+- *Change 3 (hunters)* did nothing measurable, above its out of 200k: stays.
+- *Change 1 (one pair a bot)* had the fault below: mended, not taken out.
+
+**Picked: the last tomb falls late because the west pair is short of bots.**
+
+- A tomb over 20% at the blast: 4 of 120 phases before, 68 now, median 50% there, gone 3.9 s after it. It is a west one
+  (x 4426): over 25% in 62 of 120, the other two pairs in none.
+- The west hides lie 24 yd off the stage, 3.4 s plus the 1 s margin, and 4.7 s were left. The deal skipped a pair whose
+  hide wasn't in time by then. Dealt it, a bot whose own tick came some 100 ms later no longer had the time, took the
+  nearest hide, and `UpdateBombHide` made that its pair for good. By the time left over: under 0 ms the west pair got 1
+  of 15 bots; at 0.3 s 3, with 5 still south and the missing ones north; from 0.5 s 5, 5, 5.
+- After the blast, in those 68 phases: melee half on the last tomb and a third on another, ranged the same, their first
+  hit on it 2.4 s after the blast. 62% of the ranged shooting another had it behind a block, 38% saw it, mostly with their
+  own tomb still up, which has to break too. Half of all casts are area spells and cooldowns. Nothing to mend there. The
+  prisoner counts only by its place in the west pair.
+
+**Replay** (120 phases at 25H, 177 at 25N; damage scaled once a size so that the built rule reads like the live pulls, which
+had 555 of 720, 68, 62 and 683 of 883, 85):
+
+| | 25H: tombs at 12.5% | phases with one over 20% | west over 25% | 25N: tombs | lone west tomb over 25% |
+|---|---|---|---|---|---|
+| built | 579 of 720 | 70 | 57 | 672 of 883 | 75 |
+| the dealt pair kept | 598 | 49 | 32 | - | - |
+| and every pair dealt | 620 | 37 | 18 | 697 | 6 |
+| **and dealt as the set is complete** | 629 | 27 | 14 | 721 | 5 |
+| only that last one | 592 | 52 | 35 | - | - |
+| ranged to the nearest pair, built / with the fix | 498 / 518 | 100 / 91 | 80 / 65 | - | - |
+| west dealt one bot more | 625 | 35 | 22 | - | - |
+
+**The 319 of 360 for ranged at the nearest pair is refuted**: that replay dealt at the landing with no late bot, so it never
+saw the west pair starve. With 10% more or less damage
+the fix still leaves far fewer slow phases (37 to 1, 104 to 80), but with 10% less no more worn tombs.
+
+**Design B's two lost pulls**
+
+- 631_70: a rule of ours. The new holder taunted 4 yd short of T, on its walk from F, 0.05 s before the last phase's first
+  breath. She turned to 280° and the cone took a healer walking to place 1; with four healers the holder fell at 5:17. Over
+  120 pulls 6 of 120 first breaths were turned 4° or more, all by such a taunt, and killed 4 healers; the 114 straight ones hit
+  no one but tanks. A later one killed a fifth. By design 3, 1, 1: chance, not B.
+- 631_90: chance. The holder died to two swings 1.9 s apart and the next breath took 9 ranged with her at 0.3%.
 
 **Changes**
 
-1. *One pair for all four bombs* (`DealTombPairs`, `UpdateBombHide`, `Jobs/SindragosaWalks.cpp`). It waits 0.25 s from the
-   first tomb, so a scan between two landings deals no half set. The one walk left at a marker: to the side of its own
-   pair the bomb can't see. Tombs up to 6 yd apart make a pair (partners 3.0-4.9 yd, pairs 9.6 or more). Not in the plan:
-   of a pair's hides in time, one outside the partner's ice block goes before a nearer one inside it. With none in time
-   the nearest hide of any pair is taken, as before.
-2. *Ranged and healers stay after the 4th blast* until no air tomb stands or she lands (`UpdateWalks`). `owned` feeds only
-   the two movement blocks, so no cast waits by it. The release pick now wants a tomb in sight, since they can't walk into
-   it. Nor can healers step into reach of anyone for those 2-3 s, as before the blast.
-3. *Hunters' picks*, before and after the blast, skip a tomb inside Auto Shot's minimum range while an open one beyond it
-   is in sight (`Jobs/SindragosaTargets.cpp`). With one pair, as on 10-man, they fight on as before.
+1. *The west pair gets its share* (`DealTombPairs`, `UpdateBombHide`, `Jobs/SindragosaWalks.cpp`). Every pair is dealt, in
+   time or not; a bot that can't make its own pair's hide takes the nearest and goes to its pair at the next marker,
+   once 15 yd. Dealt as soon as nobody is beaconed and every frozen player has his tomb (the core spawns each 0.5 s after the
+   freeze), else after the 0.25 s as before. Still one pair a bot (451). On 10-man, one pair, only the earlier deal shows.
+2. *The swap taunt from 1.5 yd off T*, from 5 (`Jobs/SindragosaTanks.cpp`): 4° of turn at most, 0.5 s later. Place 1 lies 4°
+   outside a straight cone. Who swaps and when stays.
 
-**Result** (window 243, 30 pulls each on b2819878e, 60 and 89 air phases):
-
-| | 25H (before) | 25N (before) | Aim |
-|---|---|---|---|
-| pair changes a damage dealer an air phase | 0.28 (1.14) | 0.16 (0.99) | missed at 25H by little; met |
-| walk, tombs' landing to the 4th blast | 4.0 s (6.1) | 3.6 s (5.6) | met |
-| tombs at 12.5% before the 4th blast | 287 of 360 (302) | 340 of 445 (285 of 435) | missed; met |
-| tombs broken early / deaths to Frost Bomb | 0 / 0 | 0 / 0 | met |
-| ranged and healers backing off after it | 0 of 666 (273 of 667) | 0 of 1,040 (434 of 1,022) | met |
-| last tomb gone after it, median | 2.7 s (2.0) | 3.1 s (2.7) | missed; at 25H past 2's out of 2.4 s |
-
-Kills and kill time are the same as before. The user ordered both changes (451), so 2 stays until they decide. Why the last tomb
-falls 0.4 to 0.7 s later isn't known; that is the next read of these pulls, with `hopsum.py`'s hunter figure, not taken yet.
-
-**Next window must show** (30 pulls each; `--window`, `air phases`). Nothing broke early and nobody died to a Frost Bomb in
-147 air phases, so the plan's "half as many again" is a count here.
+**Next window must show** (30 pulls each; `--window`):
 
 | | 25H now | 25N now | Expected | Back out |
 |---|---|---|---|---|
-| pair changes a damage dealer an air phase | 1.14 | 0.99 | 0.2 or fewer | - |
-| walk, tombs' landing to the 4th blast | 6.1 s | 5.6 s | 4.5 s or less | - |
-| tombs at 12.5% before the 4th blast | 302 of 360 | 285 of 435 | 320; 310 | under 260; 245: 1 goes |
-| tombs broken early / deaths to Frost Bomb | 0 / 0 | 0 / 0 | 0 / 0 | over 4 or over 2: 1 goes |
-| ranged and healers backing off after it | 273 of 667 | 434 of 1,022 | 0 | - |
-| last tomb gone after it, median | 2.0 s | 2.7 s | 1.7 s; 2.4 s or less | over 2.4 s; 3.2 s: 2 goes |
-| a hunter's damage to the 4th blast (`hopsum.py`) | 227k | - | 250k or more | under 200k: 3 goes |
-| clean, A/B/C | 9/9/9 | 10/10/10 | 8 or more each | - |
+| phases with a tomb over 20% at the 4th blast | 36 of 60 | 55 of 88 | 18; 25 | over 30; 48: 1 goes |
+| last tomb gone after it, median | 2.7 s | 3.4 s | 2.1 s; 2.5 s | over 2.7 s; 3.4 s: 1 goes |
+| tombs at 12.5% before it | 268 of 360 | 343 of 438 | 300; 360 | under 260; 330: 1 goes |
+| broken early / deaths to Frost Bomb | 0 / 0 | 0 / 0 | 0 / 0 | over 4 or over 2: 1 goes |
+| pair changes, walk a damage dealer | 0.24, 4.0 s | 0.16, 3.6 s | 0.3 or fewer, 4.5 s or less | - |
+| breaths turned by a swap taunt / dead by them | 2 / 2 | - | 0 / 0 | - |
+| `357 swap` | 13 of 30 | - | 13 or fewer | over 18: 2 goes |
+| `359 hold`, `asphyxiation` | 26, 19 of 30 | - | 12, 10 | - |
+| clean, A/B/C | 10/8/10 | 10/10/10 | 8 or more each | - |
 
-**Reader:** `--air` prints and `--window` pools the first six rows. **No new place, no tank place or run touched. Shared
-code:** none.
+**Reader:** `--air` and `--window` count phases with a tomb over 20% and dealers away from their pair (`sg.pair`, new);
+`--tanks` and `--window` list breaths a swap taunt turned. **No new place, no tank place or run touched. Shared code:** none.

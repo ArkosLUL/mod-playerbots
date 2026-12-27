@@ -777,6 +777,8 @@ class AirWalks(unittest.TestCase):
             *(note(63000 + 6000 * bomb, MEND, "sg.bombs", str(bomb + 1)) for bomb in range(4)),
             *hides(ARCANE, TOMB1, TOMB2, TOMB3, TOMB3),
             *hides(MEND, TOMB1, TOMB3, TOMB1, TOMB3),
+            note(63100, ARCANE, "sg.pair", "2 away"),
+            note(75100, ARCANE, "sg.pair", "2"),
             snap(62000, row(ARCANE, (4430.0, 2480.0)), row(MEND, (4430.0, 2480.0)), row(SHIV, cells[TOMB1])),
             tombs(63000, 100, 100, 100),
             snap(75000, row(ARCANE, (4430.0, 2480.0))),
@@ -791,8 +793,8 @@ class AirWalks(unittest.TestCase):
 
     def test_walks_pairs_and_wear_up_to_the_4th_blast(self):
         self.assertEqual(sg.air_walks(load(self.pull())), [sg.AirWalk(
-            start=50000, dealers=1, walked=1000, changes=1, tombs=3, worn=2, broken=0, last=2000, casters=2, backed=0,
-            bombed=0)])
+            start=50000, dealers=1, walked=1000, changes=1, tombs=3, worn=2, broken=0, last=2000, most=30, away=1,
+            casters=2, backed=0, bombed=0)])
 
     def test_only_a_step_taken_off_a_tomb_after_the_blast_counts(self):
         def flee(when: int, verdict: str) -> dict:
@@ -803,8 +805,45 @@ class AirWalks(unittest.TestCase):
 
     def test_the_section_prints_them(self):
         self.assertIn("    walks  walking 1.0 s and 1.00 pair change(s) a damage dealer to the 4th blast; 2 of 3 tomb(s) "
-                      "at their floor before it, 0 broken; the last one gone 2.0 s after it, 0 of 2 ranged and healers "
+                      "at their floor before it, 0 broken; the last one gone 2.0 s after it, 1 of 1 phase(s) with a tomb "
+                      "over 20% at it, 1 of 1 dealers once away from their pair, 0 of 2 ranged and healers "
                       "backing off; 0 bomb death(s)\n", printed(sg.show_air, load(self.pull())))
+
+
+class TurnedBreaths(unittest.TestCase):
+    """The last phase's breath at 3:30 leaves her facing 280 deg at 3:30.500, Aegis' swap taunt 0.1 s before it. Mend is
+    hit and dies."""
+
+    @staticmethod
+    def pull(facing: float, taunt: int = 209900) -> list[dict]:
+        breath = sg.FROST_BREATH[-1]
+        return [
+            *opening(3, "bossstate"),
+            {"t": 1, "e": "unit", "g": SINDRAGOSA, "en": 36853, "n": "Sindragosa", "lvl": 83, "b": 1},
+            note(200000, BULWARK, "sg.phase", "last"),
+            note(200000, BULWARK, "sg.tank", "1"),
+            note(200000, AEGIS, "sg.tank", "2"),
+            note(taunt, BULWARK, "sg.tank", "2"),
+            note(taunt, AEGIS, "sg.tank", "1"),
+            cast(210000, SINDRAGOSA, breath, 1500),
+            snap(210500, row(SINDRAGOSA, (4419.19, 2478.31), math.radians(facing))),
+            dmg(211500, AEGIS, breath),
+            dmg(211500, MEND, breath),
+            {"t": 211510, "e": "death", "g": MEND, "killer": SINDRAGOSA},
+            {"t": 240000, "e": "end", "out": "kill"},
+        ]
+
+    def test_a_breath_a_mid_walk_taunt_turned_counts_who_it_hit(self):
+        (turned,) = sg.turned_breaths(load(self.pull(280)))
+        self.assertEqual((turned.at, round(turned.off), turned.taker, turned.hit, turned.died), (210000, 10, AEGIS, 1, 1))
+
+    def test_a_breath_down_the_holders_line_or_long_after_the_taunt_does_not_count(self):
+        self.assertEqual(sg.turned_breaths(load(self.pull(272))), [])
+        self.assertEqual(sg.turned_breaths(load(self.pull(280, taunt=205000))), [])
+
+    def test_the_section_prints_it(self):
+        self.assertIn("  breath 3:30.000 turned 10 deg by Aegis's swap taunt: 1 player(s) hit, 1 died\n",
+                      printed(sg.show_tanks, load(self.pull(280))))
 
 
 class Model(unittest.TestCase):
@@ -1289,6 +1328,7 @@ class LastAims(unittest.TestCase):
         self.assertIn("  swap health  ", out)
         self.assertIn("  hide hits  0 of 2 hiding at a covered cast hit: 0 still walking,", out)
         self.assertIn("  healer loss, all  ", out)
+        self.assertIn("  last-phase breaths turned by a swap taunt  0, 0 player(s) hit, 0 died\n", out)
         self.assertIn("  heals ahead: 2 pull(s)\n    a tank dead within 4 s from 60% or more, the raid up  0 of 2 pulls",
                       out)
 
