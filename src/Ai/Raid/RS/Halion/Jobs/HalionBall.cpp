@@ -321,14 +321,6 @@ void UpdateBall(HalionState& state, Player* bot, std::vector<Player*> const& mem
     FollowArrivals(state, crew, now);
 }
 
-bool IsHalionWaveComing(PlayerbotAI* botAI)
-{
-    HalionState const* state = LiveState(botAI);
-    Player* bot = botAI->GetBot();
-    return state && IsDutyBot(bot) && IsBigHeroic(bot) && RealmOf(bot) == HalionRealm::Physical &&
-           WaveFalls(*state, getMSTime());
-}
-
 Point BallSlotOf(HalionState& state, Player* bot, uint32 now)
 {
     HalionMine& mine = state.mine[bot->GetGUID()];

@@ -13,7 +13,6 @@
 class Creature;
 class Player;
 class PlayerbotAI;
-class Unit;
 
 namespace RsHalion
 {
@@ -28,8 +27,6 @@ Creature* PickAdd(HalionState const& state, Player* bot, uint32 now);
 Creature* PickStrayEmber(HalionState const& state, Player* bot);
 bool HalionAreaTauntDue(PlayerbotAI* botAI);
 bool SparesHalionInferno(PlayerbotAI* botAI);
-bool MindsHalionInferno(PlayerbotAI* botAI);
-bool WouldRouseHalionInferno(PlayerbotAI* botAI, Unit* target, bool area);
 std::vector<Circle> InfernosTooNear(HalionState const& state, Player* shooter, uint32 now);
 }
 

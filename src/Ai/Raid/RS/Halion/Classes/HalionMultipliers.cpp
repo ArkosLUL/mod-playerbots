@@ -89,19 +89,6 @@ float RsHalionCollectMultiplier::GetValue(Action* action)
     return action && SparesHalionInferno(botAI) && HitsSeveral(botAI, action, _splash) ? 0.0f : 1.0f;
 }
 
-float RsHalionInfernoMultiplier::GetValue(Action* action)
-{
-    if (!action || !MindsHalionInferno(botAI) || dynamic_cast<RaidRedirectThreatAction*>(action) ||
-        !EncounterHelpers::IsDpsHoldCandidate(bot, action) || EncounterHelpers::GetDpsHoldValue(bot, action) > 0.0f)
-        return 1.0f;
-
-    Unit* target = action->GetTarget();
-    if (!target)
-        target = AI_VALUE(Unit*, "current target");
-
-    return WouldRouseHalionInferno(botAI, target, HitsSeveral(botAI, action, _splash)) ? 0.0f : 1.0f;
-}
-
 float RsHalionBurstMultiplier::GetValue(Action* action)
 {
     Player* held = RaidBurstWindowMultiplier::GetValue(action) == 0.0f ? bot : nullptr;

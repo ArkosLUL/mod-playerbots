@@ -9,7 +9,6 @@
 #include "HalionActions.h"
 #include "HalionArmor.h"
 #include "HalionAuras.h"
-#include "HalionBall.h"
 #include "HalionBuffs.h"
 #include "HalionClump.h"
 #include "HalionCovers.h"
@@ -75,7 +74,6 @@ void DefineHalion(EncounterBuilder& e)
 
     e.LiveMultiplier<RsHalionHoldMultiplier>(Family::Spell | Family::Melee | Family::Attack);
     e.LiveMultiplier<RsHalionCollectMultiplier>(Family::Spell);
-    e.LiveMultiplier<RsHalionInfernoMultiplier>(Family::Spell);
     e.LiveMultiplier<RsHalionHelpMultiplier>(Family::Spell);
 
     e.OwnTargeting("rs halion targeting", Role::Any, &IsHalionTargetOwned,
@@ -86,7 +84,6 @@ void DefineHalion(EncounterBuilder& e)
     e.Block("rs halion spell movers", Role::Any, &IsHalionMovementOwned,
             Family::Charge | Family::Blink | Family::Disengage);
     e.Block("rs halion spree hold", Role::Any, &IsHalionSpreeHeld, 0, {"killing spree"});
-    e.Block("rs halion starfall hold", Role::Any, &IsHalionWaveComing, 0, {"starfall"});
     e.Block("rs halion taunts", Role::Any, &IsHalionTargetOwned, Family::Taunt,
             {"misdirection on main tank", "tricks of the trade on main tank"});
     e.Block("rs halion tricks hold", Role::Any, &IsHalionTricksOwned, 0, {"tricks of the trade"});
