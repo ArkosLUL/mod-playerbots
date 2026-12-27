@@ -146,6 +146,7 @@ void DefineLichKing(EncounterBuilder& e)
              "concussion blow", "bash", "bash on enemy healer", "kidney shot"});
     e.Block("icc lich king wave stun hold", Role::Any, &IsLkWaveStunHeld, 0,
             {"shockwave", "shockwave on snare target", "holy wrath", "shadowfury", "war stomp", "intimidation"});
+    e.Block("icc lich king vile stun hold", Role::Any, &IsLkVileStunHeld, 0, {"intimidation"});
     e.Block("icc lich king form hold", Role::Any, &IsLkFormHeld, 0,
             {"battle stance", "tree form", "innervate", "innervate on healer", "intimidation"});
     e.Block("icc lich king bear hold", Role::Any, &IsLkBearHeld, 0, {"cat form", "moonkin form"});

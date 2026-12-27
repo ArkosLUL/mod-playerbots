@@ -17,6 +17,7 @@
 #include "SpellInfo.h"
 #include "Timer.h"
 #include <algorithm>
+#include <array>
 #include <set>
 #include <string>
 #include <tuple>
@@ -28,7 +29,7 @@ namespace
 constexpr Point GROUP_A = {2917.2f, -4000.0f};
 constexpr Point GROUP_B = {2902.8f, -4000.0f};
 constexpr Point GROUP_C = {2909.0f, -3982.0f};
-constexpr int GROUPS = 3;
+constexpr std::array<SeatGroup, 3> GROUPS = {SeatGroup::A, SeatGroup::B, SeatGroup::C};
 constexpr std::ptrdiff_t SEATS = 5;
 
 constexpr uint32 SPELL_FUNGAL_CREEP = 29232;
@@ -56,7 +57,7 @@ SeatGroup FreeSeat(LoathebEncounterState const& state, Player* dealer)
     if (TenPlayers(dealer))
         return SeatGroup::A;
 
-    for (SeatGroup const group : {SeatGroup::A, SeatGroup::B, SeatGroup::C})
+    for (SeatGroup const group : GROUPS)
     {
         bool const allowed = group != SeatGroup::C || StandsOff(dealer);
         std::ptrdiff_t const taken = std::count_if(state.seats.begin(), state.seats.end(),
@@ -67,16 +68,26 @@ SeatGroup FreeSeat(LoathebEncounterState const& state, Player* dealer)
     return SeatGroup::None;
 }
 
-SeatGroup NextDue(LoathebEncounterState const& state)
+SeatGroup NextDue(LoathebEncounterState const& state, Player* bot, Creature* spore)
 {
-    for (int step = 0; step < GROUPS; ++step)
+    bool const fromNorth = At(spore).y >= At(ViewOf(bot).boss).y;
+    auto const takes = [&](SeatGroup group)
     {
-        SeatGroup const next = static_cast<SeatGroup>((static_cast<int>(state.lastDue) + step) % GROUPS + 1);
-        if (std::any_of(state.seats.begin(), state.seats.end(),
-                        [next](auto const& seat) { return seat.second == next; }))
-            return next;
-    }
-    return SeatGroup::A;
+        return (group != SeatGroup::C || fromNorth) &&
+               std::any_of(state.seats.begin(), state.seats.end(),
+                           [group](auto const& seat) { return seat.second == group; });
+    };
+    auto const lastSpore = [&state](SeatGroup group)
+    {
+        auto const last = state.lastSpore.find(group);
+        return last == state.lastSpore.end() ? 0 : last->second;
+    };
+    SeatGroup next = SeatGroup::None;
+    for (SeatGroup const group : GROUPS)
+        if (takes(group) && (next == SeatGroup::None || lastSpore(group) < lastSpore(next)))
+            next = group;
+
+    return next == SeatGroup::None ? SeatGroup::A : next;
 }
 
 Creature* SporeOf(Player* bot, SporeTrack const& track)
@@ -202,7 +213,7 @@ bool SpreadsTo(Player* bot, Action* action, Creature* spore)
 {
     static std::set<std::string> const bursts = {"living bomb", "starfall"};
     static std::set<std::string> const bounces = {"avenger's shield", "hammer of the righteous", "revenge", "maul",
-                                                  "heart strike"};
+                                                  "heart strike", "pestilence"};
 
     std::string const name = action->getName();
     if (bursts.contains(name))
@@ -328,9 +339,10 @@ void UpdateSpores(LoathebEncounterState& state, Player* bot, uint32 now)
         if (known)
             continue;
 
-        state.lastDue = NextDue(state);
-        state.spores.push_back({spore->GetGUID(), state.lastDue, now, ObjectGuid::Empty, At(spore), false});
+        SeatGroup const due = NextDue(state, bot, spore);
+        state.spores.push_back({spore->GetGUID(), due, now, ObjectGuid::Empty, At(spore), false});
         state.sporeCount = state.sporeCount.Get() + 1;
+        state.lastSpore[due] = state.sporeCount.Get();
     }
 
     auto const gone = [bot](SporeTrack const& track) { return !SporeOf(bot, track); };

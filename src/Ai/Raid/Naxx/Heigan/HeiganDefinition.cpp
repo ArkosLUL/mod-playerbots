@@ -52,6 +52,8 @@ void DefineHeigan(EncounterBuilder& e)
     e.Block("heigan charges", Role::Any, Rule<&HasPlace>, Family::Charge, {"killing spree"});
     e.LiveMultiplier<RaidVeto>(Family::Spell, "heigan dance", &VetoUnfinished);
     e.LiveMultiplier<RaidVeto>(Family::AnyAction, "heigan burst hold", &VetoBurst);
+    e.LiveMultiplier<RaidVeto>(Family::Spell | Family::Melee | Family::DebuffOnAttacker, "heigan threat hold",
+                               &VetoThreat);
     e.Block("heigan taunts", Role::Tank, Rule<&LeavesTaunts>, Family::Taunt);
     e.Block("heigan redirect hold", Role::Any, Rule<&HoldsRedirect>, 0,
             {"tricks of the trade on main tank", "misdirection on main tank"});

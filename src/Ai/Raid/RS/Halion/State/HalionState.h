@@ -84,8 +84,7 @@ enum class HalionHold : uint8
 {
     None,
     Opener,
-    Threat,
-    Balance
+    Threat
 };
 
 enum class HalionBurst : uint8
@@ -126,6 +125,7 @@ struct HalionCutter
     Cutter beams;
     bool known = false;
     RaidObs::ObsValue<bool> firing{"hal.cutter"};
+    RaidObs::ObsValue<uint32> shotAt{"hal.beam"};
     uint32 readMs = 0;
     uint32 shotMs = 0;
     uint32 dueMs = 0;
@@ -280,8 +280,6 @@ struct HalionState
     bool lustOutside = false;
     bool lustInside = false;
     RaidObs::ObsValue<bool> burn{"hal.burn"};
-    std::vector<ObjectGuid> easedOutside;
-    std::vector<ObjectGuid> easedInside;
     HalionPace pace;
     std::unordered_set<ObjectGuid> leavers;
     uint32 leaversMs = 0;

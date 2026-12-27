@@ -31,8 +31,7 @@ the floor or hanging up to 20 yd above it, for a bot as for a real player.
 ## Duties
 
 - **Boss tank**: runs through her to (3507, -3933), 12 yd south-east of her centre, and stands: she looks away from the raid.
-- **Damage starts** (`maexxna.opened`) when a tank has her and she looks away from the ranged, at the latest after 5 s. Until then
-  no damage dealer has a target.
+- **Damage** follows the [tank lead](README.md#tank-lead). Without spiderlings the second tank never taunts.
 - **Melee**: behind her at (3513, -3910), 12 yd from her centre. They never leave for a cocoon.
 - **Ranged**: a 3 yd ring round (3521.6, -3878.6), 44 yd from her and in reach of her. **Healers**: a 3 yd ring round (3517, -3897),
   37 yd from the tank.
@@ -89,11 +88,12 @@ The clock is the pull, then the last spray seen on a raider.
 | Key | Shape | Says |
 |---|---|---|
 | `maexxna.phase`, `maexxna.holder` | raid | `1` above 30%, `2` below; who she is on |
-| `maexxna.opened`, `maexxna.sprays` | raid | `1` once damage may start; Web Sprays so far |
+| `maexxna.opened`, `maexxna.braked` | raid, per player | The tank lead |
+| `maexxna.sprays` | raid | Web Sprays so far |
 | `maexxna.crew` | per bot | The wrapped player it frees |
 | `maexxna.duty` | per bot | `boss`, `spiderlings`, `cocoon`, `healer`, `ranged`, `melee` |
 | `maexxna.target`, `maexxna.defensive`, `maexxna.humancall` | per bot | The resolver's pick; the tank button; the call to a human tank |
 
 `tools/botobs/bosses/maexxna.py`: `--cocoons` (where each stood, how long it held, who shot it and when), `--sprays` (the
-tank's health, cover and poison, spiderlings alive), `--floor` (when damage started, who fell through), `--tanks`,
+tank's health, cover and poison, spiderlings alive), `--floor` (who fell through), `--tanks`,
 `--deaths`, `--summary`.

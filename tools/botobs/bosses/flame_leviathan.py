@@ -86,7 +86,7 @@ LOSS_WINDOW_MS = 10000          # Blue Pyrite's duration: whatever stopped the r
 LAPSE_SLACK_MS = 100            # two landings this much over the duration apart still refreshed it
 LAPSE_STACKS = 5                # a stack worth keeping: fewer cost the raid little
 LAPSE_DRIVE_MS = (5000, 1000)   # before the loss: when a barrel would have had to leave to save the stack
-PASS_NOTE = "fl.pass"           # "<stacks> <ms left> <yd>", a barrel thrown while kiting or dodging
+PASS_NOTE = "fl.pass"           # "<stacks> <ms left> <yd> [turn]", a barrel thrown while kiting or dodging
 PASS_FLIGHT_MS = 5000           # ULDUAR_FL_PYRITE_FLIGHT_TIMEOUT_MS
 PASS_FRONT_DEG = 60.0           # half of CAST_ANGLE_IN_FRONT
 PASS_RANGE = (10.0, BARREL_RANGE)
@@ -94,6 +94,7 @@ PASS_RANGE = (10.0, BARREL_RANGE)
 STAND_FROM_MS = 9000            # before that they drive up from the staging line
 STAND_STILL_YD = 1.0            # yd/s
 GUN_WATCH_FROM_MS = 25000
+LOAD_FUEL_MS = 30000             # how long after its gunner left a demolisher's fuel is watched
 
 CANNON_HIT, PYRITE_TICK, BARREL_HIT = 62357, 68605, 62489
 HITS_LOGGED_PER_MIN = 20
@@ -1292,15 +1293,16 @@ def lapse_kind(track, lost: int) -> str:
     return "kiting" if kite >= dodge else "dodging"
 
 
-def pass_open(fl: Fight, hull: int, lost: int) -> bool:
-    """Whether he was in reach and in front of the hull, with energy for a barrel, before that loss."""
+def pass_open(fl: Fight, hull: int, lost: int, front: bool = True) -> bool:
+    """Whether he was in reach of the hull, with energy for a barrel, before that loss, and in front of it
+    unless `front` is off."""
     for frame in fl.frames:
         if not lost - LAPSE_DRIVE_MS[0] <= frame.t <= lost - LAPSE_DRIVE_MS[1] or hull not in frame.hulls:
             continue
         x, y, _hp, _entry, _moving, energy, facing = frame.hulls[hull]
         gap = geometry.dist2((x, y), frame.boss)
         if (energy or 0) >= BARREL_COST and PASS_RANGE[0] <= gap <= PASS_RANGE[1] and \
-                off_cone_deg((x, y, facing), frame.boss[:2]) <= PASS_FRONT_DEG:
+                (not front or off_cone_deg((x, y, facing), frame.boss[:2]) <= PASS_FRONT_DEG):
             return True
     return False
 
@@ -1321,7 +1323,7 @@ def show_passing(trace: Trace) -> int:
     drives = holder_spans(trace, "fl.drive", fl.end)
     drivers = fl.drivers()
     lost: collections.Counter = collections.Counter()
-    missed = 0
+    missed = reachable = 0
     for hull, times in sorted(landings.items()):
         cell = fl.hull_life().get(hull)
         for when, stacks in pyrite_lapses(times, min(cell["gone"], fl.end) if cell else fl.end):
@@ -1333,22 +1335,31 @@ def show_passing(trace: Trace) -> int:
                 continue
             chance = pass_open(fl, hull, when)
             missed += chance
+            reachable += kind == "kiting" and pass_open(fl, hull, when, front=False)
             driver = drivers.get(hull)
             print(f"  {clock(when):>9s}  {trace.name(driver) if driver else hull & 0xffffffff:14} {stacks:2d} stacks"
                   f" lost {kind}{', with him in reach and in front' if chance else ''}")
 
     hulls = {bot: hull for hull, bot in drivers.items()}
     passes = [rec for rec in trace.of("note") if rec.get("k") == PASS_NOTE]
-    landed = 0
+    landed = turned = 0
     for rec in passes:
         hit = next((t for t in landings.get(hulls.get(rec.get("g")), []) if 0 < t - rec["t"] <= PASS_FLIGHT_MS), None)
         landed += hit is not None
-        stacks, left, gap = (rec.get("txt", "").split(" ") + ["?", "?", "?"])[:3]
+        words = rec.get("txt", "").split(" ")
+        stacks, left, gap = (words + ["?", "?", "?"])[:3]
+        turn = "turn" in words[3:]
+        turned += turn
         outcome = "no hit" if hit is None else f"landed {(hit - rec['t']) / 1000:.1f} s later"
-        print(f"  {clock(rec['t']):>9s}  {trace.name(rec.get('g')):14} threw in passing at {gap} yd, {stacks} stacks with"
+        print(f"  {clock(rec['t']):>9s}  {trace.name(rec.get('g')):14} threw {'after a turn' if turn else 'in passing'} at {gap} yd,"
+              f" {stacks} stacks with"
               f" {left} ms left: {outcome}")
+    life = fl.hull_life()
+    rams = sum(1 for rec in trace.of("cast") if rec.get("sp") == RAM_SPELL
+               and life.get(rec.get("tgt"), {}).get("entry") == DEMOLISHER)
     print(f"\n  score: {clock(fl.end)} stacks lost kiting {lost['kiting']} dodging {lost['dodging']} (in reach and in"
-          f" front {missed}) other {lost['other']} | barrels in passing {len(passes)} landed {landed}")
+          f" front {missed}) other {lost['other']} | barrels in passing {len(passes)} landed {landed}"
+          f" after a turn {turned} | lost kiting with fuel and in reach {reachable} | Rams at a demolisher {rams}")
     return 0
 
 
@@ -1446,6 +1457,15 @@ def show_stands(trace: Trace) -> int:
         mine, _ = regun_waits([(when, gunner, hull)], held, fl.end)
         print(f"  {clock(when):>9s}  {trace.name(gunner):14s} loaded, next gunner "
               + (f"{mine[0]:.1f} s later" if mine else "never came"))
+    short = left_n = left_dry = 0
+    for when, _gunner, hull in loads:
+        bars = [(frame.t, frame.hulls[hull][5] or 0) for frame in fl.frames
+                if when - 1000 <= frame.t <= when + LOAD_FUEL_MS and hull in frame.hulls and frame.hulls[hull][2] > 0]
+        before = [bar for t, bar in bars if t <= when]
+        short += bool(before) and before[-1] < FULL_ENERGY
+        after = [bar for t, bar in bars if t > when]
+        left_n += len(after)
+        left_dry += sum(bar < BARREL_COST for bar in after)
     gaps = [(b[0] - a[1]) / 1000.0 for a, b in zip(stuns, stuns[1:])]
     lost = sum(1 for cell in fl.hull_life().values() if cell["died"])
     crates = crate_duplicates([rec for rec in trace.of("cast") if rec.get("sp") == GRAB_CRATE])["crates"]
@@ -1456,7 +1476,9 @@ def show_stands(trace: Trace) -> int:
           f" {share(moving, seconds):.0f}% | vehicles lost {lost} crates {crates} | guns empty"
           f" {empty / gun_n if gun_n else 0:.2f} regun median {statistics.median(waits) if waits else 0:.1f} s never"
           f" {nobody} of {len(loads)} | dry in a stun {share(dry_stun, 10 * stack_n):.1f}% | stuns {len(stuns)} gap"
-          f" median {statistics.median(gaps) if gaps else 0:.1f} s | deaths on foot {foot}")
+          f" median {statistics.median(gaps) if gaps else 0:.1f} s | deaths on foot {foot}"
+          f" | loads short of a full bar {short} dry in the {LOAD_FUEL_MS // 1000} s after a load"
+          f" {share(left_dry, left_n):.1f}%")
     return 0
 
 

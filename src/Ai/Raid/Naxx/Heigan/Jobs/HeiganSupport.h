@@ -22,6 +22,7 @@ uint32 TankButton(Player* bot, char const* note);
 uint32 TauntDue(Player* bot);
 bool TauntBack(Player* bot);
 bool LeavesTaunts(Player* bot);
+bool VetoThreat(Player* bot, Action* action, RaidSplashCache& splash);
 bool HoldsRedirect(Player* bot);
 
 void UpdateBurst(HeiganEncounterState& state, Player* bot, uint32 now);

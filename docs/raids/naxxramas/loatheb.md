@@ -33,7 +33,8 @@ Seats go out melee first, five to a group, and stay for the fight. With 10 playe
 
 ## Spores
 
-- **Due group** (`loatheb.spore.due`): A, B, C in turn; A every time on 10. Nobody else is meant to get the buff.
+- **Due group** (`loatheb.spore.due`): the one whose last spore is the longest ago, C only for a spore from north of him, since one from
+  the south dies in the melee on its way there; A every time on 10. Nobody else is meant to get the buff.
 - **Leader** (`loatheb.spore.leader`): a player's tank who has it, else a Death Knight of the due group with Death Grip in range, else the free
   tank, else a hunter of the due group with Distracting Shot. He stands 12 yd past the group's place on the line from the spore, so it walks
   through the group and he stays out of the buff.
@@ -42,11 +43,12 @@ Seats go out melee first, five to a group, and stay for the fight. With 10 playe
   too.
 - **Open** (`loatheb.spore.open`): within 3 yd of the place with all due bots within 8 yd of it, and more than 11 yd from the boss tank, whose
   threat the buff would clear. Until then no spell may hit it: area damage, ground effects, Living Bomb, Starfall and strikes that
-  reach a second target (Hammer of the Righteous, Avenger's Shield, Revenge, Maul, Heart Strike) included. Warlock pets' Cleave,
+  reach a second target (Hammer of the Righteous, Avenger's Shield, Revenge, Maul, Heart Strike, Pestilence) included. Warlock pets' Cleave,
   Wandering Plague and the fire elemental's Fire Nova still do. One that stands within 12 yd of the place on somebody who is no tank
   (gripped, distracted) is in place there, and the group walks to within 4 yd of it.
 - **Late**: 25 s without a leader, 33 s with one. Two of the group near it are enough then, and the group walks up to 12 yd to meet it;
   after 45 s it dies anywhere but near the boss tank.
+- **No Army of the Dead**: its ghouls taunt a spore into the melee.
 
 ## Healing and the tank
 

@@ -99,7 +99,8 @@ needed 3.3 s.
 - **The escape fan stops at 90° off straight away**: past it the leg cuts back inside the blast, the last leg before 11
   of 20 blast hits.
 - **`mimiron frost bomb guard` zeroes the generic movers and gap-closers within 38 yd**, which walk bots back onto the
-  edge. A healer may be out of range of a far tank for the 10 s.
+  edge. A healer may be out of range of a far tank for the 10 s. Farther out `mimiron frost bomb charge guard` still holds
+  a gap-closer whose target stands in the blast: a flames dodge takes melee past 38 yd, and they charged back in.
 - **No leg may run deeper inside a live bomb's 32 yd than the bot stands** (`LegBombSafe`; walking out passes),
   slot approaches and the main tank's anchor walk alike. The phase 4 stack follows his escape, so slots land across the
   bomb, and formation and escape alternated for the whole fuse: 57 of 97 phase 4 deaths fell in the 20 s after a bomb.
@@ -174,9 +175,10 @@ hazard.
 - **Aim past your own circle** (rocket 0.5 yd, Shock Blast 2), or float noise fails the hop that lands on it.
 - **Mine-clear walks first, then any walk**: endpoints alone ran Shock Blast escapes through ten mines. No escape ever
   waits on a mine.
-- **Shock Blast and Rocket Strike escapes keep their landing while the screens pass it** (`keepsLeg`). Picked anew each
-  update, the bearing swung across a mine's edge with every step, or the mover refused the same landing as a
-  `Duplicate`: bots turned round 10 times a second and died 10 yd off the MK II. The bomb flee still picks anew.
+- **Shock Blast, Rocket Strike and Frost Bomb escapes keep their landing while the screens pass it** (`keepsLeg`).
+  Picked anew each update, the bearing swung across a mine's edge with every step, or the mover refused the same landing
+  as a `Duplicate`: bots turned round 10 times a second and died 10 yd off the MK II. With only 90° to the side open
+  they circled a Frost Bomb at 22 yd until the blast.
 - **A destination must be strictly further from the hazard** than the bot: past ~120° off the escape bearing the
   geometry turns back inward.
 - **Solve the hop per bearing** (`clearRadius`): a radial gap `SAFE - d` reaches the circle only straight away; 136 of

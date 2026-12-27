@@ -3,6 +3,7 @@
 
     heigan_the_unclean.py <file>            every section
     heigan_the_unclean.py <file> --phases   slow dance, fast dance
+    heigan_the_unclean.py <file> --lead     when damage started, who held back for the tank's threat
     heigan_the_unclean.py <file> --dance    who stood in an erupting section, cloud hits, speed buttons
     heigan_the_unclean.py <file> --ledge    per fast dance when the ranged were clear of the cloud, at place 1, back up
     heigan_the_unclean.py <file> --casts    casts per role in each dance, and just before an eruption; melee out of reach
@@ -47,8 +48,8 @@ HOLDER_KEY = "heigan.holder"
 HELD_KEYS = {"melee": "heigan.burst.held.melee", "ranged": "heigan.burst.held.ranged"}
 BUTTON_KEY = "heigan.defensive"
 HURRY_KEY = "heigan.hurry"
-READER = Reader(ENCOUNTER, TITLE, PHASE_KEY, PHASES, holders=((HOLDER_KEY, TITLE),))
-SUMMARY = ("phases", "dance", "ledge", "casts", "fever", "pack", "burst", "deaths")
+READER = Reader(ENCOUNTER, TITLE, PHASE_KEY, PHASES, holders=((HOLDER_KEY, TITLE),), leads=(("heigan", TITLE),))
+SUMMARY = ("phases", "lead", "dance", "ledge", "casts", "fever", "pack", "burst", "deaths")
 
 ENTRIES = {15936, 351005}
 CLOUD, PACK, DAZED = 30122, 13159, 1604
@@ -261,7 +262,7 @@ def show_buttons(trace: Trace) -> None:
     print("tank buttons: " + (", ".join(uses) or "none"))
 
 
-SECTIONS = (*READER.sections[:1],
+SECTIONS = (*READER.sections[:2],
             ("dance", "who stood in an erupting section, cloud hits, speed buttons", show_dance),
             ("ledge", "when the ranged left the ledge and came back", show_ledge),
             ("casts", "casts per role in each dance and before an eruption", show_casts),
@@ -269,7 +270,7 @@ SECTIONS = (*READER.sections[:1],
             ("pack", "Aspect of the Pack against the fast dance, dazes", show_pack),
             ("burst", "cooldowns while held, per role, and Heroism", show_cooldowns),
             ("tanks", "who held the boss, tank buttons", show_buttons),
-            *READER.sections[2:])
+            *READER.sections[3:])
 
 
 def main() -> int:

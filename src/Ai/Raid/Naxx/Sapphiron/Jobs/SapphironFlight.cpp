@@ -274,7 +274,8 @@ bool PicksTarget(Player* bot) { return Fighting(bot) && (PlayerbotAI::IsTank(bot
 
 Unit* SapphironTarget(Player* bot)
 {
-    Unit* target = PicksTarget(bot) && !AttackHeld(bot) ? ViewOf(bot).boss : nullptr;
+    bool const attacks = PicksTarget(bot) && !AttackHeld(bot) && !AwaitsLead(SapphironStateOf(bot).lead, bot);
+    Unit* target = attacks ? ViewOf(bot).boss : nullptr;
     NoteDerivedUnit(bot, "sapphiron.target", "", target);
     return target;
 }
@@ -284,6 +285,13 @@ bool VetoAttack(Player* bot, Action* action, RaidSplashCache& /*splash*/)
     Unit* target = AttackHeld(bot) ? action->GetTarget() : nullptr;
     return target && bot->IsHostileTo(target);
 }
+
+bool VetoThreat(Player* bot, Action* action, RaidSplashCache& splash)
+{
+    return Fighting(bot) && BreaksLead(SapphironStateOf(bot).lead, bot, action, splash, ViewOf(bot).boss);
+}
+
+bool LeavesTaunts(Player* bot) { return Fighting(bot) && !IsBossTank(bot); }
 
 bool VetoBurst(Player* bot, Action* action, RaidSplashCache& /*splash*/)
 {

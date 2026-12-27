@@ -15,6 +15,7 @@ struct GluthEncounterState;
 
 Unit* GluthTarget(Player* bot);
 bool PicksTarget(Player* bot);
+bool VetoThreat(Player* bot, Action* action, RaidSplashCache& splash);
 bool SparesZombies(Player* bot);
 
 Unit* CrowdedZombie(Player* bot);

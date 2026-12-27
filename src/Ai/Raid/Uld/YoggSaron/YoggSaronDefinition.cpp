@@ -148,7 +148,6 @@ void DefineYoggSaron(EncounterBuilder& e)
     e.Node<YoggSaronMortalStrikeTrigger, YoggSaronMortalStrikeAction>(ACTION_RAID - 0.5f);
     e.Node<YoggSaronWarlockPetTrigger, YoggSaronWarlockPetAction>(ACTION_RAID - 0.5f);
     e.Node<YoggSaronPetAutocastTrigger>("toggle pet spell", ACTION_RAID + 2);
-    e.Node<YoggSaronRebirthFormTrigger, YoggSaronRebirthFormAction>(ACTION_MOVE - 0.5f);
     e.Node<YoggSaronTankRebirthTrigger, YoggSaronTankRebirthAction>(ACTION_RAID + 0.5f);
     e.Node<YoggSaronIllusionHealerStationTrigger, YoggSaronIllusionHealerStationAction>(ACTION_RAID);
     e.Node<YoggSaronReprisalRegroupTrigger, YoggSaronReprisalRegroupAction>(ACTION_RAID);
@@ -241,7 +240,8 @@ void DefineYoggSaron(EncounterBuilder& e)
     e.Block("yogg-saron beacon hunter hold", Role::Any, YoggSaronBeaconHunterHold, 0,
             {"feign death", "deterrence"});
 
-    e.Block("yogg-saron beacon bear hold", Role::Any, YoggSaronBeaconBearHeld, 0, {"cat form", "caster form"});
+    e.Block("yogg-saron beacon bear hold", Role::Any, YoggSaronBeaconBearHeld, 0,
+            {"cat form", "caster form", "rebirth"});
 
     e.Block("yogg-saron tank form hold", Role::Tank, YoggSaronEncounterActive, 0, {"caster form"});
 

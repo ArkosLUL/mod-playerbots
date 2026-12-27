@@ -267,7 +267,15 @@ JumpPick NearestJumpUnit(LkState const& st, Player* carrier, std::vector<Player*
 
 bool PileBound(LkState const& st, Player* carrier)
 {
-    if (st.phase != IccLichKingPhaseId::One || st.adds.empty())
+    if (st.phase != IccLichKingPhaseId::One)
+        return IsLkTankPlayer(carrier) &&
+               std::any_of(st.adds.begin(), st.adds.end(), [&](AddInfo const& add)
+                           {
+                               return add.entry == NPC_LK_SHAMBLING_HORROR && add.emerged &&
+                                      add.victim == carrier->GetGUID();
+                           });
+
+    if (st.adds.empty())
         return false;
 
     if (carrier->GetGUID() == st.freeTank)

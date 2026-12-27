@@ -182,7 +182,6 @@ void DefineThorim(EncounterBuilder& e)
     e.Node<ThorimStrikeHealTrigger, ThorimStrikeHealAction>(ACTION_CRITICAL_HEAL + 12);
     e.Node<ThorimSlowDispelTrigger, ThorimSlowDispelAction>(ACTION_CRITICAL_HEAL + 11);
     e.Node<ThorimInnervateTrigger, ThorimInnervateAction>(ACTION_HIGH + 9);
-    e.Node<ThorimRebirthFormTrigger, ThorimRebirthFormAction>(ACTION_MOVE - 0.5f);
 
     e.Node<ThorimFrostAuraTrigger, ThorimFrostAuraAction>(ACTION_RAID);
 
@@ -271,6 +270,7 @@ void DefineThorim(EncounterBuilder& e)
     e.Multiplier<ThorimBalconyWaitCastHoldMultiplier>(Family::Spell);
     e.Block("thorim gauntlet sprint hold", Role::Any, ThorimGauntletOnClock, 0, {"sprint", "dash"});
     e.Block("thorim balcony cat form hold", Role::Dps, ThorimBalconyCatRun, 0, {"caster form"});
+    e.Block("thorim balcony rebirth hold", Role::Dps, ThorimBalconyWalk, 0, {"rebirth"});
 
     e.OwnMovement("thorim lever wait", Role::Any, ThorimLeverWait, Family::Attack | Family::AvoidAoe,
                   {ThorimGauntletLeverAction::Name});

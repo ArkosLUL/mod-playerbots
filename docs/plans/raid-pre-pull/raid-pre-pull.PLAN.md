@@ -14,14 +14,40 @@ unmodified 3.3.5a client. The user plans to propose it upstream, so it must not 
 
 2026-12-26: steps 0 to 5 are in `Custom` (`f3310cbc2`, mod-dungeon-clear `58b4115`), switched off.
 
-Step 8 is in `Custom` (`990f8963d`), switched off and not run in game: the shared part (`RaidWaitingPlaces.*`,
+Step 8 is in `Custom` (`990f8963d`, `740519929`), switched off: the shared part (`RaidWaitingPlaces.*`,
 `RaidWaitingGeometry.h` with its native test), Festergut, General Vezax and Patchwerk (`NaxxWaitingBosses.cpp`, places approved
 by the user on 2026-12-26). A fresh reviewer read all but Patchwerk, findings fixed. Further work goes on in branch
 `raid-waiting-places` (worktree `build-toc-wt/raid-waiting-places`).
 
-Its test pulls need mod-dungeon-clear branch `feat/pull-places` (worktree `build-toc-wt/dc-pull-places`), not merged: the raid
-gathers before its count, `icc-festergut` and `uld-vezax` count down, and the new row `naxx-patchwerk-west` lands the raid at the
-west end and waits up to 300 s for Patchwerk. `naxx-patchwerk` lands it in the pocket east of him and stays without a count.
+Its test pulls are in mod-dungeon-clear `Custom` (`afaec99`): the raid gathers before its count, `icc-festergut` and `uld-vezax`
+count down, and the new row `naxx-patchwerk-west` lands the raid at the west end and waits up to 300 s for Patchwerk.
+`naxx-patchwerk` lands it in the pocket east of him and stays without a count.
+
+The waiting places ran in window 245 on 2026-12-27, build `177bcd0c2`, 15 pulls with and 15 without the countdown each (traces
+`631_*`, `603_*`, `533_*` from epoch 1798369600 on). Every pull was a kill:
+
+| Boss | Deaths per pull | Mean kill time | Raid damage a second, first 15 s |
+|---|---|---|---|
+| Festergut, 25 heroic | 0.0 / 0.0 | 226.5 ± 0.8 / 229.0 ± 1.0 s | 277k / 227k |
+| General Vezax, 25 | 0.1 / 0.7 | 313.0 ± 4.6 / 314.8 ± 3.8 s | 82k / 74k |
+| Patchwerk west, 25 normal | 0.0 / 0.7 | 128.7 ± 0.7 / 153.3 ± 1.2 s | not comparable |
+
+- Every bot stood in its place when the fight began, no count was forced, and no early cast was cancelled. The raid was ready
+  after 0 s at Festergut and 4 s at Vezax (once 23 s, for bots below 80% mana). At Patchwerk the count waited 47 to 52 s for
+  him to stop. The boss was on a tank within 0.8 s of every start.
+- Festergut and Vezax started 0.0 to 0.3 s after zero in all 30 pulls.
+- **At Patchwerk 8 of 15 fights began 6.4 to 9.4 s before zero.** Army of the Dead ghouls rise up to 15 yd from the death knight
+  (42651, radius 15), and he notices them at 23 yd. In each of the 8 a ghoul rose 15 to 21 yd from him, in two of them from a
+  melee death knight 31 yd off. Festergut and Vezax have Army switched off. Fixed in `6db2c80fd`: no Army closer than the
+  clearance plus 15 yd (41 yd at Patchwerk), except where the boss can not be attacked yet (Jaraxxus).
+- Patchwerk's kill times do not compare: without the countdown the run sets him on the tank from wherever he walks.
+
+Grobbulus (`3fb1b957d`), the Army fix (`6db2c80fd`) and the death knights' places (`38547b1f2`) are in `Custom` since 2026-12-27
+(`ec10ecb94`), his counted test row in mod-dungeon-clear `Custom` (`5a469e8`), all switched off and not run in game.
+
+The user approved 30 pulls each at `naxx-patchwerk-west` and `naxx-grobbulus`, 25 normal, both settings at 1. The "Raid
+progression loop" session was asked on 2026-12-27 to plan them for a window after 247. To check: no fight before zero, Army cast
+by the damage dealing death knights and not by the tanks, and Grobbulus' count within his stop.
 
 Round 1 (step 6) ran in window 238 on build `aeb1f818d`, 25 heroic, countdown on in every second raid. Each cell is with /
 without the countdown:
@@ -43,7 +69,24 @@ without the countdown:
   hold the burrowers at the sphere. Likely core bug: `npc_frost_sphere` (`boss_anubarak_trial.cpp:487`) calls `MoveIdle()`,
   which does not stop a wander path already under way. `me->StopMoving()` there should fix it; the user declined that fix on 2026-12-26.
 
-Not yet run in game: the fixed cast timing and hunters' Steady Shot (`9793e7a6c`), and the bots' own buffs (`2b09631d4`).
+The fixed cast timing with hunters' Steady Shot (`9793e7a6c`) and the bots' own buffs (`2b09631d4`) ran in window 243 on build
+`b2819878e`, 25 heroic, 15 pulls with and 15 without the countdown at each boss (traces `649_*` from epoch 1798321842 on):
+
+| Boss | Kills | Deaths per pull | Median kill time | Raid damage a second, first 15 s |
+|---|---|---|---|---|
+| Twins | 15/15, 15/15 | 0.6 / 0.1 | 207 / 196 s | 163k / 137k |
+| Anub'arak | 13/15, 14/15 | 5.6 / 4.1 | 468 / 442 s | 136k / 128k |
+
+- All of it works: no fight started before zero (0.0 to 0.2 s after it at Anub'arak, 0.3 to 1.4 s at the Twins), none of the 146
+  early casts at Anub'arak was cancelled and 1 of 11 at the Twins, and every own buff went off in its time.
+- **The Twins died 9.7 s slower with the countdown** over both rounds (30 pulls each way, standard error 3.6). About a third is
+  luck: each colour switch of the raid costs 6 to 9 s, the boss script draws the order of the specials that force them
+  (`urand`, `boss_twin_valkyr.cpp:428`), and the countdown pulls drew 46 switches by 135 s, the others 33. Corrected for them
+  6.3 s are left, standard error 3.5 (round 1 +1.3, round 2 +9.7), too little to tell from chance. The loss sits in the last 15M
+  of 50M damage, in every class.
+- No step was found to cause the rest. With the countdown Army and Mirror Image are missing from the Heroism burst, but death
+  knights win about as much in the first 30 s as they lose there, and pulls with Heroism already used at 45 s show the same gap.
+  Second potions, big cooldowns, Heroism's time and the raids' classes are alike. About 130 pulls in all would settle 6 s.
 
 ## Decided by the user
 
@@ -207,6 +250,23 @@ notices at 23). It knows no slime, so the shared code refuses a place in liquid 
 only a 45 yd pocket, and the raid comes in from the west: the trash is there, his exit door at the east end. The count has to
 end 2 s before he leaves the stop, `force` included. The stop's start is only known if he was seen walking up while the places
 were open, so a raid that gathers while he stands there waits for his next round (about 3.5 min).
+
+At both Patchwerk and Grobbulus the damage dealing death knights wait 43 yd from the stop instead, behind the ranged, so that
+Army's ghouls rise out of his sight (user call, 2026-12-27; `navprobe`: floor, sight and a normal path for three places each).
+The shared code does this for every row that has Army on (`StepsBackForArmy`). Tank death knights stay in front and skip Army.
+
+**Grobbulus**, places approved by the user on 2026-12-27. All east of his 60 s stop in the room at (3249.86, -3309.42),
+facing it (bearing 0 from the stop), which is where the fight starts anyway: his first stop with our tank is (3246, -3310), and
+ranged and healers fight round C (3281, -3310), on average 9 yd from their waiting places. Tanks 29 yd from the stop, the main
+tank at (3279.04, -3309.42); melee 4 yd behind them; ranged and healers from 37 yd off. `navprobe`: floor, sight to the stop and
+a normal path for all 25. One round takes him about 4 min.
+
+- His route goes 2.2 yd past the stop to the east before he turns back, so the shared rule moves the front rows out by that
+  much (`CoverRouteAhead`): at 27 yd from the stop they would stand 25 yd from the route, and the code would refuse them.
+- Pulling him pulls every Stitched Giant (16025) within 300 yd (`PullChamberAdds`, `boss_grobbulus.cpp`), and none of the six
+  stands within 25 yd of the places. So his row has its own rule (`roomReady`): the ready check does nothing while a giant
+  lives. The test row despawns them, so test pulls never exercise it.
+- Test pulls: `naxx-grobbulus` lands the raid 65 yd from the stop and counts with a 300 s wait.
 
 **Gluth.** With no victim he attacks a living player below z 300 within 50 yd of him, the first in the map's player list, not
 the nearest (`SelectPlayerInRoom`, `boss_gluth.cpp`). So 23 yd is no guide: nobody but the tank may land before the tank has

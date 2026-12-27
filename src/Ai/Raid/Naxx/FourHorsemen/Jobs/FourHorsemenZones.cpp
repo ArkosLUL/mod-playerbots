@@ -56,7 +56,7 @@ bool InZone(FightView const& view, Point at, float yards)
 
 bool Sees(Player* bot, Point from, Point to, float toZ)
 {
-    return bot->GetMap()->isInLineOfSight(from.x, from.y, bot->GetPositionZ() + EYE_HEIGHT, to.x, to.y,
+    return bot->GetMap()->isInLineOfSight(from.x, from.y, bot->GetPositionZ() + bot->GetCollisionHeight(), to.x, to.y,
                                           toZ + EYE_HEIGHT, bot->GetPhaseMask(), LINEOFSIGHT_ALL_CHECKS,
                                           VMAP::ModelIgnoreFlags::Nothing);
 }

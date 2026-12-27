@@ -7,6 +7,7 @@
 #ifndef _PLAYERBOT_HEIGANSTATE_H
 #define _PLAYERBOT_HEIGANSTATE_H
 
+#include "NaxxLead.h"
 #include "ObjectGuid.h"
 #include "RaidObs.h"
 
@@ -35,6 +36,7 @@ struct HeiganEncounterState
 
     RaidObs::ObsValue<ObjectGuid> holder{"heigan.holder"};
     uint32 tankHeldMs = 0;
+    Naxxramas::TankLead lead{"heigan.opened", "heigan.braked"};
 
     RaidObs::ObsValue<uint32> fevered{"heigan.fevered"};
     RaidObs::ObsValue<ObjectGuid> packHunter{"heigan.pack"};

@@ -29,8 +29,6 @@ constexpr uint32 SPELL_DECREPIT_FEVER_25 = 55011;
 
 constexpr int32 FEVER_BUTTON_MS = 2000;
 constexpr uint32 PULL_TAUNT_MS = 3000;
-constexpr uint32 BURST_AFTER_HOLD_MS = 3000;
-constexpr uint32 BURST_LATEST_MS = 15000;
 constexpr uint32 BURST_NEEDS_MS = 15000;
 }
 
@@ -80,10 +78,11 @@ bool TauntBack(Player* bot)
     return taunt && AiOf(bot)->CastSpell(taunt, ViewOf(bot).boss);
 }
 
-bool LeavesTaunts(Player* bot)
+bool LeavesTaunts(Player* bot) { return Fighting(bot) && bot != BossTank(bot); }
+
+bool VetoThreat(Player* bot, Action* action, RaidSplashCache& splash)
 {
-    Player* holder = Fighting(bot) && bot != BossTank(bot) ? HeldBy(ViewOf(bot).boss) : nullptr;
-    return holder && PlayerbotAI::IsTank(holder);
+    return Fighting(bot) && BreaksLead(HeiganStateOf(bot).lead, bot, action, splash, ViewOf(bot).boss);
 }
 
 bool HoldsRedirect(Player* bot)
@@ -95,10 +94,9 @@ bool HoldsRedirect(Player* bot)
 void UpdateBurst(HeiganEncounterState& state, Player* bot, uint32 now)
 {
     Beat const beat = BeatAt(state, now);
-    bool const opened = (state.tankHeldMs && getMSTimeDiff(state.tankHeldMs, now) >= BURST_AFTER_HOLD_MS) ||
-                        getMSTimeDiff(state.fightStartMs, now) >= BURST_LATEST_MS;
     bool const burns = ViewOf(bot).boss->GetHealthPct() <= EncounterHelpers::BOSS_BURN_HEALTH_PCT;
-    auto const held = [&](uint32 leftMs) { return !opened || (leftMs < BURST_NEEDS_MS && !burns); };
+    auto const held = [&](uint32 leftMs)
+    { return !state.lead.opened.Get() || (leftMs < BURST_NEEDS_MS && !burns); };
     state.meleeBurstHeld = held(SlowLeftMs(beat));
     state.rangedBurstHeld = held(beat.Fast() ? 0 : LedgeLeaveInMs(beat));
 }

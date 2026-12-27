@@ -3,6 +3,7 @@
 
     gluth.py <file>             every section
     gluth.py <file> --phases    fight, Decimate stun
+    gluth.py <file> --lead      when damage started, who held back for the tank's threat
     gluth.py <file> --swaps     each change of tank and the wounds behind it
     gluth.py <file> --zombies   who had them, the slows, what he ate and healed from it
     gluth.py <file> --enrage    how long each Enrage stood and who removed it
@@ -39,8 +40,8 @@ TITLE = "Gluth"
 PHASE_KEY = "gluth.phase"
 PHASES = {"1": "fight", "2": "Decimate"}
 HOLDER_KEY = "gluth.holder"
-READER = Reader(ENCOUNTER, TITLE, PHASE_KEY, PHASES, holders=((HOLDER_KEY, TITLE),))
-SUMMARY = ("phases", "swaps", "zombies", "enrage", "decimate", "burst", "deaths")
+READER = Reader(ENCOUNTER, TITLE, PHASE_KEY, PHASES, holders=((HOLDER_KEY, TITLE),), leads=(("gluth", TITLE),))
+SUMMARY = ("phases", "lead", "swaps", "zombies", "enrage", "decimate", "burst", "deaths")
 
 ENTRIES = {15932, 351004}
 ZOMBIES = {16360, 351069}

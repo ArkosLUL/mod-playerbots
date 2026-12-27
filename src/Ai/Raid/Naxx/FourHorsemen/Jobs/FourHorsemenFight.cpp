@@ -35,6 +35,7 @@ constexpr float LIST_YARDS = 100.0f;
 constexpr float ROOM_YARDS = 75.0f;
 constexpr float ROOM_HEIGHT = 10.0f;
 constexpr float SHOT_YARDS = 45.0f;
+constexpr float MIDDLE_TOLERANCE = 1.0f;
 
 RaidCreatureList creatures({ROOM.x, ROOM.y, FLOOR_Z, 0.0f}, LIST_YARDS, EVERYONE);
 RaidTickViews<FightView> tickViews;
@@ -94,5 +95,5 @@ bool InShotReach(Player* player, Creature* boss)
 
 Stand OnFloor(Point at, float tolerance, bool forced) { return Stand{at, tolerance, forced, FLOOR_Z}; }
 
-Stand InTheMiddle() { return Stand{MIDDLE, STAND_TOLERANCE, false, MIDDLE_Z}; }
+Stand InTheMiddle() { return Stand{MIDDLE, MIDDLE_TOLERANCE, false, MIDDLE_Z}; }
 }

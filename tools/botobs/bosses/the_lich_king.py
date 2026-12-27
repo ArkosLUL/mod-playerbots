@@ -90,8 +90,9 @@ What the generic views miss here:
 - **Harvest Soul on normal** (`--frostmourne`, `--aims`): each victim dead in the 6 s drain (a priest that turns into a
   Spirit of Redemption there too), dead in his sword or back, and the tank deaths within 20 s of a lost one, while he
   carries Harvested Soul; the summed line takes those with 18 in 25 alive, and how many of the dead had their healers
-  walk 10 yd or more in the drain's first 5 s, and splits the way back by role and class. `lk.harvest` is the duty
-  inside: `warden`, `kick`, `maim`, `stun`, `dispel`, `bear` and `rage` on the way to Bash, `caster` back out of a
+  walk 10 yd or more in the drain's first 5 s, splits the way back by role and class, hunters and warlocks by spec,
+  and counts the HARVEST_STOPS cast in there. `lk.harvest` is the duty
+  inside: `warden`, `kick`, `maim`, `stun`, `inferno`, `cyclone`, `dispel`, `bear` and `rage` on the way to Bash, `caster` back out of a
   form, `stance` for Pummel,
   `heal` Terenas, `self`, `nuke` a healer on the warden. `lk.drainheal` is the healer kept on the victim, `lk.drainsave`
   the outside cooldown it gets, and `lk.defensive` `strong N` a tank's strongest button against his harder hits.
@@ -497,6 +498,10 @@ HARVEST_BACK_MS = 75000
 HARVEST_INSIDE_MS = 1500
 HARVEST_TANK_MS = 20000
 HARVEST_UP = (18, 25)
+HARVEST_STOPS = {19577: "Intimidation", 1122: "Inferno", 33786: "Cyclone", 10308: "Hammer of Justice", 48817: "Holy Wrath",
+                 **dict.fromkeys((19386, 24132, 24133, 27068, 49011, 49012), "Wyvern Sting")}
+SPLIT_SPECS = {3: ("beast mastery", "marksmanship", "survival"), 9: ("affliction", "demonology", "destruction")}
+INTIMIDATED = 24394
 DRAIN_LOOK_MS = 5000
 DRAIN_WALK_YD = 10.0
 WINTER_RUN_MS = 12000
@@ -736,6 +741,9 @@ ENTRANCE_TAIL_MS = 20000
 SPIRIT_ROOT_MS = 3000
 TAUNTS = frozenset({355, 6795, 56222, 62124})
 HEAL_REACH_YD = 40.0
+TANK_PLAGUE_YD = 8.0
+TANK_PLAGUE_MS = 2000
+TWO_OPENS_MS = 60000
 SNAP_GAP_MS = 2000
 CAUGHT_MS = 4000
 STANDING_LOOK_MS = 1000
@@ -2674,8 +2682,9 @@ def show_vile(trace: Trace) -> None:
 def harvest_rows(trace: Trace) -> list[dict]:
     """Per Harvest Soul on a member, normal only: `t`, `g`, `role`, `up`, HARVEST_UP of the raid alive then, `end`, `drain`
     for a victim dead before it entered his sword, `inside`, `back`, or None with the pull over first, `lost`, when a
-    dead one died, `tank`, a tank dead within HARVEST_TANK_MS of that, and `walked`, the mean yards its `lk.drainheal`
-    healers walk in the DRAIN_LOOK_MS from its start, None without one."""
+    dead one died, `tank`, a tank dead within HARVEST_TANK_MS of that, `walked`, the mean yards its `lk.drainheal`
+    healers walk in the DRAIN_LOOK_MS from its start or until it dies, None without one, and `stops`, the HARVEST_STOPS it
+    cast in there."""
     roster = roster_guids(trace)
     taken: dict[int, int] = {}
     begun = []
@@ -2710,12 +2719,18 @@ def harvest_rows(trace: Trace) -> list[dict]:
         else:
             end, lost = None, None
         alive = len(roster) - len({who for at, who in deaths if at < when})
-        look = when + DRAIN_LOOK_MS
+        look = min(when + DRAIN_LOOK_MS, until if lost is None else lost)
         paths = [[row[1:] for row in places.get(healer, []) if when <= row[0] <= look] for healer, spans in held.items()
                  if any(not off(value) and start < look and stop > when for value, start, stop in spans)]
         yards = [sum(map(dist2, path, path[1:])) for path in paths]
-        klass = trace.classes.get(guid)
-        out.append({"t": when, "g": guid, "role": trace.role(guid), "class": CLASS_NAMES.get(klass, str(klass)),
+        klass, spec = trace.classes.get(guid), trace.specs.get(guid)
+        name = CLASS_NAMES.get(klass, str(klass))
+        if klass in SPLIT_SPECS and spec in range(3):
+            name = f"{SPLIT_SPECS[klass][spec]} {name}"
+        out.append({"t": when, "g": guid, "role": trace.role(guid), "class": name,
+                    "stops": collections.Counter(HARVEST_STOPS[rec["sp"]] for rec in trace.of("cast")
+                                                 if inside and rec["s"] == guid and rec.get("sp") in HARVEST_STOPS
+                                                 and inside[0] <= rec["t"] <= inside[-1]),
                     "up": alive * whole >= len(roster) * part,
                     "end": end, "lost": lost, "walked": sum(yards) / len(yards) if yards else None,
                     "tank": lost is not None and any(who in tanks and lost <= at <= lost + HARVEST_TANK_MS
@@ -2737,7 +2752,12 @@ def harvest_text(rows: list[dict]) -> str:
             f" the drain, {sum(away)} of the {len(away)} whose healers walked {DRAIN_WALK_YD:.0f} yd or more in its first"
             f" {DRAIN_LOOK_MS // 1000} s; back out of his sword {sum(row['end'] == 'back' for row in entered)} of {len(entered)}"
             f" ({told or 'nobody entered'}); a tank dead within {HARVEST_TANK_MS // 1000} s of"
-            f" {sum(row['tank'] for row in lost)} of {len(lost)} lost ones")
+            f" {sum(row['tank'] for row in lost)} of {len(lost)} lost ones; cast in there"
+            f" {counted(sum((row['stops'] for row in ended), collections.Counter()))}")
+
+
+def vile_intimidations(trace: Trace) -> int:
+    return sum(rec.get("sp") == INTIMIDATED and trace.entries.get(rec.get("tgt")) == VILE_SPIRIT for rec in trace.of("cast"))
 
 
 def show_frostmourne(trace: Trace) -> None:
@@ -5962,14 +5982,82 @@ def round_text(rows: list[dict]) -> str:
             + ", ".join(f"{side:.0f} deg {seen}" for side, seen in sorted(sides.items())))
 
 
+def leftover_tank_row(trace: Trace) -> dict:
+    """Round 56's figures: `dead`, whether the free tank died before phase two; `unhealed` and `uncalmed`, the ms from
+    its setting off to Remorseless Winter's cast with no living healer within HEAL_REACH_YD of it, and no living hunter
+    within TRANQ_REACH_YD of any Shambling on it; `plagues`, the ms each plague stayed on a tank in the first winter with
+    a Shambling on it within TANK_PLAGUE_YD; `opens`, `[casts, hit, died]` of the Soul Shrieks and Shockwaves on a tank
+    in phase two's first TWO_OPENS_MS, those past their victim."""
+    steps = icc.phase_steps(trace)
+    first = first_winter(trace)
+    two = next((start for value, start, _ in steps if value == "two"), None)
+    until = two if two is not None else icc.pull_end(trace)
+    roles = spans_of(trace, "lk.tank")
+    roster = roster_guids(trace)
+    out = {"unhealed": 0, "uncalmed": 0, "plagues": [], "opens": [0, 0, 0],
+           "dead": any(rec["t"] < until and rec.get("g") in roster and role_at(roles, rec["g"], rec["t"] - 1) == "free"
+                       for rec in combat_deaths(trace))}
+
+    left, stop = way_out(trace)["tank"], phase_one_stop(trace)
+    hunters = {rec["s"] for rec in trace.of("cast") if rec.get("sp") in TRANQUILIZING_SHOT and rec["s"] in roster}
+    snaps = [rec for rec in trace.of("snap") if left is not None and left <= rec["t"] <= stop]
+    for rec, after in zip(snaps, snaps[1:]):
+        rows = [row for row in rec.get("u", []) if len(row) > SNAP_VICTIM and row[SNAP_HEALTH] > 0]
+        tank = next((row for row in rows if role_at(roles, row[0], rec["t"]) == "free"), None)
+        if not tank:
+            continue
+        for key, helpers, wards, reach in (
+                ("unhealed", {guid for guid in roster if trace.role(guid) == "heal"}, [tank], HEAL_REACH_YD),
+                ("uncalmed", hunters, [row for row in rows if trace.entries.get(row[0]) == SHAMBLING_HORROR
+                                       and row[SNAP_VICTIM] == tank[0]], TRANQ_REACH_YD)):
+            gaps = [dist2(ward[1:3], row[1:3]) for row in rows if row[0] in helpers for ward in wards]
+            if gaps and min(gaps) > reach:
+                out[key] += min(after["t"] - rec["t"], SNAP_GAP_MS)
+
+    landed: dict[int, int] = {}
+    held = [(when, row) for when, row in samples_of(trace, SHAMBLING_HORROR)
+            if first is not None and when >= first and len(row) > SNAP_VICTIM and row[SNAP_HEALTH] > 0]
+    for rec in trace.of("aura"):
+        if (first is None or rec.get("sp") not in NECROTIC_PLAGUE + PLAGUE_JUMPED or not first <= rec["t"] < until
+                or trace.role(rec["d"]) != "tank"):
+            continue
+        if not rec.get("r"):
+            landed.setdefault(rec["d"], rec["t"])
+        elif (since := landed.pop(rec["d"], None)) is not None:
+            spot = at(trace, rec["d"], since)
+            if spot and any(abs(when - since) <= SNAP_GAP_MS and row[SNAP_VICTIM] == rec["d"]
+                            and dist2(spot, row[1:3]) <= TANK_PLAGUE_YD for when, row in held):
+                out["plagues"].append(rec["t"] - since)
+
+    rows = [(row, row["hit"]) for row in shriek_rows(trace)]
+    rows += [(row, row["inside"] + row["cone"]) for row in shockwave_rows(trace)]
+    for row, hit in rows:
+        if two is not None and two <= row["cast"] <= two + TWO_OPENS_MS and trace.role(row["victim"]) == "tank":
+            out["opens"] = [out["opens"][0] + 1, out["opens"][1] + hit, out["opens"][2] + row["died"]]
+    return out
+
+
+def leftover_tank_text(rows: list[dict]) -> str:
+    count = max(len(rows), 1)
+    stays = [stay for row in rows for stay in row["plagues"]]
+    casts, hit, died = (sum(row["opens"][index] for row in rows) for index in range(3))
+    return (f"the free tank dead before phase two in {sum(row['dead'] for row in rows)} of {len(rows)} pull(s); on its way"
+            f" out no healer within {HEAL_REACH_YD:.0f} yd {sum(row['unhealed'] for row in rows) / 1000 / count:.1f} s a"
+            f" pull, no hunter within {TRANQ_REACH_YD:.0f} yd of its Shamblings"
+            f" {sum(row['uncalmed'] for row in rows) / 1000 / count:.1f} s; first winter plagues on a tank beside its"
+            f" Shambling {len(stays)}, {sum(stay >= TANK_PLAGUE_MS for stay in stays)} for {TANK_PLAGUE_MS // 1000} s or"
+            f" more; Soul Shrieks and Shockwaves on a tank in phase two's first {TWO_OPENS_MS // 1000} s: {casts} cast(s),"
+            f" {hit} hit past it, {died} died")
+
+
 def aims_row(trace: Trace) -> dict:
-    """What decisions 402, 403, 410, 413, 414, 416, 423, 433, 445 and 447 and rounds 48 to 55 are judged by, one
+    """What decisions 402, 403, 410, 413, 414, 416, 423, 433, 445 and 447 and rounds 48 to 57 are judged by, one
     pull."""
     first = first_winter(trace)
     end = icc.pull_end(trace)
     born = [row for row in life_rows(trace) if first is None or row["born"] <= first]
     return {"round": {"steps": collections.Counter(step["line"] for step in ring_steps(trace)), "first": first,
-                      "left": left_at(trace), "side": side_row(trace)},
+                      "left": left_at(trace), "side": side_row(trace)}, "leftover_tank": leftover_tank_row(trace),
             "walks": step_walks(trace), "frozen": len(shard_freezes(trace)), "infest": phase_one_infests(trace),
             "stop": sum(until - start for value, start, until in latch_spans(trace, "lk.infeststop", end) if not off(value)),
             "help": sum(until - start for value, start, until in latch_spans(trace, "lk.help", end) if not off(value)),
@@ -5982,7 +6070,7 @@ def aims_row(trace: Trace) -> dict:
             "swings": first_swings(trace), "unhealed": unhealed_row(trace), "vile": vile_waves(trace),
             "crossings": vile_crossings(trace),
             "shrieks": late_shrieks(trace), "sixth": sixth_after_winter(trace),
-            "harvests": [] if heroic(trace) else harvest_rows(trace)}
+            "harvests": [] if heroic(trace) else harvest_rows(trace), "intimidated": vile_intimidations(trace)}
 
 
 def share(part: int, whole: int) -> str:
@@ -6018,6 +6106,7 @@ def aims_text(rows: list[dict]) -> list[str]:
                  f" {sum(row['help'] for row in rows) / 1000 / count:.0f} s, pulled off a tank by one"
                  f" {sum(row['pulled'] for row in rows)}")
     if winters:
+        lines.append(leftover_tank_text([row["leftover_tank"] for row in rows]))
         lines.append(f"70%: median {clock(median([row['seventy'] for row in winters]))}, after the fourth Shambling in"
                      f" {sum(row['born'] >= 4 for row in winters)} of {len(winters)}")
         lines.append(f"first winter: ranged with no target {share(ranged['idle'], ranged['all'])} ({picks or 'no pick'});"
@@ -6044,6 +6133,8 @@ def aims_text(rows: list[dict]) -> list[str]:
     harvests = [harvest for row in rows for harvest in row["harvests"]]
     if harvests:
         lines.append(harvest_text(harvests))
+    if any(row["vile"] for row in rows):
+        lines.append(f"Vile Spirits stunned by Intimidation {sum(row['intimidated'] for row in rows)}")
     lines.append(f"Ice Burst deaths {sum(row['burst'] for row in rows)}")
     lines.append(move_text([move for row in rows for move in row["moves"]]))
     if winters:

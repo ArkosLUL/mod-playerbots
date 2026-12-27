@@ -400,29 +400,6 @@ bool YoggSaronBattleRezHeld(PlayerbotAI* botAI)
     return !YoggSaronHandoverState(botAI).clearing && YoggSaronInPhase1(botAI);
 }
 
-Unit* YoggSaronFormBlockedRebirth(PlayerbotAI* botAI)
-{
-    Player* bot = botAI->GetBot();
-    ShapeshiftForm const form = bot->GetShapeshiftForm();
-    if (bot->getClass() != CLASS_DRUID || PlayerbotAI::IsTank(bot) || (form != FORM_MOONKIN && form != FORM_CAT) ||
-        YoggSaronBattleRezHeld(botAI) || YoggSaronBeaconBearHeld(botAI) || YoggSaronExitHoldsCast(botAI, "rebirth"))
-        return nullptr;
-
-    AiObjectContext* context = botAI->GetAiObjectContext();
-    Unit* corpse = context->GetValue<Unit*>("party member to battle resurrect")->Get();
-    if (!corpse || bot->GetExactDist(corpse) > sPlayerbotAIConfig.SpellDistance)
-        return nullptr;
-
-    uint32 const spellId = context->GetValue<uint32>("spell id", "rebirth")->Get();
-    SpellInfo const* spellInfo = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-    if (!spellInfo || !botAI->CanCastSpell(spellId, corpse) ||
-        int32(bot->GetPower(POWER_MANA)) < spellInfo->CalcPowerCost(bot, spellInfo->GetSchoolMask()) ||
-        !bot->IsWithinLOSInMap(corpse))
-        return nullptr;
-
-    return corpse;
-}
-
 char const* YoggSaronNovaRaidCover(PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;

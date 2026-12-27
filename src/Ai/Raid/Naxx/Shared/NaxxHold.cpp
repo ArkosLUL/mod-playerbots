@@ -15,6 +15,8 @@
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "ThreatManager.h"
+#include <set>
+#include <string>
 
 namespace Naxxramas
 {
@@ -42,7 +44,8 @@ void StopDamage(Player* bot, Unit* held)
 
 bool DamagesHeld(Player* bot, Action* action, RaidSplashCache& splash, Unit* held)
 {
-    if (dynamic_cast<CastHealingSpellAction*>(action))
+    static std::set<std::string> const harmless = {"horn of winter", "soulshatter"};
+    if (dynamic_cast<CastHealingSpellAction*>(action) || harmless.contains(action->getName()))
         return false;
 
     Unit* aimed = action->GetTarget();
@@ -66,7 +69,7 @@ void UpdateBraked(RaidObs::ObsGuidSet& braked, Player* bot, Unit* held, Player* 
     for (Player* member : LivingRaiders(bot))
     {
         ObjectGuid const guid = member->GetGUID();
-        if (rival && brakes(member) && OverThreat(member, held, rival, braked.count(guid)))
+        if (rival && member != rival && brakes(member) && OverThreat(member, held, rival, braked.count(guid)))
             braked.insert(guid);
         else
             braked.erase(guid);

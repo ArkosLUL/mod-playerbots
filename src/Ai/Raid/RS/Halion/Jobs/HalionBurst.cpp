@@ -119,7 +119,7 @@ void UpdatePace(HalionState& state, Player* bot, std::vector<Player*> const& mem
     float const goal = inside ? SECOND_CHANGE_PCT : FIRST_CHANGE_PCT;
     pace.left = std::min(pace.left, dragon.healthPct / pace.perSecond);
     pace.changeIn = std::max(dragon.healthPct - goal, 0.0f) / pace.perSecond;
-    if (!inside || pace.changeIn > LEAVERS_FROM ||
+    if (!inside || (pace.changeIn > LEAVERS_FROM && dragon.healthPct > LEAVERS_KNOWN_PCT) ||
         (state.leaversMs && getMSTimeDiff(state.leaversMs, now) < LEAVERS_EVERY_MS))
         return;
 

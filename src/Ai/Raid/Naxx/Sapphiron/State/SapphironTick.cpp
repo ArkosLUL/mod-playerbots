@@ -39,11 +39,13 @@ void TickSapphiron(PlayerbotAI* botAI)
         state.sharedTick = WorldTick();
         Unit* victim = view.boss->GetVictim();
         state.holder = victim ? victim->GetGUID() : ObjectGuid::Empty;
+        UpdateLead(state.lead, bot, view.boss, TankAt(view.tanks, 0), getMSTimeDiff(state.fightStartMs, now));
         UpdateChills(state, bot);
         UpdateFlight(state, bot, now);
         UpdateRaidSaver(state, bot);
     }
 
+    KeepLead(state.lead, bot, view.boss);
     UpdateChillStep(state, bot);
     NoteDuty(bot);
 }

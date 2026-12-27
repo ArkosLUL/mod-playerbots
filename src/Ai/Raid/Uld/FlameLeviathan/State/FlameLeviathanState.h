@@ -43,6 +43,8 @@ struct FlameLeviathanMine
     uint32 detourSideMs = 0;
     Position detourGoal;
     std::optional<Position> dodgeGoal;
+    bool turning = false;
+    uint32 turnMs = 0;
 
     std::unordered_map<ObjectGuid, FlameLeviathanFlight> rockets;
     uint32 catapultSinceMs = 0;

@@ -24,6 +24,7 @@ Unit* LooseAdd(Player* bot);
 uint32 SurgeButton(Player* bot, char const* note);
 
 Unit* HeldAdd(Player* bot);
+bool AwaitsAddTank(Player* bot);
 void KeepHold(Player* bot);
 bool VetoHeldAdd(Player* bot, Action* action, RaidSplashCache& splash);
 

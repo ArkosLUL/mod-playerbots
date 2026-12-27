@@ -200,6 +200,14 @@ class WalkingTest(unittest.TestCase):
         self.assertEqual(walking_of(reader, fight.trace(), fight.stop)["areas"], ["pool"])
         self.assertEqual({walk.verdict for walk in judge_of(reader, fight.trace(), fight.stop).run()}, {HIT, JOB})
 
+    def test_an_area_in_another_realm_hits_nobody_here(self):
+        fight = Fight(20).walk(MAGE, 2, (-20.0, 12.0))
+        for hits, verdict in ((None, HIT), (lambda guid, when: guid != MAGE, NOT)):
+            area = Area("beam", 0, 20_000, lambda point, when: point[1] < 6.0, hits=hits)
+            reader = types.SimpleNamespace(walk_areas=lambda trace, area=area: [area])
+            walk, = judge_of(reader, fight.trace(), fight.stop).run()
+            self.assertEqual(walk.verdict, verdict)
+
 
 class LichKingAreasTest(unittest.TestCase):
     def test_a_shadow_trap_and_a_defile_that_grows_with_each_hit(self):

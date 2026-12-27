@@ -620,10 +620,17 @@ class MaexxnaRounds(unittest.TestCase):
             return {"t": when, "e": "snap", "hz": [], "u": [[MAGE, 0.0, 0.0, z, 0.0, 90.0, 0, 0, 0, 0, 0, 0, 0, 0]]}
 
         text = self.section("show_floor", [
-            note(3200, "maexxna.opened", 1), height(1000, 294.0), height(9000, 212.0), height(10000, 158.6)])
-        self.assertIn("opened fire: at 0:03.200", text)
+            height(1000, 294.0), height(9000, 212.0), height(10000, 158.6)])
         self.assertIn("below the floor: 1\n  0:09.000  Frost (ranged)", text)
         self.assertIn("below the floor: nobody", self.section("show_floor", [height(1000, 294.0)]))
+
+    def test_the_tank_lead_names_the_start_and_who_held_back(self):
+        module = READERS["maexxna"]
+        held = [note(3200, "maexxna.opened", 1), note(20000, "maexxna.braked", 1, MAGE), note(26000, "maexxna.braked", 0, MAGE)]
+        self.assertEqual(printed(module.READER.show_leads, pull("maexxna", module.TITLE, held)),
+                         "damage on Maexxna from: 0:03.200\n  braked: Frost 6 s\n")
+        self.assertEqual(printed(module.READER.show_leads, pull("maexxna", module.TITLE, [])),
+                         "damage on Maexxna from: no maexxna.opened note\n  braked: nobody\n")
 
 
 def standing(when: int, *rows: tuple) -> dict:

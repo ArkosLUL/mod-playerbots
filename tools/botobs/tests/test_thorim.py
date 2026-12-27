@@ -1452,7 +1452,7 @@ class Rebirths(unittest.TestCase):
         records = shelter_pull() + self.TRIES + [
             {"t": 0, "e": "spell", "sp": 48477, "n": "Rebirth"},
             {"t": 7000, "e": "cast", "s": CASTER, "sp": 48477, "tgt": RANGED, "ct": 2000},
-            {"t": 7000, "e": "note", "g": CASTER, "k": "thorim.rebirthform", "txt": "moonkin form"}]
+            {"t": 7000, "e": "note", "g": CASTER, "k": "raid.rebirthform", "txt": "moonkin form"}]
         text = printed(thorim.show_rebirths, load(sorted(records, key=lambda rec: rec.get("t", -1))))
         self.assertIn("Rebirth cast 1 (out of a form 1), failed tries 2, pulls with a druid that tried and never cast 0",
                       text)

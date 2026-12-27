@@ -70,6 +70,17 @@ inline float RouteGap(Point from, Point to, std::vector<Point> const& route)
     return gap;
 }
 
+inline KeepOut CoverRouteAhead(KeepOut const& keepOut, float bearing, std::vector<Point> const& route)
+{
+    float ahead = 0.0f;
+    for (Point const& point : route)
+        if (Distance(point, keepOut.centre) < keepOut.radius)
+            ahead = std::max(ahead, (point.x - keepOut.centre.x) * std::cos(bearing) +
+                                        (point.y - keepOut.centre.y) * std::sin(bearing));
+
+    return {keepOut.centre, keepOut.radius + ahead};
+}
+
 inline Point PlaceOnWay(Point from, Point spot, KeepOut const& keepOut)
 {
     if (Distance(spot, keepOut.centre) >= keepOut.radius)

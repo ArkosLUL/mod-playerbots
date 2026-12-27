@@ -328,12 +328,15 @@ back to a `stay` or `guard` spot and the walk to loot during the channel; never 
 `follow` off during a walk to the portal or soulwell. Not covered: a bot leading its own group, whose RPG
 movement goes on.
 
-**The soulwell hands out nothing beyond about 8 yd from its warlock**, players included: `go_soulwell`
-casts the stone spell from its owner. That is for a core fix
-([azerothcore#29328](https://github.com/azerothcore/azerothcore-wotlk/issues/29328)), so no walk to the
-warlock here: a bot without a stone right after its click leaves that soulwell alone, also once it could
-get one. Nor does a bot go while its master is over 40 yd from the soulwell, but only for a master in the
-bot's group: test-run bots have the driver outside it, and would never get a stone.
+**The soulwell hands out nothing beyond about 8 yd from its warlock**, players included, on a core
+without [azerothcore#29362](https://github.com/azerothcore/azerothcore-wotlk/pull/29362): `go_soulwell`
+casts the stone spell from its owner. So no walk to the warlock here: a bot without a stone right after
+its click leaves that soulwell alone, also once it could get one. Keep that with the core fix too: a
+soulwell whose warlock left still gives nothing.
+
+With the fix the soulwell casts the spell, which reaches 5 yd while a click reaches 5.5, so bots click
+it from 5 yd at most. Nor does a bot go while its master is over 40 yd from the soulwell, but only for a
+master in the bot's group: test-run bots have the driver outside it, and would never get a stone.
 
 **No walk wakes a mob.** The portal join and the soulwell walk are refused (`isUseful`) while the
 straight line from the bot to the object passes, in 2D (a mob a floor away counts too), within an
@@ -377,8 +380,8 @@ Reusable patterns this established:
 it, so the engine skips it): the warlock stops, stands up and casts, or says why it can't. It bypasses
 the caster pick and the raid blocks on `ritual of souls`, but helpers only respond with *their* strategy
 on, and with the warlock's off a drink can break the channel. It checks the group reservation in
-`Execute`: the reaction engine runs a command one update after its `isUseful`, so two warlocks ordered at
-once both pass there.
+`Execute`, or the second of two warlocks ordered at once replies that it can't cast; the cast's own
+`isUseful` already stops a second ritual.
 Bots with a saved `nc` string (logged out while grouped with a real player) reload that list, so they
 lack the default until sent `nc +ritualofsouls` once.
 

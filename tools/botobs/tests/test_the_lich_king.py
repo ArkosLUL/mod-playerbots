@@ -8,6 +8,7 @@ empty on a trace that is not the Lich King rather than raising.
 """
 from __future__ import annotations
 
+import collections
 import contextlib
 import io
 import json
@@ -1359,7 +1360,7 @@ class Frostmourne(unittest.TestCase):
             "    7:35.000  Mend: open\n"
             "  Harvest Souls with 18 in 25 of the raid alive: 0 of 0 dead in the drain, 0 of the 0 whose healers"
             " walked 10 yd or more in its first 5 s; back out of his sword 0 of 0 (nobody entered);"
-            " a tank dead within 20 s of 0 of 0 lost ones\n"
+            " a tank dead within 20 s of 0 of 0 lost ones; cast in there -\n"
             "  lk.harvest per bot: duties by rule\n"
             "    Mend  dispel 1, heal 2\n"
             "    Shiv  kick 1, warden 2\n"))
@@ -2357,6 +2358,20 @@ class HarvestSoul(unittest.TestCase):
                              *(frame(when, ((MEND, (500.0 + yards, -2120.0), 0, 100.0),))
                                for when, yards in ((75000, 0.0), (77000, 8.0), (79000, 20.0), (82000, 60.0))))
         self.assertEqual([row["walked"] for row in lk.harvest_rows(load(records))], [20.0])
+        died = [*records[:-1], blow(78000, SHIV, LICH_KING, 68980), records[-1]]
+        self.assertEqual([row["walked"] for row in lk.harvest_rows(load(died))], [8.0])
+
+    def test_the_stops_cast_in_his_sword(self):
+        pull = sword_pull(cast(70000, ARCANE, 19577), *taken(ARCANE, (84000, SWORD, 100.0), (100000, SWORD, 60.0)),
+                          cast(90000, ARCANE, 1122), cast(95000, ARCANE, 116), cast(96000, SHIV, 33786),
+                          frame(102000, ((ARCANE, CENTRE, 0, 90.0),)))
+        row, = lk.harvest_rows(load(pull))
+        self.assertEqual(dict(row["stops"]), {"Inferno": 1})
+        self.assertTrue(lk.harvest_text([row]).endswith("; cast in there Inferno 1"))
+
+    def test_vile_spirits_stunned_by_intimidation(self):
+        self.assertEqual(lk.vile_intimidations(load(late_pull(
+            cast(80000, SHIV, 24394, VILE), cast(84000, SHIV, 24394, RAGING), cast(85000, SHIV, 19577, VILE)))), 1)
 
     def test_dead_in_his_sword_or_back(self):
         inside = taken(ARCANE, (84000, SWORD, 100.0), (100000, SWORD, 60.0))
@@ -2368,19 +2383,21 @@ class HarvestSoul(unittest.TestCase):
 
     def test_the_line_counts_the_ended_with_the_raid_up(self):
         row = {"t": 0, "g": MEND, "role": "heal", "class": "priest", "up": True, "end": "back", "lost": None, "tank": False,
-               "walked": 1.0}
+               "walked": 1.0, "stops": collections.Counter()}
         rows = [row, {**row, "end": "inside", "tank": True}, {**row, "role": "melee", "class": "druid", "walked": 12.0},
                 {**row, "end": "drain", "walked": 25.0},
                 {**row, "up": False}, {**row, "end": None}]
         self.assertEqual(lk.harvest_text(rows),
                          "Harvest Souls with 18 in 25 of the raid alive: 1 of 4 dead in the drain, 1 of the 2 whose"
                          " healers walked 10 yd or more in its first 5 s; back out of his sword 2 of 3"
-                         " (heal priest 1 of 2, melee druid 1 of 1); a tank dead within 20 s of 1 of 2 lost ones")
+                         " (heal priest 1 of 2, melee druid 1 of 1); a tank dead within 20 s of 1 of 2 lost ones; cast in there -")
 
     def test_the_victims_class(self):
         pull = sword_pull(*taken(SHIV, (77000, CENTRE, 40.0)), blow(80000, SHIV, LICH_KING, 68980))
         pull[0] = {**pull[0], "roster": [{**member, "c": 11} for member in pull[0]["roster"]]}
         self.assertEqual([harvest["class"] for harvest in lk.harvest_rows(load(pull))], ["druid"])
+        pull[0] = {**pull[0], "roster": [{**member, "c": 3, "s": 2} for member in pull[0]["roster"]]}
+        self.assertEqual([harvest["class"] for harvest in lk.harvest_rows(load(pull))], ["survival hunter"])
 
     def test_the_aims_carry_it_on_normal(self):
         told = sword_pull(*taken(SHIV, (77000, CENTRE, 40.0)), blow(80000, SHIV, LICH_KING, 68980))
@@ -3224,6 +3241,40 @@ class Unhealed(unittest.TestCase):
                                         (MEND, healer, 0, 100.0))))
         row = lk.unhealed_row(load(short_pull(*records)))
         self.assertEqual((row["alone"], [round(gap) for gap in row["off"]], row["shockwave"]), (2000, [4] * 5, 0))
+
+
+class LeftoverTank(unittest.TestCase):
+    def test_the_way_out_with_nobody_in_reach_and_its_death(self):
+        def out(when: int, camp: float) -> dict:
+            return frame(when, ((BASTION, spot(90, 40), 0, 100.0), (SHAMBLING, spot(90, 37), BASTION, 80.0),
+                                (MEND, spot(90, 40 - camp), 0, 100.0), (ARCANE, spot(90, 37 - camp), 0, 100.0)))
+        records = short_pull(note(50, BASTION, "lk.tank", "2"), cast(20000, ARCANE, 19801, SHAMBLING),
+                             note(50000, BASTION, "lk.stand", "gap way"), out(50000, 30), out(51000, 38), out(52000, 45),
+                             out(53000, 45), out(54000, 30), blow(54500, BASTION, SHAMBLING),
+                             note(56000, BULWARK, "lk.phase", "winter1"), cast(57000, LICH_KING, 68981))
+        row = lk.leftover_tank_row(load(records))
+        self.assertEqual((row["dead"], row["unhealed"], row["uncalmed"]), (True, 2000, 3000))
+        self.assertFalse(lk.leftover_tank_row(load([rec for rec in records if rec["e"] != "death"]))["dead"])
+
+    def test_a_first_winter_plague_on_a_tank_beside_its_shambling(self):
+        def stay(gap: float, until: int) -> list[int]:
+            return lk.leftover_tank_row(load(short_pull(
+                note(60000, BULWARK, "lk.phase", "winter1"),
+                *(frame(when, ((BASTION, spot(90, 61), 0, 100.0), (SHAMBLING, spot(90, 61 - gap), BASTION, 40.0)))
+                  for when in (62000, 63000)),
+                aura(62500, BASTION, 73787), aura(until, BASTION, 73787, 1))))["plagues"]
+        self.assertEqual(stay(4, 66700), [4200])
+        self.assertEqual(stay(4, 62700), [200])
+        self.assertEqual(stay(12, 66700), [])
+
+    def test_the_line_sums_them(self):
+        rows = [{"dead": True, "unhealed": 2000, "uncalmed": 5000, "plagues": [4200, 200], "opens": [2, 24, 3]},
+                {"dead": False, "unhealed": 0, "uncalmed": 0, "plagues": [], "opens": [1, 0, 0]}]
+        self.assertEqual(lk.leftover_tank_text(rows),
+                         "the free tank dead before phase two in 1 of 2 pull(s); on its way out no healer within 40 yd 1.0 s"
+                         " a pull, no hunter within 35 yd of its Shamblings 2.5 s; first winter plagues on a tank beside its"
+                         " Shambling 2, 1 for 2 s or more; Soul Shrieks and Shockwaves on a tank in phase two's first 60 s:"
+                         " 3 cast(s), 24 hit past it, 3 died")
 
 
 class MoveShockwaves(unittest.TestCase):

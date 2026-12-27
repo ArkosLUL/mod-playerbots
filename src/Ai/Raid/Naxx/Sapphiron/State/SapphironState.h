@@ -7,6 +7,7 @@
 #ifndef _PLAYERBOT_SAPPHIRONSTATE_H
 #define _PLAYERBOT_SAPPHIRONSTATE_H
 
+#include "NaxxLead.h"
 #include "ObjectGuid.h"
 #include "RaidObs.h"
 #include "RaidRows.h"
@@ -55,6 +56,7 @@ struct SapphironEncounterState
     uint32 flightMs = 0;
     RaidObs::ObsValue<uint32> flights{"sapphiron.flights"};
     RaidObs::ObsValue<ObjectGuid> holder{"sapphiron.holder"};
+    Naxxramas::TankLead lead{"sapphiron.opened", "sapphiron.braked"};
     RaidObs::ObsValue<bool> burstHeld{"sapphiron.bursthold"};
 
     std::vector<IceBlock> blocks;

@@ -17,7 +17,7 @@ class PlayerbotAI;
 
 namespace NaxxFourHorsemen
 {
-inline constexpr RaidRows::Point MIDDLE = {2520.0f, -2950.0f};
+inline constexpr RaidRows::Point MIDDLE = {2520.0f, -2944.0f};
 inline constexpr RaidRows::Point THANE_CORNER = {2542.9f, -3015.0f};
 inline constexpr RaidRows::Point THANE_TANK_PLACE = {2538.0f, -3021.0f};
 

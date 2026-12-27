@@ -28,8 +28,6 @@ constexpr uint32 SPELL_WEB_SPRAY_25 = 54125;
 constexpr uint32 SAME_SPRAY_MS = 2000;
 
 constexpr float FRENZY_HEALTH_PCT = 30.0f;
-constexpr uint32 OPENER_MS = 5000;
-constexpr float LOOKS_AT_RAID_DEGREES = 180.0f;
 
 std::optional<uint32> SprayedForMs(Player* member)
 {
@@ -79,13 +77,13 @@ void TickMaexxna(PlayerbotAI* botAI)
         Unit* victim = view.boss->GetVictim();
         state.holder = victim ? victim->GetGUID() : ObjectGuid::Empty;
         state.phase = view.boss->GetHealthPct() < FRENZY_HEALTH_PCT ? MaexxnaPhase::Frenzy : MaexxnaPhase::Calm;
-        state.opened = state.opened || getMSTimeDiff(state.fightStartMs, now) >= OPENER_MS ||
-                       (HoldingTank(bot) && !InArc(StanceOf(view.boss), RANGED_PLACE, LOOKS_AT_RAID_DEGREES));
+        UpdateLead(state.lead, bot, view.boss, TankAt(view.tanks, 0), getMSTimeDiff(state.fightStartMs, now));
         UpdateRound(state, bot, now);
         UpdateCrews(state, bot);
         CallHumanTank(bot);
     }
 
+    KeepLead(state.lead, bot, view.boss);
     NoteDuty(bot);
 }
 }

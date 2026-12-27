@@ -7,6 +7,7 @@
 #ifndef _PLAYERBOT_GLUTHSTATE_H
 #define _PLAYERBOT_GLUTHSTATE_H
 
+#include "NaxxLead.h"
 #include "ObjectGuid.h"
 #include "RaidObs.h"
 #include <unordered_map>
@@ -37,6 +38,7 @@ struct GluthEncounterState
 
     RaidObs::ObsValue<ObjectGuid> holder{"gluth.holder"};
     RaidObs::ObsValue<uint32> wounds{"gluth.wounds"};
+    Naxxramas::TankLead lead{"gluth.opened", "gluth.braked"};
 
     std::vector<ObjectGuid> kiters;
     RaidObs::ObsValue<ObjectGuid> kiter{"gluth.kiter"};

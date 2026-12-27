@@ -37,8 +37,6 @@ bool CastThorimSlowDispel(PlayerbotAI* botAI, Player* walker, char const* spell)
 bool ThorimInnervateSaved(PlayerbotAI* botAI);
 Player* ThorimInnervateTarget(PlayerbotAI* botAI, Player* bot);
 bool CastThorimInnervate(PlayerbotAI* botAI, Player* healer);
-Unit* ThorimFormBlockedRebirth(PlayerbotAI* botAI, Player* bot);
-bool CastThorimRebirth(PlayerbotAI* botAI, Unit* corpse);
 }
 
 #endif

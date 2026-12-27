@@ -57,8 +57,8 @@ healers hold their place while he is within 33 yd of it, melee are free.
   controlled Understudy that isn't on him gets the order again.
 - **Drift**: the Understudy that holds him walks back when it is 10 yd from its place, on 25 any that is 22 yd from its priest.
 - **Damage hold**: until an Understudy holds him nobody attacks, pets, swings and auto shots included, also on a real player's
-  character that plays itself; tanks may hit spare Understudies. 20 s at most, none if nobody can control. Heroism and damage cooldowns wait for the same
-  moment.
+  character that plays itself; tanks may hit spare Understudies. Only tanks cast, the others just on an ally under 50% health. 20 s at
+  most, none if nobody can control. Heroism and damage cooldowns wait for the same moment.
 - **Tanks** on 25: the main tank takes both spares and drags them aside, the off-tank any that got loose, else he hits Razuvious.
   Nobody taunts him.
 - **Healing**: one healer, discipline or druid first, keeps the Understudy that holds him above 95%, two below 50%, all with one
@@ -71,6 +71,7 @@ healers hold their place while he is within 33 yd of it, melee are free.
 | Choice | Why |
 |---|---|
 | Damage waits for the first taunt | 15-19 players shot at 0:02, and he killed one or two of them before an Understudy had him at 9 s |
+| Heals, shields and totems wait too | Cast at 0:01 they were the only threat he had: on 10 he killed the shaman healer in 8 of 30 pulls |
 | Everything west of him on 25 | He and the Understudies run at the raid; the ring's east side is 70 yd away, past him |
 | No fixed offset between the first two controls | Renewing right after an own turn keeps them apart by itself |
 | No threat redirect | A player on top of his threat list is the next one he hits |

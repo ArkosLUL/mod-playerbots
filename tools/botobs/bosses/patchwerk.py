@@ -29,7 +29,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from bosses import ruby_sanctum as rs  # noqa: E402
-from bosses.naxxramas import Reader, creature_row, show_burst, sightings  # noqa: E402
+from bosses.naxxramas import Reader, braked_seconds, creature_row, show_burst, sightings  # noqa: E402
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.geometry import dist2  # noqa: E402
 from raidobs.healing import ahead_line, prediction_row, spike_line  # noqa: E402
@@ -92,10 +92,7 @@ def show_opener(trace: Trace) -> None:
     for duty in ("main tank", "soaker", "melee"):
         came = sorted((when, trace.name(guid)) for guid, when in reached.items() if duty_at(duties, guid, when) == duty)
         print(f"  {duty} at him: " + (", ".join(f"{name} {clock(when)}" for when, name in came) or "nobody"))
-    braked = {guid: sum(stop - start for value, start, stop in spans if value == "1") / 1000
-              for guid, spans in rs.values_by_bot(trace, BRAKE_KEY).items()}
-    print("braked: " + (", ".join(f"{trace.name(guid)} {seconds:.0f} s" for guid, seconds in
-                                  sorted(braked.items(), key=lambda item: -item[1]) if seconds) or "nobody"))
+    print("braked: " + braked_seconds(trace, BRAKE_KEY))
 
 
 def show_places(trace: Trace) -> None:
