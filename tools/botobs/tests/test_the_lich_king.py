@@ -1234,7 +1234,8 @@ class VileWaves(unittest.TestCase):
         self.assertEqual(wave, {"soaker": "tank", "bursts": [3, 1], "died": 2, "free": True, "covered": [True]})
         self.assertEqual(lk.vile_text([[wave], []]),
                          "Vile Spirits, 1 wave(s) in 1 pull(s): soaked by tank 1; 2 burst(s), 1 on 3 or more at once, 2"
-                         " killed (1.0 a pull); the free tank dead in 1, his tank in 1 of 1 Soul Reaper(s) it kept him for")
+                         " killed (1.0 a pull, 2.00 a wave); the free tank dead in 1, his tank in 1 of 1 Soul Reaper(s) it"
+                         " kept him for")
         self.assertEqual(lk.guide_reaper_swap(load(records))[1], None)
 
     def test_a_lost_soaker_old_spirits_and_who_still_crosses(self):
@@ -1345,7 +1346,7 @@ class Vile(unittest.TestCase):
             "    Bulwark  soak 2\n"
             "  Vile Spirit bursts taken: Shiv 1\n"
             "  Vile Spirits, 1 wave(s) in 1 pull(s): soaked by tank 1; 1 burst(s), 0 on 3 or more at once, 0 killed"
-            " (0.0 a pull); the free tank dead in 0, his tank in 0 of 0 Soul Reaper(s) it kept him for\n"
+            " (0.0 a pull, 0.00 a wave); the free tank dead in 0, his tank in 0 of 0 Soul Reaper(s) it kept him for\n"
             "  Vile Spirits waves with 18 in 25 of the raid alive: 0 of 1 without a soaker 5 s in though two tanks live;"
             " 1 soaked: 0 burst(s) after the next cast hit 0.00 of the raid each and killed 0; a quarter of it still"
             " crossing as the spirits wake in 0 of 0\n"
@@ -3022,6 +3023,21 @@ class PhaseThree(unittest.TestCase):
                                    " with a healer ahead standing in reach, 0% of the others; his tank dead with the raid up"
                                    " 1 time(s) in 1 of 1 pull(s)")
         self.assertIsNone(lk.three_row(load(two_pull())))
+
+    def test_his_pace_and_what_the_ranged_aim_at_with_the_raid_up(self):
+        def at(when: int, health: float, victim: int) -> dict:
+            return frame(when, ((LICH_KING, CENTRE, BULWARK, health), (ARCANE, CENTRE, victim, 100.0)))
+
+        trace = load(late_pull(at(69000, 40.0, VILE), at(71000, 39.0, LICH_KING), at(72000, 38.0, VILE),
+                               {"t": 73000, "e": "snap", "u": [[LICH_KING], [ARCANE]]}, at(74000, 37.0, LICH_KING),
+                               frame(75000, tuple((guid, CENTRE, 0, 0.0) for guid in (BASTION, MEND, SHIV))),
+                               at(76000, 30.0, LICH_KING)))
+        trace.maxhp[LICH_KING] = 30000000
+        row = lk.three_row(trace)
+        self.assertEqual((round(row["pace"]["lost"]), row["pace"]["ms"]), (600000, 3000))
+        self.assertEqual(row["pace"]["aims"], {"him": 2, "vile": 2})
+        self.assertEqual(lk.three_text([row])[-1], "with 18 in 25 of the raid alive he takes 200k damage a second; the"
+                                                   " living ranged aim at him 50% of the time, at a Vile Spirit 50%")
 
 
 def carried(valkyr: int, guid: int, start: int, stop: int) -> list[dict]:

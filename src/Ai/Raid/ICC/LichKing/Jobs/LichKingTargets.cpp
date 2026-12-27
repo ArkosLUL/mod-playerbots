@@ -37,7 +37,6 @@ namespace IccLichKing
 {
 namespace
 {
-constexpr float VILE_SHOOT_RANGE = 20.0f;
 constexpr int SIPHONERS_BEFORE_HIM = 12;
 constexpr float SIPHONER_LOW_PCT = 10.0f;
 constexpr float WALKBACK_MIN = 2.0f;
@@ -598,28 +597,7 @@ Unit* Resolve(PlayerbotAI* botAI, LateState const& st, Creature* boss, char cons
         return best;
     }
 
-    if (bs->phase != IccLichKingPhaseId::Three || !dps || !ranged || !st.stackValid)
-        return nullptr;
-
-    Unit* best = nullptr;
-    float bestDistance = 0.0f;
-    for (LateSpiritInfo const& vile : st.viles)
-    {
-        float const distance = st.stackCentre.GetExactDist2d(vile.pos);
-        if (!vile.woken || distance > VILE_SHOOT_RANGE || (best && distance >= bestDistance))
-            continue;
-
-        if (Unit* unit = Pickable(bot, CreatureOf(bot, vile.guid)))
-        {
-            best = unit;
-            bestDistance = distance;
-        }
-    }
-
-    if (best)
-        rule = "vile";
-
-    return best;
+    return nullptr;
 }
 }
 

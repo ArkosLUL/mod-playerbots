@@ -520,7 +520,8 @@ User call (405): no snap puts a bot back on the platform.
   waves at 25N. Meanwhile the other tank keeps him through a Soul Reaper, its button kept for that, and one tank healer
   goes with each. From his place he taunts (user call, 443) the woken spirit nearest the stack that chases somebody else,
   within 30 yd of him and 10 yd or more off the stack, after any Raging Spirit; he never attacks or follows it. The row
-  sits above his soak walk, which takes every tick while it runs. Army of the Dead, stuns and knockbacks on them stay
+  sits above his soak walk, which takes every tick while it runs. Nobody shoots them (user call, 465): ranged spent 16% of the
+  phase on them and killed 8 of 1,848. Army of the Dead, stuns and knockbacks on them stay
   out (user call, 94); `vile stun hold` keeps the class's Intimidation, 61 of them in 30 pulls, for a Soul Rip. A player as the
   other tank does the same job, told to press a button once one is within 10 yd.
   Without a living second tank the raid stands 6 yd apart. Divine Sacrifice once a spirit reaches
@@ -589,8 +590,7 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
   outruns a kiting tank.
 - Vile Spirits: 86 died to Spirit Bursts with two thirds of the raid alive in 30 pulls at 25N (`aeb1f818d`), mostly to two bursts within
   3 s, and only 34 of the 82 off the tanks were a spirit's own target, so shields on those would save about 13. Replayed on 30 pulls of
-  `cae373483`: a stand 6 yd apart takes 0-7% off the raid's hits. Ranged DPS spend 16% of the phase aiming at spirits, 1.2 s on
-  each, and kill 8 of 1,848 (260k health each); one target kept to its death saves 3-7%.
+  `cae373483`: a stand 6 yd apart takes 0-7% off the raid's hits, ranged DPS killing one spirit (260k health) after another 3-7%.
 - A Shambling whose emerge taunt misses emerges onto its top threat, often a healer: 6 of 60 at 25N
   on `3a80eba9f`. The reach cap leaves one spawning more than 39 yd from a free tank holding
   another untaunted (3 of 12 such at 25H on `f12edcb70`), and nobody taunts one emerging after the
@@ -695,7 +695,8 @@ healer-less second for the free tank; `--valkyrs` chained stuns, `inferno` in wa
 beside a puddle, and in `--aims` 70% of full waves on one line, one freed in the first wave (every one at 25N)
 and no 2-3 min damage cooldown cast in the first winter, at 25H Bloodlust in the second wave, 70% of the warlocks', hunters' and mages' drops back on the floor, under 6 dead by a drop in waves one to six and 12 Steady Shots a minute on him between waves; `--defile` runs with no puddle hits, a
 target caught casting off within 0.3 s, none carried back onto five or more (`--aims`), nobody else walking but a step off it; `--vile` one soaker, still there 5 s in and
-alive, 85% of bursts on a tank before the next cast, none on the stack;
+alive, 85% of bursts on a tank before the next cast, none on the stack, and in `--aims` under 1.33 of the raid dead to a wave's
+bursts at 25N and no ranged aiming at a spirit;
 `--frostmourne` 3 in 4 back from his sword, no Harvested Soul from a druid, and under 1 in 10 dead in the drain. 25H:
 the same plus `--traps` with no hit and `reach` over `hold`, Frenzy stuns and tank buttons, siphon taunts,
 bomb dodges with no death inside and no `winter2` after the return.
@@ -845,7 +846,7 @@ raid), Raging Spirit melee at both, the Val'kyr drag and drops.
 | `lk.harvest` | per victim, normal | `warden`, `kick`, `maim`, `stun`, `inferno`, `dispel`; `bear` and `rage` towards Bash, `caster` out of a form, `stance` for Pummel; `heal` Terenas, `self`, `nuke` a healer on the warden; `none` |
 | `lk.drainheal`, `lk.drainsave` | traced set, healer bot; traced value | the healers kept on the victim in the drain; who gives it an outside cooldown, `0` |
 | `lk.bombdodge` | per bot, heroic Frostmourne | the leader's `safe`, `dodge`, `stuck`; `none` |
-| `lk.target` | per bot | rule and unit: `skull`, `outro`, `valkyr`, `early` (a Val'kyr before the grab), `siphon`, `vile`, `warden`, `wicked`, `frostmourne`, `held`, `brake`, `winter`, `sphere`, `spirit`, `spiritbrake`, `leftover`, `walkback`, `redirect`, `boss`, `infeststop`, `emerge`, `loose`, `add`, `frenzy`, `help`, `none` |
+| `lk.target` | per bot | rule and unit: `skull`, `outro`, `valkyr`, `early` (a Val'kyr before the grab), `siphon`, `warden`, `wicked`, `frostmourne`, `held`, `brake`, `winter`, `sphere`, `spirit`, `spiritbrake`, `leftover`, `walkback`, `redirect`, `boss`, `infeststop`, `emerge`, `loose`, `add`, `frenzy`, `help`, `none` |
 | `lk.defensive`, `lk.humancall` | per tank | the button (phases one and two: only a save's), `strong <button>` in Soul Reaper's haste, `idle`; the call to a human tank |
 
 Change-only per bot; units are guid counters. Traces before plan decision 323 also carry the `focus`
