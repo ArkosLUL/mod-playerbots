@@ -482,11 +482,20 @@ progression loop's session; copies lie in `build-toc-wt/_naxx-final/w<window>/`.
 
 - **Four Horsemen, the walk to Sir works:** no death to Holy Wrath, 17 in window 241's 15 pulls.
 - **Four Horsemen at 25, open:** 10 deaths of Sir's baiter to his Holy Bolts in 9 pulls, 8 of those pulls in design C; 7 deaths at
-  1:46-1:52, as the raid waits or walks to Sir, 3 at 0:58-1:09. Read in `533_151_four-horsemen_1798319535.ndjson` (naxx30, 1:50):
-  from 1:44 on nobody cast a heal at Nayfal, though both healers in the middle stood 31 yd away with free sight (`navprobe`) and
-  cast nothing for 4 and 8 s while he fell from full to 0. The priest logs `apply oil`, an action of the out-of-combat
-  engine, every 10-12 s from 0:56 on, so it probably never counts as in combat there and heals by the out-of-combat rules (not
-  verified). Check that first, then why design C is hit.
+  1:46-1:52, as the raid waits or walks to Sir, 3 at 0:58-1:09 (not read yet). **Cause of the late ones: the healers cannot see
+  him.** The two middle healers stand on the platform at (2520, -2950), 4.3 yd above Sir's corner, and its edge (y -2936.5) hides
+  short bots at the second holder's place (2528, -2920.5). `PartyMemberToHeal::Check` asks for sight, so they skip him. In design
+  C he is a gnome warlock. `533_151_four-horsemen_1798319535.ndjson` (naxx30): at 1:04-1:08 he is at 11-58% and neither
+  healer casts at him; at 1:08.7 he is up the ramp and both do at once. Back at the place from 1:44, he gets no heal again and
+  dies at 1:50. The healers tick in the combat engine the whole time.
+  - `navprobe` with each race's height from the DBC: from (2520, -2950) a night elf healer does not see gnomes and dwarves there, a
+    human healer no undead either, a dwarf healer hardly anyone, and at the first place (2510, -2918) a human healer sees no gnome.
+  - **Fix, after the freeze:** `MIDDLE` to (2520, -2944), same floor, 47.0 yd from Sir and 51.2 from Lady (marks reach 45). Of all
+    healer and baiter heights at the four baiter places only a dwarf healer with a gnome at the second place stays blocked. Give
+    it a 1 yd tolerance: `STAND_TOLERANCE` is 2, all that is left to Sir's mark. `Sees()` in `FourHorsemenZones.cpp` takes 2.0 yd for every bot's eyes:
+    give it the bot's own height. Correct "rear healers see both baiters" in the boss doc.
+  - **Trap for `docs/engine/pitfalls.md`:** `navprobe los` adds an eye height of 2.03 yd to both ends itself. Heights already in the
+    coordinates count twice and hidden points read clear. For a short race: `--collision 0`, real heights in the coordinates.
 - **Loatheb's spores:** in the six pulls summarized per size the buff reached 99 of 145 due players at 25 (91 of 150 before
   `ba1b32118`) and 155 of 170 at 10 (152 of 180). At 25 the second spore (0:50) is the worst: in 4 of 6 pulls it died 7-12 yd from its
   place, before it was free, with all five healers named as its killers. Find what healers do to it.
