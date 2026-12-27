@@ -23,7 +23,11 @@ Its test pulls are in mod-dungeon-clear `Custom` (`afaec99`): the raid gathers b
 count down, and the new row `naxx-patchwerk-west` lands the raid at the west end and waits up to 300 s for Patchwerk.
 `naxx-patchwerk` lands it in the pocket east of him and stays without a count. The user approved 30 pulls each at Festergut (25
 heroic), Vezax (25) and `naxx-patchwerk-west` (25 normal), with both settings at 1; the "Raid progression loop" session plans them
-for 2026-12-27 and sends start, end and report folder.
+for window 245 on 2026-12-27 and sends start, end and report folder.
+
+Grobbulus is built and checked, not merged and not run in game: `3fb1b957d` on `raid-waiting-places`, his counted test row
+`59bd8c8` on mod-dungeon-clear `feat/pull-places` (worktree `build-toc-wt/dc-pull-places`). Merging and test pulls each wait for
+the user's word.
 
 Round 1 (step 6) ran in window 238 on build `aeb1f818d`, 25 heroic, countdown on in every second raid. Each cell is with /
 without the countdown:
@@ -227,17 +231,18 @@ only a 45 yd pocket, and the raid comes in from the west: the trash is there, hi
 end 2 s before he leaves the stop, `force` included. The stop's start is only known if he was seen walking up while the places
 were open, so a raid that gathers while he stands there waits for his next round (about 3.5 min).
 
-**Grobbulus, proposed 2026-12-27, waits for the user's word.** All east of his 60 s stop in the room at (3249.86, -3309.42),
+**Grobbulus**, places approved by the user on 2026-12-27. All east of his 60 s stop in the room at (3249.86, -3309.42),
 facing it (bearing 0 from the stop), which is where the fight starts anyway: his first stop with our tank is (3246, -3310), and
 ranged and healers fight round C (3281, -3310), on average 9 yd from their waiting places. Tanks 29 yd from the stop, the main
 tank at (3279.04, -3309.42); melee 4 yd behind them; ranged and healers from 37 yd off. `navprobe`: floor, sight to the stop and
 a normal path for all 25. One round takes him about 4 min.
 
-- His route goes 2.2 yd past the stop to the east before he turns back, so the shared rule has to move the front row out by that
-  much: at 27 yd from the stop it would stand 25 yd from the route, inside the clearance, and the code would refuse it.
+- His route goes 2.2 yd past the stop to the east before he turns back, so the shared rule moves the front rows out by that
+  much (`CoverRouteAhead`): at 27 yd from the stop they would stand 25 yd from the route, and the code would refuse them.
 - Pulling him pulls every Stitched Giant (16025) within 300 yd (`PullChamberAdds`, `boss_grobbulus.cpp`), and none of the six
-  stands within 25 yd of the places. So his row needs its own rule: the ready check does nothing while a giant lives.
-- Test pulls: `naxx-grobbulus` lands the raid 65 yd from the stop already, it only needs the count with a 300 s wait.
+  stands within 25 yd of the places. So his row has its own rule (`roomReady`): the ready check does nothing while a giant
+  lives. The test row despawns them, so test pulls never exercise it.
+- Test pulls: `naxx-grobbulus` lands the raid 65 yd from the stop and counts with a 300 s wait.
 
 **Gluth.** With no victim he attacks a living player below z 300 within 50 yd of him, the first in the map's player list, not
 the nearest (`SelectPlayerInRoom`, `boss_gluth.cpp`). So 23 yd is no guide: nobody but the tank may land before the tank has
