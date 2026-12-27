@@ -491,6 +491,30 @@ Each step ends with `pb-check` (`PB_REPO` set to the worktree) over the changed 
 - **Harm, which fails a step:** the boss hits a damage dealer first more often, a fight starts before zero, or fewer raids
   kill the boss.
 
+**Window 256** (2026-12-27, build `7c35375cf`, traces `631_*` from epoch 1798393696 on): 120 pulls of Lord Marrowgar and
+Blood-Queen, 25-man, all kills. All 60 counted fights began 0.0 to 0.3 s after zero, every bot stood in its place, no count was
+forced. Each cell is with / without the countdown:
+
+| | Pulls | Kill time from the first hit | Deaths per pull | Raid damage by 10 s |
+|---|---|---|---|---|
+| Blood-Queen, normal | 13 / 17 | 310.5 ± 1.1 / 311.5 ± 1.4 s | 0.00 / 0.12 | 0.78M / 0.33M |
+| Blood-Queen, heroic | 17 / 13 | 278.0 ± 1.1 / 279.1 ± 1.4 s | 0.24 / 0.08 | 1.06M / 0.45M |
+| Marrowgar, normal | 14 / 16 | 156.7 ± 1.5 / 157.7 ± 1.4 s | 0.79 / 0.00 | 0.99M / 0.80M |
+| Marrowgar, heroic | 16 / 14 | 155.3 ± 2.1 / 157.2 ± 1.5 s | 1.69 / 0.79 | 1.43M / 1.12M |
+
+- **Marrowgar: the countdown did harm.** 31 players died in the first 25 s of 30 counted pulls, 1 in the 30 others, nearly all to
+  Bone Slice (70814) from 10 s on. The tank walked on after the taunt. He follows a victim that moves until it stands still
+  (`ChaseMovementGenerator`), so he went a median 18 yd off his spot, and the tank led him back through the inner group as Bone
+  Slice began. In the one pull where he stopped after 1.2 yd (`631_288`) the tank was on its spot after 2.5 s. Fix `d78ef29fb`,
+  not run in game: the main tank stands still after a counted taunt until he stands, for at most 3 s.
+- **Blood-Queen works:** she comes 13 yd instead of 27 yd, the tank is on its spot after 3.5 s instead of 7 to 8 s, the first
+  Blood Mirror link was on the mirror tank in 30 of 30 and the first bite on the planned vampire in 27 of 30 (25 of 30 without).
+- **But she turned from the tank as the 3 s taunt ended** in 7 of 30 counted pulls, in 0 of the 30 others: 3 times for one moment
+  to a warlock, 4 times at 3.7 to 4.0 s to a hunter, for up to 2.8 s, which killed two in `631_124`. The tank had no threat of its
+  own yet (a paladin's first threat cast came after 3.7 s). Fix `c785cddd3`, not run in game, in the shared part and so at every
+  counted boss: the tank casts Avenger's Shield, Heroic Throw, Faerie Fire or Icy Touch at him within 2.5 s of the engage.
+- Look at in the next pulls: how far Marrowgar walks, who dies in his first 25 s, and whether she still leaves the tank at 3 to 4 s.
+
 ## Risks
 
 - Threat: early casts and pets hit before the tank has a lead. The taunt holds the boss 3 s, and round 1 keeps the wait.

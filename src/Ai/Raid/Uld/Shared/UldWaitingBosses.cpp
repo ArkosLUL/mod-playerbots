@@ -5,6 +5,9 @@
  */
 
 #include "UldWaitingBosses.h"
+#include "HodirOpening.h"
+#include "IgnisCommon.h"
+#include "UldScripts.h"
 #include "VezaxCommon.h"
 #include "VezaxState.h"
 
@@ -19,6 +22,14 @@ RaidWaitingBosses const& UldWaitingBosses()
          .stepsOff = StepBit(Step::Army),
          .facing = UldVezax::ULDUAR_VEZAX_ARC_ORIENTATION,
          .opening = &UldVezax::VezaxWaitingSpot},
+        {.entry = NPC_HODIR,
+         .leaderRange = 90.0f,
+         .facing = -RaidRows::RAID_PI / 2.0f,
+         .opening = &UldHodir::HodirWaitingSpot},
+        {.entry = UldIgnis::NPC_IGNIS,
+         .leaderRange = 60.0f,
+         .stepsOff = StepBit(Step::Totems),
+         .facing = -RaidRows::RAID_PI / 2.0f},
     };
     return bosses;
 }

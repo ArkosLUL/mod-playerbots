@@ -62,6 +62,7 @@ struct RaidPrePullBot
     uint32 longCast = 0;
     uint32 launchMs = 0;
     bool taunted = false;
+    bool threatSpellDone = false;
     bool running = false;
     std::string trace;
     std::string place;
