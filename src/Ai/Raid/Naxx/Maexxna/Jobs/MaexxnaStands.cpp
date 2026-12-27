@@ -71,6 +71,16 @@ std::optional<Stand> Place(Player* bot) { return WalksForDuty(bot) ? std::nullop
 
 bool HoldsPlace(Player* bot) { return DutyPlace(bot) || WalksForDuty(bot); }
 
+std::optional<Position> MaexxnaWaitingSpot(PlayerbotAI* botAI, Creature* boss)
+{
+    Player* bot = botAI->GetBot();
+    if (!StandsOff(bot))
+        return std::nullopt;
+
+    Point const slot = Slot(bot);
+    return Position(slot.x, slot.y, boss->GetPositionZ());
+}
+
 void NoteDuty(Player* bot)
 {
     if (!RaidObs::Active())

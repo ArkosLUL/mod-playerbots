@@ -5,8 +5,11 @@
  */
 
 #include "UldWaitingBosses.h"
+#include "AlgalonCommon.h"
 #include "HodirOpening.h"
 #include "IgnisCommon.h"
+#include "IronAssemblyTanks.h"
+#include "MimironCommon.h"
 #include "UldScripts.h"
 #include "VezaxCommon.h"
 #include "VezaxState.h"
@@ -31,6 +34,22 @@ RaidWaitingBosses const& UldWaitingBosses()
          .leaderRange = 60.0f,
          .stepsOff = StepBit(Step::Totems),
          .facing = -RaidRows::RAID_PI / 2.0f},
+        {.entry = NPC_KOLOGARN,
+         .leaderRange = 70.0f,
+         .stepsOff = StepBit(Step::Totems),
+         .facing = RaidRows::RAID_PI,
+         .company = true},
+        {.entry = NPC_STEELBREAKER,
+         .leaderRange = 70.0f,
+         .stepsOff = StepBit(Step::Army) | StepBit(Step::Totems) | StepBit(Step::MirrorImage),
+         .facing = 0.0f,
+         .company = true,
+         .puller = &UldIronAssembly::SteelbreakerTank},
+        {.entry = NPC_FLAME_LEVIATHAN, .noCountdown = true},
+        {.entry = NPC_THORIM, .noCountdown = true},
+        {.entry = NPC_MIMIRON, .noCountdown = true},
+        {.entry = UldMimiron::NPC_LEVIATHAN_MKII, .noCountdown = true},
+        {.entry = UldAlgalon::PB_NPC_ALGALON, .noCountdown = true},
     };
     return bosses;
 }

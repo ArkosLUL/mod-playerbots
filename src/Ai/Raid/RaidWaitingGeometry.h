@@ -81,6 +81,18 @@ inline KeepOut CoverRouteAhead(KeepOut const& keepOut, float bearing, std::vecto
     return {keepOut.centre, keepOut.radius + ahead};
 }
 
+inline std::vector<Point> CompanyRoute(Point centre, std::vector<Point> const& company)
+{
+    std::vector<Point> route;
+    for (Point const& member : company)
+    {
+        route.push_back(centre);
+        route.push_back(member);
+    }
+
+    return route;
+}
+
 inline Point PlaceOnWay(Point from, Point spot, KeepOut const& keepOut)
 {
     if (Distance(spot, keepOut.centre) >= keepOut.radius)

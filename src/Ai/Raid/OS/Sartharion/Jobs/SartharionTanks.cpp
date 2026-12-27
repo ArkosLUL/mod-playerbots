@@ -26,7 +26,6 @@ namespace OsSartharion
 {
 namespace
 {
-constexpr Point DRAG_CORNER = {3220.9905f, 485.262f};
 constexpr float DRAG_TOLERANCE = 2.0f;
 constexpr uint32 DRAG_DWELL_MS = 5000;
 constexpr uint32 DRAG_TIMEOUT_MS = 45000;

@@ -11,6 +11,7 @@
 #include "MarrowgarOpening.h"
 #include "RotfaceCommon.h"
 #include "RotfaceOpening.h"
+#include "SaurfangCommon.h"
 #include <cmath>
 
 RaidWaitingBosses const& IccWaitingBosses()
@@ -38,6 +39,13 @@ RaidWaitingBosses const& IccWaitingBosses()
          .stepsOff = StepBit(Step::Totems) | StepBit(Step::MirrorImage) | StepBit(Step::Redirect),
          .facing = static_cast<float>(M_PI),
          .opening = &IccBloodQueen::BqlWaitingSpot},
+        {.entry = IccSaurfang::NPC_DBS_SAURFANG, .noCountdown = true},
+        {.entry = NPC_PROFESSOR_PUTRICIDE, .noCountdown = true},
+        {.entry = NPC_PRINCE_KELESETH, .noCountdown = true},
+        {.entry = NPC_PRINCE_TALDARAM, .noCountdown = true},
+        {.entry = NPC_PRINCE_VALANAR, .noCountdown = true},
+        {.entry = NPC_SINDRAGOSA, .noCountdown = true},
+        {.entry = NPC_THE_LICH_KING, .noCountdown = true},
     };
     return bosses;
 }

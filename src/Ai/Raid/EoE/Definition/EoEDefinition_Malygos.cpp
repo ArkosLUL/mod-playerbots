@@ -14,6 +14,7 @@
 #include "EoETriggers.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "RaidPrePullSteps.h"
 #include "Strategy.h"
 
 namespace Family = RaidEncounterRules::Family;
@@ -131,7 +132,8 @@ void DefineMalygos(EncounterBuilder& e)
 
     e.Exclusive("malygos", Role::Any, Phase3, 0, {EoEFlyDrakeAction::Name});
 
-    e.Exclusive("malygos", Role::Any, PhaseTransition, 0, {MalygosPositionAction::Name});
+    e.Exclusive("malygos", Role::Any, PhaseTransition, 0,
+                {MalygosPositionAction::Name, RaidPrePullStepAction::Name});
 }
 }
 

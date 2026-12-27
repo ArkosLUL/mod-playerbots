@@ -8,11 +8,13 @@
 #define _PLAYERBOT_MAEXXNASTANDS_H
 
 #include "MaexxnaFight.h"
+#include "Position.h"
 
 namespace NaxxMaexxna
 {
 std::optional<Stand> Place(Player* bot);
 bool HoldsPlace(Player* bot);
+std::optional<Position> MaexxnaWaitingSpot(PlayerbotAI* botAI, Creature* boss);
 
 void NoteDuty(Player* bot);
 }

@@ -16,6 +16,8 @@ namespace OsSartharion
 {
 struct SartharionEncounterState;
 
+inline constexpr Point DRAG_CORNER = {3220.9905f, 485.262f};
+
 bool MainTankAwaitsBoss(Player* bot);
 bool MainTankOnBoss(Player* bot);
 bool MainTankKeepsTarget(Player* bot);

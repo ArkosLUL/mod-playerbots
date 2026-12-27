@@ -122,6 +122,44 @@ char const* LongCastSpell(Player* bot)
     }
 }
 
+struct DamageForm
+{
+    char const* spell = nullptr;
+    ShapeshiftForm form = FORM_NONE;
+};
+
+DamageForm DamageFormOf(Player* bot)
+{
+    uint8 const tab = AiFactory::GetPlayerSpecTab(bot);
+    switch (bot->getClass())
+    {
+        case CLASS_WARRIOR:
+            return tab == WARRIOR_TAB_FURY ? DamageForm{"berserker stance", FORM_BERSERKERSTANCE}
+                                           : DamageForm{"battle stance", FORM_BATTLESTANCE};
+        case CLASS_DRUID:
+            return tab == DRUID_TAB_BALANCE ? DamageForm{"moonkin form", FORM_MOONKIN}
+                                            : DamageForm{"cat form", FORM_CAT};
+        case CLASS_PRIEST:
+            return {"shadowform", FORM_SHADOW};
+        default:
+            return {};
+    }
+}
+
+char const* FormSpell(PlayerbotAI* botAI, int32 untilZeroMs)
+{
+    Player* bot = botAI->GetBot();
+    if (PlayerbotAI::IsTank(bot))
+        return EncounterHelpers::TankFormSpell(botAI);
+
+    if (untilZeroMs > REST_ENDS_MS || !PlayerbotAI::IsDps(bot))
+        return nullptr;
+
+    DamageForm const wanted = DamageFormOf(bot);
+    bool const due = wanted.spell && bot->GetShapeshiftForm() != wanted.form && botAI->CanCastSpell(wanted.spell, bot);
+    return due ? wanted.spell : nullptr;
+}
+
 struct LongCast
 {
     char const* spell = nullptr;
@@ -292,7 +330,7 @@ bool RaidPrePullStepTrigger::IsActive()
     if (until < 0)
         return false;
 
-    if (PlayerbotAI::IsTank(bot) && EncounterHelpers::TankFormSpell(botAI))
+    if (FormSpell(botAI, until))
         return true;
 
     LongCast const cast = ReadLongCast(botAI, *state, record->job);
@@ -323,11 +361,11 @@ bool RaidPrePullStepAction::Execute(Event /*event*/)
         return ThreatSpellDue(botAI, *state, *record) && CastThreatSpell(botAI, *state, *record);
     }
 
-    char const* form = PlayerbotAI::IsTank(bot) ? EncounterHelpers::TankFormSpell(botAI) : nullptr;
+    int32 const until = state->UntilZeroMs();
+    char const* form = FormSpell(botAI, until);
     if (form && botAI->CastSpell(form, bot))
         return true;
 
-    int32 const until = state->UntilZeroMs();
     LongCast const cast = ReadLongCast(botAI, *state, record->job);
     for (uint32 row = 0; row < ROW_COUNT; ++row)
     {
@@ -408,7 +446,6 @@ bool RaidPrePullRunAction::Execute(Event /*event*/)
 float RaidPrePullGuardMultiplier::GetValue(Action* action)
 {
     static std::unordered_set<std::string> const rest = {"eat", "drink"};
-    static std::unordered_set<std::string> const tanks = {"caster form", "battle shout"};
     static std::unordered_set<std::string> const everyone = {"mount", "check mount state", "ritual of souls",
                                                              "join ritual of souls", "use soulwell"};
 
@@ -418,7 +455,8 @@ float RaidPrePullGuardMultiplier::GetValue(Action* action)
                                         std::string const name = action->getName();
                                         return rest.count(name)         ? Guard::Rest
                                                : everyone.count(name)   ? Guard::Everyone
-                                               : tanks.count(name)      ? Guard::Tanks
+                                               : name == "battle shout" ? Guard::Tanks
+                                               : name == "caster form"  ? Guard::Form
                                                                         : Guard::None;
                                     });
     if (guard == Guard::None || (guard == Guard::Tanks && !PlayerbotAI::IsTank(bot)))
@@ -428,7 +466,10 @@ float RaidPrePullGuardMultiplier::GetValue(Action* action)
     if (!RecordOf(bot, state) || state->phase != RaidPrePullPhase::Counting)
         return 1.0f;
 
-    return guard == Guard::Rest && state->UntilZeroMs() > REST_ENDS_MS ? 1.0f : 0.0f;
+    bool const resting = state->UntilZeroMs() > REST_ENDS_MS;
+    bool const mayRest = guard == Guard::Rest && resting;
+    bool const mayLeaveForm = guard == Guard::Form && (PlayerbotAI::IsHeal(bot) || (resting && PlayerbotAI::IsDps(bot)));
+    return mayRest || mayLeaveForm ? 1.0f : 0.0f;
 }
 
 bool RaidWaitingWalkTrigger::IsActive()

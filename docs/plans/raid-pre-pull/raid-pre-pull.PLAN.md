@@ -176,6 +176,7 @@ Sources: the pre-pull lists of the local WotLK simulator (`G:\DevStuff\GitHub\wo
 | Misdirection, Tricks of the Trade on the main tank | hunters, rogues | just before the pull | 3 to 0.5 s |
 | Potion (damage dealers their usual one, tanks Indestructible Potion) | all but healers | 1 s | 1.5 to 0.2 s |
 | Own buffs (`Step::OwnBuff`), user 2026-12-26: Bloodrage; Commanding Shout (tank); Enrage (bear, over by zero, since it lowers armour); Ghoul Frenzy; Horn of Winter; Life Tap (with its glyph); Holy Shield, Divine Plea (tank); Hunter's Mark (`SPELL_ATTR1_NO_THREAT`, so it leaves an idle boss alone) | their class | simulator lists; Enrage and Hunter's Mark are ours | 10 to 4; 8 to 3; 10 to 8.5; 8 to 3; 1.5 to 0.2; 5 to 1; 3 to 1.6; 1.5 to 0; 2 to 0.3 s |
+| Stance or form of damage dealers: Battle or Berserker Stance, Cat Form, Moonkin Form, Shadowform | their class | always in it | from 10 s on; without it every one of them spent its first action after zero on it (30 Hodir pulls, 15 Loatheb pulls) |
 | Long cast (Soul Fire, Shadow Bolt, Pyroblast, Arcane Blast or Frostbolt, Wrath, Lightning Bolt, Vampiric Touch, Steady Shot) | casters and hunters | cast time before zero | launches 1 s after zero |
 | Taunt, other tanks run in | tanks | zero | zero |
 
@@ -268,7 +269,7 @@ still explains the fight or clears trash, and XT-002's walk before the pull was 
 | Stands still, room to wait | Hodir, Vezax, Ignis, Iron Assembly, Kologarn, Marrowgar, Rotface, Blood-Queen, Sartharion, Onyxia, Saviana, Baltharus, Anub'Rekhan, Faerlina, Maexxna, Loatheb, Heigan (wanders 4 yd), Four Horsemen (one tank each), Halion (own places) | the shared rule | leader's count |
 | Walks a route | Grobbulus, Freya, Patchwerk, Auriaya, XT-002, Razuvious, Noth | round the spot where the raid fights him, clear of his whole route | leader's count, while he is in reach |
 | No safe floor | Gluth | up on the ledge | leader's count; only the tank jumps |
-| A button or speech starts it | Mimiron, Saurfang, Lich King, ToC's Beasts and Jaraxxus | the strategy's own places | known time after the start, no count |
+| A button or speech starts it | Malygos, Mimiron, Saurfang, Lich King, ToC's Beasts and Jaraxxus | the strategy's own places | known time after the start, no count |
 | Nothing to pull at the start | Kel'Thuzad (unattackable for 228 s), Gothik (his waves come first), Thorim (arena first), Razorscale (in the air), Valithria, Flame Leviathan, Gunship | the strategy's own, if any | none, steps off |
 | Not sorted yet | Yogg-Saron, Deathwhisper, Malygos, Sapphiron, Zarithrian, Algalon, Sindragosa, Blood Princes, Putricide, Festergut, Thaddius | | read the script first |
 
@@ -467,14 +468,72 @@ for a bot that is staged (`GetToCStagingBoss` is not `None`), so heroic overlaps
 8. Waiting places, once round 1 shows that the count does no harm in ToC; round 2 need not be done. Shared rule, ready check
    and native test first, tried on Festergut (moves its own code), one boss that stands still and one on a route. Test pulls,
    then the other bosses in small groups. The user sees the places first for every boss outside the "stands still" row.
-9. General mode: in a raid without a config the main tank takes the leader's selected enemy, with the normal step times and
-   the default places of step 8.
-   Bosses whose strategy has its own Army rule keep it (Saurfang, Freya, Yogg-Saron, Vezax, Malygos, Sartharion, Lich King,
-   Blood Princes, Blood-Queen, Rotface, Halion).
+9. General mode, see "The general countdown and eleven more bosses" below. Built 2026-12-27, not run in game.
 10. Docs: new `docs/systems/raid-pre-pull.md`; update the ToC README and boss docs, `docs/raids/README.md`,
    `consumables-and-burst.md`, `warlock.md:166`. Delete the plan.
 
 Each step ends with `pb-check` (`PB_REPO` set to the worktree) over the changed paths and a commit on the branch.
+
+### The general countdown and eleven more bosses
+
+Built on 2026-12-27 on the user's word ("Let's do 2 and 3"), a fresh reviewer read it, findings fixed.
+
+**General countdown.** In every raid but the Trial of the Crusader the leader selects a boss without a row and does a ready check
+within 60 yd of him. `SelectedBoss` in `RaidWaitingPlaces.cpp` builds a row for him: default places toward the leader, the main
+tank pulls, every step but totems (fire totems start fights early). It takes only a boss who is idle, hostile, attackable, not
+passive and standing still. Every other ready check works as before.
+
+- Enemies standing within 25 yd of him count as his company (`.company`): the bots keep the clearance from each of them. An enemy
+  who walks there refuses the ready check, he may be a patrol.
+- `.noCountdown` rows refuse a boss: his strategy already sets up the start (Saurfang, Putricide, Blood Princes, Sindragosa, Lich
+  King, Thorim, Mimiron, Algalon, Zarithrian, Thaddius with Stalagg and Feugen, Razuvious, Twin Emperors, C'Thun), or he has no
+  safe place (Gluth attacks everyone within 50 yd on his floor) or is fought from vehicles (Flame Leviathan).
+
+**Rows with default places:** Kologarn, Onyxia, Saviana, Baltharus, Anub'Rekhan, Faerlina, Heigan (he wanders 4 yd, so the
+clearance grows by that around his home). **With places of their own:**
+
+| Boss | Places |
+|---|---|
+| Iron Assembly | default places, but the tank who holds Steelbreaker in the fight pulls (`.puller`) |
+| Sartharion | main tank on the line to the corner he drags him to, everyone else in rows at 300 degrees, out of the boss's way |
+| Maexxna | healers and ranged on their fight places |
+| Four Horsemen | the two baiters, the first healer and the stack on their fight places, without sight to the boss (`.openingInSight`) |
+
+Floor and sight to the boss were checked with `navprobe` for the default places of all eleven. In today's pulls without a
+countdown all but Kologarn first run 14 to 50 yd to the raid, which costs 5 to 10 s.
+
+Test rows in mod-dungeon-clear `feat/pull-places`: the ten of these bosses that have one (Onyxia has none), and for the general
+countdown Sapphiron, Tenebron, Shadron and Vesperon.
+
+### Malygos
+
+Ordered by the user on 2026-12-27. Built in `EoE/Util/EoEPrePull.*`, not run in game. **No countdown**, as for the script-started
+bosses in ToC: the click on the Focusing Iris puts the raid in combat, and he can not be attacked until he has landed.
+
+- **Zero is his landing**, 1.9 to 19 s after the click. If he is aiming his beam at a portal, he finishes that first, until the
+  portal vanishes 13 s after it appeared. Then he flies to 35 yd from the centre and drops: 1.9 s plus 69 ms a yard, within
+  0.4 s in the 22 recorded pulls where he was in the air at the click. The recordings do not show when the portal appeared, so
+  that part is unproven. `prepull.clock`
+  has the error of the estimate (`engaged +x`).
+- **Steps on:** stance and form, own buffs, totems (only within 10 yd of the shaman's place), care of the main tank, redirects,
+  Mirror Image (not in the speed kill, which keeps it for the release), and the main tank's taunt as he lands. Until now the raid
+  stood idle until he had landed, even the druid tank changed form only then, and in 25 of 66 samples of the second
+  after his first hit he was on somebody who is no tank (16 pulls).
+- **Steps off:** Army (his own rule keeps it for the Nexus Lords), long casts (he can not be attacked), potion (in combat it
+  would be the only one of the fight). A potion before the click would leave at most 12 s of its 15 s, and nothing when he
+  is still aiming his beam.
+- `/rw pull 10` before the click answers that he needs no count, with the Focusing Iris named.
+
+Test row: `eoe-malygos` as it is.
+
+**Before the upstream PR:** only this new text has a row with translations in `data/sql/playerbots/updates/`. The other countdown
+texts (`raid_prepull_*`, `toc_prepull_*`) have none, and `pblint` does not see them behind their `Text()` helper.
+
+### Window 262
+
+Hodir, 25 normal, 30 pulls with the countdown and the fixed totems (traces `603_*` from epoch 1798404960 on, build
+`e0a6bebbe`): 30 kills, every fight began 0.0 to 0.3 s after zero (3.6 to 4.0 s before it in window 259), always on a tank.
+Mean kill time 152.2 ± 1.7 s, against 157.0 s without the countdown in window 259. Nothing is left to fix.
 
 ## Verification
 

@@ -21,10 +21,14 @@ class PlayerbotAI;
 struct RaidWaitingBoss
 {
     uint32 entry = 0;
+    bool noCountdown = false;
     float leaderRange = 0.0f;
     uint8 stepsOff = 0;
     std::optional<float> facing = std::nullopt;
     std::optional<Position> stop = std::nullopt;
+    bool company = false;
+    bool openingInSight = true;
+    Player* (*puller)(Player* bot) = nullptr;
     std::optional<Position> (*opening)(PlayerbotAI* botAI, Creature* boss) = nullptr;
     bool (*ownPlaceReady)(PlayerbotAI* botAI) = nullptr;
     bool (*roomReady)(Creature* boss) = nullptr;
@@ -32,7 +36,6 @@ struct RaidWaitingBoss
 
 using RaidWaitingBosses = std::vector<RaidWaitingBoss>;
 
-bool HasRaidWaitingBosses(uint32 mapId);
 extern RaidPrePullConfig const RAID_WAITING_PRE_PULL;
 
 float RaidWaitingClearance(Creature* boss, Player* bot);

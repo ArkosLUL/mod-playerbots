@@ -12,6 +12,8 @@
 
 #include "Chat.h"
 #include "Config.h"
+#include "DBCStores.h"
+#include "EoEPrePull.h"
 #include "Group.h"
 #include "LastMovementValue.h"
 #include "MotionMaster.h"
@@ -38,14 +40,6 @@ constexpr uint32 ENGAGED_PHASE_MS = 3000;
 constexpr size_t WHISPER_LINE_LENGTH = 240;
 
 RaidInstanceState<RaidPrePullState> states;
-
-RaidPrePullConfig const* ConfigFor(uint32 mapId)
-{
-    if (mapId == TrialOfTheCrusaderHelpers::TOC_PRE_PULL.mapId)
-        return &TrialOfTheCrusaderHelpers::TOC_PRE_PULL;
-
-    return HasRaidWaitingBosses(mapId) ? &RAID_WAITING_PRE_PULL : nullptr;
-}
 
 bool SharesInstance(Player* member, Player* other)
 {
@@ -336,6 +330,16 @@ bool IsRaidPrePullOn(uint32 instanceId)
     return sPlayerbotAIConfig.RaidPrePull && instanceId && (!everyOther || instanceId % 2 == 0);
 }
 
+RaidPrePullConfig const* RaidPrePullConfigFor(uint32 mapId)
+{
+    for (RaidPrePullConfig const* config : {&TrialOfTheCrusaderHelpers::TOC_PRE_PULL, &EOE_PRE_PULL})
+        if (config->mapId == mapId)
+            return config;
+
+    MapEntry const* map = sMapStore.LookupEntry(mapId);
+    return map && map->IsRaid() ? &RAID_WAITING_PRE_PULL : nullptr;
+}
+
 RaidPrePullState* TickRaidPrePull(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
@@ -343,7 +347,7 @@ RaidPrePullState* TickRaidPrePull(PlayerbotAI* botAI)
     if (!IsRaidPrePullOn(instanceId) || !bot->IsInWorld())
         return nullptr;
 
-    RaidPrePullConfig const* config = ConfigFor(bot->GetMapId());
+    RaidPrePullConfig const* config = RaidPrePullConfigFor(bot->GetMapId());
     if (!config)
         return nullptr;
 
@@ -376,7 +380,7 @@ RaidPrePullState* TickRaidPrePull(PlayerbotAI* botAI)
 RaidPrePullState* FindRaidPrePull(Player* bot)
 {
     uint32 const instanceId = bot ? bot->GetInstanceId() : 0;
-    return IsRaidPrePullOn(instanceId) && ConfigFor(bot->GetMapId()) ? states.Find(instanceId) : nullptr;
+    return IsRaidPrePullOn(instanceId) && RaidPrePullConfigFor(bot->GetMapId()) ? states.Find(instanceId) : nullptr;
 }
 
 std::optional<RaidPrePullClock> GetRaidPrePullClock(Player* bot)
@@ -393,9 +397,9 @@ std::string RaidPrePullStart(Player* leader, uint32 seconds, bool force)
     if (!leader || !IsRaidPrePullOn(leader->GetInstanceId()))
         return Text("raid_prepull_off", "There is no pull countdown here");
 
-    RaidPrePullConfig const* config = ConfigFor(leader->GetMapId());
+    RaidPrePullConfig const* config = RaidPrePullConfigFor(leader->GetMapId());
     if (!config)
-        return Text("raid_prepull_no_config", "This raid has no pull countdown yet");
+        return Text("raid_prepull_no_config", "Only raids have a pull countdown");
 
     Player* bot = AnyBotWith(leader);
     if (!bot)
@@ -405,10 +409,11 @@ std::string RaidPrePullStart(Player* leader, uint32 seconds, bool force)
     PlayerbotAI* botAI = GET_PLAYERBOT_AI(bot);
     RaidPrePullArrival const arrival = config->arrival(botAI);
     if (!arrival.id)
-        return HasRaidWaitingBosses(leader->GetMapId())
+        return config == &RAID_WAITING_PRE_PULL
                    ? Text("raid_prepull_no_places",
-                          "No boss is waiting for a pull. Clear the other enemies around him and do a ready check "
-                          "near him, so the bots take their places")
+                          "No boss is waiting for a pull. Clear the other enemies around him, select him and do a "
+                          "ready check near him, so the bots take their places. At a few bosses the bots start "
+                          "by themselves, without a countdown")
                    : Text("raid_prepull_no_boss", "No boss is waiting for a pull");
 
     if (arrival.scriptStarts)
