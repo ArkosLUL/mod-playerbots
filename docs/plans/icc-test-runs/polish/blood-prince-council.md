@@ -205,6 +205,10 @@ Heroism through. `Classes/BloodPrincesMultipliers.cpp`.
   victims skipped. Where a vortex covers the straight spot, the nearest one 20-80
   degrees round the bomb.
 - A bomb walk goes on once its window opens, urgent then.
+- A bomb that went off is dropped once unselectable, 1 s after the blast (`Scan`,
+  `State/BloodPrincesTick.cpp`): 12 of 64 landed ones at 25H and 5 of 51 at 25N
+  stayed 5 s more, their shooters on them without a cast, and the urgent walk would
+  have sent them there.
 - The duty pet keeps off a bomb peaking over 18 yd too: imps' Firebolts, not the
   bots, made the climbs (16 of 275 bombs over 25 yd at 25H, highest 34.4).
 
@@ -238,7 +242,8 @@ degree turns, 3 yd melee slack, 20 yd stride.
 
 **To navprobe:** no fixed coordinate is new. Bomb spots are floor points 28 yd
 (hunters 33) at most from a live bomb, own places' strides within 8 yd of a lattice
-node; height and sight checked in the game, the path not.
+node; height and sight checked in the game (a bomb's straight spot height only),
+the path not.
 
 Shared code: none. For every raid: `IsRaidAreaDamage` reads area buffs as damage,
 so any raid's splash hold can keep Bloodlust, auras and shouts back. Verdict:

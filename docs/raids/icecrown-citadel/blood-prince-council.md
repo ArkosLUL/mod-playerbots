@@ -48,7 +48,7 @@ no walk.
   spot it stands on, all fight, and leaves it only
   - for a Shock Vortex within 12.75 yd, to the nearest spot 13.5 yd clear, still inside after 2 s urgent (forced,
     cutting a cast);
-  - for its duty bomb, to 2 yd inside shot reach (Kinetic Bombs);
+  - for its duty bomb, to 2 yd inside shot reach (Kinetic Bombs), urgent in the last 5 s before it lands;
   - after 1 s out of reach: a caster over 33 yd or a hunter over 38 or under 7 off the empowered prince (their 30 and 35
     yd spells plus both combat reaches, 1.5 and 1.75), or out of his sight; a healer (heals pick targets out to 38.5)
     with under half of the other living members within 38 yd, or a prince's holder out of its own 38 yd with no other
@@ -167,6 +167,7 @@ user changes. Commits name the build a figure comes from.
 - **Nobody hits a bomb whose lift will peak over 18 yd**, pets included: chains of Firebolts on rising bombs took 16 of
   275 over 25 yd.
 - **No second cast while a shot flies**: its lift would be wasted.
+- **A bomb that went off frees its bot and pet after 1 s**: some stay 5 s more, unselectable, and held them.
 - **Only damaging hits lift one**, so mages rank above other casters and spells that deal no damage are held on it.
 - **A shooter in reach outranks the class order; with none, the one that arrives first**, its cast in progress counted:
   66 of 121 landed with the bot out of reach. It walks in before its window, turning up to 80 degrees round the bomb
