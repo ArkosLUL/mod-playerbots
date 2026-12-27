@@ -56,8 +56,6 @@ char const* YoggSaronNovaRaidCover(PlayerbotAI* botAI);
 
 bool YoggSaronBattleRezHeld(PlayerbotAI* botAI);
 
-Unit* YoggSaronFormBlockedRebirth(PlayerbotAI* botAI);
-
 Player* YoggSaronNovaVictim(PlayerbotAI* botAI);
 
 bool YoggSaronSacrificeAffordable(Player* caster, Player* victim);

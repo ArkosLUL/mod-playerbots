@@ -8,6 +8,7 @@
 #include "AoeValues.h"
 #include "Event.h"
 #include "Playerbots.h"
+#include "RaidObs.h"
 #include "ServerFacade.h"
 #include "TargetValue.h"
 
@@ -27,6 +28,21 @@ namespace
 
         target->RemoveOwnedAura(existingThorns, AURA_REMOVE_BY_CANCEL);
         return true;
+    }
+
+    bool LeavesFormForRebirth(Player* bot)
+    {
+        ShapeshiftForm const form = bot->GetShapeshiftForm();
+        return (form == FORM_MOONKIN || form == FORM_CAT) && !PlayerbotAI::IsTank(bot);
+    }
+
+    bool HasManaForRebirth(PlayerbotAI* botAI)
+    {
+        Player* bot = botAI->GetBot();
+        uint32 const spellId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", "rebirth")->Get();
+        SpellInfo const* spellInfo = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+        return spellInfo &&
+               int32(bot->GetPower(POWER_MANA)) >= spellInfo->CalcPowerCost(bot, spellInfo->GetSchoolMask());
     }
 }
 
@@ -204,13 +220,41 @@ std::vector<NextAction> CastReviveAction::getPrerequisites()
 // the unfiltered rez target, so it could walk the druid to a soulstoned corpse.
 std::vector<NextAction> CastRebirthAction::getPrerequisites()
 {
+    if (LeavesFormForRebirth(bot))
+        return {};
+
     return { NextAction("caster form") };
+}
+
+bool CastRebirthAction::Execute(Event /*event*/) { return CastOn(botAI, GetTarget()); }
+
+bool CastRebirthAction::CastOn(PlayerbotAI* botAI, Unit* corpse)
+{
+    Player* bot = botAI->GetBot();
+    if (!LeavesFormForRebirth(bot))
+        return botAI->CastSpell("rebirth", corpse);
+
+    if (!HasManaForRebirth(botAI))
+        return false;
+
+    char const* form = bot->GetShapeshiftForm() == FORM_MOONKIN ? "moonkin form" : "cat form";
+    botAI->RemoveShapeshift();
+    if (!botAI->CastSpell("rebirth", corpse))
+        return false;
+
+    if (RaidObs::Active())
+        RaidObs::Note(bot, "raid.rebirthform", form);
+
+    return true;
 }
 
 bool CastRebirthAction::isUseful()
 {
-    return CastSpellAction::isUseful() &&
-           AI_VALUE2(float, "distance", GetTargetName()) <= sPlayerbotAIConfig.SpellDistance;
+    if (!CastSpellAction::isUseful() ||
+        AI_VALUE2(float, "distance", GetTargetName()) > sPlayerbotAIConfig.SpellDistance)
+        return false;
+
+    return !LeavesFormForRebirth(bot) || (bot->IsWithinLOSInMap(GetTarget()) && HasManaForRebirth(botAI));
 }
 
 bool CastInnervateOnHealerAction::isPossible()

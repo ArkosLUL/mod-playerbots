@@ -212,7 +212,7 @@
                                  after she landed and walked back in before the root, by their last mover, the cone's
                                  hits and deaths on them, and the walks held for it (`thorim.novahold`)
     thorim.py <file> --rebirths  each druid's Rebirth casts from the pull's start, its failed tries and the pulls with
-                                 tries and no cast, the casts out of a form (`thorim.rebirthform`), and how long
+                                 tries and no cast, the casts out of a form (`raid.rebirthform`), and how long
                                  damage dealers lay dead from phase 2 to +180 s or the first tank death
     thorim.py --opening|--campcone|--novaroots|--rebirths --window <report.md>... the same over every pull the window
                                  reports list
@@ -517,7 +517,7 @@ NOVA_STEP = "thorim.novastep"
 NOVA_BREAK = "thorim.novabreak"
 NOVA_HOLD = "thorim.novahold"
 NOVA_CLEAR = 15.5
-REBIRTH_FORM = "thorim.rebirthform"
+REBIRTH_FORM = "raid.rebirthform"
 REBIRTH_ACTIONS = ("rebirth", "thorim rebirth form action")
 DEAD_LOOK_MS = 180000
 NOVA_STEP_REACH = radius("ULDUAR_THORIM_FROST_NOVA_STEP_RADIUS")

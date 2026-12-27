@@ -901,23 +901,6 @@ bool YoggSaronWarlockPetAction::Execute(Event /*event*/)
     return true;
 }
 
-bool YoggSaronRebirthFormAction::Execute(Event /*event*/)
-{
-    Unit* corpse = YoggSaronFormBlockedRebirth(botAI);
-    if (!corpse)
-        return false;
-
-    char const* form = bot->GetShapeshiftForm() == FORM_MOONKIN ? "moonkin form" : "cat form";
-    botAI->RemoveShapeshift();
-    if (!botAI->CastSpell("rebirth", corpse))
-        return false;
-
-    if (RaidObs::Active())
-        RaidObs::Note(bot, "yogg.rebirthform", form);
-
-    return true;
-}
-
 bool YoggSaronTankRebirthAction::Execute(Event /*event*/)
 {
     Player* corpse = YoggSaronTankRebirthCorpse(botAI);

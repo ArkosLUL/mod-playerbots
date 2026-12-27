@@ -7298,7 +7298,7 @@ def rebirth_rows(trace: Trace) -> list[dict]:
                      if value == "rebirth")
         failed = sum(rec.get("g") == druid and rec.get("a") == "rebirth" and rec.get("vd") == "FAILED"
                      and p1[0] <= rec["t"] < stop for rec in trace.of("act"))
-        dropped = sum(rec.get("g") == druid for rec in notes(trace, "algalon.rebirthform"))
+        dropped = sum(rec.get("g") == druid for rec in notes(trace, "raid.rebirthform"))
         out.append({"druid": druid, "waited": waited, "reach": reach, "walked": walked, "used": used,
                     "failed": failed, "dropped": dropped})
     return out

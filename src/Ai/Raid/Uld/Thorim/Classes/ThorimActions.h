@@ -125,16 +125,6 @@ public:
     bool Execute(Event event) override;
 };
 
-class ThorimRebirthFormAction : public Action
-{
-public:
-    static constexpr char const* Name = "thorim rebirth form action";
-
-    ThorimRebirthFormAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
-
-    bool Execute(Event event) override;
-};
-
 class ThorimTankPickupAction : public ThorimTakeBossAction
 {
 public:
