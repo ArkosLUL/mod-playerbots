@@ -209,13 +209,15 @@ nothing: no cast in Dream State reaches her.
 
 1. **Stop short.** `PortalStand` ends the walk 5.5 yd from the claim, parked within 6, again from 7.
    The void test takes that point; `claimSpot` stays on the portal.
-2. **Arc.** `AssignLandings` hands out places 45° apart, 20 yd from her, once a dream, 0.2 s before the
-   first bot's descent, so that nobody starts straight down first; every order is tried (up to 6
+2. **Arc.** `AssignLandings` hands out places 45° apart, 20 yd from her, once a dream, 0.3 s before the
+   first bot's descent (a scan plus a tick), so that nobody starts straight down first; every order is tried (up to 6
    dreamers), as swapping pairs was up to 0.4 s worse. `LandingInReach` cuts a flight to the time
    left less 0.3 s. A dreamer low on Twisted Nightmares sends all straight down.
 3. **Far side.** Uncapped dreamers aim 3 yd past the shared cloud toward `nextCloud`, kept while free;
    the first pick is from the portal healers' middle. `NoteBursts` takes the shared cloud within 10
    yd, but not for a bot that was refreshing or capped: that one flies to a cloud of its own.
+   The shared cloud moves on after 1.3 s, and in 13 of 318 moves of 6 pulls the old one burst just after:
+   if that one is nearer, it takes the burst, or the next cloud would be skipped for 5 s.
 
 **Walks:** each new order replaces a longer one; nobody walks who stood before.
 

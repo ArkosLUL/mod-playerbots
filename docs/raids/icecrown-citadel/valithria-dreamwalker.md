@@ -87,9 +87,10 @@ changes; numbered decisions are in the ICC plan. Commits name the build a figure
 
 - **Dreamers wait 3 yd past the shared cloud, toward the next one**: a cloud sees a player from 5 yd plus reach and bursts
   10 yd wide 0.5 s later, so the group stays inside both with a shorter hop. 4 yd past loses clouds that drift. A burst
-  counts as the shared cloud's within 10 yd of it, since the nearest one can then be the next.
+  counts as the shared cloud's within 10 yd of it, or as that of a used one still up and nearer, since the nearest one
+  can then be the next.
 - **The first cloud is the one nearest the portal healers' middle**, not the first dreamer: they enter apart.
-- **Dreamers land 45° apart, 20 yd from her**, round the group's bearing: portals open 20-30 yd out all round her, and
+- **Dreamers land 45° apart, 20 yd from her**, round the group's bearing: portals open 20-30 yd out, on 25-man all round her, and
   bots landing in a heap shared the near ones. With one low on Twisted Nightmares all go straight down, the shorter
   flight, which leaves time for a timed heal.
 - **One shared cloud from the start, led by the lowest guid** (`vd.dream`, decision 82), a solo refresh only to save

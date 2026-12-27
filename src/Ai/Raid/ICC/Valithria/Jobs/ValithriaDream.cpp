@@ -38,7 +38,7 @@ constexpr uint32 CLOUD_FORGET_MS = 5000;
 constexpr float LAND_HEIGHT = 1.0f;
 constexpr float LAND_RADIUS = 20.0f;
 constexpr float LAND_STEP = static_cast<float>(M_PI) / 4.0f;
-constexpr int32 LAND_LEAD_MS = 200;
+constexpr int32 LAND_LEAD_MS = 300;
 constexpr int32 LAND_SLACK_MS = 300;
 constexpr size_t LAND_PLACES = 6;
 constexpr int32 MASTERY_LEAD_MS = 2000;
@@ -248,6 +248,11 @@ void NoteBursts(VdState& st, std::vector<Player*> const& dreamers, std::vector<C
 {
     std::unordered_map<ObjectGuid, int32> seen;
     Creature* shared = CloudOf(clouds, st.dreamCloud);
+    std::vector<Creature*> gathered;
+    for (Creature* cloud : clouds)
+        if (cloud == shared || st.popped.count(cloud->GetGUID()))
+            gathered.push_back(cloud);
+
     for (Player* dreamer : dreamers)
     {
         int32 const left = VigorLeft(dreamer);
@@ -259,7 +264,8 @@ void NoteBursts(VdState& st, std::vector<Player*> const& dreamers, std::vector<C
         bool const refreshed = before->second > 0 && before->second < REFRESH_FLOOR_MS;
         bool const gathers = shared && !refreshed && !StacksCapped(dreamer) &&
                              dreamer->GetExactDist(shared) <= CLOUD_VIGOR_RANGE;
-        Creature* burst = gathers ? shared : NearestCloud(clouds, dreamer);
+        // a burst can come just after the shared cloud moved on, the one it left is still up then
+        Creature* burst = NearestCloud(gathers ? gathered : clouds, dreamer);
         if (burst && dreamer->GetExactDist(burst) <= CLOUD_BURST_RANGE)
             st.popped[burst->GetGUID()] = now;
     }
