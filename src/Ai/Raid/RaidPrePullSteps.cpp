@@ -29,7 +29,6 @@ namespace
 constexpr float BOSS_AGGRO_RANGE = 23.0f;
 constexpr float RUN_ALONG_BEHIND = 4.0f;
 constexpr float RUN_STOP_DISTANCE = 3.0f;
-constexpr float ARMY_SPREAD = 15.0f;
 constexpr uint32 LATE_TAUNT_MS = 1500;
 constexpr uint32 WALK_STALL_MS = 500;
 constexpr uint32 SPELL_LIFE_TAP_GLYPH = 63320;
@@ -159,7 +158,7 @@ bool ArmyWakesBoss(Player* bot, RaidPrePullState const& state, RaidPrePullJob co
 {
     Creature* boss = state.scripted ? nullptr : ObjectAccessor::GetCreature(*bot, job.boss);
     return boss && !boss->HasReactState(REACT_PASSIVE) && !boss->HasUnitFlag(UNIT_FLAG_NON_ATTACKABLE) &&
-           bot->GetExactDist2d(boss) < RaidWaitingClearance(boss, bot) + ARMY_SPREAD;
+           bot->GetExactDist2d(boss) < RaidWaitingArmyClearance(boss, bot);
 }
 
 bool RowFits(Player* bot, RaidPrePullState const& state, StepRow const& row, RaidPrePullJob const& job)

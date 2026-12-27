@@ -38,6 +38,8 @@ namespace
 {
 constexpr float AGGRO_MARGIN = 3.0f;
 constexpr float PET_MARGIN = 1.0f;
+constexpr float ARMY_SPREAD = 15.0f;
+constexpr float ARMY_MARGIN = 2.0f;
 constexpr float CAST_RANGE = 29.0f;
 constexpr float PARK = 1.0f;
 constexpr float UNPARK = 2.5f;
@@ -424,6 +426,12 @@ Seat SeatOf(Player* bot)
                                                                     : Seat::Melee;
 }
 
+bool StepsBackForArmy(Player* bot, RaidWaitingBoss const& row)
+{
+    return bot->getClass() == CLASS_DEATH_KNIGHT && !PlayerbotAI::IsTank(bot) &&
+           !(row.stepsOff & RaidPrePullSchedule::StepBit(RaidPrePullSchedule::Step::Army));
+}
+
 void Look(PlayerbotAI* botAI, WaitingState const& state, WaitingBot& record, Creature* boss,
           std::optional<Position> const& wanted)
 {
@@ -437,8 +445,10 @@ void Look(PlayerbotAI* botAI, WaitingState const& state, WaitingBot& record, Cre
         TakePlace(bot, boss, state, record, PlaceOnWay(At(*bot), At(*wanted), keepOut), keepOut, paths))
         return;
 
-    Seat const seat = SeatOf(bot);
-    float const castRadius = CastRadius(bot, boss);
+    bool const stepsBack = StepsBackForArmy(bot, *state.row);
+    Seat const seat = stepsBack ? Seat::Caster : SeatOf(bot);
+    float const castRadius =
+        stepsBack ? RaidWaitingArmyClearance(boss, bot) + ARMY_MARGIN : CastRadius(bot, boss);
     KeepOut const seatsKeepOut = CoverRouteAhead(keepOut, state.facing, state.route);
     bool const keepsFront = seat == Seat::Tank && EncounterHelpers::GetGroupMainTank(bot) != bot;
     for (std::size_t i = keepsFront ? 1 : 0; i < SEATS_TRIED && paths < PATHS_TRIED; ++i)
@@ -589,6 +599,8 @@ float RaidWaitingPathClearance(Creature* boss, Player* bot)
 
     return clearance;
 }
+
+float RaidWaitingArmyClearance(Creature* boss, Player* bot) { return RaidWaitingClearance(boss, bot) + ARMY_SPREAD; }
 
 bool IsRaidWaitingLegClear(Creature* boss, Position const& from, Position const& to, float clearance)
 {

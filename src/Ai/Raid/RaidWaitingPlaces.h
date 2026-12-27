@@ -36,6 +36,7 @@ extern RaidPrePullConfig const RAID_WAITING_PRE_PULL;
 
 float RaidWaitingClearance(Creature* boss, Player* bot);
 float RaidWaitingPathClearance(Creature* boss, Player* bot);
+float RaidWaitingArmyClearance(Creature* boss, Player* bot);
 bool IsRaidWaitingLegClear(Creature* boss, Position const& from, Position const& to, float clearance);
 
 bool RaidPrePullGather(Player* leader);
