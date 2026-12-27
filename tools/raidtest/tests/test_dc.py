@@ -9,6 +9,7 @@ import pathlib
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
@@ -115,10 +116,6 @@ def record(run_id: str, **extra) -> dict:
 
 
 class RecordTest(unittest.TestCase):
-    def test_parse_skips_torn_and_blank_lines(self):
-        text = "\n".join([json.dumps(record("tr-1")), "", '{"runId": "tr-2", "res', json.dumps(record("tr-3"))])
-        self.assertEqual([r["runId"] for r in dc.parse_records(text)], ["tr-1", "tr-3"])
-
     def test_find_run_takes_the_last_record(self):
         records = [record("tr-1", result="wipe"), record("tr-1", result="success")]
         self.assertEqual(dc.find_run(records, "tr-1").result, "success")
@@ -169,16 +166,13 @@ class RecordTest(unittest.TestCase):
         self.assertEqual([other.left_dungeon_during(pull) for pull in other.pulls], [False, False])
 
     def test_pool_fields(self):
-        run = dc.run_of(record("tr-1", pool="uld2", mapId=603, instanceId=41, difficulty="25n", pullCap=2,
-                               poolMembers=["Ashtank", "Brightmend"], bossPulls=[]))
-        self.assertEqual((run.pool, run.map_id, run.instance_id, run.difficulty, run.pull_cap),
-                         ("uld2", 603, 41, "25n", 2))
-        self.assertEqual(run.members, ["Ashtank", "Brightmend"])
+        run = dc.run_of(record("tr-1", pool="uld2", mapId=603, instanceId=41, bossPulls=[]))
+        self.assertEqual((run.pool, run.map_id, run.instance_id), ("uld2", 603, 41))
         self.assertIsNone(run.pulls)
 
     def test_record_without_pool_fields(self):
         run = dc.run_of({"runId": "tr-1", "instanceId": None})
-        self.assertEqual((run.pool, run.instance_id, run.members), ("", 0, []))
+        self.assertEqual((run.pool, run.instance_id), ("", 0))
 
     def test_pool_runs_keep_the_last_record_of_the_named_pools(self):
         records = [record("tr-1", pool="uld1", result="wipe"), record("tr-2", pool="toc1"),
@@ -187,16 +181,84 @@ class RecordTest(unittest.TestCase):
         self.assertEqual([(run.run_id, run.result) for run in runs], [("tr-1", "kill"), ("tr-4", "success")])
 
 
-class ReadLogTest(unittest.TestCase):
-    def test_missing_file_is_empty(self):
-        with tempfile.TemporaryDirectory() as folder:
-            self.assertEqual(dc.read_log(pathlib.Path(folder) / "dc_testruns.jsonl"), "")
+def line_of(run_id: str, **extra) -> bytes:
+    return json.dumps(record(run_id, **extra), ensure_ascii=False).encode() + b"\n"
 
-    def test_reads_the_host_file(self):
-        with tempfile.TemporaryDirectory() as folder:
-            path = pathlib.Path(folder) / "dc_testruns.jsonl"
-            path.write_text(json.dumps(record("tr-1")) + "\n", encoding="utf-8")
-            self.assertEqual(dc.parse_records(dc.read_log(str(path)))[0]["runId"], "tr-1")
+
+class RunLogTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.path = pathlib.Path(folder.name) / "dc_testruns.jsonl"
+        self.log = dc.RunLog(str(self.path))
+
+    def append(self, data: bytes) -> None:
+        with self.path.open("ab") as handle:
+            handle.write(data)
+
+    def ids(self) -> list[str]:
+        return [found["runId"] for found in self.log.read()]
+
+    def test_missing_file_is_empty(self):
+        self.assertEqual(self.log.read(), [])
+        self.append(line_of("tr-1"))
+        self.assertEqual(self.ids(), ["tr-1"])
+        self.path.unlink()
+        self.assertEqual(self.log.read(), [])
+
+    def test_later_reads_parse_only_new_lines(self):
+        self.append(line_of("tr-1") + line_of("tr-2"))
+        self.assertEqual(self.ids(), ["tr-1", "tr-2"])
+        self.append(line_of("tr-3"))
+        with mock.patch.object(dc.json, "loads", side_effect=json.loads) as loads:
+            self.assertEqual(self.ids(), ["tr-1", "tr-2", "tr-3"])
+            self.assertEqual(self.ids(), ["tr-1", "tr-2", "tr-3"])
+        self.assertEqual(loads.call_count, 1)
+
+    def test_blank_and_broken_lines_are_skipped(self):
+        self.append(line_of("tr-1") + b'\n[1]\n{"runId": "tr-2", "res' + line_of("tr-3") + line_of("tr-4"))
+        self.assertEqual(self.ids(), ["tr-1", "tr-4"])
+
+    def test_a_line_still_being_written_comes_with_the_next_read(self):
+        line = line_of("tr-2", failReason="Left the dungeon \u2014 dungeon clear disabled.")
+        for cut in (1, line.index(b"\xe2") + 1, len(line) - 1):
+            with self.subTest(cut=cut):
+                self.path.write_bytes(line_of("tr-1") + line[:cut])
+                self.assertEqual(self.ids(), ["tr-1"])
+                self.append(line[cut:])
+                self.assertEqual(self.ids(), ["tr-1", "tr-2"])
+                self.assertIn("\u2014", self.log.read()[1]["failReason"])
+
+    def test_a_cut_or_replaced_file_is_read_again(self):
+        for name, data, ids in (("shorter", line_of("tr-1"), ["tr-1"]), ("empty", b"", []),
+                                ("other start, longer", b"".join(map(line_of, ("tr-5", "tr-6", "tr-7", "tr-8"))),
+                                 ["tr-5", "tr-6", "tr-7", "tr-8"]),
+                                ("same start, other end", line_of("tr-1") + line_of("tr-2") + line_of("tr-4") * 2,
+                                 ["tr-1", "tr-2", "tr-4", "tr-4"])):
+            with self.subTest(name):
+                self.path.write_bytes(b"".join(map(line_of, ("tr-1", "tr-2", "tr-3"))))
+                self.assertEqual(self.ids(), ["tr-1", "tr-2", "tr-3"])
+                self.path.write_bytes(data)
+                self.assertEqual(self.ids(), ids)
+
+    def test_an_interrupted_read_loses_no_record(self):
+        self.append(b"".join(map(line_of, ("tr-1", "tr-2", "tr-3"))))
+        with mock.patch.object(dc, "used_part", side_effect=[{"runId": "tr-1"}, KeyboardInterrupt]):
+            with self.assertRaises(KeyboardInterrupt):
+                self.log.read()
+        self.assertEqual(self.ids(), ["tr-1", "tr-2", "tr-3"])
+
+    def test_a_read_gives_the_run_the_whole_record_gives(self):
+        shapes = [
+            dict(pool="uld2", scenario="uld-xt002", mapId=603, instanceId=41, diag={"big": 1}, poolMembers=["Ashtank"],
+                 bossPulls=[{"n": 1, "startMs": 1000, "endMs": 4000, "outcome": "wipe", "start": "engaged"},
+                            {"n": 2, "startMs": 5000, "endMs": 9000, "outcome": "kill", "start": "step"}]),
+            dict(attempts=[{"start": 1, "end": 2}]), dict(pulls=[{"startedAtMs": 1, "endedAtMs": 4, "result": "kill"}]),
+            dict(bossPulls=[]), dict(pool=None, instanceId=None, result="disabled", failReason="Left the dungeon"), {}]
+        whole = [record(f"tr-{number}", **shape) for number, shape in enumerate(shapes)]
+        self.append(b"".join(json.dumps(entry).encode() + b"\n" for entry in whole))
+        self.assertEqual([dc.run_of(entry) for entry in self.log.read()], [dc.run_of(entry) for entry in whole])
+        self.assertNotIn("diag", self.log.read()[0])
 
 
 class StartRunTest(unittest.TestCase):
@@ -238,7 +300,7 @@ class WaitRunsTest(unittest.TestCase):
     def test_waits_until_every_run_left_status(self):
         clock = FakeClock()
         call, sent = scripted([self.BOTH, Down("blip"), self.SECOND, self.SECOND, "no test runs active"])
-        reads = [json.dumps(record("tr-1")), "\n".join(json.dumps(record(i)) for i in ("tr-1", "tr-2"))]
+        reads = [[record("tr-1")], [record("tr-1"), record("tr-2")]]
         runs = dc.wait_runs(call, ["tr-1", "tr-2"], lambda: reads.pop(0), clock, clock.sleep, unavailable=(Down,))
         self.assertEqual(sorted(runs), ["tr-1", "tr-2"])
         self.assertEqual(sent, [dc.STATUS_COMMAND] * 5)
@@ -247,12 +309,12 @@ class WaitRunsTest(unittest.TestCase):
         clock = FakeClock()
         call, _ = scripted([Down("refused")])
         with self.assertRaises(dc.RunVanished):
-            dc.wait_runs(call, ["tr-1", "tr-2"], lambda: "", clock, clock.sleep, unavailable=(Down,))
+            dc.wait_runs(call, ["tr-1", "tr-2"], list, clock, clock.sleep, unavailable=(Down,))
 
     def test_a_run_that_left_status_without_a_record_is_missing(self):
         clock = FakeClock()
         call, _ = scripted(["no test runs active"])
-        runs = dc.wait_runs(call, ["tr-1", "tr-2"], lambda: json.dumps(record("tr-2")), clock, clock.sleep)
+        runs = dc.wait_runs(call, ["tr-1", "tr-2"], lambda: [record("tr-2")], clock, clock.sleep)
         self.assertEqual(list(runs), ["tr-2"])
         self.assertGreaterEqual(clock.now, 120.0)
 

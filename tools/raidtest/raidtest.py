@@ -72,7 +72,6 @@ DC_RUNS_FILE = CORE / "env" / "dist" / "logs" / "dc" / "dc_testruns.jsonl"
 SETTLE_S = 45.0
 REPORT_WAIT_S = 900.0
 LEAST_BASELINE_BUILDS = 2
-# each report holds DC's whole run log in memory (~3 GB), so raising this can run the host out of RAM
 REPORTS_AT_ONCE = 2
 REPORT_POLL_S = 5.0
 
@@ -94,12 +93,8 @@ def say(deps: Deps, text: str) -> None:
     print(text, file=deps.log, flush=True)
 
 
-def read_records(args) -> list[dict]:
-    return dc.parse_records(dc.read_log(args.dc_runs_file))
-
-
-def dc_round(phase: str, wants: dict[str, int], args, deps: Deps, corpus: Corpus, state: State) \
-        -> dict[str, list[PullRow]]:
+def dc_round(phase: str, wants: dict[str, int], args, deps: Deps, corpus: Corpus, run_log: dc.RunLog,
+             state: State) -> dict[str, list[PullRow]]:
     """One DC run per pool in `wants` (pool: pulls), all started before any is waited on. Returns the
     rows of each pool's run."""
     unavailable = (soap.SoapUnavailable,)
@@ -115,8 +110,7 @@ def dc_round(phase: str, wants: dict[str, int], args, deps: Deps, corpus: Corpus
                 raise Stop(f"DC refused `{command}`: {exc}") from None
             started[run_id] = pool
             say(deps, f"{phase}: {run_id} started on {pool} for up to {pulls} pull(s)")
-        runs = dc.wait_runs(deps.call, list(started), lambda: dc.read_log(args.dc_runs_file), deps.clock,
-                            deps.sleep, unavailable)
+        runs = dc.wait_runs(deps.call, list(started), run_log.read, deps.clock, deps.sleep, unavailable)
     except BaseException as exc:
         # don't leave runs going on a server the cycle is about to unlock, also when only SOAP went quiet
         for run_id in started:
@@ -153,12 +147,13 @@ def dc_round(phase: str, wants: dict[str, int], args, deps: Deps, corpus: Corpus
     return rows
 
 
-def run_phase(phase: str, args, deps: Deps, corpus: Corpus, ledger: Ledger, state: State) -> None:
+def run_phase(phase: str, args, deps: Deps, corpus: Corpus, ledger: Ledger, run_log: dc.RunLog,
+              state: State) -> None:
     """Rounds of DC runs until every pool has --pulls valid pulls for this phase or ran --cap pulls."""
     pulled = dict.fromkeys(args.pools, 0)
     capped: set[str] = set()
     while True:
-        ledger.load(read_records(args))
+        ledger.load(run_log.read())
         wants: dict[str, int] = {}
         for pool in args.pools:
             if phase == "test":
@@ -177,7 +172,7 @@ def run_phase(phase: str, args, deps: Deps, corpus: Corpus, ledger: Ledger, stat
         if not wants:
             return
 
-        rows = dc_round(phase, wants, args, deps, corpus, state)
+        rows = dc_round(phase, wants, args, deps, corpus, run_log, state)
         for pool, pool_rows in rows.items():
             pulled[pool] += len(pool_rows)
         built = [row.trace.built for pool_rows in rows.values() for row in pool_rows
@@ -269,6 +264,7 @@ def cycle(args, deps: Deps) -> int:
     ledger = Ledger(corpus, args.pools, args.diff, args.scenario)
     state = State(boss=corpus.boss, diff=args.diff, head_sha=head[0], head_time=head[1], wanted=args.pulls,
                   pools=list(args.pools), cap=args.cap)
+    run_log = dc.RunLog(args.dc_runs_file)
 
     owner = f"raidtest cycle {corpus.boss} {args.diff} on {','.join(args.pools)}" + \
         (f": {args.owner}" if args.owner else "")
@@ -290,14 +286,14 @@ def cycle(args, deps: Deps) -> int:
                 return 2
         try:
             if not args.skip_baseline:
-                run_phase("baseline", args, deps, corpus, ledger, state)
+                run_phase("baseline", args, deps, corpus, ledger, run_log, state)
             if not args.skip_rebuild:
                 rebuild(args, deps, state.notes)
-            run_phase("test", args, deps, corpus, ledger, state)
+            run_phase("test", args, deps, corpus, ledger, run_log, state)
         except (Exception, KeyboardInterrupt) as exc:
             state.stopped = stop_reason(exc, deps)
         try:
-            records = read_records(args)
+            records = run_log.read()
         except Exception as exc:
             records = []
             state.notes.append(f"Could not read DC's run log `{args.dc_runs_file}`: {exc}")
@@ -359,7 +355,7 @@ def build_report(args, deps: Deps, out: TextIO) -> int:
         print(f"cannot resolve {args.head} in {args.repo}", file=deps.log)
         return 2
     try:
-        records = read_records(args)
+        records = dc.RunLog(args.dc_runs_file).read()
     except OSError as exc:
         print(f"cannot read {args.dc_runs_file}: {exc}", file=deps.log)
         return 2
@@ -535,6 +531,7 @@ def run_window(args, deps: Deps) -> int:
         job.state = State(boss=job.corpus.boss, diff=job.diff, head_sha=job.head_sha, head_time=job.head_time,
                           wanted=job.pulls, pools=list(job.pools), cap=job.cap,
                           label=f"job {job.number}" + (f", {job.label}" if job.label else ""), quota=job.quota)
+    run_log = dc.RunLog(args.dc_runs_file)
     summary = WindowState(build_sha=build[0] if build else "?", build_time=build[1] if build else None,
                           build_note="not rebuilt (--skip-rebuild), the jobs ran on the build already up",
                           max_raids=args.max_raids)
@@ -591,7 +588,7 @@ def run_window(args, deps: Deps) -> int:
                     reports.pump()
                     sleep(seconds)
                 window_deps = replace(deps, sleep=sleep)
-            runner = window.Window(jobs, args.max_raids, window_deps, lambda: read_records(args),
+            runner = window.Window(jobs, args.max_raids, window_deps, run_log.read,
                                    lambda: not container or server.container_id(deps.run) != container, SETTLE_S,
                                    job_done=job_done, stop_file=stop_file, reset_hour=hour)
             runner.run()
@@ -601,7 +598,7 @@ def run_window(args, deps: Deps) -> int:
             summary.notes += runner.notes
             summary.most_in_flight = runner.most_in_flight
         try:
-            records = read_records(args)
+            records = run_log.read()
         except Exception as exc:
             records = []
             summary.notes.append(f"Could not read DC's run log `{args.dc_runs_file}`: {exc}")

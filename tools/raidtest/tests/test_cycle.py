@@ -118,8 +118,8 @@ class FakeDc:
             self.now += 10_000_000
         return "no test runs active"
 
-    def read(self, path=None) -> str:
-        return "\n".join(json.dumps(r) for r in self.records)
+    def read(self) -> list[dict]:
+        return [dcmod.used_part(record) for record in self.records]
 
 
 class FakeClock:
@@ -164,7 +164,7 @@ class CycleTest(unittest.TestCase):
         deps = raidtest.Deps(call=lambda command: self.dc.call(command), clock=clock, sleep=clock.sleep,
                              out=io.StringIO(), log=io.StringIO())
         with mock.patch.object(raidtest, "Corpus", return_value=self.corpus), \
-                mock.patch.object(dcmod, "read_log", side_effect=lambda path: self.dc.read(path)):
+                mock.patch.object(dcmod, "RunLog", return_value=self.dc):
             return raidtest.cycle(self.args(*extra), deps)
 
     def baseline_for(self, *pools: str) -> None:
@@ -373,10 +373,10 @@ class CycleTest(unittest.TestCase):
         self.baseline_for(*POOLS)
         original = self.dc.read
 
-        def read(path=None):
+        def read():
             if any(c == dcmod.STATUS_COMMAND for c in self.dc.commands):
                 raise RuntimeError("boom")
-            return original(path)
+            return original()
 
         self.dc.read = read
         self.assertEqual(self.cycle(), 3)
@@ -437,7 +437,7 @@ class ReportOnlyTest(unittest.TestCase):
         deps = raidtest.Deps(call=lambda command: "", out=io.StringIO(), log=io.StringIO(),
                              board=getattr(self, "board", None))
         with mock.patch.object(raidtest, "Corpus", return_value=self.corpus), \
-                mock.patch.object(dcmod, "read_log", side_effect=lambda path: self.dc.read(path)):
+                mock.patch.object(dcmod, "RunLog", return_value=self.dc):
             return raidtest.report_only(args, deps)
 
     def test_newest_valid_pulls_of_each_pool(self):

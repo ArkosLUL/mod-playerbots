@@ -192,8 +192,8 @@ class FakeServer:
         self.finish(run_id, {"pool": pool, "scenario": scenario, "diff": diff, "pulls": 1, "start": self.now})
         self.built, self.now = saved
 
-    def read(self) -> str:
-        return "\n".join(json.dumps(record) for record in self.records)
+    def read(self) -> list[dict]:
+        return [dcmod.used_part(record) for record in self.records]
 
 
 class FakeClock:
@@ -258,7 +258,7 @@ class WindowTest(unittest.TestCase):
                              sleep=lambda seconds: self.sleep(seconds), out=self.out, log=self.log,
                              spawn=self.spawn, board=getattr(self, "board", None))
         with mock.patch.object(raidtest, "Corpus", side_effect=lambda boss: self.corpora[boss]), \
-                mock.patch.object(dcmod, "read_log", side_effect=lambda path: self.server.read()):
+                mock.patch.object(dcmod, "RunLog", return_value=self.server):
             return raidtest.run_window(args, deps)
 
     def started(self) -> list[tuple[str, str]]:

@@ -12,8 +12,8 @@ from __future__ import annotations
 import json
 import pathlib
 import re
-from dataclasses import dataclass, field
-from typing import Callable
+from dataclasses import dataclass
+from typing import BinaryIO, Callable
 
 DIFFS = ("10n", "10h", "25n", "25h")
 RAIDS = ("uld", "toc", "os", "eoe", "iccn", "icch", "rsn", "rsh", "naxx")
@@ -33,6 +33,9 @@ PULL_LIST_KEYS = ("bossPulls", "attempts", "repulls", "pulls")
 PULL_START_KEYS = ("startMs", "startedAtMs", "start", "startedMs")
 PULL_END_KEYS = ("endMs", "endedAtMs", "end", "endedMs")
 PULL_OUTCOME_KEYS = ("outcome", "result", "out")
+# run_of() never sees a field that is missing here: RunLog throws the rest of the record away
+USED_KEYS = ("runId", "result", "failReason", "startedAtMs", "endedAtMs", "mapId", "instanceId", "pool", "scenario")
+MARK_BYTES = 256
 
 
 class DcError(Exception):
@@ -127,10 +130,6 @@ class Run:
     scenario: str = ""
     map_id: int = 0
     instance_id: int = 0
-    difficulty: str = ""
-    pull_cap: int = 0
-    members: list[str] = field(default_factory=list)
-    raw: dict = field(repr=False, default_factory=dict)
 
     @property
     def left_dungeon(self) -> bool:
@@ -138,30 +137,6 @@ class Run:
 
     def left_dungeon_during(self, pull: Pull) -> bool:
         return self.left_dungeon and pull.outcome == self.result
-
-
-def read_log(path: str | pathlib.Path) -> str:
-    """DC's run log from the host side of the logs volume; empty until the first run writes it."""
-    try:
-        return pathlib.Path(path).read_text(encoding="utf-8", errors="replace")
-    except FileNotFoundError:
-        return ""
-
-
-def parse_records(text: str) -> list[dict]:
-    """Every complete record. A line still being appended doesn't parse and is skipped."""
-    records = []
-    for line in text.splitlines():
-        line = line.strip()
-        if not line:
-            continue
-        try:
-            record = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        if isinstance(record, dict):
-            records.append(record)
-    return records
 
 
 def _first(entry: dict, keys: tuple[str, ...]):
@@ -197,13 +172,68 @@ def pulls_of(record: dict) -> list[Pull] | None:
     return None
 
 
+def used_part(record: dict) -> dict:
+    out = {key: record[key] for key in USED_KEYS if record.get(key) is not None}
+    pulls = pulls_of(record)
+    if pulls is not None:
+        out["bossPulls"] = [{"startMs": pull.start_ms, "endMs": pull.end_ms, "outcome": pull.outcome,
+                             "start": pull.start} for pull in pulls]
+    return out
+
+
+class RunLog:
+    """Keep one per process: its first read() parses the whole log, over a gigabyte, the later ones only what
+    DC appended since."""
+
+    def __init__(self, path: str | pathlib.Path):
+        self.path = pathlib.Path(path)
+        self._forget()
+
+    def _forget(self) -> None:
+        self.records: list[dict] = []
+        self.end = 0
+        self.head = self.tail = b""
+
+    def _grown(self, handle: BinaryIO) -> bool:
+        handle.seek(0)
+        if handle.read(len(self.head)) != self.head:
+            return False
+        handle.seek(self.end - len(self.tail))
+        return handle.read(len(self.tail)) == self.tail
+
+    def read(self) -> list[dict]:
+        try:
+            handle = self.path.open("rb")
+        except FileNotFoundError:
+            self._forget()
+            return []
+        with handle:
+            if not self._grown(handle):
+                self._forget()
+            handle.seek(self.end)
+            for line in handle:
+                if not line.endswith(b"\n"):
+                    break
+                try:
+                    record = json.loads(line.decode("utf-8", errors="replace"))
+                except json.JSONDecodeError:
+                    record = None
+                if isinstance(record, dict):
+                    self.records.append(used_part(record))
+                self.end += len(line)
+            handle.seek(0)
+            self.head = handle.read(min(MARK_BYTES, self.end))
+            handle.seek(self.end - len(self.head))
+            self.tail = handle.read(len(self.head))
+        return list(self.records)
+
+
 def _int(record: dict, key: str) -> int:
     value = record.get(key)
     return int(value) if isinstance(value, (int, float)) else 0
 
 
 def run_of(record: dict) -> Run:
-    members = record.get("poolMembers")
     return Run(
         run_id=str(record.get("runId", "")),
         result=str(record.get("result", "")),
@@ -215,10 +245,6 @@ def run_of(record: dict) -> Run:
         scenario=str(record.get("scenario") or ""),
         map_id=_int(record, "mapId"),
         instance_id=_int(record, "instanceId"),
-        difficulty=str(record.get("difficulty") or ""),
-        pull_cap=_int(record, "pullCap"),
-        members=[str(name) for name in members] if isinstance(members, list) else [],
-        raw=record,
     )
 
 
@@ -264,7 +290,7 @@ def start_run(call: Call, command: str, clock: Callable[[], float], sleep: Calla
         sleep(every_s)
 
 
-def wait_runs(call: Call, run_ids: list[str], read_records: Callable[[], str], clock: Callable[[], float],
+def wait_runs(call: Call, run_ids: list[str], read_records: Callable[[], list[dict]], clock: Callable[[], float],
               sleep: Callable[[float], None], unavailable: tuple[type[BaseException], ...] = (),
               poll_s: float = 20.0, down_after_s: float = 180.0, record_wait_s: float = 120.0) -> dict[str, Run]:
     """Poll status until none of the runs is in it, then return the records they wrote by run id. A run
@@ -286,7 +312,7 @@ def wait_runs(call: Call, run_ids: list[str], read_records: Callable[[], str], c
 
     deadline = clock() + record_wait_s
     while True:
-        records = parse_records(read_records())
+        records = read_records()
         found = {run_id: run for run_id in run_ids if (run := find_run(records, run_id)) is not None}
         if len(found) == len(run_ids) or clock() >= deadline:
             return found

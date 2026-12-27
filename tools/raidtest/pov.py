@@ -541,7 +541,7 @@ def record_view(args, call: Callable[[str], str], view: str, hwnd: int,
         capture.start()
         (live / LIVE_TITLE).write_text(title, encoding="utf-8")
         rest = watching_sleep(call, args.camera, command, time.sleep) if view == "overhead" else time.sleep
-        runs = dc.wait_runs(call, [run_id], lambda: dc.read_log(DC_RUNS_FILE), time.monotonic, rest,
+        runs = dc.wait_runs(call, [run_id], dc.RunLog(DC_RUNS_FILE).read, time.monotonic, rest,
                             unavailable=(soap.SoapUnavailable,))
     except (PovError, dc.DcError) as exc:
         problems.append(str(exc))
