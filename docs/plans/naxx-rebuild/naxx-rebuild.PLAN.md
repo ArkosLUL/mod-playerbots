@@ -614,6 +614,18 @@ Fix, on `nx/razuvious`: at Gluth, Stalagg and Feugen healers wait too ([README](
 To play: [7](final-7.jobs.json) (Gluth and Thaddius, 30 pulls a size). **Watch:** Gluth's kiter (lowest health, deaths), zombies eaten,
 kill time against 1:40, swaps back to a tank with wounds; at both, healers and tanks dead in the first 15 s.
 
+**Window 251** (`cae373483`, all of `final-7`): 120 of 120 valid pulls clean.
+
+| Boss | Before the rebuild's last fixes | Window 248 to 250 | Now |
+|---|---|---|---|
+| Gluth 10 | 1:40, 21 deaths | 29/30, 1:47, 27 deaths | 30/30, 1:47, 4 deaths |
+| Gluth 25 | 1:54, 8 deaths | 15/15, 2:18, 9 deaths | 30/30, 1:55, 5 deaths |
+| Thaddius 25 | 3:55, 3 deaths | 30/30, 3:57, 6 deaths | 30/30, 3:56, 2 deaths |
+| Thaddius 10 | 3:04, 3 deaths | 30/30, 3:07, none | 30/30, 3:10, none |
+
+- **Gluth's kiter** still died in 3 pulls of 30 at each size. In naxx16's at 10 (`533_14_gluth_1798383245`) a zombie that had just
+  risen met him head-on at 1:15 and dazed him, and the eight behind caught up.
+
 **Window 250** (`1a067e078`, without the Gluth and healer fixes): 105 of 105 valid pulls clean.
 
 | Boss | Before | With the fixes |
