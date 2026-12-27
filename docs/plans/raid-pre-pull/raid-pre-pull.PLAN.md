@@ -60,7 +60,7 @@ They ran in window 248 on 2026-12-27, build `a42696d50`, 25 normal, 15 pulls wit
   his whole round.
 
 Halion (`128775a9f`) is in `Custom` since 2026-12-27 (`970aebdec`), his counted test row in mod-dungeon-clear `Custom`
-(`ed0f6a8`), both switched off and not tested yet. The user wants normal and heroic, so window 250 plays 60 pulls at 25 heroic
+(`ed0f6a8`), both switched off. The user wants normal and heroic, so window 250 plays 60 pulls at 25 heroic
 and 30 at 25 normal, the countdown on in every second raid. **Compare its two halves only:** round 10 of his strategy
 (`1a067e078`) is in the same build. How his pull went without the countdown, 30 pulls at 25 heroic in window 246 (traces
 `724_*` from epoch 1798372000 on): he runs 20 yd to the raid and is home again after 8 s, the raid has dealt a median 0.7M by
@@ -87,6 +87,12 @@ other 30 at 25 heroic play in window 251 on the same Halion code. Each cell is w
   ended at 2.3 s (`724_32`, `724_52`, `724_66`). The only two deaths in the first 40 s are in two of these. Fix: the other
   tanks wait longer than the damage dealers.
 - Both fixes and the melee's 3 s wait lie in Halion's own strategy and are handed to the progression loop's next Halion round.
+
+Window 251 played the other 30 at 25 heroic (traces from epoch 1798383000 on), 17 with and 13 without. **Both windows
+together, 25 heroic: no harm, no gain in kills.** 5 of 32 against 6 of 28 killed; 75% reached at 114.2 ± 1.2 against
+120.6 ± 1.6 s, 50% at 231.7 ± 1.2 against 235.8 ± 2.1 s; the wipes end with 32 ± 5% against 29 ± 5% of his health left. The start
+gives about 6 s, what decides the fight comes later. Neither fault came back in window 251: he never went over 5 yd from home
+in 17 pulls (3 of 47 in all), and no death knight tank took him in 13 (3 of 28 in all).
 
 Round 1 (step 6) ran in window 238 on build `aeb1f818d`, 25 heroic, countdown on in every second raid. Each cell is with /
 without the countdown:
