@@ -101,18 +101,6 @@ struct ThorimEncounterState
     ObjectGuid ringOrb;
     uint32 ringSolveMs = 0;
 
-    struct CampSpot
-    {
-        Position spot;
-        ObjectGuid orb;
-    };
-
-    std::array<CampSpot, ULDUAR_THORIM_RANGED_SLOTS> campSpots;
-    bool campLatched = false;
-    ObjectGuid campOrb;
-    uint32 campLandedMs = 0;
-    uint32 campSolveMs = 0;
-
     std::unordered_map<ObjectGuid, ThorimMine> mine;
     uint32 chainLightningEndMs = 0;
     uint32 chainLightningStartMs = 0;

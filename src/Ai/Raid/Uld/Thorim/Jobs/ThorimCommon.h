@@ -163,26 +163,7 @@ inline constexpr float ULDUAR_THORIM_RING_CHAIN_MIN_STEP = 1.0f;
 
 inline constexpr float ULDUAR_THORIM_PET_SLOT_TOLERANCE = 0.3927f;
 
-inline constexpr uint8 ULDUAR_THORIM_RANGED_SLOTS = 7;
-
-inline constexpr uint8 ULDUAR_THORIM_CAMP_ANGLES = 32;
-inline constexpr float ULDUAR_THORIM_CAMP_SPOT_SEARCH = 26.0f;
-inline constexpr float ULDUAR_THORIM_CAMP_SPOT_STEP = 1.0f;
-inline constexpr float ULDUAR_THORIM_CAMP_SPOT_MIN_BOSS_RANGE = 18.0f;
-inline constexpr float ULDUAR_THORIM_CAMP_SPOT_LEAVE_NEAR = 14.0f;
-inline constexpr float ULDUAR_THORIM_CAMP_SPOT_LEAVE_FAR = 33.5f;
-inline constexpr float ULDUAR_THORIM_CAMP_SPOT_CONE_MARGIN = 0.0873f;
-inline constexpr float ULDUAR_THORIM_CAMP_SPOT_FLOOR_SLIP = 0.5f;
-inline constexpr float ULDUAR_THORIM_CAMP_HEALER_BOSS_RANGE = 21.0f;
-inline constexpr uint32 ULDUAR_THORIM_CAMP_CHAIN_LEAD_MS = 3500;
-inline constexpr uint32 ULDUAR_THORIM_CAMP_CHAIN_LATE_MS = 300;
-
-inline constexpr float ULDUAR_THORIM_CAMP_HOME_COST = 0.05f;
-inline constexpr float ULDUAR_THORIM_CAMP_TRAIL_COST = 40.0f;
-inline constexpr float ULDUAR_THORIM_CAMP_LATE_COST = 4.0f;
-inline constexpr float ULDUAR_THORIM_CAMP_PASS_COST = 12.0f;
-inline constexpr float ULDUAR_THORIM_CAMP_HEALER_COST = 2.0f;
-inline constexpr float ULDUAR_THORIM_CAMP_TIGHTER_COST = 5.0f;
+inline constexpr uint8 ULDUAR_THORIM_RANGED_SLOTS = 6;
 
 inline constexpr uint8 ULDUAR_THORIM_OPENING_SLOTS = 4;
 inline constexpr uint32 ULDUAR_THORIM_OPENING_HOLD_MIN_MS = 12500;
@@ -293,7 +274,6 @@ extern const Position ULDUAR_THORIM_PHASE2_RANGE3_SPOT;
 extern const Position ULDUAR_THORIM_PHASE2_RANGE4_SPOT;
 extern const Position ULDUAR_THORIM_PHASE2_RANGE5_SPOT;
 extern const Position ULDUAR_THORIM_PHASE2_RANGE6_SPOT;
-extern const Position ULDUAR_THORIM_PHASE2_RANGE7_SPOT;
 extern const Position ULDUAR_THORIM_PHASE2_OPENING1_SPOT;
 extern const Position ULDUAR_THORIM_PHASE2_OPENING2_SPOT;
 extern const Position ULDUAR_THORIM_PHASE2_OPENING3_SPOT;

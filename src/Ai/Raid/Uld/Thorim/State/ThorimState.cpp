@@ -305,11 +305,6 @@ void ResetThorimEncounterState(PlayerbotAI* botAI)
     state.ringLatched = false;
     state.ringOrb.Clear();
     state.ringSolveMs = 0;
-    state.campSpots = {};
-    state.campLatched = false;
-    state.campOrb.Clear();
-    state.campLandedMs = 0;
-    state.campSolveMs = 0;
     state.mine.clear();
     state.chainLightningEndMs = 0;
     state.chainLightningStartMs = 0;
