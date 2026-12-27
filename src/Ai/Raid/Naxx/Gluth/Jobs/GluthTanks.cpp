@@ -53,6 +53,17 @@ std::vector<Player*> BossTanks(Player* bot)
     return tanks;
 }
 
+Player* RescueTank(Player* bot)
+{
+    Unit* victim = ViewOf(bot).boss->GetVictim();
+    if (victim && IsFightUnit(victim))
+        return nullptr;
+
+    std::vector<Player*> const tanks = BossTanks(bot);
+    auto const unhurt = std::find_if(tanks.begin(), tanks.end(), [](Player* tank) { return !WoundsOn(tank); });
+    return unhurt == tanks.end() ? TankAt(tanks, 0) : *unhurt;
+}
+
 bool CanTranquilize(Player* member)
 {
     SpellInfo const* shot = sSpellMgr->AssertSpellInfo(SPELL_TRANQUILIZING_SHOT);
@@ -104,7 +115,7 @@ bool TankDue(Player* bot)
 
     Player* holder = HolderTank(bot);
     if (!holder)
-        return TankAt(BossTanks(bot), 0) == bot && ReadyTaunt(bot, ViewOf(bot).boss);
+        return RescueTank(bot) == bot && ReadyTaunt(bot, ViewOf(bot).boss);
     if (holder == bot)
         return false;
 
@@ -128,7 +139,7 @@ bool TakeBoss(Player* bot)
 
 bool LeavesTaunts(Player* bot)
 {
-    return IsBossTank(bot) && (HolderTank(bot) || TankAt(BossTanks(bot), 0) != bot);
+    return IsBossTank(bot) && (HolderTank(bot) || RescueTank(bot) != bot);
 }
 
 Unit* EnragedBoss(Player* bot)

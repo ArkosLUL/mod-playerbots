@@ -32,37 +32,47 @@ struct CirclePlace
     float z;
 };
 
-using Circle = std::array<CirclePlace, CIRCLE_PLACES>;
+struct Circle
+{
+    float arrivedYards;
+    float chasedYards;
+    std::array<CirclePlace, CIRCLE_PLACES> places;
+};
 
-constexpr Circle CIRCLE_10 = {{{{3301.00f, -3155.00f}, 296.719f},
-                               {{3298.72f, -3146.50f}, 296.711f},
-                               {{3292.50f, -3140.28f}, 296.707f},
-                               {{3284.00f, -3138.00f}, 297.048f},
-                               {{3275.50f, -3140.28f}, 297.654f},
-                               {{3269.28f, -3146.50f}, 297.781f},
-                               {{3267.00f, -3155.00f}, 297.800f},
-                               {{3269.28f, -3163.50f}, 297.422f},
-                               {{3275.50f, -3169.72f}, 297.422f},
-                               {{3284.00f, -3172.00f}, 297.800f},
-                               {{3292.50f, -3169.72f}, 297.770f},
-                               {{3298.72f, -3163.50f}, 297.645f}}};
-constexpr Circle CIRCLE_25 = {{{{3294.00f, -3157.00f}, 297.609f},
-                               {{3292.39f, -3151.00f}, 297.566f},
-                               {{3288.00f, -3146.61f}, 297.563f},
-                               {{3282.00f, -3145.00f}, 297.601f},
-                               {{3276.00f, -3146.61f}, 297.672f},
-                               {{3271.61f, -3151.00f}, 297.760f},
-                               {{3270.00f, -3157.00f}, 297.584f},
-                               {{3271.61f, -3163.00f}, 297.422f},
-                               {{3276.00f, -3167.39f}, 297.422f},
-                               {{3282.00f, -3169.00f}, 297.584f},
-                               {{3288.00f, -3167.39f}, 297.756f},
-                               {{3292.39f, -3163.00f}, 297.678f}}};
+constexpr Circle CIRCLE_10 = {
+    5.0f,
+    14.0f,
+    {{{{3301.00f, -3155.00f}, 296.719f},
+      {{3298.72f, -3146.50f}, 296.711f},
+      {{3292.50f, -3140.28f}, 296.707f},
+      {{3284.00f, -3138.00f}, 297.048f},
+      {{3275.50f, -3140.28f}, 297.654f},
+      {{3269.28f, -3146.50f}, 297.781f},
+      {{3267.00f, -3155.00f}, 297.800f},
+      {{3269.28f, -3163.50f}, 297.422f},
+      {{3275.50f, -3169.72f}, 297.422f},
+      {{3284.00f, -3172.00f}, 297.800f},
+      {{3292.50f, -3169.72f}, 297.770f},
+      {{3298.72f, -3163.50f}, 297.645f}}},
+};
+constexpr Circle CIRCLE_25 = {
+    4.0f,
+    8.0f,
+    {{{{3294.00f, -3157.00f}, 297.609f},
+      {{3292.39f, -3151.00f}, 297.566f},
+      {{3288.00f, -3146.61f}, 297.563f},
+      {{3282.00f, -3145.00f}, 297.601f},
+      {{3276.00f, -3146.61f}, 297.672f},
+      {{3271.61f, -3151.00f}, 297.760f},
+      {{3270.00f, -3157.00f}, 297.584f},
+      {{3271.61f, -3163.00f}, 297.422f},
+      {{3276.00f, -3167.39f}, 297.422f},
+      {{3282.00f, -3169.00f}, 297.584f},
+      {{3288.00f, -3167.39f}, 297.756f},
+      {{3292.39f, -3163.00f}, 297.678f}}},
+};
 constexpr std::size_t PLACE_TOWARDS_HIM = 2;
-constexpr float ON_CIRCLE_YARDS = 4.0f;
 constexpr float NEXT_PLACE_TOLERANCE = 1.0f;
-constexpr float CHASED_YARDS_10 = 14.0f;
-constexpr float CHASED_YARDS_25 = 8.0f;
 constexpr float CATCH_YARDS = 30.0f;
 
 struct Catch
@@ -217,12 +227,12 @@ Circle const& CircleOf(Player* bot) { return TenPlayers(bot) ? CIRCLE_10 : CIRCL
 
 std::size_t NearestPlace(Player* bot)
 {
-    Circle const& circle = CircleOf(bot);
+    std::array<CirclePlace, CIRCLE_PLACES> const& places = CircleOf(bot).places;
     Point const own = At(bot);
-    auto const nearest = std::min_element(circle.begin(), circle.end(),
+    auto const nearest = std::min_element(places.begin(), places.end(),
                                           [own](CirclePlace const& lhs, CirclePlace const& rhs)
                                           { return Distance(own, lhs.at) < Distance(own, rhs.at); });
-    return nearest - circle.begin();
+    return nearest - places.begin();
 }
 
 std::size_t StepTowardsHim(std::size_t place)
@@ -234,7 +244,7 @@ std::size_t StepTowardsHim(std::size_t place)
 
 bool Chased(Player* bot)
 {
-    float const yards = TenPlayers(bot) ? CHASED_YARDS_10 : CHASED_YARDS_25;
+    float const yards = CircleOf(bot).chasedYards;
     std::vector<Creature*> const& healthy = ViewOf(bot).healthy;
     return std::any_of(healthy.begin(), healthy.end(), [bot, yards](Creature* zombie)
                        { return zombie->GetVictim() == bot && bot->IsWithinDist(zombie, yards, false); });
@@ -266,8 +276,8 @@ std::optional<Stand> KitePlace(Player* bot)
 
     Circle const& circle = CircleOf(bot);
     std::size_t const here = NearestPlace(bot);
-    bool const arrived = Distance(At(bot), circle[here].at) <= ON_CIRCLE_YARDS;
-    CirclePlace const& place = circle[arrived ? NextPlace(bot, here) : here];
+    bool const arrived = Distance(At(bot), circle.places[here].at) <= circle.arrivedYards;
+    CirclePlace const& place = circle.places[arrived ? NextPlace(bot, here) : here];
     return Stand{place.at, NEXT_PLACE_TOLERANCE, false, place.z};
 }
 

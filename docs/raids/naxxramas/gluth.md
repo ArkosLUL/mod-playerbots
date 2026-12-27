@@ -23,7 +23,8 @@ every 105 s after the first.
 
 - The holder runs him to the door (3331.48, -3109.06); every other boss tank waits 5 yd beside him.
 - **Swap** (`gluth.wounds`): the next boss tank without a wound taunts at 3 wounds, both ways; at 2 in the last 3 s before Decimate, so
-  the tank healed up from 5% has none. No tank has him: the first one taunts. Generic taunts are off while a tank has him.
+  the tank healed up from 5% has none. No tank has him: the first one without a wound
+  taunts, but not while he eats a zombie. Generic taunts are off while a tank has him.
 - **Enrage**: the first hunter by guid in range with the shot and its mana. Nobody after 1.5 s: the holder presses a button that is ready
   again by Decimate.
 - Hunters and rogues redirect to the holder for 10 s, the generic redirects are off.
