@@ -37,6 +37,8 @@ Boss 15953 (40-player raid 351007), one phase, no berserk. Health 2.90M (10) / 8
   Misdirection follow that pick to the tank who has it.
 - **Splash hold**: an area spell waits while a worshipper stands within its own radius + 2 yd (10 yd for a chain) of
   where it lands. Damage-over-time spells for "any attacker" never pick one either.
+- **Open**: on 10 most worshippers still die to splash before their Embrace is due. A fight longer than about 1:30 may meet a Frenzy
+  with none left.
 
 ## Embrace clock
 

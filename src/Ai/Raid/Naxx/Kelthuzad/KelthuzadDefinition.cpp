@@ -29,6 +29,8 @@ void DefineKelthuzad(EncounterBuilder& e)
     RaidRowBuilder rows(e);
     rows.Node("kel'thuzad frostbolt", When(&InterruptDue), "kel'thuzad interrupt", Do(&Interrupt),
               ACTION_EMERGENCY + 9);
+    rows.Node("kel'thuzad frozen in fissure", When(&FrozenShield), "kel'thuzad shield in fissure",
+              Do(&RaiseFrozenShield), ACTION_EMERGENCY + 10);
     rows.Node("kel'thuzad shadow fissure", When(&FissureStep), "kel'thuzad flee shadow fissure",
               MoveTo(&FissureStep), ACTION_EMERGENCY + 8, EncounterRow::Mover);
     rows.Node("kel'thuzad chains", When(&ControlDue), "kel'thuzad control chained", Do(&ControlChained),

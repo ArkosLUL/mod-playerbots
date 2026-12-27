@@ -40,9 +40,6 @@ constexpr float HURRY_PORTAL = 1.0f;
 constexpr float CROSS_SPARE = 1.0f;
 constexpr float NO_HURRY = 60.0f;
 constexpr float DETOUR_BEFORE = 6.0f;
-constexpr uint32 FIRST_LEAD_MS = 9000;
-constexpr uint32 FIRST_LEAD_STARTS_MS = 3000;
-constexpr float FIRST_LEAD_ENDS = 5.0f;
 constexpr std::array<char const*, 9> STEP_NAMES = {"none",   "stand", "cross", "carry", "escape",
                                                    "portal", "beam",  "halt",  "lure"};
 
@@ -67,14 +64,8 @@ bool KeepsStill(HalionState const& state, Player* bot, uint32 now)
 
 bool WaitsForTheFirstLead(HalionState const& state, Player* bot, uint32 now)
 {
-    if (state.stage != HalionStage::Physical || getMSTimeDiff(state.startedMs, now) >= FIRST_LEAD_MS ||
-        !PlayerbotAI::IsMelee(bot) || IsHealer(bot) || DutyOf(state, bot) == Duty::PhysicalTank ||
-        !IsDutyBot(HolderOf(state, bot, Duty::PhysicalTank)))
-        return false;
-
-    HalionDragon const& dragon = state.physical;
-    bool const held = dragon.heldMs && getMSTimeDiff(dragon.heldMs, now) >= FIRST_LEAD_STARTS_MS;
-    return !held || dragon.homing.leads || Distance(dragon.at, HALION_HOME) > FIRST_LEAD_ENDS;
+    return FirstLeadRuns(state, now) && PlayerbotAI::IsMelee(bot) && !IsHealer(bot) &&
+           DutyOf(state, bot) != Duty::PhysicalTank && IsDutyBot(HolderOf(state, bot, Duty::PhysicalTank));
 }
 
 Walk Still(Player* bot) { return {bot->isMoving() ? HalionStep::Halt : HalionStep::None, At(bot)}; }

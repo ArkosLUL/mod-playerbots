@@ -141,8 +141,9 @@ be.
   bearing**. Hits decode to 43.8° at most off the boss → orb line. Score a parking spot by **how many of the seven cones
   cover it**: "no cone reaches it" scores everything zero. The orb is lit 4.6-5.3 s and dark 9.7-10.6.
 - **Pets never chain**: the spells take players only. So the trace's chains are complete.
-- **The main tank drags him to `…_PHASE2_TANK_SPOT` (2110.7, −252.7, 419.44).** Ranged and healers take one of **7**
-  spots, latched per bot ([The camp](#the-camp)). Melee take three slots on a **ring of 8.8 yd round Thorim's live position** at the anchor bearing +105 / +180 / +255°, sticky per
+- **The main tank drags him to `…_PHASE2_TANK_SPOT` (2110.7, −252.7, 419.44).** Ranged and healers take one of **6**
+  spots, the most the room fits 11 yd apart, latched per bot because the shelter table is keyed by slot. Melee take
+  three slots on a **ring of 8.8 yd round Thorim's live position** at the anchor bearing +105 / +180 / +255°, sticky per
   guid and kept while dead.
 - **`RingAnchorBearing` reads only the two tank spots**: the live tank is deliberately not an input, so the ring does
   not follow each shuffle. **It latches where he lands and re-latches only when that ring reaches a tank**
@@ -230,39 +231,33 @@ path, so they serve the opening only.
   the first chain's hop and ran out of targets. So a late tow is a late Heroism: +25-32 s against +18, and he
   keeps 4-5 points more health to +150 s.
 
-### The camp
+### Shelters and Chain Lightning
 
-**Seven spots of one or two bots, and only a covered spot moves. User call** (plan decision 459, for the walking it
-saves). `SolveCampSpots` answers all of them at once for the instance, like the ring's solver. It replaced a table of
-shelters per orb and the walk home after each.
+**The camp shelters only while the orb is lit and walks home the moment it goes dark**: held until the next orb, 68 of
+71 exits were walks home as the chain landed. Lightning Charge is a burst one-shot: 8 of 16 bots dead before the first
+tank died from full in one hit.
 
-- **A spot is covered** by the lit cone, Sif's landing until her Frost Nova, a Blizzard (its bunny's next 8 yd count), a
-  ring or tank body in its jump 0.3-3.5 s before a chain, or a tanked, standing Thorim under 14 or over 33.5 yd off.
-- **It goes to the nearest point clear of all of them, 11 yd from the other spots** (then 10, 9.2, 8.6, any), 18-32 yd
-  from him, preferably off the Blizzard's path and with no walk past another spot. **It stays there**: walking home
-  again costs 6 s a bot a pull.
-- **Every point passes the core's straight-line floor check** from the slot's nearest bot, and a point that check pulls
-  back over 0.5 yd, or puts over 3 yd off the arena's floor, is refused.
-- **Healers take slots 1, 3, 5 and 6 (from 0), one each**: a damage dealer who comes first leaves room for them. The
-  price of the layout is reach: a bot has fewer than two healers within 40 yd 13% of the time in the replay (1%
-  before).
-- **The seventh spot (2097, −249) lies behind him**, in 60 of 732 cones. (2095, −247) lies in 3 of them but on the floor's
-  edge.
-- **A real player in the camp moves no spot**, as he holds none. A real tank or melee counts as a body, as a bot does.
-- Lightning Charge is a burst one-shot: 8 of 16 bots dead before the first tank died from full in one hit.
-- **`ThorimThunderOrbIndex` refuses an orb over 4 yd from a known spawn**, and then no chain wait runs. The cone itself is
-  always read off the live orb and Thorim.
+- **Spread alone cannot keep the camp out of the cone, hence the shelter table** (`…_SHELTER_SPOTS`, solved offline):
+  42.5° off the cone, 22+ yd off the tank spot, within 32 of the boss, 9+ from every body. Orbs 4 and 5 have no rows, as
+  their cones point away. **A pair with no row is not a pair that is safe**: slot 4 stood in orb 2's cone for a whole
+  pull until its row was added. No replacement home clears all seven cones.
+- **Rejected: seven spots solved together, only a covered one moving** (plan decision 459). Replayed at 13 s of walking a
+  camp bot a pull, it walked 20.6 (23.2 with the table), and camp deaths to chains and cones went from 0.87 to 1.63 a pull.
+- **`ThorimThunderOrbIndex` refuses an orb over 4 yd from a known spawn**: a wrong index walks the bot into the cone,
+  staying home doesn't.
+- **The table's apex is the tank spot; the cone's is Thorim**, 4.5-4.8 yd off. So a row the live test covers takes the
+  cone step instead.
 - **A walker short of time takes a cone step** (`ThorimWalkBeatsCone`, `ThorimCampConeStep`): Sif's slows are 50-65%,
   and 51 of 146 shelter walks ended short. The step goes 45° off the cone, 12-32 yd from Thorim, 11 yd clear of every
-  zone. **A failed search runs again each scan**; **with nothing in reach the bot takes the nearest exit, not its spot**
-  (walked anyway: hit 30% of the time, steps 3%).
+  zone. **A failed search runs again each scan**; **with nothing in reach the bot takes the nearest exit, not its row**
+  (rows walked anyway were hit 30% of the time, steps 3%).
 - **The camp dodge trades one hazard for a smaller one on purpose**: a bot in the lit cone leaves the Blizzard rule to
   make its walk. The camp's Blizzard escape is short (15 yd): 30 yd runs carried healers along the trail into the cone.
 - **A walk that passes another slot's body waits for the chain. User call: under orbs 0-2** (`ThorimCampChainWait`),
   only when the late start is affordable, with no cast started meanwhile. It is judged on the walk the bot will take
-  (spot or step). With no cast bar it goes after 1 s or 0.5 s past the predicted cast, at most 3 s: 191 of 586 lit orbs
+  (row or step). With no cast bar it goes after 1 s or 0.5 s past the predicted cast, at most 3 s: 191 of 586 lit orbs
   had no Chain Lightning.
-- **A cast in progress or the bot's own walk holds the walk out of the cone, so both are released** (`ThorimTickCampCastBreaks`:
+- **A cast in progress or the bot's own walk holds the shelter walk, so both are released** (`ThorimTickCampCastBreaks`:
   once per lit stamp, a cast over 0.5 s from its end; `ThorimReleaseRetargetedCampWalk`): the cone hit 27% of late
   callers against 12%. A player's cast is left alone.
 - **Under a lit orb a standing camp bot isn't sent home across the cone**: from outside it holds where it is
@@ -270,7 +265,7 @@ shelters per orb and the walk home after each.
   outside isn't (5 of 138 ended in it). Sif's Frost Nova step crosses only when it beats the cone, and one under way as
   her 6 s window ends is walked on if it's the nearer way out: three turned back halfway died in it. Before, of 27 camp
   hits 13 followed a class walk and 11 the end of that step.
-- `…_LIGHTNING_CHARGE_RANGED_MARGIN` (2.5°) stays: any wider leaves no set of spots that fits the room. **Rejected**:
+- `…_LIGHTNING_CHARGE_RANGED_MARGIN` (2.5°) stays: any wider leaves no shelter set that fits the room. **Rejected**:
   pushing camp spots out from the live boss, which brings pairs inside the jump.
 - **`thorim personal defensive` answers the tell for non-tanks** (`ACTION_RAID + 4`), since survival cooldowns are spent
   on health, not the tell. It predicts 27,000 nature on the camp's margin, one scan interval early on purpose, as the
@@ -402,9 +397,7 @@ For the same reason nobody can kick her Frostbolt.
 - **The camp steps out of her landing's 16 yd before Frost Nova. User call** (62597 damages at 12 yd and **roots at
   15**; ring melee and tanks stay): 961 of 1,177 camp bots within it were rooted, 25 then hit by the cone. The root
   lands ~5 s after she does.
-  - The step goes to the slot's own spot when that is clear, no Blizzard lies on the way and the bot is out of the 16 yd
-    before the root. Else it searches.
-  - The searched step clears zones, a lit cone and every other body's chain jump, one point per landing, searched again while
+  - The step clears zones, a lit cone and every other body's chain jump, one point per landing, searched again while
     none is found. Blind to the bodies, steps stacked spots and 7 chain hops ran through them.
   - A bot inside 16 yd walks to within 0.5 yd of it: the net arrival test never walked a short step. The camp's Blizzard
     escape respects the 16 yd too.
@@ -568,6 +561,7 @@ bear. Only 25-man ran.
 | `eda8d51cc` | one healer a hit, Lightning Charge in the forecast: tanks dead within 4 s in 12 of 30 | 29 of 30 | 8 / 3 / 10 of 10 |
 | `60f627b19`, `aeb1f818d` | the tow without `tank face`, redirects to the holder, the camp out of the lit cone: he is home on time in 60 of 60 | 59 of 60 | 20 / 13 (9, then 4) / 17 of 20 |
 | `b2819878e`, `177bcd0c2` | the camp waits for Frost Nova's root, Rebirth out of a form | 59 of 60 | 17 / 13 / 18 of 20 |
+| `e71a25d92` | the seven-spot camp, taken out again | 30 of 30 | 9 / 9 / 8 of 10 |
 
 None of the rosters' gauntlet tanks has Nitro Boosts, and none gets them (user). **What still wipes it**: a late
 gauntlet; the bare tail of a late hold (B's first tank death past 12 s into it in 20 of 22 pulls); the end after the
@@ -589,7 +583,7 @@ walking, chain and cone deaths, healers in reach), `--novaroots`
 | Gauntlet | `leverpulled`, `packseek`, `smashside` (the hot lane; the blast has no world object), `smashbreak`, `petrecall`, `petunreach`, `gauntletunreach`, `giantclimb`, `burst`, `balconyrelease` |
 | Arena | `dpstarget` (what a bot was told to burn), `orbescape`, `chargedorb` |
 | Ring | `ringspot` (`slot N bearing B solved S`: the gap between two slots' `solved` is what Chain Lightning reads), `ringstep`, `ringconehold`, `ringchainwait` |
-| Camp | `rangedslot`, `campspot` (slot and its spot now), `shelter` (`home`: no walk for this orb; else the orb, `step`, `exit`, `wait`), `campchainwait`, `castbreak`, `conestay`, `novastep`, `novahold`, `novabreak`, `lightningorb` (count where it turns from 0) |
+| Camp | `rangedslot`, `shelter` (home, row, `step`, `exit`, `wait`), `campchainwait`, `castbreak`, `conestay`, `novastep`, `novahold`, `novabreak`, `lightningorb` (count where it turns from 0) |
 | Phase | `p2start`, `sifjoined`, `openingreleased`, `followstripped` |
 | Tanks and heals | `anchortank`, `tankhold`, `swaphold` (`low` / `due`), `unreach`, `holdcd`, `holdextended`, `external`, `hand`, `handreserve`, `handreserve2`, `strikeheal`, `slowdispel`, `ahead`, `spike` |
 

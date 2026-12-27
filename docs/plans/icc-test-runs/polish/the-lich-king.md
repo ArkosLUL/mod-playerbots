@@ -155,11 +155,12 @@ and knockbacks on them); heals ahead of the hits on his tank in phase three too 
 first Val'kyrs come at 25h, and more speed after the first let-go (r53). 446: area stuns on
 all three (r54). 447: phase one's groups step each for itself (r55).
 455: the free tank keeps leftover adds at the camp while he is dragged, with healers in reach, never his holder (r58).
+460: Bloodlust stays at the second Val'kyr wave. 461: ranged leave siphoners alone until more than 12 are up (window 254: stays, its table at the
+end of round 58 in `history/the-lich-king.md`). 463: the four Val'kyr study proposals, one round each in its order, the first as round 60.
 Every mechanic is polished until bots do it in every pull.
 
 **Open questions:** (150, 8) as the first camp (round 48); the test harness waiting during his outro (round 49); a video of a
-healer inside the sword (round 50); siphoners from 12 up instead of 6, and a warlock circle at the drop edge, a new place (round 58,
-its plan); ranged off the Vile Spirits (round 59).
+healer inside the sword (round 50); ranged off the Vile Spirits (round 59).
 
 ## Round 59 (25n's phase three; round 58 judged at 25h)
 

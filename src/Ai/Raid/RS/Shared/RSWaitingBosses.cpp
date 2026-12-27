@@ -23,11 +23,6 @@ constexpr float HALION_TANK_BEARING = 220.0f * RAID_PI / 180.0f;
 
 bool IsHalionAwake(Creature* halion) { return halion->HasReactState(REACT_AGGRESSIVE); }
 
-bool WaitsWithArmy(Player* player)
-{
-    return player->getClass() == CLASS_DEATH_KNIGHT && !PlayerbotAI::IsTank(player);
-}
-
 bool WaitsInFront(Player* player)
 {
     return !PlayerbotAI::IsTank(player) && (PlayerbotAI::IsHeal(player) || PlayerbotAI::IsRanged(player));
@@ -39,7 +34,7 @@ std::optional<Position> HalionWaitingSpot(PlayerbotAI* botAI, Creature* halion)
 {
     Player* bot = botAI->GetBot();
     Group* group = bot->GetGroup();
-    if (!group || WaitsWithArmy(bot))
+    if (!group || RaidWaitsWithArmy(bot))
         return std::nullopt;
 
     KeepOut const keepOut{{halion->GetPositionX(), halion->GetPositionY()}, RaidWaitingPathClearance(halion, bot)};
@@ -56,7 +51,7 @@ std::optional<Position> HalionWaitingSpot(PlayerbotAI* botAI, Creature* halion)
     for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
     {
         Player* member = ref->GetSource();
-        if (!member || member == tank || !member->IsInMap(bot) || WaitsWithArmy(member))
+        if (!member || member == tank || !member->IsInMap(bot) || RaidWaitsWithArmy(member))
             continue;
 
         bool const memberInFront = WaitsInFront(member);

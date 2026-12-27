@@ -110,45 +110,11 @@ void RefreshRoster(LmState& state, Player* bot, uint32 now)
     state.rosterBuilt = true;
     state.rosterMs = now;
 
-    Player* mainTank = nullptr;
-    std::vector<Player*> bots;
-    ForEachMember(bot,
-                  [&](Player* member)
-                  {
-                      if (!member->IsAlive())
-                          return;
-                      if (!mainTank && PlayerbotAI::IsMainTank(member))
-                          mainTank = member;
-                      if (GET_PLAYERBOT_AI(member))
-                          bots.push_back(member);
-                  });
-    std::sort(bots.begin(), bots.end(), IccGuidLess());
-
-    std::vector<Player*> tanks;
-    std::vector<Player*> healers;
-    std::vector<Player*> ranged;
-    for (Player* member : bots)
-    {
-        if (member == mainTank)
-            continue;
-        if (IsLmTank(member))
-            tanks.push_back(member);
-        else if (PlayerbotAI::IsHeal(member))
-            healers.push_back(member);
-        else if (PlayerbotAI::IsRanged(member))
-            ranged.push_back(member);
-    }
-    std::stable_sort(ranged.begin(), ranged.end(),
-                     [](Player* a, Player* b) { return BaitRank(a) < BaitRank(b); });
-
-    std::vector<Player*> baits;
-    for (Player* member : ranged)
-        if ((member->getClass() == CLASS_HUNTER || baits.size() < LM_BAITS) &&
-            baits.size() < LM_BAIT_BEARINGS_DEG.size())
-            baits.push_back(member);
-    if (baits.empty() && !healers.empty())
-        baits.push_back(healers.front());
-    baits = KeepBaitPlaces(baits, state.baits);
+    LmRoster const roster = ReadLmRoster(bot);
+    Player* mainTank = roster.mainTank;
+    std::vector<Player*> const& bots = roster.bots;
+    std::vector<Player*> const& tanks = roster.tanks;
+    std::vector<Player*> const baits = KeepBaitPlaces(roster.baits, state.baits);
 
     auto const isBait = [&baits](Player* member)
     { return std::find(baits.begin(), baits.end(), member) != baits.end(); };
@@ -160,7 +126,7 @@ void RefreshRoster(LmState& state, Player* bot, uint32 now)
         slots[tank->GetGUID()] = 1;
 
     if (slots.empty())
-        for (Player* member : ranged)
+        for (Player* member : roster.ranged)
             if (!isBait(member))
             {
                 slots[member->GetGUID()] = 1;
@@ -267,6 +233,46 @@ void CallHumanTank(LmState& state, Player* sender, Creature* boss, uint32 now)
         window)
         state.humanCallWindow = state.sliceWindow;
 }
+}
+
+LmRoster ReadLmRoster(Player* bot)
+{
+    LmRoster roster;
+    ForEachMember(bot,
+                  [&](Player* member)
+                  {
+                      if (!member->IsAlive())
+                          return;
+                      if (!roster.mainTank && PlayerbotAI::IsMainTank(member))
+                          roster.mainTank = member;
+                      if (GET_PLAYERBOT_AI(member))
+                          roster.bots.push_back(member);
+                  });
+    std::sort(roster.bots.begin(), roster.bots.end(), IccGuidLess());
+
+    std::vector<Player*> healers;
+    for (Player* member : roster.bots)
+    {
+        if (member == roster.mainTank)
+            continue;
+        if (IsLmTank(member))
+            roster.tanks.push_back(member);
+        else if (PlayerbotAI::IsHeal(member))
+            healers.push_back(member);
+        else if (PlayerbotAI::IsRanged(member))
+            roster.ranged.push_back(member);
+    }
+    std::stable_sort(roster.ranged.begin(), roster.ranged.end(),
+                     [](Player* a, Player* b) { return BaitRank(a) < BaitRank(b); });
+
+    for (Player* member : roster.ranged)
+        if ((member->getClass() == CLASS_HUNTER || roster.baits.size() < LM_BAITS) &&
+            roster.baits.size() < LM_BAIT_BEARINGS_DEG.size())
+            roster.baits.push_back(member);
+    if (roster.baits.empty() && !healers.empty())
+        roster.baits.push_back(healers.front());
+
+    return roster;
 }
 
 bool IsLmRtiUnchecked(PlayerbotAI* botAI)

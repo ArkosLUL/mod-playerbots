@@ -94,6 +94,10 @@ together, 25 heroic: no harm, no gain in kills.** 5 of 32 against 6 of 28 killed
 gives about 6 s, what decides the fight comes later. Neither fault came back in window 251: he never went over 5 yd from home
 in 17 pulls (3 of 47 in all), and no death knight tank took him in 13 (3 of 28 in all).
 
+Lord Marrowgar and Blood-Queen (`a8a09a189`) are in `Custom` since 2026-12-27 (`b57adc3b1`), their counted test rows in
+mod-dungeon-clear `Custom` (`70fdf89`), all switched off and not tested in game yet. The user approved 120 test pulls, 30 each
+at 25 normal and 25 heroic, half with the countdown, asked for in a window after 255.
+
 Round 1 (step 6) ran in window 238 on build `aeb1f818d`, 25 heroic, countdown on in every second raid. Each cell is with /
 without the countdown:
 
@@ -328,6 +332,31 @@ a normal path for all 25. One round takes him about 4 min.
 - Not touched: `WaitsForTheFirstLead` (`HalionWalks.cpp`) keeps melee still until a tank has held him for 3 s, probably too long
   once he stays home.
 
+**Lord Marrowgar** (`MarrowgarOpening.cpp`). Without the countdown (10 pulls at 25 heroic) he runs 26 yd to the raid, stands on
+his spot after 11 s and the tank on its own after 12 s. The shared rule does not fit: his reach is 20 yd, so it puts casters
+50 yd off, and the tank fights behind him.
+
+- Main tank 27 yd off at bearing 120 (0 is the entrance), 23 yd from its fight spot. It taunts from 23 yd, and he stands while his
+  victim is within 22.25 yd, so he should stay home. Other tanks 4 yd beside it.
+- Baits on their fight spots, bearings 70 and 290, 31 yd out: `ReadLmRoster` picks them for the wait and the fight alike.
+- All others in rows of nine round bearing 45 from 27 yd, healers first (28 to 37 yd from the tank), then melee, then ranged.
+  Death knights 43 yd off for Army.
+- Steps: all but totems, since the raid runs 25 yd to its places under him.
+
+**Blood-Queen Lana'thel** (`BloodQueenOpening.cpp`). Without the countdown (10 pulls at 25 heroic) she runs 27 yd out and is back
+after 7 s; casters reach their nodes after 12 s. She stands at (4624.9, 2768.3), 6 yd from the tank spot, facing the entrance.
+
+- Everybody on the entrance side (bearing 180): tanks 27 yd off, then rows of nine from 30 yd, melee first, healers (35 to 39 yd
+  from the tank spot), ranged. Death knights 43 yd off. She should come 8 yd out and end on her ramp spot after about 4 s.
+- Bearing 180 for the tank although others are 5 yd shorter: from the side she ends up to 8 yd off her usual spot, and the melee
+  groups are laid round it.
+- Steps off: totems; Misdirection and Tricks, because the first vampire's hunter needs its Misdirection at 9 s; Mirror Image,
+  because it takes the mage out of the threat order that picks the first vampire. Army is on: death knights use it at 10 to 20 s
+  today.
+- Look at in the first pulls: does Blood Mirror still link the other tank, and is the first vampire still the planned one.
+
+`navprobe`: floor and sight to the boss for all 50 places of both. Test rows `icc-marrowgar` and `icc-blood-queen`, 60 s wait.
+
 **Freya gains nothing from a countdown** (70 pulls at 25, 2026-12-27). Attuned to Nature heals her back: she is at 98 to 100%
 until 4:00 and at 44% at 5:00, whatever the raid does before. A potion or a long cast at the pull is wasted, and each Army is
 kept for a lasher wave. Where she is pulled does not matter either: at her stop (2343, -47) 9 kills at a median 343 s, on the
@@ -347,8 +376,7 @@ lost in the first 20 s against the raid's rate from 20 to 60 s; Halion lost 7.5 
 | Kologarn, Blood Princes, Sindragosa, Valithria | none | | |
 
 The first six are in the row "stands still". **Blood-Queen comes first**, Marrowgar beside her. Hodir's figure is too
-high: his raid only reaches its full rate once the helpers' buffs are up and the first fire burns, at 19 to 22 s. Blood-Queen's
-strategy forbids Army and Mirror Image, so only the potion, the long casts and the tank's run count for her. Auriaya loses
+high: his raid only reaches its full rate once the helpers' buffs are up and the first fire burns, at 19 to 22 s. Auriaya loses
 about 19 s, but she walks a route. Mimiron, Algalon, Yogg-Saron and Malygos show a loss only because nothing can be hit at
 their start.
 

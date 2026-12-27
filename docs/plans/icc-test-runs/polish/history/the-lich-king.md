@@ -5198,5 +5198,15 @@ more: 1.99 a wave with 14 dealers, 1.95 before. Stays.
 
 **Places:** none new; the camp's leftover spot is the one it holds undragged. **Shared code:** none.
 
-**Questions:** siphoners from 12 up instead of 6. It changes pick 6. Ranged aim at them 393 s a pull, 3.3 to 4.3M or 2.5 to 3.2 points of his health; each one
-costs the raid 0.6 to 0.9k a second. Real raids leave 6 to 12 up. Recommended: yes, back to 6 if Life Siphon kills over 25 in 30 pulls.
+**Siphoners from 12 up instead of 6** (461, the user's yes; window 254, 30 pulls at 25h on `cd3671c36`, against window 251):
+
+| | 251 | 254 |
+|---|---|---|
+| Median end; best | 50.5%; 40% | 47.0%; 39% |
+| His loss a second between waves, 7 to 9 up, 14 or more dealers | 96k | 144k (aim 130k, out under 100k) |
+| Life Siphon deaths, 12 or more alive; all | 10; 70 | 14; 104 (out over 25 of the first) |
+| Infest deaths in phase two | 220 | 194 |
+| Passengers alive in waves one, two, three | 2.36, 2.04, 1.36 | 2.46, 1.92, 1.33 |
+| Dropped past the edge a pull | 10.1 | 12.4, as the raid sees more waves |
+
+It stays. 463's second round takes the limit away.

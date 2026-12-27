@@ -133,6 +133,12 @@ bool RsHalionSpikeHealTrigger::IsActive()
     return GetHalionSpikeHeal(botAI, answer) != nullptr;
 }
 
+bool RsHalionSelfHealTrigger::IsActive()
+{
+    std::string spell;
+    return GetHalionSelfHeal(botAI, spell);
+}
+
 bool RsHalionTankBuffTrigger::IsActive()
 {
     std::string spell;

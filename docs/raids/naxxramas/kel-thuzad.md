@@ -1,8 +1,8 @@
 # Kel'Thuzad
 
 Slug `kel-thuzad`, prefix `kel.` ([Naxxramas](README.md)). Code: `src/Ai/Raid/Naxx/Kelthuzad/`; nodes `kel'thuzad`
-interrupt, flee shadow fissure, control chained, reach chained, heal frost blast, tank cooldown, raid save, step from weaver,
-recall pets, position, choose target. Script `boss_kelthuzad.cpp`; the 40-player raid has `boss_kelthuzad_40.cpp` in
+interrupt, shield in fissure, flee shadow fissure, control chained, reach chained, heal frost blast, tank cooldown, raid save,
+step from weaver, recall pets, position, choose target. Script `boss_kelthuzad.cpp`; the 40-player raid has `boss_kelthuzad_40.cpp` in
 `mod-individual-progression`, with the Chains commented out.
 
 ## Mechanics
@@ -61,6 +61,8 @@ rises from 141.3 to 142.0 between 15 and 20 yd from the middle. All places are c
   next is asked 0.7 s later if the cast still runs, or when the first is frozen. The class's own interrupts are off.
 - **Shadow Fissure**: who stands within 5.5 yd stops its cast and steps to 6.25 yd: ranged never outwards, melee and tanks within his
   reach, away from others. Everybody else goes on. Nobody walks to a place or across a fissure while it stands.
+  Who is frozen on one casts Divine Shield, Ice Block or Dispersion; anybody without them dies. A tank drops the shield once he is
+  out, or he loses his targets. About 230 s into phase two both spells come within 0.5 s (5 x 45 s, 9 x 25 s).
 - **Detonate Mana**: a ranged carrier steps 3 yd outwards only with somebody within 11.5 yd of its place and goes on casting. A melee
   one steps between two camps, 16.5 yd from him. The boss tank and the Guardian tank stay: nobody is near them.
 - **Frost Blast**: every victim who would die gets its own healer, whose cast on somebody else ends. Nobody runs from a victim.
@@ -76,7 +78,8 @@ rises from 141.3 to 142.0 between 15 and 20 yd from the middle. All places are c
 - **Damage cooldowns** of 2 minutes and less run from phase two on; longer ones, Heroism and the potion wait for 45%.
 - **Tank buttons**: the boss tank when nobody is left to interrupt a cast, the Guardian tank from his third Guardian on.
 - **Raid cooldowns**: Divine Hymn or Tranquility at the second volley under 45%; Divine Sacrifice first with three or more frozen or under
-  40% health. 15 s or more apart.
+  40% health. 15 s or more apart. Only a cast answers the volley: who has not cast after 3 s, is frozen, chained or dead is replaced.
+  A healer with a frozen patient gives Divine Sacrifice at most, never a channel.
 
 ## Decisions
 
@@ -93,7 +96,9 @@ rises from 141.3 to 142.0 between 15 and 20 yd from the middle. All places are c
 - **A chained raider can't be found through `rti cc target`, `cc target` or `possible targets`**: `AttackersValue::IsPossibleTarget` drops
   unflagged group members. Walk the group.
 - **`CanCastSpell` is no range check** ([action-selection.md](../../engine/action-selection.md#casting)) and refuses every
-  spell on a cycloned friend, so the follow-up is picked without it.
+  spell on a cycloned or immune friend and by a stunned caster, so the follow-up, the shields of the frozen and heals on them are
+  cast without it.
+- **No immunity ends Frost Blast**, Every Man for Himself neither: stun and damage ignore them, so a shielded player still needs heals.
 - **Adds count only once they fight and within 45 yd of the middle**: parked ones wander, so "moves" is no sign.
 
 ## Tried and dropped

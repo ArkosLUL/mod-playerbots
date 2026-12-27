@@ -199,6 +199,17 @@ TankLead const& LeadOf(ThaddiusEncounterState const& state, Side side)
 
 Creature* OwnAdd(Player* bot) { return InPhase(bot, Phase::Adds) ? AddOf(bot, SideOf(bot)) : nullptr; }
 
+bool HealsBeforeLeads(Player* bot, Action* action, RaidSplashCache& splash)
+{
+    std::array<Side, 2> const sides = {Side::Stalagg, Side::Feugen};
+    return std::any_of(sides.begin(), sides.end(),
+                       [&](Side side)
+                       {
+                           Creature* add = AddOf(bot, side);
+                           return add && HealsEarly(LeadOf(ThaddiusStateOf(bot), side), bot, action, splash, add);
+                       });
+}
+
 void UpdateLeads(ThaddiusEncounterState& state, Player* bot)
 {
     if (!InPhase(bot, Phase::Adds))
@@ -292,8 +303,8 @@ bool VetoHeldAdd(Player* bot, Action* action, RaidSplashCache& splash)
     if (!own)
         return false;
 
-    TankLead const& lead = LeadOf(ThaddiusStateOf(bot), SideOf(bot));
-    return BreaksLead(lead, bot, action, splash, own) || HealsEarly(lead, bot, action, splash, own);
+    return BreaksLead(LeadOf(ThaddiusStateOf(bot), SideOf(bot)), bot, action, splash, own) ||
+           HealsBeforeLeads(bot, action, splash);
 }
 
 void UpdateSplit(ThaddiusEncounterState& state, Player* bot)

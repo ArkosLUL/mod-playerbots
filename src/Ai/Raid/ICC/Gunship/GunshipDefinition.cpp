@@ -64,6 +64,7 @@ void DefineGunship(EncounterBuilder& e)
     e.Block("icc gunship deck movers", Role::Any, &GsbLive,
             Family::Follow | Family::CombatFormationMove | Family::Flee | Family::RunAway | Family::MoveRandom |
                 Family::MoveOutOfCollision | Family::AvoidAoe | Family::Blink | Family::Disengage);
+    e.Block("icc gunship army hold", Role::Any, &GsbLive, 0, {"army of the dead"});
     e.OwnMovement("icc gunship stand hold", Role::Any, &GsbHoldsStand, Family::Attack);
     e.OwnTargeting("icc gunship targeting", Role::Any, &IccResolverPicks<&GsbTarget>);
     e.Block("icc gunship tank defensive hold", Role::Tank, &GsbTankDefensiveHeld, 0, HeldTankDefensiveNames());

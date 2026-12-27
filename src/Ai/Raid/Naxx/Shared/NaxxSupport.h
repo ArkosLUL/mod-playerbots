@@ -32,6 +32,7 @@ bool HasOutsideSave(Player* tank);
 bool TankCovered(Player* tank);
 uint32 TankSaveBy(Player* bot, Player* tank);
 uint32 ReadyRaidCover(Player* member, RaidCover cover);
+bool FormAllows(Player* member, uint32 spellId);
 
 RaidCover LowRaidCover(Player* bot);
 bool CastLowRaidCover(Player* bot);

@@ -10,6 +10,7 @@
 #include "Define.h"
 #include "Position.h"
 #include "RaidPrePull.h"
+#include <functional>
 #include <optional>
 #include <vector>
 
@@ -37,6 +38,11 @@ extern RaidPrePullConfig const RAID_WAITING_PRE_PULL;
 float RaidWaitingClearance(Creature* boss, Player* bot);
 float RaidWaitingPathClearance(Creature* boss, Player* bot);
 float RaidWaitingArmyClearance(Creature* boss, Player* bot);
+bool RaidWaitsWithArmy(Player* player);
+
+using RaidWaitingRank = std::function<std::optional<uint8>(Player*)>;
+std::optional<Position> RaidWaitingRowPlace(Player* bot, Creature* boss, float bearing, float firstRow,
+                                            RaidWaitingRank const& rank);
 bool IsRaidWaitingLegClear(Creature* boss, Position const& from, Position const& to, float clearance);
 
 bool RaidPrePullGather(Player* leader);

@@ -6,6 +6,7 @@
 
 #include "ThaddiusStands.h"
 #include "Creature.h"
+#include "NaxxLead.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "RaidCombatHelpers.h"
@@ -79,7 +80,7 @@ std::optional<Stand> AddPlace(Player* bot)
 
     Platform const& platform = PlatformOf(SideOf(bot));
     if (TankSide(bot) != Side::None)
-        return HeldBy(add) == bot || Distance(At(add), platform.tank) <= PICKUP_YARDS
+        return (HeldBy(add) == bot && HasGrip(bot, add)) || Distance(At(add), platform.tank) <= PICKUP_YARDS
                    ? std::optional<Stand>({platform.tank, STAND_TOLERANCE, false, PLATFORM_Z})
                    : std::nullopt;
 

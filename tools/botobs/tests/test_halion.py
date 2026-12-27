@@ -353,7 +353,6 @@ class HalionReader(unittest.TestCase):
         names = {7386: "Sunder Armor", 8647: "Expose Armor"}
         extra = [*({"t": 0, "e": "spell", "sp": spell, "n": name} for spell, name in names.items()),
                  note(80_000, "hal.hold", "threat", MAGE), note(90_000, "hal.hold", "none", MAGE),
-                 note(130_000, "hal.hold", "balance", MAGE), note(135_000, "hal.hold", "none", MAGE),
                  {"t": 80_000, "e": "cast", "s": ROGUE, "sp": halion.TRICKS, "tgt": INNER},
                  {"t": 80_100, "e": "cast", "s": ROGUE, "sp": halion.TRICKS, "tgt": INNER},
                  {"t": 85_500, "e": "cast", "s": ROGUE, "sp": halion.TRICKS, "tgt": MAGE},
@@ -363,13 +362,13 @@ class HalionReader(unittest.TestCase):
                  {**hit(42_000, EMBER, 48638, 200_000, ROGUE), "ok": 5680}]
         records = [rec for rec in pull() if rec["e"] != "death"]
         found = halion.race_row(load(sorted([*records, *extra], key=lambda rec: rec.get("t", -1))))
-        self.assertEqual((found["threat"], found["balance"]), (10_000, 5000))
+        self.assertEqual(found["threat"], 10_000)
         self.assertEqual(found["redirects"], [1, 2])
         self.assertEqual(found["armor"], {"2": [40_000, 48_000], "3": [0, 80_000]})
         self.assertEqual(found["embers"], {"1": [1.5], "3": []})
         self.assertIsNone(found["left"])
         text = "\n".join(halion.race_lines([found]))
-        self.assertIn("for threat in phase two 10 s, for corporeality 5 s", text)
+        self.assertIn("for threat in phase two (median): 10 s", text)
         self.assertIn("50% (n 2) on a tank", text)
         self.assertIn("phase 2 83%, phase 3 0%", text)
         self.assertIn("phase 1 1.50 (n 1)", text)
@@ -643,6 +642,47 @@ class HalionReader(unittest.TestCase):
         self.assertIn("1 before 8:00, in 1 pulls, 0 at the Berserk", text)
         self.assertIn("50% (n 2)", text)
         self.assertIn("giving Hand of Sacrifice: 1 of 2", text)
+
+    def test_the_balance_counts_strong_dragons_late_waves_and_who_took_over(self):
+        prompt, late = (1 << 32) + 6, (1 << 32) + 7
+        other = 9110
+
+        def scene(when: int) -> dict:
+            others = [row(9200 + index) for index in range(18)]
+            waves = [row(prompt, health=50.0, target=TANK if when > 133_000 else MAGE)] if 130_000 <= when <= 140_000 else []
+            waves += [row(late, health=50.0, target=TANK if when > 146_000 else MAGE)] if 140_000 <= when <= 150_000 else []
+            return {"t": when, "e": "snap", "hz": [], "u": [
+                row(HALION, target=TANK), row(TWILIGHT, target=INNER), *waves,
+                *(row(guid) for guid in (TANK, INNER, MAGE, PRIEST, other)), *others]}
+        extras = [{"g": 9200 + index, "n": f"Extra{index}", "r": "ranged", "c": 8, "h": 0} for index in range(18)]
+        extras.append({"g": other, "n": "Third", "r": "tank", "c": 6, "h": 0})
+        records = [rec for rec in pull() if rec["e"] not in ("snap", "death", "end")]
+        records[0]["roster"] = records[0]["roster"] + extras
+        fallen = {"e": "death", "rewind": []}
+        trace = load([records[0], *sorted([
+            *records[1:], *(scene(when * 1000) for when in range(120, 181)),
+            *({"t": 0, "e": "unit", "g": guid, "en": halion.LIVING_INFERNO, "n": "Living Inferno", "mhp": 1_000_000}
+              for guid in (prompt, late)),
+            note(120_000, "hal.corpphys", 3), note(120_000, "hal.corptwi", 7),
+            note(150_000, "hal.corpphys", 5), note(150_000, "hal.corptwi", 5),
+            note(120_500, "hal.realm", "physical", MAGE),
+            note(122_000, "hal.hold", "balance", MAGE), note(126_000, "hal.hold", "none", MAGE),
+            *(note(119_000, "hal.realm", "twilight", guid) for guid in (INNER, PRIEST)),
+            aura(131_000, PRIEST, halion.CONSUMPTION), aura(140_000, PRIEST, halion.CONSUMPTION, 1),
+            {**fallen, "t": 142_000, "g": PRIEST, "killer": TWILIGHT},
+            hit(147_000, MAGE, 0, 30_000, source=late), {**fallen, "t": 147_100, "g": MAGE, "killer": late},
+            {**fallen, "t": 149_000, "g": INNER, "killer": TWILIGHT}, aura(155_000, other, halion.REALM_AURA),
+            {**fallen, "t": 158_000, "g": other, "killer": TWILIGHT}], key=lambda rec: rec.get("t", -1)),
+            {"t": 200_000, "e": "end", "out": "wipe"}])
+        found = halion.balance_row(trace, halion.raid_frames(trace))
+        self.assertEqual((found["far"][0], found["firsttank"]), (30_000, True))
+        self.assertEqual(found["waves"], [(130_000, 4000, 0), (140_000, 7000, 1)])
+        self.assertEqual(found["relief"], [(6000, True)])
+        self.assertEqual(found["carriers"], [1, 1, 1])
+        self.assertEqual(found["eased"], {halion.PHYSICAL: 4000, halion.TWILIGHT: 0})
+        text = "\n".join(halion.balance_lines([found]))
+        self.assertIn("later than 4.2 s: 50% (n 2), with 1 of the 1 they killed; 0 killed three or more", text)
+        self.assertIn("6.0 s (median, n 1), 1 dead within 5 s of it", text)
 
 
 if __name__ == "__main__":

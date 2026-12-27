@@ -19,11 +19,18 @@ using RsHalionPlan::Steer;
 
 constexpr uint32 RESTS_AFTER_MS = 400;
 constexpr float ARM_KEEP = 3.5f;
+constexpr uint32 FIRST_LEAD_MS = 9000;
+constexpr float FIRST_LEAD_ENDS = 5.0f;
 
 Chaser ChaserOf(HalionDragon const& dragon, uint32 now)
 {
     bool const rests = !dragon.movedMs || getMSTimeDiff(dragon.movedMs, now) >= RESTS_AFTER_MS;
     return {dragon.at, dragon.speed, rests};
+}
+
+bool JustPulled(HalionState const& state, uint32 now)
+{
+    return state.stage == HalionStage::Physical && getMSTimeDiff(state.startedMs, now) < FIRST_LEAD_MS;
 }
 }
 
@@ -46,6 +53,26 @@ void ReleaseDragon(HalionDragon& dragon)
 {
     dragon.homing.leads = false;
     dragon.steer = Steer::Stand;
+}
+
+bool StandsUntilHeRests(HalionState& state, Player* tank, uint32 now)
+{
+    HalionDragon& dragon = state.physical;
+    if (!JustPulled(state, now) || !dragon.active || dragon.victim != tank->GetGUID() ||
+        !RsHalionPlan::StandsForHim(dragon.homing, HALION_HOME, ChaserOf(dragon, now), dragon.movedMs != 0, At(tank),
+                                    tank->isMoving()))
+        return false;
+
+    dragon.homing.leads = false;
+    dragon.steer = Steer::Halt;
+    return true;
+}
+
+bool FirstLeadRuns(HalionState const& state, uint32 now)
+{
+    HalionDragon const& dragon = state.physical;
+    return JustPulled(state, now) && (!dragon.homing.settled || dragon.homing.leads ||
+                                      RsHalionPlan::Distance(dragon.at, HALION_HOME) > FIRST_LEAD_ENDS);
 }
 
 Point AnchorBy(Point anchor, HalionDragon const& dragon, uint32 now)

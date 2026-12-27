@@ -25,13 +25,14 @@ holds are rules in his own definition. `Shared/` holds what several bosses use: 
 Sapphiron, Maexxna, Heigan, Gluth, Stalagg and Feugen, each through its own `TankLead`. Damage dealers and the other tanks
 (at Gluth [only a wounded one](gluth.md#tanks)):
 
-- **Start** (`opened`) once the boss tank has held the boss for 3 s in a row, at the latest after 10 s; pets wait too.
+- **Start** (`opened`) once the boss tank has held the boss for 3 s in a row and has a grip (`HasGrip`: threat of 15% of his maximum
+  health; a taunt only matches the highest threat, nothing at a pull), at the latest after 10 s; pets wait too.
 - **Stop** (`braked`) at 90% of the threat of the tank who holds the boss, else of the boss tank, until 80%; never while that threat
   is zero (a tank just resurrected, Magnetic Pull). Ranged as well: a boss that lands, comes down or changes tanks picks the highest
   threat anew, without the 130% margin.
 - **Healers**, at Gluth, Stalagg and Feugen: until the start, and to 0:15 while no tank has the boss or they are at 90% of his threat,
-  they cast only on allies under 50% health. A tank who taunts and walks to his place hits nothing for up to 7 s, so heals alone would
-  turn the boss.
+  they cast only on allies under 50% health. A tank who taunts and walks to his place hits nothing, so heals alone would turn the
+  boss.
 - **Tricks of the Trade and Misdirection** go to the lead's tanks only. While a rogue is under half the main tank's threat, his class
   rule picks the strongest melee: two rogues' threat turns the boss to him, which `braked` cannot stop.
 

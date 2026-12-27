@@ -149,7 +149,9 @@ covers each leg. A Veteran needs 170 s alive, so the wave of 3 is the usual trig
 
 **Burst.** Lust waits for the base gate, which resolves the boss from the main tank's victim: it goes
 once any tank has held the captain 3 s, which is the boarding. Personal cooldowns are spent, not saved
-(plan decision 295): the base gate saves them for boss-flagged targets and only the captain is one (the
+(plan decision 295), but for Army of the Dead (`icc gunship army hold`, 462):
+ghouls left on his deck keep the captain at 22 to 33 stacks, so the next freeze starts in `retreat` and lasts
+28 s, not 16. The base gate saves the others for boss-flagged targets and only the captain is one (the
 freeze mage's type flags are 72), so both sides' freeze mage, gunners, mortars and boarders are on the
 gate's personal-only list
 ([burst gate](../../systems/consumables-and-burst.md#the-burst-gate)). A damage dealer fires them as soon
@@ -224,10 +226,6 @@ fall.
   reads: the captain (25N 34 of 2063 personal casts on `670b6c835`) or an axethrower on the enemy ship,
   out of a melee dealer's reach. The boarding party's hold covers this until the first thaw; after it,
   boarders cast on gunners again (25N 246 casts on `670b6c835`, decks not split).
-- **Army of the Dead keeps the captain's stacks up.** Ghouls left on his deck go on being hit after the
-  party went home, so he still has 22 to 33 stacks when the next mage shows and the board starts in
-  `retreat`: 13 of 27 second freezes on `2a7609eb6`, the captain on a ghoul in 12 of them. Such a freeze
-  lasts about 28 s instead of 16.
 - Bots hold wherever a step ended inside the hull box, so a mast or cabin may hide a target from them.
 - The defensive thresholds are guesses until a pull shows the stacks against the tank's health.
 - A home tank's window latch ends once fewer than 3 boarders sit on it (and none is a Veteran), so a wave

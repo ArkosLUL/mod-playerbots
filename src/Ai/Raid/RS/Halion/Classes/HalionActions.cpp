@@ -312,6 +312,12 @@ bool RsHalionSpikeHealAction::Execute(Event /*event*/)
     return true;
 }
 
+bool RsHalionSelfHealAction::Execute(Event /*event*/)
+{
+    std::string spell;
+    return GetHalionSelfHeal(botAI, spell) && botAI->CastSpell(spell, bot);
+}
+
 bool RsHalionTankBuffAction::Execute(Event /*event*/)
 {
     std::string spell;

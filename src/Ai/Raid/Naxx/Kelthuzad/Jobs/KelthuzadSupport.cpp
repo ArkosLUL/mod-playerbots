@@ -30,6 +30,10 @@ constexpr uint32 SPELL_FROST_BLAST = 27808;
 constexpr uint32 SPELL_FROSTBOLT_VOLLEY_10 = 28479;
 constexpr uint32 SPELL_FROSTBOLT_VOLLEY_25 = 55807;
 
+std::vector<std::string> const SHIELDED_HEALS = {
+    "holy shock", "holy light", "riptide", "healing wave", "penance", "greater heal", "swiftmend", "nourish",
+    "rejuvenation"};
+
 constexpr float BLAST_TICK_PCT = 26.0f;
 constexpr float BLAST_SPARE_PCT = 10.0f;
 constexpr float HEAL_YARDS = 40.0f;
@@ -54,7 +58,7 @@ bool InDanger(Player* victim)
 bool MayRescue(KelthuzadEncounterState const& state, Player* member)
 {
     return IsDutyBot(member) && PlayerbotAI::IsHeal(member) && member->IsAlive() && !Chained(member) &&
-           !Frozen(member) && !state.control.count(member->GetGUID());
+           !Frozen(member) && !state.control.count(member->GetGUID()) && state.raidSaver.Get() != member->GetGUID();
 }
 
 void CutCastElsewhere(Player* healer, Player* victim)
@@ -76,17 +80,52 @@ void NoteVolley(KelthuzadEncounterState& state, std::vector<Player*> const& raid
         return;
 
     state.volleyMs = now;
+    state.missedSavers.clear();
     state.lateVolleys += state.phase == KelthuzadPhase::Guardians ? 1 : 0;
 }
 
-std::pair<Player*, RaidCover> SaverWith(std::vector<Player*> const& raid, std::initializer_list<RaidCover> covers)
+bool CanSave(Player* member) { return member->IsAlive() && !Frozen(member) && !Chained(member); }
+
+std::pair<Player*, RaidCover> SaverWith(KelthuzadEncounterState const& state, std::vector<Player*> const& raid,
+                                        std::initializer_list<RaidCover> covers)
 {
     for (RaidCover const cover : covers)
         for (Player* member : raid)
-            if (ReadyRaidCover(member, cover) && !Frozen(member) && !Chained(member))
+        {
+            bool const rescues = IsRaidCoverChannel(cover) && state.rescue.count(member->GetGUID());
+            if (!rescues && CanSave(member) && !state.missedSavers.count(member->GetGUID()) &&
+                ReadyRaidCover(member, cover))
                 return {member, cover};
+        }
 
     return {nullptr, RaidCover::None};
+}
+
+bool HasSaved(Player* saver, RaidCover cover)
+{
+    uint32 const spellId = RaidCoverSpellId(AiOf(saver), cover);
+    return spellId && saver->GetSpellHistory()->HasCooldown(spellId);
+}
+
+void SettleRaidSaver(KelthuzadEncounterState& state, Player* bot, uint32 now)
+{
+    ObjectGuid const guid = state.raidSaver.Get();
+    if (!guid)
+        return;
+
+    Player* saver = ObjectAccessor::GetPlayer(*bot, guid);
+    if (saver && HasSaved(saver, state.raidSave))
+    {
+        state.raidSavedMs = now;
+        state.volleyAnswered = state.lateVolleys >= LATE_VOLLEY;
+        state.missedSavers.clear();
+    }
+    else if (saver && CanSave(saver) && getMSTimeDiff(state.raidSaverMs, now) <= RAID_SAVE_CAST_MS)
+        return;
+    else
+        state.missedSavers.insert(guid);
+
+    state.raidSaver = ObjectGuid::Empty;
 }
 }
 
@@ -98,7 +137,14 @@ Player* FrozenPatient(Player* bot)
     return InDanger(victim) ? victim : nullptr;
 }
 
-bool HealFrozen(Player* bot) { return CastRaidThroughputHeal(AiOf(bot), FrozenPatient(bot)); }
+bool HealFrozen(Player* bot)
+{
+    Player* victim = FrozenPatient(bot);
+    return CastRaidThroughputHeal(AiOf(bot), victim) ||
+           (victim && victim->HasAuraType(SPELL_AURA_SCHOOL_IMMUNITY) &&
+            std::any_of(SHIELDED_HEALS.begin(), SHIELDED_HEALS.end(),
+                        [=](std::string const& heal) { return AiOf(bot)->CastSpell(heal, victim); }));
+}
 
 uint32 TankButton(Player* bot, char const* note)
 {
@@ -175,10 +221,8 @@ void UpdateRaidSaver(KelthuzadEncounterState& state, Player* bot, uint32 now)
     std::vector<Player*> const raid = LivingRaiders(bot);
     NoteVolley(state, raid, now);
 
-    uint32 const sinceMs = getMSTimeDiff(state.raidSaveMs, now);
-    if (state.raidSaver.Get() && sinceMs > RAID_SAVE_CAST_MS)
-        state.raidSaver = ObjectGuid::Empty;
-    if (state.raidSaveMs && sinceMs < RAID_SAVE_GAP_MS)
+    SettleRaidSaver(state, bot, now);
+    if (state.raidSaver.Get() || (state.raidSavedMs && getMSTimeDiff(state.raidSavedMs, now) < RAID_SAVE_GAP_MS))
         return;
 
     bool const manyHurt =
@@ -186,18 +230,22 @@ void UpdateRaidSaver(KelthuzadEncounterState& state, Player* bot, uint32 now)
                       { return Frozen(member) || member->GetHealthPct() < HURT_PCT; }) >= MANY_HURT;
     bool const lateVolley = state.lateVolleys >= LATE_VOLLEY && !state.volleyAnswered;
     if (!manyHurt && !lateVolley)
+    {
+        state.missedSavers.clear();
         return;
+    }
 
     auto const [saver, cover] =
-        manyHurt ? SaverWith(raid, {RaidCover::DivineSacrifice, RaidCover::DivineHymn, RaidCover::Tranquility})
-                 : SaverWith(raid, {RaidCover::DivineHymn, RaidCover::Tranquility, RaidCover::DivineSacrifice});
+        manyHurt
+            ? SaverWith(state, raid, {RaidCover::DivineSacrifice, RaidCover::DivineHymn, RaidCover::Tranquility})
+            : SaverWith(state, raid, {RaidCover::DivineHymn, RaidCover::Tranquility, RaidCover::DivineSacrifice});
     if (!saver)
         return;
 
-    state.volleyAnswered = state.volleyAnswered || lateVolley;
     state.raidSave = cover;
-    state.raidSaveMs = now;
+    state.raidSaverMs = now;
     state.raidSaver = saver->GetGUID();
+    state.rescue.erase(saver->GetGUID());
     CutCast(saver);
 }
 }

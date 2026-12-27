@@ -5,7 +5,6 @@
  */
 
 #include "HalionMultipliers.h"
-
 #include "Creature.h"
 #include "DKActions.h"
 #include "EncounterHelpers.h"
@@ -21,6 +20,8 @@
 #include "RaidRedirectThreat.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
+#include <set>
+#include <string>
 
 using namespace RsHalion;
 
@@ -43,8 +44,9 @@ bool Cures(Action* action)
 
 bool HitsSeveral(PlayerbotAI* botAI, Action* action, RaidSplashCache& splash)
 {
+    static std::set<std::string> const harmless = {"horn of winter", "soulshatter"};
     if (IsRaidAreaDamage(botAI, action, splash))
-        return true;
+        return !harmless.contains(action->getName());
 
     RaidSplashCache::Facts& facts = splash.Of(action);
     uint32 const spellId = facts.cast && !facts.heal ? facts.spellId.Get(botAI, facts.cast) : 0;
@@ -85,6 +87,19 @@ float RsHalionHoldMultiplier::GetValue(Action* action)
 float RsHalionCollectMultiplier::GetValue(Action* action)
 {
     return action && SparesHalionInferno(botAI) && HitsSeveral(botAI, action, _splash) ? 0.0f : 1.0f;
+}
+
+float RsHalionInfernoMultiplier::GetValue(Action* action)
+{
+    if (!action || !MindsHalionInferno(botAI) || dynamic_cast<RaidRedirectThreatAction*>(action) ||
+        !EncounterHelpers::IsDpsHoldCandidate(bot, action) || EncounterHelpers::GetDpsHoldValue(bot, action) > 0.0f)
+        return 1.0f;
+
+    Unit* target = action->GetTarget();
+    if (!target)
+        target = AI_VALUE(Unit*, "current target");
+
+    return WouldRouseHalionInferno(botAI, target, HitsSeveral(botAI, action, _splash)) ? 0.0f : 1.0f;
 }
 
 float RsHalionBurstMultiplier::GetValue(Action* action)
