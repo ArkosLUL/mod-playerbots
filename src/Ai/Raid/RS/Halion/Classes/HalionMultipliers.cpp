@@ -10,6 +10,7 @@
 #include "EncounterHelpers.h"
 #include "HalionAdds.h"
 #include "HalionCarriers.h"
+#include "HalionCommon.h"
 #include "HalionHeals.h"
 #include "HalionTanks.h"
 #include "HalionThreat.h"
@@ -87,6 +88,22 @@ float RsHalionHoldMultiplier::GetValue(Action* action)
 float RsHalionCollectMultiplier::GetValue(Action* action)
 {
     return action && SparesHalionInferno(botAI) && HitsSeveral(botAI, action, _splash) ? 0.0f : 1.0f;
+}
+
+float RsHalionEmberMultiplier::GetValue(Action* action)
+{
+    static std::set<std::string> const atTarget = {"seed of corruption", "seed of corruption on attacker",
+                                                   "rain of fire", "blizzard", "flamestrike", "hurricane",
+                                                   "mind sear", "volley"};
+    static std::set<std::string> const atSelf = {"fan of knives", "swipe (cat)"};
+    HalionState const* state = LiveState(botAI);
+    if (!action || !state || !state->embersLeft || dynamic_cast<RaidRedirectThreatAction*>(action) ||
+        !EncounterHelpers::IsDpsHoldCandidate(bot, action))
+        return 1.0f;
+
+    bool const round = atSelf.contains(action->getName());
+    return FeedsLeftEmbers(botAI, action->GetTarget(), round || atTarget.contains(action->getName()), round) ? 0.0f
+                                                                                                             : 1.0f;
 }
 
 float RsHalionBurstMultiplier::GetValue(Action* action)

@@ -294,6 +294,33 @@ void PlaceReturned(HalionState& state, Player* bot, std::vector<Player*> const& 
             state.duty.Set(member->GetGUID(), DutyForReturned(state, bot, members, member));
 }
 
+uint32 InsideRank(Player* player)
+{
+    return player->getClass() == CLASS_DRUID ? 0 : player->getClass() == CLASS_ROGUE ? 1 : 2;
+}
+
+void SendOneInside(HalionState& state, Player* bot, std::vector<Player*> const& members)
+{
+    if (state.sentInside || !state.embersLeft || state.stage != HalionStage::Both || state.burn ||
+        state.physicalStep >= RsHalionPlan::STEP_AHEAD || !HolderOf(state, bot, Duty::TwilightTank) ||
+        CountDuty(state, members, Duty::OutsideDamage) <= CountDuty(state, members, Duty::InsideDamage) + 1)
+        return;
+
+    Player* next = BestOf(
+        members,
+        [&](Player* member)
+        {
+            return IsDutyBot(member) && DutyOf(state, member) == Duty::OutsideDamage && !IsTankPlayer(member) &&
+                   PlayerbotAI::IsMelee(member) && RealmOf(member) == HalionRealm::Physical;
+        },
+        [](Player* a, Player* b) { return InsideRank(a) < InsideRank(b); });
+    if (!next)
+        return;
+
+    state.duty.Set(next->GetGUID(), Duty::InsideDamage);
+    state.sentInside = true;
+}
+
 bool BelongsInside(HalionState const& state, HalionStage stage, Player const* player)
 {
     Duty const duty = DutyOf(state, player);
@@ -361,6 +388,7 @@ void UpdateRoles(HalionState& state, Player* bot, std::vector<Player*> const& me
         DealDuties(state, bot, members);
 
     PlaceReturned(state, bot, members);
+    SendOneInside(state, bot, members);
     TendTanks(state, bot, members);
     FollowHumanTank(state, bot, state.physical, Duty::PhysicalTank, now);
     FollowHumanTank(state, bot, state.twilight, Duty::TwilightTank, now);
