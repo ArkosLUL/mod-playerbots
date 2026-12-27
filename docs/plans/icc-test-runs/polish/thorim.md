@@ -21,7 +21,7 @@ past two unseen Paralytic Fields (15 s stun) to the balcony.
 Phase 2 (27.19M): the holder on the tank spot (2110.75, −252.65), the waiting
 tank 3.5 yd west, a swap on every landed Unbalancing Strike (+6 s, then every 20
 s). Melee on a 3-slot ring (r 8.8) composed off a lit Lightning Charge cone,
-ranged on 7 camp spots, where only a covered one moves. Chain Lightning every 15 s, 8 targets
+ranged on 6 camp spots with a shelter for each orb. Chain Lightning every 15 s, 8 targets
 at ×1.5 a hop, players only. Sif adds Volley, Frostbolt, Blizzard and Frost
 Nova. Each Lightning Charge stack (every 15 s) gives him +15% melee damage and
 haste.
@@ -37,7 +37,8 @@ paladin, disc, resto shaman, resto druid; B holy paladin, disc, resto shaman,
 holy priest; C disc, resto shaman, holy priest, resto druid.
 
 **Status on R76's code** (30 pulls each): `b2819878e` hard kills A 8, B 7, C 9 of 10; `177bcd0c2` A 9, B 6, C 9, and A's
-tenth in normal mode. The gap to R75 is within chance. R77 is built and not tested.
+tenth in normal mode. The gap to R75 is within chance. R77 (`e71a25d92`) A 9, B 9, C 8, but it met two of its
+out lines and is taken out: the code is R76's again, with 452's Rebirth.
 
 **Before it**, on round 75's code (60 pulls): A 20, B 13 (9, then 4), C 17 of 20. Older builds:
 [test runs](../../../raids/ulduar/thorim.md#test-runs).
@@ -110,13 +111,15 @@ tenth in normal mode. The gap to R75 is within chance. R77 is built and not test
 - R76: a camp bot clear of Sif's Frost Nova waits for its root before it walks back
   through; a moonkin or cat leaves its form for Rebirth. Half held: rooted 46 and 31 in
   30 pulls (48), failed Rebirth tries 9 and 0 (226), B still at 6-7 of 10.
-- R77: seven camp spots, all solved together, only a covered one moves. Not tested.
+- R77: seven camp spots, all solved together, only a covered one moves. Failed and taken
+  out: walking 20.6 s a camp bot (aim 16, out at 20), camp deaths to chains and cones 1.63
+  a pull (aim 0.7, out at 1.1). Hard kills 26 of 30 (24).
 
 **Tried and rejected:**
 
 - Camp layouts as a way to fewer deaths (R77, replayed on 60 pulls): none cut the
   crossed chains or the deaths to chains and cones together. Seven spots were built for
-  the walking alone. [Plan](plans/thorim-r77-positions.md).
+  the walking alone, and saved 2.6 s of the replay's 7. [Plan](plans/thorim-r77-positions.md).
 - The seventh spot at (2095, -247): on the floor's edge. Walking home after each cone:
   6 s more a camp bot.
 - Holding the leader below for the ramp adds (R68, cap 11 s): they outlived the
@@ -176,7 +179,8 @@ tenth in normal mode. The gap to R75 is within chance. R77 is built and not test
 - 2026-12-24: the Lich King's predictive healing for every boss whose tank dies
   in a burst, Thorim first.
 - 2026-12-27 (plan decision 459): the seven-spot camp, "Try it", for its 8 s of walking a
-  camp bot a pull, at the price of healers further off. The table in Round 77 decides it.
+  camp bot a pull, at the price of healers further off. Out by the table in
+  Round 77.
 - 2026-12-25 (plan decision 424): its shared part fixed for an upstream PR, then
   30 pulls each with it on and off on one build.
 
@@ -262,3 +266,16 @@ holds.
 **Corrections to the plan:** its 25 hard kills are 24 and one normal-mode kill.
 **Shared code:** none but the reader. **Navprobe:** (2097.0, -249.0, 420.15), probed by the orchestrator; no other fixed point.
 **Questions:** none.
+
+**Result** (window 253, 30 pulls, `--camp --window`): **out, by two lines.**
+
+| | Before (60 pulls) | Aim | Out | Measured |
+|---|---|---|---|---|
+| Walking after the opening, s a camp bot | 23.2, 24.1 | ≤ 16 | ≥ 20 | 20.6 (A 20.4, B 19.5, C 22.0) |
+| Camp deaths to chains and cones, a pull | 0.63, 1.10 | ≤ 0.7 | ≥ 1.1 | 1.63 (21 to chains, 28 to cones) |
+| Hard kills in 30 | 24, 24 | ≥ 25 | ≤ 21 | 26 |
+| Under two healers in 40 yd | 1.1%, 1.5% | about 13% | | 7.7% |
+
+After +40 s cones hit 40 camp bots and killed 34, against 10 dead of 87 hits in the plan's 60 pulls (its whole phase). A spot moved 65 times a
+pull. Not looked into further: the kills stand without the layout, and it was built for the walking alone.
+The code and the boss doc's section went back to round 76's; the reader's `--camp` stays.

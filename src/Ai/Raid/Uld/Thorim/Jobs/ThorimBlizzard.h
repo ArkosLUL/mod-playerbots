@@ -22,7 +22,6 @@ std::vector<Position> const& ScanThorimBlizzard(ThorimEncounterState& state, Pla
 std::vector<Position> const& ThorimBlizzardSpots(Player* bot);
 float ThorimSegmentDistance2d(Position const& point, Position const& from, Position const& to);
 std::vector<std::pair<Position, Position>> ThorimBlizzardPathAhead(Player* bot);
-float ThorimBlizzardTrailDistance(Position const& spot);
 bool ThorimRingBlizzardAhead(Player* bot, Position const& spot);
 bool ThorimSpotUnderBlizzard(Player* bot, Position const& spot);
 bool ThorimWalkUnderBlizzard(Player* bot, Position const& from, Position const& to);

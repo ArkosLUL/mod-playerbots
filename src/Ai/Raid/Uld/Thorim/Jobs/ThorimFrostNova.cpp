@@ -202,46 +202,20 @@ int32 ThorimFrostNovaLeftMs(ThorimEncounterState const& state)
     return state.sifNovaMs ? static_cast<int32>(state.sifNovaMs - getMSTime()) : 0;
 }
 
-Position ThorimFrostNovaReached(Player* bot, Position const& destination, int32 leftMs)
-{
-    float const walk = bot->GetExactDist2d(&destination);
-    if (leftMs <= 0 || walk <= 0.0f)
-        return destination;
-
-    float const share = std::min(bot->GetSpeed(MOVE_RUN) * static_cast<float>(leftMs) / 1000.0f / walk, 1.0f);
-    return Position(bot->GetPositionX() + (destination.GetPositionX() - bot->GetPositionX()) * share,
-                    bot->GetPositionY() + (destination.GetPositionY() - bot->GetPositionY()) * share,
-                    bot->GetPositionZ());
-}
-
-bool ThorimFrostNovaSpotClear(PlayerbotAI* botAI, Player* bot, ThorimEncounterState const& state,
-                              Position const& spot)
-{
-    if (state.sifSpot.GetExactDist2d(&spot) < ULDUAR_THORIM_FROST_NOVA_STEP_RADIUS ||
-        ThorimSpotUnderBlizzard(bot, spot) || ThorimCampSpotInLitCone(botAI, spot))
-        return false;
-
-    Position const reached = ThorimFrostNovaReached(bot, spot, ThorimFrostNovaLeftMs(state));
-    if (state.sifSpot.GetExactDist2d(&reached) <
-        ULDUAR_THORIM_FROST_NOVA_STEP_RADIUS - ULDUAR_THORIM_FROST_NOVA_STEP_ARRIVE)
-        return false;
-
-    if (!ThorimSpotUnderBlizzard(bot, *bot) && ThorimWalkUnderBlizzard(bot, *bot, spot))
-        return false;
-
-    return !ThorimCampWalkEntersLitCone(botAI, bot, spot) || ThorimWalkBeatsCone(bot, spot, getMSTime());
-}
-
 bool ThorimFrostNovaCatchesWalk(PlayerbotAI* botAI, Player* bot, ThorimEncounterState const& state,
                                 Position const& destination)
 {
     int32 const leftMs = ThorimFrostNovaLeftMs(state);
     float const clearance = ULDUAR_THORIM_FROST_NOVA_STEP_RADIUS - ULDUAR_THORIM_FROST_NOVA_STEP_ARRIVE;
-    if (leftMs <= 0 || bot->GetExactDist2d(&destination) <= 0.0f || bot->HasUnitState(UNIT_STATE_ROOT) ||
+    float const walk = bot->GetExactDist2d(&destination);
+    if (leftMs <= 0 || walk <= 0.0f || bot->HasUnitState(UNIT_STATE_ROOT) ||
         state.sifSpot.GetExactDist2d(bot) < clearance)
         return false;
 
-    Position const reached = ThorimFrostNovaReached(bot, destination, leftMs);
+    float const share = std::min(bot->GetSpeed(MOVE_RUN) * static_cast<float>(leftMs) / 1000.0f / walk, 1.0f);
+    Position const reached(bot->GetPositionX() + (destination.GetPositionX() - bot->GetPositionX()) * share,
+                           bot->GetPositionY() + (destination.GetPositionY() - bot->GetPositionY()) * share,
+                           bot->GetPositionZ());
     if (state.sifSpot.GetExactDist2d(&reached) >= clearance)
         return false;
 
@@ -335,14 +309,6 @@ bool ThorimFrostNovaStep(PlayerbotAI* botAI, Player* bot, Unit* boss, Position& 
     {
         held = ThorimNovaStep();
         held.landedMs = state->sifLandedMs;
-    }
-
-    if (ThorimFrostNovaSpotClear(botAI, bot, *state, spot))
-    {
-        held.step = spot;
-        held.stepped = true;
-        RaidObs::NoteDerived(bot, "thorim.novastep", "step");
-        return true;
     }
 
     bool const stale = held.stepped && (ThorimSpotUnderBlizzard(bot, held.step) ||
