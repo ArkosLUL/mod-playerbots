@@ -13,21 +13,18 @@ type there, so a target that despawned since is a read of freed memory. Fix: com
 `GetUnitTargetGUID()` with the unit's guid.
 
 `OCActions.cpp:274`, `BTTriggers.cpp` (3), `BloodPrincesActions.cpp:232`, `BloodPrincesTriggers.cpp:66`,
-`FestergutActions.cpp:248`, `FestergutTriggers.cpp:73`, `MarrowgarActions.cpp:60`, `MarrowgarTriggers.cpp:27`,
-`SindragosaDrakesTanks.cpp:39`, `SartharionTargets.cpp:172`, `FreyaActions.cpp:835`, `IronAssemblyDefensives.cpp:53`,
-`YoggSaronActions.cpp:81`.
+`FestergutActions.cpp:248`, `FestergutTriggers.cpp:73`, `MarrowgarActions.cpp:61`, `MarrowgarTriggers.cpp:27`,
+`SindragosaDrakesTanks.cpp:39`, `SartharionTargets.cpp:172`, `KelthuzadSupport.cpp:63`, `IronAssemblyPunch.cpp:53`,
+`YoggSaronActions.cpp:83`.
 
 ## By boss
 
-- **Kologarn**: `KologarnCommon.cpp:60` asks for 62166 and 63981, Stone Grip's cast, which applies no aura, so a gripped
-  player is never seen that way. It triggers the debuffs 64290 (10-man) and 64292 (25-man): ask for those.
-- **XT-002**: `XT002Common.cpp:63` asks for the aura 37751, which applies none. A unit flag in the same test may cover it.
-- **Yogg-Saron**: the brain room writes the shared `rti` value (`YoggSaronActions.cpp:1004,1085,1150,1155,1160,1172`),
+- **XT-002**: `XT002Common.cpp:83` asks for the aura 37751, which applies none. A unit flag in the same test may cover it.
+- **Yogg-Saron**: the brain room writes the shared `rti` value (`YoggSaronActions.cpp:989,1070,1135,1140,1145,1157`),
   which outlives the fight; pick per role and `Attack()` instead. The cloud orbits in the code are older than the
   measured ones in its doc. Its two healer combat-engine nodes repeat the shared `raid healer engine`.
-- **Razorscale**: raid icons at `RazorscaleActions.cpp:216,224,382,383`; a tank stood 2 s under the floor.
-- **Mimiron, Algalon, ICC shared code**: one raid icon each at `MimironActions.cpp:1009`, `AlgalonActions.cpp:525`,
-  `ICCSharedHelpers.cpp:149`.
+- **Razorscale**: a tank stood 2 s under the floor.
+- **Algalon, ICC shared code**: one raid icon each at `AlgalonActions.cpp:535`, `ICCSharedHelpers.cpp:149`.
 - **Algalon**: at 25N a tank sank to z 332 for 26 s at (1602, -279) on `algalon constellation kite action`, trace
   `603_320_algalon-the-observer_1798187109`.
 - **Blood Prince Council's trash**: at 25H a ranged bot fell through the floor at (4532, 2736) on `flee` and stood at z

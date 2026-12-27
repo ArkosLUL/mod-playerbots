@@ -831,6 +831,8 @@ VX-001's Emergency Mode 64582 at phase 2.
 | `d7cf9fb65` | timed Divine Sacrifice in phases 2 and 4 | 9 / 8 / 9 of 10 | 6 / 8 / 8 |
 | `f43c5bc90` | phase 4's out again, median 9:06 | 10 / 10 / 9 of 10 | 10 / 10 / 7 |
 | `360f5758b` | the same fight in less code, median 8:54 | 29 of 30 | 21 of 30 |
+| `38b8f5668` | escapes keep their landing, median 8:14: Shock Blast deaths 4 (12 before) | 30 of 30 | 26 of 30 |
+| `bffe98533` | the Frost Bomb's too, no charge into it, median 8:21: its deaths 0 (15 before) | 29 of 30 | 28 of 30 |
 
 **What still kills**, by the baseline's 417 deaths: phase 4 Hand Pulse 168, 100 of them once two healers were out (the
 [mana race](#rapid-burst-and-hand-pulse-are-60-cones); 34 in 30 pulls on `f43c5bc90`); the phase 2 storm after the first

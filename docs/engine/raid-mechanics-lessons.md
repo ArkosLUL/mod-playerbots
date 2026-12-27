@@ -78,6 +78,10 @@ Bots jiggling on the spot has many causes. Which of two orders is accepted is in
 - **A detour fanned afresh every tick** flips sides around an obstacle dead ahead. Rank the side last taken first, the
   other only from a clearly tighter turn; lapse it after a few seconds without a detour or when the goal moves ([Flame
   Leviathan](../raids/ulduar/flame-leviathan.md)).
+- **An escape that picks its bearing anew each tick** turns on the spot at a hazard's edge, or circles the hazard when
+  only 90° to the side is open, since the bearing is measured from the bot's new place. Keep the landing while its
+  screens still pass it ([Mimiron](../raids/ulduar/mimiron.md#the-bearing-fan)).
+- **A guard measured from the bot's own place misses a charge from farther out**: block a gap-closer by where it ends.
 - **A generic mover fighting a boss action**: suppress it ([raids/README.md](../raids/README.md)), but `AttackAction` is
   a `MovementAction`, so exempt the boss's own attack and vehicle actions.
 - **A dodge that steps further than the hold's arrival tolerance** is walked back onto the hazard. Keep the step
