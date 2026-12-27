@@ -41,3 +41,8 @@ fi
 git merge --no-ff -q -m "Merge $BRANCH: $SUBJECT" "$BRANCH" || exit 1
 git log -1 --format='%h %s'
 git diff --stat HEAD^1 HEAD | tail -1
+SHARED=$(git diff --name-only HEAD^1 HEAD -- src ':!src/Ai/Raid/*/*' ':!src/Bot/Debug')
+if [ -n "$SHARED" ]; then
+  echo "shared code changed: add it to docs/plans/shared-changes-upstream/shared-changes-upstream.PLAN.md"
+  printf '%s\n' "$SHARED"
+fi

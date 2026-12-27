@@ -1003,6 +1003,8 @@ class FlameLeviathanReader(unittest.TestCase):
             records += [{"t": first + step, "e": "dmg", "s": hull, "d": boss, "sp": flame_leviathan.BARREL_HIT, "a": 9000}
                         for step in range(0, 5000, 1000)]
         records.append({"t": 48000, "e": "note", "g": driver, "k": "fl.pass", "txt": "5 4600 40"})
+        records.append({"t": 49000, "e": "note", "g": driver, "k": "fl.pass", "txt": "5 3600 40 turn"})
+        records.append({"t": 30000, "e": "cast", "s": boss, "sp": flame_leviathan.RAM_SPELL, "tgt": hull})
         records.append({"t": 50000, "e": "dmg", "s": hull, "d": boss, "sp": flame_leviathan.BARREL_HIT, "a": 9000})
         trace = load_lines(records[0], *sorted(records[1:], key=lambda rec: rec["t"]))
         out = io.StringIO()
@@ -1012,9 +1014,10 @@ class FlameLeviathanReader(unittest.TestCase):
             "   0:34.000  Steer           5 stacks lost kiting, with him in reach and in front",
             "   1:00.000  Steer           6 stacks lost dodging",
             "   0:48.000  Steer          threw in passing at 40 yd, 5 stacks with 4600 ms left: landed 2.0 s later",
+            "   0:49.000  Steer          threw after a turn at 40 yd, 5 stacks with 3600 ms left: landed 1.0 s later",
             "",
             "  score: 1:10.000 stacks lost kiting 1 dodging 1 (in reach and in front 1) other 1"
-            " | barrels in passing 1 landed 1",
+            " | barrels in passing 2 landed 2 after a turn 1 | lost kiting with fuel and in reach 1 | Rams at a demolisher 1",
         ])
 
     def test_stacks_at_counts_landings_inside_the_aura(self):
@@ -1041,7 +1044,7 @@ class FlameLeviathanReader(unittest.TestCase):
             x = 40.0 if t <= 20000 else 40.0 + 7.0 * (t - 20000) / 1000.0
             records.append({"t": t, "e": "snap", "u": [
                 [boss, 0.0, 0.0, 409.0, 0.0, 90.0, 0, 0, 0, 0, 0, 0, 0, 0],
-                [hull, x, 0.0, 409.0, 0.0, 100.0, 0, 0, 1, 0, 0, 0, 3, 100],
+                [hull, x, 0.0, 409.0, 0.0, 100.0, 0, 0, 1, 0, 0, 0, 3, 100 if t <= 36000 else 0],
                 [driver, x, 0.0, 409.0, 0.0, 100.0, 0, 0, 0, 0, 0, 0, 0, 100],
             ]})
         records.append({"t": 600, "e": "move", "g": driver, "k": "point", "x": 50.0, "y": 0.0, "z": 409.0, "ok": 1,
@@ -1060,6 +1063,7 @@ class FlameLeviathanReader(unittest.TestCase):
         self.assertIn("   0:30.000  First          loaded, next gunner 2.0 s later", lines)
         self.assertIn("station past 70 yd 50.8% speed 4.48 driving 64%", lines[-1])
         self.assertIn("guns empty 0.13 regun median 2.0 s never 0 of 1", lines[-1])
+        self.assertIn("loads short of a full bar 0 dry in the 30 s after a load 40.0%", lines[-1])
 
     def test_span_shares_clip_to_the_window(self):
         spans = [("burst", 0, 2000), ("hold", 2000, 10000)]

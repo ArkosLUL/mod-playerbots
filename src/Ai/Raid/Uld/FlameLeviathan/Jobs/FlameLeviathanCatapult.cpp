@@ -74,6 +74,19 @@ bool IsCatapultReady(Player* member, Unit* boss)
            !IsStacked(member, demolisher);
 }
 
+bool HasSpareBeside(FlameLeviathanState const& state, Player* gunner)
+{
+    Unit* demolisher = HullOf(gunner);
+    return std::ranges::any_of(Raiders(gunner), [&](Player* member)
+                               {
+                                   auto const ferry = state.ferry.find(member->GetGUID());
+                                   return ferry != state.ferry.end() && ferry->second == demolisher->GetGUID() &&
+                                          SeatOf(member) == Seat::ChopperPassenger && RidesAsSpare(member) &&
+                                          member->GetVehicleBase()->GetExactDist2d(demolisher) <=
+                                              ULDUAR_FL_FERRY_HOP_DIST;
+                               });
+}
+
 template <class Counts>
 uint32 GunnersAhead(FlameLeviathanState const& state, Player* bot, Counts const& counts)
 {
@@ -178,13 +191,14 @@ CatapultCall CatapultTurn(Player* bot)
 
     uint32 const openMs = state->pull.catapultOpenMs;
     bool const anyFuel = openMs && getMSTimeDiff(openMs, getMSTime()) >= ULDUAR_FL_CATAPULT_FUEL_WAIT_MS;
-    auto const fuelled = [anyFuel](Player* member) { return anyFuel || IsFuelledForThrow(HullOf(member)); };
+    auto const maySend = [&](Player* member)
+    { return anyFuel || IsFuelledForThrow(HullOf(member)) || HasSpareBeside(*state, member); };
     uint32 const open = OpenSlots(*state, bot, boss);
-    if (!open || !fuelled(bot))
+    if (!open || !maySend(bot))
         return CatapultCall::No;
 
     uint32 const ahead = GunnersAhead(*state, bot, [&](Player* member)
-                                      { return fuelled(member) && IsCatapultReady(member, boss); });
+                                      { return IsCatapultReady(member, boss) && maySend(member); });
     return ahead < open ? CatapultCall::Go : CatapultCall::Wait;
 }
 
