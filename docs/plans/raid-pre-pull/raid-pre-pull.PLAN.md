@@ -94,9 +94,9 @@ together, 25 heroic: no harm, no gain in kills.** 5 of 32 against 6 of 28 killed
 gives about 6 s, what decides the fight comes later. Neither fault came back in window 251: he never went over 5 yd from home
 in 17 pulls (3 of 47 in all), and no death knight tank took him in 13 (3 of 28 in all).
 
-Lord Marrowgar and Blood-Queen (`a8a09a189` on `raid-waiting-places`) and their counted test rows (`9289fa9` on
-mod-dungeon-clear's `feat/pull-places`) are built and checked, not merged and not tested in game. Merges and test pulls each
-wait for the user's word.
+Lord Marrowgar and Blood-Queen (`a8a09a189`) are in `Custom` since 2026-12-27 (`b57adc3b1`), their counted test rows in
+mod-dungeon-clear `Custom` (`70fdf89`), all switched off and not tested in game yet. The user approved 120 test pulls, 30 each
+at 25 normal and 25 heroic, half with the countdown, asked for in a window after 255.
 
 Round 1 (step 6) ran in window 238 on build `aeb1f818d`, 25 heroic, countdown on in every second raid. Each cell is with /
 without the countdown:
