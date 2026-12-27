@@ -172,7 +172,11 @@ struct Driver
         bool const turns = clearLeg && (mine.turning ? sinceMs < ULDUAR_FL_TURN_MS : MayStartTurn(sinceMs)) &&
                            IsClearToStand(bot);
         if (turns && !mine.turning)
+        {
             mine.turnMs = now;
+            // the way on is the same node again, refused as a duplicate for 5 s after it was booked
+            act.Booked().clear();
+        }
 
         mine.turning = turns;
         return turns;

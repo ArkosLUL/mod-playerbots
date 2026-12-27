@@ -147,7 +147,8 @@ other 25-man checks hold back seats, ferries and spares: untouched.
 run out before Pursued does, he is at most 70 yd away and can't reach Ram's cast range (40 yd from his centre) in the 1.3 s it
 stands, so in fact from 47 to 53 yd by his speed. The barrel leaves after 0.65 s, facing him. Not with a loaded catapult, a
 frozen vehicle, fire on the leg or any hazard on the spot, and such a hazard ends the stop. The stop is the reason to stand, and
-only this. A try that fails waits 8 s, or it would stop again for the same stack.
+only this. A try that fails waits 8 s, or it would stop again for the same stack. The turn clears the booked move: the way on is
+the same node, and `IsDuplicateMove` refuses that for 5 s after it was booked, so it would have stood up to 3.7 s longer.
 
 **3. A gunner loads beside a spare** (`HasSpareBeside`): somebody on a back seat, dealt to that gun, within the 10 yd from which
 he hops. A crate in flight still holds the load. At 10 nobody is a spare, so the full bar stays.
@@ -168,7 +169,8 @@ new reaches them.
 
 - By design at 25, stacks lost kiting with fuel and in reach: A 3.0, B 2.5, C 2.3; Rams at a demolisher 6.1, 5.4, 4.9.
 - Kill time at 25: 3:28 mean or sooner (3:31); a pull varies by 17 s, so 30 pulls can't prove 3 s. Judge by the table.
-- Each comes out alone: "Let Leviathan's demolishers stand at 10-man too", "Let chased Leviathan demolishers turn and throw",
-  "Load Leviathan's catapult once a spare is there".
+- Each comes out alone: "Let Leviathan's demolishers stand at 10-man too", "Let chased Leviathan demolishers turn and throw"
+  with the review's "Let a chased demolisher drive on after its throw", "Load Leviathan's catapult once a spare is there".
 - New places: none. At 10 the grid is round 10's 504 points, all on the floor.
-- Watch in the trace: `fl.drive` `kite:turn` longer than 1.5 s means the drive ticks too seldom for the stop.
+- Watch in the trace: `fl.drive` `kite:turn` longer than 1.5 s means the drive ticks too seldom for the stop. A demolisher that
+  still stands after it, under `kite`, had its move refused.
