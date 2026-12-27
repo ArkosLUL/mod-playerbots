@@ -13,6 +13,7 @@
 #include "Chat.h"
 #include "Config.h"
 #include "DBCStores.h"
+#include "EoEPrePull.h"
 #include "Group.h"
 #include "LastMovementValue.h"
 #include "MotionMaster.h"
@@ -331,8 +332,9 @@ bool IsRaidPrePullOn(uint32 instanceId)
 
 RaidPrePullConfig const* RaidPrePullConfigFor(uint32 mapId)
 {
-    if (mapId == TrialOfTheCrusaderHelpers::TOC_PRE_PULL.mapId)
-        return &TrialOfTheCrusaderHelpers::TOC_PRE_PULL;
+    for (RaidPrePullConfig const* config : {&TrialOfTheCrusaderHelpers::TOC_PRE_PULL, &EOE_PRE_PULL})
+        if (config->mapId == mapId)
+            return config;
 
     MapEntry const* map = sMapStore.LookupEntry(mapId);
     return map && map->IsRaid() ? &RAID_WAITING_PRE_PULL : nullptr;
