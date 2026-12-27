@@ -170,7 +170,7 @@ still explains the fight or clears trash, and XT-002's walk before the pull was 
 | No safe floor | Gluth | up on the ledge | leader's count; only the tank jumps |
 | A button or speech starts it | Malygos, Mimiron, Saurfang, Lich King, ToC's Beasts and Jaraxxus | the strategy's own places | known time after the start, no count |
 | Nothing to pull at the start | Kel'Thuzad (unattackable for 228 s), Gothik (his waves come first), Thorim (arena first), Razorscale (in the air), Valithria, Flame Leviathan, Gunship | the strategy's own, if any | none, steps off |
-| Not sorted yet | Yogg-Saron, Deathwhisper, Sapphiron, Halion, Zarithrian, Algalon, Sindragosa, Blood Princes, Putricide, Festergut, Thaddius | | read the script first |
+| Not sorted yet | Yogg-Saron, Deathwhisper, Malygos, Sapphiron, Halion, Zarithrian, Algalon, Sindragosa, Blood Princes, Putricide, Festergut, Thaddius | | read the script first |
 
 The first row comes from spawn data alone (no route, no script start seen). No room in it is measured: one without floor
 outside the clearance moves to "no safe floor".
