@@ -75,12 +75,12 @@ public:
     bool Execute(Event event) override;
 };
 
-class IccGunshipEnterCannonAction : public MovementAction
+class IccGunshipEnterCannonAction : public IccGunshipWalkAction
 {
 public:
     static constexpr char const* Name = "icc gunship enter cannon";
 
-    IccGunshipEnterCannonAction(PlayerbotAI* botAI) : MovementAction(botAI, Name) {}
+    IccGunshipEnterCannonAction(PlayerbotAI* botAI) : IccGunshipWalkAction(botAI, Name) {}
     bool Execute(Event event) override;
 };
 

@@ -8,9 +8,13 @@
 
 #include <algorithm>
 #include <string>
+#include <unordered_map>
+#include <unordered_set>
+#include <utility>
 #include <vector>
 
 #include "GunshipBoarding.h"
+#include "GunshipCannons.h"
 #include "GunshipDefensives.h"
 #include "GunshipHazards.h"
 #include "GunshipStands.h"
@@ -32,6 +36,7 @@ namespace
 constexpr uint32 GSB_UNIT_SCAN_MS = 200;
 constexpr uint32 GSB_ROSTER_MS = 1000;
 constexpr float GSB_FREEZE_SLOT_TOLERANCE = 2.0f;
+constexpr uint32 GSB_PLAYER_SEAT_KEPT_MS = 10000;
 
 constexpr float SKYBREAKER_EDGE_ROWS[] = {-20.5f, -16.0f};
 constexpr float SKYBREAKER_EDGE_X0 = -29.0f;
@@ -142,6 +147,78 @@ void RefreshUnits(GsbState& state, Player* bot, GsbSide const& side, uint32 now,
     ForEachPassenger(Ship(bot, state.enemyShip), sort);
 }
 
+bool IsCannonOf(GsbState const& state, ObjectGuid const& guid)
+{
+    return std::find(state.cannons.begin(), state.cannons.end(), guid) != state.cannons.end();
+}
+
+size_t KeepSeats(GsbState& state, std::vector<Player*> const& members, uint32 now)
+{
+    std::unordered_map<ObjectGuid, ObjectGuid> seats;
+    std::unordered_set<ObjectGuid> taken;
+    for (Player* member : members)
+        if (Unit* base = member->GetVehicleBase(); base && IsCannonOf(state, base->GetGUID()))
+        {
+            seats[member->GetGUID()] = base->GetGUID();
+            taken.insert(base->GetGUID());
+        }
+
+    auto const keep = [&](Player* member)
+    {
+        auto const old = state.seat.find(member->GetGUID());
+        if (old != state.seat.end() && !seats.count(member->GetGUID()) && IsCannonOf(state, old->second) &&
+            taken.insert(old->second).second)
+            seats[member->GetGUID()] = old->second;
+    };
+
+    bool const justThawed = state.thawed && getMSTimeDiff(state.releasedMs, now) <= GSB_PLAYER_SEAT_KEPT_MS;
+    if (state.boarding || justThawed)
+        for (Player* member : members)
+            if (!IsDutyBot(member))
+                keep(member);
+
+    size_t const players = std::count_if(members.begin(), members.end(), [&seats](Player* member)
+                                         { return !IsDutyBot(member) && seats.count(member->GetGUID()); });
+    for (Player* member : members)
+        if (IsDutyBot(member))
+            keep(member);
+
+    state.seat = std::move(seats);
+    return players;
+}
+
+void AssignSeats(GsbState& state, Player* bot, std::vector<Player*> const& members)
+{
+    std::unordered_set<ObjectGuid> taken;
+    for (Player* member : members)
+    {
+        if (IsDutyBot(member) && DutyIn(state, member) != GsbDuty::Cannon)
+            state.seat.erase(member->GetGUID());
+        else if (auto const own = state.seat.find(member->GetGUID()); own != state.seat.end())
+            taken.insert(own->second);
+    }
+
+    for (Player* member : members)
+    {
+        if (DutyIn(state, member) != GsbDuty::Cannon || state.seat.count(member->GetGUID()))
+            continue;
+
+        Creature* best = nullptr;
+        for (ObjectGuid const& guid : state.cannons)
+        {
+            Creature* cannon = taken.count(guid) ? nullptr : AliveCreature(bot, guid);
+            if (cannon && (!best || member->GetExactDist2d(cannon) < member->GetExactDist2d(best)))
+                best = cannon;
+        }
+
+        if (!best)
+            return;
+
+        state.seat[member->GetGUID()] = best->GetGUID();
+        taken.insert(best->GetGUID());
+    }
+}
+
 void RefreshRoster(GsbState& state, Player* bot, uint32 now)
 {
     if (state.rosterMs && getMSTimeDiff(state.rosterMs, now) < GSB_ROSTER_MS)
@@ -152,10 +229,15 @@ void RefreshRoster(GsbState& state, Player* bot, uint32 now)
     std::vector<Player*> healers;
     std::vector<Player*> ranged;
     std::vector<Player*> melee;
+    std::vector<Player*> present;
     auto const add = [&](Player* member)
     {
         if (!member || !member->IsAlive() || !member->IsInWorld() || member->GetMapId() != bot->GetMapId() ||
-            member->GetInstanceId() != bot->GetInstanceId() || !IsDutyBot(member))
+            member->GetInstanceId() != bot->GetInstanceId())
+            return;
+
+        present.push_back(member);
+        if (!IsDutyBot(member))
             return;
 
         if (IsTankPlayer(member))
@@ -192,7 +274,8 @@ void RefreshRoster(GsbState& state, Player* bot, uint32 now)
     for (size_t i = 0; i < tanks.size(); ++i)
         state.duty[tanks[i]->GetGUID()] = i == 0 ? GsbDuty::BoardTank : GsbDuty::HomeTank;
 
-    size_t cannonsLeft = state.cannons.size();
+    size_t const playerSeats = KeepSeats(state, present, now);
+    size_t cannonsLeft = state.cannons.size() - std::min(state.cannons.size(), playerSeats);
     for (Player* member : ranged)
     {
         if (cannonsLeft)
@@ -214,6 +297,8 @@ void RefreshRoster(GsbState& state, Player* bot, uint32 now)
         else
             state.duty[member->GetGUID()] = GsbDuty::Boarder;
     }
+
+    AssignSeats(state, bot, present);
 
     size_t const homeHealers = IsRaid25Man(bot) ? 2 : 1;
     std::vector<Player*> homeHeal;
@@ -288,6 +373,7 @@ void GsbTick(PlayerbotAI* botAI)
     UpdateFreeze(botAI, state, now);
     GsbBotDeck(botAI);
     GsbBoardOf(botAI);
+    UpdateSeatRush(botAI, state, *side, now);
     UpdateStand(botAI, state, *side);
     UpdateDefensive(botAI, state, *side);
     CallHumanTank(botAI, state, now);

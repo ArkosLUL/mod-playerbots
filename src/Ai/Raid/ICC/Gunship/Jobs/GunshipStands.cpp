@@ -34,6 +34,8 @@ char const* StandName(GsbStandKind kind)
             return "edge";
         case GsbStandKind::Hold:
             return "hold";
+        case GsbStandKind::Cannon:
+            return "cannon";
         default:
             return "none";
     }
@@ -172,6 +174,12 @@ GsbStandKind DesiredStand(PlayerbotAI* botAI, GsbState const& state, GsbSide con
         case GsbDuty::Cannon:
             if (bot->GetVehicle() || !IsRangedDpsPlayer(bot) || GsbWantsCannon(botAI))
                 return GsbStandKind::None;
+            if (Creature* cannon = GsbOwnCannon(state, bot))
+            {
+                bool const beside = bot->GetExactDist2d(cannon) <= GSB_SEAT_STAND;
+                spot = beside ? bot->GetPosition() : GsbBesideCannon(bot, cannon);
+                return beside ? GsbStandKind::Hold : GsbStandKind::Cannon;
+            }
             return DeckStand(botAI, state, side, spot);
         default:
             return GsbStandKind::None;

@@ -109,7 +109,11 @@ bool IccGunshipDodgeAction::Execute(Event /*event*/)
 
     Position prefer = bot->GetPosition();
     Position stand;
-    if (GsbStandOf(botAI, stand) != GsbStandKind::None)
+    GsbState const* state = StateOf(bot);
+    Creature* cannon = state && DutyIn(*state, bot) == GsbDuty::Cannon ? GsbOwnCannon(*state, bot) : nullptr;
+    if (cannon)
+        prefer = cannon->GetPosition();
+    else if (GsbStandOf(botAI, stand) != GsbStandKind::None)
         prefer = stand;
 
     GsbDeck const deck = GsbDeckOf(*side, bot);
@@ -201,16 +205,28 @@ bool IccGunshipTankDefensiveAction::Execute(Event /*event*/)
 
 bool IccGunshipEnterCannonAction::Execute(Event /*event*/)
 {
-    if (bot->GetVehicle() || !GsbWantsCannon(botAI))
+    GsbState const* state = StateOf(bot);
+    if (!state || bot->GetVehicle() || !GsbWantsCannon(botAI))
         return false;
 
-    Creature* cannon = GsbFreeCannon(botAI);
+    Creature* cannon = GsbOwnCannon(*state, bot);
     if (!cannon)
         return false;
 
     if (bot->GetDistance(cannon) > INTERACTION_DISTANCE)
-        return MoveTo(cannon);
+    {
+        Position const spot = GsbBesideCannon(bot, cannon);
+        if (!GsbSeatFirst(botAI))
+            return WalkClear(spot, MovementPriority::MOVEMENT_COMBAT);
 
+        if (Position const* inFlight = WalkInFlight())
+            if (inFlight->GetExactDist2d(spot) <= WALK_SPOT_TOLERANCE)
+                return true;
+
+        return WalkTo(spot, MovementPriority::MOVEMENT_FORCED);
+    }
+
+    DropWalk();
     botAI->RemoveShapeshift();
     bot->GetMotionMaster()->Clear();
     bot->StopMoving();

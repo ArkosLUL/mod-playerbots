@@ -61,6 +61,7 @@ constexpr float GSB_ZAFOD_RANGE = 150.0f;
 constexpr float GSB_TAUNT_RANGE = 30.0f;
 constexpr float GSB_STAND_PARK = 1.0f;
 constexpr float GSB_STAND_UNPARK = 2.5f;
+constexpr float GSB_SEAT_STAND = 8.0f;
 constexpr float GSB_DODGE_TRIGGER_MARGIN = 1.5f;
 constexpr float GSB_DODGE_CLEAR_MARGIN = GSB_STAND_PARK + 1.5f;
 static_assert(GSB_DODGE_TRIGGER_MARGIN < GSB_DODGE_CLEAR_MARGIN, "a dodge has to end outside its own trigger");

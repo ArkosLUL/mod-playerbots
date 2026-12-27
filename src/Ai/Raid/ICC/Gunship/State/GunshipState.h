@@ -26,7 +26,8 @@ enum class GsbStandKind : uint8
     Launch,
     Exit,
     Edge,
-    Hold
+    Hold,
+    Cannon
 };
 
 struct GsbStand
@@ -40,6 +41,13 @@ struct GsbSpent
 {
     GsbDeck deck = GsbDeck::None;
     uint8 window = 0;
+};
+
+struct GsbSeatRush
+{
+    bool on = false;
+    bool rocketTaken = false;
+    Position rocket;
 };
 
 struct GsbState
@@ -58,6 +66,8 @@ struct GsbState
     uint32 rosterMs = 0;
     std::unordered_map<ObjectGuid, GsbDuty> duty;
     std::unordered_map<ObjectGuid, uint32> edgeSlot;
+    std::unordered_map<ObjectGuid, ObjectGuid> seat;
+    std::unordered_map<ObjectGuid, GsbSeatRush> seatRush;
     bool rangedBoard = false;
 
     bool boarding = false;

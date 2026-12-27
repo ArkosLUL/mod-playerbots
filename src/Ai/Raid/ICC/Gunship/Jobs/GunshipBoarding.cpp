@@ -138,6 +138,9 @@ void UpdateFreeze(PlayerbotAI* botAI, GsbState& state, uint32 now)
         state.fury = captain ? FuryStacks(captain) : 0u;
     }
 
+    if (boarding && !state.boarding)
+        state.seatRush.clear();
+
     if (!boarding && state.boarding)
     {
         state.releasedMs = now;
