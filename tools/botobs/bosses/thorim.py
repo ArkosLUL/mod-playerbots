@@ -25,7 +25,7 @@
     thorim.py <file> --chains    each Chain Lightning hop by hop: which groups (tank, camp, a ring slot, a
                                  slot stepped out of Blizzard or walking back from it) it crossed between
                                  and how far, who died after which crossing
-    thorim.py <file> --shelters  each Lightning Charge against the camp: who walked to a shelter row or a
+    thorim.py <file> --shelters  each Lightning Charge against the camp: who walked to its slot's spot or a
                                  cone step, how far, who got there, who the cone hit (walking or not) and
                                  which of Sif's slows were on them, the rows that lay in the live cone, and
                                  the cone exits (a step past the bot's reach, taken when nothing was in it)
@@ -206,6 +206,10 @@
     thorim.py <file> --opening   phase 2's first minute: when Thorim stood within 10 yd of the tank spot for good, his
                                  swings on anybody but a tank, Heroism, Misdirection and Tricks of the Trade by
                                  target, the tanks' `tank face` walks
+    thorim.py <file> --camp      the camp after its opening wait, to the kill or the sixth death: the seconds each bot
+                                 walked, its deaths to Chain Lightning and Lightning Charge, the share of the time
+                                 fewer than two living healers stood within 40 yd of a bot, the hard kills, and how
+                                 often a slot's spot moved (`thorim.campspot`)
     thorim.py <file> --campcone  Lightning Charge on the camp after +40 s: hits, deaths, the hits after a class walk or
                                  as a Frost Nova step ended, the camp bots `thorim.conestay` kept in place
     thorim.py <file> --novaroots the camp bots Sif's Frost Nova rooted in phase 2: those who had stood clear of it
@@ -214,7 +218,7 @@
     thorim.py <file> --rebirths  each druid's Rebirth casts from the pull's start, its failed tries and the pulls with
                                  tries and no cast, the casts out of a form (`raid.rebirthform`), and how long
                                  damage dealers lay dead from phase 2 to +180 s or the first tank death
-    thorim.py --opening|--campcone|--novaroots|--rebirths --window <report.md>... the same over every pull the window
+    thorim.py --opening|--camp|--campcone|--novaroots|--rebirths --window <report.md>... the same over every pull the window
                                  reports list
     thorim.py <file> --evade     before phase 2, each mob back at full health on a victim for 2 s or more after
                                  taking damage, its cannot-reach evade: from its last loss to the end, when it was
@@ -245,10 +249,10 @@ from raidobs.areas import Area, cone  # noqa: E402
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.corpus import low_priority, readers  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
-from raidobs.geometry import NEAREST, NUMBER, anchor, at, dist2, frames, radius, track  # noqa: E402
+from raidobs.geometry import NEAREST, anchor, at, dist2, frames, radius, track  # noqa: E402
 from raidobs.healing import (  # noqa: E402
     UnderWay, ahead_line, burst_deaths, by_switch, prediction_row, quality_lines, quality_row, spike_line)
-from raidobs.paths import LOG_ROOT, raid_source_defining_or_missing  # noqa: E402
+from raidobs.paths import LOG_ROOT  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, is_player, notes  # noqa: E402
 
 ENCOUNTER = "thorim"
@@ -349,10 +353,19 @@ ORB_MATCH = 4.0
 CHAIN_WAIT_ORBS = (0, 1, 2)
 SHELTER_ORB = re.compile(r"slot \d+ orb (\d+)( wait| step| exit)?$")
 SHELTER_STEPS = (" step", " exit")
-SHELTER_NOTE = re.compile(r"slot (\d+) orb (\d+)")
-THORIM_SOURCE = raid_source_defining_or_missing("Uld", r"\bULDUAR_THORIM_SHELTER_SPOTS\s*=")
-SHELTER_TABLE = re.compile(r"\bULDUAR_THORIM_SHELTER_SPOTS\s*=\s*\{\{(.*?)\}\};", re.S)
-SHELTER_ROW = re.compile(r"\{\s*(\d+)\s*,\s*(\d+)\s*,\s*Position\s*\(\s*" + NUMBER + r"\s*,\s*" + NUMBER + r"\s*,")
+CAMP_SPOT = "thorim.campspot"
+CAMP_SPOT_NOTE = re.compile(r"slot (\d+) (-?\d+) (-?\d+)")
+CAMP_HEALER_YD = 40.0
+CAMP_OPENING_MS = 25000
+CAMP_CHAIN_FROM_MS = 13500
+CAMP_COLLAPSE_DEATHS = 6
+CAMP_DEATH_MS = (-1000, 200)
+CAMP_FRAME_MS = 600
+CAMP_WALK_YD_S = 1.0
+CAMP_LEAP_YD_S = 15.0
+CAMP_WAS = {"walk": "was 23.2; aim 16 or less, out at 20 or more",
+            "deaths": "was 0.87; aim 0.7 or less, out at 1.1 or more",
+            "healers": "was 1%, 13% in the replay", "kills": "was 24 of 30; aim 25 or more, out at 21 or fewer"}
 WAIT_LOOK_MS = 4800
 CHAIN_LOOK_MS = (-1000, 3000)
 CAMP_CHAIN_BRIDGE = 4
@@ -704,18 +717,13 @@ def lit_orb_spot(trace: Trace, lit: int):
     return at(trace, guid, lit, NEAREST) if guid else None
 
 
-def parse_shelter_rows(text: str) -> dict[tuple[int, int], tuple[float, float]]:
-    found = SHELTER_TABLE.search(text)
-    return ({(int(orb), int(slot)): (float(x), float(y)) for orb, slot, x, y in SHELTER_ROW.findall(found.group(1))}
-            if found else {})
-
-
-@functools.lru_cache(maxsize=1)
-def shelter_rows() -> dict[tuple[int, int], tuple[float, float]]:
-    try:
-        return parse_shelter_rows(THORIM_SOURCE.read_text(encoding="utf-8", errors="replace"))
-    except OSError:
-        return {}
+def camp_spot_moves(trace: Trace) -> dict:
+    """Each bot's `(time, slot, spot)` camp spots, in time order."""
+    spots = collections.defaultdict(list)
+    for note in notes(trace, CAMP_SPOT):
+        if found := CAMP_SPOT_NOTE.match(str(note.get("txt"))):
+            spots[note.get("g")].append((note["t"], int(found[1]), (float(found[2]), float(found[3]))))
+    return spots
 
 
 def ring_walk_crosses_cone(start, end, boss, orb) -> bool:
@@ -1804,6 +1812,7 @@ class ShelterWalks:
         self.hits = [rec for rec in trace.of("dmg") if rec.get("sp") == LIGHTNING_CHARGE]
         self.slows = [rec for rec in trace.of("aura") if rec.get("sp") in SLOWS and not rec.get("r")]
         self.deaths = [death for death in combat_deaths(trace) if blow_spell(death) == LIGHTNING_CHARGE]
+        self.spots = camp_spot_moves(trace)
 
     def read(self, lit: int, cast: int) -> dict:
         walkers: dict = {}
@@ -1813,8 +1822,9 @@ class ShelterWalks:
                 walker = walkers.setdefault(note.get("g"), {"step": False, "exit": False, "row": None})
                 walker["step"] |= text.endswith(SHELTER_STEPS)
                 walker["exit"] |= text.endswith(" exit")
-                if walker["row"] is None and (found := SHELTER_NOTE.match(text)):
-                    walker["row"] = shelter_rows().get((int(found.group(2)), int(found.group(1))))
+                if walker["row"] is None:
+                    walker["row"] = next((spot for when, _, spot in reversed(self.spots.get(note.get("g"), []))
+                                          if when <= note["t"]), None)
         hit = {rec["d"] for rec in self.hits if abs(rec["t"] - cast) <= CAST_GAP_MS}
         dead = {death["g"] for death in self.deaths if abs(death["t"] - cast) <= CHAIN_DEATH_MS}
         orb = lit_orb_spot(self.trace, lit)
@@ -4770,9 +4780,91 @@ def show_rebirths(trace: Trace) -> None:
         print(f"  {line}")
 
 
+def camp_row(trace: Trace) -> dict | None:
+    start = phase2_start(trace)
+    if not mine(trace) or start is None:
+        return None
+    camp = {guid for guid, role in trace.roles.items() if role in ("ranged", "heal")}
+    healers = {guid for guid in camp if trace.role(guid) == "heal"}
+    released = {guid: start + CAMP_OPENING_MS for guid in camp}
+    for note in notes(trace, OPENING_RELEASED):
+        if note.get("g") in released and str(note.get("txt")) == "1":
+            released[note["g"]] = min(released[note["g"]], note["t"])
+    deaths = combat_deaths(trace)
+    ends = trace.of("end")
+    kill = bool(ends) and ends[-1].get("out") == "kill"
+    fallen = sorted(death["t"] for death in deaths)
+    stop = (fallen[CAMP_COLLAPSE_DEATHS - 1] if not kill and len(fallen) >= CAMP_COLLAPSE_DEATHS
+            else frames(trace)[-1]["t"] if frames(trace) else start)
+    walked: dict = {}
+    seen = far = 0
+    before: dict = {}
+    for snap in frames(trace):
+        if not start <= snap["t"] <= stop:
+            continue
+        here = {row[0]: (row[1], row[2]) for row in snap.get("u", [])
+                if row[0] in camp and row[5] > 0 and row[3] < FLOOR_Z and snap["t"] >= released[row[0]]}
+        for guid, spot in here.items():
+            walked.setdefault(guid, 0.0)
+            when, last = before.get(guid, (None, None))
+            gap = min(snap["t"] - when, CAMP_FRAME_MS) / 1000.0 if when is not None else 0.0
+            if gap > 0 and CAMP_WALK_YD_S < dist2(last, spot) / gap < CAMP_LEAP_YD_S:
+                walked[guid] += gap
+            others = [here[healer] for healer in healers if healer in here and healer != guid]
+            if len(others) >= 2:
+                seen += 1
+                far += sum(dist2(spot, other) <= CAMP_HEALER_YD for other in others) < 2
+        before = {guid: (snap["t"], spot) for guid, spot in here.items()}
+    lost = {"chain": 0, "cone": 0}
+    hits = [rec for rec in trace.of("dmg") if rec.get("d") in camp and start <= rec["t"] <= stop
+            and (rec.get("sp") == LIGHTNING_CHARGE
+                 or rec.get("sp") in CHAIN_LIGHTNING and rec["t"] >= start + CAMP_CHAIN_FROM_MS)]
+    for death in deaths:
+        blow = next((rec for rec in reversed(hits) if rec["d"] == death["g"]
+                     and CAMP_DEATH_MS[0] <= rec["t"] - death["t"] <= CAMP_DEATH_MS[1]), None)
+        if blow:
+            lost["cone" if blow["sp"] == LIGHTNING_CHARGE else "chain"] += 1
+    slots: dict = {}
+    moves = 0
+    for when, slot, spot in sorted(move for rows in camp_spot_moves(trace).values() for move in rows):
+        moves += slot in slots and slots[slot] != spot
+        slots[slot] = spot
+    return {"walk": sum(walked.values()) / len(walked) if walked else 0.0, "seen": seen, "far": far, "moves": moves,
+            "kill": kill and hard_mode(trace), **lost}
+
+
+def camp_text(rows: list[dict]) -> list[str]:
+    count = len(rows)
+    chain, cones = (sum(row[key] for row in rows) for key in ("chain", "cone"))
+    return [f"walking after the opening {sum(row['walk'] for row in rows) / count:.1f} s a camp bot ({CAMP_WAS['walk']})",
+            f"camp deaths to Chain Lightning after +{CAMP_CHAIN_FROM_MS / 1000:.1f} s {chain}, to Lightning Charge "
+            f"{cones}: {(chain + cones) / count:.2f} a pull ({CAMP_WAS['deaths']})",
+            f"camp bots with under two living healers within {CAMP_HEALER_YD:.0f} yd "
+            f"{share(sum(row['far'] for row in rows), sum(row['seen'] for row in rows))} of the time "
+            f"({CAMP_WAS['healers']})",
+            f"hard kills {sum(row['kill'] for row in rows)} of {count} ({CAMP_WAS['kills']})",
+            f"camp spots moved {sum(row['moves'] for row in rows) / count:.1f} times a pull"]
+
+
+def camp_window(rows: list[dict]) -> str:
+    count = len(rows)
+    return (f"walking {sum(row['walk'] for row in rows) / count:.1f} s, camp deaths to chains and cones "
+            f"{sum(row['chain'] + row['cone'] for row in rows) / count:.2f} a pull, under two healers "
+            f"{share(sum(row['far'] for row in rows), sum(row['seen'] for row in rows))}, hard kills "
+            f"{sum(row['kill'] for row in rows)}")
+
+
+def show_camp(trace: Trace) -> None:
+    print("CAMP SPOTS")
+    row = camp_row(trace)
+    for line in camp_text([row]) if row else ["phase 2 never started"]:
+        print(f"  {line}")
+
+
 WINDOWS = {"doors": ("DOORS", doors_row, doors_text, doors_window),
            "ahead": ("HEALS AHEAD", ahead_row, ahead_text, ahead_window),
            "opening": ("OPENING", opening_row, opening_text, opening_window),
+           "camp": ("CAMP SPOTS", camp_row, camp_text, camp_window),
            "campcone": ("CAMP CONE", campcone_row, campcone_text, campcone_window),
            "novaroots": ("NOVA ROOTS", novaroots_row, novaroots_text, novaroots_window),
            "rebirths": ("REBIRTHS", rebirths_row, rebirths_text, rebirths_window)}
@@ -5181,6 +5273,8 @@ SECTIONS = (
      "4 s from 60%% or more, and the healers' mana and the raid's deaths to the first tank death", show_ahead),
     ("opening", "phase 2's first minute: when Thorim stood by the tank spot for good, his swings on anybody but a "
      "tank, Heroism, the threat redirects by target and the tanks' tank face walks", show_opening),
+    ("camp", "the camp after its opening wait: seconds each bot walked, its deaths to Chain Lightning and Lightning "
+     "Charge, the time under two living healers stood within 40 yd of a bot, and how often a spot moved", show_camp),
     ("campcone", "Lightning Charge on the camp after +40 s: hits, deaths, the hits after a class walk or as a Frost "
      "Nova step ended, and the bots kept in place outside the cone", show_campcone),
     ("novaroots", "the camp bots Frost Nova rooted after they had stood clear of it, by their last mover, the cone "

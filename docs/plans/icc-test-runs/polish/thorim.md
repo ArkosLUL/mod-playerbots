@@ -3,7 +3,7 @@
 Trace slug `thorim`, traces `603_*_thorim_*`, raid `uld`: 25-man normal on
 pools `uld1`-`uld30` (ilvl 226, design A/B/C by (n-1) mod 3), hard mode (Sif
 joins phase 2), DC scenario `uld-thorim`. Reader `tools/botobs/bosses/thorim.py`
-(with `--window <report.md>...`: `--novaroots` and `--rebirths` judge round 76,
+(with `--window <report.md>...`: `--camp` judges round 77, `--novaroots` and `--rebirths` 76,
 `--opening` and `--campcone` 75, `--ahead` 73 and 74, `--doors` the giants), tests in `tools/botobs/tests/test_thorim.py`. Mechanics and decisions:
 `docs/raids/ulduar/thorim.md`. Older rounds: [history](history/thorim.md).
 
@@ -21,7 +21,7 @@ past two unseen Paralytic Fields (15 s stun) to the balcony.
 Phase 2 (27.19M): the holder on the tank spot (2110.75, −252.65), the waiting
 tank 3.5 yd west, a swap on every landed Unbalancing Strike (+6 s, then every 20
 s). Melee on a 3-slot ring (r 8.8) composed off a lit Lightning Charge cone,
-ranged on 6 camp spots with shelter rows. Chain Lightning every 15 s, 8 targets
+ranged on 7 camp spots, where only a covered one moves. Chain Lightning every 15 s, 8 targets
 at ×1.5 a hop, players only. Sif adds Volley, Frostbolt, Blizzard and Frost
 Nova. Each Lightning Charge stack (every 15 s) gives him +15% melee damage and
 haste.
@@ -36,30 +36,25 @@ bear; the gauntlet tank is A's death knight, B's and C's bear. Healers: A holy
 paladin, disc, resto shaman, resto druid; B holy paladin, disc, resto shaman,
 holy priest; C disc, resto shaman, holy priest, resto druid.
 
-**Status on `b2819878e`** (r76, window 243, 30 pulls): hard kills A 8, B 7, C 9 of 10. The gap to R75 is within chance.
+**Status on R76's code** (30 pulls each): `b2819878e` hard kills A 8, B 7, C 9 of 10; `177bcd0c2` A 9, B 6, C 9, and A's
+tenth in normal mode. The gap to R75 is within chance. R77 is built and not tested.
 
-**Status on round 75's code** (`60f627b19` and `aeb1f818d`, 30 pulls each, the same
-Thorim code): A and C are at 8 of 10, B isn't.
-
-| Design | Hard kills, R75 (60) | `eda8d51cc` (30) | `24171ceaa` (30) | `0a1cfda74` (30) | `f43c5bc90` (30) | `d7cf9fb65` (62) |
-|---|---|---|---|---|---|---|
-| A | 20 of 20 | 8 of 10 | 10 of 10 | 9 of 10 | 7 of 10 | 19 of 22 |
-| B | 13 of 20 (9, then 4) | 3 of 10 | 4 of 10 | 6 of 10 | 6 of 10 | 9 of 20 |
-| C | 17 of 20, 1 more in normal mode | 10 of 10 | 7 of 10 | 7 of 10 | 7 of 10 | 15 of 20 |
+**Before it**, on round 75's code (60 pulls): A 20, B 13 (9, then 4), C 17 of 20. Older builds:
+[test runs](../../../raids/ulduar/thorim.md#test-runs).
 
 10-man never ran.
 
 **Open failures, ranked** (R75's 60 pulls unless noted):
 
 1. B has no battle rez: 3 Rebirths in 20 pulls (A 26, C 30), its damage dealers
-   dead 127 s a pull (A 15, C 51). R76 works on it.
+   dead 127 s a pull (A 15, C 51). With R76 7 Rebirths in 10 pulls, 63-77 s.
 2. Chain Lightning: 85 deaths, 65 before the first tank's (A 20, B 23, C 22). 62
    died in casts that crossed groups: camp to camp 25, ring to ring 21, ring and
    camp 14. 14 died at +115-120 s, as the camp leaves Sif's landing. In 239 of 2,152
    Frost Nova steps the point lay in another group's jump; a replay finds none
    clear for most.
 3. Lightning Charge on the camp: 39 hits, 31 dead after +40 s. 11 of the dead were
-   rooted walking back into Frost Nova. R76 works on that part.
+   rooted walking back into Frost Nova. With R76 7 and 11 dead in 30 pulls.
 4. A tank dead within 4 s from 60% or more with the raid up: 19 of 60 pulls (12 of
    30 before), not B's alone. A cast heal is under way at 41% of his hits (aim 60).
 5. Frostbolt Volley: 21 deaths, on top of Frostbolt or a chain. No bot fault found.
@@ -113,13 +108,17 @@ Thorim code): A and C are at 8 of 10, B isn't.
   holder, the camp kept out of the lit cone. Held: B on time in 20 of 20, `tank face`
   walks 0 (181), class walks into the camp's cone hits 1 of 39 (13 of 27).
 - R76: a camp bot clear of Sif's Frost Nova waits for its root before it walks back
-  through; a moonkin or cat leaves its form for Rebirth. Not judged yet.
+  through; a moonkin or cat leaves its form for Rebirth. Half held: rooted 46 and 31 in
+  30 pulls (48), failed Rebirth tries 9 and 0 (226), B still at 6-7 of 10.
+- R77: seven camp spots, all solved together, only a covered one moves. Not tested.
 
 **Tried and rejected:**
 
-- New phase 2 camp layouts (R77, replayed on 60 pulls): the best, seven spots of two with
-  only the covered one moving, crosses 29 chains against 28 and saves 8 s of walking a
-  camp bot. [Plan](plans/thorim-r77-positions.md).
+- Camp layouts as a way to fewer deaths (R77, replayed on 60 pulls): none cut the
+  crossed chains or the deaths to chains and cones together. Seven spots were built for
+  the walking alone. [Plan](plans/thorim-r77-positions.md).
+- The seventh spot at (2095, -247): on the floor's edge. Walking home after each cone:
+  6 s more a camp bot.
 - Holding the leader below for the ramp adds (R68, cap 11 s): they outlived the
   cap in 30 of 30 pulls, the walk after it was dead time, and an engage past 20
   s after the last Honor Guard's drew summons.
@@ -176,6 +175,8 @@ Thorim code): A and C are at 8 of 10, B isn't.
   to the jump take 52.2 s with it, 51.8 without.
 - 2026-12-24: the Lich King's predictive healing for every boss whose tank dies
   in a burst, Thorim first.
+- 2026-12-27 (plan decision 459): the seven-spot camp, "Try it", for its 8 s of walking a
+  camp bot a pull, at the price of healers further off. The table in Round 77 decides it.
 - 2026-12-25 (plan decision 424): its shared part fixed for an upstream PR, then
   30 pulls each with it on and off on one build.
 
@@ -194,95 +195,67 @@ Rebirth drops Moonkin and Cat Form on every boss since 452, in the shared druid
 code; Thorim's own copy is out. The bear running the hallway in Cat Form with Dash
 (~5 s) stays unasked: he could land beside Thorim out of bear form.
 
-## Round 76 (B without a battle rez, the camp rooted on its way back)
+## Round 77 (the camp on seven spots, only a covered one moves)
 
-**Read:** 60 pulls of round 75's code, 30 on `60f627b19` and 30 on `aeb1f818d`, by
-`--opening`, `--campcone`, `--ahead` and the new `--novaroots` and `--rebirths`. The
-analyst's figures were rerun. The brief's "B 3 of 10 on `60f627b19`" is `eda8d51cc`'s,
-before round 75; `60f627b19` is the 9 of 10.
+**Read:** the 60 pulls of windows 243 and 245 (`b2819878e`, `177bcd0c2`), by the plan's replay and the new `--camp`. The
+page's step was a position study. It asked the user one question, and he said yes (459).
 
-**How much of B's 9 against 4 is chance:** at B's 13 of 20, two sets of 10 differ by 5 or
-more in 3% of cases (Fisher p 0.057). So it may be chance or the server (136 hitches of
-0.5 s in the second set, none in the first), and either set alone misleads. B's gap is
-real: 13 of 20 against 38 of 40 (p 0.004).
+**Verdict on R76: kept.** On window 245 rooted 31 (aim 28, out 48), back in 20 (aim 10), 3 of those dead (aim 1), camp
+cone deaths 11 (aim 10, out 23), failed Rebirth tries 0, B's damage dealers dead 63 s (aim 60), B 6 of 10 (aim 8).
 
-**Verdict on R75: kept.**
+**Why the camp walks:** every orb sent a covered bot to its shelter and home again, and about half its walking came
+with no orb lit and no Sif landing. 104 walks a pull for the ranged alone.
 
-| | Aim, out | `60f627b19` | `aeb1f818d` |
-|---|---|---|---|
-| Off the tank spot after +10 s, s a pull | ≤ 1.5, ≥ 3.9 | 0.2 (B 0.6) | 0.8 (B 1.5) |
-| Home after +20 s; `tank face` walks | ≤ 1; 0 | 0; 0 | 0; 0 |
-| Swings on a non-tank to +45 s | ≤ 25, ≥ 55 | 11 | 20 |
-| Heroism after +20 s, pulls | ≤ 2 | 2 | 4 |
-| Camp cone hits / deaths | ≤ 12 / 8, deaths ≥ 22 | 11 / 8 | 28 / 23 |
-| Class walks of the camp under a lit orb | ≤ 140 | 102 | 133 |
-| Hard kills (B) | ≥ 24 (6) | 27 (9) | 23 (4) |
+**Built** ([plan](plans/thorim-r77-positions.md), section 4's second part), all in Thorim's folder:
 
-The second set's 23 camp deaths pass the out line, but the two sets together make 15.5 in
-30, and one of the 39 hits followed a class walk. The blocks do their job; what's left
-comes from the walk below. They stay.
+- `SolveCampSpots`: one answer for all seven spots an instance, in place of the shelter table. A spot moves when the lit cone,
+  Sif's landing or Blizzard covers it, when a ring or tank bot stands in its jump before a chain, or when Thorim left
+  its range. It goes to the nearest point clear of all that and stays there. Bots stand and cast otherwise.
+- The seventh spot, healers one each to slots 1, 3, 5 and 6, and room left for them by whoever comes first.
+- The step out of Sif's landing and the Blizzard escape go to the slot's own spot when that one is clear, and search as before
+  when it isn't. The nearest-edge exit, the chain waits and the waits for her root are unchanged.
+- Each point the solver picks passes the core's floor check from the bot that walks to it.
+- A real player holds no spot and pushes none away.
 
-**What came first in B's seven losses** (s into phase 2). None had a late opening.
+**The seventh spot against the plan's** (`reach7.py`, `ci7.py`, three runs a pull):
 
-| Pull | First | Left |
+| | (2095, -247) | (2097, -249) |
 |---|---|---|
-| `603_258` | healer to Frost Nova +117, two ranged by +121 | 1.2% |
-| `603_251` | healer to Volley +79, the bear +103 | 20% |
-| `603_249` | shaman and three melee to Volley and Blizzard +45, chain +118 (3) | 8.7% |
-| `603_244` | hunter to his strike +7, chain +102 | 6.4% |
-| `603_319` | Lightning Charge +46, chain +103 (3) | 8.2% |
-| `603_323` | melee +18, chain +72, Lightning Charge +76 and +91 | 24% |
-| `603_325` | chain +42 (2), chain +193 (5) | 1.1% |
+| Lit cones / Sif landings on it | 3 of 732 / 12 of 447 | 60 / 23 |
+| To the nearest other spot; the waiting tank | 36.6; 13.5 yd | 34.7; 10.9 |
+| Walking, s a camp bot | 12.8 | 12.9 |
+| Expected deaths to chains and cones | 1.09 | 1.12 |
 
-Chain Lightning isn't B's own: before the first tank death it kills 1.00 / 1.15 / 1.10 a
-pull. The scoreboard counts failed pulls only, and A has none.
+So the walking gain holds, and no other spot was needed.
 
-**Root causes:**
+**The replay of what was built.** It searches 1 yd rings round the walking bot, waits for a chain only under orbs 0-2 (the
+ruling), and has no map of where hazards usually fall, which the plan's draft used:
 
-1. *No battle rez.* B's one Rebirth besides the bear's is its Balance druid's, and
-   `caster form` does nothing at 65% mana or less: 415 failed tries in 9 of 20 pulls, all
-   at or under 65%, 8 of them without one cast. A's Balance druid fails too (37 tries), but
-   A and C have a Restoration druid.
-2. *The camp walks back into Frost Nova.* 97 camp bots were rooted, and 63 of them had
-   stood clear of her. As the orb lights 0.7-1.8 s before the root, the step point falls
-   in the cone, no other is found, and the shelter walk leads through her. 46 of the 63
-   were on it or on the walk home from the opening, 15 on a Blizzard escape, 2 on no walk the trace names.
-   The cone hit 19 and killed 11 (A 5, B 3, C 3). `eda8d51cc` had 25 of 52, 5 dead.
-   Of 26 with a known orb, 23 could still leave the cone after the root at run speed,
-   12 under Sif's slow.
+| A pull | Today | Built |
+|---|---|---|
+| Walking, s a camp bot | 20.8 | 13.4 (-8.3 to -6.6) |
+| Expected deaths to chains / cones | 0.83 / 0.27 | 0.71 / 0.44 |
+| Both | 1.10 | 1.14 (-0.13 to +0.21) |
+| Chains that cross, 60 pulls, one run | 27 | 33 |
+| Under two healers in 40 yd | 2% | 13% |
 
-**Built**, all in Thorim's folder:
+Chains kill fewer because a spot holds two bots, and cones more, at +120-160 s. A replay models no healing, sight or cast
+holds.
 
-- `ThorimFrostNovaWalkHeld`: a camp bot clear of her stands while its walk would have it
-  within 15.5 yd as the root lands (read off her cast), with no cast started in the lit
-  cone. It walks if that ends outside the cone and waiting wouldn't beat it. Bots stand
-  up to ~2 s more.
-- `thorim rebirth form`: a moonkin or cat, never a tank, drops the form and casts
-  Rebirth in one action, with the corpse in reach and sight and the mana for it.
-- Review: the healers' own rows (heals ahead, spike and strike heals) escaped the lit
-  cone's cast hold and now follow it, and failed tries count the new row's too.
+**Next window must show** (30 pulls, `--camp --window`):
 
-**Result** (window 243, 30 pulls on `b2819878e`): camp cone deaths 7, failed Rebirth tries 9, B's Rebirths 7: met. Rooted 46, back in
-after standing clear 22, 2 of them dead: short, 2 under the out. B's damage dealers dead 77 s a pull, 7 hard kills: short. Both changes
-stay. In B's 3 losses Chain Lightning took 10 of the first 18 dead, so its camp and ring crossings (item 2) are the next round.
-
-**Next window must show** (30 pulls):
-
-| | R75, per 30 pulls | Aim | Out |
+| | Now (60 pulls) | Aim | Out |
 |---|---|---|---|
-| Rooted camp bots / back in after standing clear | 48 / 32 | ≤ 28 / 10 | rooted ≥ 48 |
-| Of those back in, dead in the cone | 5.5 | ≤ 1 | |
-| Camp cone deaths after +40 s | 15.5 | ≤ 10 | ≥ 23 |
-| B's Rebirths in 10 pulls | 1.5 | ≥ 7 | |
-| Failed Rebirth tries | 226 (B 208) | ≤ 30 | ≥ 200 |
-| B's damage dealers dead, s a pull | 127 | ≤ 60 | |
-| B's hard kills in 10 | 6.5 | ≥ 8 | |
+| Walking after the opening, s a camp bot | 23.2, 24.1 | ≤ 16 | ≥ 20 |
+| Camp deaths to chains and cones, a pull | 0.87 (0.63, 1.10) | ≤ 0.7 | ≥ 1.1 |
+| Hard kills in 30 | 24, 24 | ≥ 25 | ≤ 21 |
+| Under two healers in 40 yd | 1.1%, 1.5% | about 13% | |
 
-- **Way out:** rooted or camp deaths at the out line: the hold goes. Failed tries at it:
-  the Rebirth row goes.
-- **Pointing elsewhere:** both met and B under 8: Chain Lightning's camp and ring
-  crossings are what's left (item 2). The rez alone would likely have turned one of the
-  seven (`603_325`).
+- **Way out:** any out line: this commit is reverted, and the table of shelters comes back with it.
+- **Read the deaths with care:** window 245 stands at the out line on today's code. If only that line is met, and the walking
+  aim too, 30 more pulls before it goes.
+- **Pointing elsewhere:** cone deaths at +120-160 s up and chain deaths down is what the replay expects.
 
-**Shared code:** none but the reader. **Navprobe:** no new coordinate.
-**Question:** Rebirth's form drop for every boss: yes (452).
+**Corrections to the plan:** its 25 hard kills are 24 and one normal-mode kill.
+**Shared code:** none but the reader. **Navprobe:** (2097.0, -249.0, 420.15), probed by the orchestrator; no other fixed point.
+**Questions:** none.

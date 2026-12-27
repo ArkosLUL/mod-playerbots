@@ -197,6 +197,14 @@ bool ThorimFrostNovaWalkBackHeld(PlayerbotAI* botAI, Player* bot, Unit* boss, Th
     return hold;
 }
 
+bool ThorimFrostNovaSpotClear(PlayerbotAI* botAI, Player* bot, ThorimEncounterState const& state,
+                              Position const& spot)
+{
+    return state.sifSpot.GetExactDist2d(&spot) >= ULDUAR_THORIM_FROST_NOVA_STEP_RADIUS &&
+           !ThorimSpotUnderBlizzard(bot, spot) && !ThorimCampSpotInLitCone(botAI, spot) &&
+           (!ThorimCampWalkEntersLitCone(botAI, bot, spot) || ThorimWalkBeatsCone(bot, spot, getMSTime()));
+}
+
 int32 ThorimFrostNovaLeftMs(ThorimEncounterState const& state)
 {
     return state.sifNovaMs ? static_cast<int32>(state.sifNovaMs - getMSTime()) : 0;
@@ -309,6 +317,14 @@ bool ThorimFrostNovaStep(PlayerbotAI* botAI, Player* bot, Unit* boss, Position& 
     {
         held = ThorimNovaStep();
         held.landedMs = state->sifLandedMs;
+    }
+
+    if (ThorimFrostNovaSpotClear(botAI, bot, *state, spot))
+    {
+        held.step = spot;
+        held.stepped = true;
+        RaidObs::NoteDerived(bot, "thorim.novastep", "step");
+        return true;
     }
 
     bool const stale = held.stepped && (ThorimSpotUnderBlizzard(bot, held.step) ||

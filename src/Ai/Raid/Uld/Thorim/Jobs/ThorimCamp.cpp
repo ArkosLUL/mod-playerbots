@@ -9,11 +9,14 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <unordered_set>
+#include <limits>
+#include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include "EncounterHelpers.h"
 #include "Group.h"
+#include "Map.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -23,6 +26,7 @@
 #include "ThorimBlizzard.h"
 #include "ThorimFrostNova.h"
 #include "ThorimLightning.h"
+#include "ThorimOpening.h"
 #include "ThorimStands.h"
 #include "ThorimState.h"
 #include "Timer.h"
@@ -40,30 +44,9 @@ std::array<Position, 7> const ULDUAR_THORIM_THUNDER_ORB_SPOTS = {
     Position(2092.95f, -263.00f, 433.30f), Position(2104.94f, -233.44f, 433.30f),
     Position(2124.30f, -222.60f, 433.30f)};
 
-struct ThorimShelterSpot
-{
-    uint8 orbIndex;
-    uint8 slot;
-    Position spot;
-};
-
-std::array<ThorimShelterSpot, 13> const ULDUAR_THORIM_SHELTER_SPOTS = {{
-    {0, 4, Position(2142.00f, -255.35f, 419.771f)},
-    {0, 5, Position(2113.00f, -227.35f, 420.293f)},
-    {1, 3, Position(2132.00f, -276.35f, 419.755f)},
-    {1, 4, Position(2130.50f, -262.85f, 419.905f)},
-    {1, 5, Position(2119.50f, -226.85f, 420.146f)},
-    {2, 0, Position(2116.50f, -283.35f, 419.509f)},
-    {2, 1, Position(2107.50f, -283.35f, 420.104f)},
-    {2, 2, Position(2114.50f, -274.35f, 419.562f)},
-    {2, 3, Position(2140.00f, -241.35f, 419.502f)},
-    {2, 4, Position(2130.00f, -224.00f, 420.146f)},
-    {3, 0, Position(2129.50f, -278.35f, 419.702f)},
-    {3, 1, Position(2126.00f, -269.85f, 419.761f)},
-    {6, 5, Position(2133.50f, -246.85f, 419.652f)},
-}};
-
 std::array<uint8, 3> const ULDUAR_THORIM_CHAIN_WAIT_ORBS = {0, 1, 2};
+
+std::array<uint8, 4> const ULDUAR_THORIM_HEALER_SLOTS = {1, 3, 5, 6};
 
 bool ThorimThunderOrbIndex(Unit* orb, uint8& index)
 {
@@ -80,18 +63,404 @@ bool ThorimThunderOrbIndex(Unit* orb, uint8& index)
     return false;
 }
 
-bool ThorimShelterFor(uint8 orbIndex, uint8 slot, Position& out)
+bool ThorimChainWaitOrb(uint8 orbIndex)
 {
-    for (ThorimShelterSpot const& row : ULDUAR_THORIM_SHELTER_SPOTS)
+    return std::find(ULDUAR_THORIM_CHAIN_WAIT_ORBS.begin(), ULDUAR_THORIM_CHAIN_WAIT_ORBS.end(), orbIndex) !=
+           ULDUAR_THORIM_CHAIN_WAIT_ORBS.end();
+}
+
+bool ThorimHealerSlot(uint8 slot)
+{
+    return std::find(ULDUAR_THORIM_HEALER_SLOTS.begin(), ULDUAR_THORIM_HEALER_SLOTS.end(), slot) !=
+           ULDUAR_THORIM_HEALER_SLOTS.end();
+}
+
+struct CampHazards
+{
+    Unit* orb = nullptr;
+    float coneBearing = 0.0f;
+    bool nova = false;
+    bool tanked = false;
+};
+
+struct CampCandidate
+{
+    Position spot;
+    float cost = 0.0f;
+    float late = 0.0f;
+    float bodyGap = 0.0f;
+    bool floorChecked = false;
+    bool refused = false;
+};
+
+struct CampMover
+{
+    uint8 slot = 0;
+    Player* walker = nullptr;
+    std::vector<CampCandidate> candidates;
+};
+
+struct CampPlan
+{
+    std::vector<std::pair<uint8, Position>> spots;
+    float cost = 0.0f;
+    float late = 0.0f;
+};
+
+struct CampPass
+{
+    float separation;
+    float bodyClearance;
+};
+
+std::array<CampPass, 5> const ULDUAR_THORIM_CAMP_PASSES = {
+    {{11.0f, 9.0f}, {10.0f, 9.0f}, {9.2f, 9.0f}, {8.6f, 8.3f}, {0.0f, 0.0f}}};
+
+using CampHolders = std::array<std::vector<Player*>, ULDUAR_THORIM_RANGED_SLOTS>;
+
+bool CampSpotCovered(ThorimEncounterState const& state, Player* bot, Unit* boss, CampHazards const& hazards,
+                     Position const& spot)
+{
+    if (hazards.orb && InLightningChargeConeRanged(
+                           BearingFromBoss(boss, spot.GetPositionX(), spot.GetPositionY()), hazards.coneBearing))
+        return true;
+
+    if (hazards.nova && state.sifSpot.GetExactDist2d(&spot) <
+                            ULDUAR_THORIM_FROST_NOVA_STEP_RADIUS - ULDUAR_THORIM_FROST_NOVA_STEP_ARRIVE)
+        return true;
+
+    if (ThorimSpotUnderBlizzard(bot, spot) || ThorimRingBlizzardAhead(bot, spot))
+        return true;
+
+    float const range = boss->GetExactDist2d(&spot);
+    return hazards.tanked &&
+           (range > ULDUAR_THORIM_CAMP_SPOT_LEAVE_FAR || range < ULDUAR_THORIM_CAMP_SPOT_LEAVE_NEAR);
+}
+
+bool CampSpotClear(ThorimEncounterState const& state, Player* bot, Unit* boss, CampHazards const& hazards,
+                   Position const& spot)
+{
+    float const x = spot.GetPositionX();
+    float const y = spot.GetPositionY();
+    float const range = boss->GetExactDist2d(x, y);
+    if (x < ULDUAR_THORIM_ARENA_BOX_MIN_X || x > ULDUAR_THORIM_ARENA_BOX_MAX_X || y < ULDUAR_THORIM_ARENA_BOX_MIN_Y ||
+        y > ULDUAR_THORIM_ARENA_BOX_MAX_Y || range > ULDUAR_THORIM_CAMP_MAX_BOSS_RANGE ||
+        range < ULDUAR_THORIM_CAMP_SPOT_MIN_BOSS_RANGE)
+        return false;
+
+    float const halfWidth = ULDUAR_THORIM_LIGHTNING_CHARGE_CONE_ANGLE / 2.0f + ULDUAR_THORIM_CAMP_SPOT_CONE_MARGIN;
+    if (hazards.orb && AbsAngleDelta(BearingFromBoss(boss, x, y), hazards.coneBearing) <= halfWidth)
+        return false;
+
+    if (hazards.nova && state.sifSpot.GetExactDist2d(x, y) < ULDUAR_THORIM_FROST_NOVA_STEP_RADIUS)
+        return false;
+
+    return !ThorimSpotUnderBlizzard(bot, spot) && !ThorimRingBlizzardAhead(bot, spot);
+}
+
+float CampReach(ThorimEncounterState const& state, Unit* boss, CampHazards const& hazards,
+                std::vector<Player*> const& holders)
+{
+    float reach = ULDUAR_THORIM_CAMP_SPOT_SEARCH;
+    uint32 const now = getMSTime();
+    int32 const novaLeftMs = hazards.nova ? static_cast<int32>(state.sifNovaMs - now) : 0;
+    uint8 orbIndex = 0;
+    bool const waits = hazards.orb && ThorimThunderOrbIndex(hazards.orb, orbIndex) && ThorimChainWaitOrb(orbIndex) &&
+                       ThorimChainWaitDue(state, boss);
+    for (Player* holder : holders)
     {
-        if (row.orbIndex == orbIndex && row.slot == slot)
+        if (hazards.orb)
+            reach = std::min(reach, ThorimConeReach(holder, waits ? ThorimChainWaitSetOff(state, boss) : now));
+        else if (novaLeftMs > 0)
+            reach = std::min(reach, holder->GetSpeed(MOVE_RUN) * static_cast<float>(novaLeftMs) / 1000.0f);
+    }
+
+    return reach;
+}
+
+std::vector<CampCandidate> CampCandidates(ThorimEncounterState const& state, Unit* boss, CampHazards const& hazards,
+                                          uint8 slot, Player* walker, float reach, std::vector<Position> const& bodies)
+{
+    std::vector<CampCandidate> candidates;
+    Position const& home = RangedSpot(slot);
+    float const angleStep = 2.0f * static_cast<float>(M_PI) / static_cast<float>(ULDUAR_THORIM_CAMP_ANGLES);
+    for (float distance = 0.0f; distance <= ULDUAR_THORIM_CAMP_SPOT_SEARCH; distance += ULDUAR_THORIM_CAMP_SPOT_STEP)
+    {
+        for (uint8 turn = 0; turn < (distance > 0.0f ? ULDUAR_THORIM_CAMP_ANGLES : 1); ++turn)
         {
-            out = row.spot;
-            return true;
+            float const angle = angleStep * static_cast<float>(turn);
+            CampCandidate candidate;
+            candidate.spot = Position(walker->GetPositionX() + distance * std::cos(angle),
+                                      walker->GetPositionY() + distance * std::sin(angle), walker->GetPositionZ());
+            if (!CampSpotClear(state, walker, boss, hazards, candidate.spot))
+                continue;
+
+            candidate.bodyGap = std::numeric_limits<float>::max();
+            for (Position const& body : bodies)
+                candidate.bodyGap = std::min(candidate.bodyGap, candidate.spot.GetExactDist2d(&body));
+
+            candidate.late = std::max(0.0f, distance - reach);
+            candidate.cost = distance + ULDUAR_THORIM_CAMP_HOME_COST * home.GetExactDist2d(&candidate.spot) +
+                             ULDUAR_THORIM_CAMP_LATE_COST * candidate.late;
+            if (ThorimBlizzardTrailDistance(candidate.spot) < ULDUAR_THORIM_RING_BLIZZARD_CLEARANCE)
+                candidate.cost += ULDUAR_THORIM_CAMP_TRAIL_COST;
+
+            if (ThorimHealerSlot(slot))
+                candidate.cost +=
+                    ULDUAR_THORIM_CAMP_HEALER_COST *
+                    std::max(0.0f, boss->GetExactDist2d(&candidate.spot) - ULDUAR_THORIM_CAMP_HEALER_BOSS_RANGE);
+
+            candidates.push_back(candidate);
         }
     }
 
+    return candidates;
+}
+
+bool CampFloorHolds(Player* walker, CampCandidate& candidate)
+{
+    if (candidate.floorChecked)
+        return !candidate.refused;
+
+    candidate.floorChecked = true;
+    float x = candidate.spot.GetPositionX();
+    float y = candidate.spot.GetPositionY();
+    float z = candidate.spot.GetPositionZ();
+    bool const passable = walker->GetExactDist2d(x, y) < ULDUAR_THORIM_CAMP_SPOT_FLOOR_SLIP ||
+                          walker->GetMap()->CheckCollisionAndGetValidCoords(
+                              walker, walker->GetPositionX(), walker->GetPositionY(), walker->GetPositionZ(), x, y, z);
+    candidate.refused =
+        !passable || candidate.spot.GetExactDist2d(x, y) > ULDUAR_THORIM_CAMP_SPOT_FLOOR_SLIP;
+    if (!candidate.refused)
+        candidate.spot = Position(candidate.spot.GetPositionX(), candidate.spot.GetPositionY(), z);
+
+    return !candidate.refused;
+}
+
+CampCandidate* CheapestCampCandidate(CampMover& mover, std::vector<std::pair<uint8, Position>> const& taken,
+                                     CampPass const& pass, float& bestCost)
+{
+    float const jump = ULDUAR_THORIM_CHAIN_LIGHTNING_JUMP + 2.0f * DEFAULT_COMBAT_REACH;
+    while (true)
+    {
+        CampCandidate* best = nullptr;
+        for (CampCandidate& candidate : mover.candidates)
+        {
+            if (candidate.refused || candidate.bodyGap < pass.bodyClearance)
+                continue;
+
+            float cost = candidate.cost;
+            bool apart = true;
+            for (std::pair<uint8, Position> const& other : taken)
+            {
+                if (candidate.spot.GetExactDist2d(&other.second) < pass.separation)
+                {
+                    apart = false;
+                    break;
+                }
+
+                if (ThorimSegmentDistance2d(other.second, *mover.walker, candidate.spot) <= jump)
+                    cost += ULDUAR_THORIM_CAMP_PASS_COST;
+            }
+
+            if (!apart || (best && cost >= bestCost))
+                continue;
+
+            best = &candidate;
+            bestCost = cost;
+        }
+
+        if (!best || CampFloorHolds(mover.walker, *best))
+            return best;
+    }
+}
+
+bool PlaceCampMovers(std::vector<CampMover>& movers, std::vector<std::pair<uint8, Position>> const& kept,
+                     CampPlan& plan)
+{
+    bool found = false;
+    float relaxed = 0.0f;
+    for (CampPass const& pass : ULDUAR_THORIM_CAMP_PASSES)
+    {
+        for (size_t first = 0; first < movers.size(); ++first)
+        {
+            CampPlan trial;
+            trial.spots = kept;
+            trial.cost = relaxed;
+            bool placed = true;
+            for (size_t turn = 0; turn < movers.size() && placed; ++turn)
+            {
+                CampMover& mover = movers[(first + turn) % movers.size()];
+                float cost = 0.0f;
+                CampCandidate const* best = CheapestCampCandidate(mover, trial.spots, pass, cost);
+                placed = best != nullptr;
+                if (!placed)
+                    break;
+
+                trial.spots.emplace_back(mover.slot, best->spot);
+                trial.cost += cost;
+                trial.late += best->late;
+            }
+
+            if (!placed || (found && trial.cost >= plan.cost))
+                continue;
+
+            plan = trial;
+            found = true;
+        }
+
+        if (found && plan.late <= 0.0f)
+            return true;
+
+        relaxed += ULDUAR_THORIM_CAMP_TIGHTER_COST;
+    }
+
+    return found;
+}
+
+void GatherCampBodies(ThorimEncounterState const& state, Player* bot, CampHolders& holders,
+                      std::vector<Position>& bodies)
+{
+    for (GroupReference* ref = bot->GetGroup() ? bot->GetGroup()->GetFirstMember() : nullptr; ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!MemberCounts(member, bot->GetInstanceId()) || !member->IsInWorld() || !IsBotPlayer(member) ||
+            member->GetPositionZ() > ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD)
+            continue;
+
+        if (!TakesRangedSpot(member))
+        {
+            bodies.push_back(member->GetPosition());
+            continue;
+        }
+
+        auto const itr = state.rangedSlots.find(member->GetGUID());
+        if (itr != state.rangedSlots.end() && itr->second < ULDUAR_THORIM_RANGED_SLOTS &&
+            ThorimOpeningOver(state, member))
+            holders[itr->second].push_back(member);
+    }
+}
+
+bool CampSpotInJump(ThorimEncounterState const& state, CampHolders const& holders, uint8 slot)
+{
+    float const jump =
+        ULDUAR_THORIM_CHAIN_LIGHTNING_JUMP + ULDUAR_THORIM_RING_CHAIN_MARGIN + 2.0f * DEFAULT_COMBAT_REACH;
+    for (uint8 other = 0; other < slot; ++other)
+        if (!holders[other].empty() &&
+            state.campSpots[slot].spot.GetExactDist2d(&state.campSpots[other].spot) < jump)
+            return true;
+
     return false;
+}
+
+std::array<bool, ULDUAR_THORIM_RANGED_SLOTS> CampSlotsToMove(ThorimEncounterState const& state, Player* bot,
+                                                             Unit* boss, CampHazards const& hazards,
+                                                             CampHolders const& holders,
+                                                             std::vector<Position> const& bodies)
+{
+    float const jump =
+        ULDUAR_THORIM_CHAIN_LIGHTNING_JUMP + ULDUAR_THORIM_RING_CHAIN_MARGIN + 2.0f * DEFAULT_COMBAT_REACH;
+    bool const chainDue = ThorimChainLightningLandsWithin(state, boss, ULDUAR_THORIM_CAMP_CHAIN_LEAD_MS) &&
+                          !ThorimChainLightningLandsWithin(state, boss, ULDUAR_THORIM_CAMP_CHAIN_LATE_MS);
+    std::array<bool, ULDUAR_THORIM_RANGED_SLOTS> moves{};
+    bool any = false;
+    for (uint8 slot = 0; slot < ULDUAR_THORIM_RANGED_SLOTS; ++slot)
+    {
+        if (holders[slot].empty())
+            continue;
+
+        Position const& spot = state.campSpots[slot].spot;
+        moves[slot] = CampSpotCovered(state, bot, boss, hazards, spot) ||
+                      (chainDue && std::any_of(bodies.begin(), bodies.end(), [&spot, jump](Position const& body)
+                                               { return spot.GetExactDist2d(&body) < jump; }));
+        any = any || moves[slot];
+    }
+
+    for (uint8 slot = 0; slot < ULDUAR_THORIM_RANGED_SLOTS && !any; ++slot)
+        any = moves[slot] = !holders[slot].empty() && CampSpotInJump(state, holders, slot);
+
+    return moves;
+}
+
+void SolveCampSpots(ThorimEncounterState& state, PlayerbotAI* botAI, Player* bot, Unit* boss)
+{
+    if (!state.campLatched)
+    {
+        for (uint8 slot = 0; slot < ULDUAR_THORIM_RANGED_SLOTS; ++slot)
+            state.campSpots[slot].spot = RangedSpot(slot);
+
+        state.campLatched = true;
+    }
+
+    CampHazards hazards;
+    hazards.orb = ThorimChargedThunderOrb(botAI, SPELL_THORIM_LIGHTNING_ORB_VISUAL);
+    ObjectGuid const orbGuid = hazards.orb ? hazards.orb->GetGUID() : ObjectGuid::Empty;
+    if (orbGuid == state.campOrb && state.sifLandedMs == state.campLandedMs && state.campSolveMs &&
+        GetMSTimeDiffToNow(state.campSolveMs) < ULDUAR_THORIM_ENCOUNTER_SCAN_INTERVAL_MS)
+        return;
+
+    if (orbGuid != state.campOrb)
+        for (ThorimEncounterState::CampSpot& held : state.campSpots)
+            held.orb.Clear();
+
+    state.campOrb = orbGuid;
+    state.campLandedMs = state.sifLandedMs;
+    state.campSolveMs = std::max<uint32>(getMSTime(), 1);
+
+    if (hazards.orb)
+        hazards.coneBearing = BearingFromBoss(boss, hazards.orb->GetPositionX(), hazards.orb->GetPositionY());
+
+    Player* const victim = boss->GetVictim() ? boss->GetVictim()->ToPlayer() : nullptr;
+    hazards.nova = ThorimFrostNovaPending(bot);
+    hazards.tanked = !boss->isMoving() && victim && PlayerbotAI::IsTank(victim);
+
+    CampHolders holders;
+    std::vector<Position> bodies;
+    GatherCampBodies(state, bot, holders, bodies);
+
+    std::array<bool, ULDUAR_THORIM_RANGED_SLOTS> const moves =
+        CampSlotsToMove(state, bot, boss, hazards, holders, bodies);
+    std::vector<CampMover> movers;
+    std::vector<std::pair<uint8, Position>> kept;
+    for (uint8 slot = 0; slot < ULDUAR_THORIM_RANGED_SLOTS; ++slot)
+    {
+        if (holders[slot].empty())
+            continue;
+
+        Position const& spot = state.campSpots[slot].spot;
+        if (!moves[slot])
+        {
+            kept.emplace_back(slot, spot);
+            continue;
+        }
+
+        CampMover mover;
+        mover.slot = slot;
+        mover.walker = *std::min_element(holders[slot].begin(), holders[slot].end(),
+                                         [&spot](Player* first, Player* second)
+                                         { return first->GetExactDist2d(&spot) < second->GetExactDist2d(&spot); });
+        mover.candidates = CampCandidates(state, boss, hazards, slot, mover.walker,
+                                          CampReach(state, boss, hazards, holders[slot]), bodies);
+        movers.push_back(std::move(mover));
+    }
+
+    if (movers.empty())
+        return;
+
+    CampPlan plan;
+    if (!PlaceCampMovers(movers, kept, plan))
+        return;
+
+    for (std::pair<uint8, Position> const& placed : plan.spots)
+    {
+        if (!moves[placed.first])
+            continue;
+
+        ThorimEncounterState::CampSpot& held = state.campSpots[placed.first];
+        held.spot = placed.second;
+        if (hazards.orb)
+            held.orb = orbGuid;
+    }
 }
 
 static bool ThorimCampConeSearch(Player* bot, Unit* boss, Unit* orb, Position const& shelter, float reach,
@@ -187,9 +556,7 @@ bool ThorimCampChainWait(PlayerbotAI* botAI, Player* bot, Unit* boss, Unit* orb,
     }
 
     held.chainChecked = true;
-    if (!due ||
-        std::find(ULDUAR_THORIM_CHAIN_WAIT_ORBS.begin(), ULDUAR_THORIM_CHAIN_WAIT_ORBS.end(), held.orbIndex) ==
-            ULDUAR_THORIM_CHAIN_WAIT_ORBS.end())
+    if (!due || !ThorimChainWaitOrb(held.orbIndex))
         return false;
 
     Position walk;
@@ -219,13 +586,12 @@ uint32 ThorimCampSetOffMs(ThorimEncounterState const& state, Player* member, Uni
     uint32 const now = getMSTime();
     uint8 slot = 0;
     uint8 orbIndex = 0;
-    Position shelter;
-    if (!ThorimChainWaitDue(state, boss) || !RangedSlotOf(member, slot) || !inCone(RangedSpot(slot)) ||
-        !ThorimThunderOrbIndex(orb, orbIndex) ||
-        std::find(ULDUAR_THORIM_CHAIN_WAIT_ORBS.begin(), ULDUAR_THORIM_CHAIN_WAIT_ORBS.end(), orbIndex) ==
-            ULDUAR_THORIM_CHAIN_WAIT_ORBS.end() ||
-        !ThorimShelterFor(orbIndex, slot, shelter) || inCone(shelter) ||
-        member->GetExactDist2d(&shelter) <= ULDUAR_THORIM_PHASE2_SPOT_TOLERANCE ||
+    if (!ThorimChainWaitDue(state, boss) || !RangedSlotOf(member, slot) || !ThorimThunderOrbIndex(orb, orbIndex) ||
+        !ThorimChainWaitOrb(orbIndex))
+        return now;
+
+    Position const shelter = CampSpot(member, slot);
+    if (inCone(shelter) || member->GetExactDist2d(&shelter) <= ULDUAR_THORIM_PHASE2_SPOT_TOLERANCE ||
         !ThorimCampWalkBridgesChain(member, slot, shelter))
         return now;
 
@@ -270,12 +636,18 @@ void EnsureRangedSlot(ThorimEncounterState& state, Player* bot)
 
     uint32 const instanceId = bot->GetInstanceId();
 
-    std::unordered_set<ObjectGuid> present;
+    std::unordered_map<ObjectGuid, bool> present;
+    uint8 healersDue = 0;
     for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
     {
         Player* member = ref->GetSource();
-        if (HoldsFormationSlot(member, instanceId) && TakesRangedSpot(member))
-            present.insert(member->GetGUID());
+        if (!HoldsFormationSlot(member, instanceId) || !TakesRangedSpot(member))
+            continue;
+
+        bool const healer = IsBotPlayer(member) && PlayerbotAI::IsHeal(member);
+        present[member->GetGUID()] = healer;
+        if (healer && !state.rangedSlots.count(member->GetGUID()))
+            ++healersDue;
     }
 
     for (auto itr = state.rangedSlots.begin(); itr != state.rangedSlots.end();)
@@ -285,9 +657,30 @@ void EnsureRangedSlot(ThorimEncounterState& state, Player* bot)
         return;
 
     std::array<uint8, ULDUAR_THORIM_RANGED_SLOTS> load = {};
+    std::array<bool, ULDUAR_THORIM_RANGED_SLOTS> healed = {};
     for (auto const& assignment : state.rangedSlots)
-        if (assignment.second < ULDUAR_THORIM_RANGED_SLOTS)
-            ++load[assignment.second];
+    {
+        if (assignment.second >= ULDUAR_THORIM_RANGED_SLOTS)
+            continue;
+
+        ++load[assignment.second];
+        healed[assignment.second] = healed[assignment.second] || present[assignment.first];
+    }
+
+    for (uint8 const slot : ULDUAR_THORIM_HEALER_SLOTS)
+    {
+        if (healed[slot] || !healersDue)
+            continue;
+
+        if (present[bot->GetGUID()])
+        {
+            state.rangedSlots[bot->GetGUID()] = slot;
+            return;
+        }
+
+        ++load[slot];
+        --healersDue;
+    }
 
     uint8 chosen = 0;
     for (uint8 slot = 1; slot < ULDUAR_THORIM_RANGED_SLOTS; ++slot)
@@ -315,15 +708,25 @@ Position const& RangedSpot(uint8 slot)
 {
     static Position const* const spots[ULDUAR_THORIM_RANGED_SLOTS] = {
         &ULDUAR_THORIM_PHASE2_RANGE1_SPOT, &ULDUAR_THORIM_PHASE2_RANGE2_SPOT, &ULDUAR_THORIM_PHASE2_RANGE3_SPOT,
-        &ULDUAR_THORIM_PHASE2_RANGE4_SPOT, &ULDUAR_THORIM_PHASE2_RANGE5_SPOT, &ULDUAR_THORIM_PHASE2_RANGE6_SPOT};
+        &ULDUAR_THORIM_PHASE2_RANGE4_SPOT, &ULDUAR_THORIM_PHASE2_RANGE5_SPOT, &ULDUAR_THORIM_PHASE2_RANGE6_SPOT,
+        &ULDUAR_THORIM_PHASE2_RANGE7_SPOT};
 
     return *spots[std::min<uint8>(slot, ULDUAR_THORIM_RANGED_SLOTS - 1)];
+}
+
+Position CampSpot(Player* bot, uint8 slot)
+{
+    ThorimEncounterState const* state = ThorimStateOf(bot);
+    if (!state || !state->campLatched || slot >= ULDUAR_THORIM_RANGED_SLOTS)
+        return RangedSpot(slot);
+
+    return state->campSpots[slot].spot;
 }
 
 bool ThorimRangedSpot(PlayerbotAI* botAI, Player* bot, Unit* boss, uint8 slot, Position& out, uint8& orbIndex,
                       bool& stepped, bool& exited, bool& waiting)
 {
-    out = RangedSpot(slot);
+    out = CampSpot(bot, slot);
     stepped = false;
     exited = false;
     waiting = false;
@@ -340,37 +743,20 @@ bool ThorimRangedSpot(PlayerbotAI* botAI, Player* bot, Unit* boss, uint8 slot, P
 
     if (held.orb != orb->GetGUID())
     {
+        held = {};
         held.orb = orb->GetGUID();
-        held.sheltered = false;
-        held.stepSoughtMs = 0;
-        held.stepped = false;
-        held.exited = false;
-        held.chainChecked = false;
-        held.chainWait = false;
-
         if (!ThorimThunderOrbIndex(orb, held.orbIndex))
-            held.orb.Clear();
+            held.orbIndex = static_cast<uint8>(ULDUAR_THORIM_THUNDER_ORB_SPOTS.size());
     }
 
-    Position shelter;
-
-    if (!held.sheltered && held.orb == orb->GetGUID())
-    {
-        float const bearing = BearingFromBoss(boss, out.GetPositionX(), out.GetPositionY());
-        float const coneBearing = BearingFromBoss(boss, orb->GetPositionX(), orb->GetPositionY());
-        if (InLightningChargeConeRanged(bearing, coneBearing) && ThorimShelterFor(held.orbIndex, slot, shelter))
-            held.sheltered = true;
-    }
-
+    ThorimEncounterState const* state = ThorimStateOf(bot);
+    bool const inCone = ThorimCampSpotInLitCone(botAI, *bot);
+    held.sheltered = held.sheltered || inCone ||
+                     (state && slot < ULDUAR_THORIM_RANGED_SLOTS && state->campSpots[slot].orb == held.orb);
     if (!held.sheltered)
         return false;
 
-    if (!ThorimShelterFor(held.orbIndex, slot, shelter))
-    {
-        held.sheltered = false;
-        return false;
-    }
-
+    Position const shelter = out;
     if (ThorimCampChainWait(botAI, bot, boss, orb, slot, shelter, held))
     {
         out = bot->GetPosition();
@@ -382,7 +768,7 @@ bool ThorimRangedSpot(PlayerbotAI* botAI, Player* bot, Unit* boss, uint8 slot, P
     if (!held.stepped &&
         (!held.stepSoughtMs ||
          GetMSTimeDiffToNow(held.stepSoughtMs) >= ULDUAR_THORIM_ENCOUNTER_SCAN_INTERVAL_MS) &&
-        !bot->HasUnitState(UNIT_STATE_ROOT) && ThorimCampSpotInLitCone(botAI, *bot))
+        !bot->HasUnitState(UNIT_STATE_ROOT) && inCone)
     {
         bool const shelterInCone = ThorimCampSpotInLitCone(botAI, shelter);
         if (shelterInCone || (bot->GetExactDist2d(&shelter) > ULDUAR_THORIM_PHASE2_SPOT_TOLERANCE &&
@@ -538,9 +924,18 @@ bool ThorimCampBlizzardEscape(PlayerbotAI* botAI, Player* bot, Position& out)
         return !orb || !InLightningChargeConeRanged(BearingFromBoss(boss, x, y), coneBearing);
     };
 
+    ThorimEncounterState const* state = ThorimStateOf(bot);
+    bool const novaClear = !state || !ThorimFrostNovaPending(bot) ||
+                           state->sifSpot.GetExactDist2d(&spot) >= ULDUAR_THORIM_FROST_NOVA_STEP_RADIUS;
+    if (novaClear && !ThorimSpotUnderBlizzard(bot, spot) && accept(spot.GetPositionX(), spot.GetPositionY()) &&
+        bot->GetExactDist2d(&spot) <= ULDUAR_THORIM_CAMP_BLIZZARD_ESCAPE_RADIUS)
+    {
+        out = spot;
+        return true;
+    }
+
     Position clear;
     HazardSweepCache cache;
-    ThorimEncounterState const* state = ThorimStateOf(bot);
     if (state && ThorimFrostNovaPending(bot) && !bot->HasUnitState(UNIT_STATE_ROOT))
     {
         std::vector<HazardCircle> clearOfNova = circles;
@@ -563,8 +958,12 @@ bool ThorimCampBlizzardEscape(PlayerbotAI* botAI, Player* bot, Position& out)
 
 void UpdateThorimCamp(ThorimEncounterState& state, PlayerbotAI* botAI, Player* bot)
 {
-    if (bot->GetPositionZ() <= ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD && ThorimPhase2Active(botAI) &&
-        ResolveThorimPhase2Role(botAI, bot) == ThorimPhase2Role::Ranged)
-        EnsureRangedSlot(state, bot);
+    if (bot->GetPositionZ() > ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD || !ThorimPhase2Active(botAI) ||
+        ResolveThorimPhase2Role(botAI, bot) != ThorimPhase2Role::Ranged)
+        return;
+
+    EnsureRangedSlot(state, bot);
+    if (Unit* boss = GetThorim(botAI))
+        SolveCampSpots(state, botAI, bot, boss);
 }
 }
