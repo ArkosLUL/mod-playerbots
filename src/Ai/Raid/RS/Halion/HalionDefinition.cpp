@@ -7,6 +7,7 @@
 #include "RSDefinitions.h"
 
 #include "HalionActions.h"
+#include "HalionArmor.h"
 #include "HalionAuras.h"
 #include "HalionBuffs.h"
 #include "HalionClump.h"
@@ -85,6 +86,8 @@ void DefineHalion(EncounterBuilder& e)
     e.Block("rs halion taunts", Role::Any, &IsHalionTargetOwned, Family::Taunt,
             {"misdirection on main tank", "tricks of the trade on main tank"});
     e.Block("rs halion tricks hold", Role::Any, &IsHalionTricksOwned, 0, {"tricks of the trade"});
+    e.Block("rs halion expose saving", Role::Melee, &SavesPointsForExpose, 0, {"rupture", "eviscerate", "envenom"});
+    e.Block("rs halion expose before dice", Role::Melee, &SavesPointsOverSliceAndDice, 0, {"slice and dice"});
     e.Block("rs halion aura hold", Role::Any, &IsHalionAuraHolder, 0,
             {"devotion aura", "retribution aura", "concentration aura", "crusader aura", "frost resistance aura"});
     e.Block("rs halion lust hold", Role::Any, &IsHalionLustHeld, 0, {"heroism", "bloodlust"});

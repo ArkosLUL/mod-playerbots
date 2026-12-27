@@ -33,12 +33,13 @@ constexpr uint32 REDIRECT_OPENER_MS = 10000;
 constexpr uint32 BRAKE_EARLY_MS = 20000;
 constexpr HalionBrake EARLY_BRAKE{0.9f, 0.8f};
 constexpr HalionBrake LATER_BRAKE{1.0f, 0.95f};
+constexpr uint32 EASE_STEP = 2;
 constexpr float TRICKS_RANGE = 20.0f;
 constexpr float TAUNT_RANGE = 30.0f;
 constexpr uint32 SPELL_MISDIRECTION_CAST = 34477;
 constexpr uint32 SPELL_TRICKS_CAST = 57934;
 constexpr uint32 SPELL_TRICKS_PROC = 59628;
-constexpr std::array<char const*, 3> HOLD_NAMES = {"none", "opener", "threat"};
+constexpr std::array<char const*, 4> HOLD_NAMES = {"none", "opener", "threat", "balance"};
 
 bool IsOutsideHunter(Player* player)
 {
@@ -121,6 +122,21 @@ bool NearsTheTank(HalionState const& state, Player* bot, HalionDragon const& dra
     return own > 0.0f && own >= (braked ? brake.until : brake.from) * unit->GetThreatMgr().GetThreat(tank);
 }
 
+bool EasesOff(HalionState const& state, Player* bot)
+{
+    HalionRealm const realm = RealmOf(bot);
+    bool const inside = realm == HalionRealm::Twilight;
+    Duty const job = inside ? Duty::InsideDamage : Duty::OutsideDamage;
+    if (state.burn || (inside ? state.twilightStep : state.physicalStep) > EASE_STEP || DutyOf(state, bot) != job)
+        return false;
+
+    std::vector<Player*> const mates = LivingIn(MembersOf(bot), realm);
+    auto const before = std::count_if(mates.begin(), mates.end(),
+                                      [&](Player* mate)
+                                      { return DutyOf(state, mate) == job && mate->GetGUID() < bot->GetGUID(); });
+    return before % 2 == 1;
+}
+
 HalionHold HoldFor(HalionState const& state, Player* bot, HalionHold before)
 {
     HalionDragon const& dragon = DragonIn(state, RealmOf(bot));
@@ -130,7 +146,10 @@ HalionHold HoldFor(HalionState const& state, Player* bot, HalionHold before)
     if (!dragon.released)
         return HalionHold::Opener;
 
-    return NearsTheTank(state, bot, dragon, before == HalionHold::Threat) ? HalionHold::Threat : HalionHold::None;
+    if (NearsTheTank(state, bot, dragon, before == HalionHold::Threat))
+        return HalionHold::Threat;
+
+    return EasesOff(state, bot) ? HalionHold::Balance : HalionHold::None;
 }
 }
 

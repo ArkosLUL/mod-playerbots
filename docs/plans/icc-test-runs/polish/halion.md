@@ -10,15 +10,16 @@ table with its `(lane may tune)` marks: `docs/plans/rs-rebuild/tactics/halion.md
 
 ## State
 
-Newest pulls read: `3a9b15526`, rounds 7 and 8 with Heroism back in phase three (449), 30 at 25H (window 242). Round 9 is
-built on it and not pulled yet.
+Newest pulls read: `a5e750673`, round 9, 30 at 25H (instances 91 to 120 of 2026-12-27). Round 10 is built on it and not
+pulled yet.
 
 **Fight model.** Phase one outside to 75%, phase two in the twilight realm to 50%, then both realms at once; berserk
 after 8 min. Outside a meteor every 40 s with four arms of flame, on 25H with an Inferno and up to 12 Embers. Combustion
 outside and Consumption inside mark a player who carries the blast out of the raid. Inside, one beam on normal and two
 on heroic turn through the middle every 29 s from 21-23 s after 75%, whoever is inside; 42-48k every 0.3 s on heroic.
 **A normal raid dies in the dragon's mouth**, once he turns away from his tank. **A heroic raid dies in phase three: a tank falls
-and his dragon takes the raid, or an Inferno gets loose outside.** Every heroic swing, Cleave and breath is 22-39k, and two or three come within 2-4 s. **The third wave is marked at
+and his dragon takes the raid. Before that it dies at one stroke, his Cleave through a clump standing before his mouth.**
+Every heroic swing, Cleave and breath is 22-39k, and two or three come within 2-4 s. **The third wave is marked at
 1:45**; how he stands to 75% then decides the way in: the tank goes by 12 s after 75% or after the first volley, 30 s.
 
 **Status per composition**
@@ -26,26 +27,23 @@ and his dragon takes the raid, or an Inferno gets loose outside.** Every heroic 
 | | Newest build pulled | Valid pulls | Result |
 |---|---|---|---|
 | 25N A, B, C | `748899009` | 10, 10, 10 | 30 of 30 kills, 4:48 |
-| 25H A, B, C | `3a9b15526` | 10, 10, 10 | 0 kills, best wipe 2.3%, median 18%; `be4cc1a46` 2 kills (A, 8:00 and 8:14) |
+| 25H A, B, C | `a5e750673` | 10, 10, 10 | 4, 1 and 3 kills, 5 of them clean, 7:16 to 8:01 |
 | 10N, 10H | none | 0 | never pulled |
 
-**The race at 25H.** At the pace since the pull he would die at 8:16 (A), 8:32 (B) and 8:11 (C); the Berserk comes at 8:00 and
-ended 28 of 30 pulls. The sixth death comes at 6:41 to 7:11 with 12 to 25% left. **A raid that loses nobody is too slow as
-well**: with 22 or more up at 8:00 he had 2.9, 4.9, 5.2 and 7.5% left. 75% at 2:05, 50% at 4:01.5.
+**The race at 25H.** A raid that keeps its people now gets there: 8 kills at a median 7:51, and six more with 22 or more up at 8:00
+had 0.2, 0.6, 0.9, 1.0, 2.7 and 4.7% left. 75% at 1:58, 50% at 3:52 (A 3:52, B 3:58, C 3:51).
 
-**Open failures, ranked by cost (25H, `3a9b15526`)**
+**Open failures, ranked by cost (25H, `a5e750673`)**
 
-1. The race. Round 9 gives back damage we held or lost ourselves, 2 to 4% of him by the plan.
-2. Phase three, adds outside: 19 of 111 waves killed three or more with 20 up. 24 Infernos got loose and lived 27 s. Causes seen: a
-   dead tank, or ranged who overtake Halion's tank 8-13 s into the wave (one had dealt 104 and 106k); the brake on the Inferno
-   can't stop a cast under way. In A 16 of the first 60 deaths are melee hit by an Inferno (B and C 3 each), not traced.
-3. Phase three, a tank dies from 60% or more in two or three hits: 13 in 10 pulls, 6 of those pulls B's. Externals were not ready.
-4. `rs halion stand` costs the ranged 141 s of casting a pull. The table calls 99% of it needless, but didn't know the beams; over 85%
-   of those inside fall into a volley (plan). For `raid-positions`, with round 9's reader.
-5. Dusk Shroud 16 dead with 20 up, Consumption 7% of the carriers.
-6. Melee inside in his front half: 30 to 33% of the time (aim 20%). For `raid-positions`.
-7. Hand of Sacrifice kills its paladin, 4 on `748899009`. Cast at 50-59% of his health 4 of 10 died, above that 11 of 174; too few to
-   give up the externals.
+1. Raiders killed by a Cleave while a tank holds him: 37, B 17, C 12, A 8. Four pulls lost with 21 to 25 up. Round 10, change 1.
+2. A tank dies from 60% or more in two or three hits: 10 deaths before 8:00 in 6 pulls (6 more at the Berserk). 20 of 28 tanks who died
+   with the raid up had no external left at all. Round 10, changes 3 and 4, answer a part.
+3. Holy paladin killed by his Sacrifice in phase two with 25 up: both pulls lost to Dusk Shroud. Round 10, change 5.
+4. Dusk Shroud 30 dead with 20 up; Consumption 7% of the carriers.
+5. B's inside dragon at step 7 or higher for 12% of phase three (A 6, C 7). See the open question.
+6. `rs halion stand` still costs the ranged 87 s of casting a pull (141). For `raid-positions`.
+7. Halion turned on the ball at 0:46, eight dead (1 of 30): a fire mage's cast under way as the brake began.
+8. Six of 107 waves killed three or more (19 of 111), 7 Infernos got loose.
 
 **Measured, not worth a change.** A death knight or paladin tank leaves the inside dragon's attack power high (0 and 51-61%
 weakened, a warrior 92-97%): weakening cut a paladin's swings by 3%.
@@ -75,7 +73,11 @@ weakened, a warrior 92-97%): weakening cut a paladin's swings by 3%.
 | 7 | loose Inferno burned; Ember tank spares it | works, 6.7 of 7.4 ranged shoot it (3.7 of 6.9); stays |
 | 7 | Heroism at the pull | 75% 10 s earlier, 50% at 3:59.5, past its out of 3:57: gone (449). In phase three again 50% comes at 4:01.5, the median wipe at 18% (23%) |
 | 8 | falling meteor counts, last moment for the tank, mouth check, Ember tank within 14 yd | works, all stay: tank late in 2 of 30 pulls (10), none dead at the mouth on arrival (0.5 a pull) |
-| 9 | brake 100/95% after 20 s, redirects inside to the tank, nobody stops for corporeality, Expose Armor a realm, Ember tank 3 yd out in phase three | not pulled |
+| 9 | brake 100/95% after 20 s, redirects inside to the tank | works: stopped 0 s (109), all 416 redirects on a tank, Infernos held 95% (81) |
+| 9 | Ember tank 3 yd out in phase three | works: Ember health 1.38 (1.58) |
+| 9 | Expose Armor a realm | works, 79 and 69% (58 and 34); gaps repaired in 10 |
+| 9 | nobody stops for corporeality | out met narrowly, step 8 or higher 2.2% (1.2, limit 2): stop at step 2 or lower in 10 |
+| 10 | clump never in the tank's gap, points saved for Expose, narrow stop for corporeality, externals and Sacrifice later, dispel from 75% | not pulled |
 
 **Tried and rejected** (native simulation, `halion_plan_test.cpp`, unless said)
 
@@ -97,6 +99,8 @@ weakened, a warrior 92-97%): weakening cut a paladin's swings by 3%.
 - The Ember tank at the ball's far edge, 5 yd: melee have an Ember in reach 62% of the time in phase three (95), 48% in phase one (92).
   In phase one any step out costs more than it saves (replay of window 242's places, round 9).
 - No threat brake at all: 55 crossings of 110% in 27 pulls, 4 with one (replay, round 9).
+- Steering the clump out of his mouth once the beams fire: the beams close the way for 9 s, the gap must be right before (round 10).
+- Expose Armor outside too (A and C, a hunter's worm keeps 41-46%): about 0.15% of him, below what 30 pulls show (round 10).
 - Healers dispelled from 70% under Freedom: 10% of all carriers dead, 6% before (round 6).
 
 **User answers in force** (`docs/plans/rs-rebuild/rs-rebuild.PLAN.md`). 3: no 30% zone buff on heroic, Halion's health
@@ -107,8 +111,12 @@ turns on after his tank died runs to the tank's place until another tank taunts 
 4; the bots' default talents never change; Heroism early in phase one was tried (rounds 7 and 8) and taken out; the Ember tank goes in for phase two only if the first tank there still dies with the five built (6 of 30
 now, all in raids already below 20: not met). **Lay on Hands stays exactly as it is** ("Let's wait for now, I don't think Lay on Hands is a make or break change").
 
-**Open question, now due if round 9 falls short.** His 1.3 health modifier: raids with nobody dead were 15 to 28 s short before it,
-0 to 16 s after it by the plan's guess.
+**Open questions**
+
+- One more damage dealer inside in phase three? The split is 11 and 6, fixed by class. In B the inside dragon grows, in A the outside
+  one (11% at step 7 or higher), so a fixed number helps one and hurts the other. Recommended: leave it, and read the stop at step 2
+  first; if B still stands at step 7 or higher over 10% of the time, let the split follow the raid's damage.
+- His 1.3 health modifier: not due, clean raids now kill him in time.
 
 **Ideas, no source or not tested.** Melee stop on Halion from 77% while the third meteor's Inferno lives: all go in about 12 s sooner.
 A damage stop, so it needs a plan. A potion before the pull through `Playerbots.RaidPrePull`: about 2 s (guess).
@@ -116,56 +124,57 @@ A damage stop, so it needs a plan. A potion before the pull through `Playerbots.
 **Figures still open.** The marker's facing against its arms, how far Combustion throws, what a health gate for the
 externals at an Inferno would save. What an Ember's health costs a real raid: a 25H log or video from an add tank.
 
-## Round 9
+## Round 10
 
-**Read.** The 30 pulls at 25H of `3a9b15526` (window 242), the plan `plans/halion-r9-tactics.md`, and its replays run again.
+**Read.** The 30 pulls at 25H of `a5e750673`, the analyst report on them, and all its claims that carry a change run again. Extra:
+292 volleys and 383 carriers read one by one, the planner replayed over 290 recorded volleys with seven forecast errors each (-9° to 9°).
 
-**Verdict on round 8.** 0 of 10 in A, B and C, 28 of 30 ended by the Berserk. All of it stays.
+**Verdict on round 9.** Kills 0 to 8 (A 4, B 1, C 3).
 
 | Change | Figure | Before | Aim | Now |
 |---|---|---|---|---|
-| 1 Ember tank's ban | waves another tank took | 5 of 68 | 2 | 9 of 111, healers killed by Embers 0: aim missed, not worse |
-| 2 falling meteor | an add alive at 50%; outside tank or healer dead in phase two | 3 of 24; 6 | none, out over 2 | 0 of 27; 1 |
-| 3 last moment | tank later than 20 s | 10 | falling meteor only | 2, as many as had one falling |
-| 3 | half the damage dealers inside; the slowest | 16.0; 40.1 s | 15; 17 | 8.1; 30.3 s |
-| 4 mouth | dead on arrival; first healer after the tank | 0.5; 2.2 s | 0.1, out over 6 s | 0.0; 4.0 s |
-| all | first tank inside dead before 50% | 0 | 0, out over 3 | 3: at the limit, watch |
-| Heroism | 50% | 4:08 | 3:50, out over 3:57 | gone back to phase three (449): 4:01.5 |
+| 1 corporeality | step 8 or higher with 21 up | 1.2% | out over 2% | **2.2%** (A 3.9, B 2.6, C 0.4): out met, replaced by change 3 |
+| 1 | pulls with a tank dead at step 7 or higher | 19 | out at 22 | 18 |
+| 2 threat | stopped in phase two; redirects on a tank | 109 s; 12% | 30 s; 90% | 0 s; 100% of 416: stays |
+| 2 | dragon on no tank after 50% | 0.34 s a minute | out over 0.3 | 0.18 |
+| 2 | Infernos held in phase three | 81% | out under 73% | 95% |
+| 3 Expose | armor debuff inside, phases two and three | 58, 34% | 85% | 79, 69% (B 55, 59; C's phase three 54): stays, repaired |
+| 4 Ember tank | Ember health in phase three | 1.58 | 1.45 | 1.38: stays |
+| all | left at 8:00 with 22 up | 2.9 to 7.5% | 2% or dead | 0.2 to 4.7%, four of six under 2 |
 
-**Changed**, the plan's four, in its order
+**Changed**
 
-1. *Nobody stops for corporeality.* Every second damage dealer stopped at step 3 or lower, 129 s a pull. Without: 3.6 s sooner (A 2.4,
-   B 6.1, C 3.6), steps 7 and up as rare as with it (25 pulls replayed).
-2. *Threat.* The brake lets go later (90/80% for 20 s after a dragon wakes, then 100/95%), and inside every ready Tricks and
-   Misdirection goes to the tank: 88% went to damage dealers, who then overtook him. Replay: 4.3 s (A 6.0, B 6.9, C 0.6), crossings of
-   110% from 4 to 0. All who go out at 50% save theirs from 57% on, both hunters too: the second gives his to Halion's tank as he wakes.
-   Halion's tank leaves the Inferno for Halion at the same limits (`BrakeOf`): at the old 90/80% dealers now running at 90 to 100%
-   would have kept him off it. Not replayed.
-3. *Expose Armor for a realm without a warrior or worm*: B's inside dragon wore no armor debuff at all, C's 19% of phase three. The class
-   trigger looks at the whole raid.
-4. *Ember tank 3 yd past the ball's middle, phase three only*: Embers beside the Inferno 21% less of the time, a melee reach of 77% (95).
-   Worth nearer 1 s than the plan's 3 to 4.
-5. *Reader*: `--ahead` has five lines on the race. The walk judge knows the beams, from the new probe `hal.beam`: old traces show no
-   angle. For that `Area` got `hits` (shared, `raidobs/areas.py`, `walks.py`).
-
-**New walking.** The Ember tank's place only; he walks to the ball anyway.
+1. *The clump never takes the tank's gap* (`HalionPlan.h`, `HalionClump.cpp`). In 4 of 292 volleys three or more of it stood in the gap
+   before his mouth as the beams began, and those four pulls hold 31 of the 37 dead. In all four a
+   Consumption patch had moved the flank (72 to 112° for 97); the flank was picked by patches alone, and the gap by the
+   lead modulo 90°, so the tank's gap looked as good as the next one. Then the beams held them there for 9 s. Now the lead
+   counts from the tank's own gap and a flank or a side step that ends in it loses to any other. Replay: 40 people in
+   the wrong gap before, 0 of 24,192 after; beam time 3.5 s before, 0.3 s at most after, over 290 volleys; 0.05 s
+   a head and volley in a patch; walks 0.4 to 0.6 yd longer, for a place out of his mouth.
+2. *Points saved for Expose Armor.* 91 gaps, median 39.5 s between two, longer than it lasts: Rupture and Slice and Dice took the points
+   just before it ended, and a rogue needs about 10 s for new ones. From 11 s before the end he keeps them; refresh at 5 s (3).
+3. *Every second damage dealer stops at step 2 or lower*, not in the burn. Round 9's out was met; the old limit, 3, cost 129 s.
+4. *Externals not on a healthy tank*: at 80% health or more no longer for a volley or an Inferno (25H, from phase two on). Half of all
+   280 went up there. In replay none of the 36 in phase three was needed that early; 6 of 28 dead tanks would have had one.
+5. *A healing paladin gives Sacrifice from 90%.* 2 of 16 who gave it at 80 to 89% died of it, 0 of 54 from 90% with 15 or more up. Both pulls were lost.
+6. *Carriers dispelled from 75%*, healers still 90%: at 60 to 79% 6 of 79 died, from 80% on 3 of 170.
+7. *Reader*: `--ahead` has five lines on tanks and Cleaves (`guard_row`). The front-half line no longer aims at 20%: the flank is
+   planned 97° off, so 30% in front of 90° is the plan.
 
 **Next pulls must show** (25H, `--ahead --window`)
 
 | Change | Figure | Now | Must show | Back if |
 |---|---|---|---|---|
-| all | left at 8:00 with 22 or more up | 2.9 to 7.5% | 2% or dead | |
-| 1 | stopped for corporeality | 129 s | 0 | step 8 or higher over 2% of the time with 21 alive, or tanks dead at step 7 and up in 3 more pulls (`--corporeality`) |
-| 2 | stopped for threat in phase two | 109 s | 30 s | a dragon on no tank over 0.3 s a minute after 50% (0.15), or one turned dragon kills three in 2 pulls: brake back to 90/80%, redirects stay |
-| 2 | redirects inside on a tank | 12% of 6.3 a pull | 90% | |
-| 2 | outside tank dead within 25 s after 50% | 0 of 27 | 0 | over 3 |
-| 2 | Infernos held four fifths of their time in phase three, 22 up | 81% | 81% | under 73% |
-| 3 | armor debuff inside, B; C in phase three | 0; 19% | 85% | B's melee in phase two gain under 3% on its casters while not stopped |
-| 4 | Ember health in phase three | 1.58 | 1.45 | over 1.50, or Embers kill more |
+| all | kills | 8 of 30 | 15 | under 8 |
+| 1 | killed by a Cleave under a tank before 8:00 | 37 | 6 | beams hit over 0.07 a minute (0.03) |
+| 2 | armor debuff inside | 79, 69% | 85% in both | the inside rogues' damage a second falls over 3% against the casters' |
+| 3 | step 8 or higher with 21 up | 2.2% | 1.2% | stopped over 20 s a pull (median) |
+| 4 | bursts before 8:00; externals at 80% or more | 10; 50% | 7; 25% | over 80 tanks dead in phase three before 8:00 (80), or an outside tank dead within 10 s of taking an Inferno in 3 pulls |
+| 5 | healing paladins dead of Sacrifice | 3 of 84 | 0 | first tank inside dead before 50% in over 3 of 30 (0) |
+| 6 | carriers dead | 7% | 5% | held over 8 s over 12% (6) |
+| all | 25N | 30 of 30, 4:30 | the same | below 8 of 10 a design |
 
-**The plan, checked.** Wrong or missing: the edge of the ball ignores the melee's reach (4); row 29 of the tactic table did hold a stop
-for corporeality, tunable and now changed there; saving Misdirection for one hunter only would have undone round 6's split; Tricks
-needs 20 yd and rogues stand 23 yd from the tank by centres, but combat reach counts and it still goes out 2.6 to 3.1 times a rogue.
+**Analyst and task, checked.** The walk into his mouth starts with the flank picked after a patch, not with the beam dodge. The 16 burst
+deaths hold 6 at the Berserk. One back-out was met after all (change 1).
 
-**Places.** Ember tank in phase three, inside the ball already probed: (3165.4, 519.0) and (3162.8, 550.0), z 72.9, 17.6 yd from
-Halion. They turn with him.
+**Places.** None new: all lie in the ring of 12 to 28 yd round the middle that is probed.

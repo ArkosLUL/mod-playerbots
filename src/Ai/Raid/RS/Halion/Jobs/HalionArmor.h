@@ -13,6 +13,8 @@ class PlayerbotAI;
 namespace RsHalion
 {
 Creature* GetHalionExposeTarget(PlayerbotAI* botAI);
+bool SavesPointsForExpose(PlayerbotAI* botAI);
+bool SavesPointsOverSliceAndDice(PlayerbotAI* botAI);
 }
 
 #endif

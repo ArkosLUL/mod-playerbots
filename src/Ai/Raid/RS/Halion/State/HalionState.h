@@ -84,7 +84,8 @@ enum class HalionHold : uint8
 {
     None,
     Opener,
-    Threat
+    Threat,
+    Balance
 };
 
 enum class HalionBurst : uint8

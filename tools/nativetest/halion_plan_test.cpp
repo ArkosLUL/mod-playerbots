@@ -807,20 +807,62 @@ void ABotInTheWrongGapStaysInIt()
 void TheClumpLeavesAPatch()
 {
     ClumpRules const rules;
-    CHECK(std::fabs(ClumpFlank(DRAGON, PI, rules, {}) - rules.flank) < 0.01f);
+    Cutter const cutter = Beams(0.0f, 4);
+    Volley const quiet{60.0f, 69.0f};
+    CHECK(std::fabs(ClumpFlank(cutter, quiet, DRAGON, PI, rules, {}) - rules.flank) < 0.01f);
 
     std::vector<Circle> const patch{{Polar(DRAGON, PI + rules.flank, 24.0f), 7.0f}};
-    float const flank = ClumpFlank(DRAGON, PI, rules, patch);
+    float const flank = ClumpFlank(cutter, quiet, DRAGON, PI, rules, patch);
     CHECK(std::fabs(flank - rules.flank) > 10.0f * DEG);
     for (uint32_t index = 0; index < 10; ++index)
     {
         ClumpPlace const place = PlaceInClump(ClumpRow::Ranged, index);
-        Point const shifted = ClumpShift(DRAGON, PI, Polar(DRAGON, PI + flank + place.off, place.out), patch);
+        Point const shifted = ClumpShift(cutter, quiet, DRAGON, PI,
+                                         Polar(DRAGON, PI + flank + place.off, place.out), rules, patch);
         float const off = OffAngle(Bearing(DRAGON, shifted), PI);
         CHECK(Clear(shifted, patch));
         CHECK(off > 44.0f * DEG && off < 131.0f * DEG);
         CHECK(Distance(shifted, DRAGON) <= 28.1f);
     }
+}
+
+void APatchNeverSendsTheClumpIntoTheTanksGap()
+{
+    constexpr float RADIUS = 8.2f;
+    int offers = 0;
+    int moved = 0;
+    ClumpRules const rules;
+    for (int side = 0; side < 8; ++side)
+        for (int step = 0; step < 36; ++step)
+            for (float const patchOff : {97.0f, 112.0f, 130.0f})
+            {
+                Point const dragon = Polar(DRAGON, static_cast<float>(side) * 45.0f * DEG, 4.0f);
+                Volley const volley{4.0f, 13.0f};
+                Cutter const cutter = Beams(static_cast<float>(step) * 10.0f * DEG, 4);
+                float const facing =
+                    TankWaitBearing(cutter, {4.1f, 13.1f}, dragon, static_cast<float>(step) * 7.0f * DEG, 16.0f, 4.0f);
+                std::vector<Circle> const patch{{Polar(dragon, facing + patchOff * DEG, 22.0f), RADIUS}};
+                ClumpRules offered = rules;
+                offered.flank = ClumpFlank(cutter, volley, dragon, facing, rules, patch);
+                float const clump = ClumpBearing(cutter, volley, dragon, facing, facing + rules.flank, offered);
+                moved += std::fabs(offered.flank - rules.flank) > DEG ? 1 : 0;
+                Point const tank = Polar(dragon, facing, 16.0f);
+                float const tankLead = Lead(cutter, tank, volley.startsIn);
+                for (ClumpRow const row : {ClumpRow::Melee, ClumpRow::Ranged, ClumpRow::Shooter})
+                    for (uint32_t index = 0; index < 5; ++index)
+                    {
+                        ClumpPlace const place = PlaceInClump(row, index);
+                        Point const spot = ClumpShift(cutter, volley, dragon, facing,
+                                                      Polar(dragon, clump + place.off, place.out), rules, patch);
+                        float const behind = Turn(cutter.Way() * (Bearing(PIVOT, tank) - Bearing(PIVOT, spot)), 2.0f * PI);
+                        ++offers;
+                        CHECK(behind > tankLead);
+                        CHECK(BeamGap(cutter, spot, volley.startsIn) > 3.3f);
+                    }
+            }
+
+    CHECK(offers > 10000);
+    CHECK(moved > 200);
 }
 
 struct CarrierRun
@@ -1091,6 +1133,7 @@ int main()
     NobodyWalksThroughAFire();
     ABotInTheWrongGapStaysInIt();
     TheClumpLeavesAPatch();
+    APatchNeverSendsTheClumpIntoTheTanksGap();
     ACarrierGetsAloneInTime();
     ACarrierKeepsClearInsideTheRing();
     TheMeteorStepsAreTheTables();
