@@ -8,6 +8,7 @@
 #include "AiObjectContext.h"
 #include "Creature.h"
 #include "EncounterHelpers.h"
+#include "NaxxHold.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "RaidCombatHelpers.h"
@@ -22,12 +23,6 @@ namespace
 {
 constexpr float TAUNT_YARDS = 30.0f;
 constexpr float SPLASH_YARDS = 10.0f;
-constexpr float LOW_ALLY_PCT = 50.0f;
-
-bool HelpsLowAlly(Player* bot, Unit* patient)
-{
-    return patient && bot->IsFriendlyTo(patient) && patient->GetHealthPct() < LOW_ALLY_PCT;
-}
 
 bool HeldByOtherTank(Creature* study, Player* bot)
 {

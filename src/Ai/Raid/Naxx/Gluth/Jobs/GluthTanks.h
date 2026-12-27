@@ -18,7 +18,7 @@ Player* HolderTank(Player* bot);
 
 std::optional<Stand> TankPlace(Player* bot);
 
-bool SwapDue(Player* bot);
+bool TankDue(Player* bot);
 bool TakeBoss(Player* bot);
 bool LeavesTaunts(Player* bot);
 

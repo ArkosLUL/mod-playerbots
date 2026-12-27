@@ -9,6 +9,7 @@
 
 #include "ObjectGuid.h"
 #include "RaidObs.h"
+#include <vector>
 
 class Action;
 class Player;
@@ -21,17 +22,20 @@ struct TankLead
 {
     TankLead(char const* openedProbe, char const* brakedProbe) : opened(openedProbe), braked(brakedProbe) {}
 
-    ObjectGuid tank;
+    std::vector<ObjectGuid> tanks;
     uint32 heldSinceMs = 0;
+    bool early = false;
     RaidObs::ObsValue<bool> opened;
     RaidObs::ObsGuidSet braked;
 };
 
+void UpdateLead(TankLead& lead, Player* bot, Unit* boss, std::vector<Player*> const& tanks, uint32 fightMs);
 void UpdateLead(TankLead& lead, Player* bot, Unit* boss, Player* tank, uint32 fightMs);
 
 bool AwaitsLead(TankLead const& lead, Player* bot);
 void KeepLead(TankLead const& lead, Player* bot, Unit* boss);
 bool BreaksLead(TankLead const& lead, Player* bot, Action* action, RaidSplashCache& splash, Unit* boss);
+bool HealsEarly(TankLead const& lead, Player* bot, Action* action, RaidSplashCache& splash, Unit* boss);
 }
 
 #endif

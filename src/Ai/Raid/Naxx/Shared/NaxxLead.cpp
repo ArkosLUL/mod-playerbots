@@ -11,8 +11,10 @@
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "RaidCombatHelpers.h"
+#include "RaidSplash.h"
 #include "ThreatManager.h"
 #include "Timer.h"
+#include <algorithm>
 
 namespace Naxxramas
 {
@@ -20,36 +22,59 @@ namespace
 {
 constexpr uint32 HELD_MS = 3000;
 constexpr uint32 LATEST_MS = 10000;
+constexpr uint32 EARLY_MS = 15000;
 
 bool IsFighter(Player* member) { return PlayerbotAI::IsTank(member) || IsRaidDpsBot(member); }
 
-bool Follows(TankLead const& lead, Player* bot)
+bool IsLeadTank(TankLead const& lead, Player* member)
 {
-    return lead.tank && lead.tank != bot->GetGUID() && IsFighter(bot);
+    return std::find(lead.tanks.begin(), lead.tanks.end(), member->GetGUID()) != lead.tanks.end();
 }
 
-Player* ThreatRival(Unit* boss, Player* tank)
+bool Follows(TankLead const& lead, Player* bot)
+{
+    return !lead.tanks.empty() && !IsLeadTank(lead, bot) && IsFighter(bot);
+}
+
+Player* ThreatRival(Unit* boss, std::vector<Player*> const& tanks)
 {
     Player* holder = RaidRows::HeldBy(boss);
-    Player* rival = holder && PlayerbotAI::IsTank(holder) ? holder : tank;
+    Player* rival = holder && PlayerbotAI::IsTank(holder) ? holder : tanks.empty() ? nullptr : tanks.front();
     return rival && boss->GetThreatMgr().GetThreat(rival) > 0.0f ? rival : nullptr;
+}
+
+bool OutthreatsTank(TankLead const& lead, Player* healer, Unit* boss)
+{
+    Player* holder = RaidRows::HeldBy(boss);
+    bool const tanked = holder && (IsLeadTank(lead, holder) || PlayerbotAI::IsTank(holder));
+    return !tanked || OverThreat(healer, boss, holder, false);
 }
 
 bool Braked(TankLead const& lead, Player* bot) { return Follows(lead, bot) && lead.braked.count(bot->GetGUID()); }
 }
 
-void UpdateLead(TankLead& lead, Player* bot, Unit* boss, Player* tank, uint32 fightMs)
+void UpdateLead(TankLead& lead, Player* bot, Unit* boss, std::vector<Player*> const& tanks, uint32 fightMs)
 {
     uint32 const now = getMSTime();
-    lead.tank = tank ? tank->GetGUID() : ObjectGuid::Empty;
-    if (!tank || boss->GetVictim() != tank)
+    lead.tanks.clear();
+    for (Player* tank : tanks)
+        lead.tanks.push_back(tank->GetGUID());
+
+    if (std::find(tanks.begin(), tanks.end(), RaidRows::HeldBy(boss)) == tanks.end())
         lead.heldSinceMs = 0;
     else if (!lead.heldSinceMs)
         lead.heldSinceMs = now;
 
     bool const held = lead.heldSinceMs && getMSTimeDiff(lead.heldSinceMs, now) >= HELD_MS;
     lead.opened = lead.opened.Get() || held || fightMs >= LATEST_MS;
-    UpdateBraked(lead.braked, bot, boss, ThreatRival(boss, tank), &IsFighter);
+    lead.early = fightMs < EARLY_MS;
+    UpdateBraked(lead.braked, bot, boss, ThreatRival(boss, tanks),
+                 [&lead](Player* member) { return Follows(lead, member); });
+}
+
+void UpdateLead(TankLead& lead, Player* bot, Unit* boss, Player* tank, uint32 fightMs)
+{
+    UpdateLead(lead, bot, boss, tank ? std::vector<Player*>{tank} : std::vector<Player*>{}, fightMs);
 }
 
 bool AwaitsLead(TankLead const& lead, Player* bot) { return Follows(lead, bot) && !lead.opened.Get(); }
@@ -65,5 +90,14 @@ void KeepLead(TankLead const& lead, Player* bot, Unit* boss)
 bool BreaksLead(TankLead const& lead, Player* bot, Action* action, RaidSplashCache& splash, Unit* boss)
 {
     return (AwaitsLead(lead, bot) || Braked(lead, bot)) && DamagesHeld(bot, action, splash, boss);
+}
+
+bool HealsEarly(TankLead const& lead, Player* bot, Action* action, RaidSplashCache& splash, Unit* boss)
+{
+    if (lead.tanks.empty() || !PlayerbotAI::IsHeal(bot))
+        return false;
+
+    bool const waits = !lead.opened.Get() || (lead.early && OutthreatsTank(lead, bot, boss));
+    return waits && splash.Of(action).cast && !HelpsLowAlly(bot, action->GetTarget());
 }
 }

@@ -23,6 +23,7 @@ namespace Naxxramas
 namespace
 {
 constexpr float SPLASH_REACH = 14.0f;
+constexpr float LOW_ALLY_PCT = 50.0f;
 constexpr float THREAT_CAP = 0.9f;
 constexpr float THREAT_RELEASE = 0.8f;
 }
@@ -57,6 +58,11 @@ bool DamagesHeld(Player* bot, Action* action, RaidSplashCache& splash, Unit* hel
     return inReach && IsRaidAreaDamage(AiOf(bot), action, splash);
 }
 
+bool HelpsLowAlly(Player* bot, Unit* patient)
+{
+    return patient && bot->IsFriendlyTo(patient) && patient->GetHealthPct() < LOW_ALLY_PCT;
+}
+
 bool OverThreat(Player* bot, Unit* target, Player* rival, bool braked)
 {
     float const top = target->GetThreatMgr().GetThreat(rival);
@@ -64,7 +70,8 @@ bool OverThreat(Player* bot, Unit* target, Player* rival, bool braked)
     return own > 0.0f && own >= (braked ? THREAT_RELEASE : THREAT_CAP) * top;
 }
 
-void UpdateBraked(RaidObs::ObsGuidSet& braked, Player* bot, Unit* held, Player* rival, bool (*brakes)(Player*))
+void UpdateBraked(RaidObs::ObsGuidSet& braked, Player* bot, Unit* held, Player* rival,
+                  std::function<bool(Player*)> const& brakes)
 {
     for (Player* member : LivingRaiders(bot))
     {
