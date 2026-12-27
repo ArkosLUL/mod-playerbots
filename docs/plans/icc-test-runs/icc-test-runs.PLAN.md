@@ -5285,6 +5285,13 @@ proposal of the study is agreed.
      - Proposal 1 is general code by the user's choice, an exception to 442: in `PlayerbotAI::UpdateAI` the `shipPassenger` check must not
        hold on instance maps. A commit of its own. Once tested, its hash and result go into the Gunship docs: another session sends it upstream
        from there.
+457. **Flame Leviathan's chased demolishers turn and throw at 10-man too** (2026-12-27, the user: "1,2 - yes"): 444's turn without its size
+     gate, on the 1.67 stacks a pull they lost in reach while chased at 10.
+458. **The raid pull countdown on Halion** (2026-12-27, the same answer): prepared by the countdown session once r10 is merged, 30 pulls
+     with it beside 30 without. Heroism stays in phase three (449).
+459. **Thorim's phase two camp gets seven places** (2026-12-27, the user: "3. Try it"): r77's layout, only the covered place moves. The gain
+     asked for is walking, 8 s a camp bot a pull; it goes out by the plan's table. The seventh place moves off the edge, to (2097, -249,
+     420.15): (2095, -247) has no floor a yard north or west of it, this one has 2 yd on every side.
 
 ## Facts
 
