@@ -322,6 +322,30 @@ a normal path for all 25. One round takes him about 4 min.
 - Not touched: `WaitsForTheFirstLead` (`HalionWalks.cpp`) keeps melee still until a tank has held him for 3 s, probably too long
   once he stays home.
 
+**Freya gains nothing from a countdown** (70 pulls at 25, 2026-12-27). Attuned to Nature heals her back: she is at 98 to 100%
+until 4:00 and at 44% at 5:00, whatever the raid does before. A potion or a long cast at the pull is wasted, and each Army is
+kept for a lasher wave. Where she is pulled does not matter either: at her stop (2343, -47) 9 kills at a median 343 s, on the
+walk 60 kills at 334 s, both without trouble.
+
+**What the start costs now** (25-man, newest traces without the countdown, 2026-12-27), as a guide for the next boss. Seconds
+lost in the first 20 s against the raid's rate from 20 to 60 s; Halion lost 7.5 s this way and got 5.7 s back at 25 normal.
+
+| Boss | Lost | Fight | Raid off him at the engage |
+|---|---|---|---|
+| Hodir | 16 s | 158 s, his cache breaks at 180 s | 83 yd, he runs 45 yd to the raid |
+| Blood-Queen, 25 heroic | 10 s | 279 s, Berserk at 330 s | 49 yd |
+| Marrowgar, 25 heroic | 7 s | 167 s | 43 yd |
+| Loatheb | 6 s | 172 s | 37 yd |
+| Ignis | 4 s | 160 s | 14 yd |
+| Rotface | 3 s | 238 s | 41 yd |
+| Kologarn, Blood Princes, Sindragosa, Valithria | none | | |
+
+The first six are in the row "stands still". **Blood-Queen comes first**, Marrowgar beside her. Hodir's figure is too
+high: his raid only reaches its full rate once the helpers' buffs are up and the first fire burns, at 19 to 22 s. Blood-Queen's
+strategy forbids Army and Mirror Image, so only the potion, the long casts and the tank's run count for her. Auriaya loses
+about 19 s, but she walks a route. Mimiron, Algalon, Yogg-Saron and Malygos show a loss only because nothing can be hit at
+their start.
+
 **Gluth.** With no victim he attacks a living player below z 300 within 50 yd of him, the first in the map's player list, not
 the nearest (`SelectPlayerInRoom`, `boss_gluth.cpp`). So 23 yd is no guide: nobody but the tank may land before the tank has
 him. The raid waits above z 300, the tank jumps to land at zero, the rest jump once Gluth's victim is the tank. The jump exists
