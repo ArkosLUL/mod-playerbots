@@ -1395,12 +1395,39 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
 
   - **Merged for 261:** Lich King r63 `daadfde6a` (467), Sindragosa r45 `2aad9b056` (every air tomb gets its bots at once; the swap taunt comes from
     1.5 yd and no longer turns a breath). No new places in either.
-  - **261**, from 22:26 on `2aad9b056`: Lich King and Sindragosa, 25H and 25N, 30 each, with a recording of each at 25H.
-  - **Merged for 262:** the countdown session's `5f96a32dd` (Hodir's totems wait for the countdown), with 30 pulls of Hodir 25N the user approved there.
-  - **Lanes running:** Halion r13 `fix` (464's proposal 5, late Infernos, the stopped dealers, the late way in, the Ember tank), Lich King r64 `fix`
-    (the early lost pulls of 260, and 463's round two: nobody shoots a siphoner, the under-10% rule goes too, out over 60 Life Siphon deaths in
-    30 pulls as 49 were there before).
-  - **Next lanes:** Anub'arak `fix` (Burrowers, over the 19 lost pulls), Rotface `positions`.
+  - **261**, 22:26 to 22:58 on `2aad9b056`, 120 raids, none lost, lowest free memory 11.6 GB, recordings of both at 25H:
+
+    | Boss | Kills (clean) | Median | Before | Next |
+    |---|---|---|---|---|
+    | Lich King 25H (r62, r63) | 0: 40% left, best 31%, 14 under 40% | | 44%, 35%, 7 (260); 40%, 36%, 13 (257) | r64; a second sample in 263 |
+    | Lich King 25N | 15 (9): A 6, B 3, C 6 | 12:21 to 12:53 | 15 | - |
+    | Sindragosa 25H (r45) | 30 (30) | 6:13 to 6:19 | 28 | done rule met: ask to close |
+    | Sindragosa 25N (r45) | 30 (30) | 7:19 to 7:24 | 30 | the same |
+
+    - *r45 stays whole, every aim met.* Air phases with a tomb over 20% at the 4th blast 10 of 60 at 25H and 9 of 86 at 25N, the last tomb 2.0 and
+      2.4 s after it, 318 of 359 and 369 of 430 tombs worn, no breath turned by a swap taunt.
+    - *r62's bombs stay:* Spirit Bomb dead a sword trip 4.5 and 1.8 (16.1), two blasts within 2 s 3 and 6%, Wicked Spirits 0.6 and 0.5 a trip (260, 261).
+    - *r62's Shadowfury hold looks harmful at 25H:* the free tank dead before phase two in 6 and 4 of 30 pulls (1; out over 4), ready on the way out in
+      23 of 29 and 19 of 29 (aim 24), 5 and 7 Shockwaves into the raid there (aim 2, out over 5), 11 and 14 dead to them. Harmless at 25N. r64 decides.
+    - *r63 kept for one more window, then judged:* members with neither cover 4.8 to 1.7 an Infest (aim 1.5), but 122 Infest deaths in phase two with 12 or more
+      alive (185 in 260 without it, 96 in 257; aim 60, out over 85) and 35% mana at its end. Two thirds of these dead were under 60% health when it
+      landed (61 of 94; 80 of 119 in 260; 54 of 73 in 257), so a later round tops up hurt raiders before each Infest.
+  - **262**, 22:57 to 23:03 on `e0a6bebbe`, for the countdown session: Hodir 25N 30 of 30, all clean, 2:39 (2:38).
+  - **Before 263:** the core and all modules recompiled for the core's `d18ccc150` (`LoadLocales`, off here) and the trace recorder's `e167a7c91`, both by the
+    simulation session with the user's yes there, as was MySQL's cache of 16 GB instead of 32 (23:21).
+  - **Merged for 263:** Halion r13 `0da2d59b4` (464's proposal 5: Heroism once a tank has held him for 5 s; hunters keep Misdirection for a landing and
+    his tank pulls the Inferno from range; no new places), the countdown session's `f293774de` with mod-dungeon-clear `3fec334` (waiting places at 14 more
+    bosses).
+  - **263**, on `f293774de`, no new raid after 00:12 as the PC goes off at 00:30: Halion 25H 60 and 25N 30 (r13), Lich King 25H 30 (r63 again, a second
+    sample), 225 countdown pulls the user approved in the countdown session, 15 each at 25N: Kologarn, Iron Assembly, Sartharion, Tenebron, Shadron,
+    Vesperon, Baltharus, Saviana, Anub'Rekhan, Faerlina, Maexxna, Heigan, Four Horsemen, Sapphiron, Malygos (speed kill off). Its analysis is theirs.
+  - **Lanes running:** Lich King r64 `fix` (the early lost pulls of 260, and 463's round two: nobody shoots a siphoner, the under-10% rule goes too, out over
+    60 Life Siphon deaths in 30 pulls as 49 were there before); Lich King r65 `positions`, plan only (463's round three: warlocks, hunters and mages apart
+    from the pile in phase two), worktree `rt-polish-val-kyr-twins`.
+  - **No `tactics` lane for the Lich King at 25H:** the research session does a third study of him (the clock, and everything after 40%), ordered by the
+    user there on 2026-12-27.
+  - **Next lanes:** Rotface `positions`; Putricide: his melee's walks and the 52 s a pull of holds before 80 and 35%, not his ranged again (r41's replay
+    found 2 s in nine layouts).
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
   constellation kite at (1602, -279), Halion's note `hal.burstlet` flipping every tick.
@@ -5511,6 +5538,8 @@ proposal of the study is agreed.
        Winter is held often at the Council, Deathwhisper and Valithria, but then at least 76% of the melee, hunters and tanks have the same buff from
        Strength of Earth Totem or an earlier Horn; at Sartharion the hold costs one Horn a pull, the one without it is the far second tank. Should a boss ever need it, the exemption goes into that boss's strategy (442).
      - Closed on the board: Blood Prince Council and Valithria (25H, 25N), Kel'Thuzad (10N, 25N), Gunship (25H, 25N).
+469. **Malygos is closed on the board** (2026-12-27, the user: "I want to see a fresh Malygos recording, you can drop it from scoreboard"), the speed kill
+     at a median 4:24 included. The recording: `D:/OBSRecordings/raid-pov/malygos-25n-20261227-2307-overhead/pull1.mp4`, a kill at 5:04.
 
 ## Facts
 
