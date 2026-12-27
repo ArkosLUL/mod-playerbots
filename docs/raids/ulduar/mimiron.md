@@ -99,7 +99,8 @@ needed 3.3 s.
 - **The escape fan stops at 90° off straight away**: past it the leg cuts back inside the blast, the last leg before 11
   of 20 blast hits.
 - **`mimiron frost bomb guard` zeroes the generic movers and gap-closers within 38 yd**, which walk bots back onto the
-  edge. A healer may be out of range of a far tank for the 10 s.
+  edge. A healer may be out of range of a far tank for the 10 s. Farther out `mimiron frost bomb charge guard` still holds
+  a gap-closer whose target stands in the blast: a flames dodge takes melee past 38 yd, and they charged back in.
 - **No leg may run deeper inside a live bomb's 32 yd than the bot stands** (`LegBombSafe`; walking out passes),
   slot approaches and the main tank's anchor walk alike. The phase 4 stack follows his escape, so slots land across the
   bomb, and formation and escape alternated for the whole fuse: 57 of 97 phase 4 deaths fell in the 20 s after a bomb.

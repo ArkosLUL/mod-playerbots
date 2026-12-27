@@ -169,7 +169,8 @@ void DefineMimiron(EncounterBuilder& e)
     e.Block("mimiron frost bomb guard", Role::Any, Rule<&NearFrostBomb>, Family::Charge,
             {"reach melee", "reach spell", "reach party member to heal", "set behind", "follow", "killing spree",
              "mimiron approach target action"});
-    e.Block("mimiron fire hold guard", Role::Any, Rule<&HeldByFire>, 0,
+    e.Block("mimiron frost bomb charge guard", Role::Any, Rule<&ChargesIntoFrostBomb>, Family::Charge);
+    e.Block("mimiron fire hold guard",Role::Any, Rule<&HeldByFire>, 0,
             {"reach melee", "reach spell", "reach party member to heal", "set behind", "follow",
              "mimiron approach target action"});
     e.Block("mimiron rocket guard", Role::Any, Rule<&NearRocket>, 0,

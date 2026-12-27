@@ -395,6 +395,12 @@ bool NearFrostBomb(Player* bot)
                    ULDUAR_MIMIRON_FROST_BOMB_CLEARANCE + ULDUAR_MIMIRON_FROST_BOMB_HOLD_MARGIN);
 }
 
+bool ChargesIntoFrostBomb(Player* bot)
+{
+    Unit* const target = ViewOf(bot).nearRoom ? CurrentTargetOf(bot) : nullptr;
+    return target && !LegBombSafe(At(bot), FloorOf(bot), At(target));
+}
+
 bool NearRocket(Player* bot)
 {
     return ViewOf(bot).nearRoom && AnyNear(FloorOf(bot).rockets, At(bot),
