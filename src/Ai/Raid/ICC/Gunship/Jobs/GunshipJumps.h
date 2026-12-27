@@ -16,6 +16,7 @@ enum class GsbJump : uint8
     None,
     Walk,
     Fire,
+    Glide,
     InFlight
 };
 

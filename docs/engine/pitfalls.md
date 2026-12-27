@@ -105,7 +105,8 @@ carry `SPELL_AURA_ALLOW_ONLY_ABILITY`, under which `Spell::CheckCast` fails ever
   map with neither vmaps nor `.map` surface (Eye of Eternity) answers height 0.0.
 - **A gameobject floor or a transport deck has no navmesh** (ToC's arena GO 195527, the Lich King's platform, the
   gunships). A routed move goes to whatever mesh lies around or below it: pass `exact_waypoint = true` with the floor's
-  own Z and judge the walk by distance moved. On a deck `FindNearestPositionClearOfHazards` refuses every candidate, so
+  own Z and judge the walk by distance moved. That needs the bot to be the ship's passenger: in the air between two
+  ships the core puts the end of any `MoveTo` on the ground below, exact or not, and only `JumpTo` keeps its Z. On a deck `FindNearestPositionClearOfHazards` refuses every candidate, so
   a dodge sweeps its own points in transport-local coordinates (`Transport::CalculatePassengerOffset`, [Gunship
   Battle](../raids/icecrown-citadel/icecrown-gunship-battle.md)).
 - **A floor check clips a point back to a gameobject's edge.** `EncounterHelpers::ValidateFloorPoint` raycasts from the
@@ -415,6 +416,9 @@ Taking upstream's side on any of these compiles.
   upstream's flat 10% a piece ([itemization.md](../systems/itemization.md#set-bonuses)).
 - **`AttackersValue::IsPossibleTarget` has upstream's `IsInCombatWith(bot)` gate**, so helpers on `"possible targets"`
   find a mob slightly before the pull: `nullptr` is no test for "not engaged yet".
+- **`shipPassenger` in `PlayerbotAI::UpdateAI` holds only on maps that are not `Instanceable()`.** Without it a bot
+  that rocket-jumps to the other gunship stays a passenger of the one it left, and the enemy captain ignores it
+  ([icecrown-gunship-battle.md](../raids/icecrown-citadel/icecrown-gunship-battle.md)).
 
 ## State does not cross objects
 

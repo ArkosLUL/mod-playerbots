@@ -40,7 +40,6 @@ constexpr float GSB_ARTILLERY_RADIUS = 4.0f;
 constexpr uint32 SPELL_GSB_BURNING_PITCH = 69660;
 constexpr float GSB_PITCH_RADIUS = 5.0f;
 constexpr uint32 SPELL_GSB_OVERHEAT = 69487;
-constexpr uint32 SPELL_GSB_SHADOW_CHANNELING = 43897;
 constexpr uint32 SPELL_GSB_ROCKET_PACK_FLIGHT = 68721;
 constexpr uint32 SPELL_GSB_EXPERIENCED = 71188;
 constexpr uint32 SPELL_GSB_VETERAN = 71193;
@@ -62,6 +61,7 @@ constexpr float GSB_ZAFOD_RANGE = 150.0f;
 constexpr float GSB_TAUNT_RANGE = 30.0f;
 constexpr float GSB_STAND_PARK = 1.0f;
 constexpr float GSB_STAND_UNPARK = 2.5f;
+constexpr float GSB_SEAT_STAND = 8.0f;
 constexpr float GSB_DODGE_TRIGGER_MARGIN = 1.5f;
 constexpr float GSB_DODGE_CLEAR_MARGIN = GSB_STAND_PARK + 1.5f;
 static_assert(GSB_DODGE_TRIGGER_MARGIN < GSB_DODGE_CLEAR_MARGIN, "a dodge has to end outside its own trigger");
@@ -86,6 +86,7 @@ struct GsbSide
     Position landing;
     Position tankSpot;
     Position portalExit;
+    Position freezeSlot;
 };
 
 enum class GsbDeck : uint8
@@ -130,6 +131,7 @@ bool GsbLive(PlayerbotAI* botAI);
 GsbDeck GsbDeckAt(GsbSide const& side, Position const& pos);
 GsbDeck GsbDeckOf(GsbSide const& side, Unit* unit);
 GsbDeck GsbBotDeck(PlayerbotAI* botAI);
+bool GsbOverGap(Player* bot, GsbSide const& side);
 }
 
 #endif

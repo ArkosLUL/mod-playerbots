@@ -58,6 +58,29 @@ bool IccGunshipWalkAction::WalkTo(Position const& spot, MovementPriority priorit
                   false, priority);
 }
 
+bool IccGunshipWalkAction::WalkClear(Position const& spot, MovementPriority priority)
+{
+    Position const* inFlight = WalkInFlight();
+    Position leg;
+    if (!GsbWalkLeg(botAI, spot, inFlight, leg))
+    {
+        if (inFlight)
+        {
+            bot->GetMotionMaster()->Clear();
+            bot->StopMoving();
+            AI_VALUE(LastMovement&, "last movement").clear();
+        }
+
+        DropWalk();
+        return false;
+    }
+
+    if (inFlight && inFlight->GetExactDist2d(leg) <= WALK_SPOT_TOLERANCE)
+        return true;
+
+    return WalkTo(leg, priority);
+}
+
 bool IccGunshipWalkAction::BookedOnWalkSpot()
 {
     LastMovement& last = AI_VALUE(LastMovement&, "last movement");
@@ -74,24 +97,30 @@ bool IccGunshipDodgeAction::Execute(Event /*event*/)
     if (!side)
         return false;
 
-    std::vector<EncounterHelpers::HazardCircle> const hazards = GsbHazards(botAI);
+    std::vector<EncounterHelpers::HazardCircle> const hazards = GsbHazards(botAI, true);
+    std::vector<EncounterHelpers::HazardCircle> const landing = GsbHazards(botAI, false);
     LastMovement& last = AI_VALUE(LastMovement&, "last movement");
     if (!bot->isMoving() && last.msTime && getMSTimeDiff(last.msTime, getMSTime()) > WALK_STALL_MS)
         last.clear();
 
     if (bot->isMoving() && last.msTime && last.priority == MovementPriority::MOVEMENT_FORCED &&
-        ClearOf(hazards, last.lastMoveShort.GetPositionX(), last.lastMoveShort.GetPositionY(), GSB_DODGE_TRIGGER_MARGIN))
+        ClearOf(landing, last.lastMoveShort.GetPositionX(), last.lastMoveShort.GetPositionY(), GSB_DODGE_TRIGGER_MARGIN))
         return true;
 
     Position prefer = bot->GetPosition();
     Position stand;
-    if (GsbStandOf(botAI, stand) != GsbStandKind::None)
+    GsbState const* state = StateOf(bot);
+    Creature* cannon = state && DutyIn(*state, bot) == GsbDuty::Cannon ? GsbOwnCannon(*state, bot) : nullptr;
+    if (cannon)
+        prefer = cannon->GetPosition();
+    else if (GsbStandOf(botAI, stand) != GsbStandKind::None)
         prefer = stand;
 
     GsbDeck const deck = GsbDeckOf(*side, bot);
     Position spot;
     if (!SweepDeck(bot, deck, hazards, GSB_DODGE_CLEAR_MARGIN, prefer, spot) &&
-        !SweepDeck(bot, deck, hazards, GSB_DODGE_TRIGGER_MARGIN + 0.5f, prefer, spot))
+        !SweepDeck(bot, deck, hazards, GSB_DODGE_TRIGGER_MARGIN + 0.5f, prefer, spot) &&
+        !SweepDeck(bot, deck, landing, GSB_DODGE_TRIGGER_MARGIN + 0.5f, prefer, spot))
         return false;
 
     if (bot->GetMap()->IsHeroic() && bot->IsMovementPreventedByCasting())
@@ -107,15 +136,16 @@ bool IccGunshipRocketJumpAction::Execute(Event /*event*/)
     Position spot;
     GsbJump const plan = GsbJumpPlan(botAI, spot);
     if (plan == GsbJump::Walk)
-    {
-        if (Position const* inFlight = WalkInFlight())
-            if (inFlight->GetExactDist2d(spot) <= WALK_SPOT_TOLERANCE)
-                return true;
-
-        return WalkTo(spot, MovementPriority::MOVEMENT_COMBAT);
-    }
+        return WalkClear(spot, MovementPriority::MOVEMENT_COMBAT);
 
     DropWalk();
+    if (plan == GsbJump::Glide)
+    {
+        AI_VALUE(LastMovement&, "last movement").clear();
+        return JumpTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(),
+                      MovementPriority::MOVEMENT_FORCED);
+    }
+
     if (plan != GsbJump::Fire)
         return false;
 
@@ -175,16 +205,28 @@ bool IccGunshipTankDefensiveAction::Execute(Event /*event*/)
 
 bool IccGunshipEnterCannonAction::Execute(Event /*event*/)
 {
-    if (bot->GetVehicle() || !GsbWantsCannon(botAI))
+    GsbState const* state = StateOf(bot);
+    if (!state || bot->GetVehicle() || !GsbWantsCannon(botAI))
         return false;
 
-    Creature* cannon = GsbFreeCannon(botAI);
+    Creature* cannon = GsbOwnCannon(*state, bot);
     if (!cannon)
         return false;
 
     if (bot->GetDistance(cannon) > INTERACTION_DISTANCE)
-        return MoveTo(cannon);
+    {
+        Position const spot = GsbBesideCannon(bot, cannon);
+        if (!GsbSeatFirst(botAI))
+            return WalkClear(spot, MovementPriority::MOVEMENT_COMBAT);
 
+        if (Position const* inFlight = WalkInFlight())
+            if (inFlight->GetExactDist2d(spot) <= WALK_SPOT_TOLERANCE)
+                return true;
+
+        return WalkTo(spot, MovementPriority::MOVEMENT_FORCED);
+    }
+
+    DropWalk();
     botAI->RemoveShapeshift();
     bot->GetMotionMaster()->Clear();
     bot->StopMoving();
@@ -237,11 +279,7 @@ bool IccGunshipStandAction::Execute(Event /*event*/)
         return false;
     }
 
-    if (Position const* inFlight = WalkInFlight())
-        if (inFlight->GetExactDist2d(spot) <= WALK_SPOT_TOLERANCE)
-            return true;
-
-    return WalkTo(spot, MovementPriority::MOVEMENT_COMBAT);
+    return WalkClear(spot, MovementPriority::MOVEMENT_COMBAT);
 }
 
 bool IccGunshipRocketPackSetupAction::Execute(Event /*event*/)

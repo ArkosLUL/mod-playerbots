@@ -4,7 +4,8 @@
 
 A synthetic pull pins the freeze steps, the thaw stacks, the roster, the deck times, the boarding windows,
 the cannon aims, the dodges, the captain-name alias, the captain's Cleave chains, the burst cooldowns and
-the boarding party's burst saved for the first mage, and the shared v14 fixture shows every section reads
+the boarding party's burst saved for the first mage, a second one pins a freeze's landings and seats and the
+yards on foot, and the shared v14 fixture shows every section reads
 empty on a trace that is not the gunship.
 """
 from __future__ import annotations
@@ -134,6 +135,58 @@ def burst_pull() -> list[dict]:
         {"t": 34000, "e": "cast", "s": SHIV, "sp": 12292, "tgt": SHIV},
         {"t": 34000, "e": "cast", "s": BULWARK, "sp": 31884, "tgt": BULWARK},
         {"t": 36000, "e": "cast", "s": WARD, "sp": 32182, "tgt": WARD},
+    ]
+
+
+MAGE = (1 << 32) | 903
+PORTAL_MAGE = (1 << 32) | 904
+HOME_Y, ENEMY_Y = 2050.0, 2000.0
+
+
+def spot(guid: int, x: float, y: float, health: float = 100.0, target: int = 0) -> list:
+    return [guid, x, y, 467.0, 0.0, health, 100.0, target, 0, 0, 0, 0, 0, 100.0]
+
+
+def crossing_pull() -> list[dict]:
+    """The mage seen 5 s before the ice, the tank across at the ice, the boarder 2 s later, one gunner back
+    in his seat 1.5 s after the thaw, a second one never, and a boarder on the raid's own deck."""
+    kept = [rec for rec in pull() if rec.get("e") in ("hdr", "pull", "unit", "end")]
+    snaps = [
+        {"t": 20000, "e": "snap", "u": [spot(SHIV, 0.0, HOME_Y), spot(ADD, 5.0, HOME_Y)]},
+        {"t": 21000, "e": "snap", "u": [spot(SHIV, 6.0, HOME_Y), spot(ADD, 5.0, HOME_Y)]},
+        {"t": 21500, "e": "snap", "u": [spot(SHIV, 26.0, HOME_Y), spot(ADD, 5.0, HOME_Y)]},
+        {"t": 32000, "e": "snap", "u": [spot(SHIV, 26.0, ENEMY_Y), spot(MAGE, 0.0, ENEMY_Y),
+                                        spot(PORTAL_MAGE, 40.0, ENEMY_Y, 80.0), spot(CAPTAIN, 30.0, ENEMY_Y),
+                                        spot(BULWARK, 28.0, ENEMY_Y)]},
+        {"t": 33000, "e": "snap", "u": [spot(SHIV, 23.0, ENEMY_Y), spot(MAGE, 0.0, ENEMY_Y, 90.0),
+                                        spot(CAPTAIN, 30.0, ENEMY_Y, target=BULWARK)]},
+        {"t": 34000, "e": "snap", "u": [spot(SHIV, 23.0, ENEMY_Y), spot(MAGE, 0.0, ENEMY_Y, 50.0),
+                                        spot(CAPTAIN, 30.0, ENEMY_Y, target=SHIV)]},
+    ]
+    return kept + snaps + [
+        {"t": 0, "e": "unit", "g": MAGE, "en": 37117, "n": "Kor'kron Battle-Mage"},
+        {"t": 0, "e": "unit", "g": PORTAL_MAGE, "en": 37117, "n": "Kor'kron Battle-Mage"},
+        note(100, BULWARK, gsb.DUTY, "boardtank"),
+        note(100, SHIV, gsb.DUTY, "boarder"),
+        note(100, ARROW, gsb.DUTY, "cannon"),
+        note(100, MEND, gsb.DUTY, "cannon"),
+        note(100, SHIV, gsb.PHASE, "fight"),
+        note(100, SHIV, gsb.DECK, "friendly"),
+        note(100, ARROW, gsb.DECK, "cannon"),
+        note(100, MEND, gsb.DECK, "cannon"),
+        note(25000, SHIV, gsb.PHASE, "mage"),
+        note(25000, BULWARK, gsb.BOARD, "go"),
+        note(25000, SHIV, gsb.BOARD, "wait"),
+        note(29000, SHIV, gsb.BOARD, "go"),
+        note(30000, SHIV, gsb.PHASE, "frozen"),
+        note(30000, BULWARK, gsb.DECK, "enemy"),
+        note(30200, ARROW, gsb.DECK, "friendly"),
+        note(30200, MEND, gsb.DECK, "friendly"),
+        note(32000, SHIV, gsb.DECK, "enemy"),
+        note(48000, SHIV, gsb.PHASE, "fight"),
+        note(49500, ARROW, gsb.DECK, "cannon"),
+        {"t": 40000, "e": "dmg", "s": ADD, "d": ARROW, "sp": 69689, "a": 8000, "ok": 0, "hp": 60.0},
+        {"t": 41000, "e": "dmg", "s": CAPTAIN, "d": BULWARK, "sp": gsb.CLEAVE, "a": 9000, "ok": 0, "hp": 60.0},
     ]
 
 
@@ -312,6 +365,27 @@ class SyntheticPull(unittest.TestCase):
         records = [rec for rec in burst_pull() if rec.get("k") != gsb.PHASE]
         self.assertIsNone(gsb.party_burst(load(records)))
         self.assertEqual(gsb.guide_party_burst(load(records)), ("n/a", "no freeze"))
+
+    def test_a_freeze_from_the_mages_run_to_the_seats(self):
+        [row] = gsb.freeze_rows(load(crossing_pull()))
+        self.assertEqual((row["start"], row["length"], row["mage"], row["tank"], row["party"], row["hit"]),
+                         (30000, 18000, -5000, 0, 2000, 3000))
+        self.assertEqual(row["seats"], [1500, None])
+        self.assertEqual(dict(row["victims"]), {"nobody": 1, "boardtank": 1, "boarder": 1})
+
+    def test_a_go_before_the_ice_belongs_to_that_freeze(self):
+        [freeze] = gsb.boarding(load(crossing_pull()))
+        self.assertEqual((freeze["go"], freeze["party"]), (25000, 29000))
+
+    def test_walking_leaves_out_charges_and_the_jump(self):
+        trace = load(crossing_pull())
+        self.assertEqual(gsb.walked(trace), {"boarder": {"home": 6.0, "enemy": 3.0}})
+        self.assertEqual(gsb.rocket_hits(trace), {"cannon": 1})
+        self.assertEqual(gsb.attackers_home(trace), [(20000, 1), (21000, 1), (21500, 1)])
+
+    def test_the_horde_raids_own_deck_is_the_southern_one(self):
+        self.assertEqual([gsb.deck_side(y) for y in (2050.0, 2000.0, 2420.0, 2449.0)],
+                         ["home", "enemy", "home", "enemy"])
 
     def test_a_captain_named_trace_is_the_gunship(self):
         self.assertTrue(gsb.mine(load(pull(boss="muradin-bronzebeard"))))

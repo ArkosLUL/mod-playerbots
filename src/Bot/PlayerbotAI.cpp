@@ -478,7 +478,8 @@ void PlayerbotAI::UpdateAI(uint32 elapsed, bool minimal)
         Transport* const transport = bot->GetTransport();
         bool const intentionalRide =
             transport && lastMove.lastTransportEntry && transport->GetEntry() == lastMove.lastTransportEntry;
-        bool const shipPassenger = transport && transport->IsMotionTransport() && transport->GetPassengers().count(bot);
+        bool const shipPassenger = transport && transport->IsMotionTransport() && !bot->GetMap()->Instanceable() &&
+                                   transport->GetPassengers().count(bot);
         if (!intentionalRide && !shipPassenger)
         {
             Transport* newTransport = bot->GetMap()->GetTransportForPos(bot->GetPhaseMask(), bot->GetPositionX(),

@@ -7,12 +7,15 @@
 #ifndef PLAYERBOTS_ICCGUNSHIPCANNONS_H
 #define PLAYERBOTS_ICCGUNSHIPCANNONS_H
 
-#include "GunshipCommon.h"
+#include "GunshipState.h"
 
 namespace IccGunship
 {
 bool GsbWantsCannon(PlayerbotAI* botAI);
-Creature* GsbFreeCannon(PlayerbotAI* botAI);
+Creature* GsbOwnCannon(GsbState const& state, Player* bot);
+Position GsbBesideCannon(Player* bot, Creature* cannon);
+bool GsbSeatFirst(PlayerbotAI* botAI);
+void UpdateSeatRush(PlayerbotAI* botAI, GsbState& state, GsbSide const& side, uint32 now);
 Unit* GsbCannonTarget(PlayerbotAI* botAI, Unit* cannon);
 }
 

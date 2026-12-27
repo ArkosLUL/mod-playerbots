@@ -35,7 +35,8 @@ GsbSide const GSB_ALLIANCE{false,
                            Position(-389.26788f, 2045.9136f, 467.56168f),
                            Position(-383.01166f, 2022.8046f, 467.38193f),
                            Position(26.0f, 24.0f, 36.1f),
-                           Position(-17.55738f, -0.090421f, 21.18366f)};
+                           Position(-17.55738f, -0.090421f, 21.18366f),
+                           Position(13.58548f, 0.3867192f, 34.99243f)};
 
 GsbSide const GSB_HORDE{true,
                         NPC_CANNONH,
@@ -51,7 +52,8 @@ GsbSide const GSB_HORDE{true,
                         Position(-444.74533f, 2420.1208f, 470.78748f),
                         Position(-449.17645f, 2449.2705f, 470.9257f),
                         Position(0.0f, -20.5f, 20.6f),
-                        Position(7.461699f, 0.158853f, 35.72989f)};
+                        Position(7.461699f, 0.158853f, 35.72989f),
+                        Position(-9.479858f, 0.05663967f, 20.77026f)};
 
 char const* DeckName(GsbDeck deck)
 {
@@ -202,5 +204,14 @@ GsbDeck GsbBotDeck(PlayerbotAI* botAI)
     GsbDeck const deck = side ? GsbDeckOf(*side, bot) : GsbDeck::None;
     RaidObs::NoteDerived(bot, "gsb.deck", DeckName(deck));
     return deck;
+}
+
+bool GsbOverGap(Player* bot, GsbSide const& side)
+{
+    if (bot->GetTransport() || bot->GetVehicle() || GsbDeckOf(side, bot) == GsbDeck::Falling)
+        return false;
+
+    float const y = bot->GetPositionY();
+    return y > std::min(side.homeBoundY, side.enemyBoundY) && y < std::max(side.homeBoundY, side.enemyBoundY);
 }
 }

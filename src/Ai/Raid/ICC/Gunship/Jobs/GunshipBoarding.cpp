@@ -6,6 +6,7 @@
 
 #include "GunshipBoarding.h"
 
+#include "Group.h"
 #include "Gunship.h"
 #include "Playerbots.h"
 #include "RaidObs.h"
@@ -16,7 +17,7 @@ namespace IccGunship
 {
 namespace
 {
-constexpr uint32 GSB_NO_TANK_GO_MS = 15000;
+constexpr uint32 GSB_NO_TANK_GO_MS = 2000;
 constexpr uint32 GSB_BOARD_CAP_MS = 30000;
 constexpr float GSB_LANDING_CLEAR = 12.0f;
 
@@ -59,11 +60,22 @@ bool InBoardingParty(GsbState const& state, Player* bot, GsbDuty duty)
     return BoardsAtFreeze(state, bot, duty) && (duty != GsbDuty::Cannon || !bot->GetVehicle());
 }
 
-bool CaptainHeld(GsbSide const& side, Creature* captain)
+bool TankAcross(Player* bot, GsbSide const& side)
 {
-    Unit* victim = captain ? captain->GetVictim() : nullptr;
-    Player* player = victim ? victim->ToPlayer() : nullptr;
-    return player && IsTankPlayer(player) && GsbDeckOf(side, player) == GsbDeck::Enemy;
+    Group* group = bot->GetGroup();
+    if (!group)
+        return false;
+
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (member && member->IsAlive() && member->IsInWorld() && member->GetMapId() == bot->GetMapId() &&
+            member->GetInstanceId() == bot->GetInstanceId() && IsTankPlayer(member) &&
+            !member->HasAura(SPELL_GSB_ROCKET_PACK_FLIGHT) && GsbDeckOf(side, member) == GsbDeck::Enemy)
+            return true;
+    }
+
+    return false;
 }
 
 bool LandingClear(GsbSide const& side, Creature* captain)
@@ -87,7 +99,7 @@ GsbBoard DeriveBoard(GsbState const& state, GsbSide const& side, Player* bot)
 {
     GsbDuty const duty = DutyIn(state, bot);
     GsbDeck const deck = GsbDeckOf(side, bot);
-    if (!state.frozen || !InBoardingParty(state, bot, duty))
+    if (!state.boarding || !InBoardingParty(state, bot, duty))
         return deck == GsbDeck::Enemy ? GsbBoard::Back : GsbBoard::Home;
 
     if (state.retreat.Get())
@@ -96,12 +108,12 @@ GsbBoard DeriveBoard(GsbState const& state, GsbSide const& side, Player* bot)
     if (duty == GsbDuty::BoardTank || deck == GsbDeck::Enemy)
         return GsbBoard::Go;
 
-    uint32 const frozenMs = getMSTimeDiff(state.frozenSinceMs, getMSTime());
+    uint32 const frozenMs = state.frozen ? getMSTimeDiff(state.frozenSinceMs, getMSTime()) : 0;
     if (frozenMs > GSB_BOARD_CAP_MS)
         return GsbBoard::Go;
 
-    Creature* captain = AliveCreature(bot, state.captain);
-    if (LandingClear(side, captain) && (CaptainHeld(side, captain) || frozenMs > GSB_NO_TANK_GO_MS))
+    if (LandingClear(side, AliveCreature(bot, state.captain)) &&
+        (frozenMs > GSB_NO_TANK_GO_MS || TankAcross(bot, side)))
         return GsbBoard::Go;
 
     return GsbBoard::Wait;
@@ -111,6 +123,8 @@ void UpdateFreeze(PlayerbotAI* botAI, GsbState& state, uint32 now)
 {
     Player* bot = botAI->GetBot();
     bool const frozen = GsbCannonsFrozen(botAI);
+    bool const boarding = frozen || AliveCreature(bot, state.mage);
+    RaidObs::NoteDerived(bot, "gsb.phase", frozen ? "frozen" : boarding ? "mage" : "fight");
     Creature* captain = AliveCreature(bot, state.captain);
     if (frozen && !state.frozen)
     {
@@ -121,15 +135,23 @@ void UpdateFreeze(PlayerbotAI* botAI, GsbState& state, uint32 now)
     if (!frozen && state.frozen)
     {
         state.thawed = true;
-        state.releasedMs = now;
         state.fury = captain ? FuryStacks(captain) : 0u;
+    }
+
+    if (boarding && !state.boarding)
+        state.seatRush.clear();
+
+    if (!boarding && state.boarding)
+    {
+        state.releasedMs = now;
         if (state.retreat.Get())
             state.retreat = 0u;
     }
 
     state.furyWindow = captain ? static_cast<uint32>(FuryWindow(captain)) : 0u;
     state.frozen = frozen;
-    if (!frozen || !captain)
+    state.boarding = boarding;
+    if (!boarding || !captain)
         return;
 
     uint32 const stacks = FuryStacks(captain);
@@ -154,7 +176,6 @@ bool GsbCannonsFrozen(PlayerbotAI* botAI)
         if (Creature* cannon = AliveCreature(bot, guid))
             frozen = frozen || cannon->HasAura(SPELL_BELOW_ZERO);
 
-    RaidObs::NoteDerived(bot, "gsb.phase", frozen ? "frozen" : "fight");
     return frozen;
 }
 
