@@ -14,20 +14,41 @@ unmodified 3.3.5a client. The user plans to propose it upstream, so it must not 
 
 2026-12-26: steps 0 to 5 are in `Custom` (`f3310cbc2`, mod-dungeon-clear `58b4115`), switched off.
 
-Step 8 is in `Custom` (`990f8963d`, `740519929`), switched off and not run in game: the shared part (`RaidWaitingPlaces.*`,
+Step 8 is in `Custom` (`990f8963d`, `740519929`), switched off: the shared part (`RaidWaitingPlaces.*`,
 `RaidWaitingGeometry.h` with its native test), Festergut, General Vezax and Patchwerk (`NaxxWaitingBosses.cpp`, places approved
 by the user on 2026-12-26). A fresh reviewer read all but Patchwerk, findings fixed. Further work goes on in branch
 `raid-waiting-places` (worktree `build-toc-wt/raid-waiting-places`).
 
 Its test pulls are in mod-dungeon-clear `Custom` (`afaec99`): the raid gathers before its count, `icc-festergut` and `uld-vezax`
 count down, and the new row `naxx-patchwerk-west` lands the raid at the west end and waits up to 300 s for Patchwerk.
-`naxx-patchwerk` lands it in the pocket east of him and stays without a count. The user approved 30 pulls each at Festergut (25
-heroic), Vezax (25) and `naxx-patchwerk-west` (25 normal), with both settings at 1; the "Raid progression loop" session plans them
-for window 245 on 2026-12-27 and sends start, end and report folder.
+`naxx-patchwerk` lands it in the pocket east of him and stays without a count.
 
-Grobbulus is built and checked, not merged and not run in game: `3fb1b957d` on `raid-waiting-places`, his counted test row
-`59bd8c8` on mod-dungeon-clear `feat/pull-places` (worktree `build-toc-wt/dc-pull-places`). Merging and test pulls each wait for
-the user's word.
+The waiting places ran in window 245 on 2026-12-27, build `177bcd0c2`, 15 pulls with and 15 without the countdown each (traces
+`631_*`, `603_*`, `533_*` from epoch 1798369600 on). Every pull was a kill:
+
+| Boss | Deaths per pull | Mean kill time | Raid damage a second, first 15 s |
+|---|---|---|---|
+| Festergut, 25 heroic | 0.0 / 0.0 | 226.5 ± 0.8 / 229.0 ± 1.0 s | 277k / 227k |
+| General Vezax, 25 | 0.1 / 0.7 | 313.0 ± 4.6 / 314.8 ± 3.8 s | 82k / 74k |
+| Patchwerk west, 25 normal | 0.0 / 0.7 | 128.7 ± 0.7 / 153.3 ± 1.2 s | not comparable |
+
+- Every bot stood in its place when the fight began, no count was forced, and no early cast was cancelled. The raid was ready
+  after 0 s at Festergut and 4 s at Vezax (once 23 s, for bots below 80% mana). At Patchwerk the count waited 47 to 52 s for
+  him to stop. The boss was on a tank within 0.8 s of every start.
+- Festergut and Vezax started 0.0 to 0.3 s after zero in all 30 pulls.
+- **At Patchwerk 8 of 15 fights began 6.4 to 9.4 s before zero.** Army of the Dead ghouls rise up to 15 yd from the death knight
+  (42651, radius 15), and he notices them at 23 yd. In each of the 8 a ghoul rose 15 to 21 yd from him, in two of them from a
+  melee death knight 31 yd off. Festergut and Vezax have Army switched off. Fixed in `6db2c80fd`: no Army closer than the
+  clearance plus 15 yd (41 yd at Patchwerk), except where the boss can not be attacked yet (Jaraxxus).
+- Patchwerk's kill times do not compare: without the countdown the run sets him on the tank from wherever he walks.
+
+Grobbulus (`3fb1b957d`) and the Army fix (`6db2c80fd`) are built and checked on `raid-waiting-places`, not merged and not run in
+game; his counted test row is `59bd8c8` on mod-dungeon-clear `feat/pull-places` (worktree `build-toc-wt/dc-pull-places`).
+Merging and test pulls each wait for the user's word.
+
+**Proposed, waits for the user's word:** damage dealing death knights wait 43 yd from the stop at Patchwerk and Grobbulus, behind
+the ranged, so that Army is possible there. From the melee row (31 yd and up) most of them skip it. `navprobe`: floor, sight and
+a normal path for three places at each boss. Tank death knights stay in front and skip Army.
 
 Round 1 (step 6) ran in window 238 on build `aeb1f818d`, 25 heroic, countdown on in every second raid. Each cell is with /
 without the countdown:
