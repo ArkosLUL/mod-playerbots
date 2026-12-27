@@ -8,6 +8,7 @@
 
 #include "Group.h"
 #include "Gunship.h"
+#include "GunshipJumps.h"
 #include "Playerbots.h"
 #include "RaidObs.h"
 #include "SpellAuras.h"
@@ -19,7 +20,6 @@ namespace
 {
 constexpr uint32 GSB_NO_TANK_GO_MS = 2000;
 constexpr uint32 GSB_BOARD_CAP_MS = 30000;
-constexpr float GSB_LANDING_CLEAR = 12.0f;
 
 char const* BoardName(GsbBoard board)
 {
@@ -78,16 +78,6 @@ bool TankAcross(Player* bot, GsbSide const& side)
     return false;
 }
 
-bool LandingClear(GsbSide const& side, Creature* captain)
-{
-    if (!captain)
-        return true;
-
-    Unit* victim = captain->GetVictim();
-    return captain->GetExactDist2d(side.landing) >= GSB_LANDING_CLEAR &&
-           (!victim || victim->GetExactDist2d(side.landing) >= GSB_LANDING_CLEAR);
-}
-
 uint32 RetreatStacks(Creature* captain)
 {
     int32 const perStack = FuryPerStack(captain);
@@ -112,8 +102,7 @@ GsbBoard DeriveBoard(GsbState const& state, GsbSide const& side, Player* bot)
     if (frozenMs > GSB_BOARD_CAP_MS)
         return GsbBoard::Go;
 
-    if (LandingClear(side, AliveCreature(bot, state.captain)) &&
-        (frozenMs > GSB_NO_TANK_GO_MS || TankAcross(bot, side)))
+    if (GsbLandingClear(state, side, bot) && (frozenMs > GSB_NO_TANK_GO_MS || TankAcross(bot, side)))
         return GsbBoard::Go;
 
     return GsbBoard::Wait;

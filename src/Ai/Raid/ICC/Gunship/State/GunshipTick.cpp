@@ -17,6 +17,7 @@
 #include "GunshipCannons.h"
 #include "GunshipDefensives.h"
 #include "GunshipHazards.h"
+#include "GunshipJumps.h"
 #include "GunshipStands.h"
 #include "GunshipStateWrite.h"
 #include "Group.h"
@@ -367,6 +368,7 @@ void GsbTick(PlayerbotAI* botAI)
     RefreshUnits(state, bot, *side, now, live);
     RefreshRoster(state, bot, now);
     RaidObs::NoteDerived(bot, "gsb.duty", DutyName(DutyIn(state, bot)));
+    UpdateFlight(botAI, state, *side, now, live);
     if (!live)
         return;
 

@@ -50,6 +50,13 @@ struct GsbSeatRush
     Position rocket;
 };
 
+struct GsbFlight
+{
+    Position landing;
+    uint32 startMs = 0;
+    bool flew = false;
+};
+
 struct GsbState
 {
     uint32 unitsMs = 0;
@@ -80,6 +87,8 @@ struct GsbState
 
     std::unordered_map<ObjectGuid, GsbStand> stands;
     std::unordered_set<ObjectGuid> placed;
+    std::unordered_map<ObjectGuid, GsbFlight> flights;
+    std::unordered_set<ObjectGuid> jumpRefused;
     std::unordered_map<ObjectGuid, Position> notedCasts;
 
     RaidObs::ObsValue<uint32> furyWindow{"gsb.furywindow", 0};
@@ -90,6 +99,8 @@ struct GsbState
 GsbState const* StateOf(Player* bot);
 GsbDuty DutyIn(GsbState const& state, Player* bot);
 void NoteGsbTankDefensive(PlayerbotAI* botAI);
+void NoteGsbJump(PlayerbotAI* botAI, Position const& landing);
+void HoldGsbShip(PlayerbotAI* botAI);
 bool HasGsbLegacyRti(PlayerbotAI* botAI);
 void GsbTick(PlayerbotAI* botAI);
 void GsbReset(PlayerbotAI* botAI);
