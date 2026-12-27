@@ -22,7 +22,8 @@ holds are rules in his own definition. `Shared/` holds what several bosses use: 
 
 ## Tank lead
 
-Sapphiron, Maexxna, Heigan, Gluth, Stalagg and Feugen, each through its own `TankLead`. Damage dealers and the other tanks:
+Sapphiron, Maexxna, Heigan, Gluth, Stalagg and Feugen, each through its own `TankLead`. Damage dealers and the other tanks
+(at Gluth [only a wounded one](gluth.md#tanks)):
 
 - **Start** (`opened`) once the boss tank has held the boss for 3 s in a row, at the latest after 10 s; pets wait too.
 - **Stop** (`braked`) at 90% of the threat of the tank who holds the boss, else of the boss tank, until 80%; never while that threat

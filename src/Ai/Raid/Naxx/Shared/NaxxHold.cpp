@@ -64,7 +64,8 @@ bool OverThreat(Player* bot, Unit* target, Player* rival, bool braked)
     return own > 0.0f && own >= (braked ? THREAT_RELEASE : THREAT_CAP) * top;
 }
 
-void UpdateBraked(RaidObs::ObsGuidSet& braked, Player* bot, Unit* held, Player* rival, bool (*brakes)(Player*))
+void UpdateBraked(RaidObs::ObsGuidSet& braked, Player* bot, Unit* held, Player* rival,
+                  std::function<bool(Player*)> const& brakes)
 {
     for (Player* member : LivingRaiders(bot))
     {

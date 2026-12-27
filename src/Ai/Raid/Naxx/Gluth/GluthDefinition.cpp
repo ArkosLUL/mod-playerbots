@@ -35,7 +35,7 @@ void DefineGluth(EncounterBuilder& e)
               Cast("power word: shield", &TankToShield), ACTION_EMERGENCY + 5);
     rows.Node("gluth decimated tank", When(&DecimatedTank), "gluth heal tank", Do(&HealDecimatedTank),
               ACTION_EMERGENCY + 4);
-    rows.Node("gluth wounds high", When(&SwapDue), "gluth take boss", Do(&TakeBoss), ACTION_EMERGENCY + 3);
+    rows.Node("gluth tank due", When(&TankDue), "gluth take boss", Do(&TakeBoss), ACTION_EMERGENCY + 3);
     rows.Node("gluth frenzy", When(&EnragedBoss), "gluth tranquilizing shot",
               Cast(SPELL_TRANQUILIZING_SHOT, &EnragedBoss), ACTION_EMERGENCY + 2);
     rows.Node("gluth frenzy stays", WhenReady(&EnrageButton), "gluth tank cooldown",

@@ -8,6 +8,7 @@
 #define _PLAYERBOT_NAXXHOLD_H
 
 #include "RaidObs.h"
+#include <functional>
 
 class Action;
 class Player;
@@ -23,7 +24,8 @@ void StopDamage(Player* bot, Unit* held);
 bool DamagesHeld(Player* bot, Action* action, RaidSplashCache& splash, Unit* held);
 
 bool OverThreat(Player* bot, Unit* target, Player* rival, bool braked);
-void UpdateBraked(RaidObs::ObsGuidSet& braked, Player* bot, Unit* held, Player* rival, bool (*brakes)(Player*));
+void UpdateBraked(RaidObs::ObsGuidSet& braked, Player* bot, Unit* held, Player* rival,
+                  std::function<bool(Player*)> const& brakes);
 }
 
 #endif

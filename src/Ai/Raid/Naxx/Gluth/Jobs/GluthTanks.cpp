@@ -97,10 +97,15 @@ std::optional<Stand> TankPlace(Player* bot)
     return Stand{DOOR[place], STAND_TOLERANCE, false, DOOR_Z};
 }
 
-bool SwapDue(Player* bot)
+bool TankDue(Player* bot)
 {
-    Player* holder = IsBossTank(bot) ? HolderTank(bot) : nullptr;
-    if (!holder || holder == bot)
+    if (!IsBossTank(bot))
+        return false;
+
+    Player* holder = HolderTank(bot);
+    if (!holder)
+        return TankAt(BossTanks(bot), 0) == bot && ReadyTaunt(bot, ViewOf(bot).boss);
+    if (holder == bot)
         return false;
 
     uint8 const needed = MsToDecimate(bot) <= SWAP_FOR_DECIMATE_MS ? SWAP_WOUNDS_FOR_DECIMATE : SWAP_WOUNDS;
@@ -167,7 +172,9 @@ void UpdateHolder(GluthEncounterState& state, Player* bot)
     Player* tank = HolderTank(bot);
     state.holder = victim ? victim->GetGUID() : ObjectGuid::Empty;
     state.wounds = tank ? WoundsOn(tank) : 0;
-    UpdateLead(state.lead, bot, ViewOf(bot).boss, RedirectTank(bot), getMSTimeDiff(state.fightStartMs, getMSTime()));
+    std::vector<Player*> free = BossTanks(bot);
+    std::erase_if(free, [tank](Player* member) { return member != tank && WoundsOn(member); });
+    UpdateLead(state.lead, bot, ViewOf(bot).boss, free, getMSTimeDiff(state.fightStartMs, getMSTime()));
 
     if (!Enraged(bot))
         state.enragedMs = 0;

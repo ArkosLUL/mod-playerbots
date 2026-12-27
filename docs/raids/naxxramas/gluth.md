@@ -23,20 +23,24 @@ every 105 s after the first.
 
 - The holder runs him to the door (3331.48, -3109.06); every other boss tank waits 5 yd beside him.
 - **Swap** (`gluth.wounds`): the next boss tank without a wound taunts at 3 wounds, both ways; at 2 in the last 3 s before Decimate, so
-  the tank healed up from 5% has none. Generic taunts are off while a tank has him.
+  the tank healed up from 5% has none. No tank has him: the first one taunts. Generic taunts are off while a tank has him.
 - **Enrage**: the first hunter by guid in range with the shot and its mana. Nobody after 1.5 s: the holder presses a button that is ready
   again by Decimate.
 - Hunters and rogues redirect to the holder for 10 s, the generic redirects are off.
-- The [tank lead](README.md#tank-lead) goes by the holder, before the first one by the first boss tank.
+- The [tank lead](README.md#tank-lead) holds back only the boss tank who still has wounds: relieved, he would pull Gluth back.
 
 ## Zombies
 
 - **Kiter** (`gluth.kiter`): every tank beyond the second. None on 25: the ranged with the most slows, hunter, mage, shaman, warlock,
   then any. None on 10: nobody. Picked anew each tick, so a dead one is replaced at once. A player who has two or more zombies and half
   of all is the kiter.
-- **Circle**: 12 places, 12 yd round (3282, -3157), 42 yd or more from him. The kiter steps on when a zombie of his is within 8 yd; while
-  one is loose he goes to the side towards Gluth and takes the one nearest to Gluth: with a taunt, else with a tank's ranged spell, else
-  with a shot, but that only while the zombie is on Gluth. A shot never wins one back from another raider.
+- **Circle**: 12 places, 49 yd or more from him. 10: 17 yd round (3284, -3155). 25: 12 yd round (3282, -3157), where the slows lie. The
+  kiter steps on when a zombie of his is within 14 / 8 yd.
+- **Lap on 10**: a zombie on a steady lap follows about half the radius behind him, and it hits up to 6.3 yd. So he never stops or turns
+  round while chased.
+- **Loose zombie**: he goes to the side towards Gluth, on 10 only when nothing chases him, and takes the one nearest to Gluth: with a
+  taunt, else with a tank's ranged spell, else with a shot, but that only while the zombie is on Gluth. A shot never wins one back from
+  another raider.
 - **Tank form first**: a druid without his bear form has no taunt, so every tank takes his form before anything else here.
 - **Slows**, on 25 only, since on 10 a zombie is slower than a player: one hunter's Frost Trap and one shaman's Earthbind Totem in the middle, renewed when gone. Both only from the ranged camp, never
   in the 10 s before an Enrage or Decimate, nor below 20% of his health. The shaman's other earth totems and Call of the Elements are off.
@@ -66,6 +70,9 @@ Not built: a rogue's Anesthetic Poison against Enrage, since no bot puts that po
 
 - **Circle round (3293.6, -3149.0)**: 41 yd from him and 12 yd from the ranged. A tank held 69-77% of the zombies there, and he still ate
   up to six (30% of his health) in one 25-player pull.
+- **12 yd circle on 10**: the zombies ran 5.5 yd behind the kiter and hit him all the way round, more so when he turned round for a new
+  one. He died in half of the pulls, and Gluth ate the zombies.
+- **Second tank under the tank lead all the time**: he stood idle for up to 40% of the pull.
 - **Hunters shooting zombies on their way to him**: the zombies then ran into the ranged and healers.
 - **Decimate read off his cast**: it never shows.
 - **A druid kiter in caster form**: he shot Moonfire at zombies others held, had no mana after 30 s and never taunted. Gluth ate about

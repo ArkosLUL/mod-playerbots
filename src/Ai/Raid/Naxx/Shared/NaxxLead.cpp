@@ -13,6 +13,7 @@
 #include "RaidCombatHelpers.h"
 #include "ThreatManager.h"
 #include "Timer.h"
+#include <algorithm>
 
 namespace Naxxramas
 {
@@ -25,31 +26,41 @@ bool IsFighter(Player* member) { return PlayerbotAI::IsTank(member) || IsRaidDps
 
 bool Follows(TankLead const& lead, Player* bot)
 {
-    return lead.tank && lead.tank != bot->GetGUID() && IsFighter(bot);
+    bool const holds = std::find(lead.tanks.begin(), lead.tanks.end(), bot->GetGUID()) != lead.tanks.end();
+    return !lead.tanks.empty() && !holds && IsFighter(bot);
 }
 
-Player* ThreatRival(Unit* boss, Player* tank)
+Player* ThreatRival(Unit* boss, std::vector<Player*> const& tanks)
 {
     Player* holder = RaidRows::HeldBy(boss);
-    Player* rival = holder && PlayerbotAI::IsTank(holder) ? holder : tank;
+    Player* rival = holder && PlayerbotAI::IsTank(holder) ? holder : tanks.empty() ? nullptr : tanks.front();
     return rival && boss->GetThreatMgr().GetThreat(rival) > 0.0f ? rival : nullptr;
 }
 
 bool Braked(TankLead const& lead, Player* bot) { return Follows(lead, bot) && lead.braked.count(bot->GetGUID()); }
 }
 
-void UpdateLead(TankLead& lead, Player* bot, Unit* boss, Player* tank, uint32 fightMs)
+void UpdateLead(TankLead& lead, Player* bot, Unit* boss, std::vector<Player*> const& tanks, uint32 fightMs)
 {
     uint32 const now = getMSTime();
-    lead.tank = tank ? tank->GetGUID() : ObjectGuid::Empty;
-    if (!tank || boss->GetVictim() != tank)
+    lead.tanks.clear();
+    for (Player* tank : tanks)
+        lead.tanks.push_back(tank->GetGUID());
+
+    if (std::find(tanks.begin(), tanks.end(), RaidRows::HeldBy(boss)) == tanks.end())
         lead.heldSinceMs = 0;
     else if (!lead.heldSinceMs)
         lead.heldSinceMs = now;
 
     bool const held = lead.heldSinceMs && getMSTimeDiff(lead.heldSinceMs, now) >= HELD_MS;
     lead.opened = lead.opened.Get() || held || fightMs >= LATEST_MS;
-    UpdateBraked(lead.braked, bot, boss, ThreatRival(boss, tank), &IsFighter);
+    UpdateBraked(lead.braked, bot, boss, ThreatRival(boss, tanks),
+                 [&lead](Player* member) { return Follows(lead, member); });
+}
+
+void UpdateLead(TankLead& lead, Player* bot, Unit* boss, Player* tank, uint32 fightMs)
+{
+    UpdateLead(lead, bot, boss, tank ? std::vector<Player*>{tank} : std::vector<Player*>{}, fightMs);
 }
 
 bool AwaitsLead(TankLead const& lead, Player* bot) { return Follows(lead, bot) && !lead.opened.Get(); }
