@@ -52,7 +52,7 @@ Ranked by worth. Baseline: 25-man Firefighter, window 214, 29 of 30 kills, media
 (safer)." The tank keeps his 20 yd run, his new spots away from fire, and the raid follows the pile. It stood for about 1,700 yd a pull; evidence for and
 against in Results 4 and [ours](facts/ours.md).
 
-**Ready to build.** The rewrite of Mimiron with less code, which these picks had to wait for, is merged and tested (`3f9715bde`, last fixes `424fa3623`).
+**Built:** 1, 3 and 4, on the rewritten Mimiron, merged as `de3bef1c7` (round 46).
 
 **Not proposed:** Heroism on the landed unit (saves 7 s in phase 3, loses about 10 in phase 4) or at the start of phase 2 (6 of 11 Classic raids, about 2 s);
 nearer handover places (the user's calls, and real raids walk more there); more ranged on the unit in phase 4 (all of them are on it); dropping `set behind`
