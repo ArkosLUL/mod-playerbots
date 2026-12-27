@@ -1,0 +1,15 @@
+from score import *
+if __name__ == "__main__":
+    print("trap s", [round(st.median([U.p["traps"][k]["t"]/1000 for U in US if len(U.p["traps"]) > k]),1) for k in range(10)])
+    print("Infest s", [round(st.median([U.land[k]/1000 for U in US if len(U.land) > k]),1) for k in range(7)])
+    print("step s", [round(st.median([U.steps[k]/1000 for U in US]),1) for k in range(9)])
+    report(TODAY)
+    base = T(1,2,3,4,5,6,6,7,8,9)
+    report(Layout("today's stops, slides simulated", base, slide=True))
+    report(Layout("no M1: 2 2 3 4 5 6 6 7 8 9, slides", T(2,2,3,4,5,6,6,7,8,9), slide=True))
+    report(Layout("no M1: 2 3 3 4 5 6 6 7 8 9, slides", T(2,3,3,4,5,6,6,7,8,9), slide=True))
+    report(Layout("no M1: 2 3 3 4 5 6 6 7 8 9, no slides", T(2,3,3,4,5,6,6,7,8,9)))
+    report(Layout("no M1: 2 3 3 4 5 6 6 7 8 9, 1.8 stay", T(2,3,3,4,5,6,6,7,8,9), spacing=1.8, stay=True))
+    report(Layout("two camps leapfrogging", T(2,2,3,4,5,6,6,7,8,9), tables=[T(2,2,4,4,4,6,6,7,8,9), T(2,3,3,3,5,5,7,7,9,9)], stay=True))
+    report(Layout("camp at M2 till row 9, 1.8 stay", T(2,2,2,2,2,2,2,2,2,9), spacing=1.8, stay=True))
+    report(Layout("same, 2.4", T(2,2,2,2,2,2,2,2,2,9), spacing=2.4, stay=True))
