@@ -146,6 +146,7 @@ void DefineLichKing(EncounterBuilder& e)
     e.Block("icc lich king stun hold", Role::Any, &IsLkStunKept, 0,
             {"hammer of justice", "hammer of justice on enemy healer", "hammer of justice on snare target",
              "concussion blow", "bash", "bash on enemy healer", "kidney shot"});
+    e.Block("icc lich king fury hold", Role::Any, &IsLkFuryHeld, 0, {"shadowfury"});
     e.Block("icc lich king wave stun hold", Role::Any, &IsLkWaveStunHeld, 0,
             {"shockwave", "shockwave on snare target", "holy wrath", "shadowfury", "war stomp", "intimidation"});
     e.Block("icc lich king vile stun hold", Role::Any, &IsLkVileStunHeld, 0, {"intimidation"});

@@ -3475,6 +3475,48 @@ class MoveShockwaves(unittest.TestCase):
         self.assertEqual([(row["t"], row["way"]) for row in lk.move_shockwaves(load(stepped))], [(26000, "step")])
 
 
+class Fury(unittest.TestCase):
+    FURY = 47847
+
+    def row(self, *records: dict) -> dict:
+        return lk.fury_row(load(winter_pull(note(50000, BASTION, "lk.stand", "gap way"), cast(57000, LICH_KING, 68981),
+                                            *records)))
+
+    def test_one_cast_unasked_leaves_none_for_the_way_out(self):
+        self.assertEqual(self.row(cast(35000, ARCANE, self.FURY)), {"duty": 0, "spare": 1, "ready": False})
+
+    def test_a_called_one_long_before_is_ready_again(self):
+        rows = self.row(note(24000, ARCANE, "lk.stun", tag("enrage", SHAMBLING)), cast(24050, ARCANE, self.FURY),
+                        note(24300, ARCANE, "lk.stun", "none"))
+        self.assertEqual(rows, {"duty": 1, "spare": 0, "ready": True})
+        self.assertEqual(lk.fury_text([rows, {"duty": 0, "spare": 3, "ready": None}]),
+                         "Shadowfury in phase one: 1 called, 3 not; ready as the free tank leaves for the first winter in"
+                         " 1 of 1 pull(s)")
+
+    def test_a_dead_caster_has_none(self):
+        self.assertFalse(self.row(cast(20000, ARCANE, self.FURY), blow(45000, ARCANE, SHAMBLING))["ready"])
+
+
+class Bombs(unittest.TestCase):
+    def test_two_blasts_kill_and_the_line_sums_the_trips(self):
+        inside = [
+            note(60000, SHIV, "lk.phase", "frostmourne"),
+            frame(61000, ((SHIV, spot(0, 0), 0, 100.0), (ARCANE, spot(0, 0), 0, 100.0))),
+            dmg(70000, SHIV, 73805, BOMB), dmg(71500, SHIV, 73805, BOMB), blow(71600, SHIV, BOMB, 73805),
+            dmg(70000, ARCANE, 73805, BOMB), blow(76000, ARCANE, WICKED, 73808),
+            note(80000, MEND, "lk.phase", "three")]
+        trips = lk.bomb_rows(load(short_pull(*inside)))
+        self.assertEqual([{key: trip[key] for key in ("alive", "died", "bombs", "spirits", "pairs")} for trip in trips],
+                         [{"alive": 2, "died": 2, "bombs": 1, "spirits": 1, "pairs": 1}])
+        trips[0].update(walked=1, stood=3)
+        self.assertEqual(lk.bomb_text(trips),
+                         "heroic trips into his sword: 1, 2 in, 2 died, 1 to Spirit Bombs (1.0 a trip), 1 to Wicked Spirits;"
+                         " two blasts within 2 s on 50% of them; walking 25% of the time")
+
+    def test_normal_has_no_trips(self):
+        self.assertEqual(lk.bomb_rows(load(pull(diff=1))), [])
+
+
 class WaveHold(unittest.TestCase):
     def pull(self, *records: dict) -> list[dict]:
         held = [{"t": when, "e": "veto", "g": guid, "m": lk.WAVE_HOLD, "a": name} for when, guid, name in (

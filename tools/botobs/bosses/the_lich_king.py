@@ -517,6 +517,11 @@ CROSSING_SHARE = 0.25
 # Vile and Wicked Spirits both burst with it, so hits are told apart by their source
 SPIRIT_BURST = (70503, 73806, 73807, 73808)
 SPIRIT_BOMB = (73576, 73803, 73804, 73805)
+BOMB_KILL_MS = 1000
+BOMB_PAIR_MS = 2000
+SHADOWFURY = (30283, 30413, 30414, 47846, 47847)
+SHADOWFURY_MS = 20000
+FURY_CALL_MS = 100
 HARVEST_SOUL = (68980, 74325)
 HARVESTED_SOUL = (72679, 74318, 74319, 74320)
 HARVESTED_MS = 3000
@@ -6413,8 +6418,77 @@ def leftover_tank_text(rows: list[dict]) -> str:
             f" {hit} hit past it, {died} died")
 
 
+def fury_row(trace: Trace) -> dict:
+    """Round 62's stun: phase one's Shadowfury casts, `duty` those called by lk.stun and `spare` the rest, `ready` whether
+    a warlock that casts it lived with it off cooldown as the free tank left for the first winter, None without both."""
+    steps = icc.phase_steps(trace)
+    roster = roster_guids(trace)
+    duties = spans_of(trace, "lk.stun")
+    every = [rec for rec in trace.of("cast") if rec.get("sp") in SHADOWFURY and rec.get("s") in roster]
+    casts = [rec for rec in every if phase_at(steps, rec["t"]) == "one"]
+    duty = sum(any(not off(value) and start - FURY_CALL_MS <= rec["t"] <= stop + FURY_CALL_MS
+                   for value, start, stop in duties.get(rec["s"], [])) for rec in casts)
+    left = left_at(trace).get("inner") if first_winter(trace) is not None else None
+    casters = {rec["s"] for rec in every}
+    if left is None or not casters:
+        return {"duty": duty, "spare": len(casts) - duty, "ready": None}
+    dead = {rec["g"] for rec in combat_deaths(trace) if rec["t"] <= left}
+    spent = {rec["s"] for rec in every if 0 <= left - rec["t"] < SHADOWFURY_MS}
+    return {"duty": duty, "spare": len(casts) - duty, "ready": bool(casters - dead - spent)}
+
+
+def fury_text(rows: list[dict]) -> str:
+    outs = [row["ready"] for row in rows if row["ready"] is not None]
+    return (f"Shadowfury in phase one: {sum(row['duty'] for row in rows)} called, {sum(row['spare'] for row in rows)} not;"
+            f" ready as the free tank leaves for the first winter in {sum(outs)} of {len(outs)} pull(s)")
+
+
+def bomb_rows(trace: Trace) -> list[dict]:
+    """Per heroic trip into his sword: `alive` in its first snapshot, `died`, `bombs` of them within BOMB_KILL_MS of a
+    Spirit Bomb on them, `spirits` to a Wicked Spirit's burst, `pairs` the raiders two blasts hit within BOMB_PAIR_MS,
+    and `walked` and `stood`, the snapshots of the living on the move and still."""
+    if not heroic(trace):
+        return []
+    roster = roster_guids(trace)
+    out = []
+    for phase, start, stop in icc.phase_steps(trace):
+        if phase != "frostmourne":
+            continue
+        blasts: dict[int, list[int]] = collections.defaultdict(list)
+        for rec in trace.of("dmg"):
+            if rec.get("sp") in SPIRIT_BOMB and rec.get("d") in roster and start <= rec["t"] < stop + BOMB_KILL_MS:
+                blasts[rec["d"]].append(rec["t"])
+        dead = [rec for rec in combat_deaths(trace) if start <= rec["t"] < stop + BOMB_KILL_MS]
+        moves: collections.Counter = collections.Counter()
+        alive = None
+        for rec in trace.of("snap"):
+            if start <= rec["t"] < stop:
+                living = [row for row in rec.get("u", [])
+                          if row[0] in roster and len(row) > SNAP_MOVING and row[SNAP_HEALTH] > 0]
+                alive = len(living) if alive is None else alive
+                moves.update(bool(row[SNAP_MOVING]) for row in living)
+        out.append({
+            "alive": alive or 0, "died": len(dead),
+            "bombs": sum(any(0 <= rec["t"] - when <= BOMB_KILL_MS for when in blasts.get(rec["g"], [])) for rec in dead),
+            "spirits": sum(last_blow(rec) in SPIRIT_BURST for rec in dead),
+            "pairs": sum(any(after - before <= BOMB_PAIR_MS for before, after in zip(hits, hits[1:]))
+                         for hits in blasts.values()),
+            "walked": moves[True], "stood": moves[False]})
+    return out
+
+
+def bomb_text(trips: list[dict]) -> str:
+    alive = sum(trip["alive"] for trip in trips)
+    walked = sum(trip["walked"] for trip in trips)
+    return (f"heroic trips into his sword: {len(trips)}, {alive} in, {sum(trip['died'] for trip in trips)} died,"
+            f" {sum(trip['bombs'] for trip in trips)} to Spirit Bombs ({sum(trip['bombs'] for trip in trips) / len(trips):.1f}"
+            f" a trip), {sum(trip['spirits'] for trip in trips)} to Wicked Spirits; two blasts within"
+            f" {BOMB_PAIR_MS // 1000} s on {share(sum(trip['pairs'] for trip in trips), alive)} of them; walking"
+            f" {share(walked, walked + sum(trip['stood'] for trip in trips))} of the time")
+
+
 def aims_row(trace: Trace) -> dict:
-    """What decisions 402, 403, 410, 413, 414, 416, 423, 433, 445, 447 and 463 and rounds 48 to 58 are judged by, one
+    """What decisions 402, 403, 410, 413, 414, 416, 423, 433, 445, 447 and 463 and rounds 48 to 62 are judged by, one
     pull."""
     first = first_winter(trace)
     end = icc.pull_end(trace)
@@ -6428,7 +6502,7 @@ def aims_row(trace: Trace) -> dict:
             "ranged": winter_targets(trace), "leftover": leftover_ends(trace), "burst": ice_burst_deaths(trace),
             "pets": winter_pets(trace), "tolls": winter_tolls(trace), "ahead": ahead_row(trace),
             "two": two_row(trace), "three": three_row(trace), "defiles": defile_starts(trace),
-            "crowds": defile_crowds(trace),
+            "crowds": defile_crowds(trace), "fury": fury_row(trace), "bombs": bomb_rows(trace),
             "carry": carry_row(trace), "ready": wave_ready_row(trace), "still": still_row(trace), "moves": move_shockwaves(trace),
             "wave": wave_row(trace), "returns": returns_row(trace),
             "cooldowns": cooldown_row(trace), "spent": spent_row(trace), "entrance": entrance_row(trace),
@@ -6502,7 +6576,11 @@ def aims_text(rows: list[dict]) -> list[str]:
         lines.append(f"Vile Spirits stunned by Intimidation {sum(row['intimidated'] for row in rows)}")
     lines.append(f"Ice Burst deaths {sum(row['burst'] for row in rows)}")
     lines.append(move_text([move for row in rows for move in row["moves"]]))
+    trips = [trip for row in rows for trip in row["bombs"]]
+    if trips:
+        lines.append(bomb_text(trips))
     if winters:
+        lines.append(fury_text([row["fury"] for row in rows]))
         lines.append(cooldown_text([row["cooldowns"] for row in winters]))
     lines += entrance_text(rows)
     lines += ahead_text([row["ahead"] for row in rows])
