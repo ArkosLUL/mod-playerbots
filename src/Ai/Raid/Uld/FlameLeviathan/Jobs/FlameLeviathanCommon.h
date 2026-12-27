@@ -236,6 +236,10 @@ inline constexpr float ULDUAR_FL_KITE_DETOUR_MAX_TURN = float(M_PI) / 2.0f;
 inline constexpr float ULDUAR_FL_KITE_REROUTE_MIN_TURN = float(M_PI) / 2.0f;
 inline constexpr float ULDUAR_FL_KITE_REROUTE_LOOKAHEAD = 2.0f * ULDUAR_FL_KITE_FIRE_LOOKAHEAD;
 
+inline constexpr uint32 ULDUAR_FL_TURN_MS = 1300;
+inline constexpr uint32 ULDUAR_FL_TURN_AIM_MS = 650;
+inline constexpr uint32 ULDUAR_FL_TURN_AGAIN_MS = 8000;
+
 inline constexpr int32 ULDUAR_FL_DETOUR_SIDE_STEPS = 2;
 inline constexpr uint32 ULDUAR_FL_DETOUR_SIDE_HOLD_MS = 3000;
 inline constexpr float ULDUAR_FL_DETOUR_GOAL_SHIFT = 15.0f;

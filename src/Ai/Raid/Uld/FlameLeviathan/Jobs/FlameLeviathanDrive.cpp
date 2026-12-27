@@ -23,6 +23,7 @@
 #include "FlameLeviathanVents.h"
 #include "LastMovementValue.h"
 #include "Playerbots.h"
+#include "RaidDifficulty.h"
 #include "SpellAuras.h"
 #include "UldScripts.h"
 
@@ -141,6 +142,42 @@ struct Driver
         return std::nullopt;
     }
 
+    bool CanRefresh(Aura* own) const
+    {
+        return PyriteRunsOut(bot, own) && hull->GetPower(POWER_ENERGY) >= ULDUAR_FL_PYRITE_BARREL_COST &&
+               IsBarrelReady(hull) && !BarrelCostsBoost(bot);
+    }
+
+    bool MayStartTurn(uint32 sinceMs)
+    {
+        if (entry != NPC_SALVAGED_DEMOLISHER || !IsRaid25Man(bot) || sinceMs < ULDUAR_FL_TURN_AGAIN_MS ||
+            !IsCrewUsable(bot) || hull->HasAura(SPELL_FL_PASSENGER_LOADED))
+            return false;
+
+        Aura* own = TrackBarrels(bot, boss);
+        if (!CanRefresh(own) || hull->HasInArc(CAST_ANGLE_IN_FRONT, boss) ||
+            hull->GetExactDist2d(boss) > ULDUAR_FL_HURL_BOULDER_MAX_RANGE)
+            return false;
+
+        float const closing = boss->GetSpeed(MOVE_RUN) * ULDUAR_FL_TURN_MS / IN_MILLISECONDS;
+        Aura* pursued = hull->GetAura(SPELL_FL_PURSUED);
+        return !boss->IsWithinCombatRange(hull, ULDUAR_FL_BATTERING_RAM_CAST_RANGE + closing) &&
+               (!pursued || pursued->GetDuration() + int32(mine.barrels.leadMs) >= own->GetDuration());
+    }
+
+    bool TurnsToThrow(bool clearLeg)
+    {
+        uint32 const now = getMSTime();
+        uint32 const sinceMs = getMSTimeDiff(mine.turnMs, now);
+        bool const turns = clearLeg && (mine.turning ? sinceMs < ULDUAR_FL_TURN_MS : MayStartTurn(sinceMs)) &&
+                           IsClearToStand(bot);
+        if (turns && !mine.turning)
+            mine.turnMs = now;
+
+        mine.turning = turns;
+        return turns;
+    }
+
     void Kite()
     {
         branch = IsPursued(bot) ? "kite" : "kite:victim";
@@ -151,7 +188,16 @@ struct Driver
         float const margin = boss->IsWithinCombatRange(hull, ULDUAR_FL_BATTERING_RAM_CAST_RANGE)
                                  ? 0.0f
                                  : ULDUAR_FL_TOWER_HAZARD_MARGIN;
-        if (!AheadClear(hull, goal, ULDUAR_FL_KITE_FIRE_LOOKAHEAD, HazardsNear(bot, FL_TOWER_FLAMES), margin))
+        bool const clearLeg =
+            AheadClear(hull, goal, ULDUAR_FL_KITE_FIRE_LOOKAHEAD, HazardsNear(bot, FL_TOWER_FLAMES), margin);
+        if (TurnsToThrow(clearLeg))
+        {
+            branch = "kite:turn";
+            DriveTo(hull->GetPosition(), Facing(boss));
+            return;
+        }
+
+        if (!clearLeg)
         {
             std::optional<Position> detour = Detour(goal, false, margin, ULDUAR_FL_KITE_DETOUR_MAX_TURN);
             if (!detour)
@@ -194,6 +240,7 @@ struct Driver
             return;
 
         mine.kiteNode = -1;
+        mine.turning = false;
         act.Booked().priority = MovementPriority::MOVEMENT_NORMAL;
     }
 
@@ -282,9 +329,8 @@ struct Driver
             return;
 
         Aura* own = TrackBarrels(bot, boss);
-        if (!PyriteRunsOut(bot, own) || !hull->HasInArc(CAST_ANGLE_IN_FRONT, boss) ||
-            hull->GetPower(POWER_ENERGY) < ULDUAR_FL_PYRITE_BARREL_COST || !IsBarrelReady(hull) ||
-            BarrelCostsBoost(bot))
+        if (!CanRefresh(own) || !hull->HasInArc(CAST_ANGLE_IN_FRONT, boss) ||
+            getMSTimeDiff(mine.turnMs, getMSTime()) < ULDUAR_FL_TURN_AIM_MS)
             return;
 
         uint32 const stacks = own->GetStackAmount();
@@ -296,7 +342,8 @@ struct Driver
         if (RaidObs::Active())
             RaidObs::Note(bot, "fl.pass",
                           std::to_string(stacks) + " " + std::to_string(leftMs) + " " +
-                              std::to_string(static_cast<int32>(hull->GetExactDist2d(boss))));
+                              std::to_string(static_cast<int32>(hull->GetExactDist2d(boss))) +
+                              (mine.turning ? " turn" : ""));
     }
 
     bool LineUpCatapult()

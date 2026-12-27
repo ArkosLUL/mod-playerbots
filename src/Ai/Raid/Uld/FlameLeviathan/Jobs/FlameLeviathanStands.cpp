@@ -221,4 +221,10 @@ FlameLeviathanStand StandOf(Player* driver)
 
     return stand;
 }
+
+bool IsClearToStand(Player* driver)
+{
+    Unit* hull = driver->GetVehicleBase();
+    return StandClear(hull, hull->GetPosition(), ArenaHazards(driver), 0.0f);
+}
 }

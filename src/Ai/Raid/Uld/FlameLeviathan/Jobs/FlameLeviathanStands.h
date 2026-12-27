@@ -13,6 +13,7 @@ namespace UldFlameLeviathan
 {
 void TickStands(FlameLeviathanState& state, Player* bot, Unit* boss);
 FlameLeviathanStand StandOf(Player* driver);
+bool IsClearToStand(Player* driver);
 }
 
 #endif
