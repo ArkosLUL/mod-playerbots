@@ -302,8 +302,7 @@ cast. It yields while a marker is within 15 yd of the **slot**, not the bot: a b
 under it.
 
 **Rebirth walk** (`rebirth`): a ring druid with Rebirth ready and a corpse out of reach goes to it; from its slot it
-never came in range. Rebirth can't be cast in moonkin form, and the class node's `caster form` leaves it only at 65%
-mana or less, so the druid drops the form itself (`algalon rebirth form`).
+never came in range.
 
 ## Tanks: the swap pair
 
@@ -474,7 +473,7 @@ the uncovered explosions, the rezzed bots and the bear's cleaves (both with `--w
   83s u | smash 2..11 | under 66..69`; `u` under, `s` shelter, `p` pair star).
 - **Events:** `holelost`, `stardeath` (`under`/`early`/`late`, else `killed`, `drained`, `chewed`), `soakkit`,
   `tankdef`, `cover`, `underdrop`, `bulkspeed`, `petsplash`, `offtaunt`, `personal`, `personalbreak`, `unblock`,
-  `nitro`, `speed`, `hidebreak`, `handover`, `pull`, `call`, `berserktaunt`, `rebirthform`, `ahead`, `spike`, `rebuff`
+  `nitro`, `speed`, `hidebreak`, `handover`, `pull`, `call`, `berserktaunt`, `ahead`, `spike`, `rebuff`
   (spell id, guid counter); each meteor is a `haz` circle (62311 / 64596, the impact point).
 
 What the rows do not say outright:

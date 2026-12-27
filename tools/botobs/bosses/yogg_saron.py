@@ -7378,11 +7378,11 @@ def show_rez(trace: Trace) -> None:
         fails = tries[guid]
         mana = [(row[0], row[7]) for row in rows.get(guid, []) if len(row) > 7]
         total, under = fails_under_floor(fails, mana)
-        shifts = collections.Counter(str(rec.get("txt", "")) for rec in notes(trace, "yogg.rebirthform")
+        shifts = collections.Counter(str(rec.get("txt", "")) for rec in notes(trace, "raid.rebirthform")
                                      if rec.get("g") == guid)
         first = f", first {clock(fails[0])}" if fails else ""
         print(f"  {trace.name(guid):14} ({trace.role(guid)}): Rebirth failed {total}{first}, {under} at or under"
-              f" {CASTER_FORM_MANA_FLOOR:.0f}% mana" + (f"; yogg.rebirthform {dict(shifts)}" if shifts else ""))
+              f" {CASTER_FORM_MANA_FLOOR:.0f}% mana" + (f"; raid.rebirthform {dict(shifts)}" if shifts else ""))
 
     show_tank_rebirth(trace, roster, cut)
     if span:
@@ -9068,7 +9068,7 @@ SECTIONS = (
     ("pets", "each proper pet in phase 3 to 12 percent: when it was summoned, its own casts a minute on enemies"
      " and on Yogg, yogg.petautocast", show_pets),
     ("rez", "deaths and battle rezzes before phase 3, each non-tank druid's failed Rebirths against the caster"
-     " form mana floor and yogg.rebirthform, a bear tank's Rebirth in phase 2 and the seconds it could have cast it,"
+     " form mana floor and raid.rebirthform, a bear tank's Rebirth in phase 2 and the seconds it could have cast it,"
      " the dead when phase 3 opened", show_rez),
     ("crush", "Crush and who took it, knockback, Death Rays and the last walk before each", show_crush),
     ("sanity", "Sanity minima, trips below, the bench, Rebirths into Insane", show_sanity),

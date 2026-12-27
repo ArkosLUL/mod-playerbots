@@ -4,6 +4,7 @@
 
 #include "AnubarakDodge.h"
 #include "AnubarakHealing.h"
+#include "DruidActions.h"
 #include "Player.h"
 #include "Playerbots.h"
 
@@ -21,7 +22,7 @@ bool WalkInAndRes(RaidRows::RaidWalkAction& legs, Player* bot)
         return !IsAnubarakDodgeHeld(bot) && legs.MoveTo(dead, ANUBARAK_BATTLE_RES_REACH - ANUBARAK_SPELL_REACH_MARGIN,
                                                         MovementPriority::MOVEMENT_COMBAT);
 
-    return AiOf(bot)->CastSpell("rebirth", dead);
+    return CastRebirthAction::CastOn(AiOf(bot), dead);
 }
 
 bool CastInnervate(Player* bot)

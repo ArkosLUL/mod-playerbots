@@ -8,7 +8,9 @@
 #include "AoeValues.h"
 #include "Event.h"
 #include "Playerbots.h"
+#include "RaidObs.h"
 #include "ServerFacade.h"
+#include "Spell.h"
 #include "TargetValue.h"
 
 constexpr uint32 SPELL_ECLIPSE_SOLAR = 48517;
@@ -27,6 +29,30 @@ namespace
 
         target->RemoveOwnedAura(existingThorns, AURA_REMOVE_BY_CANCEL);
         return true;
+    }
+
+    bool LeavesFormForRebirth(Player* bot)
+    {
+        ShapeshiftForm const form = bot->GetShapeshiftForm();
+        return (form == FORM_MOONKIN || form == FORM_CAT) && !PlayerbotAI::IsTank(bot);
+    }
+
+    bool CanRebirthOutOfForm(PlayerbotAI* botAI, Unit* corpse)
+    {
+        Player* bot = botAI->GetBot();
+        uint32 const spellId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", "rebirth")->Get();
+        SpellInfo const* spellInfo = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+        if (!corpse || !spellInfo ||
+            int32(bot->GetPower(POWER_MANA)) < spellInfo->CalcPowerCost(bot, spellInfo->GetSchoolMask()) ||
+            !botAI->CanCastSpell(spellId, corpse))
+            return false;
+
+        Spell* spell = new Spell(bot, spellInfo, TRIGGERED_IGNORE_SHAPESHIFT);
+        spell->m_targets.SetUnitTarget(corpse);
+        SpellCastResult const result = spell->CheckCast(true);
+        delete spell;
+
+        return result == SPELL_CAST_OK;
     }
 }
 
@@ -204,13 +230,43 @@ std::vector<NextAction> CastReviveAction::getPrerequisites()
 // the unfiltered rez target, so it could walk the druid to a soulstoned corpse.
 std::vector<NextAction> CastRebirthAction::getPrerequisites()
 {
+    if (LeavesFormForRebirth(bot))
+        return {};
+
     return { NextAction("caster form") };
+}
+
+bool CastRebirthAction::Execute(Event /*event*/) { return CastOn(botAI, GetTarget()); }
+
+bool CastRebirthAction::CastOn(PlayerbotAI* botAI, Unit* corpse)
+{
+    Player* bot = botAI->GetBot();
+    if (!LeavesFormForRebirth(bot))
+        return botAI->CastSpell("rebirth", corpse);
+
+    if (!CanRebirthOutOfForm(botAI, corpse))
+        return false;
+
+    char const* form = bot->GetShapeshiftForm() == FORM_MOONKIN ? "moonkin form" : "cat form";
+    botAI->RemoveShapeshift();
+    if (!botAI->CastSpell("rebirth", corpse))
+        return false;
+
+    if (RaidObs::Active())
+        RaidObs::Note(bot, "raid.rebirthform", form);
+
+    return true;
 }
 
 bool CastRebirthAction::isUseful()
 {
     return CastSpellAction::isUseful() &&
            AI_VALUE2(float, "distance", GetTargetName()) <= sPlayerbotAIConfig.SpellDistance;
+}
+
+bool CastRebirthAction::isPossible()
+{
+    return LeavesFormForRebirth(bot) ? CanRebirthOutOfForm(botAI, GetTarget()) : CastSpellAction::isPossible();
 }
 
 bool CastInnervateOnHealerAction::isPossible()

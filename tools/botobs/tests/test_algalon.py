@@ -4121,7 +4121,7 @@ class RaidHealing(unittest.TestCase):
             self.assertEqual([found["under"] for found in al.thin_covers(trace)], [1])
 
     def test_a_druids_rebirth_shows_the_wait_in_reach_and_on_the_spot(self):
-        records = raid_heal_pull() + [note(29500, RH_DRUID, "algalon.rebirthform", "moonkin"),
+        records = raid_heal_pull() + [note(29500, RH_DRUID, "raid.rebirthform", "moonkin"),
                                       *({"t": when, "e": "act", "g": RH_DRUID, "a": "rebirth", "rel": 29.0, "vd": vd}
                                         for when, vd in ((28000, "FAILED"), (29000, "FAILED"), (29900, "OK")))]
         with tempfile.TemporaryDirectory() as folder:

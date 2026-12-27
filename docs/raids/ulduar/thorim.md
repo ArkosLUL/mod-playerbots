@@ -563,10 +563,9 @@ None of the rosters' gauntlet tanks has Nitro Boosts, and none gets them (user).
 gauntlet; the bare tail of a late hold (B's first tank death past 12 s into it in 20 of 22 pulls); the end after the
 last tank, often with him under 3%; B's healers dry; holds from +186 s.
 
-**B has no Restoration druid, so its Balance druid is its battle rez**, and the class leaves a form for Rebirth only above
-65% mana ([druid](../../classes/druid.md#forms)): 3 casts in 20 pulls against A's 26 and C's 30. `thorim rebirth form`
-drops Moonkin or Cat Form and casts in one action, never for a tank; it asks for the chain, Frost Nova, smash and balcony
-holds itself, as a plain `Action` escapes the cast multipliers.
+**B has no Restoration druid, so its Balance druid is its battle rez**, out of [Moonkin Form at any
+mana](../../classes/druid.md#forms): with the 65% line it cast 3 in 20 pulls against A's 26 and C's 30. `thorim balcony
+rebirth hold` keeps it walking to the balcony.
 
 ## Reading a trace
 
@@ -581,7 +580,7 @@ who he hits, Heroism, redirects), `--campcone` (camp hits by Lightning Charge an
 | Ring | `ringspot` (`slot N bearing B solved S`: the gap between two slots' `solved` is what Chain Lightning reads), `ringstep`, `ringconehold`, `ringchainwait` |
 | Camp | `rangedslot`, `shelter` (home, row, `step`, `exit`, `wait`), `campchainwait`, `castbreak`, `conestay`, `novastep`, `novahold`, `novabreak`, `lightningorb` (count where it turns from 0) |
 | Phase | `p2start`, `sifjoined`, `openingreleased`, `followstripped` |
-| Tanks and heals | `anchortank`, `tankhold`, `swaphold` (`low` / `due`), `unreach`, `holdcd`, `holdextended`, `external`, `hand`, `handreserve`, `handreserve2`, `strikeheal`, `slowdispel`, `ahead`, `spike`, `rebirthform` |
+| Tanks and heals | `anchortank`, `tankhold`, `swaphold` (`low` / `due`), `unreach`, `holdcd`, `holdextended`, `external`, `hand`, `handreserve`, `handreserve2`, `strikeheal`, `slowdispel`, `ahead`, `spike` |
 
 - **Spell names come from `trace.spells`; `trace.of("spell")` is always empty.** Count burst cooldowns off the `act` and
   `veto` streams, never off aura names: Berserk and Killing Machine are procs sharing a name.
