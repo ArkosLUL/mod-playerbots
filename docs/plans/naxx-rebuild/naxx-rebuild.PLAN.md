@@ -498,7 +498,15 @@ progression loop's session; copies lie in `build-toc-wt/_naxx-final/w<window>/`.
     coordinates count twice and hidden points read clear. For a short race: `--collision 0`, real heights in the coordinates.
 - **Loatheb's spores:** in the six pulls summarized per size the buff reached 99 of 145 due players at 25 (91 of 150 before
   `ba1b32118`) and 155 of 170 at 10 (152 of 180). At 25 the second spore (0:50) is the worst: in 4 of 6 pulls it died 7-12 yd from its
-  place, before it was free, with all five healers named as its killers. Find what healers do to it.
+  place, before it was free. The healers named as killers only had it targeted; none hit it. Read in
+  `533_186_loatheb_1798319792.ndjson` (naxx3) and, for a good pull, `533_190_loatheb_1798320014.ndjson`. Fixes, after the freeze:
+  - **Second spore (0:50): Army of the Dead.** Both Death Knights cast it at 0:23-0:29 with the first buff, so its ghouls live past
+    1:05. They taunt the spore off its leader again and again (0:58-1:05) and pull it through group B's place to Loatheb, where
+    ghouls and pets kill it. Block `army of the dead` for the whole fight, as `BloodPrincesDefinition.cpp` does.
+  - **Third spore (1:25): it came from the south while group C, in the north, was due,** so its way led past the boss tank and through
+    the melee; it died there, 24 yd short, and the tank got the buff. The same distance in naxx1's report, trace not read. Let the
+    spore's side decide: C only for one that need not pass Loatheb, else the next of A and B.
+  - Pestilence put both diseases on the second spore of the good pull (100 to 61%). The splash hold does not know it yet.
 
 **Window 243** (`b2819878e`, part of `final-2`): 116 of 117 valid pulls clean. Grobbulus and Sapphiron did not play.
 
