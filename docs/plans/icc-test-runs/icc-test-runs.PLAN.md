@@ -1283,14 +1283,14 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     In the freeze Windows most likely did not run the server's core for 2.5 s (the bottlenecks session: two runnable threads whose CPU counters
     stood still, the only case in windows 228 to 253); what held the core is unknown. No boss or bot code points to it.
   - **254**, 18:26 to 18:59 on `cd3671c36`, no countdown, 300 raids, none lost. The PC ran out of memory at about 18:45 (free memory 4.8 GB at
-    18:39, 1 MB at 18:45), and the pulls about then came out slower, at up to 4% of snapshots late:
+    18:39, 1 MB at 18:45), and the pulls about then came out slower, at up to 4% of snapshots late (2.1% in the whole window):
 
     | Boss | Kills (clean) | Median | Before | Next |
     |---|---|---|---|---|
     | Lich King 25H (r58 with 461) | 0, he has 47.0% left, best 39% | | 50.5%, best 40% | 461 stays (below); r60 is 463's round one |
     | Gunship 25H / 25N (r5 with 462) | 30 (30) each | 1:42 / 1:16 | 30 each, 1:44 / 1:16 | 462 works, no long second freeze left: r6, 456's proposal 6 |
     | Algalon | 30 (26): A 9, B 9, C 8 | 6:18 | 24, 6:19 | 24 was chance |
-    | Mimiron | 30 of 30 raids | | | none |
+    | Mimiron | 28 (26): A 10, B 9, C 9 | 8:15 | 29 (28), 8:24 | none |
     | Iron Assembly, Jaraxxus 25H | 30 (30) each | 4:13, 3:28 | 30 each, 4:15, 3:24 | none |
     | Sartharion 10n | 26 (26): A 10, B 9, C 7 | 6:36 | 27, 6:17 | slower, look again in a window with memory free |
     | Blood-Queen 25H | 30 (30) | 4:43 | 30, 4:39 | none |
@@ -1315,8 +1315,12 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     over 60 pulls): two thirds come around Sif's landings with the camp walking, wherever its homes are. Seven spots would save a camp bot 8 s
     of walking a pull and leave it under two healers 12% of the time (2%). Asked the user. Plan `polish/plans/thorim-r77-positions.md`;
     its reader fix is in: the walk judge knows the Lightning Charge cone.
-  - **Lanes running:** Lich King r59 `fix` at 25N (Spirit Burst; r58's changes 2, 4, 5), Valithria `positions` at 25N (the healers' walks).
-  - **Next lanes:** Lich King r60 `build` (463's round one, from Custom once r59 is merged), Gunship 456's proposal 6 alone (once 254 shows the
+  - **Merged for 256:** the Naxx session's `2d53e0bd4` (Thaddius, Kel'Thuzad), Lich King r59 `fix` `7a3e69e60` (Defiles carried back, a stone for
+    the druid, r58's 2 and 5 out). Asked the user: ranged off the Vile Spirits.
+  - **256**, both countdown settings on: Lich King 25H and 25N (r59) with a recording, Marrowgar and Blood-Queen 25H and 25N (the countdown session's
+    120 pulls), Thaddius and Kel'Thuzad 25n and 10n, Gluth 25n (the Naxx session's 150).
+  - **Lanes running:** Lich King r60 `build` (463's round one), Valithria `positions` at 25N (the healers' walks).
+  - **Next lanes:** Gunship 456's proposal 6 alone (once 254 shows the
     Gunship with 462), Sindragosa (why the last tomb falls later), Council r23, Blood-Queen 25N faster, Rotface `positions`.
   - **255**, built beside 254 on `e6c2cf92c` (with the countdown session's `b57adc3b1`, Marrowgar's and Blood-Queen's waiting places, switched
     off), 300 raids: Halion 25H (60 pulls) and 25N, Thorim, Deathwhisper 25N, XT-002, Vezax, Anub'arak 25H, Sartharion 25n, Festergut 25N.
