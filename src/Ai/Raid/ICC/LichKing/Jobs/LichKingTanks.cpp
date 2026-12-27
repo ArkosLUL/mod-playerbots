@@ -369,7 +369,6 @@ void UpdateReaper(LkState& st, Creature* boss, std::vector<Player*> const& membe
         if (Aura const* aura = member->GetAura(spellId); aura && (!fresh || aura->GetDuration() > fresh->GetDuration()))
             fresh = aura;
 
-    // a strike that kills leaves no aura
     int32 dueInMs = 0;
     bool const holderDead = st.holder && std::none_of(members.begin(), members.end(), [&](Player* member)
                                                       { return member->GetGUID() == st.holder; });

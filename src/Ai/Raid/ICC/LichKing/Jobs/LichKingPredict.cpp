@@ -93,7 +93,6 @@ void AddReaperStrike(PredictiveHealing::Fight& fight, LkState const& st, Creatur
         dueInMs < -REAPER_STRIKE_LATE_MS)
         return;
 
-    // the clock restarts only on the next duty tick
     Player* tank = *struck;
     if ((st.holder && !PlayerOf(tank, st.holder)) ||
         std::any_of(fight.tanks.begin(), fight.tanks.end(), [boss](Player* other) { return HasReaper(other, boss); }))
