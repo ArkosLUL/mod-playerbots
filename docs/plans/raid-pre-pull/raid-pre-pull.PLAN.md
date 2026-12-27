@@ -42,13 +42,12 @@ The waiting places ran in window 245 on 2026-12-27, build `177bcd0c2`, 15 pulls 
   clearance plus 15 yd (41 yd at Patchwerk), except where the boss can not be attacked yet (Jaraxxus).
 - Patchwerk's kill times do not compare: without the countdown the run sets him on the tank from wherever he walks.
 
-Grobbulus (`3fb1b957d`) and the Army fix (`6db2c80fd`) are built and checked on `raid-waiting-places`, not merged and not run in
-game; his counted test row is `59bd8c8` on mod-dungeon-clear `feat/pull-places` (worktree `build-toc-wt/dc-pull-places`).
-Merging and test pulls each wait for the user's word.
+Grobbulus (`3fb1b957d`), the Army fix (`6db2c80fd`) and the death knights' places (`38547b1f2`) are in `Custom` since 2026-12-27
+(`ec10ecb94`), his counted test row in mod-dungeon-clear `Custom` (`5a469e8`), all switched off and not run in game.
 
-**Proposed, waits for the user's word:** damage dealing death knights wait 43 yd from the stop at Patchwerk and Grobbulus, behind
-the ranged, so that Army is possible there. From the melee row (31 yd and up) most of them skip it. `navprobe`: floor, sight and
-a normal path for three places at each boss. Tank death knights stay in front and skip Army.
+The user approved 30 pulls each at `naxx-patchwerk-west` and `naxx-grobbulus`, 25 normal, both settings at 1. The "Raid
+progression loop" session was asked on 2026-12-27 to plan them for a window after 247. To check: no fight before zero, Army cast
+by the damage dealing death knights and not by the tanks, and Grobbulus' count within his stop.
 
 Round 1 (step 6) ran in window 238 on build `aeb1f818d`, 25 heroic, countdown on in every second raid. Each cell is with /
 without the countdown:
@@ -251,6 +250,10 @@ notices at 23). It knows no slime, so the shared code refuses a place in liquid 
 only a 45 yd pocket, and the raid comes in from the west: the trash is there, his exit door at the east end. The count has to
 end 2 s before he leaves the stop, `force` included. The stop's start is only known if he was seen walking up while the places
 were open, so a raid that gathers while he stands there waits for his next round (about 3.5 min).
+
+At both Patchwerk and Grobbulus the damage dealing death knights wait 43 yd from the stop instead, behind the ranged, so that
+Army's ghouls rise out of his sight (user call, 2026-12-27; `navprobe`: floor, sight and a normal path for three places each).
+The shared code does this for every row that has Army on (`StepsBackForArmy`). Tank death knights stay in front and skip Army.
 
 **Grobbulus**, places approved by the user on 2026-12-27. All east of his 60 s stop in the room at (3249.86, -3309.42),
 facing it (bearing 0 from the stop), which is where the fight starts anyway: his first stop with our tank is (3246, -3310), and
