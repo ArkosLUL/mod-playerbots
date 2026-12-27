@@ -51,19 +51,6 @@ bool AnyBoarderOnHomeDeck(GsbState const& state, GsbSide const& side, Player* bo
     return false;
 }
 
-bool OnShip(Transport* ship, Position const& local, Position& spot)
-{
-    if (!ship)
-        return false;
-
-    float x = local.GetPositionX();
-    float y = local.GetPositionY();
-    float z = local.GetPositionZ();
-    ship->CalculatePassengerPosition(x, y, z);
-    spot = Position(x, y, z);
-    return true;
-}
-
 bool EdgeSpot(GsbState const& state, Player* bot, Position& spot)
 {
     auto const slot = state.edgeSlot.find(bot->GetGUID());
@@ -133,7 +120,8 @@ GsbStandKind DesiredStand(PlayerbotAI* botAI, GsbState const& state, GsbSide con
     if (deck == GsbDeck::Enemy)
     {
         if (duty == GsbDuty::BoardTank)
-            return OnShip(Ship(bot, state.enemyShip), side.tankSpot, spot) ? GsbStandKind::Tank : GsbStandKind::None;
+            return GsbShipSpot(Ship(bot, state.enemyShip), side.tankSpot, spot) ? GsbStandKind::Tank
+                                                                                 : GsbStandKind::None;
 
         if (duty == GsbDuty::BoardHeal && board == GsbBoard::Go)
         {
@@ -151,22 +139,18 @@ GsbStandKind DesiredStand(PlayerbotAI* botAI, GsbState const& state, GsbSide con
         return GsbStandKind::None;
 
     if (board == GsbBoard::Wait)
-    {
-        spot = side.launch;
-        return GsbStandKind::Launch;
-    }
+        return GsbLaunchSpot(botAI, state, side, spot) ? GsbStandKind::Launch : GsbStandKind::None;
 
     bool const boardersHere = AnyBoarderOnHomeDeck(state, side, bot);
     switch (duty)
     {
         case GsbDuty::BoardTank:
-            if (boardersHere)
-                return GsbStandKind::None;
-            spot = side.launch;
-            return GsbStandKind::Launch;
+            return !boardersHere && GsbLaunchSpot(botAI, state, side, spot) ? GsbStandKind::Launch
+                                                                            : GsbStandKind::None;
         case GsbDuty::HomeTank:
-            return !boardersHere && OnShip(Ship(bot, state.homeShip), side.portalExit, spot) ? GsbStandKind::Exit
-                                                                                              : GsbStandKind::None;
+            return !boardersHere && GsbShipSpot(Ship(bot, state.homeShip), side.portalExit, spot)
+                       ? GsbStandKind::Exit
+                       : GsbStandKind::None;
         case GsbDuty::HomeHeal:
         case GsbDuty::BoardHeal:
         case GsbDuty::HomeRanged:

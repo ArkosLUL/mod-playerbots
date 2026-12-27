@@ -6,7 +6,7 @@ boarded on the docked raid ship, Muradin's gossip starts the battle. Every pool
 is Alliance, so the raid fights from the Skybreaker and boards Orgrim's Hammer;
 the Horde side (boarding the Skybreaker) is never pulled. Reader
 `tools/botobs/bosses/icecrown_gunship_battle.py` (`--summary` runs
-`--freezes`, `--walking` and `--cleave`; `--guide` and `--burst` judge the
+`--freezes`, `--jumps`, `--walking` and `--cleave`; `--guide` and `--burst` judge the
 landing point and the saved burst; every flag: the boss doc, "What a trace
 answers"), tests in `tools/botobs/tests/test_icecrown_gunship_battle.py`.
 Mechanics, decisions and coordinates:
@@ -27,8 +27,9 @@ nearest his target within 10 yd of it in his front half. Boarders (from 0:11,
 every 60 s), gunners and mortars hit the home deck. Only the captain is
 boss-flagged. What kills raids: Cleave and his melee on the boarding party.
 
-**Status.** Reopened for speed and less walking by decision 456; the done rule
-was met at all four difficulties on `670b6c835`.
+**Status.** Every design clears it at both sizes; open for speed and less
+walking by decision 456. Round 5 (jumps from where a bot stands) has no pull
+yet.
 
 | Build | Size | Kills | Median | Deaths |
 |---|---|---|---|---|
@@ -40,44 +41,43 @@ was met at all four difficulties on `670b6c835`.
 | `2a7609eb6`, round 4 | 25N | 30 of 30 | 1:16 | 7 in 5 of 29 pulls |
 | | 25H | 30 of 30 | 1:21 | 3 in 3 |
 
-Compositions A, B, C at 25H on `9aed8c1b4`: 10 of 10 kills each. Round 4 has no
-pull yet.
-
-**Where 25H's time and yards went** (`9aed8c1b4`, 30 pulls): a freeze 34.7 s,
-the tank landing at +4.9 s and the party at +16.1; the fourth cannon manned
-15.8 s after the thaw by `--freezes`, and in 19 of 59 freezes never; 5,812 yd a
-pull, 1,767 of them dodges.
+Compositions A, B, C at 25H on `2a7609eb6`: 10 of 10 each, 1:21, 1:24, 1:31.
 
 **Open failures, ranked.**
 
-1. Party late on the mage: +16.1 s into a 34.7 s freeze. R4, not run.
-2. Cannons empty after the thaw: 15.8 s to the fourth seat. R4, not run.
-3. Walking: 5,812 yd at 25H. R4 takes dodges, walks back and gunners; the jump's
-   fixed starting point (about 690 yd) is proposal 4.
-4. The captain's Cleave and melee on the party, hidden since `2b308c666`, come
-   back with the passenger fix. Before it: 25N 8 deaths, 25H 7, 10N 3, 10H 11 in
-   30 pulls each. He may now pick a boarder first, since the party lands 2 to 4
-   s behind the tank.
-5. No Heroism: 11 of 120 pulls on `670b6c835`, none in 5 of 5 read on
-   `9aed8c1b4`. The base gate opens only after a tank held the captain for 3 s,
-   which he could not while he ignored him.
+1. **Army of the Dead keeps the captain at 22 to 33 stacks**, so the board
+   starts the second freeze in `retreat`: 11 of 20 at 25H, 2 of 7 at 25N. The
+   tank goes 11 to 18 s late and the freeze lasts 27.7 s instead of 16.3. He was
+   on a ghoul before 12 of these 13 and before none of the other 14. Not fixed:
+   outside round 5's plan. Fix to build next: hold `army of the dead` while the
+   Gunship is live, as Blood Princes and Rotface do.
+2. The party walks 21 yd before and 31 after each jump and lands 7.9 s after the
+   mage shows (25N 18, 31 and 6.7). R5, not run.
+3. A quarter of the jumps are stopped in the air by the ship check, and that
+   check decides whom the captain hits first: the tank in 15 of 47 freezes at
+   25H, 13 of 35 at 25N. R5, not run.
+4. The captain's Cleave on the party: 9 of the 10 dead on `2a7609eb6`.
+5. No Heroism: 11 of 120 pulls on `670b6c835`, none in 5 read on `9aed8c1b4`.
+   The base gate opens only after a tank held the captain for 3 s.
 6. Melee burst on an out-of-reach gunner after the first thaw (25N 246 casts on
    `670b6c835`): the base gate releases on the current target, not the pick.
-7. A marker on the launch point holds the party up to 6 s: the jump has no
-   second starting place. Proposal 4 would end it.
 
 **Fixes in place.**
 
 - R1 near-rail tank spot (decision 286): Hammer (26, 24, 36.1), Skybreaker
   (0, -20.5, 20.6), transport-local. Works: Cleave deaths 25N 138 to 27, 25H 42
   to 12; no board tank fall.
-- R1 landing-clear wait (12 yd, cap 30 s): neutral, kept.
+- R1 landing-clear wait (12 yd, cap 30 s): neutral, kept; since R5 per place.
 - R2 personal burst released (decision 295). Works: every damage dealer casts in
   every pull, the captain took 34 of 2,063 casts in 25N (149 of 150 before).
 - R3 boarding party's burst saved for the first mage (decision 297). Works: 5 of
-  5 pulls read pass (R4, below).
+  5 pulls read pass.
 - R4: the passenger fix, bringing back bots whose jump stops over the gap,
-  boarding on the mage's run, late steps out of circles, owned seats. Not run.
+  boarding on the mage's run, late steps out of circles, owned seats. Works:
+  25H 2:37 to 1:21, first freeze 34.7 to 17.3 s, fourth cannon 15.8 to 1.3 s.
+- R5: jumps up to 39.5 yd from where the bot stands to places on the way to the
+  mage, the ship check held off in flight, the landed bot moved to the ship
+  below at once. Not run.
 
 **Tried and rejected.**
 
@@ -87,6 +87,10 @@ pull, 1,767 of them dodges.
 - Turning him by hand to face the rail: the spot does it, since he comes from
   his post and faces the rail on arrival (97-126 degrees against the rail's 90
   on the Hammer, 234-264 against 270 on the Skybreaker).
+- Landing right beside the mage: the raid's rail is 54 yd from him, a jump 40.
+  The nearest landing is 16 yd off.
+- Healers landing nearer the mage: from the landing point they already reach
+  tank (15.8 yd) and mage (30.6), so they walk nowhere.
 - Releasing the adds through the existing `AllowBurstOnAdds`: it releases lust
   and Hysteria too whenever the main tank's victim is a listed add, and the
   board tank (the main tank) holds the boarders from 0:12, so Heroism would
@@ -113,106 +117,77 @@ pull, 1,767 of them dodges.
 - 456: all six proposals of the 25H video study and the passenger fix: 1, 2, 3
   and 5 in one round, then 4, then 6 alone with its yards apart.
 
-**Open questions.** None.
+**Open questions.** Shall death knights keep Army of the Dead during this fight
+(failure 1)? Recommended, before proposal 6.
 
-## Round 4 (on `9aed8c1b4`)
+## Round 5 (on `2a7609eb6`)
 
-**Read.** The study's 30 pulls at 25H and the 30 at 25N from the same evening,
-the 32 pulls before `2b308c666` for the captain and the jumps, and the code.
-Task: [build plan](plans/icecrown-gunship-battle-r4-build.md), proposals 1, 2, 3
-and 5.
+**Read.** Window 249: 30 pulls at 25H, 29 at 25N, and the code. Task:
+[build plan](plans/icecrown-gunship-battle-r5-build.md), proposal 4 alone.
 
-**Verdict on R3.** The burst is saved: `--guide` passes in the 5 pulls read, 3
-at 25H and 2 at 25N, with 15 to 18 burst casts on the first mage and none
-elsewhere (119 of 120 failed before). The other half cannot be judged: the first
-freeze did not get shorter while the party landed at +16 s. No Heroism in any of
-the 5.
+**Verdict on R4.** Works in every design, no back-out met; its table is in the
+[history](history/icecrown-gunship-battle.md).
 
-**Root causes and changes**, one commit each:
+**The reader counted flights as walking.** `--walking` now leaves out time under
+the flight aura: 2,355 yd a pull at 25H (was 2,944), 2,009 at 25N (2,487). Later
+rounds compare with these.
 
-- `eda197f8a`, **the captain ignores boarders.** Upstream's #3057 skips the ship
-  check for every passenger of a moving ship, and a rocket jump leaves a bot a
-  passenger of its own ship. The skip now holds only outside instances. Once a
-  second again on ships in an instance: the lookup during and after a rocket
-  jump, for a bot thrown off or rescued, on the docked and flying ship before
-  the battle, on Halls of Reflection's, Isle of Conquest's and Saurfang's ships.
-  All as before the merge. Axethrowers lose their throws at boarders.
-- `de9102fca`, **found while checking that.** The lookup finds no deck between
-  the ships and stops the jump there: 28 of 1,501 jumps before the merge, 0 of
-  1,539 after. The bot's walk to its target then led it below the deck, since
-  a path without a ship ends on the ground (z 434, the deck is at 467). Now
-  nothing else moves such a bot and the jump action sends it on with `JumpTo`,
-  which asks for no path. Its first version used `MoveTo` and would have led it
-  down the same way; the review changed it.
-- `7d3327b6b`, **party late.** It waited for the ice, then for a tank's hold or
-  15 s. The mage is known as he spawns, by his home slot; the tank goes then,
-  the party once a tank has landed and the landing point is clear.
-- `4d7435b60`, **walking.** A circle moved bots 11 s before the hit and they
-  walked back to an exact place, often through another one. Now the marker moves
-  them (about 6 s left), they stay where the step ended, and a walk goes round
-  marked circles. Reason to walk again: a target out of range.
-- `2f1a801b7`, **empty cannons.** Gunners went to an edge place and dodged when
-  they should sit. Each owns a seat through the freeze and waits within 8 yd of
-  it; near the thaw the seat goes before a dodge, for one rocket a freeze.
-- `849b1b65e`, the reader's `--freezes` and `--walking`.
+**Gain check before building**, by replaying the places on the recorded pulls:
+a freeze 1.9 s shorter at 25H (mean 2.5) and 2.0 at 25N, 345 yd less a pull
+(mean 465) and 290 (345). Over the plan's floor of 1 s or 300 yd, under the
+study's 3 s and 690 yd.
 
-**A real player** keeps a cannon he sat in from the mage's run until 10 s after
-the thaw, and his landing as tank lets the party go like a bot's.
+**Root causes and changes.**
 
-**The next pulls must show** (at least 20 each):
+- **Walking around each jump.** Every jump ran between two fixed points 24 yd
+  apart, with a pack that reaches 40. Now a bot takes the crossing with the least
+  walking before and after it, of equal ones the one that walks before the jump:
+  from its place, or from the nearest one that reaches further. In the replay a
+  boarder walks 13 yd, flies 38.6 and walks 13 more; home 15 yd (29 now); the
+  tank walks 5.5 to 8.6 yd and lands on his spot; healers do not walk (10 now).
+- **Where to land.** Nine places on the melee's walk to the mage, 13 yd or more
+  from the tank's spot, chosen again every tick: no rocket or pitch, nobody on
+  or flying to it, clear of the captain and his target. None was clear at the go
+  in 9 of 393 landings at 25H and 8 of 292 at 25N; the 30 s cap covers those.
+  When a rocket lies on every clear one, the party waits for it to land.
+- **Jumps stopped in the air**, 26% at 25H and 25% at 25N, not only over the
+  gap: the periodic ship check meets the other hull under a flying bot and stops
+  it. The check is held off in flight, and no dodge starts from launch to
+  landing. On landing the bot joins the ship below at
+  once, so the tank, 2 to 3 s ahead, is the captain's first target.
+- **A refused jump** (no sight of the landing) sends the bot over the old two
+  points until its next good jump: note `gsb.jump` `refused`.
+- **Reasons to walk**: no landing within 39.5 yd, a rocket on its place, the
+  rest of the way to the mage.
+- Reader: `--jumps`, whom the captain attacks first in `--freezes`.
+
+**A real player** changes nothing here: he keeps any job he takes, his landing
+as tank lets the party go, and his place counts as taken.
+
+**The next pulls must show** (at least 20 each, freezes without a retreat latch
+judged apart):
 
 | | 25H | 25N |
 |---|---|---|
 | Kills | every pull | every pull |
-| Kill median | 2:00 or less (2:37) | under 2:03, aim 1:40 |
-| Freeze | 20 s or less (34.7) | 20 s or less (34.2) |
-| Yards a pull | 3,500 or less (5,812) | under 4,250 (4,250) |
-| Fourth cannon after the thaw | 4 s or less (15.8) | 4 s or less (18.2) |
-| Captain on the board tank | over half of every freeze | the same |
-| Rocket hits a pull | not above 10.7 | not above 5.5 |
-| Falls between the ships | 0 (0.9 before the merge) | 0 |
+| Kill median | 1:18 or less (1:21) | 1:15 or less (1:16) |
+| First freeze | 15.5 s or less (17.3) | 15 s or less (16.5) |
+| First hit after the ice | 3.5 s or less (5.2) | 2.5 s or less (3.7) |
+| Boarder on foot around the jump | 30 yd or less (52) | 30 or less (49) |
+| Boarder on foot to go home | 18 yd or less (29) | 18 or less (29) |
+| Yards a pull | 2,050 or less (2,355) | 1,750 or less (2,009) |
+| Jumps stopped in the air | under 3% (26%) | under 3% (25%) |
+| Captain first on the board tank | 80% of freezes (32%) | 80% (37%) |
 
-**Result** (window 249, 30 pulls at 25H and 29 at 25N read): every aim met, no
-back-out, all of it stays.
+**Back-outs**, each at either size, `git revert` of the round's code commit:
+deaths above 1 a pull; Cleave or the captain's melee kill more than 0.5 party
+members a pull; yards not under 2,355 / 2,009, or the first freeze not shorter;
+stopped jumps above 26%; refused jumps above 10% (the places lack sight); any
+fall between the ships.
 
-| | 25H | 25N |
-|---|---|---|
-| Kill median | 1:21 | 1:16 |
-| First freeze | 17.3 s | 16.5 s |
-| First hit on the mage after the ice | 5.2 s | 3.7 s |
-| Yards a pull | 2,944 | 2,487 |
-| Fourth cannon after the thaw | 1.3 s | 1.4 s |
-| Captain on the board tank | 75% of a freeze | 78% |
-| Rocket hits a pull | 2.4 | 0.9 |
-| Attackers on the home deck at once | 5 at most | 5 at most |
-| Falls between the ships | 0 | 0 |
+**Unchecked places**, floor and sight: the ten home and nine enemy places per
+side in the boss doc's Coordinates, with their sample counts. The thinnest:
+(-376.5, 2009.8) with 3 samples and (-377.1, 2011.4) with 2. The Horde side
+rests on the core's crew slots and the Alliance raid's own deck, no pull.
 
-At 25H the captain was on the board tank for less than half of 14 of 50
-freezes. The fourth cannon came later than 4 s after 1 of 43 freezes (7 more
-lasted until the kill). Cleave killed the 3 dead at 25H and 6 of the 7 at 25N.
-
-**Back-outs.** All of it: deaths above 1 a pull at either size (0.4 at 25H, 29
-in 30 at 25N), or a wave that overruns the home deck: more than 6 attackers
-alive on it at once by `--walking` (never above 5 now). By change, each with
-`git revert`, newest first where they overlap (`2f1a801b7`, `4d7435b60`,
-`7d3327b6b`):
-
-- `7d3327b6b`: Cleave or the captain's melee kill party members who landed
-  before he attacked the tank, more than 0.5 a pull.
-- `4d7435b60`: rocket hits above 10.7 a pull at 25H or 5.5 at 25N, or home
-  ranged without a target for more than 50% of a pull (40% now).
-- `2f1a801b7`: a gunner hit by two rockets in one freeze, or the fourth seat
-  still later than 6 s.
-- `eda197f8a`: more than 0.9 falls between the ships a pull. Comes out alone;
-  the captain then ignores boarders again. `de9102fca` does nothing without it.
-
-**Unchecked places.** No new fixed point on either deck. Gunners wait where the
-eject drops them, 6.4 yd (0 to 8.3) from the own cannon in 492 ejects, most
-often (-376, 2053) 47 times, (-385, 2045) 21, (-403, 2041) 19 and (-396, 2050)
-18. The 4 yd step-in place beside each cannon, and every place a step ends, is
-computed inside the hull box: unchecked for sight past the masts and cabin. The
-Skybreaker as enemy ship was never pulled.
-
-**Shared code.** `src/Bot/PlayerbotAI.cpp` (`eda197f8a`).
-
-**Questions.** None. Next in order: proposal 4, which also ends failure 7.
+**Shared code.** None.

@@ -36,7 +36,26 @@ GsbSide const GSB_ALLIANCE{false,
                            Position(-383.01166f, 2022.8046f, 467.38193f),
                            Position(26.0f, 24.0f, 36.1f),
                            Position(-17.55738f, -0.090421f, 21.18366f),
-                           Position(13.58548f, 0.3867192f, 34.99243f)};
+                           Position(13.58548f, 0.3867192f, 34.99243f),
+                           {Position(-389.26788f, 2045.9136f, 467.56168f),
+                            Position(-386.8f, 2046.4f, 467.37f),
+                            Position(-391.6f, 2045.1f, 467.42f),
+                            Position(-384.4f, 2047.1f, 467.56f),
+                            Position(-389.9f, 2048.2f, 467.37f),
+                            Position(-387.5f, 2048.9f, 467.41f),
+                            Position(-392.3f, 2047.5f, 467.56f),
+                            Position(-385.1f, 2049.5f, 467.37f),
+                            Position(-394.7f, 2046.9f, 467.37f),
+                            Position(-382.7f, 2050.2f, 467.23f)},
+                           {Position(-378.0f, 2009.3f, 466.99f),
+                            Position(-379.4f, 2008.9f, 467.0f),
+                            Position(-376.5f, 2009.8f, 467.07f),
+                            Position(-378.5f, 2011.0f, 467.04f),
+                            Position(-379.9f, 2010.5f, 467.04f),
+                            Position(-377.1f, 2011.4f, 467.12f),
+                            Position(-379.0f, 2012.6f, 467.08f),
+                            Position(-380.5f, 2012.2f, 467.08f),
+                            Position(-379.6f, 2014.3f, 467.13f)}};
 
 GsbSide const GSB_HORDE{true,
                         NPC_CANNONH,
@@ -53,7 +72,26 @@ GsbSide const GSB_HORDE{true,
                         Position(-449.17645f, 2449.2705f, 470.9257f),
                         Position(0.0f, -20.5f, 20.6f),
                         Position(7.461699f, 0.158853f, 35.72989f),
-                        Position(-9.479858f, 0.05663967f, 20.77026f)};
+                        Position(-9.479858f, 0.05663967f, 20.77026f),
+                        {Position(-444.74533f, 2420.1208f, 470.78748f),
+                         Position(-442.6f, 2420.3f, 470.96f),
+                         Position(-447.5f, 2419.5f, 470.62f),
+                         Position(-440.1f, 2420.7f, 471.13f),
+                         Position(-450.0f, 2419.1f, 470.45f),
+                         Position(-444.7f, 2417.4f, 470.79f),
+                         Position(-442.2f, 2417.8f, 470.96f),
+                         Position(-447.1f, 2417.0f, 470.62f),
+                         Position(-439.7f, 2418.2f, 471.13f),
+                         Position(-449.6f, 2416.6f, 470.45f)},
+                        {Position(-448.5f, 2458.6f, 470.9f),
+                         Position(-447.0f, 2458.8f, 470.9f),
+                         Position(-450.0f, 2458.5f, 470.9f),
+                         Position(-448.3f, 2456.9f, 470.9f),
+                         Position(-446.8f, 2457.0f, 470.9f),
+                         Position(-449.8f, 2456.7f, 470.9f),
+                         Position(-448.2f, 2455.1f, 470.9f),
+                         Position(-449.6f, 2455.0f, 470.9f),
+                         Position(-448.0f, 2453.6f, 470.9f)}};
 
 char const* DeckName(GsbDeck deck)
 {
@@ -85,6 +123,19 @@ bool IsRangedDpsPlayer(Player* player)
 bool IsSkybreaker(uint32 entry) { return entry == GO_GSB_SKYBREAKER_A || entry == GO_GSB_SKYBREAKER_H; }
 
 Transport* Ship(Player* bot, ObjectGuid const& guid) { return guid ? bot->GetMap()->GetTransport(guid) : nullptr; }
+
+bool GsbShipSpot(Transport* ship, Position const& local, Position& spot)
+{
+    if (!ship)
+        return false;
+
+    float x = local.GetPositionX();
+    float y = local.GetPositionY();
+    float z = local.GetPositionZ();
+    ship->CalculatePassengerPosition(x, y, z);
+    spot = Position(x, y, z);
+    return true;
+}
 
 Creature* AliveCreature(Player* bot, ObjectGuid const& guid)
 {

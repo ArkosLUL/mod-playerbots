@@ -87,6 +87,8 @@ struct GsbSide
     Position tankSpot;
     Position portalExit;
     Position freezeSlot;
+    std::vector<Position> homePlaces;
+    std::vector<Position> enemyPlaces;
 };
 
 enum class GsbDeck : uint8
@@ -117,6 +119,7 @@ bool IsRangedDpsPlayer(Player* player);
 using IcecrownHelpers::IsDutyBot;
 bool IsSkybreaker(uint32 entry);
 Transport* Ship(Player* bot, ObjectGuid const& guid);
+bool GsbShipSpot(Transport* ship, Position const& local, Position& spot);
 Creature* AliveCreature(Player* bot, ObjectGuid const& guid);
 bool OthersOnEnemyDeck(Player* bot, GsbSide const& side);
 uint32 FuryStacks(Creature* captain);
