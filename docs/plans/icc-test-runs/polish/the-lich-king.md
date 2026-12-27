@@ -11,7 +11,7 @@ Reader `tools/botobs/bosses/the_lich_king.py` (sections in its docstring;
 `--summary` prints `--shamblings`, `--shockwave`, `--spirits`, `--shriek`
 and `--infest`; `--guide` judges the guides' tactics and the user's by plan
 decision number; `--ahead` lists 413's and 414's casts, spikes and saves; `--aims`
-measures 402, 403, 410, 413, 414, 416, 423, 433, 445, 447, 463 and rounds 48 to 59, then what the heals ahead cost (424); `--window
+measures 402, 403, 410, 413, 414, 416, 423, 433, 445, 447, 463, 465 and rounds 48 to 61, then what the heals ahead cost (424); `--window
 <report>` sums both over a window),
 tests in `tools/botobs/tests/test_the_lich_king.py`.
 Mechanics and decisions: `docs/raids/icecrown-citadel/the-lich-king.md`.
@@ -25,7 +25,7 @@ and at 25h on one build, then the 10n and 10h checks. No done call yet.
 **Polishing** (decision 287): the stuck rule is waived (decision 177's form: rounds go on while each fix
 holds for its own cause) for `winter adds`, `308 plague`, `add tank` and `enrage`, and 323's per-difficulty
 back-out (332); 405 and 409g have none. Newest results: 30 pulls a size on
-`cae373483` (round 58) and 30 at 25h on `cd3671c36` (with 461): no kill, median end 47.0%, best 39%. 59 and 60 have no pulls yet.
+`cae373483` (round 58) and 30 at 25h on `cd3671c36` (with 461): no kill, median end 47.0%, best 39%. 59 to 61 have no pulls yet.
 
 **Fight model** (builds `71cd04ca2` to `aeb1f818d`):
 
@@ -96,7 +96,7 @@ back-out (332); 405 and 409g have none. Newest results: 30 pulls a size on
 1. 25h, too slow even with nobody dead (Berserk 15:00). The dealers lack 0.8 to 1.2M a Val'kyr from wave two on.
 2. 25h, Val'kyr drops: 12.4 a pull, 8.4 dead of them in waves one to six, whose passengers live 2.46, 1.92, 1.33, 1.12, 0.84 and 0.38 of 3.
    Her health stays (443); r60 answers a third of them.
-3. Vile Spirits, 25n: Spirit Burst 7.8 deaths a pull, two or more bursts within 4 s on healthy members. Only the question of r59 is left.
+3. Vile Spirits, 25n: Spirit Burst 7.8 deaths a pull, two or more bursts within 4 s on healthy members; no fix is left, r61 trades for speed.
 4. Lost Harvests, 25n: 19 of 86, 7 in the drain, 12 inside, 4 of them restoration druids (r59); a tank dead within 20 s of 12.
 5. Infest, 25h phase two: 162 dead, 100 in a carry; no cooldown is ready for more.
 6. Raging Spirits, 25n: 2.7 dead a pull, nearly all after the sixth death; Soul Shriek 36 dead (the doc's Known gaps).
@@ -117,6 +117,7 @@ back-out (332); 405 and 409g have none. Newest results: 30 pulls a size on
 - r58, no fire on a Val'kyr past 50 yd, Bloodlust in wave two, leftovers at the camp: work. Its saved cooldowns and its wait for a Shockwave are out (r59).
 - r59, no way back into the raid for a Defile's target, a stone for the druid: no pulls yet.
 - r60, warlocks, hunters and mages back alone from a drop, hunters 12 yd from him: no pulls yet.
+- r61, nobody shoots a Vile Spirit: no pulls yet.
 
 **Ideas tried and rejected** (more in the boss doc's Duties, the older ones at the end of `history/the-lich-king.md`):
 
@@ -156,10 +157,32 @@ all three (r54). 447: phase one's groups step each for itself (r55).
 455: the free tank keeps leftover adds at the camp while he is dragged, with healers in reach, never his holder (r58).
 460: Bloodlust stays at the second Val'kyr wave. 461: ranged leave siphoners alone until more than 12 are up (stays, its table at the
 end of round 58 in `history/the-lich-king.md`). 463: the four Val'kyr study proposals, one round each in its order, the first is round 60.
+465: ranged stay on him through the Vile Spirits, out if a wave's Spirit Bursts kill a fifth more (r61).
 Every mechanic is polished until bots do it in every pull.
 
 **Open questions:** (150, 8) as the first camp (round 48); the test harness waiting during his outro (round 49); a video of a
-healer inside the sword (round 50); ranged off the Vile Spirits (round 59).
+healer inside the sword (round 50).
+
+## Round 61 (465: ranged stay on him through the Vile Spirits)
+
+**Read:** `cae373483`, 30 pulls at 25n (round 59's study of them). No verdict on r59 or r60: neither has pulls yet.
+
+**Why:** ranged DPS spent 16% of phase three aiming at Vile Spirits, 1.2 s on each, and killed 8 of 1,848. That time on him is worth 9 to
+13% more damage in the phase, so he dies 25 to 35 s sooner, about one Vile Spirits wave.
+
+**The change** (every size and difficulty): `ResolveTarget` has no `vile` rule any more, so ranged fall through to him as melee do. The free
+tank's soak, taunts and the stun hold stay. A player's skull on a spirit still counts.
+
+**Next pulls must show** (30 at 25n, `--window`; 25h seldom gets there):
+
+| Figure | Before | Aim | Out |
+|---|---|---|---|
+| Spirit Burst deaths a wave | 1.11 (252 in 227) | 1.11 or less | over 1.33, a fifth more (465); window 256's r59 pulls give the newer figure |
+| Ranged aiming at a spirit | 16% | 0% | over 2%: a class action picks them |
+| Damage a second on him with 18 of 25 alive | window 256 | 9% more | none alone |
+| Kills of 30 | 12 | 15 | none alone |
+
+**Reader:** the last `phase three` line of `--aims`, and `a wave` in the Vile Spirits line. **Shared code:** none. **Question:** none.
 
 ## Round 60 (463's round one: warlocks, hunters and mages save themselves; the hunters' seats)
 

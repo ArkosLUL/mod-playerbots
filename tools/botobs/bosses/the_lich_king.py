@@ -2701,7 +2701,8 @@ def vile_text(rows: list[list[dict]]) -> str:
     return (f"Vile Spirits, {len(waves)} wave(s) in {sum(map(bool, rows))} pull(s): soaked by {counted(soakers)};"
             f" {len(bursts)} burst(s), {sum(hit >= BURST_MANY for hit in bursts)} on {BURST_MANY} or more at once,"
             f" {sum(wave['died'] for wave in waves)} killed"
-            f" ({sum(wave['died'] for wave in waves) / max(len(rows), 1):.1f} a pull); the free tank dead in"
+            f" ({sum(wave['died'] for wave in waves) / max(len(rows), 1):.1f} a pull,"
+            f" {sum(wave['died'] for wave in waves) / max(len(waves), 1):.2f} a wave); the free tank dead in"
             f" {sum(wave['free'] for wave in waves)}, his tank in {sum(covered)} of {len(covered)} Soul Reaper(s) it kept"
             f" him for")
 
@@ -6126,6 +6127,38 @@ def standing_check(trace: Trace):
     return standing
 
 
+def three_pace(trace: Trace, spans: list[tuple[int, int]]) -> dict:
+    """While HARVEST_UP of the raid lives in phase three: `lost`, the damage he took, `ms`, how long, and `aims`, what
+    the living ranged damage dealers aimed at, a snapshot each: `him`, `vile` or `else`."""
+    roster = roster_guids(trace)
+    ranged = {guid for guid in roster if trace.role(guid) == "ranged"}
+    part, whole = HARVEST_UP
+    held = {guid: (100.0, 0) for guid in roster}
+    aims: collections.Counter = collections.Counter()
+    lost, ms, last = 0.0, 0, None
+    for rec in trace.of("snap"):
+        rows = rec.get("u", [])
+        held.update((row[0], (row[SNAP_HEALTH], row[SNAP_VICTIM])) for row in rows if len(row) > SNAP_VICTIM)
+        up = sum(held[guid][0] > 0 for guid in roster) * whole >= len(roster) * part
+        if not up or not any(start <= rec["t"] < stop for start, stop in spans):
+            last = None
+            continue
+        seen = {row[0] for row in rows}
+        for guid in ranged & seen:
+            health, victim = held[guid]
+            if health > 0:
+                entry = trace.entries.get(victim)
+                aims["him" if entry == THE_LICH_KING else "vile" if entry == VILE_SPIRIT else "else"] += 1
+        him = next((guid for guid in seen & held.keys() if trace.entries.get(guid) == THE_LICH_KING), None)
+        if him is None:
+            continue
+        if last and rec["t"] - last[0] <= SNAP_GAP_MS:
+            lost += max(last[1] - held[him][0], 0.0) / 100 * trace.maxhp.get(him, 0)
+            ms += rec["t"] - last[0]
+        last = (rec["t"], held[him][0])
+    return {"lost": lost, "ms": ms, "aims": aims}
+
+
 def three_row(trace: Trace) -> dict | None:
     """What decision 443 d is judged by, one pull that got to phase three: `blows`, per hit of his on his tank, his Soul
     Reapers left out, whether a healer who heals ahead stood in reach and whether a cast heal was under way; `deaths`,
@@ -6143,13 +6176,16 @@ def three_row(trace: Trace) -> dict | None:
             "deaths": sum(death["up"] and death["duty"] == "holder" for death in tank_deaths(trace, "three")[0]),
             "caught": sum(last_blow(rec) in SPIRIT_BURST + DEFILE
                           and any(guid == rec["g"] and 0 <= rec["t"] - when <= CAUGHT_MS for when, guid in casts)
-                          for rec in combat_deaths(trace))}
+                          for rec in combat_deaths(trace)),
+            "pace": three_pace(trace, spans)}
 
 
 def three_text(rows: list[dict]) -> list[str]:
     blows = [blow for row in rows for blow in row["blows"]]
     told = {stood: [healed for standing, healed in blows if standing == stood] for stood in (True, False)}
     minutes = max(sum(row["ms"] for row in rows) / 60000, 1 / 60)
+    aims = sum((row["pace"]["aims"] for row in rows), collections.Counter())
+    part, whole = HARVEST_UP
     return [
         f"{ahead_line(rows, minutes)}; {sum(row['caught'] for row in rows)} healer(s) killed by a Defile or a Spirit"
         f" Burst within {CAUGHT_MS // 1000} s of casting one",
@@ -6158,7 +6194,11 @@ def three_text(rows: list[dict]) -> list[str]:
         f" a healer ahead standing in reach, {share(sum(told[False]), len(told[False]))} of the others; his tank dead with"
         f" the raid up {sum(row['deaths'] for row in rows)} time(s) in {sum(row['deaths'] > 0 for row in rows)} of"
         f" {len(rows)} pull(s)",
-        spike_line(rows)]
+        spike_line(rows),
+        f"with {part} in {whole} of the raid alive he takes"
+        f" {sum(row['pace']['lost'] for row in rows) / max(sum(row['pace']['ms'] for row in rows), 1):.0f}k damage a second;"
+        f" the living ranged aim at him {share(aims['him'], aims.total())} of the time, at a Vile Spirit"
+        f" {share(aims['vile'], aims.total())}"]
 
 
 def show_ahead(trace: Trace) -> None:
