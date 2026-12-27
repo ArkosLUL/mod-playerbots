@@ -27,7 +27,9 @@ struct RaidWaitingBoss
     std::optional<float> facing = std::nullopt;
     std::optional<Position> stop = std::nullopt;
     bool company = false;
+    std::vector<Position> companyStops = {};
     bool openingInSight = true;
+    char const* tankWalkHeld = nullptr;
     Player* (*puller)(Player* bot) = nullptr;
     std::optional<Position> (*opening)(PlayerbotAI* botAI, Creature* boss) = nullptr;
     bool (*ownPlaceReady)(PlayerbotAI* botAI) = nullptr;

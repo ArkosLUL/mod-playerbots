@@ -67,7 +67,8 @@ private:
         Rest,
         Everyone,
         Tanks,
-        Form
+        Form,
+        Walk
     };
 
     RaidActionCache<Guard> _guards;

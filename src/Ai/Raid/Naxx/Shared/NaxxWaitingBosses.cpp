@@ -74,7 +74,8 @@ RaidWaitingBosses const& NaxxWaitingBosses()
         {.entry = NPC_HEIGAN,
          .leaderRange = 60.0f,
          .stepsOff = StepBit(Step::Totems),
-         .facing = static_cast<float>(M_PI_2)},
+         .facing = static_cast<float>(M_PI_2),
+         .tankWalkHeld = "heigan dance melee"},
         {.entry = NPC_THANE_KORTHAZZ,
          .leaderRange = 80.0f,
          .stepsOff = StepBit(Step::Totems) | StepBit(Step::MirrorImage) | StepBit(Step::Redirect) |

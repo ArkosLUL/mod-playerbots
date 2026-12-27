@@ -312,6 +312,22 @@ Unit* AssignedBoss(Player* bot)
                 });
 }
 
+std::vector<Position> BrundirStops()
+{
+    constexpr uint8 STOPS = 6;
+    constexpr float STOP_RADIUS = 10.0f;
+    std::vector<Position> stops;
+    for (uint8 i = 0; i < STOPS; ++i)
+    {
+        float const bearing = static_cast<float>(i) * 2.0f * static_cast<float>(M_PI) / STOPS;
+        stops.emplace_back(ULDUAR_IRON_ASSEMBLY_ANCHOR.GetPositionX() + STOP_RADIUS * std::cos(bearing),
+                           ULDUAR_IRON_ASSEMBLY_ANCHOR.GetPositionY() + STOP_RADIUS * std::sin(bearing),
+                           ULDUAR_IRON_ASSEMBLY_ANCHOR.GetPositionZ());
+    }
+
+    return stops;
+}
+
 Player* SteelbreakerTank(Player* bot)
 {
     Unit* steelbreaker = ViewOf(bot).members.steelbreaker;

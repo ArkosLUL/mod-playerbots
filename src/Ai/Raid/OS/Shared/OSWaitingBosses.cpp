@@ -18,6 +18,7 @@ RaidWaitingBosses const& OsWaitingBosses()
          .leaderRange = 70.0f,
          .stepsOff = StepBit(Step::Army) | StepBit(Step::Totems) | StepBit(Step::MirrorImage),
          .facing = OsSartharion::RAID_WAITING_BEARING,
+         .tankWalkHeld = "sartharion main tank hold",
          .opening = &OsSartharion::SartharionWaitingSpot},
     };
     return bosses;

@@ -535,6 +535,46 @@ Hodir, 25 normal, 30 pulls with the countdown and the fixed totems (traces `603_
 `e0a6bebbe`): 30 kills, every fight began 0.0 to 0.3 s after zero (3.6 to 4.0 s before it in window 259), always on a tank.
 Mean kill time 152.2 ± 1.7 s, against 157.0 s without the countdown in window 259. Nothing is left to fix.
 
+### Window 263
+
+2026-12-27, build `f293774de`, 25 normal, 15 pulls with the countdown each, traces from epoch 1798407651 on. Compared with the
+newest older pulls without it: 20 a boss, but only 3 for the two Ruby Sanctum bosses. Kill time in seconds, deaths a pull:
+
+| Boss | Kill time with / without | Deaths with / without |
+|---|---|---|
+| Anub'Rekhan | 80.8 / 102.3 (medians 80.3 / 85.8) | 0 / 0 |
+| Faerlina | 87.4 / 89.3 | 0 / 0 |
+| Maexxna | 81.3 / 89.9 | 0 / 0 |
+| Heigan | 127.5 / 125.5 | 0.20 / 0 |
+| Four Horsemen | 148.8 / 148.0 | 0 / 0 |
+| Sapphiron | 167.6 / 167.8 | 0 / 0.15 |
+| Sartharion | 246.5 / 238.9 | 1.00 / 0 |
+| Tenebron | 16.4 / 17.9 | 0 / 0 |
+| Shadron | 20.8 / 32.9 | 0 / 0 |
+| Vesperon | 18.1 / 19.7 | 0 / 0 |
+| Baltharus | 73.2 / 72.7 | 1.33 / 1.00 |
+| Saviana | 93.0 / 95.2 | 0 / 0.67 |
+| Kologarn | 137.4 / 141.7 | 0.27 / 0.10 |
+| Iron Assembly | 251.5 / 249.5 | 1.67 / 1.55 |
+| Malygos | 364.4 / 383.7 | 0.07 in 14 kills / 0.40 |
+
+All kills but one Malygos pull. Every fight began within 0.4 s of zero except at the Iron Assembly. Three faults, fixed on
+`raid-waiting-places`, not run in game yet:
+
+- **Heigan and Sartharion, the tank never hits the boss.** He taunts from 22 yd and walks to his fight spot at the boss's own
+  speed, so the boss trails him out of reach (3 s at Heigan, 10 to 13 s at Sartharion) and the taunt ends with no threat behind
+  it. Heigan turned on an early caster in 4 of 5 pulls with a warrior tank and killed 3 of them; paladins have more ranged
+  threat. Sartharion killed a warlock in pull 153, two melee in 167 and ten bots in 160, where another tank held him in between.
+  Fix: `RaidWaitingBoss::tankWalkHeld` names the tank's walk that waits until the clock ends 3 s after the engage, and the
+  prepull run brings him into melee reach meanwhile. Set for these two only. Sartharion's drag still has no hits after that.
+- **Iron Assembly, Brundir starts it.** Every 10 s he walks to one of six points 10 yd around Steelbreaker
+  (`boss_assembly_of_iron.cpp`), but the places only knew where he was when they opened. 4 of 15 fights began 3.4 to 8.5 s
+  early, 5 more up to 0.3 s. Fix: `companyStops` lists the six points for the places, and `NoticedAhead` lets the tank leave
+  later when a companion stands nearer to him than the boss.
+- **Malygos works.** He landed within 0.4 s of zero in every pull, also in the seven where he first hung at a portal for 2 to
+  13 s, and aims at a tank for 97% of the first 8 s on the ground (84% without). The wipe (instance 317) came in Phase 3: the drakes were lost between 236
+  and 300 s and he was at 32% at the enrage. Why the drakes died is not looked into.
+
 ## Verification
 
 - **Native test** `tools/nativetest/raid_prepull_schedule_test.cpp`: parsing (`pull`, `pull 10`, `pull 10 force`, `pull 0`,

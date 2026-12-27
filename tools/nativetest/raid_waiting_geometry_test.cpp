@@ -138,6 +138,22 @@ void ARouteBehindTheStopOrFarAheadMovesNobody()
     CHECK(CoverRouteAhead(BOSS, 0.0f, {}).radius == BOSS.radius);
 }
 
+void ACompanionInFrontNoticesTheTankSooner()
+{
+    KeepOut const boss{{0.0f, 0.0f}, 23.0f};
+    Point const tank{40.0f, 0.0f};
+    CHECK(NoticedAhead(tank, boss, {}) == 0.0f);
+    CHECK(std::abs(NoticedAhead(tank, boss, {{10.0f, 0.0f}}) - 10.0f) < ROUNDING);
+    CHECK(NoticedAhead(tank, boss, {{-10.0f, 0.0f}}) == 0.0f);
+    CHECK(NoticedAhead(tank, boss, {{10.0f, 24.0f}}) == 0.0f);
+    CHECK(std::abs(NoticedAhead(tank, boss, {{30.0f, 0.0f}}) - 17.0f) < ROUNDING);
+    CHECK(NoticedAhead({20.0f, 0.0f}, boss, {{10.0f, 0.0f}}) == 0.0f);
+
+    float const aside = NoticedAhead(tank, boss, {{5.0f, 8.7f}});
+    CHECK(aside > 3.0f);
+    CHECK(aside < 5.0f);
+}
+
 void PlacesKeepOffTheBossesCompany()
 {
     std::vector<Point> const company = {{BOSS.centre.x + 9.0f, BOSS.centre.y + 4.0f},
@@ -180,6 +196,7 @@ int main()
     TheFrontRowsKeepOffARouteThatRunsPastTheStop();
     ARouteBehindTheStopOrFarAheadMovesNobody();
     TheMainTankStandsInFront();
+    ACompanionInFrontNoticesTheTankSooner();
     PlacesKeepOffTheBossesCompany();
     std::printf("raid_waiting_geometry_test: OK\n");
     return 0;
