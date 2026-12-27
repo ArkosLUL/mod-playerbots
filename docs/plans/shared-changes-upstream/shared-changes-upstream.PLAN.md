@@ -121,6 +121,9 @@ Hooks for one boss inside shared files. Upstream would want them in the boss's s
 - Settings of single bosses: `Playerbots.MalygosSpeedKill`, Putricide's.
 - RaidObs, pmon and their trace names.
 
+Kept here by the user's word, though it would stand alone: rogues renew a poison out of combat below 20
+minutes (`ccbce5eb8`, `RogueTriggers.{h,cpp}`, `RogueActions.{h,cpp}`).
+
 ## 7. Turned down
 
 - Heroism and Bloodlust on bosses only (`346926bc9`), #2987, closed by the maintainers on 2026-11-14:
