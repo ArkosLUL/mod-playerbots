@@ -88,6 +88,7 @@ GM security: master of every bot, not in the group. Fork code it needs:
 | Gear rules | `f112ff1`, `1fb23d5`, `31100a0`, `6653fe6` | template `exclude` and `reputation` lines; one Ashen Verdict ring |
 | Comps | `4d3978b`, `4d71175`, `962eb10`, `518a87e`, `d8859c6`, `e97abe2` | warlocks soulstone the tanks (bots default to `ss self`); fallback main tanks; per-boss healer and DPS counts |
 | Rows | `88b1e68`, `a0a97bc`, `8ef511f`, `7495350`, `f731ac1`, `3380889`, `2f98dd3`, `ab1bab7`, `5c68bd4`, `ba08cea`, `45779a3`, `b0288de`, `7ebbc3d`, `b157c02`, `cca2a3b`, `3db2fad` | the Ulduar, ToC, OS, EoE, ICC, Ruby Sanctum and Naxxramas scenarios and their features |
+| Disk | `48971ac` | the main thread wrote run records and live status itself, so a slow disk could freeze every raid; a background thread writes both |
 | Trash | `2b846f6`, `65be7ab`, `2ce3824`, `e8c3b0c`, `66174c7`, `022a1e1`, `9609f86` | trash despawned before a pull and drops put on the navprobed floor |
 
 Not merged: `rt/dc-ac` (boss kept passive until each start) would hide the
@@ -160,10 +161,10 @@ The runs depend on:
   (`+worldbuff` stays); `AC_DUNGEON_CLEAR_TEST_RUNS_ONLY=1`; DC's result
   files (`DC_TESTRUNS_FILE`, `DC_TESTPLANS_FILE`, `DC_LAB_TRACE_DIR`,
   `AC_DUNGEON_CLEAR_TEST_RUN_ROSTER_DIR`) under host `env/dist/logs/dc`, but
-  `DC_TESTRUN_LIVE_FILE` in the container's `/tmp`: the world thread writes it
-  every 2 s, and a slow Windows folder would stop the server; RaidObs retention
-  60 days,
-  `AC_PLAYERBOTS_OBS_MAX_DIR_MB` 204800; `AccountInstancesPerHour` 100.
+  `DC_TESTRUN_LIVE_FILE` in the container's `/tmp`: nothing here reads it, and
+  written every 2 s to a slow Windows folder it would hold up the run records;
+  RaidObs retention 60 days, `AC_PLAYERBOTS_OBS_MAX_DIR_MB` 204800;
+  `AccountInstancesPerHour` 100.
 - `ServerPerformance.env`: `AC_MAP_UPDATE_THREADS` 24,
   `AC_CHARACTER_DATABASE_WORKER_THREADS` 4 (1 gave ~2.5 logins/s),
   `AC_PLAYER_SAVE_INTERVAL` 900000.
