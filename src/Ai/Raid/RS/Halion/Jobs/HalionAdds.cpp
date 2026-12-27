@@ -156,6 +156,22 @@ Creature* PickEmber(HalionState const& state, Player* bot, float reach, uint32 n
     return best;
 }
 
+bool TurnsToDragon(HalionState const& state, Player* bot)
+{
+    auto const mine = state.mine.find(bot->GetGUID());
+    return state.stage == HalionStage::Both && state.physicalStep >= RsHalionPlan::STEP_AHEAD &&
+           DutyOf(state, bot) == Duty::OutsideDamage &&
+           (mine == state.mine.end() || mine->second.hold == HalionHold::None);
+}
+
+bool LeavesInferno(HalionState const& state, Creature* inferno, Player* bot, uint32 now)
+{
+    auto const sighting = state.sightings.find(inferno->GetGUID());
+    return !state.burn && state.physicalStep >= RsHalionPlan::STEP_FAR_AHEAD && !RedirectRuns(bot) &&
+           sighting != state.sightings.end() && !RunsLoose(state, sighting->second, bot, now) &&
+           IsSecondDealer(state, bot, true);
+}
+
 bool DragonNeedsTank(HalionState const& state, Player* tank, uint32 now)
 {
     Creature* dragon = tank && state.physical.active ? UnitOf(tank, state.physical.guid) : nullptr;
@@ -265,8 +281,12 @@ Creature* PickAdd(HalionState const& state, Player* bot, uint32 now)
     }
 
     bool const ranged = PlayerbotAI::IsRanged(bot);
+    bool const turns = TurnsToDragon(state, bot);
     Creature* inferno = ranged ? PickInferno(state, bot, now) : nullptr;
-    if (inferno || state.burn)
+    if (inferno && turns && LeavesInferno(state, inferno, bot, now))
+        return nullptr;
+
+    if (inferno || state.burn || turns)
         return inferno;
 
     return PickEmber(state, bot, ranged ? RANGED_EMBER_REACH : MELEE_EMBER_REACH, now);

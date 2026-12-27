@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <vector>
@@ -1088,6 +1089,18 @@ void AShooterFindsRoomBesideAnInferno()
     CHECK(found * 20 >= tried * 19);
 }
 
+void FewerShootTheWeakerDragon()
+{
+    for (std::uint32_t step = 5; step <= 10; ++step)
+        CHECK(DealersOnTheDragon(step, 6) > 25);
+
+    CHECK(DealersOnTheDragon(4, 9) == 6);
+    CHECK(DealersOnTheDragon(4, 3) == 3);
+    CHECK(DealersOnTheDragon(3, 9) == 4);
+    CHECK(DealersOnTheDragon(0, 2) == 2);
+    CHECK(DealersOnTheDragon(4, 0) == 1);
+}
+
 void ABurstWaitsOnlyWhenTheChangeWouldEatIt()
 {
     CHECK(!BurstWasted({14.0f, 12.0f}, false));
@@ -1167,6 +1180,7 @@ int main()
     AShooterFindsRoomBesideAnInferno();
     TheTankStepsOffAFlame();
     AGripNeverFeedsTheInferno();
+    FewerShootTheWeakerDragon();
     ABurstWaitsOnlyWhenTheChangeWouldEatIt();
     AHoldNeverCostsAUse();
     std::puts("halion plan: ok");
