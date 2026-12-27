@@ -552,6 +552,7 @@ struct LateState
 
     uint32 defileCastMs = 0;
     ObjectGuid defileTarget;
+    uint32 defileDueMs = 0;
     bool defileActive = false;
     bool defileRunValid = false;
     Position defileRunSpot;

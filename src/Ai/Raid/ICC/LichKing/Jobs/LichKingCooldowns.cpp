@@ -14,6 +14,7 @@
 #include "ItemTemplate.h"
 #include "LichKingClock.h"
 #include "LichKingCommon.h"
+#include "LichKingDefile.h"
 #include "LichKingState.h"
 #include "LichKingValkyrs.h"
 #include "Player.h"
@@ -100,7 +101,7 @@ std::vector<char const*> const& LkValkyrCooldowns(Player* bot)
 
 bool IsLkValkyrCooldownHeld(PlayerbotAI* botAI, char const* cooldown)
 {
-    return cooldown == KILLING_SPREE && (IsLkTargetOffFloor(botAI) || IsLkFloorGone(botAI));
+    return cooldown == KILLING_SPREE && (IsLkTargetOffFloor(botAI) || IsLkFloorGone(botAI) || IsLkSpreeHeld(botAI));
 }
 
 uint32 LkWaveWaitMs(PlayerbotAI* botAI)

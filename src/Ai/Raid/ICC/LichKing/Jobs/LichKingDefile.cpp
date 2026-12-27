@@ -47,6 +47,10 @@ constexpr int SPREAD_RINGS = 3;
 constexpr float SPREAD_DEALT_GAP = 5.0f;
 constexpr float SPREAD_TANK_GAP = 5.0f;
 constexpr float SPREAD_RANGED_SLACK = 3.0f;
+constexpr uint32 DEFILE_FIRST_MS = 38000;
+constexpr uint32 DEFILE_EVERY_MS = 32500;
+constexpr int32 SPREE_LEAD_MS = 2500;
+constexpr int32 SPREE_LATE_MS = 9000;
 constexpr uint32 VALKYR_FIRST_MS = 20000;
 constexpr uint32 VALKYR_EVERY_MS = 45000;
 constexpr int32 VALKYR_PUSHED_MS = 5000;
@@ -338,6 +342,7 @@ void DetectDefileCast(LateState& st, Player* bot, uint32 now)
     {
         st.defileCastMs = cast.castTime;
         st.defileTarget = cast.targetGuid;
+        st.defileDueMs = cast.castTime + DEFILE_EVERY_MS;
         st.defileRunValid = false;
         Player* target = PlayerOf(bot, cast.targetGuid);
         if (target && IsLkDutyBot(target) && OnPlatform(target) && !UnableToAct(target))
@@ -371,11 +376,22 @@ void UpdateValkyrDue(LateState& st, Player* bot, uint32 now)
     if (LkState const* lk = LkStateOf(bot); lk && lk->quakeMs && lk->quakeMs != st.quakeMs)
     {
         st.quakeMs = lk->quakeMs;
+        st.defileDueMs = lk->quakeMs + DEFILE_FIRST_MS;
         st.valkyrDueMs = lk->quakeSecond ? 0 : lk->quakeMs + VALKYR_FIRST_MS;
     }
 
     while (st.valkyrDueMs && Ahead(st.valkyrDueMs, now) >= 0)
         st.valkyrDueMs += VALKYR_EVERY_MS;
+}
+
+bool IsLkSpreeHeld(PlayerbotAI* botAI)
+{
+    LateState const* st = LiveLateStateOf(botAI);
+    if (!st || botAI->GetBot()->getClass() != CLASS_ROGUE)
+        return false;
+
+    int32 const left = st->defileDueMs ? Ahead(getMSTime(), st->defileDueMs) : SPREE_LEAD_MS + 1;
+    return st->defileActive || (left <= SPREE_LEAD_MS && left >= -SPREE_LATE_MS);
 }
 
 void UpdateSpread(LateState& st, Player* bot, IccLichKingPhaseId phase)

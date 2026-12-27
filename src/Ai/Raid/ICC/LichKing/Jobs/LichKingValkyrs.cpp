@@ -642,7 +642,7 @@ void EdgeDuty(LateState const& st, LateBot& bs, Player* bot, Position const* hom
     }
 
     float const away = bot->GetExactDist2d(*home);
-    if (away <= BACK_MIN)
+    if (away <= BACK_MIN || (st.defileActive && st.defileTarget == bot->GetGUID()))
         return;
 
     bs.edgeHome = *home;
