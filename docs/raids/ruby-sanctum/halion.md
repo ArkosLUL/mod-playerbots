@@ -145,11 +145,12 @@ and at the tank's place the blast reaches nobody else.
   Swipe, `rs halion decay` puts Death and Decay on the pile's middle. The class's own rows count enemies round the
   **target**, and the Embers stand about 12 yd from Halion's middle, so on him they never fire. Melee take an Ember within
   8 yd only while he can't be hit (after 75%), while they are held back from him, or in phase three at step 4 or lower.
+  Held back, no death knight places it: it reaches Halion too.
 - **The wave nearest to 6:35, and every later one, is left to the Ember tank** (`IsLeft`, seen from 6:15 on, in phase three with
   an Ember tank alive): the Berserk comes before those Embers go berserk themselves, 120 s after they
   appear. Nobody else outside takes one, aims a damage spell at one, or casts an area spell with fewer than three other
-  targets round it (`RsHalionEmberMultiplier`). The Inferno is killed as ever. One melee goes in for good
-  (`SendOneInside`: the cat, else a rogue), in a calm gap, never with the outside dragon at step 6 or higher or in the burn.
+  targets round it (`RsHalionEmberMultiplier`), unless a player's skull is on it. The Inferno is killed as ever. One melee goes in for good
+  (`SendOneInside`: the cat, else a rogue, else any other), in a calm gap, never with the outside dragon at step 6 or higher or in the burn.
   Waves come at any time in phase three, so no two clock times name them.
 - At 75% everybody stays out until the Inferno is dead and three Embers live, 20 s at most. **In the last 1.5 s in
   which all still fit before the first volley the tank and his healers go ahead** if the Inferno is at 45% or less with

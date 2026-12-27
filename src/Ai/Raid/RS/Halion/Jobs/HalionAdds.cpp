@@ -19,6 +19,7 @@
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RSData.h"
+#include "RaidDirectTargeting.h"
 #include "RaidObs.h"
 #include "Timer.h"
 
@@ -130,6 +131,8 @@ Creature* PickInferno(HalionState const& state, Player* bot, uint32 now)
             });
     return best;
 }
+
+bool IsEmber(Unit* unit) { return unit->GetEntry() == NPC_LIVING_EMBER; }
 
 bool IsLeft(HalionState const& state, HalionSighting const& ember)
 {
@@ -367,7 +370,7 @@ std::vector<Point> HalionPileAt(PlayerbotAI* botAI)
 bool GetHalionDecay(PlayerbotAI* botAI, uint32& spellId, Position& spot)
 {
     Player* bot = botAI->GetBot();
-    if (bot->getClass() != CLASS_DEATH_KNIGHT)
+    if (bot->getClass() != CLASS_DEATH_KNIGHT || GetHalionHeldDragon(botAI))
         return false;
 
     std::vector<Point> const pile = HalionPileAt(botAI);
@@ -399,7 +402,7 @@ bool FeedsLeftEmbers(PlayerbotAI* botAI, Unit* target, bool several, bool atSelf
 
     auto const aimed = state->sightings.find(target->GetGUID());
     if (aimed != state->sightings.end() && aimed->second.entry == NPC_LIVING_EMBER && IsLeft(*state, aimed->second))
-        return true;
+        return GetRaidHumanSkull(botAI, &IsEmber) != target;
 
     if (!several)
         return false;
