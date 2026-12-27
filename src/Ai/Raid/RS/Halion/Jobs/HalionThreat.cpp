@@ -14,9 +14,9 @@
 #include "Creature.h"
 #include "EncounterHelpers.h"
 #include "HalionAdds.h"
-#include "HalionBalance.h"
 #include "HalionCommon.h"
 #include "HalionGrips.h"
+#include "HalionRoles.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "RaidRedirectThreat.h"
@@ -30,13 +30,17 @@ constexpr uint32 TANK_HELD_MS = 2000;
 constexpr uint32 RELEASE_AFTER_HIT_MS = 5000;
 constexpr uint32 RELEASE_LATEST_MS = 8000;
 constexpr uint32 REDIRECT_OPENER_MS = 10000;
-constexpr float BRAKE_AT = 0.9f;
-constexpr float BRAKE_UNTIL = 0.8f;
+constexpr uint32 BRAKE_EARLY_MS = 20000;
+constexpr float EARLY_BRAKE_AT = 0.9f;
+constexpr float EARLY_BRAKE_UNTIL = 0.8f;
+constexpr float BRAKE_AT = 1.0f;
+constexpr float BRAKE_UNTIL = 0.95f;
+constexpr float TRICKS_RANGE = 20.0f;
 constexpr float TAUNT_RANGE = 30.0f;
 constexpr uint32 SPELL_MISDIRECTION_CAST = 34477;
 constexpr uint32 SPELL_TRICKS_CAST = 57934;
 constexpr uint32 SPELL_TRICKS_PROC = 59628;
-constexpr std::array<char const*, 4> HOLD_NAMES = {"none", "opener", "threat", "balance"};
+constexpr std::array<char const*, 3> HOLD_NAMES = {"none", "opener", "threat"};
 
 bool IsOutsideHunter(Player* player)
 {
@@ -54,6 +58,18 @@ bool KeepsMisdirection(HalionState const& state, Player* bot)
                         [bot](Player* member) {
                             return member->IsAlive() && IsOutsideHunter(member) && member->GetGUID() < bot->GetGUID();
                         });
+}
+
+bool SavesForOutside(HalionState const& state, Player* bot)
+{
+    if (RealmOf(bot) != HalionRealm::Twilight)
+        return false;
+
+    if (state.stage == HalionStage::Twilight)
+        return state.twilight.healthPct <= LEAVERS_KNOWN_PCT && ChangesRealm(state, bot);
+
+    auto const side = state.side.find(bot->GetGUID());
+    return side != state.side.end() && side->second == HalionRealm::Physical;
 }
 
 bool RedirectReady(Player* bot)
@@ -102,8 +118,11 @@ bool NearsTheTank(HalionState const& state, Player* bot, HalionDragon const& dra
     if (!unit || !tank || tank == bot || RealmOf(tank) != RealmOf(bot))
         return false;
 
+    bool const early = getMSTimeDiff(dragon.activeMs, getMSTime()) < BRAKE_EARLY_MS;
+    float const from = early ? EARLY_BRAKE_AT : BRAKE_AT;
+    float const until = early ? EARLY_BRAKE_UNTIL : BRAKE_UNTIL;
     float const own = unit->GetThreatMgr().GetThreat(bot);
-    return own > 0.0f && own >= (braked ? BRAKE_UNTIL : BRAKE_AT) * unit->GetThreatMgr().GetThreat(tank);
+    return own > 0.0f && own >= (braked ? until : from) * unit->GetThreatMgr().GetThreat(tank);
 }
 
 HalionHold HoldFor(HalionState const& state, Player* bot, HalionHold before)
@@ -115,10 +134,7 @@ HalionHold HoldFor(HalionState const& state, Player* bot, HalionHold before)
     if (!dragon.released)
         return HalionHold::Opener;
 
-    if (NearsTheTank(state, bot, dragon, before == HalionHold::Threat))
-        return HalionHold::Threat;
-
-    return IsEased(state, bot) ? HalionHold::Balance : HalionHold::None;
+    return NearsTheTank(state, bot, dragon, before == HalionHold::Threat) ? HalionHold::Threat : HalionHold::None;
 }
 }
 
@@ -176,7 +192,7 @@ Player* GetHalionRedirectTank(PlayerbotAI* botAI)
 {
     HalionState const* state = LiveState(botAI);
     Player* bot = botAI->GetBot();
-    if (!state || !IsDutyBot(bot) || !RedirectReady(bot))
+    if (!state || !IsDutyBot(bot) || !RedirectReady(bot) || SavesForOutside(*state, bot))
         return nullptr;
 
     uint32 const now = getMSTime();
@@ -185,20 +201,28 @@ Player* GetHalionRedirectTank(PlayerbotAI* botAI)
     Player* tank = nullptr;
     if (dragon.active && getMSTimeDiff(dragon.activeMs, now) < REDIRECT_OPENER_MS && !KeepsMisdirection(*state, bot))
         tank = DragonTank(*state, bot);
+    else if (!outside && dragon.active && !EncounterHelpers::IsMisdirectionActive(bot))
+        tank = DragonTank(*state, bot);
     else if (outside && bot->getClass() == CLASS_HUNTER && LooseInferno(*state, bot, now))
         tank = HolderOf(*state, bot, Duty::PhysicalTank);
     else if (outside && bot->getClass() == CLASS_ROGUE && PickStrayEmber(*state, bot))
         tank = HolderOf(*state, bot, Duty::EmberTank);
 
-    return tank && tank != bot && tank->InSamePhase(bot) ? tank : nullptr;
+    if (!tank || tank == bot || !tank->InSamePhase(bot))
+        return nullptr;
+
+    return bot->getClass() != CLASS_ROGUE || bot->IsWithinCombatRange(tank, TRICKS_RANGE) ? tank : nullptr;
 }
 
-bool IsHalionTricksSaved(PlayerbotAI* botAI)
+bool IsHalionTricksOwned(PlayerbotAI* botAI)
 {
     HalionState const* state = LiveState(botAI);
     Player* bot = botAI->GetBot();
-    if (!state || bot->getClass() != CLASS_ROGUE || RealmOf(bot) != HalionRealm::Physical)
+    if (!state || bot->getClass() != CLASS_ROGUE)
         return false;
+
+    if (RealmOf(bot) == HalionRealm::Twilight)
+        return true;
 
     RsHalionPlan::RaidSize const size = SizeOf(bot);
     return size.big && size.heroic && HolderOf(*state, bot, Duty::EmberTank);

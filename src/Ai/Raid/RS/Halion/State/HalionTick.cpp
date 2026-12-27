@@ -13,8 +13,8 @@
 #include "Creature.h"
 #include "HalionAdds.h"
 #include "HalionAuras.h"
-#include "HalionBalance.h"
 #include "HalionBall.h"
+#include "HalionBurn.h"
 #include "HalionBurst.h"
 #include "HalionCarriers.h"
 #include "HalionClump.h"
@@ -146,6 +146,8 @@ void ReadCutter(HalionState& state, Creature* carrier, bool heroic, uint32 now)
         cutter.dueMs =
             RsHalionPlan::NextShot(now, NextVolleyMs(state), state.twilight.castFromMs, state.twilight.castToMs);
         cutter.shotMs = now;
+        cutter.shotAt = static_cast<uint32>(RsHalionPlan::Turn(cutter.beams.bearing, 2.0f * RsHalionPlan::PI) /
+                                            RsHalionPlan::DEG);
     }
 
     cutter.firing = firing;
@@ -204,7 +206,7 @@ void Refresh(HalionState& state, InstanceScript* instance, Player* bot, Creature
     UpdateRoles(state, bot, members, now);
     UpdateEntry(state, bot, members, now);
     UpdateRelease(state, bot, now);
-    UpdateBalance(state, members, now);
+    UpdateBurn(state, now);
     UpdatePace(state, bot, members, now);
     UpdateAdds(state, bot, now);
     UpdateMeteor(state, bot, now);
