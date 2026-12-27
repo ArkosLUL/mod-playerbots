@@ -442,6 +442,13 @@ struct LateSpiritInfo
     ObjectGuid victim = ObjectGuid::Empty;
 };
 
+struct LateBombInfo
+{
+    ObjectGuid guid;
+    Position pos;
+    uint32 burstMs = 0;
+};
+
 struct ControlCast
 {
     ObjectGuid by;
@@ -513,7 +520,7 @@ struct LateState
 
     uint32 fmScanMs = 0;
     bool fmScanned = false;
-    std::vector<LateSpiritInfo> bombs;
+    std::vector<LateBombInfo> bombs;
     std::vector<LateSpiritInfo> wicked;
     ObjectGuid warden;
     ObjectGuid terenas;
@@ -597,7 +604,6 @@ struct LateState
     bool leaderLatched = false;
     Position leaderPos;
     bool dodging = false;
-    bool dodgeSoonOnly = false;
     Position dodgeSpot;
 
     std::unordered_map<ObjectGuid, LateBot> bots;

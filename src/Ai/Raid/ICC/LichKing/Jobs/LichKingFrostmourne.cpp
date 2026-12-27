@@ -7,7 +7,9 @@
 #include "LichKingFrostmourne.h"
 
 #include <algorithm>
+#include <cmath>
 #include <iterator>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -19,6 +21,7 @@
 #include "Playerbots.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
+#include "Timer.h"
 
 using namespace EncounterHelpers;
 
@@ -28,8 +31,14 @@ namespace
 {
 constexpr float FM_SPOT_RANGE = 20.0f;
 constexpr float FOLLOW_UNPARK = 3.0f;
-constexpr float BOMB_KEEP = 13.0f;
-constexpr float BOMB_SOON = 14.0f;
+constexpr float BOMB_KEEP = 12.0f;
+constexpr float BOMB_TIGHT = 10.8f;
+constexpr int BOMB_BEARINGS = 16;
+constexpr int32 BOMB_SOON_MS = 5000;
+constexpr int32 BOMB_ANY_MS = 60000;
+constexpr int32 BOMB_EARLY_MS = 300;
+constexpr int32 BOMB_TRAIL_MS = 500;
+constexpr int32 BOMB_GAIN_MS = 500;
 constexpr float LEADER_RELATCH = 2.0f;
 constexpr uint8 WARDEN_KICK_SCANS = 2;
 constexpr float TERENAS_HEAL_PCT = 60.0f;
@@ -107,68 +116,98 @@ char const* DispelName(Player* bot)
     }
 }
 
-bool BombNear(LateState const& st, Position const& p, bool soonOnly)
+struct BombToll
 {
-    for (LateSpiritInfo const& bomb : st.bombs)
-        if ((!soonOnly || bomb.pos.GetPositionZ() - FmZ() < BOMB_SOON) && bomb.pos.GetExactDist2d(p) < BOMB_KEEP)
+    size_t blasts = 0;
+    int32 firstMs = std::numeric_limits<int32>::max();
+};
+
+bool BombCatches(Position const& from, Position const& to, float yardsPerMs, Position const& bomb, int32 leftMs,
+                 float keep)
+{
+    float const way = from.GetExactDist2d(to);
+    for (int32 const ms : {leftMs - BOMB_EARLY_MS - BOMB_TRAIL_MS, leftMs - BOMB_EARLY_MS, leftMs + BOMB_EARLY_MS})
+        if (Toward(from, to, std::min(way, yardsPerMs * static_cast<float>(std::max(0, ms)))).GetExactDist2d(bomb) <
+            keep)
             return true;
 
     return false;
 }
 
-bool FindBombExit(LateState const& st, Player* leader, bool soonOnly, Position& out)
+BombToll TollOf(LateState const& st, Player* leader, Position const& to, float keep, int32 withinMs, uint32 now)
 {
-    std::vector<HazardCircle> circles;
-    for (LateSpiritInfo const& bomb : st.bombs)
-        if (!soonOnly || bomb.pos.GetPositionZ() - FmZ() < BOMB_SOON)
-            circles.emplace_back(bomb.pos, BOMB_KEEP + PARK);
-
-    if (circles.empty())
-        return false;
-
-    Accept const accept = [leader](Position const& p)
+    BombToll toll;
+    Position const from = leader->GetPosition();
+    float const yardsPerMs = leader->GetSpeed(MOVE_RUN) / 1000.0f;
+    for (LateBombInfo const& bomb : st.bombs)
     {
-        return p.GetExactDist2d(LK_FROSTMOURNE) <= FM_SPOT_RANGE &&
-               LkFloorAccepts(leader, p.GetPositionX(), p.GetPositionY());
-    };
-    return Sweep(leader->GetPosition(), circles, 2.0f * FM_SPOT_RANGE, SWEEP_STEP, accept, nullptr, FmZ(), out);
+        int32 const leftMs = static_cast<int32>(bomb.burstMs - now);
+        if (leftMs < -BOMB_EARLY_MS || leftMs >= withinMs ||
+            !BombCatches(from, to, yardsPerMs, bomb.pos, leftMs, keep))
+            continue;
+
+        ++toll.blasts;
+        toll.firstMs = std::min(toll.firstMs, leftMs);
+    }
+
+    return toll;
+}
+
+BombToll FindBombWalk(LateState const& st, Player* leader, float keep, uint32 now, Position& spot)
+{
+    BombToll best = TollOf(st, leader, spot, keep, BOMB_ANY_MS, now);
+    Position const from = leader->GetPosition();
+    for (float r = SWEEP_STEP; best.blasts && r <= 2.0f * FM_SPOT_RANGE; r += SWEEP_STEP)
+        for (int i = 0; best.blasts && i < BOMB_BEARINGS; ++i)
+        {
+            float const angle = 2.0f * static_cast<float>(M_PI) * static_cast<float>(i) / BOMB_BEARINGS;
+            Position const to(from.GetPositionX() + r * std::cos(angle), from.GetPositionY() + r * std::sin(angle),
+                              FmZ());
+            if (to.GetExactDist2d(LK_FROSTMOURNE) > FM_SPOT_RANGE)
+                continue;
+
+            BombToll const toll = TollOf(st, leader, to, keep, BOMB_ANY_MS, now);
+            bool const later = toll.blasts == best.blasts && toll.firstMs - BOMB_GAIN_MS > best.firstMs;
+            if ((toll.blasts >= best.blasts && !later) ||
+                !LkFloorAccepts(leader, to.GetPositionX(), to.GetPositionY()))
+                continue;
+
+            best = toll;
+            spot = to;
+        }
+
+    return best;
 }
 
 void LeaderDodge(LateState& st, Player* leader, std::string& note)
 {
-    if (st.dodging)
+    uint32 const now = getMSTime();
+    Position const here = leader->GetPosition();
+    if (st.dodging && here.GetExactDist2d(st.dodgeSpot) <= PARK)
     {
-        if (BombNear(st, st.dodgeSpot, st.dodgeSoonOnly))
-            st.dodging = false;
-        else if (leader->GetExactDist2d(st.dodgeSpot) <= PARK && !BombNear(st, leader->GetPosition(), false))
-        {
-            st.dodging = false;
-            note = "safe";
-            return;
-        }
-        else
-        {
-            note = "dodge";
-            return;
-        }
+        st.dodging = false;
+        st.leaderPos = st.dodgeSpot;
+        st.leaderLatched = true;
     }
 
-    if (!BombNear(st, leader->GetPosition(), false))
+    note = st.dodging ? "dodge" : "safe";
+    if (!TollOf(st, leader, st.dodging ? st.dodgeSpot : here, BOMB_KEEP, st.dodging ? BOMB_ANY_MS : BOMB_SOON_MS, now)
+             .blasts)
+        return;
+
+    Position const booked = st.dodging ? st.dodgeSpot : here;
+    for (float const keep : {BOMB_KEEP, BOMB_TIGHT})
     {
-        note = "safe";
+        Position spot = booked;
+        bool const caught = FindBombWalk(st, leader, keep, now, spot).blasts > 0;
+        if (caught && keep > BOMB_TIGHT)
+            continue;
+
+        st.dodging = here.GetExactDist2d(spot) > PARK;
+        st.dodgeSpot = spot;
+        note = caught ? "stuck" : st.dodging ? "dodge" : "safe";
         return;
     }
-
-    for (bool const soonOnly : {false, true})
-        if (FindBombExit(st, leader, soonOnly, st.dodgeSpot))
-        {
-            st.dodging = true;
-            st.dodgeSoonOnly = soonOnly;
-            note = "dodge";
-            return;
-        }
-
-    note = "stuck";
 }
 
 bool Ripping(Creature* warden) { return warden && warden->FindCurrentSpellBySpellId(LATE_SPELL_SOUL_RIP); }

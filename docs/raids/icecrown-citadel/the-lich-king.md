@@ -49,7 +49,7 @@ stand 64-68 yd out.
 | Summon Val'kyr 69037 (25-man 74361) | after the first Quake 20 s, then 45 s; one (10-man) or three (25-man) 15 yd up by him. Each charges a random player 2.5 s later, not a tank, a searched or carried player or the Defile target, and carries it to the drop trigger nearest the grab at 5.6 yd/s (normal 4.9; 3 slowed); Wings of the Damned 74352 floors slows at 50%. Stun lands, root doesn't, taunt not while carrying. Normal: drops it there to its death and despawns. Heroic: at 50% drops it where it is, flies 5-15 yd off C at Z 855-859, turns tauntable and casts Life Siphon 73488/73782/73783/73784 (2 s, every 2.5 s) on its last taunter, else a random non-tank, healing 10× | him in the centre, the raid stacked tight behind him; kill it (heroic: to 50%) before the edge, stuns and slows; heroic: kill siphoners before the next grab; VG: melee on the first, ranged on the second, all on the third; drag him to them to cleave; warlocks and hunters at the edge, back with Demonic Circle: Teleport or Disengage; near 40% ignore them and push him; AG: reach 40% with none up, as one still carrying then flies past its drop point | the raid packed at one spot for the grabs, so all three fly to one drop spot; every DPS on one carrier until she lets go, one with a healer first, then the next, but no wave grabbed after 41%, area spells while three fly within 8 yd; he, the tanks and melee follow her, ranged and healers stand, a ranged walks once she is 38 yd off; a stun rotation over the raid's kits, Inferno as a backup in waves 1-3, one slow; melee walk round a puddle; heroic: the free tank taunts siphoners, ranged shoot them only past 12 up or under 10% |
 | Vile Spirits 70498 (37799) | after the second Quake 20 s, then 30 s (heroic: delayed 52.5 s by Harvest Souls); 0.5 s cast, 10 (25-man) or 8 (10-man) spirits within 13 yd of him, 13 yd up. They wander 15 s, then each chases a random player, descending; a player within 5 yd (search 70534 takes players only, no pet or Army of the Dead ghoul) sets off Spirit Burst 70503/73806/73807/73808: 18.8-21.2k/23.6-26.4k/28.3-31.7k/35.1-36.9k shadow within 5 yd. Stun and snare land | the raid runs to the far side; a tank with cooldowns, Divine Shield or Dispersion pops them; Frost Trap between; VG: stuns, knockbacks and Army of the Dead on them; Divine Sacrifice when one reaches the raid | the holder drags him to the other side spot and the raid follows; the free tank stands between, walks into each and taunts those flying past; hunters trap; a paladin casts Divine Sacrifice |
 | Harvest Soul, normal, 68980/74325 | after the second Quake 14 s, then 75 s (10 s retry); instant on a random non-tank within 55 yd in sight: 6 s stun, 7.5k/15k shadow per s. At 6.25 s the victim enters Frostmourne, the 40 yd round F (495.71, -2523.76, 1049.95). Terenas 36823 at half health (Light's Favor 69382: 5k per s, damage up by his health %) fights the Spirit Warden 36824 (taunt-immune, interruptible; Soul Rip 69397, an 8 s magic channel on its victim, 5k × tick number, 12-15 s then 23-27 s; Dark Hunger 69383 heals it for half its damage). The warden's death sends the victim back (Restore Soul 72595). At 60 s, or with Terenas dead, Destroy Soul 74086 kills the victim and gives him Harvested Soul 72679/74318 (+100%/+200% damage, 15 s) | heal the victim through the drain; inside, DPS kill the warden and kick Soul Rip, healers keep Terenas up and dispel it | priests shield before it, two raid healers and one outside cooldown stay on the victim; inside, DPS kill the warden and stop Soul Rip, healers dispel it, fill Terenas up and hit the warden |
-| Harvest Souls, heroic, 73654/74296/74297 | after the second Quake 14 s, then 100-110 s: the whole raid stunned 6 s for 2.5k/4k shadow per s (the aura has no duration and ends with his channel), then sent 2-20 yd off F at 6.25 s, taking 2k per s inside (73655). He stays passive until 1 s after the return; until then only attackers within 40 yd of F damage him, so the raid's DoTs on him tick in full (AG: he takes 99% less). Terenas 39217 (immune) channels Restore Souls 73650 for 40 s from 8 s. Spirit Bombs 39189: one a second within 25 yd of F, one every 2 s 30 yd above a random player, falling about 3.5 yd/s and exploding 1 s after landing (73804/73805: 18.8-21.2k/23.6-26.4k within 10 yd). 23 Wicked Spirits 39190 hang at Z 1069.6; one wakes every 3 s from 9 s, 13 in all, and chases a random player to Spirit Burst within 5 yd; immune to taunt, stun and snare. Each death inside gives him Harvested Soul 74319/74320 (+100%/+500%, 15 s) | group up and move together off the bombs; ranged kill the Wicked Spirits early; nobody dies in the last 15 s; spread at once on the return for Defile; VG: Divine Sacrifice on the return; AG: shields before the cast, a raid cooldown inside | priest bots shield before each cast; a raid cooldown on the landing; the raid stacks on one leader who steps off falling bombs, reach held; ranged kill the woken spirit nearest the group within 30 yd; Defile handling and a raid cooldown on the return |
+| Harvest Souls, heroic, 73654/74296/74297 | after the second Quake 14 s, then 100-110 s: the whole raid stunned 6 s for 2.5k/4k shadow per s (the aura has no duration and ends with his channel), then sent 2-20 yd off F at 6.25 s, taking 2k per s inside (73655). He stays passive until 1 s after the return; until then only attackers within 40 yd of F damage him, so the raid's DoTs on him tick in full (AG: he takes 99% less). Terenas 39217 (immune) channels Restore Souls 73650 for 40 s from 8 s. Spirit Bombs 39189: one a second within 25 yd of F, every 2 s one (25-man three) above a random player, all 30 yd up; the blast comes 1.5 s + height / 3.9 yd/s later (± 0.3 s), 9.5 s after it appears, on whoever stands within 10 yd, no combat reach added (73804/73805: 18.8-21.2k/23.6-26.4k). 23 Wicked Spirits 39190 hang at Z 1069.6; one wakes every 3 s from 9 s, 13 in all, and chases a random player to Spirit Burst within 5 yd; immune to taunt, stun and snare. Each death inside gives him Harvested Soul 74319/74320 (+100%/+500%, 15 s) | group up and move together off the bombs; ranged kill the Wicked Spirits early; nobody dies in the last 15 s; spread at once on the return for Defile; VG: Divine Sacrifice on the return; AG: shields before the cast, a raid cooldown inside | priest bots shield before each cast; a raid cooldown on the landing; the raid stacks on one leader who steps off falling bombs, reach held; ranged kill the woken spirit nearest the group within 30 yd; Defile handling and a raid cooldown on the return |
 | Fury of Frostmourne 72350 | at 10%: combat is disallowed and a 2.6 s cast kills the raid; Terenas raises it about 2:40 later; he takes damage only while levitating, once Frostmourne breaks | finish him | the resolver hands everyone the levitating Lich King, out of combat, since he can't be pulled |
 
 ## Phase
@@ -290,6 +290,10 @@ anyone within 2 yd of its centre at any angle.
   or the Quake on for 8, 12 and 14 s: 4 and 6 of those killed 18 and 10 in 28 and 30 pulls. Melee DPS stand
   20-35 yd from the Shamblings, so the free tank is mostly the only melee in reach. Kept between the moves too,
   it stood unused 4 yd from Enrages that ran on: 1 in 11 at 25H against 1 in 60.
+- **Shadowfury is kept for it too**, reaching 39.5 yd to a Shambling (its combat reach is 8): never by the warlock's rotation while one
+  lives in phase one, a winter or on the way in, and from 34 s before the forecast 70% and on every move not on a Frenzy, on an Enrage only
+  with nobody else. In 60 pulls at 25H (`7c35375cf`, `94687f26f`) all 13 stopped way-out casts drew a stun, and the 9 others, 34 dead,
+  had none left: the rotation had spent four in five Shadowfuries. Those hit were at full health; the Shambling was not Enraged.
 - **Within 5 yd of its place** (user call, 433): 4 yd past the foremost Shambling the spot crept off with them, up
   to 19 yd, and three pulls lost the free tank out of its healers' reach.
 
@@ -493,13 +497,14 @@ User call (405): no snap puts a bot back on the platform.
 - **Warlock, hunter and mage dealers come back alone** (`lk.alone`, `lk.back`, user call, 463) by Demonic Circle: Teleport, Disengage and
   Blink. Nobody is called onto their Val'kyr, stuns or slows her, nor is he dragged, while the spell will be ready at her drop
   spot and ends on floor; else, and for a real player, she is called like any. No made-up jump: a spell that doesn't work takes its class out.
+  - All three go through in the fall: 68 of 77 warlocks, 55 of 55 hunters and 50 of 50 mages back on the floor (25H, `94687f26f`).
   - She lets go at Z 845.9 and the bot passes the floor's height 0.7 s later, so `TickLkFalls` casts on the tick of the drop.
   - Blink goes level over a drop only with `MOVEMENTFLAG_FALLING`; without it, it walks the ground below.
   - The bots' general answer to a knockback lands Disengage level with its start, 15.6 yd on, over the void. `CastReturn` lays
     the same throw again with the height it has: 24 yd, landing 40 to 44 yd out.
   - The teleport asks for the circle within 40 yd, so it lies 36 yd from the drops the camp's grabs go to, not at the stack, 58 off.
 - **Hunters stand out of his melee reach** (user call, 463), on the pile's far side: a median 8.4 yd from him they cast 3.1 Steady Shots a minute
-  under 10 yd and 7.1 beyond, 16.7 in phase one.
+  under 10 yd and 7.1 beyond, 16.7 in phase one. On the seats 10.0 (`94687f26f`, 25H).
 - **Edge casters** 36 yd out, 10° apart, so no two share a spot at a Defile. One that spent its spell coming home is called when carried.
 - **Him dragged toward the carrier** to cleave her (VG), at most 32 yd out, so the stack behind him stays on the
   floor. From 43% with the wave dead 34 yd out at 345°, so his walk back to C is damage.
@@ -556,7 +561,15 @@ User call (405): no snap puts a bot back on the platform.
   - Dire Bear Form can't be cast from another form: the duty leaves that form first, in the same tick, once the global
     cooldown is over. Short of the mana for it, the druid stays in its form.
   - `form hold` drops Innervate inside: the healer it wants is 400 yd away, and its prerequisite put a cat in caster form every tick.
-- **Heroic Frostmourne**: one group behind a leader who steps off the bombs, reach held.
+- **Heroic Frostmourne**: one group behind a leader who steps off the bombs, reach held. Packed, it draws every bomb aimed at a player, so
+  it can't stand 9.5 s on one spot, and two blasts within 2 s kill.
+  - It stands and casts until a blast is due on it within 5 s, then walks to the nearest spot no known blast catches on the way or
+    once there (12 yd clear, else 10.8), else the one with the fewest, latest blasts. Blasts are timed, not circled: about 15 bombs
+    hang under 14 yd at any time, and keeping off all of them left no spot in the 20 yd ring, 258 dead in 16 trips (25H, `94687f26f`).
+  - Once it is there, the others' place is that spot. It used to move only with a leader over 2 yd from the old one, so after the shortest
+    step, 2 yd, the raid could walk back into the blast: 17, 22 and 11 stood on the old place in three of those trips.
+  - Simulated at the traces' rates: two blasts within 2 s in 61-76% of the trips so, 1-5% by landing time. Leaving at once instead of at 5 s
+    gets no fewer and walks 85% of the time instead of 45%.
 - Harvest Soul's hold keys on its stun: Harvest Souls 73654 has no duration.
 
 ## Cheats
@@ -575,8 +588,7 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
 
 ## Known gaps
 
-- No pull has shown the three spells in the fall yet: they go through by the core's code. A wall between r 64 and 44 at Z 845.9 would end a
-  Blink short, and nobody has probed for one.
+- Second winter, 25H (`94687f26f`): the walk in at the second Quake has no Soul Shriek detour, 34 dead in 17 pulls, 12 of 19 casts at his holder.
 - Pulls through `6fb528b18` reached phase two only with the raid already dying in the first winter:
   every later threshold is a model. Frostmourne's floor is unprobed: on `360f5758b` 47 members stood and
   fought there, none under Z 1049.8.
@@ -699,7 +711,8 @@ alive, 85% of bursts on a tank before the next cast, none on the stack, and in `
 bursts at 25N and no ranged aiming at a spirit;
 `--frostmourne` 3 in 4 back from his sword, no Harvested Soul from a druid, and under 1 in 10 dead in the drain. 25H:
 the same plus `--traps` with no hit and `reach` over `hold`, Frenzy stuns and tank buttons, siphon taunts,
-bomb dodges with no death inside and no `winter2` after the return.
+bomb dodges with under 4 dead to bombs a trip, a Shadowfury ready as the free tank leaves for the first winter (`--aims`) and no
+`winter2` after the return.
 
 ## Test runs
 
@@ -712,9 +725,9 @@ Two tanks at 25 and 10, five healers at 25, two at 10.
 **Done** by the rule: 8 of 10 clean kills (at most 5 deaths) per roster design on one build at 25N
 (`iccn`) and 25H (`icch`), then one pull per pool at 10N and 10H.
 
-Forty-one pulls have beaten him, all at 25N: one on `360f5758b`, 13 alive at 14:30, one on `e548a2feb` at 13:36, five of 30
+Sixty-six pulls have beaten him, all at 25N: one on `360f5758b`, 13 alive at 14:30, one on `e548a2feb` at 13:36, five of 30
 on `be4cc1a46` at a median 13:36, three of them clean, seven of 30 on `aeb1f818d` at 13:24 to 14:17, three clean, seven of 30 on `3a9b15526`
-at 13:15 to 13:34 (design medians), three clean, eight of 30 on `bffe98533`, twelve of 30 on `cae373483`. The harness calls a wipe 15 s after Fury of Frostmourne, so the
+at 13:15 to 13:34 (design medians), three clean, eight of 30 on `bffe98533`, twelve of 30 on `cae373483`, 16 of 30 on `7c35375cf`, nine of 30 on `94687f26f`. The harness calls a wipe 15 s after Fury of Frostmourne, so the
 reader calls the kill. Best health and median wipe over 30 pulls a size, for the builds that changed the plan; the window
 reports hold the rest:
 
@@ -751,7 +764,12 @@ thirds of the raid up in 12; 12 pulls, the free one in 5; 0, a heal under way at
 two leftover Shamblings killed 24 at 25H, each once the free tank had died in phase two's first 5 s. The
 first wave let 17 of 67; 74 of 81 go in time, 8.8; 5.4 a pull went over the edge.
 
-**Now**, 25H on `cd3671c36` (30 pulls, siphoners left alone up to 12): no kill, a median end at 47.0%, best 39%; 28 reach the sixth wave with a median 18
+**Now**, 30 pulls a size on `94687f26f` (three classes back alone from a drop, ranged on him through the Vile Spirits). 25H: no kill, a median
+end at 40.0%, best 36%, the sixth death at 9:12, 9:29 and 9:36 with him at 45, 43 and 42% (A, B, C); 28 reach the sixth wave with a median 22
+alive and him at 47.5%, 3.6 a pull dead by a drop until then. 17 reach the second winter, 15 his sword, where 314 die. 25N: 9 kills, three
+clean, on a server that lagged in phase three; 16 on `7c35375cf`.
+
+25H on `cd3671c36` (30 pulls, siphoners left alone up to 12): no kill, a median end at 47.0%, best 39%; 28 reach the sixth wave with a median 18
 alive and him at 51%; 12.4 a pull go over the edge, 8.4 of them dead by then, a third warlocks, hunters and mages.
 
 Before it, on `cae373483` (30 pulls a size). 25N: 12 kills, 5, 3 and 4 of 10 (A, B, C), four clean, at 12:36 to 13:35; the wipes end at a median
@@ -845,7 +863,7 @@ raid), Raging Spirit melee at both, the Val'kyr drag and drops.
 | `lk.vile` | per bot | `soak`, `trap`, `sacrifice`, `none` |
 | `lk.harvest` | per victim, normal | `warden`, `kick`, `maim`, `stun`, `inferno`, `dispel`; `bear` and `rage` towards Bash, `caster` out of a form, `stance` for Pummel; `heal` Terenas, `self`, `nuke` a healer on the warden; `none` |
 | `lk.drainheal`, `lk.drainsave` | traced set, healer bot; traced value | the healers kept on the victim in the drain; who gives it an outside cooldown, `0` |
-| `lk.bombdodge` | per bot, heroic Frostmourne | the leader's `safe`, `dodge`, `stuck`; `none` |
+| `lk.bombdodge` | per bot, heroic Frostmourne | the leader's `safe`, `dodge`, `stuck` (it takes the walk with the fewest blasts; before round 62 it stood); `none` |
 | `lk.target` | per bot | rule and unit: `skull`, `outro`, `valkyr`, `early` (a Val'kyr before the grab), `siphon`, `warden`, `wicked`, `frostmourne`, `held`, `brake`, `winter`, `sphere`, `spirit`, `spiritbrake`, `leftover`, `walkback`, `redirect`, `boss`, `infeststop`, `emerge`, `loose`, `add`, `frenzy`, `help`, `none` |
 | `lk.defensive`, `lk.humancall` | per tank | the button (phases one and two: only a save's), `strong <button>` in Soul Reaper's haste, `idle`; the call to a human tank |
 

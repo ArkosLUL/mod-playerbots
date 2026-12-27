@@ -17,6 +17,7 @@
 #include "Creature.h"
 #include "DBCStructure.h"
 #include "ICCSharedHelpers.h"
+#include "LichKingClock.h"
 #include "LichKingStands.h"
 #include "Pet.h"
 #include "Player.h"
@@ -43,6 +44,7 @@ constexpr size_t CAST_STUNNERS = 2;
 constexpr uint32 WAY_IN_MS = 14000;
 constexpr uint32 WAY_OUT_MS = 12000;
 constexpr uint32 WAY_ROUND_MS = 8000;
+constexpr uint32 WAY_OUT_NEAR_MS = 34000;
 constexpr uint32 CROSSING_MS = 5000;
 constexpr uint32 CROSSING_STEP_MS = 1000;
 constexpr uint32 SPELL_GNAW = 47481;
@@ -339,6 +341,12 @@ bool RaidWalks(LkState const& st, uint32 now)
            (IsWinter(st.phase) && within(st.winterMs, WAY_OUT_MS)) || within(st.quakeMs, WAY_IN_MS);
 }
 
+bool WayOutNear(LkState const& st, Creature* boss, uint32 now)
+{
+    return st.phase == IccLichKingPhaseId::One && !(st.winters & WINTER_FIRST) &&
+           SeventyInMs(st, boss->GetHealthPct(), now) <= WAY_OUT_NEAR_MS;
+}
+
 StunNeed NeedOf(LkState const& st, Player* bot, AddInfo const& add, std::vector<Player*> const& members, uint32 now)
 {
     if (add.entry != NPC_LK_SHAMBLING_HORROR || !add.inCombat)
@@ -495,7 +503,7 @@ void AssignStunKeeper(LkState& st, Player* bot, std::vector<Player*> const& memb
     st.stunKeeper = keeper ? keeper->GetGUID() : ObjectGuid::Empty;
 }
 
-void AssignStuns(LkState& st, Player* bot, std::vector<Player*> const& members, uint32 now)
+void AssignStuns(LkState& st, Player* bot, Creature* boss, std::vector<Player*> const& members, uint32 now)
 {
     std::unordered_map<ObjectGuid, StunNeed> needs;
     for (AddInfo const& add : st.adds)
@@ -529,6 +537,7 @@ void AssignStuns(LkState& st, Player* bot, std::vector<Player*> const& members, 
         return;
 
     bool const walks = RaidWalks(st, now);
+    bool const furyKept = walks || WayOutNear(st, boss, now);
     std::vector<Player*> stunners;
     for (Player* member : members)
         if (IsStunner(st, member))
@@ -573,15 +582,20 @@ void AssignStuns(LkState& st, Player* bot, std::vector<Player*> const& members, 
                 picks.push_back({member, PlayerbotAI::IsHeal(member), Casting(member), waitMs});
         };
 
-        Player* kept = nullptr;
+        std::vector<Player*> kept;
         for (Player* member : stunners)
-            if (!shockwave && walks && member->GetGUID() == st.stunKeeper.Get())
-                kept = member;
-            else
+        {
+            bool const fury = furyKept && member->getClass() == CLASS_WARLOCK;
+            if (shockwave || (!fury && !(walks && member->GetGUID() == st.stunKeeper.Get())))
                 consider(member);
+            else if (!fury || cast)
+                kept.push_back(member);
+        }
 
-        if (kept && picks.empty() && !have && !Tranquilized(st, add.guid) && !RaidCrosses(st, bot, add, members))
-            consider(kept);
+        if (!kept.empty() && picks.empty() && !have && !Tranquilized(st, add.guid) &&
+            !RaidCrosses(st, bot, add, members))
+            for (Player* member : kept)
+                consider(member);
 
         std::sort(picks.begin(), picks.end(),
                   [](Pick const& a, Pick const& b)
@@ -622,6 +636,14 @@ bool IsLkStunKept(PlayerbotAI* botAI)
 {
     LkState const* st = LiveStateOf(botAI);
     return st && st->stunKeeper.Get() == botAI->GetBot()->GetGUID();
+}
+
+bool IsLkFuryHeld(PlayerbotAI* botAI)
+{
+    LkState const* st = LiveStateOf(botAI);
+    return st && IsLkDutyBot(botAI->GetBot()) && ShockwaveStunDue(*st, getMSTime()) &&
+           std::any_of(st->adds.begin(), st->adds.end(),
+                       [](AddInfo const& add) { return add.entry == NPC_LK_SHAMBLING_HORROR && add.inCombat; });
 }
 
 uint32 LkReadyStun(Player* member, Unit* target, bool now) { return ReadyStun(member, target, now, true); }

@@ -66,6 +66,9 @@ constexpr int32 EMPOWERED_BLOOD_TO = 40;
 constexpr float PLATFORM_SCAN = 150.0f;
 constexpr float FM_SCAN = 90.0f;
 constexpr float FM_ROOM = 40.0f;
+constexpr float BOMB_LANDED = 1.0f;
+constexpr float BOMB_FALL = 3.9f;
+constexpr uint32 BOMB_WAIT_MS = 1500;
 constexpr uint32 WINTER_SIDE_MS = 1000;
 constexpr float SIPHON_Z = 850.0f;
 constexpr float SIPHON_RANGE = 20.0f;
@@ -304,7 +307,7 @@ void RefreshDuties(LkState& st, Player* bot, Creature* boss, uint32 now)
     AssignAddHunters(st, boss, members);
     AssignTranquilize(st, members);
     AssignStunKeeper(st, bot, members, now);
-    AssignStuns(st, bot, members, now);
+    AssignStuns(st, bot, boss, members, now);
     AssignSilence(st, members);
     AssignWinterSlots(st, members);
     AssignRedirects(st, bot, members, now);
@@ -448,6 +451,17 @@ void ScanPlatform(LateState& st, Player* bot, uint32 now)
     }
 }
 
+uint32 BombBurstMs(std::vector<LateBombInfo> const& seen, Creature* bomb, uint32 now)
+{
+    float const height = bomb->GetPositionZ() - LK_FROSTMOURNE.GetPositionZ();
+    if (height < BOMB_LANDED)
+        for (LateBombInfo const& info : seen)
+            if (info.guid == bomb->GetGUID())
+                return info.burstMs;
+
+    return now + BOMB_WAIT_MS + static_cast<uint32>(std::max(0.0f, height) / BOMB_FALL * 1000.0f);
+}
+
 void ScanFrostmourne(LateState& st, Player* bot, uint32 now)
 {
     if (st.fmScanned && getMSTimeDiff(st.fmScanMs, now) < SCAN_MS)
@@ -455,6 +469,7 @@ void ScanFrostmourne(LateState& st, Player* bot, uint32 now)
 
     st.fmScanned = true;
     st.fmScanMs = now;
+    std::vector<LateBombInfo> const seen = std::move(st.bombs);
     st.bombs.clear();
     st.wicked.clear();
     st.warden.Clear();
@@ -467,7 +482,7 @@ void ScanFrostmourne(LateState& st, Player* bot, uint32 now)
     bot->GetCreatureListWithEntryInGrid(found, NPC_SPIRIT_BOMB, FM_SCAN);
     for (Creature* unit : found)
         if (inside(unit))
-            st.bombs.push_back({unit->GetGUID(), unit->GetPosition(), true});
+            st.bombs.push_back({unit->GetGUID(), unit->GetPosition(), BombBurstMs(seen, unit, now)});
 
     found.clear();
     bot->GetCreatureListWithEntryInGrid(found, NPC_LK_WICKED_SPIRIT, FM_SCAN);

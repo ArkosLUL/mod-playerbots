@@ -5280,3 +5280,92 @@ yes, back if Spirit Burst deaths a wave rise by a fifth.
 - Cancelling Killing Spree on a Defile's target (r59): the core takes it for a harmful spell and refuses a player that too.
 - A stun, or another side, for the Shockwave as the free tank sets off (r58, reasoned): no melee stunner near, those hit stand where it starts.
 - Another order of Val'kyrs (replayed, r53): 34 to 37 of 66 let go in time against 35; spread evenly 19.
+
+## Round 60 (463's round one: warlocks, hunters and mages save themselves; the hunters' seats)
+
+**Read:** `cd3671c36`, 30 pulls at 25h (round 58 with 461), in its report, its reader output and with the lines this round adds. Round 59 has no
+pulls yet, so **no verdict on it**; its aims stand (end of `history/the-lich-king.md`) and are read from the pulls this round plays in too, except
+its Killing Spree and stone lines, which need 25n.
+
+**Why:** 252 passengers died by a drop in waves one to six, 8.4 a pull; of the 359 in all waves 115 were warlocks, hunters or mages. None cast anything: the fall
+multiplier stops them, and the general knockback answer would land a Disengage level with its start, over the void.
+
+**Do the three spells go through in the fall?** By the core's code yes, all three; no pull has shown it yet.
+
+| Spell | What could stop it | What the code says |
+|---|---|---|
+| Demonic Circle: Teleport 48020 | needs 62388, given by the circle's 1 s tick | ticks while carried too, up to 40 yd; from the drops at 267 and 295° 36 yd |
+| Disengage 781 | `CheckCast` refuses it only while rooted; `EffectLeapBack` throws along the bot's back | `_ExitVehicle` takes the root off. The bots' `SMSG_MOVE_KNOCK_BACK` answer flies 15.6 yd on the level, short of the floor: laid again with the 5 yd it is up, 24 yd, r 40-44 |
+| Blink 1953 | without `MOVEMENTFLAG_FALLING` it walks the ground below | with the flag and 20 yd of air below it goes 20 yd level, r 44-48, then falls the 5 yd |
+
+The bot is free 0.2 s after the drop at Z 845.5 and passes the floor's height at 0.7 s: no cast time, no global cooldown running (passengers only
+swing). A refused cast is tried again every tick while there is height, the warlock's while the circle is in reach; `lk.back` keeps the first reason.
+
+**The change** (one commit; every size and difficulty; only bots count):
+
+1. `LichKingReturns`: `LeftAlone` marks a Val'kyr whose passenger's spell is known, paid for, ready 1 s before she reaches her drop spot, and ends on floor from
+   there, or whose circle lies within 39 yd of it. She is no target, gets no stun, slow, hammer or drag, and holds no area stun back; with only such ones carried everybody
+   stays on him at home. Any other answer: called as before.
+2. `TryReturn` in the fall casts it for real, facing set, the falling flag on for Blink only; the bot stays off all other actions until it stands, then
+   walks by the usual rules.
+3. The circle, 30 yd out at 281°, at 125° with the camp at (150, 12): laid on the walk in at the Quake, again in a calm when it is gone, older than 5 min or
+   the camp has changed, if there and back fits before the next wave. Nobody sets off from 5 s before a wave is due to 6 s after: she comes
+   1.1 to 3.0 s after the clock (224 waves). It was laid at the stack, 58 yd from the drop.
+4. Hunters stand on seven seats round (173°, 9) from him, out of his melee reach on the pile's far side: 12 yd from where he
+   stands, 81% of samples 10 or more. A seat 4 yd further from the healers; nobody walks more often.
+
+**10-man and normal:** the same code. There she dies instead of siphoning, so one left alone costs no siphoner: she drops the bot and
+leaves. A 10-man wave is one Val'kyr, so with one of the three classes on her nobody turns from him.
+
+**Next pulls must show** (30 at 25h, `--window`):
+
+| Figure | Before | Aim | Out |
+|---|---|---|---|
+| Drops back on the floor, warlocks; hunters; mages | 0 of 47; 34; 35 | 70% each | under 50%: that class out (`ReturnSpellOf`) |
+| Deaths by a drop in waves 1-6, a pull | 8.4 | under 6 | over 8 with the classes at 70%: look again |
+| Alive at wave six; his health | 18; 51.1% | 20; 49% | none alone |
+| Called passengers freed a wave | 1.22 of 2.85 | half of them | under 40%: look again |
+| Steady Shots a minute on him with nobody carried | 4.4 (3.1 under 10 yd, 7.1 beyond) | 12 | under 6 with the seats kept: seats out (`farNodes`) |
+| Their time under 10 yd of him | 68% | 20% | over 40%: the seats don't hold |
+| Warlocks `called circle` | - | under 10% | over 25%: the lay on the walk in fails |
+
+**Doubt:** beyond 10 yd they shoot 7.1 Steady Shots a minute, in phase one 16.7, so distance alone may not bring 12. On a siphoner they
+channel Volley and no Steady Shot, which is why the line counts only their time on him.
+
+**Places, floor unchecked:** seats round (495.7, -2130.5), (505.7, -2134.0) and (489.3, -2117.6), each 1 yd, Z 840.86; landings on the ten drop
+bearings 15, 53, 80, 106, 125, 241, 267, 295, 320 and 343° at r 40-44 (Disengage) and r 44.2-47.7 (Blink). The bot asks the floor at each landing itself and is
+called where it reads none. **Collision unchecked:** the level line at Z 845.5-845.9 from r 64-68 to r 44 on those bearings with the ring broken: a wall there ends a
+Blink short (`failed short`).
+
+**Reader:** the lines above in `--aims` and `--window`; `lk.alone` and `lk.back`; a bot back by its spell is no miss of `409 drops`, no drop's
+death and no return of `edge casters`; `416 freed` asks only for those called.
+
+**Shared code:** none. **Question:** none.
+
+## Round 61 (465: ranged stay on him through the Vile Spirits)
+
+**Read:** `cae373483`, 30 pulls at 25n (round 59's study of them). No verdict on r59 or r60: neither had pulls yet (r59's is in the State).
+
+**Why:** ranged DPS spent 16% of phase three aiming at Vile Spirits, 1.2 s on each, and killed 8 of 1,848. That time on him is worth 9 to
+13% more damage in the phase, so he dies 25 to 35 s sooner, about one Vile Spirits wave.
+
+**The change** (every size and difficulty): `ResolveTarget` has no `vile` rule any more, so ranged fall through to him as melee do. The free
+tank's soak, taunts and the stun hold stay. A player's skull on a spirit still counts.
+
+**Next pulls must show** (30 at 25n, `--window`; 25h seldom gets there):
+
+| Figure | Before | Aim | Out |
+|---|---|---|---|
+| Spirit Burst deaths a wave | 1.11 (252 in 227); r59 1.02 (250 in 246) | 1.02 or less | over 1.33, a fifth more (465) |
+| Ranged aiming at a spirit | 16% | 0% | over 2%: a class action picks them |
+| Damage a second on him with 18 of 25 alive | 70k | 76k | none alone |
+| Kills of 30 | 12, r59 16 | 18 | none alone |
+
+**Reader:** the last `phase three` line of `--aims`, and `a wave` in the Vile Spirits line. **Shared code:** none. **Question:** none.
+
+**Ideas tried and rejected, moved here from the State in round 62:**
+
+- The heal hold for a tank in phase three (reasoned): its stack walk is the side flip away from Vile Spirits.
+- Predicted saves in phase three (r52, reasoned): they would spend the externals and buttons kept for Soul Reaper.
+- Shields first for a Vile Spirit's target (measured, r54): 34 of 82 dead were one, about 13 saved in 30 pulls.
+- Cyclone on Soul Rip (measured, r57): 0 of 6 restoration druids back.
