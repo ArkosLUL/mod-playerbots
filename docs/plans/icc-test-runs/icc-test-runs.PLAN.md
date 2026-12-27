@@ -5429,6 +5429,8 @@ proposal of the study is agreed.
 466. **Lady Deathwhisper, Festergut and Sartharion 25 are closed on the board** (2026-12-27, the user asked why they run, then "Yes" to closing
      them): they play again only after an upstream merge (270). Sartharion 10 stays open: 26 of 30 kills in window 254, design C 7 of 10. The
      loop fills no window with bosses at the done rule any more, whatever the board's "More pulls" and "New code" lists say.
+     A second "Yes" the same evening closed XT-002, Vezax, Iron Assembly, Flame Leviathan (25 and 10), Jaraxxus, Northrend Beasts, Shadron and
+     Vesperon (25 and 10, alone), Ignis, Algalon and Mimiron.
 
 ## Facts
 
