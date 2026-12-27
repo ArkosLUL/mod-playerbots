@@ -3497,6 +3497,49 @@ class Fury(unittest.TestCase):
         self.assertFalse(self.row(cast(20000, ARCANE, self.FURY), blow(45000, ARCANE, SHAMBLING))["ready"])
 
 
+class InfestCovers(unittest.TestCase):
+    REJUVENATION, WILD_GROWTH, INFEST = 48441, 53251, 73781
+
+    def row(self, *records: dict) -> dict:
+        names = [{"t": 1, "e": "spell", "sp": spell, "n": name} for spell, name in (
+            (self.REJUVENATION, "Rejuvenation"), (self.WILD_GROWTH, "Wild Growth"))]
+        return lk.prep_row(load(two_pull(
+            *names, mana(11000, MEND, 80.0), cast(18000, MEND, self.REJUVENATION, ARCANE),
+            aura(18000, ARCANE, self.REJUVENATION), mana(19000, MEND, 70.0),
+            {**dmg(20000, SHIV, self.INFEST), "ab": 5000}, dmg(20010, ARCANE, self.INFEST), dmg(20020, ARKOS, self.INFEST),
+            dmg(20030, BULWARK, self.INFEST), cast(21000, MEND, self.WILD_GROWTH),
+            aura(22010, ARCANE, self.INFEST, removed=1), aura(23000, ARKOS, self.INFEST, removed=1),
+            blow(23000, ARKOS, LICH_KING, self.INFEST), blow(25000, BASTION, LICH_KING), *records)))
+
+    def test_each_member_is_told_by_its_cover_and_tanks_are_left_out(self):
+        infest, = self.row()["infests"]
+        self.assertEqual(infest["hits"], [["shield", False, None], ["heal", False, 2000], ["neither", True, None]])
+        self.assertEqual((infest["casts"], infest["after"], infest["mana"]),
+                         ({"Rejuvenation": 1}, {"Wild Growth": True}, [("warrior", 80.0, 70.0)]))
+
+    def test_a_heal_over_time_run_out_covers_nobody(self):
+        infest, = self.row(aura(19500, ARCANE, self.REJUVENATION, removed=1))["infests"]
+        self.assertEqual([hit[0] for hit in infest["hits"]], ["shield", "neither", "neither"])
+
+    def test_a_fall_with_it_on_is_no_death_of_infests(self):
+        infest, = self.row(note(20500, ARKOS, "lk.drop", "fall"))["infests"]
+        self.assertEqual(infest["hits"][2][:2], ["neither", False])
+
+    def test_the_lines(self):
+        with mock.patch.object(lk, "COVER_ALIVE", 5):
+            covers, full, casts, power = lk.prep_text([self.row()])
+        self.assertEqual(covers, "Infest covers, every Infest, 1 landing(s), members an Infest, no tanks: a shield 1.0,"
+                                 " 0 of 1 died (0.00%), up a median -; a heal over time only 1.0, 0 of 1 died (0.00%), up a"
+                                 " median 2.0 s; neither 1.0, 1 of 1 died (100.00%), up a median -")
+        self.assertIn("5 or more alive, 1 landing(s)", full)
+        self.assertIn("before an Infest: Rejuvenation 1.0, Renew 0.0,", casts)
+        self.assertIn("within 2 s after it: Wild Growth 100%, Circle of Healing -, Chain Heal -; tank deaths by 6:15.000 1",
+                      casts)
+        self.assertEqual(power, "healer mana: phase two's end 70% in 1; by class at phase two's end warrior 70%;"
+                                " over the 8 s before an Infest warrior 80.0 to 70.0%")
+        self.assertEqual(lk.prep_text([]), ["Infest covers: no Infest"])
+
+
 class Bombs(unittest.TestCase):
     def test_two_blasts_kill_and_the_line_sums_the_trips(self):
         inside = [

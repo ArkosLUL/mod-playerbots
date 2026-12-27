@@ -172,21 +172,21 @@ Spell* InfestCast(Creature* boss)
     return nullptr;
 }
 
-bool ShieldWindow(LkState const& st, uint32 now)
+uint32 InfestLandsAtMs(LkState const& st, uint32 now)
 {
     bool const two = st.phase == IccLichKingPhaseId::Two;
     if ((st.phase != IccLichKingPhaseId::One && !two) || !st.pullMs)
-        return false;
+        return 0;
 
     if (st.infestCasting)
-        return true;
+        return st.infestMs + INFEST_CAST_MS;
 
     uint32 from = st.infestMs;
     uint32 wait = INFEST_EVERY_MS;
     if (two && (!st.infestMs || MsFrom(st.quakeMs, st.infestMs) < 0))
     {
         if (!st.quakeMs || st.quakeSecond)
-            return false;
+            return 0;
 
         from = st.quakeMs;
         wait = QUAKE_INFEST_MS;
@@ -199,7 +199,10 @@ bool ShieldWindow(LkState const& st, uint32 now)
 
     uint32 const since = getMSTimeDiff(from, now);
     uint32 const land = wait + INFEST_CAST_MS;
-    return since + SHIELD_LEAD_MS >= land && since <= land + INFEST_LATE_MS;
+    if (since + SHIELD_LEAD_MS < land || since > land + INFEST_LATE_MS)
+        return 0;
+
+    return now + std::max(land, since + INFEST_CAST_MS) - since;
 }
 
 bool InfestNear(LkState const& st, uint32 now)
@@ -291,7 +294,8 @@ void UpdateInfest(LkState& st, Creature* boss, std::vector<Player*> const& membe
     bool const vile =
         st.phase == IccLichKingPhaseId::Three && IsVileShieldDue(boss->GetInstanceId(), now, VILE_SHIELD_MS);
     bool const harvestDue = IsLkHarvestDue(st, now, SHIELD_LEAD_MS);
-    st.infest = static_cast<uint8>(ShieldWindow(st, now) ? 1 : harvestDue ? 2 : vile ? 3 : 0);
+    st.infestLandMs = InfestLandsAtMs(st, now);
+    st.infest = static_cast<uint8>(st.infestLandMs ? 1 : harvestDue ? 2 : vile ? 3 : 0);
     st.infested = std::any_of(members.begin(), members.end(),
                               [](Player* member) { return member->IsAlive() && IsLkInfested(member); });
     UpdateInfestStop(st, boss, now);

@@ -5369,3 +5369,70 @@ tank's soak, taunts and the stun hold stay. A player's skull on a spirit still c
 - Predicted saves in phase three (r52, reasoned): they would spend the externals and buttons kept for Soul Reaper.
 - Shields first for a Vile Spirit's target (measured, r54): 34 of 82 dead were one, about 13 saved in 30 pulls.
 - Cyclone on Soul Rip (measured, r57): 0 of 6 restoration druids back.
+
+## Round 62 (the sword's Spirit Bombs; a stun ready for the way out; rounds 59 and 60 judged)
+
+**Read:** `94687f26f`, 30 pulls at 25h and 30 at 25n, and the 30 at 25h on `7c35375cf`. The 25n pulls ran on a lagging server at 500-580 s, so
+round 61 stays open.
+
+**Verdict on round 60: all three classes stay.** 25h, `7c35375cf` to `94687f26f`:
+
+| Figure | Before | Now | Limit | |
+|---|---|---|---|---|
+| Drops back on the floor: warlocks; hunters; mages | 0 | 68 of 77; 55 of 55; 50 of 50 | 50% | met |
+| Dead by a drop in waves 1-6, a pull | 8.6 | 3.6 | 8 | met |
+| Alive at wave six; his health | 18; 51.1% (`cd3671c36`) | 22; 47.5% | - | met |
+| Called ones freed a wave | 1.10 of 2.85 | 1.16 of 1.53 beside one left alone, else 1.45 of 2.79 | 40% | met |
+| Steady Shots a minute on him; time under 10 yd | 4.1; 73% | 10.0; 35% | 6; 40% | short of 12 and 20% |
+| `called circle` | - | 15 of 101 | 25% | short of 10% |
+
+At 25n 23 of 23, 24 of 24 and 26 of 26 come back; hunters are under 10 yd 52% of the time there.
+
+**Verdict on round 59's open lines:** healing priests back 4 of 6 and 7 of 9, 11 of 15 (out under 7 in 10), no Harvested Soul from a druid: the stone
+order stays. Killing Sprees at 25n 6.7 and 6.3 a pull (out under 5.5), 0.27 a rogue's minute in both: stays.
+
+**1. Spirit Bombs wipe the raid in his sword (25h).** Half the pulls now end at 39-40% there or just after it. 16 trips in 15 pulls: 302 in, 314
+died, 258 to bombs, mostly to two blasts within 2 s. Root cause: `LeaderDodge` kept 13 yd off every bomb in the air, then off all under 14 yd up, about 15
+of them. In a 20 yd ring no such spot is left, so it read `stuck` and stood 2 to 7 s under bombs about to land.
+
+- Each bomb's blast is known 9.5 s ahead (doc, Mechanics). About 2.5 fall a second, 1.5 of them on the pile.
+- Now: the group stands until one is due on it within 5 s, then takes the nearest walk no known blast catches on the way or at its end, 12 yd clear, else
+  10.8, else the one with the fewest and latest.
+- The group's place follows the leader onto each dodge spot. After a 2 yd step it could stay on the old place (three times in the 16 trips, 11 to 22
+  raiders), which the smaller 10.8 yd berth no longer forgives. The simulation leaves this out: there the group always follows.
+- Simulated with the traces' rates, 80 trips: two blasts within 2 s in 61-76% of the trips before, 1-5% now; blasts on the group 3.5-4.4 before, 0.4-0.6
+  now; walking 60% before, 45% now. The old rule's share matches the pulls.
+
+**2. No stun left for the way out's Shockwave (25h).** 10 and 12 casts into the raid, 6 and 7 stopped, 15 and 19 dead (the 30 in the State were all moves). All
+were the free tank's own Shambling.
+
+- What makes one deadly at 25h: not health (full, 27-38k), no Enrage. It hits for 43-227k, and the group still stands on its ring stands, up to 10 in one cone.
+- All 13 stopped ones drew a stun. In the 9 others no melee kept one, the free tank's own was 8 to 39 s old, and the warlock's Shadowfury, 20 s
+  cooldown, 4 to 17 s old, or the warlock dead (one, 4 dead). 180 and 183 Shadowfuries in phase one went out by the warlock's own rotation, 46 and
+  44 on a call.
+- Holding it off the rotation is not enough: 2 of the 8 went out on a call, and in 3 more a Frenzied one stood to draw it, 15 dead together.
+- Now: with a Shambling alive no Shadowfury by rotation; from 34 s before the forecast 70% and on every move none on a Frenzy, and on an Enrage only
+  with nobody else and no Tranquilizing Shot.
+- Reach is no limit: 11 to 36 yd in those casts, 39.5 with the Shambling's 8 yd. 30 of the 34 dead had a living warlock in reach.
+
+**Next pulls must show** (30 at 25h, `--window`; the last two lines from 25n; `7c35375cf` in brackets):
+
+| Figure | Before | Aim | Out |
+|---|---|---|---|
+| Dead to Spirit Bombs, a trip | 16.1 | under 4 | over 10: the walk rule out (`LeaderDodge`) |
+| Two blasts within 2 s, of those inside | 67% | under 15% | over 40%: same |
+| Dead to Wicked Spirits, a trip | 2.2 | 2 | over 5: stand longer (`BOMB_SOON_MS` 4000) |
+| Shadowfury ready as the free tank leaves | 1 of 30 | 24 | under 15: the hold leaks, look again |
+| Way-out Shockwaves into the raid not stopped | 5 (4) | 2 | over 5: both Shadowfury rules out |
+| Dead to them | 19 (15) | 5 | over 15: same |
+| The free tank dead before phase two | 1 of 30 | 1 | over 4: the Frenzy rule out (`furyKept`) |
+| Way-out Shockwaves into the raid not stopped, 25n | 7 (6) | 3 | none alone |
+| Round 61's four lines | | | its table, end of `history/the-lich-king.md` |
+
+**Doubt:** the free tank's Shamblings are stunned less in phase one. Followers walk 2 yd behind the leader at the median, 5 at p80: the 0.5 s trail covers
+3.5.
+
+**Not built:** the free tank standing still while its own Shambling casts. It set off 0 to 0.7 s into three of the casts (14 dead) and turned the cone onto
+the camp, but this is round 58's ruled-out wait in small. See Open questions.
+
+**Reader:** the `Shadowfury` and `heroic trips` lines of `--aims` and `--window`. **Places:** none. **Shared code:** none.

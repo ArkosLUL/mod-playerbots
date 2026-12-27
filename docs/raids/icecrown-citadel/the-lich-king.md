@@ -327,6 +327,13 @@ living hunter 39-57 yd off. Anesthetic Poison needs weapon poisons bots don't ma
   killed 354 in phase one with 0.6-3.2 members shielded. Anti-Magic Shell and Shadow Ward go on each too. From
   each Vile Spirits cast on, for 20 s, everybody too (user call, 433), a tank healer for the first 12 s only, a
   priest healing a Harvest Soul's victim not until its drain ends.
+- **Heals over time next** (`lk.hot`, user call, 467): in the same window Rejuvenation, Renew and Riptide go on members
+  with neither a shield nor a heal over time that outlasts the hit, one healer a member, those no priest can shield before it first, then
+  the highest in health points, as the shields start from the lowest. At 25H 4.8 an Infest had neither, and it killed 1.75% of those against
+  0.94 and 0.45% (12 or more alive, no tanks, falls left out). The limit, since heals ahead and shields come first: no tank gets one; tank
+  healers stay out unless no other healer has such a spell; a healer named in `lk.healsahead`, at 25 the druid, gives them
+  only while every tank in reach is above 85%; nobody under 25% mana or with a member in reach under half health. The holy priest
+  alone can't pay for them: he ends phase two at 19% mana, the druid at 61%.
 - **One raid cooldown an Infest**, in turn (VG); the sheet's three paladins are one holy paladin here, so
   Anti-Magic Zone, Tranquility and, from phase two, Divine Hymn join the turn. Hymns stay out of the shield
   window and of any Infest up until the first winter ends. With 12 or more alive (25H) an Infest in a carry kills 0.4 with one and 1.0
@@ -335,7 +342,8 @@ living hunter 39-57 yd off. Anesthetic Poison needs weapon poisons bots don't ma
 - **The stop at 71%** (`lk.infeststop`, user call, 402): 26 of 77 phase one Infest deaths came in the 11 of
   261 casts within 6 s of his 70%, as the raid left for its winter places. It waits for Infest only, once a
   pull, 10 s at most, and never past the next summon.
-- **Group heals stay with the engine**: single-target split heals raised the deaths per Infest from 1.3% to
+- **Group heals stay with the engine**, but Wild Growth and Circle of Healing wait out their cooldown before the landing and Chain Heal
+  the last 2 s in which it would land too early (467), so all three heal the hit; not with a member in reach under half health. Single-target split heals raised the deaths per Infest from 1.3% to
   25.5% of those hit.
 
 ### Healers
@@ -698,7 +706,8 @@ stunned in its cast or Tranquilized; `--shamblings` each Shambling's first victi
 any alive into the first winter only on a tank, none into phase two; `--shockwave` no one hit but its victim,
 the free tank's cones 120° or more off the camps, and in `--aims` every one into the raid on a move stopped;
 `--redirects` windows on the holder and, in the winters, on spirit tanks; `--infest` each Infest cleared
-before its ticks ramp, most members shielded at each phase one and two hit; `--stands` ranged and healers on
+before its ticks ramp, most members shielded at each phase one and two hit, and in `--aims` 1.5 or fewer with neither a shield
+nor a heal over time; `--stands` ranged and healers on
 `middle` stands; `--aims` few walks off the way, no freeze, no Infest death by 70%, no pet in the storm;
 `--winters` a sphere guard a group, a median 7 members or fewer hit by a strip, no Shambling or Ice Burst
 death; `--spirits` each spirit on a tank till it dies; `--shriek` nobody hit past the victim; `--aims` into
@@ -725,9 +734,9 @@ Two tanks at 25 and 10, five healers at 25, two at 10.
 **Done** by the rule: 8 of 10 clean kills (at most 5 deaths) per roster design on one build at 25N
 (`iccn`) and 25H (`icch`), then one pull per pool at 10N and 10H.
 
-Sixty-six pulls have beaten him, all at 25N: one on `360f5758b`, 13 alive at 14:30, one on `e548a2feb` at 13:36, five of 30
+Eighty-three pulls have beaten him, all at 25N: one on `360f5758b`, 13 alive at 14:30, one on `e548a2feb` at 13:36, five of 30
 on `be4cc1a46` at a median 13:36, three of them clean, seven of 30 on `aeb1f818d` at 13:24 to 14:17, three clean, seven of 30 on `3a9b15526`
-at 13:15 to 13:34 (design medians), three clean, eight of 30 on `bffe98533`, twelve of 30 on `cae373483`, 16 of 30 on `7c35375cf`, nine of 30 on `94687f26f`. The harness calls a wipe 15 s after Fury of Frostmourne, so the
+at 13:15 to 13:34 (design medians), three clean, eight of 30 on `bffe98533`, twelve of 30 on `cae373483`, 16 of 30 on `7c35375cf`, nine of 30 on `94687f26f`, 17 of 30 on `0e72df4a2`. The harness calls a wipe 15 s after Fury of Frostmourne, so the
 reader calls the kill. Best health and median wipe over 30 pulls a size, for the builds that changed the plan; the window
 reports hold the rest:
 
@@ -766,8 +775,9 @@ first wave let 17 of 67; 74 of 81 go in time, 8.8; 5.4 a pull went over the edge
 
 **Now**, 30 pulls a size on `94687f26f` (three classes back alone from a drop, ranged on him through the Vile Spirits). 25H: no kill, a median
 end at 40.0%, best 36%, the sixth death at 9:12, 9:29 and 9:36 with him at 45, 43 and 42% (A, B, C); 28 reach the sixth wave with a median 22
-alive and him at 47.5%, 3.6 a pull dead by a drop until then. 17 reach the second winter, 15 his sword, where 314 die. 25N: 9 kills, three
-clean, on a server that lagged in phase three; 16 on `7c35375cf`.
+alive and him at 47.5%, 3.6 a pull dead by a drop until then. 17 reach the second winter, 15 his sword, where 314 die. 25N, the same strategy on `0e72df4a2`: 17 kills, 7, 5 and 5 of 10, ten clean, at 12:28
+to 12:55; the wipes' sixth death at 9:21, 10:10 and 9:08 with him at 33, 22 and 34%. Spirit Burst kills 1.03 a wave, no Infest anyone in phase two.
+On `94687f26f` 9 kills on a server that lagged in phase three; 16 on `7c35375cf`.
 
 25H on `cd3671c36` (30 pulls, siphoners left alone up to 12): no kill, a median end at 47.0%, best 39%; 28 reach the sixth wave with a median 18
 alive and him at 51%; 12.4 a pull go over the edge, 8.4 of them dead by then, a third warlocks, hunters and mages.
@@ -829,6 +839,7 @@ raid), Raging Spirit melee at both, the Val'kyr drag and drops.
 | `lk.lust`, `lk.lustby` | traced value | `0` lust at the pull, `1` kept for a Val'kyr wave, `2` kept, then let go in phase one; the shaman a wave has it from |
 | `lk.brake`, `lk.addbrake`, `lk.spiritbrake`, `lk.spiritwait` | traced set | `1` braked on him by threat; on a Shambling; on a Raging Spirit; on one not yet settled; `0` free |
 | `lk.infest` | traced value | the shield window before `1` a phase one or two Infest, `2` a Harvest Soul or Harvest Souls, `3` a landing of the Vile Spirits; `0` |
+| `lk.hot` | traced map, healer bot | the member its heal over time goes on before an Infest |
 | `lk.infeststop` | traced value | `1` while DPS are off him at 71% for an Infest, `0` |
 | `lk.help` | traced value | the Shambling ranged DPS help kill, `0` |
 | `lk.stun` | traced map, bot | the Shambling its stun goes on: an Enrage cast, a Shockwave cast into the raid, an unanswered Enrage, heroic Frenzy |
