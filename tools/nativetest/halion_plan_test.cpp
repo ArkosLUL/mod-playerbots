@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <vector>
@@ -220,7 +221,8 @@ struct LeadRun
     int leads = 0;
 };
 
-LeadRun RunThePull(Point dragonAt, Point tankAt, float calm, int lag, float play = 5.0f, bool sticks = true)
+LeadRun RunThePull(Point dragonAt, Point tankAt, float calm, int lag, float play = 5.0f, bool sticks = true,
+                   int walks = 0, bool stands = false)
 {
     constexpr float STEP = 0.05f;
     constexpr float SPEED = 7.0f;
@@ -230,17 +232,20 @@ LeadRun RunThePull(Point dragonAt, Point tankAt, float calm, int lag, float play
     Chaser dragon{dragonAt, 10.0f, true};
     Homing homing;
     Point anchor = DRAGON;
-    Point goal = tankAt;
+    Point goal = walks ? Polar(DRAGON, PI, 15.0f) : tankAt;
     bool chases = Distance(dragonAt, tankAt) > REACH;
-    bool moves = false;
+    bool chased = false;
+    bool moves = walks > 0;
     bool led = false;
     LeadRun run;
     for (int tick = 0; tick < 1200; ++tick)
     {
         float const now = static_cast<float>(tick) * STEP;
-        if (tick % lag == 0)
+        if (tick >= walks && tick % lag == 0)
         {
-            Steer const steer = SteerHome(homing, DRAGON, play, dragon, tankAt, SPEED, calm);
+            bool const waits =
+                stands && now < 9.0f && StandsForHim(homing, DRAGON, dragon, chased, tankAt, moves);
+            Steer const steer = waits ? Steer::Halt : SteerHome(homing, DRAGON, play, dragon, tankAt, SPEED, calm);
             anchor = AnchorOf(anchor, DRAGON, dragon, homing);
             run.leads += steer == Steer::Lead && !led ? 1 : 0;
             led = steer == Steer::Lead;
@@ -264,6 +269,7 @@ LeadRun RunThePull(Point dragonAt, Point tankAt, float calm, int lag, float play
         {
             dragon.at = Polar(dragon.at, Bearing(dragon.at, tankAt), std::min(apart, dragon.speed * STEP));
             run.lastMoved = now;
+            chased = true;
         }
 
         dragon.rests = now - run.lastMoved >= RESTS_AFTER;
@@ -299,6 +305,22 @@ void TheDragonIsLedHomeOnceAndStays()
                             CHECK(back.farthest < off + 1.0f);
                             CHECK(back.leads == 1);
                         }
+                }
+}
+
+void ATankWhoTauntsOnTheWalkStandsFirst()
+{
+    for (int const lag : {2, 5})
+        for (int const walks : {4, 8, 12})
+            for (int step = 0; step < 24; ++step)
+                for (float const out : {20.5f, 22.0f, 24.5f, 30.0f, 35.0f})
+                {
+                    Point const tank = Polar(DRAGON, static_cast<float>(step) * 15.0f * DEG, out);
+                    LeadRun const pull = RunThePull(DRAGON, tank, 60.0f, lag, 5.0f, true, walks, true);
+                    CHECK(pull.off <= 5.0f);
+                    CHECK(pull.lastMoved < 9.0f);
+                    CHECK(pull.farthest < (out > 25.0f ? 25.0f : 12.0f));
+                    CHECK(pull.leads <= 1);
                 }
 }
 
@@ -1067,6 +1089,39 @@ void ShootersStayInRangeAndOutOfTheFire()
     }
 }
 
+void AShooterFindsRoomBesideAnInferno()
+{
+    int tried = 0;
+    int found = 0;
+    for (float const side : {1.0f, -1.0f})
+        for (int step = 0; step < 7; ++step)
+            for (float const out : {27.0f, 33.0f})
+                for (int around = 0; around < 12; ++around)
+                {
+                    float const angle = (97.0f + 5.5f * static_cast<float>(step)) * DEG;
+                    Point const from = Polar(DRAGON, PI + side * angle, out);
+                    Point const inferno = Polar(from, static_cast<float>(around) * 30.0f * DEG, 10.0f);
+                    std::vector<Circle> const crowders{{inferno, 12.0f}};
+                    Point const aside = ShooterSlot(DRAGON, PI, side, from, crowders, nullptr, 3.5f);
+                    ++tried;
+                    found += Clear(aside, crowders) && Distance(aside, from) <= 20.0f ? 1 : 0;
+                }
+
+    CHECK(found * 20 >= tried * 19);
+}
+
+void FewerShootTheWeakerDragon()
+{
+    for (std::uint32_t step = 5; step <= 10; ++step)
+        CHECK(DealersOnTheDragon(step, 6) > 25);
+
+    CHECK(DealersOnTheDragon(4, 9) == 6);
+    CHECK(DealersOnTheDragon(4, 3) == 3);
+    CHECK(DealersOnTheDragon(3, 9) == 4);
+    CHECK(DealersOnTheDragon(0, 2) == 2);
+    CHECK(DealersOnTheDragon(4, 0) == 1);
+}
+
 void ABurstWaitsOnlyWhenTheChangeWouldEatIt()
 {
     CHECK(!BurstWasted({14.0f, 12.0f}, false));
@@ -1126,6 +1181,7 @@ int main()
     AStandingRaidIsCaughtAndAWaitingOneIsNot();
     TheTankIsNeverHit();
     TheDragonIsLedHomeOnceAndStays();
+    ATankWhoTauntsOnTheWalkStandsFirst();
     ATankWithoutTimeStopsTheDragon();
     TheNextVolleyIsNeverCalledLate();
     TheClumpStaysBetweenTheBeams();
@@ -1143,8 +1199,10 @@ int main()
     TheBallKeepsOffTheArms();
     TheEmberTankLeavesTheInferno();
     ShootersStayInRangeAndOutOfTheFire();
+    AShooterFindsRoomBesideAnInferno();
     TheTankStepsOffAFlame();
     AGripNeverFeedsTheInferno();
+    FewerShootTheWeakerDragon();
     ABurstWaitsOnlyWhenTheChangeWouldEatIt();
     AHoldNeverCostsAUse();
     std::puts("halion plan: ok");

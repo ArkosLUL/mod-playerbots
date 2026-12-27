@@ -282,6 +282,7 @@ struct HalionState
     bool lustInside = false;
     RaidObs::ObsValue<bool> burn{"hal.burn"};
     HalionPace pace;
+    std::unordered_set<ObjectGuid> eased;
     std::unordered_set<ObjectGuid> leavers;
     uint32 leaversMs = 0;
 

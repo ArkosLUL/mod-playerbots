@@ -244,6 +244,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class RsHalionSelfHealAction : public Action
+{
+public:
+    static constexpr char const* Name = "rs halion self heal";
+
+    RsHalionSelfHealAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class RsHalionTankBuffAction : public Action
 {
 public:

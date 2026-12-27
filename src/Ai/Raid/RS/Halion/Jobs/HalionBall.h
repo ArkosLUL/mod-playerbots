@@ -12,6 +12,7 @@
 #include "HalionState.h"
 
 class Player;
+class PlayerbotAI;
 
 namespace RsHalion
 {
@@ -26,6 +27,7 @@ void UpdateMeteor(HalionState& state, Player* bot, uint32 now);
 void UpdateBall(HalionState& state, Player* bot, std::vector<Player*> const& members, uint32 now);
 Point BallSlotOf(HalionState& state, Player* bot, uint32 now);
 Point TankStandOf(HalionState const& state, Player* bot, uint32 now);
+bool IsHalionWaveComing(PlayerbotAI* botAI);
 }
 
 #endif

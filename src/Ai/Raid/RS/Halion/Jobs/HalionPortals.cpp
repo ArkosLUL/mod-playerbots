@@ -7,6 +7,7 @@
 #include "HalionPortals.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 #include "Creature.h"
@@ -60,6 +61,8 @@ constexpr uint32 EXTERNAL_WAIT_MS = 1500;
 constexpr float MELEE_REACH = 20.0f;
 constexpr float RANGED_REACH = 45.0f;
 
+constexpr std::array<float, 7> GATE_TURNS = {45.0f * DEG,  -45.0f * DEG,  90.0f * DEG, -90.0f * DEG,
+                                               135.0f * DEG, -135.0f * DEG, 180.0f * DEG};
 constexpr Point NORTH{3191.04f, 533.27f};
 constexpr Point SOUTH{3121.04f, 533.27f};
 constexpr Point WEST{3156.04f, 568.27f};
@@ -72,6 +75,8 @@ struct PortalRun
     float bearing = 0.0f;
     bool aimed = false;
     bool open = true;
+    bool waits = false;
+    Point spot{};
 };
 
 bool AddsLeft(HalionState const& state, uint32 embersLeft = EMBERS_LEFT)
@@ -201,6 +206,26 @@ bool WaitsAtPortal(HalionState const& state, Player* bot, PortalRun const& run, 
     return Clear(Polar(run.at, run.bearing, PORTAL_WAIT), FiresIn(state, HalionRealm::Physical, now));
 }
 
+bool WaitsAtGate(HalionState const& state, Player* bot, PortalRun& run, uint32 now)
+{
+    std::vector<Circle> const fires = FiresIn(state, HalionRealm::Physical, now);
+    Point const from = At(bot);
+    float const bearing = Bearing(run.at, from);
+    Point const direct = Polar(run.at, bearing, std::min(Distance(run.at, from), PORTAL_STAND));
+    run.waits = Clear(direct, fires);
+    run.spot = direct;
+    for (float const turn : GATE_TURNS)
+    {
+        if (run.waits)
+            return true;
+
+        run.spot = Polar(run.at, bearing + turn, PORTAL_STAND);
+        run.waits = Clear(run.spot, fires);
+    }
+
+    return run.waits;
+}
+
 bool ArrivesAside(PortalRun const& run, Player* bot)
 {
     Point const from = At(bot);
@@ -226,6 +251,9 @@ bool PlanEnter(HalionState const& state, Player* bot, Volley const& volley, uint
     bool const mayEnter = MayEnter(state, bot, now) && Calm(volley, walk + ENTER_CALM);
     run.open = mayEnter && (!heroic || tank || !state.twilight.breathing) &&
                (!run.aimed || !MouthOnArrivals(state, run.bearing, now));
+    if (!mayEnter && tank && state.stage == HalionStage::Both)
+        return WaitsAtGate(state, bot, run, now);
+
     return mayEnter || WaitsAtPortal(state, bot, run, now);
 }
 
@@ -294,7 +322,13 @@ bool GetPortalWalk(HalionState const& state, Player* bot, uint32 now, Point& spo
     if (!PlanRun(state, bot, now, run))
         return false;
 
-    waits = run.aimed && !run.open;
+    waits = run.waits || (run.aimed && !run.open);
+    if (run.waits)
+    {
+        spot = run.spot;
+        return true;
+    }
+
     if (run.aimed)
     {
         spot = Polar(run.at, run.bearing, waits ? PORTAL_WAIT : PORTAL_STAND);

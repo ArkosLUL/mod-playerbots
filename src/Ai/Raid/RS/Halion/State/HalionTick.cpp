@@ -209,6 +209,7 @@ void Refresh(HalionState& state, InstanceScript* instance, Player* bot, Creature
     UpdateBurn(state, now);
     UpdatePace(state, bot, members, now);
     UpdateAdds(state, bot, now);
+    UpdateBalance(state, members, now);
     UpdateMeteor(state, bot, now);
     UpdateCarriers(state, bot, members, now);
     UpdateFreedom(state, bot, members, now);

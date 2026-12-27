@@ -8,6 +8,7 @@
 
 #include <algorithm>
 
+#include "HalionAdds.h"
 #include "HalionCarriers.h"
 #include "HalionCommon.h"
 #include "HalionHoming.h"
@@ -59,6 +60,7 @@ constexpr float PATCH_GROWS = 0.1f;
 constexpr float PATCH_KEEP = 1.0f;
 constexpr float TANK_FAR_STEP = 14.0f;
 constexpr float TANK_NEAR_STEP = 7.0f;
+constexpr float STEPS_ASIDE = 20.0f;
 
 uint32 PhaseBit(HalionRealm realm) { return realm == HalionRealm::Twilight ? 32 : 1; }
 
@@ -84,6 +86,24 @@ void FlipFlank(HalionState& state)
     Restamp(state);
 }
 
+Point ShooterSlotOf(HalionState const& state, Player* bot, float side, Point from, std::vector<Circle> const& fires,
+                    std::vector<Circle> const& crowders, Arms const* arms)
+{
+    auto const slotOff = [&](std::vector<Circle> const& hazards)
+    { return RsHalionPlan::ShooterSlot(state.ballDragon, state.ballFacing, side, from, hazards, arms, ARM_KEEP); };
+
+    if (!crowders.empty())
+    {
+        std::vector<Circle> hazards = fires;
+        hazards.insert(hazards.end(), crowders.begin(), crowders.end());
+        Point const aside = slotOff(hazards);
+        if (Clear(aside, hazards) && Distance(At(bot), aside) <= STEPS_ASIDE)
+            return aside;
+    }
+
+    return slotOff(fires);
+}
+
 void SteerOutside(HalionState& state, Player* bot, uint32 now)
 {
     Player* tank = HolderOf(state, bot, Duty::PhysicalTank);
@@ -92,6 +112,9 @@ void SteerOutside(HalionState& state, Player* bot, uint32 now)
         ReleaseDragon(state.physical);
         return;
     }
+
+    if (StandsUntilHeRests(state, tank, now))
+        return;
 
     SteerDragon(state.physical, tank, HOME_PLAY, NO_VOLLEYS, FiresIn(state, HalionRealm::Physical, now),
                 ArmsAhead(state, now), now);
@@ -301,6 +324,14 @@ void UpdateBall(HalionState& state, Player* bot, std::vector<Player*> const& mem
     FollowArrivals(state, crew, now);
 }
 
+bool IsHalionWaveComing(PlayerbotAI* botAI)
+{
+    HalionState const* state = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    return state && IsDutyBot(bot) && IsBigHeroic(bot) && RealmOf(bot) == HalionRealm::Physical &&
+           WaveFalls(*state, getMSTime());
+}
+
 Point BallSlotOf(HalionState& state, Player* bot, uint32 now)
 {
     HalionMine& mine = state.mine[bot->GetGUID()];
@@ -312,7 +343,8 @@ Point BallSlotOf(HalionState& state, Player* bot, uint32 now)
     uint32 const index = embersAway ? EMBER_TANK_PLACE : dealt;
     uint32 const key = state.ballStamp * 4096 + index * 64 + state.ballPlaces.capacity;
     bool const offArms = !arms || RsHalionPlan::ArmOffset(*arms, mine.slot) >= ARM_KEEP;
-    if (mine.slotSet && mine.slotKey == key && offArms && Clear(mine.slot, fires))
+    std::vector<Circle> const crowders = IsShooter(bot) ? InfernosTooNear(state, bot, now) : std::vector<Circle>{};
+    if (mine.slotSet && mine.slotKey == key && offArms && Clear(mine.slot, fires) && Clear(mine.slot, crowders))
         return mine.slot;
 
     if (IsShooter(bot))
@@ -320,8 +352,8 @@ Point BallSlotOf(HalionState& state, Player* bot, uint32 now)
         if (mine.shotFlank == HalionFlank::None)
             mine.shotFlank = state.flank;
 
-        mine.slot = RsHalionPlan::ShooterSlot(state.ballDragon, state.ballFacing, SideOf(mine.shotFlank),
-                                              mine.slotSet ? mine.slot : At(bot), fires, arms, ARM_KEEP);
+        mine.slot = ShooterSlotOf(state, bot, SideOf(mine.shotFlank), mine.slotSet ? mine.slot : At(bot), fires, crowders,
+                                  arms);
         mine.shotFlank = FlankOf(state, mine.slot);
     }
     else

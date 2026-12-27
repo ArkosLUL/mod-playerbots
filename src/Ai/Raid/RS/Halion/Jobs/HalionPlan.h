@@ -621,6 +621,20 @@ inline float TankWaitBearing(Cutter const& cutter, Volley const& volley, Point d
     return Bearing(dragon, Polar(cutter.pivot, turned, Distance(cutter.pivot, at)));
 }
 
+constexpr uint32_t STEP_AHEAD = 6;
+constexpr uint32_t STEP_FAR_AHEAD = 7;
+
+inline std::size_t DealersOnTheDragon(uint32_t step, std::size_t inside)
+{
+    constexpr uint32_t BEHIND = 4;
+    constexpr std::size_t MOST_BEHIND = 6;
+    constexpr std::size_t MOST_FAR_BEHIND = 4;
+    if (step > BEHIND)
+        return std::numeric_limits<std::size_t>::max();
+
+    return std::clamp<std::size_t>(inside, 1, step == BEHIND ? MOST_BEHIND : MOST_FAR_BEHIND);
+}
+
 struct Chaser
 {
     Point at;
@@ -632,6 +646,8 @@ struct Homing
 {
     bool leads = false;
     Point to;
+    bool settled = false;
+    bool ledOnTheRun = false;
 };
 
 enum class Steer : uint8_t
@@ -668,13 +684,27 @@ inline Steer SteerHome(Homing& homing, Point home, float play, Chaser const& dra
     {
         Point const to = LeadSpot(home, dragon, speed);
         if (homing.leads || Distance(tank, to) / speed + SETTLES <= calm)
-            homing = {true, to};
+        {
+            homing.leads = true;
+            homing.to = to;
+        }
     }
 
     if (homing.leads)
         return Steer::Lead;
 
     return reached && !dragon.rests ? Steer::Halt : Steer::Stand;
+}
+
+inline bool StandsForHim(Homing& homing, Point home, Chaser const& dragon, bool dragonMoved, Point tank,
+                         bool tankMoves)
+{
+    constexpr float LEFT_ALONE = 21.0f;
+    constexpr float RESTS_NEAR_HOME = 25.0f;
+    homing.settled = homing.settled || (!tankMoves && dragon.rests &&
+                                        (dragonMoved || Distance(tank, dragon.at) <= LEFT_ALONE));
+    homing.ledOnTheRun = homing.ledOnTheRun || Distance(home, tank) > RESTS_NEAR_HOME;
+    return !homing.settled && !homing.ledOnTheRun;
 }
 
 inline Point AnchorOf(Point anchor, Point home, Chaser const& dragon, Homing const& homing)

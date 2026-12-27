@@ -217,6 +217,15 @@ public:
     bool IsActive() override;
 };
 
+class RsHalionSelfHealTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "rs halion self heal";
+
+    RsHalionSelfHealTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class RsHalionTankBuffTrigger : public Trigger
 {
 public:

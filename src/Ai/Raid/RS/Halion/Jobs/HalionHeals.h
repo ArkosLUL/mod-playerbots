@@ -18,6 +18,7 @@ Player* NearestHealerTo(Player* player, bool paladins);
 Player* GetHalionRealmHealTarget(PlayerbotAI* botAI);
 Player* GetHalionGroupHeal(PlayerbotAI* botAI, std::string& spell);
 Player* GetHalionChainHeal(PlayerbotAI* botAI, std::string& spell);
+bool GetHalionSelfHeal(PlayerbotAI* botAI, std::string& spell);
 bool IsHalionHealEarly(PlayerbotAI* botAI);
 }
 

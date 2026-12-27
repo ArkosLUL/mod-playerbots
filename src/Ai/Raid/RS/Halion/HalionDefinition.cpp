@@ -9,6 +9,7 @@
 #include "HalionActions.h"
 #include "HalionArmor.h"
 #include "HalionAuras.h"
+#include "HalionBall.h"
 #include "HalionBuffs.h"
 #include "HalionClump.h"
 #include "HalionCovers.h"
@@ -56,6 +57,7 @@ void DefineHalion(EncounterBuilder& e)
     e.Node<RsHalionShiftTrigger, RsHalionShiftAction>(ACTION_RAID + 7.8f);
     e.Node<RsHalionFreedomTrigger, RsHalionFreedomAction>(ACTION_RAID + 7.5f);
     e.Node<RsHalionRedirectTrigger, RsHalionRedirectAction>(ACTION_RAID + 7);
+    e.Node<RsHalionSelfHealTrigger, RsHalionSelfHealAction>(ACTION_RAID + 6.8f);
     e.Node<RsHalionSpikeHealTrigger, RsHalionSpikeHealAction>(ACTION_RAID + 6.5f);
     e.Node<RsHalionPreHealTrigger, RsHalionPreHealAction>(ACTION_RAID + 6);
     e.Node<RsHalionAuraTrigger, RsHalionAuraAction>(ACTION_RAID + 5);
@@ -73,6 +75,7 @@ void DefineHalion(EncounterBuilder& e)
 
     e.LiveMultiplier<RsHalionHoldMultiplier>(Family::Spell | Family::Melee | Family::Attack);
     e.LiveMultiplier<RsHalionCollectMultiplier>(Family::Spell);
+    e.LiveMultiplier<RsHalionInfernoMultiplier>(Family::Spell);
     e.LiveMultiplier<RsHalionHelpMultiplier>(Family::Spell);
 
     e.OwnTargeting("rs halion targeting", Role::Any, &IsHalionTargetOwned,
@@ -83,6 +86,7 @@ void DefineHalion(EncounterBuilder& e)
     e.Block("rs halion spell movers", Role::Any, &IsHalionMovementOwned,
             Family::Charge | Family::Blink | Family::Disengage);
     e.Block("rs halion spree hold", Role::Any, &IsHalionSpreeHeld, 0, {"killing spree"});
+    e.Block("rs halion starfall hold", Role::Any, &IsHalionWaveComing, 0, {"starfall"});
     e.Block("rs halion taunts", Role::Any, &IsHalionTargetOwned, Family::Taunt,
             {"misdirection on main tank", "tricks of the trade on main tank"});
     e.Block("rs halion tricks hold", Role::Any, &IsHalionTricksOwned, 0, {"tricks of the trade"});

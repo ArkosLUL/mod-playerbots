@@ -16,6 +16,7 @@
 #include "HalionAdds.h"
 #include "HalionCommon.h"
 #include "HalionGrips.h"
+#include "HalionHoming.h"
 #include "HalionRoles.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -124,17 +125,24 @@ bool NearsTheTank(HalionState const& state, Player* bot, HalionDragon const& dra
 
 bool EasesOff(HalionState const& state, Player* bot)
 {
-    HalionRealm const realm = RealmOf(bot);
-    bool const inside = realm == HalionRealm::Twilight;
-    Duty const job = inside ? Duty::InsideDamage : Duty::OutsideDamage;
-    if (state.burn || (inside ? state.twilightStep : state.physicalStep) > EASE_STEP || DutyOf(state, bot) != job)
-        return false;
+    if (RealmOf(bot) == HalionRealm::Physical)
+        return state.eased.count(bot->GetGUID()) != 0;
 
-    std::vector<Player*> const mates = LivingIn(MembersOf(bot), realm);
-    auto const before = std::count_if(mates.begin(), mates.end(),
-                                      [&](Player* mate)
-                                      { return DutyOf(state, mate) == job && mate->GetGUID() < bot->GetGUID(); });
-    return before % 2 == 1;
+    return !state.burn && state.twilightStep <= EASE_STEP && DutyOf(state, bot) == Duty::InsideDamage &&
+           IsSecondDealer(state, bot, false);
+}
+
+bool IsBraked(HalionState const& state, Player* player)
+{
+    auto const mine = state.mine.find(player->GetGUID());
+    return mine != state.mine.end() &&
+           (mine->second.hold == HalionHold::Opener || mine->second.hold == HalionHold::Threat);
+}
+
+bool AwaitsTheMainTank(HalionState const& state, Player* bot)
+{
+    return IsTankPlayer(bot) && FirstLeadRuns(state, getMSTime()) &&
+           IsDutyBot(HolderOf(state, bot, Duty::PhysicalTank));
 }
 
 HalionHold HoldFor(HalionState const& state, Player* bot, HalionHold before)
@@ -143,7 +151,7 @@ HalionHold HoldFor(HalionState const& state, Player* bot, HalionHold before)
     if (!dragon.active || !IsDutyBot(bot) || IsHealer(bot) || OwnsDragon(state, bot) || RedirectRuns(bot))
         return HalionHold::None;
 
-    if (!dragon.released)
+    if (!dragon.released || AwaitsTheMainTank(state, bot))
         return HalionHold::Opener;
 
     if (NearsTheTank(state, bot, dragon, before == HalionHold::Threat))
@@ -172,6 +180,51 @@ void UpdateHold(HalionState& state, Player* bot)
     HalionMine& mine = state.mine[bot->GetGUID()];
     mine.hold = HoldFor(state, bot, mine.hold);
     NoteDerived(bot, "hal.hold", HOLD_NAMES[static_cast<std::size_t>(mine.hold)]);
+}
+
+bool IsSecondDealer(HalionState const& state, Player* bot, bool rangedOnly)
+{
+    Duty const job = DutyOf(state, bot);
+    std::vector<Player*> const mates = LivingIn(MembersOf(bot), RealmOf(bot));
+    auto const before = std::count_if(mates.begin(), mates.end(),
+                                      [&](Player* mate)
+                                      {
+                                          return DutyOf(state, mate) == job && mate->GetGUID() < bot->GetGUID() &&
+                                                 (!rangedOnly || PlayerbotAI::IsRanged(mate));
+                                      });
+    return before % 2 == 1;
+}
+
+void UpdateBalance(HalionState& state, std::vector<Player*> const& members, uint32 now)
+{
+    state.eased.clear();
+    if (state.stage != HalionStage::Both || state.burn)
+        return;
+
+    std::vector<Player*> const twilight = LivingIn(members, HalionRealm::Twilight);
+    std::size_t const inside = static_cast<std::size_t>(
+        std::count_if(twilight.begin(), twilight.end(),
+                      [&state](Player* member) { return DutyOf(state, member) == Duty::InsideDamage; }));
+    std::size_t room = RsHalionPlan::DealersOnTheDragon(state.physicalStep, inside);
+    if (room > members.size())
+        return;
+
+    std::vector<Player*> dealers;
+    for (Player* member : LivingIn(members, HalionRealm::Physical))
+    {
+        if (DutyOf(state, member) != Duty::OutsideDamage || IsBraked(state, member))
+            continue;
+
+        bool const human = !IsDutyBot(member);
+        if (human && member->GetTarget() == state.physical.guid)
+            room -= std::min<std::size_t>(room, 1);
+        else if (!human && !PickAdd(state, member, now))
+            dealers.push_back(member);
+    }
+
+    std::sort(dealers.begin(), dealers.end(), [](Player* a, Player* b) { return a->GetGUID() < b->GetGUID(); });
+    for (std::size_t index = room; index < dealers.size(); ++index)
+        state.eased.insert(dealers[index]->GetGUID());
 }
 
 bool RedirectRuns(Player* bot)

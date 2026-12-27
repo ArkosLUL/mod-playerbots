@@ -13,6 +13,7 @@
 
 #include "AiFactory.h"
 #include "Creature.h"
+#include "HalionCarriers.h"
 #include "HalionCommon.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -76,7 +77,8 @@ std::vector<PredictiveHealing::Healer> HealersIn(HalionState const& state, std::
 
     std::vector<PredictiveHealing::Healer> healers;
     for (Player* healer : bots)
-        healers.push_back({healer, AheadRank(healer) < 3 && StepOf(state, healer) == HalionStep::None});
+        healers.push_back({healer, AheadRank(healer) < 3 && StepOf(state, healer) == HalionStep::None &&
+                                       !HealsHimself(state, healer)});
 
     return healers;
 }
@@ -167,7 +169,7 @@ void PredictIn(HalionState& state, Player* bot, HalionRealm realm, uint32 now)
         AddInfernos(fight, state, bot);
 
     fight.healers = HealersIn(state, fight.members);
-    fight.busy = [&state](Player* healer) { return WalksForItsLife(state, healer); };
+    fight.busy = [&state](Player* healer) { return WalksForItsLife(state, healer) || HealsHimself(state, healer); };
     fight.instantsOnly = [&state](Player* healer) { return OnlyShifts(state, healer); };
     fight.beaconFeed = [&fight, held](Player* healer) { return LowestHurt(fight.members, healer, held); };
     fight.dying = &IsDying;
