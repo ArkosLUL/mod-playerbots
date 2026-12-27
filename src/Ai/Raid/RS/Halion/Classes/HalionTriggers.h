@@ -235,6 +235,15 @@ public:
     bool IsActive() override;
 };
 
+class RsHalionExposeTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "rs halion expose";
+
+    RsHalionExposeTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class RsHalionHealAheadTrigger : public Trigger
 {
 public:

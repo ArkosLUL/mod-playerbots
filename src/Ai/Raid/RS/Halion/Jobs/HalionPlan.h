@@ -309,21 +309,14 @@ struct BallPlace
     float maxDragon = 0.0f;
 };
 
-inline Point BallSlot(BallPlace const& ball, uint32_t index, uint32_t count, bool melee, float radius,
-                      std::vector<Circle> const& fires, Arms const* arms, float armKeep)
+inline Point BallSpotNear(BallPlace const& ball, Point want, float radius, std::vector<Circle> const& fires,
+                          Arms const* arms, float armKeep)
 {
     auto const fits = [&](Point p)
     {
         float const out = Distance(p, ball.dragon);
         return out >= ball.minDragon && out <= ball.maxDragon;
     };
-
-    float const golden = 2.39996323f;
-    float const share = (static_cast<float>(index) + 0.5f) / static_cast<float>(std::max<uint32_t>(count, 1));
-    Point want = Polar(ball.centre, golden * static_cast<float>(index), radius * std::sqrt(share));
-    float const inward = Bearing(ball.centre, ball.dragon);
-    if ((std::cos(Bearing(ball.centre, want) - inward) >= 0.0f) != melee)
-        want = {2.0f * ball.centre.x - want.x, 2.0f * ball.centre.y - want.y};
 
     auto const fine = [&](Point p) { return fits(p) && Clear(p, fires) && (!arms || ArmOffset(*arms, p) >= armKeep); };
     if (fine(want))
@@ -345,6 +338,25 @@ inline Point BallSlot(BallPlace const& ball, uint32_t index, uint32_t count, boo
         }
 
     return best;
+}
+
+inline Point BallSlot(BallPlace const& ball, uint32_t index, uint32_t count, bool melee, float radius,
+                      std::vector<Circle> const& fires, Arms const* arms, float armKeep)
+{
+    float const golden = 2.39996323f;
+    float const share = (static_cast<float>(index) + 0.5f) / static_cast<float>(std::max<uint32_t>(count, 1));
+    Point want = Polar(ball.centre, golden * static_cast<float>(index), radius * std::sqrt(share));
+    float const inward = Bearing(ball.centre, ball.dragon);
+    if ((std::cos(Bearing(ball.centre, want) - inward) >= 0.0f) != melee)
+        want = {2.0f * ball.centre.x - want.x, 2.0f * ball.centre.y - want.y};
+
+    return BallSpotNear(ball, want, radius, fires, arms, armKeep);
+}
+
+inline Point BallSlotAwayFrom(BallPlace const& ball, Point from, float past, float radius,
+                              std::vector<Circle> const& fires, Arms const* arms, float armKeep)
+{
+    return BallSpotNear(ball, Polar(ball.centre, Bearing(from, ball.centre), past), radius, fires, arms, armKeep);
 }
 
 inline Point TankStep(Arms const& meteor, Point dragon, Point ball, Point from, float radius)

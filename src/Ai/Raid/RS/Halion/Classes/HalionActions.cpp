@@ -14,6 +14,7 @@
 #include "EncounterHelpers.h"
 #include "GameObject.h"
 #include "HalionAdds.h"
+#include "HalionArmor.h"
 #include "HalionAuras.h"
 #include "HalionBuffs.h"
 #include "HalionCarriers.h"
@@ -316,6 +317,12 @@ bool RsHalionTankBuffAction::Execute(Event /*event*/)
     std::string spell;
     Player* tank = GetHalionTankBuff(botAI, spell);
     return tank && botAI->CastSpell(spell, tank);
+}
+
+bool RsHalionExposeAction::Execute(Event /*event*/)
+{
+    Creature* dragon = GetHalionExposeTarget(botAI);
+    return dragon && botAI->CanCastSpell("expose armor", dragon) && botAI->CastSpell("expose armor", dragon);
 }
 
 bool RsHalionHealAheadAction::Execute(Event /*event*/)

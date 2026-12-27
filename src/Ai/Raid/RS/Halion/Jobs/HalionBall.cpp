@@ -33,6 +33,8 @@ using RsHalionPlan::Signed;
 constexpr float BALL_OUT = 15.0f;
 constexpr float BALL_ANGLE = 112.0f * DEG;
 constexpr float BALL_RADIUS = 5.0f;
+constexpr float EMBERS_PAST_BALL = 3.0f;
+constexpr uint32 EMBER_TANK_PLACE = 63;
 constexpr float BALL_NEAREST = 9.5f;
 constexpr float BALL_FARTHEST = 20.0f;
 constexpr float CROSS_WITHIN = 20.0f;
@@ -305,7 +307,9 @@ Point BallSlotOf(HalionState& state, Player* bot, uint32 now)
     std::vector<Circle> const fires = FiresIn(state, HalionRealm::Physical, now);
     Arms const* arms = ArmsAhead(state, now);
     auto const place = state.ballPlaces.index.find(bot->GetGUID());
-    uint32 const index = place != state.ballPlaces.index.end() ? place->second : 0;
+    bool const embersAway = state.stage == HalionStage::Both && DutyOf(state, bot) == Duty::EmberTank;
+    uint32 const dealt = place != state.ballPlaces.index.end() ? place->second : 0;
+    uint32 const index = embersAway ? EMBER_TANK_PLACE : dealt;
     uint32 const key = state.ballStamp * 4096 + index * 64 + state.ballPlaces.capacity;
     bool const offArms = !arms || RsHalionPlan::ArmOffset(*arms, mine.slot) >= ARM_KEEP;
     if (mine.slotSet && mine.slotKey == key && offArms && Clear(mine.slot, fires))
@@ -324,8 +328,11 @@ Point BallSlotOf(HalionState& state, Player* bot, uint32 now)
     {
         BallPlace const ball{BallCentre(state), state.ballDragon, BALL_NEAREST, BALL_FARTHEST};
         bool const melee = PlayerbotAI::IsMelee(bot) && !IsHealer(bot);
-        mine.slot = RsHalionPlan::BallSlot(ball, index, state.ballPlaces.capacity, melee, BALL_RADIUS, fires, arms,
-                                           ARM_KEEP);
+        Point const infernoTank = Polar(state.ballDragon, state.ballFacing, Distance(HALION_HOME, TANK_PLACE));
+        mine.slot = embersAway ? RsHalionPlan::BallSlotAwayFrom(ball, infernoTank, EMBERS_PAST_BALL, BALL_RADIUS, fires,
+                                                                arms, ARM_KEEP)
+                               : RsHalionPlan::BallSlot(ball, dealt, state.ballPlaces.capacity, melee, BALL_RADIUS,
+                                                        fires, arms, ARM_KEEP);
     }
 
     mine.slotKey = key;

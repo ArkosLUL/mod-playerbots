@@ -12,13 +12,15 @@ from .trace import Trace
 @dataclass(frozen=True)
 class Area:
     """Ground that hits from `start` to `stop`; `covers(point, when)` tells where it is. One that goes wherever its
-    `bearer` goes hits the bearer anyway, so it asks no walk of that bot but one away from the others."""
+    `bearer` goes hits the bearer anyway, so it asks no walk of that bot but one away from the others. `hits(guid, when)`
+    leaves out whoever stands on the ground in another realm."""
     name: str
     start: int
     stop: int
     covers: Callable[[tuple, int], bool]
     bearer: int = 0
     yards: float = 0.0
+    hits: Callable[[int, int], bool] | None = None
 
 
 def circle(name: str, start: int, stop: int, centre: tuple, radius: float) -> Area:

@@ -4,20 +4,15 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_RSHALIONBALANCE_H
-#define PLAYERBOTS_RSHALIONBALANCE_H
+#ifndef PLAYERBOTS_RSHALIONBURN_H
+#define PLAYERBOTS_RSHALIONBURN_H
 
-#include <vector>
-
+#include "Define.h"
 #include "HalionState.h"
-
-class Player;
 
 namespace RsHalion
 {
-void UpdateBalance(HalionState& state, std::vector<Player*> const& members, uint32 now);
-
-bool IsEased(HalionState const& state, Player const* player);
+void UpdateBurn(HalionState& state, uint32 now);
 }
 
 #endif

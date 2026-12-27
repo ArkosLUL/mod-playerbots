@@ -984,6 +984,26 @@ void TheBallKeepsOffTheArms()
     CHECK(crossed > 20);
 }
 
+void TheEmberTankLeavesTheInferno()
+{
+    for (float const side : {1.0f, -1.0f})
+    {
+        Point const tank = Polar(DRAGON, PI, 15.0f);
+        BallPlace const ball{Polar(DRAGON, PI + side * 112.0f * DEG, 15.0f), DRAGON, 9.5f, 20.0f};
+        Point const slot = BallSlotAwayFrom(ball, tank, 3.0f, 5.0f, {}, nullptr, 3.5f);
+        CHECK(std::fabs(Distance(slot, ball.centre) - 3.0f) < 0.01f);
+        CHECK(std::fabs(Distance(slot, tank) - Distance(ball.centre, tank) - 3.0f) < 0.01f);
+        CHECK(Distance(slot, DRAGON) < 18.5f);
+        CHECK(OffAngle(Bearing(DRAGON, slot), PI) < 130.0f * DEG);
+
+        std::vector<Circle> const flame{{slot, 4.0f}};
+        Point const moved = BallSlotAwayFrom(ball, tank, 3.0f, 5.0f, flame, nullptr, 3.5f);
+        CHECK(Clear(moved, flame));
+        CHECK(Distance(moved, ball.centre) <= 5.01f);
+        CHECK(Distance(moved, DRAGON) <= 20.01f);
+    }
+}
+
 void ShootersStayInRangeAndOutOfTheFire()
 {
     Point const from = Polar(DRAGON, PI + QUARTER, 28.0f);
@@ -1075,6 +1095,7 @@ int main()
     ACarrierKeepsClearInsideTheRing();
     TheMeteorStepsAreTheTables();
     TheBallKeepsOffTheArms();
+    TheEmberTankLeavesTheInferno();
     ShootersStayInRangeAndOutOfTheFire();
     TheTankStepsOffAFlame();
     AGripNeverFeedsTheInferno();

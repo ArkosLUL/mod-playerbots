@@ -10,6 +10,7 @@
 
 #include "Creature.h"
 #include "HalionAdds.h"
+#include "HalionArmor.h"
 #include "HalionAuras.h"
 #include "HalionBuffs.h"
 #include "HalionCarriers.h"
@@ -137,6 +138,8 @@ bool RsHalionTankBuffTrigger::IsActive()
     std::string spell;
     return GetHalionTankBuff(botAI, spell) != nullptr;
 }
+
+bool RsHalionExposeTrigger::IsActive() { return GetHalionExposeTarget(botAI) != nullptr; }
 
 bool RsHalionDemoralizeTrigger::IsActive()
 {
