@@ -1385,13 +1385,22 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
   - **Merged for 260:** Lich King r62 `3f392d3a3` (the raid walks out of Frostmourne's bombs by their landing time; warlocks keep Shadowfury for the
     way out to the first winter; r59 and r60 stay). No new places. Its question waits for 260: may the free tank, due to leave for the first
     winter, let its own Shambling's running Shockwave cast end first (1.25 s)? Only if more than 2 stay unstopped.
-  - **260**, from 21:58 on `3f392d3a3`, the countdown on in every raid: Lich King 25H and 25N (r62), 30 each, with a recording at 25H, Sartharion 10N
-    (30, design C had 7 of 10 in 254).
-  - **Lanes running:** Sindragosa r45 `fix` (why the last tomb falls later), Lich King r63 `build` (467).
-  - **Next lanes:** Halion r13 `fix` (brief in the session's scratchpad `window259/halion-r13.md`: 464's proposal 5, its condition is met; late
-    Infernos; the stopped dealers; the late way in; the Ember tank), then 463's round two (also drop the rule that calls dealers onto siphoners under 10% health:
-    two thirds of the aim at them; its limit of 25 Life Siphon deaths is passed already at 49, so use 60), Anub'arak `fix` (Burrowers, over the
-    19 lost pulls), Rotface `positions`.
+  - **260**, 21:58 to 22:21 on `3f392d3a3`, the countdown on in every raid, 90 raids, none lost, lowest free memory 15.3 GB:
+
+    | Boss | Kills (clean) | Median | Before | Next |
+    |---|---|---|---|---|
+    | Lich King 25H (r62) | 0: 44% left, best 35%, 7 under 40% | | 40%, best 36%, 13 under 40% (257) | 6 pulls end before 7:00 (2), 12.7 dead by minute eight (5.8): r64 finds out why |
+    | Lich King 25N (r62) | 15 (6): A 5, B 4, C 6 | 12:52 to 13:21 | 17, 12:28 to 12:55 | read with r62's aims |
+    | Sartharion 10N | 26 (25): A 10, B 8, C 8 | 6:28 | 26 | every design at 8 of 10; three of the four lost pulls with two drakes up. Ask to close |
+
+  - **Merged for 261:** Lich King r63 `daadfde6a` (467), Sindragosa r45 `2aad9b056` (every air tomb gets its bots at once; the swap taunt comes from
+    1.5 yd and no longer turns a breath). No new places in either.
+  - **261**, from 22:26 on `2aad9b056`: Lich King and Sindragosa, 25H and 25N, 30 each, with a recording of each at 25H.
+  - **Merged for 262:** the countdown session's `5f96a32dd` (Hodir's totems wait for the countdown), with 30 pulls of Hodir 25N the user approved there.
+  - **Lanes running:** Halion r13 `fix` (464's proposal 5, late Infernos, the stopped dealers, the late way in, the Ember tank), Lich King r64 `fix`
+    (the early lost pulls of 260, and 463's round two: nobody shoots a siphoner, the under-10% rule goes too, out over 60 Life Siphon deaths in
+    30 pulls as 49 were there before).
+  - **Next lanes:** Anub'arak `fix` (Burrowers, over the 19 lost pulls), Rotface `positions`.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
   constellation kite at (1602, -279), Halion's note `hal.burstlet` flipping every tick.
@@ -5492,6 +5501,16 @@ proposal of the study is agreed.
        Rejuvenation 0.2% of 1,230, any heal over time 0.9% of 2,191, neither 2.4% of 3,392 (81 of the 138 dead). An Infest finds 8 without a
        shield, 5 of them with nothing. In the 8 s before it the holy priest wands 3.4 times and casts Renew 0.9 times, the druid casts
        Rejuvenation 1.6 times, Nourish 1.5. Scripts and data: the session's scratchpad `window259/hot/` (`hot.py`, `sum.py`, `pre.py`).
+     - Corrected by r63's lane, falls from a Val'kyr with Infest up left out: 60 of 119 dead had neither; 0.45% of the hits on a shield end in
+       death, 0.94% with a heal over time only, 1.75% with neither.
+468. **After windows 257 to 259** (2026-12-27, the user: "1. Yes / 2. Where this is needed? If it is only needed for a couple of bosses I would
+     rather make it inside their strategy instead of changing shared code / 3. Yes"):
+     - The Gunship keeps the ranged places of 456's proposal 6.
+     - Raid buffs held back by the shared area damage check (`IsRaidAreaDamage` counts Bloodlust, auras, shouts and Horn of Winter): **nothing is
+       built.** In 2 to 5 pulls each of 22 bosses no such hold delayed Bloodlust except the Council's at 25N, fixed in its own strategy (r23). Horn of
+       Winter is held often at the Council, Deathwhisper and Valithria, but then at least 76% of the melee, hunters and tanks have the same buff from
+       Strength of Earth Totem or an earlier Horn; at Sartharion the hold costs one Horn a pull, the one without it is the far second tank. Should a boss ever need it, the exemption goes into that boss's strategy (442).
+     - Closed on the board: Blood Prince Council and Valithria (25H, 25N), Kel'Thuzad (10N, 25N), Gunship (25H, 25N).
 
 ## Facts
 
