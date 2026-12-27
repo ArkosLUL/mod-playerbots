@@ -53,6 +53,7 @@ public:
     void UpdateSessions();
     void HandleBotPackets(WorldSession* session);
     static void UpdatePendingLogins();  // world thread, once per tick
+    static void AbandonPendingLogin(ObjectGuid guid);
     static void ClearPendingLogins();   // shutdown, outside any callback
 
     // keepHeadlessMastered: skip bots whose master is a self-mastered bot, e.g. a test harness driver
@@ -73,7 +74,6 @@ protected:
     virtual void OnBotLoginInternal(Player* const bot) = 0;
 
     PlayerBotMap playerBots;
-    static void AbandonPendingLogin(ObjectGuid guid);
     static std::unordered_map<ObjectGuid, PendingBotLogin> botLoading;
 };
 

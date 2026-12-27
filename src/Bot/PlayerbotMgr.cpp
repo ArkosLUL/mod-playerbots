@@ -92,8 +92,7 @@ void PlayerbotHolder::AddPlayerBot(ObjectGuid playerGuid, uint32 masterAccountId
         return;
 
     // has bot already been added?
-    Player* bot = ObjectAccessor::FindConnectedPlayer(playerGuid);
-    if (bot && bot->IsInWorld())
+    if (ObjectAccessor::FindConnectedPlayer(playerGuid))
         return;
 
     uint32 accountId = sCharacterCache->GetCharacterAccountIdByGuid(playerGuid);
@@ -175,7 +174,8 @@ void PlayerbotHolder::AddPlayerBot(ObjectGuid playerGuid, uint32 masterAccountId
                 uint32 masterAccountId = holder.GetMasterAccountId();
 
                 // the character may have come online or changed account while it waited
-                if (ObjectAccessor::FindConnectedPlayer(guid) ||
+                WorldSession* ownSession = sWorldSessionMgr->FindSession(holder.GetAccountId());
+                if (ObjectAccessor::FindConnectedPlayer(guid) || (ownSession && ownSession->PlayerLoading()) ||
                     sCharacterCache->GetCharacterAccountIdByGuid(guid) != holder.GetAccountId())
                 {
                     AbandonPendingLogin(guid);
@@ -785,7 +785,7 @@ std::string const PlayerbotHolder::ProcessBotCommand(std::string const cmd, Obje
 
     if (cmd == "add" || cmd == "addaccount" || cmd == "login")
     {
-        if (ObjectAccessor::FindPlayer(guid))
+        if (ObjectAccessor::FindConnectedPlayer(guid))
             return "player already logged in";
 
         // For addaccount command, verify it's an account name
