@@ -1108,15 +1108,13 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
       round: Chain Lightning's crossings.
     - `final-2`: Razuvious 25n and 10n and Gluth 25n won all 30, Gluth 10n 26 of 27; Grobbulus and Sapphiron did not play.
     - Recording: `sindragosa-25h-20261226-2352-overhead`, a kill.
-  - **244**, the first of 2026-12-27, needs a build with `38b8f5668` (`rr/old-mistakes`), `740519929` and mod-dungeon-clear `afaec99` (waiting
-    places): 22 pulls of Kel'Thuzad 10n, 3 of Gluth 10n, Grobbulus and Sapphiron 25n and 10n (30 each), `final-3`, and 30 pulls each of
-    Mimiron, Faction Champions 25H and Flame Leviathan for `rr/old-mistakes`. No `compose.prepull.yml`: both `raid-pre-pull` settings are
-    back at 0 since 00:19.
+  - **244**, the first of 2026-12-27, from 12:34 on `73ffa1ea8` (`38b8f5668` `rr/old-mistakes`, `740519929`) and mod-dungeon-clear
+    `afaec99` (waiting places), 265 raids: 30 pulls each of Mimiron, Faction Champions 25H and Flame Leviathan for `rr/old-mistakes`, 30 of
+    XT-002 for the done bar, 22 of Kel'Thuzad 10n, 3 of Gluth 10n, Grobbulus and Sapphiron 25n and 10n (30 each). Both `raid-pre-pull`
+    settings at 0.
   - **Next lanes:** Lich King r56 `fix` (Shamblings in phase one, then phase two's start), Halion 25H `tactics`, Flame Leviathan r11 (444's
-    proposals 3 and 4), Thorim r77 `fix` (Chain Lightning's crossings), Sindragosa (why the last tomb falls later).
-  - **Waits for the user:** whether Rebirth drops Moonkin and Cat Form on every boss (Thorim's log), and whether Flame Leviathan's
-    demolishers stand still at 10 too (replay 4:54 to 4:38; the review took it out because 444 leaves 10-man as it is).
-  - **A window after 244** tests the waiting places for the raid countdown session, with both `raid-pre-pull` settings at 1: `icc-festergut`
+    proposals 3 and 4, 453), Thorim r77 `fix` (Chain Lightning's crossings), Sindragosa (why the last tomb falls later).
+  - **245** plays `final-3` (240) and tests the waiting places for the raid countdown session, with both `raid-pre-pull` settings at 1: `icc-festergut`
     25H, `uld-vezax` 25N and `naxx-patchwerk-west` 25N, 30 each, and no other Festergut, Vezax, Patchwerk or ToC job. A Patchwerk pull may wait 5 minutes for him to walk up.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
@@ -5151,6 +5149,11 @@ proposal of the study is agreed.
        10% before the 4th bomb all the same and she lands 5.4 s after it.
      - The warlock and the hunter: the class rule "enemy too close", let loose as the tomb hold ends. 273 of 667 ranged and healer stays.
      - Round 44, step `build`: plan `polish/plans/sindragosa-r44-build.md` on its branch. Told the user it starts as a lane ends.
+452. **Rebirth drops Moonkin and Cat Form on every boss** (2026-12-27, the user: "yes to both"), for druids who aren't tanking, in the
+     shared druid code; the 65% mana line stays for everything else. An ordered exception to 442. Yogg-Saron's, Algalon's and Thorim's
+     own copies go with it.
+453. **Flame Leviathan's demolishers stand still to throw at 10-man too** (2026-12-27, the same answer); the seats at 10 stay as they are
+     (444). Replay: 4:54 to 4:38.
 
 ## Facts
 
