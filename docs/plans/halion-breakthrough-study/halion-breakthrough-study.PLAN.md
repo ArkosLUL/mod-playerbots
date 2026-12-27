@@ -3,7 +3,8 @@
 The user's ask (2026-12-27): "Let's do the same research for Halion 25 heroic, recently we got first kills but I think we need to brainstorm more to get a
 breakthrough". Research only: no code changes, the user picks what gets built, and only the picks go to the progression loop.
 
-**Status:** research finished 2026-12-27: 150 of our pulls (rounds 9, 10 and 11; 22 kills) and 26 filmed raids. **Waiting for the user's picks.**
+**Status:** research finished 2026-12-27: 150 of our pulls (rounds 9, 10 and 11; 22 kills) and 26 filmed raids. **All five picked the same day:** 1 to 4
+in one round, 5 when a window shows that 1 and 2 work. The countdown (2) is on by default since then. The user gave no word on his health, so it stays at 1.3.
 
 The first study ([plan](../halion-video-study/halion-video-study.PLAN.md)) asked what keeps the tanks alive. All its picks are built. This one asked **where
 the clock goes and what still ends a raid**.
@@ -28,10 +29,10 @@ In building order. "Points" are percent of his health.
 | | Now | Change | Worth (replay) | Walking | Decisions |
 |---|---|---|---|---|---|
 | 1 | Melee switch to Embers | **Melee stay on Halion.** Embers stand in the ball beside them and die from area damage | 75% 8 s sooner, 16 s on round 11's pulls | less | none |
-| 2 | The pre-pull countdown is built but switched off | **Every heroic pull of Halion with it** | about 0.9 points, 4 s | none | the setting covers every raid boss; the user switches it |
+| 2 | The pre-pull countdown was built but switched off | **Every heroic pull of Halion with it** | about 0.9 points, 4 s | none | 458; the setting covers every raid boss, on by the user's word |
 | 3 | Embers are hit until 7:20, by area spells to the end | **Embers that appear from 6:35 on are left to their tank**, by area spells too. One melee from outside goes inside then | 7 s; 23 instead of 15 of 28 whole raids are done before 8:00 | one player, one portal | none |
 | 4 | Judgement of Light on the outside dragon only | **One retribution paladin inside judges Light** in phase three | about 3k healing a second inside, a tenth more | none | none |
-| 5 | Heroism in phase three | **Heroism at the pull, once 1 and 2 bring 75% to about 1:47** | 88% of pulls before the third meteor; 7 s more | none | reopens 449 |
+| 5 | Heroism in phase three | **Heroism at the pull, once 1 and 2 bring 75% to about 1:47** | 88% of pulls before the third meteor; 7 s more | none | replaces 449 once its condition is met |
 
 **1 to 4 in one round; 5 only when a window shows 1 and 2 work.** Together about 19 s with 1 to 3: 29% kills instead of 21% on rounds 9 and 10, 10 instead of
 5% on round 11. So round 11's add rules should be mended or taken back first, by the loop's own limits.
@@ -56,6 +57,10 @@ leaving all Embers alone.
   the Embers stand 11.8 yards from Halion's. So add a trigger in Halion's folder, 3 or more living Embers within 8 yards of the bot itself, that starts the
   class's own spell round the caster: Fan of Knives, Swipe, Divine Storm and Consecration, Whirlwind. Death and Decay lands on the target's middle, so check
   where it goes; the shaman's totems need nothing. Without the trigger an Ember lives up to 2.2 times as long (Estimate).
+- **1, where the trigger goes** (the user asked): only in Halion's strategy, no class code. A boss row can start a class's own spell by its name, as
+  `RsHalionDemoralizeTrigger` does with "demoralizing shout" (`HalionDefinition.cpp`): one row a spell, each trigger checks class, role and Embers.
+- **1 and round 11's hold:** `RsHalionInfernoMultiplier` (`964eab1b5`) stops every area spell within 30 yards of a fresh Inferno, which covers the pile. It is
+  also the loop's first suspect for round 11's lost damage. Mend that first, or the new trigger is held for the start of every wave.
 - **1, what gets longer:** an Ember lives about 1.3 times as long. The pile must stay over 15 yards from the Inferno, or it gains 30% health every 2 s.
 - **2:** `Playerbots.RaidPrePull` ([plan](../raid-pre-pull/raid-pre-pull.PLAN.md)). Its Halion steps are built and were tested in windows 250 and 251.
 - **3:** a cut by the time an Ember appears, 395 s, beside `BURN_FROM_MS` in `HalionBurn.cpp`; waves come every 40 s, so take the wave nearest to it. From
