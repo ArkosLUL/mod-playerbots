@@ -1532,19 +1532,22 @@ void PlayerbotAI::HandleBotOutgoingPacket(WorldPacket const& packet)
             bot->StopMoving();
             bot->GetMotionMaster()->Clear();
 
-            // The core drops a knockback whose far end lies outside the building, so shorten it until it fits.
+            // The core can end a long throw at the bot's feet, so shorten it until the bot moves.
             constexpr float minThrow = 2.0f;
-            constexpr uint8 maxHalvings = 3;
-            float const flightTime = 2.0f * verticalSpeed / Movement::gravity;
+            constexpr uint8 steps = 8;
+            float const throwDistance = 2.0f * verticalSpeed / Movement::gravity * horizontalSpeed;
             float const throwAngle = std::atan2(vsin, vcos) - bot->GetOrientation();
-            for (uint8 i = 0; i < maxHalvings; ++i)
+            for (uint8 step = steps; step > 0; --step)
             {
-                float const distance = horizontalSpeed * flightTime;
-                if (distance <= minThrow ||
-                    bot->GetExactDist2d(bot->GetFirstCollisionPosition(distance, throwAngle)) > minThrow)
+                float const share = static_cast<float>(step) / steps;
+                if (throwDistance * share <= minThrow)
                     break;
 
-                horizontalSpeed = std::max(horizontalSpeed * 0.5f, 0.11f);
+                if (bot->GetExactDist2d(bot->GetFirstCollisionPosition(throwDistance * share, throwAngle)) > minThrow)
+                {
+                    verticalSpeed *= share;
+                    break;
+                }
             }
 
             // Unit* currentTarget = GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
