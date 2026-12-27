@@ -1319,9 +1319,11 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     the druid, r58's 2 and 5 out). Asked the user: ranged off the Vile Spirits.
   - **256**, both countdown settings on: Lich King 25H and 25N (r59) with a recording, Marrowgar and Blood-Queen 25H and 25N (the countdown session's
     120 pulls), Thaddius and Kel'Thuzad 25n and 10n, Gluth 25n (the Naxx session's 150).
-  - **Lanes running:** Lich King r60 `build` (463's round one), Valithria `positions` at 25N (the healers' walks).
-  - **Next lanes:** Gunship 456's proposal 6 alone (once 254 shows the
-    Gunship with 462), Sindragosa (why the last tomb falls later), Council r23, Blood-Queen 25N faster, Rotface `positions`.
+  - **Merged for 257:** Valithria r22 `positions` `7c35375cf` (portal healers stop 5.5 yd short of a portal, land in an arc, wait past each cloud;
+    replayed 5:16 to 4:58 at 25N, 5:01 to 4:53 at 25H). It is in 256's build too, without pulls there. r21's changes 3 and 6 broke their
+    limits at 25H (abominations 26 dead per 30 kills against 12, zombies 35 against 28) with 59 of 60 pulls clean: kept, the user told.
+  - **Lanes running:** Lich King r60 `build` (463's round one), Gunship r6 `build` (456's proposal 6 alone).
+  - **Next lanes:** Sindragosa (why the last tomb falls later), Council r23, Blood-Queen 25N faster, Rotface `positions`.
   - **255**, built beside 254 on `e6c2cf92c` (with the countdown session's `b57adc3b1`, Marrowgar's and Blood-Queen's waiting places, switched
     off), 300 raids: Halion 25H (60 pulls) and 25N, Thorim, Deathwhisper 25N, XT-002, Vezax, Anub'arak 25H, Sartharion 25n, Festergut 25N.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
