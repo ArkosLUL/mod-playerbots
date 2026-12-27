@@ -9,6 +9,8 @@
 #include "BloodQueenOpening.h"
 #include "FestergutStands.h"
 #include "MarrowgarOpening.h"
+#include "RotfaceCommon.h"
+#include "RotfaceOpening.h"
 #include <cmath>
 
 RaidWaitingBosses const& IccWaitingBosses()
@@ -26,6 +28,11 @@ RaidWaitingBosses const& IccWaitingBosses()
          .leaderRange = 60.0f,
          .stepsOff = StepBit(Step::Army),
          .ownPlaceReady = &IccFestergut::IsFgOpeningPlaced},
+        {.entry = IccRotface::NPC_RF_ROTFACE,
+         .leaderRange = 60.0f,
+         .stepsOff = StepBit(Step::Army) | StepBit(Step::Totems),
+         .facing = static_cast<float>(-M_PI_2),
+         .opening = &IccRotface::RfWaitingSpot},
         {.entry = IccBloodQueen::NPC_BQL_BLOOD_QUEEN,
          .leaderRange = 60.0f,
          .stepsOff = StepBit(Step::Totems) | StepBit(Step::MirrorImage) | StepBit(Step::Redirect),
