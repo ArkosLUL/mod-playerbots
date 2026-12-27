@@ -5347,6 +5347,12 @@ proposal of the study is agreed.
 459. **Thorim's phase two camp gets seven places** (2026-12-27, the user: "3. Try it"): r77's layout, only the covered place moves. The gain
      asked for is walking, 8 s a camp bot a pull; it goes out by the plan's table. The seventh place moves off the edge, to (2097, -249,
      420.15): (2095, -247) has no floor a yard north or west of it, this one has 2 yd on every side.
+460. **Bloodlust on the heroic Lich King stays at the second Val'kyr wave** (2026-12-27, the user: "Yes to all 3"), as r58 built it.
+461. **Heroic siphoners: ranged leave them alone until more than 12 are up** (2026-12-27, the same answer), and hit the Lich King. Amends
+     433's pick 6 (more than 6). Aim: he loses 130k a second between waves with 7 to 9 up and 14 or more dealers (now 78k); out under 100k.
+     Life Siphon kills more than 25 people in 30 pulls: back to 6 (window 251: 9 with 12 or more alive).
+462. **Death knights hold Army of the Dead on the Gunship** (2026-12-27, the same answer), and nothing else: 295 stands for every other
+     personal cooldown. Aim: a second freeze that starts in `retreat` lasts 16 to 18 s, not 28.
 
 ## Facts
 

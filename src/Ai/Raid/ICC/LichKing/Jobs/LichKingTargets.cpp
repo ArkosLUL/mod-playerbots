@@ -38,7 +38,7 @@ namespace IccLichKing
 namespace
 {
 constexpr float VILE_SHOOT_RANGE = 20.0f;
-constexpr int SIPHONERS_BEFORE_HIM = 6;
+constexpr int SIPHONERS_BEFORE_HIM = 12;
 constexpr float SIPHONER_LOW_PCT = 10.0f;
 constexpr float WALKBACK_MIN = 2.0f;
 constexpr float GHOUL_BY_HIM = 15.0f;

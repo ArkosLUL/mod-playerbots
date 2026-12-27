@@ -453,7 +453,7 @@ User call (405): no snap puts a bot back on the platform.
   and all 6 Defiles that hit five or more others within 4 s were theirs. From 43%, at the edge, it runs toward C
   (user call, 433), so the last puddle is not on the winter's places.
 - **Val'kyrs** (`lk.focus`, user call, 416): every DPS bot on one until she lets go or is over 50 yd from C, where a let-go
-  kills her passenger anyway, one with a healer first. With none left inside they hit him, ranged the siphoners past 6.
+  kills her passenger anyway, one with a healer first. With none left inside they hit him, ranged the siphoners past 12.
   At 25H a wave takes 286k a second and the raid does 190k, so split over three it freed 33 of 142, none in 34
   of 59 pulls. The class rotations' own area spells go into three carriers within 8 yd: 29-70% of a class's casts.
   From 41% a wave already carrying is finished first and a later one ignored (`push`): at the second winter's cast, a
@@ -488,8 +488,8 @@ User call (405): no snap puts a bot back on the platform.
 - **Edge casters** 36 yd out, 10° apart, so no two share a spot at a Defile.
 - **Him dragged toward the carrier** to cleave her (VG), at most 32 yd out, so the stack behind him stays on the
   floor. From 43% with the wave dead 34 yd out at 345°, so his walk back to C is damage.
-- **Heroic siphoners** (user call, 433): the free tank taunts each, as Life Siphon hits its last taunter. Ranged
-  shoot him and take one only while more than 6 are up or it is under 10%: they took 39k damage a second, he 48k.
+- **Heroic siphoners** (user call, 433, 461): the free tank taunts each, as Life Siphon hits its last taunter. Ranged
+  shoot him and take one only while more than 12 are up or it is under 10%: they took 39k damage a second, he 48k.
 
 ### Phase three and Frostmourne
 
