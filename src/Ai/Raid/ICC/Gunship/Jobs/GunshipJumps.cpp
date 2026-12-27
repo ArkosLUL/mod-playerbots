@@ -137,8 +137,10 @@ std::vector<Position> LandingsOn(GsbState const& state, GsbSide const& side, Pla
 
 bool Taken(GsbState const& state, Player* bot, Position const& place)
 {
+    uint32 const now = getMSTime();
     for (auto const& [guid, flight] : state.flights)
-        if (guid != bot->GetGUID() && flight.landing.GetExactDist2d(place) < GSB_PLACE_SPACING)
+        if (guid != bot->GetGUID() && getMSTimeDiff(flight.startMs, now) < GSB_JUMP_LOST_MS &&
+            flight.landing.GetExactDist2d(place) < GSB_PLACE_SPACING)
             return true;
 
     Group* group = bot->GetGroup();
@@ -171,7 +173,7 @@ std::vector<Position> OpenLandings(PlayerbotAI* botAI, GsbState const& state, Gs
         Creature* captain = AliveCreature(bot, state.captain);
         safe.erase(std::remove_if(safe.begin(), safe.end(), [captain](Position const& place)
                                   { return !ClearOfCaptain(captain, place); }), safe.end());
-        if (safe.empty())
+        if (safe.empty() && !GsbLandingClear(state, side, bot))
             safe = dry;
     }
 

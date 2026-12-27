@@ -10,6 +10,7 @@
 #include <cmath>
 
 #include "GunshipCannons.h"
+#include "GunshipJumps.h"
 #include "GunshipState.h"
 #include "Playerbots.h"
 #include "RaidObs.h"
@@ -120,7 +121,7 @@ bool CanDodge(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
     GsbSide const* side = GsbSideOf(bot);
-    if (!side || !bot->IsAlive() || bot->GetVehicle() || !GsbLive(botAI) || GsbOverGap(bot, *side) ||
+    if (!side || !bot->IsAlive() || bot->GetVehicle() || !GsbLive(botAI) || GsbInFlight(botAI) ||
         GsbSeatFirst(botAI))
         return false;
 

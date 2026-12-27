@@ -59,8 +59,9 @@ still without one holds no stand, since the stand would pull it back from Zafod.
   landings is clear of the captain. From 30 s of ice they go
   regardless. Nobody waits for the tank to hold him: alone on that deck, a tank waited a median 4.6 s for his
   first attack (39 freezes before `2b308c666`).
-- **Jumps** go from where the bot stands once a landing is within 39.5 yd, else from the nearest place that
-  has one (`BestCrossing`: least walking before and after). The nearest rail is 54 yd from the mage, so a
+- **Jumps** reach 39.5 yd and start where the bot stands or at the edge of that reach, whichever leaves the
+  least walking before and after (`BestCrossing`; of equal ways it walks before the jump, on its own deck).
+  The nearest rail is 54 yd from the mage, so a
   boarder still lands 16 to 21 yd off him and walks about 13 yd on each deck. The bot stops before it jumps:
   a jump launched mid-stride misfires.
 - **Landings** ([Coordinates](#coordinates)): the tank his own spot, the melee nine places on the walk to the

@@ -429,6 +429,12 @@ class SyntheticPull(unittest.TestCase):
             "         boarder    1  landed +4.0, last +4.0; on foot 0 yd before, 0 yd in the 5 s after\n"
             "  refused by the server: Arrow 0:26.000\n"))
 
+    def test_a_jump_that_never_landed_still_shows(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            gsb.show_jumps(load([rec for rec in jumping_pull() if rec.get("t") != 52000]))
+        self.assertIn("    home 1 jump(s): 1 never landed; 1 stopped in the air\n", out.getvalue())
+
     def test_the_horde_raids_own_deck_is_the_southern_one(self):
         self.assertEqual([gsb.deck_side(y) for y in (2050.0, 2000.0, 2420.0, 2449.0)],
                          ["home", "enemy", "home", "enemy"])

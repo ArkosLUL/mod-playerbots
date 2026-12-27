@@ -140,17 +140,20 @@ study's 3 s and 690 yd.
 **Root causes and changes.**
 
 - **Walking around each jump.** Every jump ran between two fixed points 24 yd
-  apart, with a pack that reaches 40. Now a bot jumps from its place once a free
-  landing is in reach, else after the shortest walk to one. In the replay a
+  apart, with a pack that reaches 40. Now a bot takes the crossing with the least
+  walking before and after it, of equal ones the one that walks before the jump:
+  from its place, or from the nearest one that reaches further. In the replay a
   boarder walks 13 yd, flies 38.6 and walks 13 more; home 15 yd (29 now); the
   tank walks 5.5 to 8.6 yd and lands on his spot; healers do not walk (10 now).
 - **Where to land.** Nine places on the melee's walk to the mage, 13 yd or more
   from the tank's spot, chosen again every tick: no rocket or pitch, nobody on
   or flying to it, clear of the captain and his target. None was clear at the go
   in 9 of 393 landings at 25H and 8 of 292 at 25N; the 30 s cap covers those.
+  When a rocket lies on every clear one, the party waits for it to land.
 - **Jumps stopped in the air**, 26% at 25H and 25% at 25N, not only over the
   gap: the periodic ship check meets the other hull under a flying bot and stops
-  it. The check is held off in flight. On landing the bot joins the ship below at
+  it. The check is held off in flight, and no dodge starts from launch to
+  landing. On landing the bot joins the ship below at
   once, so the tank, 2 to 3 s ahead, is the captain's first target.
 - **A refused jump** (no sight of the landing) sends the bot over the old two
   points until its next good jump: note `gsb.jump` `refused`.

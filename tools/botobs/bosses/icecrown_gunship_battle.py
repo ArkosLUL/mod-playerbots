@@ -684,13 +684,14 @@ def show_jumps(trace: Trace) -> None:
         print(f"  freeze at {clock(row['start'])}")
         for way in ("out", "home"):
             crossed = [jump for jump in row[way] if jump["landed"] is not None]
-            if not crossed:
+            if not row[way]:
                 print(f"    {way:<4} no jump")
                 continue
             lengths = collections.Counter(next(label for most, label in JUMP_LENGTHS if jump["yards"] <= most)
                                           for jump in crossed)
-            print(f"    {way:<4} {len(crossed)} jump(s): " +
-                  ", ".join(f"{lengths[label]} {label}" for _, label in JUMP_LENGTHS if lengths[label]) +
+            print(f"    {way:<4} {len(row[way])} jump(s): " +
+                  ", ".join([f"{lengths[label]} {label}" for _, label in JUMP_LENGTHS if lengths[label]] +
+                            [f"{len(row[way]) - len(crossed)} never landed"] * (len(row[way]) > len(crossed))) +
                   f"; {sum(jump['stopped'] for jump in row[way])} stopped in the air")
             for who in sorted({jump["duty"] for jump in crossed}):
                 theirs = [jump for jump in crossed if jump["duty"] == who]
