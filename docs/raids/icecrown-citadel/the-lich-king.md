@@ -496,14 +496,15 @@ User call (405): no snap puts a bot back on the platform.
   goes with each. From his place he taunts (user call, 443) the woken spirit nearest the stack that chases somebody else,
   within 30 yd of him and 10 yd or more off the stack, after any Raging Spirit; he never attacks or follows it. The row
   sits above his soak walk, which takes every tick while it runs. Army of the Dead, stuns and knockbacks on them stay
-  out (user call, 94); `vile stun hold` keeps the class's Intimidation, 61 of them in 30 pulls, for a Soul Rip. A player as the other tank does the same job, told to press a button once one is within 10 yd.
+  out (user call, 94); `vile stun hold` keeps the class's Intimidation, 61 of them in 30 pulls, for a Soul Rip. A player as the
+  other tank does the same job, told to press a button once one is within 10 yd.
   Without a living second tank the raid stands 6 yd apart. Divine Sacrifice once a spirit reaches
   the stack (VG), Divine Guardian first since it covers the whole raid.
 - **Lust** on the pull, while Plague Siphon ramps, and again in phase three once every spirit is dead.
 - **Harvest Soul's drain, normal**: priests shield non-tanks before it, two raid healers (one at 10) heal the victim alone, even
   at full health (`lk.drainheal`), and it gets a Hand of Sacrifice, else Pain Suppression, while another outside cooldown stays
   ready for his tank (`lk.drainsave`). Unhealed it is dead in 3-5 s. The two healers stand still meanwhile: walking on
-  with the raid 10 yd or more they lost 7 of 18, else 3 of 53 (25N).
+  with the raid 10 yd or more they lost 7 of 18, else 3 of 53 (25N, a count that ran on past the victim's death, so too harsh on walking).
 - **Normal Frostmourne** (`lk.harvest`): a lost fight costs the raid more than anything else in phase three. DPS stop Soul Rip
   with a kick, else Strangulate, Silence, Silencing Shot, Spell Lock or Wyvern Sting, Maim, a stun (Intimidation too), Inferno, Bash from
   bear form, Cyclone while Bash is down, a shadow priest's Dispel Magic; an arms warrior

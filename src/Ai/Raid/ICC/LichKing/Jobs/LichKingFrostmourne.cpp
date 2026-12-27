@@ -13,6 +13,7 @@
 
 #include "Creature.h"
 #include "LichKingControl.h"
+#include "Pet.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -241,6 +242,12 @@ bool CastingStop(PlayerbotAI* botAI)
     return (cyclone && bot->FindCurrentSpellBySpellId(cyclone)) || bot->FindCurrentSpellBySpellId(SPELL_LK_INFERNO);
 }
 
+bool PetKickReady(Player* bot, uint32 spellId)
+{
+    Pet* pet = bot->GetPet();
+    return pet && pet->IsAlive() && pet->HasSpell(spellId) && !bot->GetSpellHistory()->HasCooldown(spellId);
+}
+
 bool StopKnown(PlayerbotAI* botAI, Unit* warden)
 {
     Player* bot = botAI->GetBot();
@@ -249,7 +256,7 @@ bool StopKnown(PlayerbotAI* botAI, Unit* warden)
 
     for (char const* kick : KICKS)
         if (uint32 const spellId = SpellIdOf(botAI, kick);
-            KnownReady(bot, spellId) && InSpellRange(bot, warden, spellId))
+            (KnownReady(bot, spellId) || PetKickReady(bot, spellId)) && InSpellRange(bot, warden, spellId))
             return true;
 
     return LkReadyStun(bot, warden, false) || BashReady(botAI, warden) || CycloneReady(botAI, warden) ||

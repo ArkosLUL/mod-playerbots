@@ -186,7 +186,7 @@ working stop: 2 survival hunters, 2 demonology warlocks, a restoration druid.
 1. *Intimidation never worked as a duty.* `ReadyIntimidation` asked `CanCastSpell` with the hunter as target; the spell takes a beast only, so it said no.
    The raid outside, asking without that check, broke his Steady Shot every 0.4 s through the whole Rip (31, C). No hunter
    stunned a Val'kyr or a Shambling for a duty either.
-2. *The class spent it on Vile Spirits*, 61 times in 20 pulls, 18 and 7 s before the hunter was taken (33 A, 47 C). Decision 94 bars that stun anyway.
+2. *The class spent it on Vile Spirits*, 61 times in 20 pulls, 12 and 1 s before the hunter was taken (33 A, 47 C). Decision 94 bars that stun anyway.
 3. *Survival:* Wyvern Sting is in the talent build and no strategy casts it. The warden is not immune: his row bars fear and horror only.
 4. *Demonology:* every warlock bot carries Infernal Stones, and Inferno was ready in all 4 lost fights.
 5. *Restoration druid:* Bash answers the first Rip only; the second gives 180k on Terenas and heals the warden 90k.
@@ -204,7 +204,8 @@ working stop: 2 survival hunters, 2 demonology warlocks, a restoration druid.
 
 1. `Jobs/LichKingControl.cpp`: Intimidation asked and cast on the pet; Inferno aimed at the sword's floor inside it.
 2. `Jobs/LichKingFrostmourne.cpp`: Silencing Shot, Spell Lock and Wyvern Sting as kicks; Inferno after the stuns; Cyclone when Bash is down. A stop under
-   way is not broken from outside, and nobody nukes a cycloned warden: the druid heals Terenas.
+   way is not broken from outside, a warlock's cast is broken for its pet's Spell Lock too, and nobody nukes a cycloned warden: the
+   druid heals Terenas.
 3. Same file: a holy paladin opens with Hammer of Justice, and Holy Wrath goes off.
 4. `vile stun hold`: no Intimidation from the class in phase three on the platform.
 
