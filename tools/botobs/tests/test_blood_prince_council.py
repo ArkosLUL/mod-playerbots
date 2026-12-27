@@ -784,7 +784,7 @@ class Climb(unittest.TestCase):
     def test_section(self):
         self.assertEqual(printed(bpc.show_climb, load(pull())), (
             "CLIMB\n"
-            "  Kinetic Bombs over the floor; casts landing above the 15 yd shot window\n"
+            "  Kinetic Bombs over the floor; casts landing above the 18 yd shot window\n"
             "\n"
             "  2 bombs, highest peak 27.0 yd, casts above the window 2 of 3\n"
             "    0:22.000  peak 27.0 yd  above 2: Arcane 1, Volley 1\n"
@@ -792,10 +792,10 @@ class Climb(unittest.TestCase):
             "  under the floor (over 5 yd down): none\n"
             "  Light's Hammer Teleport: 2 units from 1:50.000\n"))
 
-    def test_normal_window_is_ten_yards(self):
+    def test_normal_window_is_seven_seconds_of_fall(self):
         records = pull()
         records[0]["diff"] = 1
-        self.assertEqual(bpc.shot_window(load(records)), 10.0)
+        self.assertEqual(bpc.shot_window(load(records)), 14.0)
 
     def test_no_bomb(self):
         records = [rec for rec in pull() if rec.get("en") not in (38454, 17252) and rec.get("sp") != 70781]
@@ -1584,9 +1584,19 @@ class Changes(unittest.TestCase):
             killed(11000, VOLLEY, 72999)))
         self.assertEqual(change_line("bloodlust", trace), (
             "cast in 1 of 1 (100%) pulls at a median 0:06.000 (valanar 1); dealers killed by Valanar's melee in his"
-            " first phase 1  [was 2 of 30 pulls; aim every pull, 5 to 10 s in; back out on one such dealer]"))
+            " first phase 1  [was 30 of 30 pulls, 15 at 25N at 2:30; aim every pull, 5 to 10 s in; back out on one such dealer]"))
         self.assertIn("cast in 0 of 1 (0%) pulls; dealers killed by Valanar's melee in his first phase 0  [",
                       change_line("bloodlust", load(bare_pull())))
+
+    def test_bomb_shots_weigh_the_members_own_casts_and_how_high_the_bombs_got(self):
+        trace = load(sorted(pull() + [
+            cast(24100, ARCANE, 133, BOMB_B, 2500), cast(24200, VOLLEY, 3044, BOMB_B),
+            dict(cast(24300, VOLLEY, 3044, BOMB_B), tr=1), cast(24400, WOLF, 17253, BOMB_B),
+            cast(24500, ARCANE, 133, VALANAR, 2500), blast(30000, BOMB_A, AEGIS)], key=lambda rec: rec.get("t", -1)))
+        self.assertIn("1.0 bombs landing a pull; 3 shots cost 6 s of cast time; 1 of 2 (50%) bombs over 25 yd up,"
+                      " highest 27.0  [", change_line("bomb shots", trace))
+        self.assertIn("0.0 bombs landing a pull; 0 shots cost 0 s of cast time; 0 of 0",
+                      change_line("bomb shots", load(bare_pull())))
 
     def test_holder_buffs_weigh_his_owner_while_he_is_empowered(self):
         trace = load(bare_pull(
