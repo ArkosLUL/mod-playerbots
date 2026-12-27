@@ -224,6 +224,13 @@ MANA_AFTER_MS = 120_000
 DRY = 15
 GROWN_UP = 21
 GROWN_STEP = 8
+FAR_STEP = 7
+WAVE_LANDS_MS = 8000
+WAVE_LOOKED_MS = 3000
+WAVE_PROMPT_MS = 4200
+WAVE_HIT_MS = 6000
+ARRIVES_WITHIN_MS = 21_000
+ARRIVES_TO_DIE_MS = 5000
 SACRIFICE = 6940
 SACRIFICE_MS = 12_500
 
@@ -1738,6 +1745,7 @@ def raid_row(trace: Trace) -> dict:
         "last": last_phase_row(trace, frames),
         "race": race_row(trace),
         "guard": guard_row(trace, frames),
+        "balance": balance_row(trace, frames),
     }
 
 
@@ -1771,7 +1779,8 @@ def raid_lines(rows: list[dict]) -> list[str]:
                      + f"; health lost a second {statistics.median(row['before'] for row in burned):.3f}% before, "
                      f"{statistics.median(row['burn'] for row in burned):.3f}% in it" + RAID_WAS["burned"])
     return (lines + entry_lines([row["entry"] for row in rows]) + last_phase_lines([row["last"] for row in rows])
-            + race_lines([row["race"] for row in rows]) + guard_lines([row["guard"] for row in rows]))
+            + race_lines([row["race"] for row in rows]) + guard_lines([row["guard"] for row in rows])
+            + balance_lines([row["balance"] for row in rows]))
 
 
 def share(count: int, total: int) -> str:
@@ -1870,7 +1879,7 @@ def race_row(trace: Trace) -> dict:
     """Damage lost on the way to the Berserk, one pull's counts."""
     spans, realms, until = phase_spans(trace), Realms(trace), standing_until(trace)
     second, third = (spans.get(phase) for phase in ("2", "3"))
-    out = {"threat": None, "balance": None, "redirects": [0, 0], "armor": {}, "embers": ember_health(trace, until),
+    out = {"threat": None, "redirects": [0, 0], "armor": {}, "embers": ember_health(trace, until),
            "left": None}
     for phase, span, late in (("2", second, ARMOR_FROM_MS), ("3", third, 0)):
         if span and min(span[1], until) > span[0] + late:
@@ -1879,7 +1888,6 @@ def race_row(trace: Trace) -> dict:
             out["redirects"] = [a + b for a, b in zip(out["redirects"], redirects(trace, realms, span[0], stop))]
     if second and third:
         out["threat"] = held_ms(trace, "threat", second)
-        out["balance"] = held_ms(trace, "balance", third)
     end = frame_at(raid_frames(trace), BERSERK_MS)
     if end and end[0] >= BERSERK_MS - 2000 and end[2] >= WAVE_UP:
         out["left"] = min((row[rs.SNAP_HEALTH] for guid, row in end[1].items() if trace.entries.get(guid) in DRAGONS
@@ -1889,17 +1897,14 @@ def race_row(trace: Trace) -> dict:
 
 def race_lines(rows: list[dict]) -> list[str]:
     """`race_row` over pulls, each figure with its aim and what it was before round 9."""
-    def middle(key: str) -> str:
-        known = [row[key] for row in rows if row[key] is not None]
-        return f"{statistics.median(known) / 1000:.0f} s" if known else "-"
-
+    threat = [row["threat"] for row in rows if row["threat"] is not None]
     onto, cast = (sum(row["redirects"][index] for row in rows) for index in (0, 1))
     armor = {phase: [sum(row["armor"][phase][index] for row in rows if phase in row["armor"]) for index in (0, 1)]
              for phase in ("2", "3")}
     embers = {phase: [need for row in rows for need in row["embers"][phase]] for phase in ("1", "3")}
     left = sorted(row["left"] for row in rows if row["left"] is not None)
-    return [f"damage dealers stopped a pull (median): for threat in phase two {middle('threat')}, for corporeality "
-            f"{middle('balance')}" + RACE_WAS["held"],
+    return ["damage dealers stopped for threat in phase two (median): "
+            + (f"{statistics.median(threat) / 1000:.0f} s" if threat else "-") + RACE_WAS["held"],
             f"Tricks and Misdirection cast inside: {share(onto, cast)} on a tank, {cast / max(len(rows), 1):.1f} a pull"
             + RACE_WAS["redirects"],
             "the inside dragon wore an armor debuff: "
@@ -1983,6 +1988,123 @@ def guard_lines(rows: list[dict]) -> list[str]:
             f"{total_of(rows, 'sacrificed')} of {total_of(rows, 'given')}" + GUARD_WAS["sacrificed"]]
 
 
+def far_ms(trace: Trace, frames: list, third: int) -> list[int]:
+    """With 20 or more up in phase three: how long a dragon stood at step 7 or higher, and all of it."""
+    far = [(begin, stop) for key in (PHYSICAL_STEP_KEY, TWILIGHT_STEP_KEY) for value, begin, stop in rs.steps(trace, key)
+           if int(value) >= FAR_STEP]
+    out = [0, 0]
+    for (when, _, up), after in zip(frames, frames[1:]):
+        if third <= when < BERSERK_MS and up >= RAID_UP:
+            lasts = min(after[0] - when, rs.SNAP_GAP_MS)
+            out[0] += lasts * within(far, when)
+            out[1] += lasts
+    return out
+
+
+def wave_starts(trace: Trace, frames: list, third: int) -> list[tuple[int, int | None, int]]:
+    """The Infernos of phase three that found 20 up: when each landed, how long until it was first seen on Halion's tank
+    after 3 s, how many died who had taken a hit of it in their last 6 s."""
+    halion = next((guid for guid, entry in trace.entries.items() if entry == HALION), None)
+    hits: dict[int, dict[int, list[int]]] = collections.defaultdict(lambda: collections.defaultdict(list))
+    for rec in trace.of("dmg"):
+        if trace.entries.get(rec.get("s")) == LIVING_INFERNO:
+            hits[rec["s"]][rec.get("d")].append(rec["t"])
+    seen: dict[int, list] = {}
+    for when, rows, up in frames:
+        owner = rows[halion][rs.SNAP_TARGET] if halion in rows else 0
+        for guid, row in rows.items():
+            if trace.entries.get(guid) != LIVING_INFERNO or row[rs.SNAP_HEALTH] <= 0:
+                continue
+            wave = seen.setdefault(guid, [when, when, up, None])
+            wave[1] = when
+            if wave[3] is None and when - wave[0] > WAVE_LOOKED_MS and row[rs.SNAP_TARGET] == owner \
+                    and trace.role(owner) == "tank":
+                wave[3] = when - wave[0]
+    deaths = combat_deaths(trace)
+    return [(came, taken, len({death["g"] for death in deaths if came <= death["t"] <= last + LOOSE_MS
+                               and any(death["t"] - WAVE_HIT_MS <= when <= death["t"] + 50
+                                       for when in hits[guid].get(death.get("g"), ()))}))
+            for guid, (came, last, up, taken) in seen.items()
+            if third - WAVE_LANDS_MS <= came < LAST_WAVE_MS and up >= RAID_UP]
+
+
+def relief_rows(trace: Trace, frames: list, realms: Realms, third: int) -> list[tuple[int, bool]]:
+    """Each tank dead inside in phase three with 20 or more up: how long until another tank came in, and whether that one
+    died within 5 s of it."""
+    deaths = [death for death in combat_deaths(trace) if trace.role(death.get("g")) == "tank"]
+    inside = rs.aura_spans(trace, REALM_AURA)
+    out = []
+    for death in deaths:
+        seen = frame_at(frames, death["t"] - 1)
+        if not third <= death["t"] < BERSERK_MS or not seen or seen[2] < RAID_UP \
+                or realms.at(death["g"], death["t"] - 1000) != TWILIGHT:
+            continue
+        came = min(((start, guid) for guid, spans in inside.items() if trace.role(guid) == "tank" and guid != death["g"]
+                    for start, _ in spans if death["t"] < start <= death["t"] + ARRIVES_WITHIN_MS), default=None)
+        if came:
+            out.append((came[0] - death["t"], any(other["g"] == came[1] and came[0] <= other["t"] <= came[0] + ARRIVES_TO_DIE_MS
+                                                  for other in deaths)))
+    return out
+
+
+def balance_row(trace: Trace, frames: list) -> dict:
+    """What round 11 changed in phase three before the Berserk, one pull's counts."""
+    third = phase_spans(trace).get("3")
+    out = {"far": [0, 0], "firsttank": None, "waves": [], "relief": [], "carriers": [0, 0, 0],
+           "eased": {PHYSICAL: 0, TWILIGHT: 0}, "third": bool(third)}
+    if not third:
+        return out
+    realms, deaths = Realms(trace), combat_deaths(trace)
+    out["far"], out["waves"] = far_ms(trace, frames, third[0]), wave_starts(trace, frames, third[0])
+    out["relief"] = relief_rows(trace, frames, realms, third[0])
+    first = next((death for death in deaths if third[0] <= death["t"] < BERSERK_MS and trace.role(death.get("g")) == "tank"), None)
+    seen = frame_at(frames, first["t"] - 1) if first else None
+    if seen and seen[2] >= RAID_UP:
+        key = TWILIGHT_STEP_KEY if realms.at(first["g"], first["t"] - 1000) == TWILIGHT else PHYSICAL_STEP_KEY
+        step = rs.value_at(rs.steps(trace, key), first["t"] - 1)
+        out["firsttank"] = step.isdigit() and int(step) >= FAR_STEP
+    for guid, held in rs.aura_spans(trace, CONSUMPTION).items():
+        for start, stop in held if trace.role(guid) == "heal" else ():
+            seen = frame_at(frames, stop - 1)
+            if third[0] <= stop < BERSERK_MS and seen and seen[2] >= RAID_UP:
+                out["carriers"][0] += any(death.get("g") == guid and stop - 150 <= death["t"] <= stop + STRUCK_MS
+                                          for death in deaths)
+                out["carriers"][1] += stop - start > CARRIER_LATE_MS
+                out["carriers"][2] += 1
+    eased = {guid: [(start, stop) for value, start, stop in spans if value == "balance"]
+             for guid, spans in rs.values_by_bot(trace, HOLD_KEY).items()}
+    for (when, seen, up), after in zip(frames, frames[1:]):
+        for guid, spans in eased.items() if third[0] <= when < BERSERK_MS and up >= RAID_UP else ():
+            if guid in seen and seen[guid][rs.SNAP_HEALTH] > 0 and within(spans, when) and realms.at(guid, when) in out["eased"]:
+                out["eased"][realms.at(guid, when)] += min(after[0] - when, rs.SNAP_GAP_MS)
+    return out
+
+
+def balance_lines(rows: list[dict]) -> list[str]:
+    """`balance_row` over pulls, each figure with its aim and what it was before round 11."""
+    waves = [wave for row in rows for wave in row["waves"]]
+    late = [wave for wave in waves if wave[1] is None or wave[1] > WAVE_PROMPT_MS]
+    firsts = [row["firsttank"] for row in rows if row["firsttank"] is not None]
+    relief = [found for row in rows for found in row["relief"]]
+    dead, long, carried_all = (sum(row["carriers"][index] for row in rows) for index in range(3))
+    thirds = max(sum(row["third"] for row in rows), 1)
+    far, judged = (sum(row["far"][index] for row in rows) for index in (0, 1))
+    return [f"a dragon at step {FAR_STEP} or higher with {RAID_UP} or more up: {far / max(judged, 1):.1%} of phase three; the "
+            f"first tank of it to die, by a dragon at such a step: {sum(firsts)} of {len(firsts)}" + BALANCE_WAS["far"],
+            f"living dealers stopped for corporeality with {RAID_UP} or more up, all of them added up: outside "
+            f"{sum(row['eased'][PHYSICAL] for row in rows) / thirds / 1000:.0f} s a pull, inside "
+            f"{sum(row['eased'][TWILIGHT] for row in rows) / thirds / 1000:.0f} s" + BALANCE_WAS["eased"],
+            f"Infernos on Halion's tank later than {WAVE_PROMPT_MS / 1000} s: {share(len(late), len(waves))}, with "
+            f"{sum(wave[2] for wave in late)} of the {sum(wave[2] for wave in waves)} they killed; "
+            f"{sum(wave[2] >= WAVE_COSTLY for wave in waves)} killed three or more" + BALANCE_WAS["waves"],
+            "the next tank inside after one died there: "
+            + (f"{statistics.median(gap for gap, _ in relief) / 1000:.1f} s" if relief else "-")
+            + f" (median, n {len(relief)}), {sum(died for _, died in relief)} dead within {ARRIVES_TO_DIE_MS // 1000} s of it"
+            + BALANCE_WAS["relief"],
+            f"healers with Consumption in phase three: dead within 4 s of its end {share(dead, carried_all)}, held over 8 s "
+            f"{share(long, carried_all)}" + BALANCE_WAS["carriers"]]
+
+
 def ahead_span(trace: Trace) -> tuple[int, int] | None:
     """From the first way in at 75% on, on heroic: before it and on normal no heal is cast ahead."""
     second = phase_spans(trace).get("2")
@@ -1993,33 +2115,38 @@ def ahead_blow(trace: Trace, rec: dict) -> bool:
     return trace.entries.get(rec.get("s")) in DRAGONS or trace.entries.get(rec.get("s")) == LIVING_INFERNO
 
 
-RAID_WAS = {"infernos": "; aim 90% in phase 3, was 85% and 95%, before that 81% and 87%",
+RAID_WAS = {"infernos": "; aim 90% in phase 3, was 81% and 89%, 88% and 85%, before that 85% and 95%; back out under 85%",
             "loose": "; aim 0.1 a minute, was 0.1, 0.5, 0.18 and 2.0, before that 0.2, 0.6, 0.34 and 7.8",
             "circling": "; aim 0.5, was 0.0",
             "struck": "; aim 0.1, was 0.0, before that 0.5",
             "late": "; aim only under a falling meteor, was 0 of 30, before that 10 of 30",
             "alone": "; aim none, back out over 2 of 30, was 0 of 30, before that 6 of 30",
-            "carriers": "; aim 5% dead, was 7%, before that 6%; back out over 12% held, was 6%, before that 9%",
+            "carriers": "; aim 5% dead, was 5% and 6%, before that 7%; held 7% and 11%, back out over 12%",
             "early75": "; was 0 of 29",
             "burned": "; aim 18 alive 30 s into it, was 0.177%, 0.175%",
             "entry": "; was 0 of 30, 14.2 s and 32.1 s, 3.4 s; aim 32 s, 15 s and 17 s, back out over 6 s for the healer",
             "left": "; aim none, was 2 of 30; aim 3:50, back out over 3:57, was 3:52, before that 4:08"}
-LAST_PHASE_WAS = {"deaths": "; was 1.03, phase 3 1.91, before that 1.48 and 2.89; 30 and 0",
+LAST_PHASE_WAS = {"deaths": "; aim 1.7 in phase 3, back out over 2.8, was 2.44 and 2.77, before that 1.91; 12 and 8, 0",
                   "groups": "; aim 5 for Circle of Healing, was 7.4, 6.1, 7.3, 7.6",
-                  "waves": "; aim 3 of them, loose ones 20 s, was 6 of 107, 23 s, 5 and 1",
+                  "waves": "; aim 5 of them, was 10 of 109 and 17 of 101; 26 s, 7 and 9, 4 and 2",
                   "at75": "; aim 1:55, was 1:58.4, before that 1:54.9",
                   "mana": "; aim 30%, was 30% and 3 pulls",
-                  "tank": "; back out over 9 of 30, was 3 of 27"}
-RACE_WAS = {"held": "; back out over 20 s for corporeality, was 0 s and 0 s, before that 109 s and 129 s",
+                  "tank": "; back out over 9 of 30, was 8 of 25 and 8 of 30, before that 3 of 27"}
+RACE_WAS = {"held": "; was 0 s and 0 s, before that 109 s",
             "redirects": "; aim 90%, was 100% and 13.9",
-            "armor": "; aim 85%, was 79% and 69% (B 59%, C 54% in phase 3)",
-            "embers": "; aim 1.45 in phase 3, back out over 1.50, was 1.54 and 1.38",
+            "armor": "; aim 85%, was 81% and 73%, 80% and 72%, before that 79% and 69%",
+            "embers": "; aim 1.45 in phase 3, back out over 1.50, was 1.54 and 1.39, 1.46 and 1.43",
             "left": "; aim all dead, was 0.2%, 0.6%, 0.9%, 1.0%, 2.7%, 4.7%"}
-GUARD_WAS = {"bursts": "; aim 7 before 8:00, was 10 and 80, back out over 80",
-             "cleaved": "; aim 6, was 37",
-             "grown": "; aim 1.2%, was 2.2%",
-             "externals": "; aim 25%, was 50%",
-             "sacrificed": "; aim none, was 3 of 84"}
+GUARD_WAS = {"bursts": "; aim 7 before 8:00, was 15 and 80, 20 and 91, before that 10 and 80",
+             "cleaved": "; aim 6, was 19 and 18, before that 37",
+             "grown": "; aim 0.5%, was 1.8% and 1.9%",
+             "externals": "; aim 25%, was 31% and 27%, before that 50%",
+             "sacrificed": "; aim none, was 3 of 67 and 3 of 70"}
+BALANCE_WAS = {"far": "; aim 5% and 5 of 40, back out over 10%, or over 12 in 60 pulls, was 15.1% and 16 of 37",
+               "eased": "; back out over 60 s, was 6 s and 5 s",
+               "waves": "; aim 6% and 5 in 30 pulls, was 17% (n 210), 217 of 288, 25 in 60 pulls",
+               "relief": "; aim 5.5 s, back out over 10 dead in 60 pulls, was 8.1 s (n 27) and 8",
+               "carriers": "; aim 7%, back out over 15%, was 15% (n 146) and 16%"}
 AHEAD_WAS = {"bursts": "was 11 of 30 pulls, 16 deaths, 8 with one under way",
              "kills": "aim 24 of 30, was 8 of 30, before that 0 of 30",
              "under": "was 64%",
