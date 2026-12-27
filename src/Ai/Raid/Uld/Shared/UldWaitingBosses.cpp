@@ -24,6 +24,7 @@ RaidWaitingBosses const& UldWaitingBosses()
          .opening = &UldVezax::VezaxWaitingSpot},
         {.entry = NPC_HODIR,
          .leaderRange = 90.0f,
+         .stepsOff = StepBit(Step::Totems),
          .facing = -RaidRows::RAID_PI / 2.0f,
          .opening = &UldHodir::HodirWaitingSpot},
         {.entry = UldIgnis::NPC_IGNIS,
