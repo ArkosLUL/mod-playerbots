@@ -17,10 +17,10 @@ Hashes are `Custom` commits; many also hold boss code, so take only the named fi
   lines on `Custom` that are neither upstream nor in one of our open PRs (read-only, about a minute).
   Lines under `src/Bot/Debug/` are RaidObs and pmon, which never go into a PR.
 
-## First batch, prepared 2026-12-27
+## Prepared, waiting for the user's go
 
 Each row has its text beside this file, `shared-changes-upstream.<name>.HANDOVER.md` (the first line
-is the title), and its commit in `patches/<name>.patch`.
+is the title), and its commit in `patches/<name>.patch` on 2026-12-27.
 Nothing is pushed or posted. A sent row moves to "Sent", and its text and patch go.
 
 To send one: apply the patch with `git am` on a branch from the base, push it to the user's fork, open
@@ -30,25 +30,24 @@ committed; the user ticks the AC guidelines box.
 
 | Name | Base | State |
 |---|---|---|
-| `knockback-walls` | mod-playerbots `test-staging` `b9a62aff2` | From `f7be4cbe4` and `9ff3ba8c2`, changed: `Custom` halves a throw's speed, so in 94 of 134 Web Wraps the stun caught the bot in the air at two thirds of the way. The branch keeps the speed and shortens the flight, on `Custom` since 2026-12-27. **Test it on Maexxna before the PR**: [jobs](maexxna-throws.jobs.json), compare with window 245. The core caps the flight at 28 yd/s, so a bot over 56 yd from the wall is still stunned in the air. #3014 rewrites the same code but still loses the pull |
+| `knockback-walls` | mod-playerbots `test-staging` `b9a62aff2` | From `f7be4cbe4` and `9ff3ba8c2`: a throw keeps its speed and gets shorter until it fits. The same code is on `Custom` and passed on Maexxna in window 249: throws from within 55 yd reach the wall, nobody fell. #3014 rewrites the same code but still loses the pull |
+| `rebirth` | same | From `23246e0f5`, `d9817f98c`, `ae7357f37`, ported by hand without the RaidObs note. A druid who does not tank leaves Moonkin or Cat Form for Rebirth at any mana, only when the cast can go out, and never spends it on a player who can still get up alone. Our raid PRs change `PartyMemberToResurrect` too |
+| `bot-login-twice` | same | The server crash of 2026-09-04 (`env/dist/logs/crashes/gdb-2026-09-04-19-44-12.txt`) was one character in the world twice, both copies on one bot AI. The check after the load is on `Custom` since `2837e30af`. New in the branch, not on `Custom`: a real player's login also logs out a bot that is still loading, between maps, without its AI yet, or whose master is not the player who added it |
+| `teleport-pause` | same | From `e131b1990`: no 1 to 2 s pause after a bot's own near teleport in combat, such as Killing Spree |
+| one potion a fight | #3176's branch `offensive-potions` | A commit for the open draft, by the user's choice, text (`HANDOVER-2`) and patch in [offensive-potions](../offensive-potions/). Simpler than `Custom`'s class list (`9bcc43b72`, `4bd3e88e3`): a DPS bot with an offensive potion drinks no mana potion on a boss |
 | `heal-absorb` | same | From `9e9e1aaa5`. **Send with #3064**: upstream's healers never pick a player at full health, so alone it changes nothing |
 
 ## 1. Fixes that stand alone
 
 Each needs nothing from our raid PRs. Read again on 2026-12-27 against `upstream/test-staging`
-`b9a62aff2`: the first three rows are the next batch, offered to the user, and their fault is still
-there. **Read the upstream code before you offer a row**: half of this list had been fixed there or
+`b9a62aff2`. **Read the upstream code before you offer a row**: half of this list had been fixed there or
 never applied, and `git apply --3way --check` passes for commits that do not apply.
 
 | PR | What it does | Why | Commits | Files |
 |---|---|---|---|---|
-| Rebirth | A druid who does not tank leaves Moonkin or Cat Form for it at any mana, only when the cast can go out, and never on a player who still has a soulstone or Reincarnation to use | "caster form" wants more than 65% mana, so below that the druid stays in form and the cast fails. The other half wasted the raid's Rebirth | `23246e0f5`, `d9817f98c`, `ae7357f37` | `DruidActions.{h,cpp}`, `PartyMemberToResurrect.{h,cpp}`, `HealthTriggers.h`, `ValueContext.h`. Leave out the RaidObs note. Our raid PRs change `PartyMemberToResurrect` too |
-| Chat list crash | `chatCommands` and `chatReplies` get a lock or a thread-safe queue | One thread fills the plain lists while another empties them in `HandleCommands`. It crashed our server once (`env/dist/logs/crashes/gdb-2026-09-04-19-44-12.txt`); the cause is read from the code, not reproduced | none: fixed nowhere, build it on `Custom` too | `PlayerbotAI.{h,cpp}`. #3172 and #3174 (Vezajin) do not touch the lists |
-| Pause after a teleport | No 1 to 2 s pause after a near teleport in combat | There it is Blink, the Demonic Circle or a boss's teleport, and the pause got bots killed | `e131b1990`, applies as it is | `PlayerbotAI.cpp` |
 | Battle rez on bosses only | Setting `Playerbots.BattleRezBossOnly`: Rebirth and Reincarnation wait for a boss fight | Trash used them up. Ships as 1 here; upstream turned down a boss-only Heroism (see "Turned down"), so offer it as 0 | `bc424ab95` | `AttackersValue.{h,cpp}`, `GenericTriggers.cpp`, `HealthTriggers.cpp`, conf |
 | Seed of Corruption | Never on a boss, on trash without the warlock's own Corruption first, and not where a Seed already is or flies to | Our own Seed removes Corruption there | `ae9c855fa`, `743f6af28` for `WarlockValues.cpp` | `WarlockActions.{h,cpp}`, `WarlockValues.{h,cpp}`, `WarlockAiObjectContext.cpp`. Overlaps #3007: send after it |
-| One potion a fight | Casters with their own mana tools, and hunters, keep the fight's one potion for damage; a potion on cooldown is not tried again each tick | The mana potion always won | `9bcc43b72`, `4bd3e88e3` for hunters | `UseItemAction.{h,cpp}`, `PlayerbotAI.{h,cpp}`, `ItemUsageValue.cpp`, `GenericWarlockStrategy.cpp`. After #3176 |
-| Passengers of ships in an instance | The skip for passengers of a moving ship (#3057) holds only outside instances, so a bot there gets its ship looked up again every second | A bot that rocket-jumped to the enemy gunship stayed a passenger of its own, and the enemy captain ignored it. That lookup finds no deck between two ships and can stop a jump there (28 of 1,501); our Gunship code brings those bots across, upstream has nothing for it | `eda197f8a`, not tested in game yet | `PlayerbotAI.cpp` |
+| Passengers of ships in an instance | The skip for passengers of a moving ship (#3057) holds only outside instances, so a bot there gets its ship looked up again every second | A bot that rocket-jumped to the enemy gunship stayed a passenger of its own, and the enemy captain ignored it. That lookup finds no deck between two ships and can stop a jump there (28 of 1,501); our Gunship code brings those bots across, upstream has nothing for it | `eda197f8a`, played in window 249, 59 Gunship pulls: the captain fights the boarding tank for 75 to 78% of a freeze (never before), no bot fell between the ships | `PlayerbotAI.cpp` |
 | Threat to the tank | New behaviour more than a fix, and does not apply. Hunters and rogues redirect threat to the tank on packs before they use area damage; Tricks on the main tank checks its 20 yd | It came only after threat was lost, and an out of range Tricks was tried every tick | `75c202e85`, `191fbef94` | `HunterAiObjectContext.cpp`, `GenericHunterStrategy.cpp`, `RogueAiObjectContext.cpp`, the rogue strategies, `RogueValues.cpp` |
 
 Nothing to send:

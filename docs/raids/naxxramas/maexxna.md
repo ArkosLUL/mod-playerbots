@@ -25,8 +25,9 @@ Off the round: **Poison Shock** 28741 / 54122 every 10 s, a 90° cone, 31.5 yd t
 of hers. **Necrotic Poison** 54121 / 28776 on her victim at 5 s, then every 30 s: healing taken -75 / -90% for 30 s.
 **Frenzy** 54123 / 54124 once under 30%: +50 / 75% damage, +50% attack speed.
 
-**Where a cocoon stands**: anywhere between the victim's own place (the throw doesn't take every bot) and the wall, on
-the floor or hanging up to 20 yd above it, for a bot as for a real player.
+**Where a cocoon stands**: at the wall if the victim stood within 55 yd of it, else on the way there: a throw flies at
+most 28 yd/s, so the stun catches the victim in the air. On the floor or hanging up to 20 yd above it. Now and then a
+throw doesn't move a bot at all.
 
 ## Duties
 
