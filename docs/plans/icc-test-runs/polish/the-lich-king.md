@@ -182,8 +182,8 @@ those hit: 0.45, 0.94 and 1.75%; up a median 1, 2 and 3 s. There are casts to sp
 - Order: Weakened Soul past the landing first, then the most health points. Tanks are left out, their own healers have them.
 - Nobody starts one with under 25% mana, a member in reach under half health, a raid cooldown to cast or a Harvest Soul's victim to heal.
   The row sits below spike answers, saves, shields, heals ahead and dispels. All three are instant, so walks go on.
-- Wild Growth and Circle of Healing wait in the last 6 s (their cooldown), Chain Heal while it would land before the hit, at most 2 s. None
-  waits with a member in reach under half health.
+- Wild Growth and Circle of Healing wait in the last 6 s (their cooldown), Chain Heal while it would land before the hit, about 2 s. A late
+  Infest makes all three wait longer, up to 5 s (5% come over 1.2 s late, 1% over 2.1 s). None waits with a member in reach under half health.
 
 **Where it leaves the plan:** the plan keeps healers in `healsAhead` out. At 25 those are always the paladin and the restoration druid, so 467's
 druid would never cast. He takes part under the plan's own 10-man rule: only while every tank in reach is above 85%, 71% of the
@@ -206,8 +206,8 @@ samples, and any heal ahead due goes first. The others can't carry it: the holy 
 | Wild Growth; Circle of Healing; Chain Heal within 2 s after the hit | 24; 55; 81% | 60; 80; 85% | below before: that hold out |
 | The holy priest's Renew; the druid's Rejuvenation in the 8 s before | 0.9; 1.5 | 2.5; 3 | none alone |
 
-**The plan's figures against the reader's**, same 30 pulls: hits the same within 2%. The plan has 81 of 138 dead with neither, the reader 60 of 119, since it
-leaves out who fell from a Val'kyr with Infest on.
+**The plan's figures against the reader's**, same 30 pulls: hits the same within 2%. The plan has 81 of 138 dead with neither, the reader 60 of 119: it
+leaves out the 36 who fell from a Val'kyr with Infest on, and counts 17 more at landings where the plan's script had fewer than 12 alive.
 
 **Reader:** `Infest covers`, `casts in the 8 s before an Infest` and `healer mana` in `--aims` and `--window`. **Places:** none. **Shared
 code:** none. **Question:** none.
