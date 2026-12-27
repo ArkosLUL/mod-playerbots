@@ -43,11 +43,21 @@ The waiting places ran in window 245 on 2026-12-27, build `177bcd0c2`, 15 pulls 
 - Patchwerk's kill times do not compare: without the countdown the run sets him on the tank from wherever he walks.
 
 Grobbulus (`3fb1b957d`), the Army fix (`6db2c80fd`) and the death knights' places (`38547b1f2`) are in `Custom` since 2026-12-27
-(`ec10ecb94`), his counted test row in mod-dungeon-clear `Custom` (`5a469e8`), all switched off and not run in game.
+(`ec10ecb94`), his counted test row in mod-dungeon-clear `Custom` (`5a469e8`), all switched off.
 
-The user approved 30 pulls each at `naxx-patchwerk-west` and `naxx-grobbulus`, 25 normal, both settings at 1. The "Raid
-progression loop" session was asked on 2026-12-27 to plan them for a window after 247. To check: no fight before zero, Army cast
-by the damage dealing death knights and not by the tanks, and Grobbulus' count within his stop.
+They ran in window 248 on 2026-12-27, build `a42696d50`, 25 normal, 15 pulls with and 15 without the countdown each (traces
+`533_*` from epoch 1798376400 on), all 60 kills. Nothing is left to fix:
+
+| Boss | Deaths per pull | Mean kill time from the first hit | Raid damage a second, first 15 s |
+|---|---|---|---|
+| Patchwerk west | 0.0 / 0.7 | 127.1 ± 0.7 / 127.4 ± 1.1 s | not comparable |
+| Grobbulus | 0.1 / 0.0 | 100.4 ± 1.2 / 102.7 ± 0.7 s | 132k / 89k |
+
+- All 30 counted fights began 0.0 to 0.4 s after zero, on a tank within 0.5 s. All 60 damage dealing death knights cast Army
+  from 41.5 yd or more, no tank death knight did.
+- All 750 bots stood in their places, no count was forced, no early cast was cancelled.
+- The count waited 45 to 58 s for Patchwerk to stop and 213 to 241 s for Grobbulus, so a raid gathered at a bad moment waits
+  his whole round.
 
 Round 1 (step 6) ran in window 238 on build `aeb1f818d`, 25 heroic, countdown on in every second raid. Each cell is with /
 without the countdown:
