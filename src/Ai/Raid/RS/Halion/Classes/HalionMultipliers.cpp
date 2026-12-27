@@ -30,6 +30,8 @@ namespace
 {
 constexpr float DRAGON_SPLASH_REACH = 30.0f;
 constexpr float HEAL_ANYWAY_PCT = 80.0f;
+constexpr float VOLLEY_SAVED = 6.5f;
+constexpr float EXPLOSIVE_SAVED = 4.0f;
 
 bool CastsExternal(Action* action)
 {
@@ -76,6 +78,9 @@ float RsHalionHoldMultiplier::GetValue(Action* action)
     if (!dragon || !EncounterHelpers::IsDpsHoldCandidate(bot, action))
         return 1.0f;
 
+    if (IsHalionAiming(botAI))
+        return EncounterHelpers::GetDpsHoldValue(bot, action);
+
     Unit* target = action->GetTarget();
     if (!target)
         target = AI_VALUE(Unit*, "current target");
@@ -104,6 +109,30 @@ float RsHalionEmberMultiplier::GetValue(Action* action)
     bool const round = atSelf.contains(action->getName());
     return FeedsLeftEmbers(botAI, action->GetTarget(), round || atTarget.contains(action->getName()), round) ? 0.0f
                                                                                                              : 1.0f;
+}
+
+float RsHalionShotMultiplier::GetValue(Action* action)
+{
+    static std::set<std::string> const wasted = {"volley",         "hunter's mark",
+                                                 "explosive trap", "trap launcher: explosive trap",
+                                                 "immolation trap", "aspect of the viper"};
+    if (!action || bot->getClass() != CLASS_HUNTER || dynamic_cast<RaidRedirectThreatAction*>(action) ||
+        !EncounterHelpers::IsDpsHoldCandidate(bot, action))
+        return 1.0f;
+
+    std::string const name = action->getName();
+    if (Creature* inferno = GetHalionMisdirected(botAI))
+    {
+        Unit* target = action->GetTarget();
+        bool const elsewhere = target && target != inferno && bot->IsHostileTo(target);
+        return elsewhere || wasted.contains(name) ? 0.0f : 1.0f;
+    }
+
+    bool const volley = name == "volley";
+    if (!volley && !name.starts_with("explosive shot"))
+        return 1.0f;
+
+    return GetHalionShotSaving(botAI) <= (volley ? VOLLEY_SAVED : EXPLOSIVE_SAVED) ? 0.0f : 1.0f;
 }
 
 float RsHalionBurstMultiplier::GetValue(Action* action)

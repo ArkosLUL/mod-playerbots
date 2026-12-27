@@ -10,8 +10,8 @@ table with its `(lane may tune)` marks: `docs/plans/rs-rebuild/tactics/halion.md
 
 ## State
 
-Newest pulls read: `b57adc3b1`, round 11, 60 at 25H and 30 at 25N (window 255, no countdown): 3 kills of 60, worse than round 10 (11 of
-60). Round 12 is built and not pulled.
+Newest pulls read: `cbb942fba`, round 12, 60 at 25H and 30 at 25N (windows 258 and 259): 23 kills of 60 (3 in round 11, 11 in round 10). Round 13
+is built and not pulled.
 
 **Fight model.** Phase one outside to 75%, phase two in the twilight realm to 50%, then both realms at once; berserk
 after 8 min. Outside a meteor every 40 s with four arms of flame, on 25H with an Inferno and up to 12 Embers. Combustion
@@ -20,34 +20,34 @@ on heroic turn through the middle every 29 s from 21-23 s after 75%, whoever is 
 **A normal raid dies in the dragon's mouth**, once he turns away from his tank. **A heroic raid dies in phase three: a tank falls
 and his dragon takes the raid. Before that it dies at one stroke, his Cleave through a clump standing before his mouth.**
 Every heroic swing, Cleave and breath is 22-39k, and two or three come within 2-4 s. **The third wave is marked at
-1:45**; how he stands to 75% then decides the way in: the tank goes by 12 s after 75% or after the first volley, 30 s.
+1:44**; 75% in the 6.5 s after that mark sends the tank in after the first volley, 30 s, else he goes by 12 s after 75%.
 
 **Status per composition**
 
 | | Newest build pulled | Valid pulls | Result |
 |---|---|---|---|
-| 25N A, B, C | `b57adc3b1` | 10, 10, 10 | 10, 10 and 9 kills, 4:34 |
-| 25H A, B, C | `b57adc3b1` | 20, 20, 20 | 2, 1 and 0 kills, median 7:44 |
+| 25N A, B, C | `cbb942fba` | 10, 10, 10 | 29 kills, 4:34 |
+| 25H A, B, C | `cbb942fba` | 20, 20, 20 | 11, 7 and 5 kills |
 | 10N, 10H | none | 0 | never pulled |
 
-**The race at 25H.** A raid of round 10 that lost nobody would have killed him at 7:46 (A), 8:02 (B) or 8:03 (C). 75% at 1:58 and 1:59, 50% at
-3:56 and 3:57 (windows 250, 251); round 11 stood at 2:16 and 3:58. The countdown before the pull (now on in every window) is worth 0.9% of his
-health at 1:00 and 75% 3 to 6 s sooner.
+**The race at 25H.** 75% at 1:49 (1:58 in round 10), 50% at about 3:54. Of 14 raids with at most two dead while 20 were up, 12 killed him: a clean raid
+is nearly always in time now, so deaths decide.
 
-**Open failures, ranked by cost (25H, 60 pulls of round 11)**
+**Design C** has no fault of its own that shows. It is as fast as A and B (74.7% at 1:45), but 9 of the 17 pulls with a late Inferno that killed three or
+more are its own, and 12 of the 25 deaths of Halion's tank (A 4, B 9). Why it gets more of both: cannot tell.
 
-1. An Inferno late on Halion's tank: 41 of 205 waves, 236 of 340 Inferno deaths. Round 13, read apart. Not the raid's area damage: with
-   that held back it came late as often.
-2. The clock, see above. Round 12.
-3. Inside tanks dead in phase three (2.77 raid deaths a minute with 20 up). Round 12, proposal 4, helps a little.
-4. A dragon at step 7 or higher: 8.7% of phase three, 5 of 37 first tank deaths. Round 11's rule stays.
-5. Healers with Consumption: 11% dead.
-6. Cleave through the clump: 19 and 18 dead in 30 pulls (round 10).
-7. Holy paladin killed by his Sacrifice: 6 of 137. Dusk Shroud 12 and 8 dead with 20 up.
-8. `rs halion stand` costs the ranged 87 s of casting a pull (141). For `raid-positions`.
-9. Two of 210 waves found both hunters 37 yd or more off: no Misdirected shot.
-10. 25N: Halion turned on a warlock for one Cleave, eight ranged dead (724_62, 1 of 30). They stood right, 96-123° off his mouth. Most
-    likely threat (guess).
+**Open failures, ranked by cost (25H, 60 pulls of round 12)**
+
+1. An Inferno late on Halion's tank: 45 of 221 waves, 215 of 285 Inferno deaths, no kill in the 17 pulls where one killed three or more. Round 13.
+2. Halion's tank dead: 25, 21 of them without an external in the 12 s before, an Inferno on him in 10 at B and C. Cause unknown.
+3. Cleave, 77 deaths. Cause of the rest after round 10's clump rule unknown.
+4. Fire and Consumption patches: 38 dead with 20 up, 22 walked through one, 16 carriers whose debuff had ended. Cause unknown.
+5. Dealers outside stopped for corporeality: 81 s a pull, 69 at step 4. 10 or 11 of them against 6 inside. A question, below.
+6. The tank inside later than 20 s after 75%: 20 of 60, 19 with a meteor falling at 75%. They won 12 of 20, the others 11 of 40: costs nothing seen.
+7. A dragon at step 7 or higher: 8.2% of phase three. First tank deaths there 4 of 12 (one report).
+8. A death knight standing in as the Ember tank dies to Embers: 5 of 60. The heals ahead count no Ember.
+9. `rs halion stand` costs the ranged 87 s of casting a pull (141, round 10). For `raid-positions`.
+10. 25N: Halion turned on a warlock for one Cleave, eight ranged dead (1 of 30, round 11). Most likely threat (guess).
 
 **Measured, not worth a change.** A death knight or paladin tank leaves the inside dragon's attack power high (0 and 51-61%
 weakened, a warrior 92-97%): weakening cut a paladin's swings by 3%. Howling Blast and Pestilence on the Embers' pile: 3% of the melee's
@@ -63,7 +63,6 @@ damage to them.
 | 1 | either dragon led home once and stopped there | works |
 | 1 | HoTs 6 s and external 2 s before 75%, healers in 1 s after the tank | works |
 | 1 | carrier slot 13 yd from others and in a dispeller's reach | works |
-| 1 | Heroism waits until those leaving the realm have left | works |
 | 2 | tank buttons earlier on 25H, the lure, no Avenging Wrath for tanks | stay |
 | 2 | constant beam speed, short steps, walks round patches | works |
 | 3 | no area taunt by Halion, all or nobody at the entry, first lead and healers wait, slots off the exits | works: no first tank inside dead within 15 s of the entry (6 of 19), two cone deaths between 0:30 and 1:00 (95) |
@@ -76,7 +75,7 @@ damage to them.
 | 6 | healer dispelled from 70% under Freedom | out in 7: 3 of 22 died at 60-90% |
 | 7 | group heals inside, Innervate, carriers from 90% | work |
 | 7 | loose Inferno burned; Ember tank spares it | works, 6.7 of 7.4 ranged shoot it (3.7 of 6.9); stays |
-| 7 | Heroism at the pull | 75% 10 s earlier, 50% at 3:59.5, past its out of 3:57: gone (449). In phase three again 50% comes at 4:01.5, the median wipe at 18% (23%) |
+| 7 | Heroism at the pull | 75% 10 s earlier, 50% at 3:59.5, past its out of 3:57: gone then, back in 13 |
 | 8 | falling meteor counts, last moment for the tank, mouth check, Ember tank within 14 yd | works, all stay: tank late in 2 of 30 pulls (10), none dead at the mouth on arrival (0.5 a pull) |
 | 9 | brake 100/95% after 20 s, redirects inside to the tank | works: stopped 0 s (109), all 416 redirects on a tank, Infernos held 95% (81) |
 | 9 | Ember tank 3 yd out in phase three | works: Ember health 1.38 (1.58) |
@@ -88,7 +87,9 @@ damage to them.
 | 10 | every second dealer stops at step 2 or lower | inside stays, outside replaced in 11 |
 | 11 | outside dealers balance; next tank at the portal; healer heals himself; hunters step aside | stay: step 7 or higher 8.7% (15.1), 5.9 s (8.1), 11% dead (15) |
 | 11 | area spells held off a fresh Inferno; first tank stands | out in 12: 1.4M less damage by 1:45, Infernos late as often |
-| 12 | melee stay on Halion, area damage on the pile; last waves left to the Ember tank, one melee more inside; Light inside | not pulled |
+| 12 | melee stay on Halion, area damage on the pile; last waves left to the Ember tank, one melee more inside; Light inside | work, all stay |
+| 13 | Heroism at the pull | not pulled |
+| 13 | Misdirection readied before the landing, tank's ranged pull | not pulled |
 
 **Tried and rejected** (native simulation, `halion_plan_test.cpp`, unless said)
 
@@ -116,80 +117,84 @@ damage to them.
 - One healer fewer in either realm: 4-8 times the tank deaths (round 11).
 - No area spell near a fresh Inferno: 20% late (17%), he had 2% more health at 1:45 (round 11, 60 pulls).
 - The first tank stands from his taunt until Halion rests: 0 of 60 off home past 12 s, 1 of 90 without it, for 0.06 to 0.09M of damage.
+- Hunters who wait after the landing until their shots at Halion have hit: 11.6% of waves never held by 6 s, 7.9% as it was (replay, round 13).
+- The tank turning Halion to reach the Inferno: it lands 20 to 34 yd off, at most 51° from Halion, so his ranged pull does it (round 13).
 - Healers dispelled from 70% under Freedom: 10% of all carriers dead, 6% before (round 6).
 
 **User answers in force** (`docs/plans/rs-rebuild/rs-rebuild.PLAN.md`). 3: no 30% zone buff on heroic, Halion's health
 unchanged. **If clean heroic pulls run out of time, go back to the user with the numbers.** 4: tanks and healers 2 and 5
-(25N), 2 and 2 (10N), 3 and 5 (25H), 2 and 3 (10H). 10: Heroism in phase three, one per realm, 25H too again (449). 15: Death Grip, the
+(25N), 2 and 2 (10N), 3 and 5 (25H), 2 and 3 (10H). 10: Heroism, at the pull since **464**'s proposal 5 replaced 449. 15: Death Grip, the
 druids' shift and the cooldown hold. `docs/plans/icc-test-runs/icc-test-runs.PLAN.md`: **432 c**, a player a dragon
 turns on after his tank died runs to the tank's place until another tank taunts him. **439**, the five changes of round
-4; the bots' default talents never change; Heroism early in phase one was tried (rounds 7 and 8) and taken out; the Ember tank goes in for phase two only if the first tank there still dies with the five built (6 of 30
-now, all in raids already below 20: not met). **464**, the second study's proposals 1 to 4 now, 5 (Heroism at the pull) once a window
-shows 75% at about 1:47; until then 449 holds. **442**: what only this boss needs stays in his folder. **458**: the raid countdown at the pull, on by default since `b2f0af436`. **Lay on Hands stays exactly as it is** ("Let's wait for now, I don't think Lay on Hands is a make or break change").
+4; the bots' default talents never change; the Ember tank goes in for phase two only if the first tank there still dies with the five built (6 of 30
+now, all in raids already below 20: not met). **464**, the second study's five proposals, all built. **442**: what only this boss needs stays in his folder. **458**: the raid countdown at the pull, on by default since `b2f0af436`. **Lay on Hands stays exactly as it is** ("Let's wait for now, I don't think Lay on Hands is a make or break change").
 
 **Open questions**
 
-- **The clock.** His health stays at 1.3 (464). If raids that lose nobody still miss 8:00 after round 12, back to the user with the numbers.
+- **One melee more inside from 50% on, instead of from 6:15?** Outside 10 or 11 dealers face 6 inside and stand idle 81 s a pull so that the dragons
+  stay level. It changes who does which job, so it is the user's. Recommended: yes.
+- **Heroism later in the fight when the raid still wears the debuff at the pull?** It lasts 10 min and a wipe doesn't take it off, so a raid that
+  pulls again soon after one has no Heroism unless it runs out in phase one. Until round 12 it could still come in phase three. Test pulls
+  never show it: each raid pulls once.
 
-**Ideas, no source or not tested.** Melee stop on Halion from 77% while the third meteor's Inferno lives: all go in about 12 s sooner.
-A damage stop, so it needs a plan. A potion before the pull through `Playerbots.RaidPrePull`: about 2 s (guess).
+**Ideas, no source or not tested.** A potion before the pull through `Playerbots.RaidPrePull`: about 2 s (guess).
 
 **Figures still open.** The marker's facing against its arms, how far Combustion throws, what a health gate for the
 externals at an Inferno would save. What an Ember's health costs a real raid: a 25H log or video from an add tank.
 
-## Round 12
+## Round 13
 
-**Read.** The 60 pulls of round 11, the 90 before them with a trace, the combat logs of 180, the plan `plans/halion-r12-build.md` and the second study
-(`docs/plans/halion-breakthrough-study/`).
+**Read.** The 60 pulls of round 12 at 25H (221 waves in phase three), its three reader reports, the brief and the analyst's report. The verdict on round 12 is with it
+in the history: all stays, only the dealers' stops missed.
 
-**Verdict on round 11** (its table is in the history)
+**1. Heroism at the pull** (`3e3fda1a8`, the user's, 464). One shaman, once a tank has held Halion for 5 s, every size. The shaman who changed realms for
+it stays where his job is. By round 12's times, 10 s sooner puts 75% ahead of the third mark in 46 of 60 pulls, just under the 48 asked for,
+and a meteor still falls at 75% in 11 (21). So the late way in is not mended apart.
 
-| Change | Aim | Out | Measured | Verdict |
+**2. Late Infernos** (`e98b91fe0`). Threat summed from the recorded hits names the holder at 6 s in 213 of 221 waves, so a late wave is one where Halion's
+tank gets no lead: 0 at 4 s, 22k in a prompt one, the best other raider 10k in both. Two causes:
+
+- *Misdirection runs out on the wrong target.* Its 4 s start with the first hostile hit of any kind.
+
+  | Started by | Brings | Under 10k |
+  |---|---|---|
+  | a hit on the Inferno | 22k | 7% |
+  | a shot in flight at Halion | 13k | 30% |
+  | an Explosive Shot's tick on Halion | 10k | 50% |
+  | a Combustion mark | 0.6k | |
+
+  Hunter's Mark was cast in 206 of 384 windows.
+- *The tank does nothing until it stands beside him.* In 99 of 149 paladin waves Avenger's Shield flew within seconds of the landing, at Halion.
+
+Now hunters with Misdirection ready stop shooting 3 s before a landing in phase three and cast it 0.7 s before; while it runs they do only what brings the
+Inferno threat. The tank pulls from afar, a death knight with Death Coil when Icy Touch is out of reach or its rune is spent. Replay, held by 5 s: 84% as it was, 88% with the pull, 94% with the hunters, 96% with both; never by 6 s 13.6
+to 3.2%. Cost: about 3.7k damage a hunter a wave. Nobody walks for it, and hunters mostly stood still then (7 to 11% moving).
+
+**Not mended**
+
+- *Stops for corporeality*: the cause is the head count, see the open question.
+- *Ember tank dead from 6:35* (9 of 59): the reader's rule. One was the real Ember tank, five melee death knights standing in, three
+  dealers inside. The reader counts real tanks only now (`bf38be2b5`), with rows for Misdirection's delivery and the tank's pull.
+- *`--guide`'s bars.* A first healer 6.5 s behind the tank passes now (5 s): 14 of 60 pulls missed it and 7 of them won. Embers left to their
+  tank no longer count as a living wave.
+
+**The analyst's report, checked.** "Cast Misdirection only when the Inferno is the next target": waiting after the landing is worse, the pause must lie before it. "Stand-in
+Ember tanks lack heals because prediction and externals ask for a tank": externals go to whoever holds the dragon, and the prediction counts no
+Ember for any tank.
+
+**Places:** none new. **Shared code:** none.
+
+**Next 60 pulls at 25H must show** (`--ahead --window`; 25N where named)
+
+| Change | Figure | Round 12 | Must show | Back if |
 |---|---|---|---|---|
-| 1 Inferno left alone until held | 6% late | held under 85% | 20% late, held 87% | hold out, the hunters' step aside stays |
-| 2 dealers balance the dragons | step 7+ 5% | 10%; 12; 60 s | 8.7%; 5 of 37; 54 s | stays |
-| 3 next tank at the portal | 5.5 s | over 10 dead | 5.9 s; 8 | stays |
-| 4 healer heals himself | 7% dead | 15% | 11% | stays |
-| 5 first tank stands | 50% 3:56 | 3:57 | 3:58 | out |
-
-**Part A, the lost damage** (`692f790f5`, `c355a2787`). The hold is the cause: Embers and Inferno of the first wave took 1165k a second at 0:30 to 0:40 in round
-10 and 930k in 11, Seed of Corruption, Blizzard, Mind Sear, Hurricane and Consecration missing at the wave's start. It goes whole; a shorter one
-had nothing to show for its cost. Soulshatter keeps its exception, the Ember tank's own multiplier reads the same list. The first tank's stand cost
-0.06 to 0.09M, not 0.20M: 32 of the 120 earlier pulls had the countdown. It repaired 1 pull in 90, so it goes too.
-
-**Part B**, one commit each, by the study's proposal numbers
-
-- **1** *Melee stay on Halion while Embers are up* (`4ee7e7cb1`). They had him as target for 8% of a wave's life. The class's area rows count enemies round the
-  target, and Embers stand 12 yd from his middle, so Halion's own rows start the class spells from three awake Embers within 8 yd of the bot. At step 4 or lower in phase
-  three, or held back, they take Embers as before, so round 11's rule keeps its fillers.
-- **3** *The last waves are the Ember tank's* (`a708c3c78`). A wave seen from 6:15 on, the one nearest 6:35. The study's 6:42 and 7:22 are no fixed waves: landings spread
-  evenly over 5:40 to 8:00. Replay: 7 s sooner, 23 of 28 make it. One melee goes inside for good.
-- **4** *One retribution paladin judges Light inside* (`7bfa17bf6`).
-
-*Reader*: `stay_row`, seven lines at the end of `--ahead`; `hal.left`. All `src/` changes are in Halion's folder. Walks: one more melee through the portal,
-in a calm gap. **Places:** none new.
-
-**Next pulls must show** (60 at 25H, 30 at 25N, countdown on in all, `--ahead --window`). The two columns before round 11: 32 pulls with it, 58 without
-
-| Change | Its own figure | Counted / not | Round 11 | Must show | Back if |
-|---|---|---|---|---|---|
-| A | his health at 1:00, 1:45, 4:00 | 86.3, 76.8, 48.4 / 87.0, 77.7, 48.1% | 87.9, 79.4, 49.5% | the counted column or less | no return: these are reverts |
-| A | Halion on a healer or dealer, first 10 s | 0.0 / 0.2 s a pull | 0.2 s | 0.2 s | over 0.4 s |
-| 2 countdown | health at 0:20 | 94.6 / 95.6% | 95.8% | under 95% | the same line |
-| 1 | melee on Halion while Embers live | 9 / 7% | 8% | 80% | none |
-| 1 | damage on Embers by those with another target, a wave | 1119 / 1247k | 1425k | no less than 1250k | under 1100k |
-| 1 | an Ember over 35 s before 75%; over 8 alive at 75% | 2 of 32, 1 of 58; 0 | 6 of 60; 0 | the same | over 6 in 60; any |
-| 1 | 75% | 1:56 / 1:59 | 2:16 | 1:52 | later than 1:56 |
-| 3 | his pace a living dealer, 7:20 on against 6:00 to 6:40 | +4 / +4% | +9% (n 9) | +10% | none |
-| 3 | Ember tank dead from 6:35 with 20 up | 2 of 32, 5 of 55 | 6 of 57 | the same | over 1 in 10 |
-| 4 | Light on the inside dragon, phase three | 6 / 5% | 7% | 90% | none |
-| all | living dealers stopped for corporeality | 11 s | 54 s | 54 s | over 60 s |
-| all | 25N | 59 of 60, 4:30 | 29 of 30, 4:34 | the same | under 28, or after 4:40 |
-
-**If the sum is worse**, they go out in this order: 3 when its own two figures fail (it only acts after 6:15), then 1 (health at 1:45 and 75% are its own once part A is back at
-the counted column at 0:20, before the first Embers), 4 last, it costs one judgement. Part A doesn't come back.
-
-**The Ember tank's limit is close already** (6 of 57). Judge it against that, not against zero.
-
-**Seen, not built.** Embers stand over 15 yd from the Inferno for only 44 to 59% of their life in phase one. With 7 or fewer alive and one realm empty he heals
-0.2% a second.
+| 1 | 75% before the third meteor's mark | 17 of 60 | 48 of 60 | under 36: back to phase three |
+| 1 | Halion loose, first 10 s | 0.1 s | 0.2 s | over 0.4 s |
+| 1 | 75% | 1:49 | 1:39 | the health limits |
+| 1 | his health at 0:20, 1:00, 1:45, 4:00 | 94.8, 85.4, 74.9, 47.6% | 94, 84, 73.5, 47% | over 86, 76 or 48.5% at the last three |
+| 2 | Infernos late; waves killing three | 20%; 23 | 6%; 10 | over 20% |
+| 2 | both hunters 10k or more on it | 48% | 75% | 48% or less: the pause goes, the pull stays |
+| 2 | tank's ranged pull within 3 s | hardly any | 80% | under 50%: he stops saving his throw, the pull stays |
+| none | dealers stopped for corporeality | 81 s | 60 s, only with the question's yes | over 81 s: Heroism or the pause made it worse |
+| none | real Ember tank dead from 6:35 | 1 of 59 | 1 in 10 | over it: round 12's last waves |
+| all | 25N | 29 of 30, 4:34 | the same | under 28, or after 4:40 |

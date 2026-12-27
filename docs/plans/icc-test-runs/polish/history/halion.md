@@ -700,3 +700,77 @@ combat logs of these 60 pulls and the 120 before (Chronicle, damage to each unit
 - 0.20M in the first 15 s: the first tank stands until Halion rests (`01afa96c7`).
 - 0.74M round the first wave, 0.47M round the second: in their first 10 s Embers take 151k a second (186k) and Infernos 42k (68k), then live
   5 to 10 s longer. That is most likely the hold on area spells near a fresh Inferno (`964eab1b5`), and it did not make the waves safer.
+
+## Round 12 (build `cbb942fba`, judged in round 13)
+
+**Read.** The 60 pulls of round 11, the 90 before them with a trace, the combat logs of 180, the plan `plans/halion-r12-build.md` and the second study
+(`docs/plans/halion-breakthrough-study/`).
+
+**Verdict on round 11** (its table is in the history)
+
+| Change | Aim | Out | Measured | Verdict |
+|---|---|---|---|---|
+| 1 Inferno left alone until held | 6% late | held under 85% | 20% late, held 87% | hold out, the hunters' step aside stays |
+| 2 dealers balance the dragons | step 7+ 5% | 10%; 12; 60 s | 8.7%; 5 of 37; 54 s | stays |
+| 3 next tank at the portal | 5.5 s | over 10 dead | 5.9 s; 8 | stays |
+| 4 healer heals himself | 7% dead | 15% | 11% | stays |
+| 5 first tank stands | 50% 3:56 | 3:57 | 3:58 | out |
+
+**Part A, the lost damage** (`692f790f5`, `c355a2787`). The hold is the cause: Embers and Inferno of the first wave took 1165k a second at 0:30 to 0:40 in round
+10 and 930k in 11, Seed of Corruption, Blizzard, Mind Sear, Hurricane and Consecration missing at the wave's start. It goes whole; a shorter one
+had nothing to show for its cost. Soulshatter keeps its exception, the Ember tank's own multiplier reads the same list. The first tank's stand cost
+0.06 to 0.09M, not 0.20M: 32 of the 120 earlier pulls had the countdown. It repaired 1 pull in 90, so it goes too.
+
+**Part B**, one commit each, by the study's proposal numbers
+
+- **1** *Melee stay on Halion while Embers are up* (`4ee7e7cb1`). They had him as target for 8% of a wave's life. The class's area rows count enemies round the
+  target, and Embers stand 12 yd from his middle, so Halion's own rows start the class spells from three awake Embers within 8 yd of the bot. At step 4 or lower in phase
+  three, or held back, they take Embers as before, so round 11's rule keeps its fillers.
+- **3** *The last waves are the Ember tank's* (`a708c3c78`). A wave seen from 6:15 on, the one nearest 6:35. The study's 6:42 and 7:22 are no fixed waves: landings spread
+  evenly over 5:40 to 8:00. Replay: 7 s sooner, 23 of 28 make it. One melee goes inside for good.
+- **4** *One retribution paladin judges Light inside* (`7bfa17bf6`).
+
+*Reader*: `stay_row`, seven lines at the end of `--ahead`; `hal.left`. All `src/` changes are in Halion's folder. Walks: one more melee through the portal,
+in a calm gap. **Places:** none new.
+
+**Next pulls must show** (60 at 25H, 30 at 25N, countdown on in all, `--ahead --window`). The two columns before round 11: 32 pulls with it, 58 without
+
+| Change | Its own figure | Counted / not | Round 11 | Must show | Back if |
+|---|---|---|---|---|---|
+| A | his health at 1:00, 1:45, 4:00 | 86.3, 76.8, 48.4 / 87.0, 77.7, 48.1% | 87.9, 79.4, 49.5% | the counted column or less | no return: these are reverts |
+| A | Halion on a healer or dealer, first 10 s | 0.0 / 0.2 s a pull | 0.2 s | 0.2 s | over 0.4 s |
+| 2 countdown | health at 0:20 | 94.6 / 95.6% | 95.8% | under 95% | the same line |
+| 1 | melee on Halion while Embers live | 9 / 7% | 8% | 80% | none |
+| 1 | damage on Embers by those with another target, a wave | 1119 / 1247k | 1425k | no less than 1250k | under 1100k |
+| 1 | an Ember over 35 s before 75%; over 8 alive at 75% | 2 of 32, 1 of 58; 0 | 6 of 60; 0 | the same | over 6 in 60; any |
+| 1 | 75% | 1:56 / 1:59 | 2:16 | 1:52 | later than 1:56 |
+| 3 | his pace a living dealer, 7:20 on against 6:00 to 6:40 | +4 / +4% | +9% (n 9) | +10% | none |
+| 3 | Ember tank dead from 6:35 with 20 up | 2 of 32, 5 of 55 | 6 of 57 | the same | over 1 in 10 |
+| 4 | Light on the inside dragon, phase three | 6 / 5% | 7% | 90% | none |
+| all | living dealers stopped for corporeality | 11 s | 54 s | 54 s | over 60 s |
+| all | 25N | 59 of 60, 4:30 | 29 of 30, 4:34 | the same | under 28, or after 4:40 |
+
+**If the sum is worse**, they go out in this order: 3 when its own two figures fail (it only acts after 6:15), then 1 (health at 1:45 and 75% are its own once part A is back at
+the counted column at 0:20, before the first Embers), 4 last, it costs one judgement. Part A doesn't come back.
+
+**The Ember tank's limit is close already** (6 of 57). Judge it against that, not against zero.
+
+**Seen, not built.** Embers stand over 15 yd from the Inferno for only 44 to 59% of their life in phase one. With 7 or fewer alive and one realm empty he heals
+0.2% a second.
+
+**Result** (windows 258 and 259, 60 pulls at 25H, `--ahead --window`): 23 kills (A 11, B 7, C 5), 25N 29 of 30 at 4:34. Three reports, 20 pulls each
+
+| Change | Figure | Must show | Back if | Measured |
+|---|---|---|---|---|
+| A | health at 1:00, 1:45, 4:00 | 86.3, 76.8, 48.4% | | 85.4/85.9/85.5, 74.9/75.6/74.7, 46.5/48.7/47.0% |
+| A | Halion on a healer or dealer, first 10 s | 0.2 s | 0.4 s | 0.04 to 0.11 s |
+| 2 | health at 0:20 | under 95% | | 94.8/94.8/95.0% |
+| 1 | melee on Halion while Embers live | 80% | | 100% |
+| 1 | damage on Embers by those with another target, a wave | 1250k | under 1100k | about 2000k |
+| 1 | 75% | 1:52 | after 1:56 | 1:48/1:51/1:47 |
+| 3 | pace from 7:20 | +10% | | +16 to 19% |
+| 3 | Ember tank dead from 6:35 | 1 in 10 | over it | 9 of 59, real one 1 of 59 |
+| 4 | Light inside | 90% | | 97% |
+| all | dealers stopped for corporeality | 54 s | 60 s | 78/102/64 s, **missed** |
+
+All four proposals stay. The stops came with them, but step 7 or higher stands at 8.2%, so the stop itself can't be loosened.

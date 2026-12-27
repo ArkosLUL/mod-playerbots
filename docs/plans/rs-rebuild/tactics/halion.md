@@ -87,7 +87,7 @@ One code path. Only the number of players per job changes.
 | 27 | Deaths, empty realm | Nobody changes realm, except once to replace two dead (`add`). Raised players stay | Nothing | Whoever dies inside lies outside. An empty realm heals both dragons 2% every 10 s | An outside druid raises. The raised player goes back in north or south between two volleys, if the inside lost a tank or healer or has fewer than two damage dealers. If a realm has no tank left, the Ember tank fills it, else the strongest plate wearer with cooldowns |
 | 28 | Patches in both realms (heroic) | All at the rim, on the raid's flank, nobody plans them visibly. Guides: beside old ones, or round the room in one direction | Two corners outside, 46 yd inside | Every patch lies in both realms for 60 s: up to six at once | Both carriers read the same list of live patches. Outside takes the slots of row 8. Inside takes any point at 35-40 yd in its gap, 12 yd from every patch and portal. The slots stay 15 yd away from all four portals |
 | 29 | Corporeality | 40-60 nearly always, 30-70 at the extremes. "Slow" is called in one raid only and changes nothing visible | Half the damage dealers stop at 40, all at 20 or lower (`HalionPhaseThreeMultipliers.cpp`) | Checked every 10 s, one step at a time. The realm that hits harder gets a tougher, weaker dragon, so it corrects itself. A split within 1.4 : 1 stays at 40-60 with nobody stopping | Nobody stops. If a realm's own dragon reads 30 or less, half the damage dealers of that realm leave him alone until he is back at 40; on 25H they turn to the adds meanwhile. At least one player hits in each realm in every 10 s. Tanks get a cooldown when their own dragon reads 70 or more |
-| 30 | Heroism | Phase three in every kill where it can be seen, one for each realm. Most guides name phase two | The generic rule: at the pull | A Heroism does not cross realms. It locks each player out for 10 min | Phase three. Each realm's own shaman casts it once its dragon is on the tank and no volley is due within 5 s. With one shaman only: at 52%, right before the split, for everybody. The generic rule is off for this fight |
+| 30 | Heroism | Phase three in every kill where it can be seen, one for each realm. Most guides name phase two | The generic rule: at the pull | A Heroism does not cross realms. It locks each player out for 10 min | Phase three. Each realm's own shaman casts it once its dragon is on the tank and no volley is due within 5 s. With one shaman only: at 52%, right before the split, for everybody. The generic rule is off for this fight. **Replaced: at the pull (464)** |
 | 31 | The end | Kills with a full wave standing | Nothing | Either dragon's death ends it, adds included. Berserk at 8 min | Below 4% everybody on his own dragon, adds only by splash. In the last 40 s before the berserk also |
 
 ## Every cheat and what replaces it
@@ -149,7 +149,7 @@ None stays, not even behind the `raid` cheat setting.
 8. **No damage stop for corporeality.** Three schools in the guides; the server's own rule balances it, and a full stop heals him.
 9. **Nobody changes realm to balance damage.** No kill does it. The split is set once, by class, and the first windows show whether a fixed number
    has to change.
-10. **Heroism in phase three**, against most guides, with all readable kills. Phase two has no adds and passes without it.
+10. **Heroism in phase three** (at the pull since 464), against most guides, with all readable kills. Phase two has no adds and passes without it.
     The one at Baltharus locks the raid out for 10 min, which two more bosses and the trash normally take
     (`baltharus-the-warborn.md`, assumption 5).
 11. **No healer outside in phase two on 10-man.** Nothing hits there, and 10N has only two.
@@ -172,7 +172,7 @@ None stays, not even behind the `raid` cheat setting.
 - 75%: 3 Embers, 20 s; raid 2 s after the tank; next tank after 15 s `(lane may tune)`
 - Clump inside: 90° from the tank (85° to 105°), centre 20 yd out `(lane may tune)`
 - Beams: tank starts at most 4 s early, raid moves when the arm behind is 6 yd away, 1.2 s to spare at the portals `(lane may tune)`
-- Outside team ready from 52%; Heroism with one shaman at 52% `(lane may tune)`
+- Outside team ready from 52% `(lane may tune)`
 - Corporeality: half the damage dealers of a realm stop only while its own dragon reads 20 or less (row 29's stop at 30 cost
   3.6 s a pull, none at all let a dragon stand at 80 or more twice as long), tank cooldown at 70 or more
   `(lane may tune)`

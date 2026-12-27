@@ -118,6 +118,15 @@ public:
     bool IsActive() override;
 };
 
+class RsHalionPullTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "rs halion pull";
+
+    RsHalionPullTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class RsHalionDispelTrigger : public Trigger
 {
 public:

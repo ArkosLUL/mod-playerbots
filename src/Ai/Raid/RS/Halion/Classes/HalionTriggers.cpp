@@ -7,6 +7,7 @@
 #include "HalionTriggers.h"
 
 #include <string>
+#include <vector>
 
 #include "Creature.h"
 #include "HalionAdds.h"
@@ -95,6 +96,12 @@ bool RsHalionGripTrigger::IsActive() { return GetHalionGripTarget(botAI) != null
 
 bool RsHalionRedirectTrigger::IsActive() { return GetHalionRedirectTank(botAI) != nullptr; }
 
+bool RsHalionPullTrigger::IsActive()
+{
+    std::vector<char const*> spells;
+    return GetHalionPull(botAI, spells) != nullptr;
+}
+
 bool RsHalionDispelTrigger::IsActive() { return GetHalionDispelTarget(botAI) != nullptr; }
 
 bool RsHalionLustTrigger::IsActive() { return GetHalionLust(botAI) != nullptr; }
@@ -124,7 +131,14 @@ bool RsHalionAuraTrigger::IsActive() { return GetHalionAura(botAI) != nullptr; }
 bool RsHalionHoldTrigger::IsActive()
 {
     Creature* dragon = GetHalionHeldDragon(botAI);
-    return dragon && (bot->GetVictim() == dragon || AI_VALUE(Unit*, "current target") == dragon);
+    if (!dragon)
+        return false;
+
+    Unit* target = AI_VALUE(Unit*, "current target");
+    if (IsHalionAiming(botAI))
+        return target || bot->GetVictim() || bot->GetCurrentSpell(CURRENT_AUTOREPEAT_SPELL);
+
+    return bot->GetVictim() == dragon || target == dragon;
 }
 
 bool RsHalionSpikeHealTrigger::IsActive()

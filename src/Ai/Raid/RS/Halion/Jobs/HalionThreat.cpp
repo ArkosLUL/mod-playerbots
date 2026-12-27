@@ -9,8 +9,10 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <limits>
 #include <vector>
 
+#include "AiObjectContext.h"
 #include "Creature.h"
 #include "EncounterHelpers.h"
 #include "HalionAdds.h"
@@ -39,7 +41,9 @@ constexpr float TAUNT_RANGE = 30.0f;
 constexpr uint32 SPELL_MISDIRECTION_CAST = 34477;
 constexpr uint32 SPELL_TRICKS_CAST = 57934;
 constexpr uint32 SPELL_TRICKS_PROC = 59628;
-constexpr std::array<char const*, 4> HOLD_NAMES = {"none", "opener", "threat", "balance"};
+constexpr float AIM_AHEAD = 3.0f;
+constexpr float MISDIRECT_AHEAD = 0.7f;
+constexpr std::array<char const*, 5> HOLD_NAMES = {"none", "opener", "threat", "balance", "aim"};
 
 bool IsOutsideHunter(Player* player)
 {
@@ -135,11 +139,43 @@ bool IsBraked(HalionState const& state, Player* player)
 {
     auto const mine = state.mine.find(player->GetGUID());
     return mine != state.mine.end() &&
-           (mine->second.hold == HalionHold::Opener || mine->second.hold == HalionHold::Threat);
+           (mine->second.hold == HalionHold::Opener || mine->second.hold == HalionHold::Threat ||
+            mine->second.hold == HalionHold::Aim);
+}
+
+bool SavesShots(HalionState const& state, Player* bot)
+{
+    return state.stage == HalionStage::Both && IsOutsideHunter(bot) && EncounterHelpers::CanUseMisdirection(bot) &&
+           !HasCombustion(bot) && HolderOf(state, bot, Duty::PhysicalTank);
+}
+
+bool AimsNow(HalionState const& state, Player* bot, float ahead)
+{
+    return SavesShots(state, bot) && InfernoLandsIn(state, getMSTime()) <= ahead;
+}
+
+std::vector<char const*> PullsOf(Player* tank)
+{
+    switch (tank->getClass())
+    {
+        case CLASS_PALADIN:
+            return {"avenger's shield"};
+        case CLASS_WARRIOR:
+            return {"heroic throw"};
+        case CLASS_DEATH_KNIGHT:
+            return {"icy touch", "death coil"};
+        case CLASS_DRUID:
+            return {"faerie fire (feral)"};
+        default:
+            return {};
+    }
 }
 
 HalionHold HoldFor(HalionState const& state, Player* bot, HalionHold before)
 {
+    if (AimsNow(state, bot, AIM_AHEAD))
+        return HalionHold::Aim;
+
     HalionDragon const& dragon = DragonIn(state, RealmOf(bot));
     if (!dragon.active || !IsDutyBot(bot) || IsHealer(bot) || OwnsDragon(state, bot) || RedirectRuns(bot))
         return HalionHold::None;
@@ -229,6 +265,12 @@ bool RedirectRuns(Player* bot)
     return false;
 }
 
+bool AimsAtLanding(HalionState const& state, Player const* player)
+{
+    auto const mine = state.mine.find(player->GetGUID());
+    return mine != state.mine.end() && mine->second.hold == HalionHold::Aim;
+}
+
 bool OwnsDragon(HalionState const& state, Player const* player)
 {
     Duty const duty = DutyOf(state, player);
@@ -269,7 +311,8 @@ Player* GetHalionRedirectTank(PlayerbotAI* botAI)
         tank = DragonTank(*state, bot);
     else if (!outside && dragon.active && !EncounterHelpers::IsMisdirectionActive(bot))
         tank = DragonTank(*state, bot);
-    else if (outside && bot->getClass() == CLASS_HUNTER && LooseInferno(*state, bot, now))
+    else if (outside && bot->getClass() == CLASS_HUNTER && !HasCombustion(bot) &&
+             (LooseInferno(*state, bot, now) || AimsNow(*state, bot, MISDIRECT_AHEAD)))
         tank = HolderOf(*state, bot, Duty::PhysicalTank);
     else if (outside && bot->getClass() == CLASS_ROGUE && PickStrayEmber(*state, bot))
         tank = HolderOf(*state, bot, Duty::EmberTank);
@@ -298,11 +341,61 @@ Unit* GetHalionRedirectDump(PlayerbotAI* botAI)
 {
     HalionState const* state = LiveState(botAI);
     Player* bot = botAI->GetBot();
-    if (!state)
+    if (!state || AimsAtLanding(*state, bot))
         return nullptr;
 
     Creature* inferno = RealmOf(bot) == HalionRealm::Physical ? LooseInferno(*state, bot, getMSTime()) : nullptr;
     return inferno && bot->IsValidAttackTarget(inferno) ? inferno : DragonUnit(*state, bot);
+}
+
+bool IsHalionAiming(PlayerbotAI* botAI)
+{
+    HalionState const* state = LiveState(botAI);
+    return state && AimsAtLanding(*state, botAI->GetBot());
+}
+
+Creature* GetHalionMisdirected(PlayerbotAI* botAI)
+{
+    HalionState const* state = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    return state && IsOutsideHunter(bot) && RedirectRuns(bot) ? LooseInferno(*state, bot, getMSTime()) : nullptr;
+}
+
+float GetHalionShotSaving(PlayerbotAI* botAI)
+{
+    HalionState const* state = LiveState(botAI);
+    return state && SavesShots(*state, botAI->GetBot()) ? InfernoLandsIn(*state, getMSTime())
+                                                        : std::numeric_limits<float>::max();
+}
+
+Creature* GetHalionPull(PlayerbotAI* botAI, std::vector<char const*>& spells)
+{
+    HalionState const* state = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!state || state->dragonFirst || !IsDutyBot(bot) || DutyOf(*state, bot) != Duty::PhysicalTank ||
+        RealmOf(bot) != HalionRealm::Physical)
+        return nullptr;
+
+    Creature* inferno = LooseInferno(*state, bot, getMSTime());
+    if (!inferno || !bot->IsValidAttackTarget(inferno) || bot->IsWithinMeleeRange(inferno))
+        return nullptr;
+
+    for (char const* name : PullsOf(bot))
+    {
+        uint32 const spellId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", name)->Get();
+        if (spellId && EncounterHelpers::IsInSpellReach(bot, inferno, spellId) && botAI->CanCastSpell(spellId, inferno))
+            spells.push_back(name);
+    }
+
+    return spells.empty() ? nullptr : inferno;
+}
+
+bool SavesHalionPull(PlayerbotAI* botAI)
+{
+    HalionState const* state = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    return state && state->stage == HalionStage::Both && state->infernosCome && !state->infernos && IsDutyBot(bot) &&
+           DutyOf(*state, bot) == Duty::PhysicalTank;
 }
 
 Unit* GetHalionTauntTarget(PlayerbotAI* botAI)

@@ -6,6 +6,7 @@
 
 #include "HalionActions.h"
 
+#include <algorithm>
 #include <cmath>
 #include <string>
 #include <vector>
@@ -216,6 +217,14 @@ Player* RsHalionRedirectAction::GetRedirectTank() { return GetHalionRedirectTank
 
 Unit* RsHalionRedirectAction::GetThreatDumpTarget() { return GetHalionRedirectDump(botAI); }
 
+bool RsHalionPullAction::Execute(Event /*event*/)
+{
+    std::vector<char const*> spells;
+    Creature* inferno = GetHalionPull(botAI, spells);
+    return std::any_of(spells.begin(), spells.end(),
+                       [&](char const* spell) { return botAI->CastSpell(spell, inferno); });
+}
+
 bool RsHalionDispelAction::Execute(Event /*event*/)
 {
     Player* carrier = GetHalionDispelTarget(botAI);
@@ -294,7 +303,8 @@ bool RsHalionHoldAction::Execute(Event /*event*/)
         return false;
 
     bool const stopped = EncounterHelpers::StopAttackingAndChanneling(bot);
-    if (AI_VALUE(Unit*, "current target") != dragon)
+    Unit* target = AI_VALUE(Unit*, "current target");
+    if (!target || (target != dragon && !IsHalionAiming(botAI)))
         return stopped;
 
     context->GetValue<Unit*>("current target")->Set(nullptr);

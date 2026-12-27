@@ -387,17 +387,21 @@ class HalionReader(unittest.TestCase):
         self.assertRegex(text, r"carriers +FAIL +2 carriers, 1 late, blasts caught 1")
         self.assertRegex(text, r"adds +FAIL")
 
-    def test_heroism_is_asked_of_living_shamans_only(self):
-        with mock.patch.dict(self.trace.classes, {PALADIN: halion.SHAMAN, DRUID: halion.SHAMAN}):
-            self.assertEqual(halion.guide_heroism(self.trace), (True, "1 living shaman(s), cast in: physical"))
+    def test_heroism_belongs_to_the_pull(self):
+        self.assertEqual(halion.guide_heroism(self.trace), (False, "cast at 2:11.000"))
+        cast = {"t": 7000, "e": "cast", "s": PALADIN, "sp": 32182, "tgt": 0}
+        self.assertEqual(halion.guide_heroism(load([*pull()[:-1], cast, pull()[-1]])), (True, "cast at 0:07.000"))
+        silent = load([rec for rec in pull() if rec.get("sp") not in halion.LUSTS])
+        self.assertIsNone(halion.guide_heroism(silent)[0])
+        with mock.patch.dict(silent.classes, {PALADIN: halion.SHAMAN}):
+            self.assertEqual(halion.guide_heroism(silent), (False, "never cast"))
 
-    def test_a_lone_shaman_may_cast_just_before_phase_three(self):
-        cast = {"t": 80_000, "e": "cast", "s": PALADIN, "sp": 32182, "tgt": 0}
-        trace = load([*pull()[:-1], cast, pull()[-1]])
-        with mock.patch.dict(trace.classes, {PALADIN: halion.SHAMAN}):
-            self.assertEqual(halion.guide_heroism(trace), (False, "cast early at 1:20.000"))
-            with mock.patch.object(halion, "LONE_LUST_PCT", 100.0):
-                self.assertTrue(halion.guide_heroism(trace)[0])
+    def test_embers_left_to_their_tank_are_no_living_wave(self):
+        marks = [note(34_500, "hal.meteor", 0), note(35_000, "hal.meteor", 1)]
+        alone = [*pull()[:-1], *marks, note(34_600, "hal.infernos", 0), pull()[-1]]
+        found = halion.guide_adds(load(alone))[1]
+        left = halion.guide_adds(load([*alone[:-1], note(34_700, "hal.left", 1), alone[-1]]))[1]
+        self.assertEqual((found.split()[0], left.split()[0]), ("2", "0"))
 
     def test_a_pet_with_the_dragon_is_no_loose_dragon(self):
         self.assertEqual(halion.guide_loose(self.trace), (True, "never"))
@@ -457,7 +461,9 @@ class HalionReader(unittest.TestCase):
         self.assertEqual((entry["tank"], entry["after"], entry["healers"], entry["damage"]),
                          (INNER, 2000, [6000], [3000, 4000]))
         self.assertIsNone(entry["fell"])
-        self.assertEqual(halion.guide_followers(trace), (False, "first healer 6.0 s after the tank"))
+        self.assertEqual(halion.guide_followers(trace), (True, "first healer 6.0 s after the tank"))
+        with mock.patch.object(halion, "HEALERS_WITHIN_MS", 5900):
+            self.assertFalse(halion.guide_followers(trace)[0])
         self.assertIn("then in the middle healers 6.0 s, damage 3.5 s", printed(halion.show_opening, trace))
 
     def test_a_beam_that_lands_as_it_goes_out_counts(self):
@@ -712,6 +718,10 @@ class HalionReader(unittest.TestCase):
             *(note(119_000, "hal.realm", "twilight", guid) for guid in (INNER, PRIEST)),
             aura(131_000, PRIEST, halion.CONSUMPTION), aura(140_000, PRIEST, halion.CONSUMPTION, 1),
             {**fallen, "t": 142_000, "g": PRIEST, "killer": TWILIGHT},
+            {"t": 129_500, "e": "cast", "s": PLAYER, "sp": halion.MISDIRECTION, "tgt": TANK},
+            aura(131_000, PLAYER, halion.MISDIRECTION_RUNS), aura(135_000, PLAYER, halion.MISDIRECTION_RUNS, 1),
+            hit(132_000, prompt, 49052, 12_000, source=PLAYER), hit(136_000, late, 49052, 12_000, source=PLAYER),
+            {"t": 131_000, "e": "cast", "s": TANK, "sp": 57755, "tgt": prompt},
             hit(147_000, MAGE, 0, 30_000, source=late), {**fallen, "t": 147_100, "g": MAGE, "killer": late},
             {**fallen, "t": 149_000, "g": INNER, "killer": TWILIGHT}, aura(155_000, other, halion.REALM_AURA),
             {**fallen, "t": 158_000, "g": other, "killer": TWILIGHT}], key=lambda rec: rec.get("t", -1)),
@@ -719,12 +729,14 @@ class HalionReader(unittest.TestCase):
         found = halion.balance_row(trace, halion.raid_frames(trace))
         self.assertEqual((found["far"][0], found["firsttank"]), (30_000, True))
         self.assertEqual(found["waves"], [(130_000, 4000, 0), (140_000, 7000, 1)])
+        self.assertEqual(found["shots"], [(1, True), (0, False)])
         self.assertEqual(found["relief"], [(6000, True)])
         self.assertEqual(found["carriers"], [1, 1, 1])
         self.assertEqual(found["eased"], {halion.PHYSICAL: 4000, halion.TWILIGHT: 0})
         text = "\n".join(halion.balance_lines([found]))
         self.assertIn("later than 4.2 s: 50% (n 2), with 1 of the 1 they killed; 0 killed three or more", text)
         self.assertIn("6.0 s (median, n 1), 1 dead within 5 s of it", text)
+        self.assertIn("none did 50% (n 2); a tank pulled it from afar within 3 s: 50% (n 2)", text)
 
 
 if __name__ == "__main__":

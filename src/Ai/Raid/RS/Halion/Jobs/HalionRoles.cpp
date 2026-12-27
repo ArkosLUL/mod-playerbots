@@ -30,8 +30,6 @@ using RsHalionPlan::Member;
 
 constexpr uint32 HUMAN_HOLD_MS = 3000;
 constexpr std::size_t DAMAGE_INSIDE_FLOOR = 2;
-constexpr uint32 SPELL_BLOODLUST = 2825;
-constexpr uint32 SPELL_HEROISM = 32182;
 
 uint32 TankRank(Player* player)
 {
@@ -94,11 +92,6 @@ bool CanStandIn(Player* player)
     return IsDutyBot(player) && WearsPlate(player) && !IsTankPlayer(player) && !IsHealer(player);
 }
 
-bool CanLust(Player* player)
-{
-    return IsDutyBot(player) && (player->HasSpell(SPELL_BLOODLUST) || player->HasSpell(SPELL_HEROISM));
-}
-
 bool IsTankJob(Duty duty)
 {
     return duty == Duty::PhysicalTank || duty == Duty::TwilightTank || duty == Duty::EmberTank;
@@ -118,7 +111,6 @@ Member Describe(HalionState const& state, Player* player, bool both)
                   : member.kind == Kind::Healer ? HealerRank(player)
                                                 : DamageRank(player);
     member.standIn = CanStandIn(player) ? player->GetMaxHealth() : 0;
-    member.lust = CanLust(player);
     if (!both)
         return member;
 

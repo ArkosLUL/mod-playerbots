@@ -163,14 +163,13 @@ LAST_HITS_MS = 4000
 HARD_HIT = 5000
 TURNS_MS = 20_000
 WALKS_BEFORE_MS = 4500
-LONE_LUST_PCT = 53.0
 TANK_COOLDOWNS = {
     1: {871: 300, 12975: 180},
     2: {498: 180},
     6: {48707: 45, 48792: 120, 55233: 60},
     11: {22812: 60, 22842: 180, 61336: 180},
 }
-LUST_LEAD_MS = 30_000
+LUST_LATEST_MS = 20_000
 EXTERNAL_CAST_MS = 3000
 CUTTER_TAIL_MS = 500
 BEAM_DEG_S = 8.22
@@ -180,7 +179,7 @@ HEROIC = (2, 3)
 SHOUT_TURNS_MS = 3000
 OPENING_MS = 9000
 OPENING_LOOSE_MS = 600
-HEALERS_WITHIN_MS = 5000
+HEALERS_WITHIN_MS = 6500
 WEAKENS = {"Demoralizing Shout": 30_000, "Demoralizing Roar": 30_000, "Curse of Weakness": 120_000, "Vindication": 10_000}
 TANK_CLASSES = {1: "warrior", 2: "paladin", 6: "death knight", 11: "druid"}
 BIG_HIT = 8000
@@ -217,6 +216,12 @@ TAKEN_FOR_MS = 2000
 OUTLIVED_MS = 2000
 TRICKS = 57934
 MISDIRECTION = 34477
+MISDIRECTION_RUNS = 35079
+MISDIRECTED_FROM_MS = 3000
+MISDIRECTED_TO_MS = 8000
+MISDIRECTED_ENOUGH = 10_000
+TANK_PULLS = (48827, 57755, 49909, 49895, 16857)
+TANK_PULLS_MS = 3000
 CAST_AGAIN_MS = 5000
 ARMOR_FROM_MS = 12_000
 ARMOR_DEBUFFS = {"Sunder Armor": 30_000, "Devastate": 30_000, "Expose Armor": 24_000, "Acid Spit": 10_000}
@@ -1256,29 +1261,24 @@ def guide_entry(trace: Trace):
 
 
 def guide_heroism(trace: Trace):
-    third = next((start for value, start, _ in rs.steps(trace, PHASE_KEY) if value == "3"), None)
-    casts = [(rec["t"], rec.get("s")) for rec in trace.of("cast") if rec.get("sp") in LUSTS]
-    inside = dragon_tracks(trace)[TWILIGHT]
-    low = next((when for when, row in inside if row[rs.SNAP_HEALTH] <= LONE_LUST_PCT), rs.pull_end(trace))
-    early = [when for when, _ in casts if when < min(low, (third or rs.pull_end(trace)) - LUST_LEAD_MS)]
-    if early:
-        return False, f"cast early at {clock(early[0])}"
-    if third is None or third > standing_until(trace):
-        return None, "no phase three"
-    realms = Realms(trace)
-    sides = sorted({realms.at(guid, when) for when, guid in casts})
-    fallen = {death.get("g") for death in combat_deaths(trace) if death["t"] <= third}
-    shamans = [guid for guid in roster_guids(trace) if trace.classes.get(guid) == SHAMAN and guid not in fallen]
-    if not shamans:
-        return None, "no living shaman"
-    return len(sides) >= min(len(shamans), 2), f"{len(shamans)} living shaman(s), cast in: {', '.join(sides) or 'no realm'}"
+    casts = [rec["t"] for rec in trace.of("cast") if rec.get("sp") in LUSTS]
+    if casts:
+        return min(casts) <= LUST_LATEST_MS, f"cast at {clock(min(casts))}"
+    if rs.pull_end(trace) < LUST_LATEST_MS or not any(trace.classes.get(guid) == SHAMAN for guid in roster_guids(trace)):
+        return None, "no shaman, or too short a pull"
+    return False, "never cast"
 
 
 def guide_adds(trace: Trace):
     marks = [row for row in meteor_rows(trace) if row["t"] <= standing_until(trace)]
     if not add_lives(trace) or not marks:
         return None, "no adds"
-    late = sum(row["embers"] not in ("0", "-") or row["infernos"] not in ("0", "-") for row in marks)
+    left = rs.steps(trace, LEFT_KEY)
+
+    def count(value: str) -> int:
+        return int(value) if value.isdigit() else 0
+
+    late = sum(count(row["infernos"]) > 0 or count(row["embers"]) > count(rs.value_at(left, row["t"])) for row in marks)
     return not late, f"{late} of {len(marks)} meteors came on a living wave"
 
 
@@ -1314,9 +1314,9 @@ GUIDE = (
     ("meteors", "nobody under one", guide_meteors),
     ("carriers", f"clean within {CARRY_MS / 1000:.1f} s, nobody caught", guide_carriers),
     ("entry", "an external on the twilight tank as he goes in", guide_entry),
-    ("followers", f"a healer inside {HEALERS_WITHIN_MS / 1000:.0f} s after the tank", guide_followers),
-    ("heroism", "phase three, a cast per realm while two shamans live", guide_heroism),
-    ("adds", "a wave dead before the next meteor", guide_adds),
+    ("followers", f"a healer inside {HEALERS_WITHIN_MS / 1000:.1f} s after the tank", guide_followers),
+    ("heroism", "at the pull", guide_heroism),
+    ("adds", "a wave dead before the next meteor, but for Embers left to their tank", guide_adds),
 )
 
 
@@ -2045,6 +2045,26 @@ def wave_starts(trace: Trace, frames: list, third: int) -> list[tuple[int, int |
             if third - WAVE_LANDS_MS <= came < LAST_WAVE_MS and up >= RAID_UP]
 
 
+def shot_rows(trace: Trace, waves: list[tuple[int, int | None, int]]) -> list[tuple[int, bool]]:
+    """For each of `wave_starts`: how many hunters put 10k or more on the Inferno while their Misdirection ran, and
+    whether a tank pulled it from afar in its first 3 s."""
+    landed = {life["first"]: guid for guid, life in add_lives(trace).items() if life["entry"] == LIVING_INFERNO}
+    casts = [(rec["t"], rec.get("s"), rec.get("sp"), rec.get("tgt")) for rec in trace.of("cast")
+             if rec.get("sp") in (MISDIRECTION, *TANK_PULLS)]
+    runs, out = rs.aura_spans(trace, MISDIRECTION_RUNS), []
+    for came, _, _ in waves:
+        inferno, good = landed.get(came), 0
+        for hunter in {guid for _, guid, spell, _ in casts if spell == MISDIRECTION}:
+            told = next((when for when, guid, spell, _ in casts if spell == MISDIRECTION and guid == hunter
+                         and came - MISDIRECTED_FROM_MS <= when <= came + MISDIRECTED_TO_MS), None)
+            stop = next((end for start, end in runs.get(hunter, ()) if told is not None and start >= told - 50), None)
+            good += stop is not None and sum(rec.get("a", 0) for rec in trace.of("dmg") if rec.get("s") == hunter
+                                             and rec.get("d") == inferno and told <= rec["t"] <= stop) >= MISDIRECTED_ENOUGH
+        out.append((good, any(spell in TANK_PULLS and target == inferno and trace.role(guid) == "tank"
+                              and came <= when <= came + TANK_PULLS_MS for when, guid, spell, target in casts)))
+    return out
+
+
 def relief_rows(trace: Trace, frames: list, realms: Realms, third: int) -> list[tuple[int, bool]]:
     """Each tank dead inside in phase three with 20 or more up: how long until another tank came in, and whether that one
     died within 5 s of it."""
@@ -2067,12 +2087,13 @@ def relief_rows(trace: Trace, frames: list, realms: Realms, third: int) -> list[
 def balance_row(trace: Trace, frames: list) -> dict:
     """What round 11 changed in phase three before the Berserk, one pull's counts."""
     third = phase_spans(trace).get("3")
-    out = {"far": [0, 0], "firsttank": None, "waves": [], "relief": [], "carriers": [0, 0, 0],
+    out = {"far": [0, 0], "firsttank": None, "waves": [], "shots": [], "relief": [], "carriers": [0, 0, 0],
            "eased": {PHYSICAL: 0, TWILIGHT: 0}, "third": bool(third)}
     if not third:
         return out
     realms, deaths = Realms(trace), combat_deaths(trace)
     out["far"], out["waves"] = far_ms(trace, frames, third[0]), wave_starts(trace, frames, third[0])
+    out["shots"] = shot_rows(trace, out["waves"])
     out["relief"] = relief_rows(trace, frames, realms, third[0])
     first = next((death for death in deaths if third[0] <= death["t"] < BERSERK_MS and trace.role(death.get("g")) == "tank"), None)
     seen = frame_at(frames, first["t"] - 1) if first else None
@@ -2101,6 +2122,7 @@ def balance_lines(rows: list[dict]) -> list[str]:
     """`balance_row` over pulls, each figure with its aim and what it was before round 11."""
     waves = [wave for row in rows for wave in row["waves"]]
     late = [wave for wave in waves if wave[1] is None or wave[1] > WAVE_PROMPT_MS]
+    shots = [shot for row in rows for shot in row["shots"]]
     firsts = [row["firsttank"] for row in rows if row["firsttank"] is not None]
     relief = [found for row in rows for found in row["relief"]]
     dead, long, carried_all = (sum(row["carriers"][index] for row in rows) for index in range(3))
@@ -2114,6 +2136,10 @@ def balance_lines(rows: list[dict]) -> list[str]:
             f"Infernos on Halion's tank later than {WAVE_PROMPT_MS / 1000} s: {share(len(late), len(waves))}, with "
             f"{sum(wave[2] for wave in late)} of the {sum(wave[2] for wave in waves)} they killed; "
             f"{sum(wave[2] >= WAVE_COSTLY for wave in waves)} killed three or more" + BALANCE_WAS["waves"],
+            f"two hunters put 10k or more on a new Inferno under Misdirection: "
+            f"{share(sum(good >= 2 for good, _ in shots), len(shots))}, none did {share(sum(not good for good, _ in shots), len(shots))}"
+            f"; a tank pulled it from afar within 3 s: {share(sum(pulled for _, pulled in shots), len(shots))}"
+            + BALANCE_WAS["shots"],
             "the next tank inside after one died there: "
             + (f"{statistics.median(gap for gap, _ in relief) / 1000:.1f} s" if relief else "-")
             + f" (median, n {len(relief)}), {sum(died for _, died in relief)} dead within {ARRIVES_TO_DIE_MS // 1000} s of it"
@@ -2225,6 +2251,7 @@ def stay_row(trace: Trace, frames: list) -> dict:
     seen = frame_at(frames, ends) if second else None
     tanks = [death["t"] for death in combat_deaths(trace)
              if LEFT_ALONE_MS <= death["t"] < BERSERK_MS
+             and trace.role(death.get("g")) == "tank"
              and rs.value_at(duties.get(death.get("g"), []), death["t"] - 1) == EMBER_TANK]
     fell = frame_at(frames, tanks[0] - 1) if tanks else None
     return {
@@ -2308,7 +2335,7 @@ RAID_WAS = {"infernos": "; aim 90% in phase 3, was 81% and 89%, 88% and 85%, bef
             "late": "; aim only under a falling meteor, was 0 of 30, before that 10 of 30",
             "alone": "; aim none, back out over 2 of 30, was 0 of 30, before that 6 of 30",
             "carriers": "; aim 5% dead, was 5% and 6%, before that 7%; held 7% and 11%, back out over 12%",
-            "early75": "; was 0 of 29",
+            "early75": "; aim 8 in 10, back out under 6 in 10, was 17 of 60",
             "burned": "; aim 18 alive 30 s into it, was 0.177%, 0.175%",
             "entry": "; was 0 of 30, 14.2 s and 32.1 s, 3.4 s; aim 32 s, 15 s and 17 s, back out over 6 s for the healer",
             "left": "; aim none, was 2 of 30; aim 3:50, back out over 3:57, was 3:52, before that 4:08"}
@@ -2329,17 +2356,18 @@ GUARD_WAS = {"bursts": "; aim 7 before 8:00, was 15 and 80, 20 and 91, before th
              "externals": "; aim 25%, was 31% and 27%, before that 50%",
              "sacrificed": "; aim none, was 3 of 67 and 3 of 70"}
 BALANCE_WAS = {"far": "; aim 5% and 5 of 40, back out over 10%, or over 12 in 60 pulls, was 15.1% and 16 of 37",
-               "eased": "; back out over 60 s, was 6 s and 5 s",
-               "waves": "; aim 6% and 5 in 30 pulls, was 17% (n 210), 217 of 288, 25 in 60 pulls",
+               "eased": "; limit 60 s, was 81 s and 0 s, before that 54 s",
+               "waves": "; aim 6% and 5 in 30 pulls, back out over 20%, was 20% (n 221), 215 of 285, 23 in 60 pulls",
+               "shots": "; aim 75%, back out at 48% or less, was 48% and 17%; aim 80% for the pull, back out under 50%",
                "relief": "; aim 5.5 s, back out over 10 dead in 60 pulls, was 8.1 s (n 27) and 8",
                "carriers": "; aim 7%, back out over 15%, was 15% (n 146) and 16%"}
 STAY_WAS = {"aim": "; aim 80%, was 8%; back out under 1100k, was 1425k, before that 1119k to 1247k",
             "lives": "; back out over 6 in 60 pulls or over 8 alive, was 18.0 s, 6 of 60, 1, before that 16 s, 3 of 90, 6",
-            "health": "; aim 1:52, 95%, 86%, 76.5%, 47.5%, was 2:16, 95.8%, 87.9%, 79.4%, 49.5%, before that with the countdown "
-                      "1:56, 94.6%, 86.3%, 76.8%, 48.4%, without 1:59, 95.6%, 87.0%, 77.7%, 48.1%",
-            "turned": "; back out over 0.4 s, was 0.2 s and 0, before that 0.0 s with the countdown",
+            "health": "; aim 1:39, 94%, 84%, 73.5%, 47%, back out over 86%, 76% or 48.5% at the last three, was 1:49, 94.8%, "
+                      "85.4%, 74.9%, 47.6%",
+            "turned": "; back out over 0.4 s, was 0.1 s",
             "paces": "; aim a tenth more from 7:20 on, was 10.4% and 11.3%, before that 10.9% and 11.3%",
-            "embertank": "; back out over 1 in 10, was 6 of 57, before that 7 of 87",
+            "embertank": "; stand-ins not counted; back out over 1 in 10, was 1 of 59",
             "light": "; aim 90%, was 7%"}
 AHEAD_WAS = {"bursts": "was 11 of 30 pulls, 16 deaths, 8 with one under way",
              "kills": "aim 24 of 30, was 8 of 30, before that 0 of 30",
