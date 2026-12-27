@@ -283,7 +283,7 @@ and at the tank's place the blast reaches nobody else.
   Inferno under 80%. There a button that only adds health (Last Stand) doesn't count as cover for "low": the next one goes on top, unless an external runs. "Low"
   spends the last cooldown too, so the outside tank may miss it at an Inferno. Human tanks are called.
 - **On heroic a healing paladin gives Hand of Sacrifice only from 90% of his own health**, others from 50%: the 32-34k that
-  come back in phase two are more than his 29k.
+  come back in phase two are more than his 29k. The class node for someone nearly dead keeps to it too.
 - Paladin tanks never cast Avenging Wrath here: it locks Divine Protection for 30 s.
 - Druid tanks keep bear form: between two targets their class strategy would shift them out.
 - One paladin a realm holds the resistance aura, fire outside and shadow inside (`hal.aura`). The shared
@@ -430,6 +430,6 @@ mended: tank late in 2, nobody dead at the mouth. Four raids with 22 or more up 
 raid was too slow: 109 s of stops for threat in phase two and 129 s for corporeality.
 
 `a5e750673` (nobody stops for corporeality, threat brake at 100/95%, redirects inside to the tank, Expose Armor a realm, Ember tank
-3 yd out): **25H 8 kills in 30** (A 4, B 1, C 3), 5 clean, 7:16 to 8:01. 75% at 1:58, 50% at 3:52. Six more raids with 22 or more up at 8:00 had 0.2 to 4.7% left. Deaths a minute with 20 up: 0.26, 0.58 and
+3 yd out): **25N 30 of 30**, median 4:30; **25H 8 kills in 30** (A 4, B 1, C 3), 5 clean, 7:16 to 8:01. 75% at 1:58, 50% at 3:52. Six more raids with 22 or more up at 8:00 had 0.2 to 4.7% left. Deaths a minute with 20 up: 0.26, 0.58 and
 1.91 in the three phases. What cost the others most: a Cleave through the clump standing in the tank's gap after a
 patch had moved its flank (4 pulls), a holy paladin killed by his Hand of Sacrifice in phase two (2), a tank dead in two hits (6).

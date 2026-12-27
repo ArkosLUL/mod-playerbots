@@ -250,13 +250,6 @@ bool WantsExternal(HalionState const& state, Player* tank, uint32 now)
             tank->GetHealthPct() < (HitsHard(state, tank, now) ? DESPERATE_HARD_PCT : DESPERATE_PCT));
 }
 
-bool CanSacrifice(Player* helper)
-{
-    bool const frail = IsHeroicRaid(helper) && IsHealer(helper);
-    return helper->getClass() == CLASS_PALADIN &&
-           helper->GetHealthPct() >= (frail ? SACRIFICE_HEALER_PCT : SACRIFICE_MIN_PCT);
-}
-
 char const* ExternalSpell(Player* helper, Player* tank)
 {
     PlayerbotAI* ai = GET_PLAYERBOT_AI(helper);
@@ -472,6 +465,13 @@ bool HasExternal(Player* tank)
 {
     return tank->HasAura(SPELL_PAIN_SUPPRESSION) || tank->HasAura(SPELL_GUARDIAN_SPIRIT) ||
            tank->HasAura(SPELL_HAND_OF_SACRIFICE);
+}
+
+bool CanSacrifice(Player* helper)
+{
+    bool const frail = IsHeroicRaid(helper) && IsHealer(helper);
+    return helper->getClass() == CLASS_PALADIN &&
+           helper->GetHealthPct() >= (frail ? SACRIFICE_HEALER_PCT : SACRIFICE_MIN_PCT);
 }
 
 Player* GetHalionExternalTarget(PlayerbotAI* botAI, std::string& spell)

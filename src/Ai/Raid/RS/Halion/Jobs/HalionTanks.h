@@ -25,6 +25,7 @@ uint32 GetHalionTankDefensive(PlayerbotAI* botAI, char const* noteKind);
 bool IsHalionTankDefensiveHeld(PlayerbotAI* botAI);
 
 bool HasExternal(Player* tank);
+bool CanSacrifice(Player* helper);
 Player* GetHalionExternalTarget(PlayerbotAI* botAI, std::string& spell);
 Player* GetHalionPreHealTarget(PlayerbotAI* botAI, std::string& spell);
 }

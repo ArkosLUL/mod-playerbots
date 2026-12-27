@@ -824,6 +824,9 @@ void TheClumpLeavesAPatch()
         CHECK(off > 44.0f * DEG && off < 131.0f * DEG);
         CHECK(Distance(shifted, DRAGON) <= 28.1f);
     }
+
+    Point const place = Polar(DRAGON, PI + rules.flank, 24.0f);
+    CHECK(Distance(ClumpShift(cutter, quiet, DRAGON, PI, place, rules, {{DRAGON, 40.0f}}), place) < 0.01f);
 }
 
 void APatchNeverSendsTheClumpIntoTheTanksGap()

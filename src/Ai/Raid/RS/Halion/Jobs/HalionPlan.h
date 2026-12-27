@@ -848,11 +848,12 @@ inline Point ClumpShift(Cutter const& cutter, Volley const& volley, Point dragon
     constexpr float IN_FIRE = 1000.0f;
     bool const fires = volley.startsIn <= rules.decide && volley.endsIn > 0.0f;
     auto const fits = [&](Point p) { return !fires || FitsBehindTank(cutter, volley, dragon, facing, p); };
-    if (Clear(place, hazards) && fits(place))
+    bool const serves = fits(place);
+    if (serves && Clear(place, hazards))
         return place;
 
     Point best = place;
-    float bestWay = std::numeric_limits<float>::max();
+    float bestWay = serves ? IN_FIRE : std::numeric_limits<float>::max();
     for (float off = FACE_KEEP; off <= TAIL_KEEP; off += COLUMN)
         for (float out = NEAREST; out <= FARTHEST; out += ROW)
         {

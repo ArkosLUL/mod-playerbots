@@ -26,7 +26,7 @@ Every heroic swing, Cleave and breath is 22-39k, and two or three come within 2-
 
 | | Newest build pulled | Valid pulls | Result |
 |---|---|---|---|
-| 25N A, B, C | `748899009` | 10, 10, 10 | 30 of 30 kills, 4:48 |
+| 25N A, B, C | `a5e750673` | 10, 10, 10 | 30 of 30 kills, 4:30 |
 | 25H A, B, C | `a5e750673` | 10, 10, 10 | 4, 1 and 3 kills, 5 of them clean, 7:16 to 8:01 |
 | 10N, 10H | none | 0 | never pulled |
 
@@ -157,6 +157,8 @@ externals at an Inferno would save. What an Ember's health costs a real raid: a 
 4. *Externals not on a healthy tank*: at 80% health or more no longer for a volley or an Inferno (25H, from phase two on). Half of all
    280 went up there. In replay none of the 36 in phase three was needed that early; 6 of 28 dead tanks would have had one.
 5. *A healing paladin gives Sacrifice from 90%.* 2 of 16 who gave it at 80 to 89% died of it, 0 of 54 from 90% with 15 or more up. Both pulls were lost.
+   The class node keeps to it too (`RsHalionHelpMultiplier`): it gave 2 of the 84, at 55 and 64%, to a caster nearly dead, who now gets
+   Hand of Protection instead.
 6. *Carriers dispelled from 75%*, healers still 90%: at 60 to 79% 6 of 79 died, from 80% on 3 of 170.
 7. *Reader*: `--ahead` has five lines on tanks and Cleaves (`guard_row`). The front-half line no longer aims at 20%: the flank is
    planned 97° off, so 30% in front of 90° is the plan.
