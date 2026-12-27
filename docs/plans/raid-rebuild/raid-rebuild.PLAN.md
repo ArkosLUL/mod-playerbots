@@ -190,20 +190,29 @@ Three more came up later, two from the reviewer and one from window 241. The use
   +1.4% (95%: -2.5 to +10.8 s) over all 129 new kills.
 - Flame Leviathan 3:28 (3:29 in window 243, the same round 10 without the fix), no death to Flame Vents.
 
-**Two more on Mimiron, both in the old code too; the user has not decided.** Frost Bomb blasts hit 20 raiders in window 244
-and killed 15 (8 hits in window 241, 14 in window 233). No victim ran a Shock Blast or Rocket Strike escape, so
+**Two more on Mimiron, both in the old code too.** The user ordered both fixed on 2026-12-27, the circling in phase 4 too
+("Yes but frost bomb is also in P4 so makes sense to make them consistent"): `9f45ff08f` and `3b6b40d27` on
+`rr/old-mistakes`, to merge into `Custom` once window 246's build is done, then 30 pulls of Mimiron hard mode in window
+247. Frost Bomb blasts hit 20 raiders in window 244 and killed 15 (8 hits in window 241, 14 in window 233). No victim ran a Shock Blast or Rocket Strike escape, so
 `c1174aac1` is not the cause. Scripts in `build-toc-wt/perf/_pmon/`: `bomb_victims.py`, `bomb_flips.py`,
 `bomb_returns.py`, `bot_legs.py`.
 
 - 14 of the 20 never got 30 yd away (3 of 8 and 0 of 14 before), 13 of them in 4 pulls at phase 2's second bomb.
   `DodgeFrostBomb` picks its leg again every 0.17 s. With the straight ways out screened off (Rapid Burst, fire) it takes
   the one 90° to the side, measured from the bot's new place each time, so the bot circles the bomb at 20 to 22 yd until
-  the blast. Fix: `keepsLeg` for the phase 2 escape. In phase 4 the escape follows the MK II's target on purpose, and
-  escapes with 6 or more turns cost one hit in 200 pulls there, so it stays.
+  the blast. Fix: `keepsLeg` for the Frost Bomb escape.
 - 3 of the 20 had been out and charged back in 1 to 3 s before the blast (4 of 8 and 8 of 14 before): a flames
   dodge took them past 38 yd from the bomb, where `mimiron frost bomb guard` (`NearFrostBomb`) ends, and Charge, Intercept
-  or Feral Charge landed them inside. Fix: the guard also holds a charge whose way ends in a live bomb's blast
-  (`LegBombSafe` from the bot to its target).
+  or Feral Charge landed them inside. Fix: `mimiron frost bomb charge guard` holds a charge whose way ends in a live
+  bomb's blast (`LegBombSafe` from the bot to its target).
+
+Judge window 247 against windows 233, 241 and 244, 30 pulls each:
+
+- `bomb_flips.py`: escapes with 6 or more turns about 0 (9 to 23 in phase 2, 17 to 25 in phase 4).
+- `bomb_returns.py`: nobody who had been 30 yd away comes back by a charge.
+- `bomb_cost.py`, a bomb: hits below 0.12 in phase 2. In phase 4 the escape leans toward the MK II's target to stay in
+  the healers' reach, and a kept way no longer follows him: melee and tanks out of reach at most 0.49 (0.49, 0.14, 0.14),
+  deaths in the 20 s from the cast at most 0.48 (0.48, 0.40, 0.28). If worse, tell the user and propose phase 2 only.
 
 | Boss | Where | What | Fix |
 |---|---|---|---|
