@@ -1314,6 +1314,17 @@ class Defile(unittest.TestCase):
                       printed(lk.show_defile, load(records)))
         self.assertIn("2 others hit as 1 Defile(s) land  [1 a Defile or fewer]  FAIL", guide_line(records, "defile others"))
 
+    def test_a_target_carried_back_into_the_raid(self):
+        spree = {"t": 1, "e": "spell", "sp": 51690, "n": "Killing Spree"}
+        near = [(guid, (500.0 + step, -2120.0), 0, 100.0) for step, guid in enumerate((SHIV, MEND, ARCANE, BULWARK))]
+        records = two_pull(spree, cast(49000, SHIV, 51690), cast(50000, LICH_KING, 72762, SHIV), frame(51900, near),
+                           cast(80000, LICH_KING, 72762, MEND), frame(81900, [(MEND, (540.0, -2120.0), 0, 100.0), *near[2:]]))
+        rows = lk.defile_crowds(load(records))
+        self.assertEqual([(row["target"], row["crowd"], row["by"]) for row in rows], [(SHIV, 3, "Killing Spree"), (MEND, 0, None)])
+        with mock.patch.object(lk, "CROWD", 3):
+            self.assertEqual(lk.defile_crowd_text(rows), "Defiles landing with 3 or more members within 7 yd of the target:"
+                                                         " 1 of 2, moved by its own Killing Spree 1")
+
     def test_when_the_target_starts_its_run(self):
         records = two_pull({**cast(49000, ARCANE, 42833), "ct": 2500}, cast(50000, LICH_KING, 72762, ARCANE),
                            walk(51600, ARCANE, "icc lich king defile"), cast(80000, LICH_KING, 72762, SHIV),
@@ -1360,7 +1371,7 @@ class Frostmourne(unittest.TestCase):
             "    7:35.000  Mend: open\n"
             "  Harvest Souls with 18 in 25 of the raid alive: 0 of 0 dead in the drain, 0 of the 0 whose healers"
             " walked 10 yd or more in its first 5 s; back out of his sword 0 of 0 (nobody entered);"
-            " a tank dead within 20 s of 0 of 0 lost ones; cast in there -\n"
+            " Harvested Soul on him after -; a tank dead within 20 s of 0 of 0 lost ones; cast in there -\n"
             "  lk.harvest per bot: duties by rule\n"
             "    Mend  dispel 1, heal 2\n"
             "    Shiv  kick 1, warden 2\n"))
@@ -2348,6 +2359,14 @@ class HarvestSoul(unittest.TestCase):
         self.assertEqual(self.rows(*taken(SHIV, (77000, CENTRE, 40.0)), blow(80000, SHIV, LICH_KING, 68980),
                                    blow(101000, BULWARK, LICH_KING)), [("drain", 80000, False)])
 
+    def test_a_soul_lost_in_his_sword_feeds_him(self):
+        lost = [*taken(MEND, (84000, SWORD, 100.0), (140000, SWORD, 60.0)), blow(141000, MEND, LICH_KING)]
+        rows = lk.harvest_rows(load(sword_pull(*lost, cast(141100, MEND, 74318, LICH_KING))))
+        self.assertEqual([(row["end"], row["fed"]) for row in rows], [("inside", True)])
+        self.assertEqual([row["fed"] for row in lk.harvest_rows(load(sword_pull(*lost)))], [False])
+        with mock.patch.object(lk, "HARVEST_UP", (0, 25)):
+            self.assertIn("Harvested Soul on him after heal ", lk.harvest_text([{**rows[0], "up": True}]))
+
     def test_a_spirit_of_redemption_died_in_the_drain(self):
         self.assertEqual(self.rows(*taken(MEND, (77000, CENTRE, 40.0), (84000, SWORD, 100.0)), aura(80000, MEND, 27827),
                                    blow(95000, MEND, LICH_KING)), [("drain", 80000, False)])
@@ -2383,14 +2402,15 @@ class HarvestSoul(unittest.TestCase):
 
     def test_the_line_counts_the_ended_with_the_raid_up(self):
         row = {"t": 0, "g": MEND, "role": "heal", "class": "priest", "up": True, "end": "back", "lost": None, "tank": False,
-               "walked": 1.0, "stops": collections.Counter()}
-        rows = [row, {**row, "end": "inside", "tank": True}, {**row, "role": "melee", "class": "druid", "walked": 12.0},
+               "fed": False, "walked": 1.0, "stops": collections.Counter()}
+        rows = [row, {**row, "end": "inside", "tank": True, "fed": True}, {**row, "role": "melee", "class": "druid", "walked": 12.0},
                 {**row, "end": "drain", "walked": 25.0},
                 {**row, "up": False}, {**row, "end": None}]
         self.assertEqual(lk.harvest_text(rows),
                          "Harvest Souls with 18 in 25 of the raid alive: 1 of 4 dead in the drain, 1 of the 2 whose"
                          " healers walked 10 yd or more in its first 5 s; back out of his sword 2 of 3"
-                         " (heal priest 1 of 2, melee druid 1 of 1); a tank dead within 20 s of 1 of 2 lost ones; cast in there -")
+                         " (heal priest 1 of 2, melee druid 1 of 1); Harvested Soul on him after heal"
+                         " priest 1; a tank dead within 20 s of 1 of 2 lost ones; cast in there -")
 
     def test_the_victims_class(self):
         pull = sword_pull(*taken(SHIV, (77000, CENTRE, 40.0)), blow(80000, SHIV, LICH_KING, 68980))
@@ -3144,6 +3164,8 @@ class Waves(unittest.TestCase):
                        *shrieks, dmg(44000, SHIV, 73800, RAGING), dmg(60500, SHIV, 73800, RAGING), blow(44100, SHIV, RAGING),
                        blow(44200, BASTION, RAGING))
         self.assertEqual((row["camp"], row["opens"], row["free"]), (500, [1, 1, 1], 1))
+        self.assertEqual(self.row(note(41000, BASTION, "lk.stack", "p2 drag leftover"), on, *shrieks,
+                                  dmg(44000, SHIV, 73800, RAGING))["opens"], [0, 0, 0])
         self.assertEqual(self.row(on, blow(60000, BASTION, RAGING))["free"], 0)
 
     def test_a_kept_bloodlust_passes_in_a_wave(self):
