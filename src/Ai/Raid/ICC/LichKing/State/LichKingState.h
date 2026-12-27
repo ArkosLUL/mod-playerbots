@@ -536,6 +536,8 @@ struct LateState
     Position freeSpot;
     Position leftoverSpot;
     bool leftover = false;
+    Position campLeftoverSpot;
+    bool campLeftover = false;
     bool loose = false;
     Position stackCentre;
     bool stackValid = false;

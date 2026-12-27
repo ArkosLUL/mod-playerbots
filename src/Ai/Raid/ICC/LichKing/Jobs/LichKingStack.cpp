@@ -48,6 +48,8 @@ constexpr float LEFTOVER_HELD = 8.0f;
 constexpr float LEFTOVER_FACE = 2.5f;
 constexpr float LEFTOVER_SLIDE_MAX = 4.0f;
 constexpr float LEFTOVER_SIDES[] = {90.0f, -90.0f};
+constexpr float LEFTOVER_HEALED = 38.0f;
+constexpr size_t LEFTOVER_HEALERS = 2;
 constexpr float DRAG_MIN = 0.5f;
 constexpr float DRAG_MAX_R = 32.0f;
 constexpr float DRAG_FROM_CAMP = 34.0f;
@@ -104,11 +106,11 @@ std::vector<Leftover> LeftoversOf(Player* bot)
     return list;
 }
 
-bool LeftoverOn(Player* bot)
+bool LeftoverOn(Player* bot, ObjectGuid const& tank)
 {
     std::vector<Leftover> const list = LeftoversOf(bot);
     return std::any_of(list.begin(), list.end(),
-                       [bot](Leftover const& leftover) { return leftover.victim == bot->GetGUID(); });
+                       [&tank](Leftover const& leftover) { return leftover.victim == tank; });
 }
 
 bool SpareTankAble(LateState const& st, Player* bot)
@@ -118,11 +120,11 @@ bool SpareTankAble(LateState const& st, Player* bot)
                        { return member->GetGUID() != st.holder && IsLkTankPlayer(member) && !UnableToAct(member); });
 }
 
-Position LeftoverFace(LateState const& st, Player* bot, Position const& beside)
+Position LeftoverFace(Player* bot, Position const& beside, Position const& stack)
 {
-    float const side = std::max(beside.GetExactDist2d(st.stackCentre), 0.001f);
-    float const sx = (beside.GetPositionX() - st.stackCentre.GetPositionX()) / side;
-    float const sy = (beside.GetPositionY() - st.stackCentre.GetPositionY()) / side;
+    float const side = std::max(beside.GetExactDist2d(stack), 0.001f);
+    float const sx = (beside.GetPositionX() - stack.GetPositionX()) / side;
+    float const sy = (beside.GetPositionY() - stack.GetPositionY()) / side;
     auto const ahead = [&](Position const& pos)
     { return (pos.GetPositionX() - beside.GetPositionX()) * sx + (pos.GetPositionY() - beside.GetPositionY()) * sy; };
 
@@ -144,9 +146,9 @@ Position LeftoverFace(LateState const& st, Player* bot, Position const& beside)
         centroid = Position(sumX / count, sumY / count, FloorZ());
     }
 
-    float const away = std::max(centroid.GetExactDist2d(st.stackCentre), 0.001f);
-    float const ux = (centroid.GetPositionX() - st.stackCentre.GetPositionX()) / away;
-    float const uy = (centroid.GetPositionY() - st.stackCentre.GetPositionY()) / away;
+    float const away = std::max(centroid.GetExactDist2d(stack), 0.001f);
+    float const ux = (centroid.GetPositionX() - stack.GetPositionX()) / away;
+    float const uy = (centroid.GetPositionY() - stack.GetPositionY()) / away;
     float lead = 0.0f;
     for (Position const& pos : held)
         lead = std::max(lead, (pos.GetPositionX() - centroid.GetPositionX()) * ux +
@@ -156,16 +158,17 @@ Position LeftoverFace(LateState const& st, Player* bot, Position const& beside)
     return Position(centroid.GetPositionX() + ux * reach, centroid.GetPositionY() + uy * reach, FloorZ());
 }
 
-bool LeftoverSpot(LateState const& st, Player* bot, float frame, Position& out)
+bool LeftoverSpot(LateState const& st, Player* bot, Position const& anchor, Position const& stack, float frame,
+                  Position& out)
 {
     Accept const accept = [&](Position const& p) { return !PointFouled(st, bot, p); };
     for (float const side : LEFTOVER_SIDES)
     {
-        Position const beside = PointAt(st.anchor, frame + side, LEFTOVER_BESIDE);
+        Position const beside = PointAt(anchor, frame + side, LEFTOVER_BESIDE);
         if (PointFouled(st, bot, beside))
             continue;
 
-        Position const preferred = LeftoverFace(st, bot, beside);
+        Position const preferred = LeftoverFace(bot, beside, stack);
         if (!PointFouled(st, bot, preferred))
         {
             out = preferred;
@@ -178,6 +181,37 @@ bool LeftoverSpot(LateState const& st, Player* bot, float frame, Position& out)
     }
 
     return false;
+}
+
+Position HealedSpot(LateState const& st, Player* bot, std::vector<Player*> const& members, Position const& spot)
+{
+    std::vector<Position> healers;
+    for (Player* member : members)
+        if (IsLkHealer(member) && !UnableToAct(member))
+            healers.push_back(member->GetPosition());
+
+    size_t const needed = std::min(healers.size(), LEFTOVER_HEALERS);
+    auto const healed = [&](Position const& p)
+    {
+        return static_cast<size_t>(std::count_if(healers.begin(), healers.end(), [&p](Position const& healer)
+                                                 { return healer.GetExactDist2d(p) <= LEFTOVER_HEALED; })) >= needed;
+    };
+    if (healed(spot))
+        return spot;
+
+    std::sort(healers.begin(), healers.end(), [&spot](Position const& a, Position const& b)
+              { return a.GetExactDist2d(spot) < b.GetExactDist2d(spot); });
+    Position const& toward = healers[needed - 1];
+    float const way = spot.GetExactDist2d(toward);
+    for (float step = ANCHOR_SLIDE_STEP; step < way; step += ANCHOR_SLIDE_STEP)
+    {
+        Position next = Toward(spot, toward, step);
+        next.m_positionZ = FloorZ();
+        if (healed(next) && !PointFouled(st, bot, next))
+            return next;
+    }
+
+    return spot;
 }
 
 bool SetFouled(LateState const& st, Player* bot, Position const& anchor, float frame)
@@ -246,6 +280,7 @@ void UpdateStack(LateState& st, Player* bot, Creature* boss, std::vector<Player*
     {
         st.stackValid = false;
         st.leftover = false;
+        st.campLeftover = false;
         st.loose = false;
         st.frameFor = 0;
         st.homeFor = 0;
@@ -301,7 +336,13 @@ void UpdateStack(LateState& st, Player* bot, Creature* boss, std::vector<Player*
     st.holderSpot = PointAt(st.anchor, frame + HOLDER_OFFSET.deg, HOLDER_OFFSET.r);
     st.freeSpot = PointAt(st.anchor, frame + FREE_OFFSET.deg, FREE_OFFSET.r);
     st.stackCentre = PointAt(st.anchor, frame + STACK_OFFSET.deg, STACK_OFFSET.r);
-    st.leftover = !LeftoversOf(bot).empty() && LeftoverSpot(st, bot, frame, st.leftoverSpot);
+    st.leftover =
+        !LeftoversOf(bot).empty() && LeftoverSpot(st, bot, st.anchor, st.stackCentre, frame, st.leftoverSpot);
+    st.campLeftover = drag && st.freeTank && LeftoverOn(bot, st.freeTank) &&
+                      LeftoverSpot(st, bot, st.home, st.camp, homeFrame, st.campLeftoverSpot);
+    if (st.campLeftover)
+        st.campLeftoverSpot = HealedSpot(st, bot, members, st.campLeftoverSpot);
+
     st.stackValid = true;
 
     st.loose = !two && StandsLoose(st, bot);
@@ -339,14 +380,15 @@ bool StackSpotOf(LateState const& st, Player* bot, IccLichKingPhaseId phase, Pos
     bool inCamp = false;
     if (bot->GetGUID() == st.holder)
     {
-        bool const keep = st.leftover && LeftoverOn(bot) && SpareTankAble(st, bot);
+        bool const keep = st.leftover && LeftoverOn(bot, bot->GetGUID()) && SpareTankAble(st, bot);
         want = keep ? st.leftoverSpot : st.holderSpot;
         tag = keep ? "holder leftover" : "holder";
     }
     else if (bot->GetGUID() == st.freeTank)
     {
-        want = st.leftover ? st.leftoverSpot : st.freeSpot;
-        tag = st.leftover ? "leftover" : "free";
+        inCamp = st.campLeftover;
+        want = inCamp ? st.campLeftoverSpot : st.leftover ? st.leftoverSpot : st.freeSpot;
+        tag = inCamp ? "camp leftover" : st.leftover ? "leftover" : "free";
     }
     else
     {
