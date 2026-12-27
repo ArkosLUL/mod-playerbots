@@ -69,8 +69,14 @@ void DefineHalion(EncounterBuilder& e)
     e.Node<RsHalionStandTrigger, RsHalionStandAction>(ACTION_RAID + 2, EncounterRow::Mover);
     e.Node<RsHalionChainHealTrigger, RsHalionChainHealAction>(ACTION_RAID + 1.5f);
     e.Node<RsHalionRealmHealTrigger, RsHalionRealmHealAction>(ACTION_MEDIUM_HEAL + 7.5f);
+    e.Node<RsHalionDecayTrigger, RsHalionDecayAction>(ACTION_HIGH + 9.5f);
+    e.Node<RsHalionPileWarriorTrigger>("whirlwind", ACTION_HIGH + 6.5f);
+    e.Node<RsHalionPileCatTrigger>("swipe (cat)", ACTION_HIGH + 5);
     e.Node<RsHalionExposeTrigger, RsHalionExposeAction>(ACTION_HIGH + 4.6f);
+    e.Node<RsHalionPilePaladinTrigger>("divine storm", ACTION_HIGH + 4);
+    e.Node<RsHalionPilePaladinTrigger>("consecration", ACTION_HIGH + 3);
     e.Node<RsHalionDemoralizeTrigger>("demoralizing shout", ACTION_HIGH + 3);
+    e.Node<RsHalionPileRogueTrigger>("fan of knives", ACTION_NORMAL + 5);
 
     e.LiveMultiplier<RsHalionHoldMultiplier>(Family::Spell | Family::Melee | Family::Attack);
     e.LiveMultiplier<RsHalionCollectMultiplier>(Family::Spell);

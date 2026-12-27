@@ -7,7 +7,9 @@
 #include "HalionAdds.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <tuple>
+#include <vector>
 
 #include "Creature.h"
 #include "EncounterHelpers.h"
@@ -40,6 +42,8 @@ constexpr float SHOT_NEAREST = 12.0f;
 constexpr float MELEE_EMBER_REACH = 8.0f;
 constexpr float RANGED_EMBER_REACH = 34.0f;
 constexpr float COLLECT_REACH = 30.0f;
+constexpr float PILE_REACH = 8.0f;
+constexpr std::size_t PILE_FROM = 3;
 constexpr float AREA_TAUNT_REACH = 9.0f;
 constexpr uint32 AREA_TAUNT_FROM = 3;
 constexpr float AREA_TAUNT_TURNS_DRAGON = 30.0f;
@@ -150,12 +154,22 @@ Creature* PickEmber(HalionState const& state, Player* bot, float reach, uint32 n
     return best;
 }
 
-bool TurnsToDragon(HalionState const& state, Player* bot)
+bool IsHeldBack(HalionState const& state, Player* bot)
 {
     auto const mine = state.mine.find(bot->GetGUID());
+    return mine != state.mine.end() && mine->second.hold != HalionHold::None;
+}
+
+bool TurnsToDragon(HalionState const& state, Player* bot)
+{
     return state.stage == HalionStage::Both && state.physicalStep >= RsHalionPlan::STEP_AHEAD &&
-           DutyOf(state, bot) == Duty::OutsideDamage &&
-           (mine == state.mine.end() || mine->second.hold == HalionHold::None);
+           DutyOf(state, bot) == Duty::OutsideDamage && !IsHeldBack(state, bot);
+}
+
+bool StaysOnDragon(HalionState const& state, Player* bot)
+{
+    bool const behind = state.stage == HalionStage::Both && state.physicalStep <= RsHalionPlan::STEP_BEHIND;
+    return !PlayerbotAI::IsRanged(bot) && state.physical.active && !behind && !IsHeldBack(state, bot);
 }
 
 bool LeavesInferno(HalionState const& state, Creature* inferno, Player* bot, uint32 now)
@@ -280,7 +294,7 @@ Creature* PickAdd(HalionState const& state, Player* bot, uint32 now)
     if (inferno && turns && LeavesInferno(state, inferno, bot, now))
         return nullptr;
 
-    if (inferno || state.burn || turns)
+    if (inferno || state.burn || turns || StaysOnDragon(state, bot))
         return inferno;
 
     return PickEmber(state, bot, ranged ? RANGED_EMBER_REACH : MELEE_EMBER_REACH, now);
@@ -308,6 +322,57 @@ Creature* PickStrayEmber(HalionState const& state, Player* bot)
                 bestOut = out;
             });
     return best;
+}
+
+std::vector<Point> HalionPileAt(PlayerbotAI* botAI)
+{
+    std::vector<Point> pile;
+    HalionState const* state = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!state || !state->embers || !IsDutyBot(bot) || !PlayerbotAI::IsMelee(bot) || PlayerbotAI::IsTank(bot) ||
+        IsHealer(bot) || RealmOf(bot) != HalionRealm::Physical)
+        return pile;
+
+    Duty const duty = DutyOf(*state, bot);
+    if (duty != Duty::OutsideDamage && duty != Duty::InsideDamage)
+        return pile;
+
+    uint32 const now = getMSTime();
+    EachAdd(*state, NPC_LIVING_EMBER,
+            [&](ObjectGuid /*guid*/, HalionSighting const& ember)
+            {
+                if (IsAwake(ember, EMBER_WAKES_MS, now) && Distance(At(bot), ember.at) <= PILE_REACH)
+                    pile.push_back(ember.at);
+            });
+    if (pile.size() < PILE_FROM)
+        pile.clear();
+
+    return pile;
+}
+
+bool GetHalionDecay(PlayerbotAI* botAI, uint32& spellId, Position& spot)
+{
+    Player* bot = botAI->GetBot();
+    if (bot->getClass() != CLASS_DEATH_KNIGHT)
+        return false;
+
+    std::vector<Point> const pile = HalionPileAt(botAI);
+    if (pile.empty())
+        return false;
+
+    spellId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", "death and decay")->Get();
+    if (!spellId || bot->GetSpellHistory()->HasCooldown(spellId))
+        return false;
+
+    Point middle;
+    for (Point const& at : pile)
+    {
+        middle.x += at.x / static_cast<float>(pile.size());
+        middle.y += at.y / static_cast<float>(pile.size());
+    }
+
+    spot = Spot(middle);
+    return true;
 }
 
 bool HalionAreaTauntDue(PlayerbotAI* botAI)

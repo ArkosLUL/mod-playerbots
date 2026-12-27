@@ -325,6 +325,19 @@ bool RsHalionTankBuffAction::Execute(Event /*event*/)
     return tank && botAI->CastSpell(spell, tank);
 }
 
+bool RsHalionDecayAction::Execute(Event /*event*/)
+{
+    uint32 spellId = 0;
+    Position spot;
+    if (!GetHalionDecay(botAI, spellId, spot))
+        return false;
+
+    float const x = spot.GetPositionX();
+    float const y = spot.GetPositionY();
+    float const z = spot.GetPositionZ();
+    return botAI->CanCastSpell(spellId, x, y, z) && botAI->CastSpell(spellId, x, y, z);
+}
+
 bool RsHalionExposeAction::Execute(Event /*event*/)
 {
     Creature* dragon = GetHalionExposeTarget(botAI);

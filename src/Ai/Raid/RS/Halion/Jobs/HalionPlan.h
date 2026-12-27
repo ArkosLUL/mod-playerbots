@@ -621,18 +621,18 @@ inline float TankWaitBearing(Cutter const& cutter, Volley const& volley, Point d
     return Bearing(dragon, Polar(cutter.pivot, turned, Distance(cutter.pivot, at)));
 }
 
+constexpr uint32_t STEP_BEHIND = 4;
 constexpr uint32_t STEP_AHEAD = 6;
 constexpr uint32_t STEP_FAR_AHEAD = 7;
 
 inline std::size_t DealersOnTheDragon(uint32_t step, std::size_t inside)
 {
-    constexpr uint32_t BEHIND = 4;
     constexpr std::size_t MOST_BEHIND = 6;
     constexpr std::size_t MOST_FAR_BEHIND = 4;
-    if (step > BEHIND)
+    if (step > STEP_BEHIND)
         return std::numeric_limits<std::size_t>::max();
 
-    return std::clamp<std::size_t>(inside, 1, step == BEHIND ? MOST_BEHIND : MOST_FAR_BEHIND);
+    return std::clamp<std::size_t>(inside, 1, step == STEP_BEHIND ? MOST_BEHIND : MOST_FAR_BEHIND);
 }
 
 struct Chaser
