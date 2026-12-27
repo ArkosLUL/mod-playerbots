@@ -116,7 +116,8 @@ and at the tank's place the blast reaches nobody else.
 - **His abilities go to the Inferno until it dies, his swings stay on Halion** (`GetHalionSwing`, the generic melee
   node blocked meanwhile): it can't be taunted, so his damage is what holds it, and swings on it make Halion
   circle. He turns to Halion
-  when somebody there reaches 90% of his threat, until that is under 80%. Damage on it stops at 90% of
+  when somebody there reaches the dragon's brake (`BrakeOf`: 90% of his threat until 80% in Halion's first 20 s, then 100%
+  until 95%). With a lower limit than the brake's he would stay on Halion for good. Damage on the Inferno stops at 90% of
   **his** threat, its victim's too, while it is within 15 yd of him; farther out only its victim's threat counts.
 - **In phase three a loose one burns**: off him for 2 s and more than 15 yd away, all ranged shoot it without that
   brake or the 14 s wait. He can't fetch it back, and held back it lived 38 s among the raid instead of 20.

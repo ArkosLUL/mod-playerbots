@@ -31,10 +31,8 @@ constexpr uint32 RELEASE_AFTER_HIT_MS = 5000;
 constexpr uint32 RELEASE_LATEST_MS = 8000;
 constexpr uint32 REDIRECT_OPENER_MS = 10000;
 constexpr uint32 BRAKE_EARLY_MS = 20000;
-constexpr float EARLY_BRAKE_AT = 0.9f;
-constexpr float EARLY_BRAKE_UNTIL = 0.8f;
-constexpr float BRAKE_AT = 1.0f;
-constexpr float BRAKE_UNTIL = 0.95f;
+constexpr HalionBrake EARLY_BRAKE{0.9f, 0.8f};
+constexpr HalionBrake LATER_BRAKE{1.0f, 0.95f};
 constexpr float TRICKS_RANGE = 20.0f;
 constexpr float TAUNT_RANGE = 30.0f;
 constexpr uint32 SPELL_MISDIRECTION_CAST = 34477;
@@ -118,11 +116,9 @@ bool NearsTheTank(HalionState const& state, Player* bot, HalionDragon const& dra
     if (!unit || !tank || tank == bot || RealmOf(tank) != RealmOf(bot))
         return false;
 
-    bool const early = getMSTimeDiff(dragon.activeMs, getMSTime()) < BRAKE_EARLY_MS;
-    float const from = early ? EARLY_BRAKE_AT : BRAKE_AT;
-    float const until = early ? EARLY_BRAKE_UNTIL : BRAKE_UNTIL;
+    HalionBrake const brake = BrakeOf(dragon, getMSTime());
     float const own = unit->GetThreatMgr().GetThreat(bot);
-    return own > 0.0f && own >= (braked ? until : from) * unit->GetThreatMgr().GetThreat(tank);
+    return own > 0.0f && own >= (braked ? brake.until : brake.from) * unit->GetThreatMgr().GetThreat(tank);
 }
 
 HalionHold HoldFor(HalionState const& state, Player* bot, HalionHold before)
@@ -136,6 +132,11 @@ HalionHold HoldFor(HalionState const& state, Player* bot, HalionHold before)
 
     return NearsTheTank(state, bot, dragon, before == HalionHold::Threat) ? HalionHold::Threat : HalionHold::None;
 }
+}
+
+HalionBrake BrakeOf(HalionDragon const& dragon, uint32 now)
+{
+    return getMSTimeDiff(dragon.activeMs, now) < BRAKE_EARLY_MS ? EARLY_BRAKE : LATER_BRAKE;
 }
 
 void UpdateRelease(HalionState& state, Player* bot, uint32 now)
@@ -218,7 +219,7 @@ bool IsHalionTricksOwned(PlayerbotAI* botAI)
 {
     HalionState const* state = LiveState(botAI);
     Player* bot = botAI->GetBot();
-    if (!state || bot->getClass() != CLASS_ROGUE)
+    if (!state || !IsDutyBot(bot) || bot->getClass() != CLASS_ROGUE)
         return false;
 
     if (RealmOf(bot) == HalionRealm::Twilight)

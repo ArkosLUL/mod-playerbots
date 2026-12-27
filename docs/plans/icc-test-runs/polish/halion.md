@@ -139,6 +139,8 @@ externals at an Inferno would save. What an Ember's health costs a real raid: a 
 2. *Threat.* The brake lets go later (90/80% for 20 s after a dragon wakes, then 100/95%), and inside every ready Tricks and
    Misdirection goes to the tank: 88% went to damage dealers, who then overtook him. Replay: 4.3 s (A 6.0, B 6.9, C 0.6), crossings of
    110% from 4 to 0. All who go out at 50% save theirs from 57% on, both hunters too: the second gives his to Halion's tank as he wakes.
+   Halion's tank leaves the Inferno for Halion at the same limits (`BrakeOf`): at the old 90/80% dealers now running at 90 to 100%
+   would have kept him off it. Not replayed.
 3. *Expose Armor for a realm without a warrior or worm*: B's inside dragon wore no armor debuff at all, C's 19% of phase three. The class
    trigger looks at the whole raid.
 4. *Ember tank 3 yd past the ball's middle, phase three only*: Embers beside the Inferno 21% less of the time, a melee reach of 77% (95).
@@ -157,6 +159,7 @@ externals at an Inferno would save. What an Ember's health costs a real raid: a 
 | 2 | stopped for threat in phase two | 109 s | 30 s | a dragon on no tank over 0.3 s a minute after 50% (0.15), or one turned dragon kills three in 2 pulls: brake back to 90/80%, redirects stay |
 | 2 | redirects inside on a tank | 12% of 6.3 a pull | 90% | |
 | 2 | outside tank dead within 25 s after 50% | 0 of 27 | 0 | over 3 |
+| 2 | Infernos held four fifths of their time in phase three, 22 up | 81% | 81% | under 73% |
 | 3 | armor debuff inside, B; C in phase three | 0; 19% | 85% | B's melee in phase two gain under 3% on its casters while not stopped |
 | 4 | Ember health in phase three | 1.58 | 1.45 | over 1.50, or Embers kill more |
 

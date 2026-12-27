@@ -16,6 +16,14 @@ class Unit;
 
 namespace RsHalion
 {
+struct HalionBrake
+{
+    float from = 0.0f;
+    float until = 0.0f;
+};
+
+HalionBrake BrakeOf(HalionDragon const& dragon, uint32 now);
+
 void UpdateRelease(HalionState& state, Player* bot, uint32 now);
 void UpdateHold(HalionState& state, Player* bot);
 
