@@ -77,8 +77,9 @@ check skipped every passenger, the captain ignored all boarders but rogues (Kill
 and the kills were easier than they should be.
 
 That check finds no deck between the ships, so a jump it catches there stops in the air (28 of 1,501 jumps
-before `2b308c666`, one bot a pull): the bot loses its ship, and its chase then led it down below the deck.
-`GsbOverGap` holds everything else and the jump action walks it on in a straight line to the landing point,
+before `2b308c666`, one bot a pull): the bot loses its ship, and its walk to a target then led it down below
+the deck, since every path of a bot without a ship ends on the ground, 33 yd under it. `GsbOverGap` holds
+everything else and the jump action sends it on with `JumpTo`, which asks for no path, to the landing point
 or home.
 
 ## Home deck

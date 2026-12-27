@@ -43,13 +43,13 @@ pull yet.
 
 **Where 25H's time and yards went** (`9aed8c1b4`, 30 pulls): a freeze 34.7 s,
 the tank landing at +4.9 s and the party at +16.1; the fourth cannon manned
-10.8 s after the thaw, 84 of 236 gunners later than 6 s and 18 never; 5,812 yd a
+15.8 s after the thaw by `--freezes`, and in 19 of 59 freezes never; 5,812 yd a
 pull, 1,767 of them dodges.
 
 **Open failures, ranked.**
 
 1. Party late on the mage: +16.1 s into a 34.7 s freeze. R4, not run.
-2. Cannons empty after the thaw: 10.8 s to the fourth seat. R4, not run.
+2. Cannons empty after the thaw: 15.8 s to the fourth seat. R4, not run.
 3. Walking: 5,812 yd at 25H. R4 takes dodges, walks back and gunners; the jump's
    fixed starting point (about 690 yd) is proposal 4.
 4. The captain's Cleave and melee on the party, hidden since `2b308c666`, come
@@ -137,8 +137,11 @@ the 5.
   All as before the merge. Axethrowers lose their throws at boarders.
 - `de9102fca`, **found while checking that.** The lookup finds no deck between
   the ships and stops the jump there: 28 of 1,501 jumps before the merge, 0 of
-  1,539 after. The bot's chase then led it below the deck. Now nothing else
-  moves such a bot and the jump action walks it on in a straight line.
+  1,539 after. The bot's walk to its target then led it below the deck, since
+  a path without a ship ends on the ground (z 434, the deck is at 467). Now
+  nothing else moves such a bot and the jump action sends it on with `JumpTo`,
+  which asks for no path. Its first version used `MoveTo` and would have led it
+  down the same way; the review changed it.
 - `7d3327b6b`, **party late.** It waited for the ice, then for a tank's hold or
   15 s. The mage is known as he spawns, by his home slot; the tank goes then,
   the party once a tank has landed and the landing point is clear.
@@ -160,26 +163,27 @@ the thaw, and his landing as tank lets the party go like a bot's.
 |---|---|---|
 | Kills | every pull | every pull |
 | Kill median | 2:00 or less (2:37) | under 2:03, aim 1:40 |
-| Freeze | 20 s or less (34.7) | shorter than on `9aed8c1b4` |
-| Yards a pull | 3,500 or less (5,812) | fewer than on `9aed8c1b4` |
-| Fourth cannon after the thaw | 4 s or less (10.8) | 4 s or less |
+| Freeze | 20 s or less (34.7) | 20 s or less (34.2) |
+| Yards a pull | 3,500 or less (5,812) | under 4,250 (4,250) |
+| Fourth cannon after the thaw | 4 s or less (15.8) | 4 s or less (18.2) |
 | Captain on the board tank | over half of every freeze | the same |
-| Rocket hits a pull | not above 10.7 | not up |
+| Rocket hits a pull | not above 10.7 | not above 5.5 |
 | Falls between the ships | 0 (0.9 before the merge) | 0 |
 
 **Back-outs.** All of it: deaths above 1 a pull at either size (0.4 at 25H, 29
-in 30 at 25N), or a wave that overruns the home deck. By change, each with
+in 30 at 25N), or a wave that overruns the home deck: more than 6 attackers
+alive on it at once by `--walking` (never above 5 now). By change, each with
 `git revert`, newest first where they overlap (`2f1a801b7`, `4d7435b60`,
 `7d3327b6b`):
 
 - `7d3327b6b`: Cleave or the captain's melee kill party members who landed
   before he attacked the tank, more than 0.5 a pull.
-- `4d7435b60`: rocket hits above 10.7 a pull at 25H, or ranged and healers
-  standing without a target in range or sight.
+- `4d7435b60`: rocket hits above 10.7 a pull at 25H or 5.5 at 25N, or home
+  ranged without a target for more than 50% of a pull (40% now).
 - `2f1a801b7`: a gunner hit by two rockets in one freeze, or the fourth seat
   still later than 6 s.
-- `eda197f8a`: comes out alone; the captain then ignores boarders again.
-  `de9102fca` does nothing without it.
+- `eda197f8a`: more than 0.9 falls between the ships a pull. Comes out alone;
+  the captain then ignores boarders again. `de9102fca` does nothing without it.
 
 **Unchecked places.** No new fixed point on either deck. Gunners wait where the
 eject drops them, 6.4 yd (0 to 8.3) from the own cannon in 492 ejects, most

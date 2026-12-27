@@ -82,7 +82,7 @@ bool GsbSeatFirst(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
     GsbState const* state = StateOf(bot);
-    if (!state || bot->GetVehicle())
+    if (!state || bot->GetVehicle() || DutyIn(*state, bot) != GsbDuty::Cannon)
         return false;
 
     auto const found = state->seatRush.find(bot->GetGUID());
