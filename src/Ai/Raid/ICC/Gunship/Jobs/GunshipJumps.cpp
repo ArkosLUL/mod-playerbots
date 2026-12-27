@@ -132,6 +132,9 @@ std::vector<Position> LandingsOn(GsbState const& state, GsbSide const& side, Pla
             return {spot, side.landing};
     }
 
+    if (IsRangedDpsPlayer(bot))
+        return side.rangedPlaces;
+
     return KillsMage(state, bot) ? side.enemyPlaces : std::vector<Position>{side.landing};
 }
 

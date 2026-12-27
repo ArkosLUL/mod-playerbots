@@ -89,6 +89,7 @@ struct GsbSide
     Position freezeSlot;
     std::vector<Position> homePlaces;
     std::vector<Position> enemyPlaces;
+    std::vector<Position> rangedPlaces;
 };
 
 enum class GsbDeck : uint8

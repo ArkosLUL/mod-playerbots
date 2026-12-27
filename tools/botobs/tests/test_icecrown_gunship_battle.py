@@ -5,7 +5,7 @@
 A synthetic pull pins the freeze steps, the thaw stacks, the roster, the deck times, the boarding windows,
 the cannon aims, the dodges, the captain-name alias, the captain's Cleave chains, the burst cooldowns and
 the boarding party's burst saved for the first mage, a second one pins a freeze's landings and seats, the
-yards on foot and the rocket jumps, and the shared v14 fixture shows every section reads
+yards on foot, the rocket jumps and what the home ranged do to the mage, and the shared v14 fixture shows every section reads
 empty on a trace that is not the gunship.
 """
 from __future__ import annotations
@@ -209,6 +209,40 @@ def jumping_pull() -> list[dict]:
     return kept + [{"t": when, "e": "snap", "u": [high(SHIV, x, y, z)]} for when, x, y, z in path] + [
         flight(27500, SHIV), flight(30200, SHIV, over=1), flight(48600, SHIV), flight(49900, SHIV, over=1),
         note(26000, ARROW, gsb.JUMP, "refused"),
+    ]
+
+
+def ranged_pull() -> list[dict]:
+    """A home ranged walks 4 yd, jumps and casts at the mage 2 s after his landing, while one of two boarders
+    on the raid's deck dies and the other hits the home tank."""
+    second = (1 << 32) | 905
+
+    def dealt(line: list, total: int) -> list:
+        return line[:11] + [total] + line[12:]
+
+    def seen(when: int, x: float, y: float, z: float, mage: float, *damage: int, add: float = 0.0) -> dict:
+        lines = [dealt(high(ARROW, x, y, z), damage[0]), dealt(spot(SHIV, 1.0, ENEMY_Y, target=MAGE), damage[1]),
+                 spot(MAGE, 0.0, ENEMY_Y, mage), spot(ADD, 5.0, HOME_Y, 50.0, target=WARD),
+                 spot(second, 5.0, HOME_Y, add, target=WARD), spot(WARD, 5.0, HOME_Y, 70.0 + add / 5)]
+        if mage < 100.0:
+            lines[0][7] = MAGE
+        return {"t": when, "e": "snap", "u": lines}
+
+    kept = [rec for rec in crossing_pull() if rec.get("e") != "snap" and
+            (rec.get("g"), rec.get("k")) not in ((ARROW, gsb.DUTY), (ARROW, gsb.DECK))]
+    return kept + [
+        seen(25000, 0.0, 2046.0, 467.0, 100.0, 500, 0, add=100.0),
+        seen(26000, 4.0, 2046.0, 467.0, 100.0, 700, 0, add=100.0),
+        seen(30000, 4.0, 2030.0, 476.0, 100.0, 700, 0, add=100.0),
+        seen(31000, 4.0, 2020.0, 467.0, 100.0, 700, 1000),
+        seen(34000, 4.0, 2020.0, 467.0, 60.0, 4700, 9000),
+        seen(48000, 4.0, 2020.0, 467.0, 0.0, 6700, 20000),
+        {"t": 0, "e": "unit", "g": ADD, "en": 36957, "n": "Kor'kron Reaver", "mhp": 200000},
+        {"t": 0, "e": "unit", "g": second, "en": 36957, "n": "Kor'kron Reaver", "mhp": 200000},
+        note(100, ARROW, gsb.DUTY, "homeranged"),
+        note(100, WARD, gsb.DUTY, "hometank"),
+        flight(28500, ARROW), flight(30900, ARROW, over=1),
+        {"t": 33000, "e": "cast", "s": ARROW, "sp": 49052, "tgt": MAGE},
     ]
 
 
@@ -434,6 +468,22 @@ class SyntheticPull(unittest.TestCase):
         with contextlib.redirect_stdout(out):
             gsb.show_jumps(load([rec for rec in jumping_pull() if rec.get("t") != 52000]))
         self.assertIn("    home 1 jump(s): 1 never landed; 1 stopped in the air\n", out.getvalue())
+
+    def test_the_home_ranged_on_the_mage(self):
+        [row] = gsb.ranged_rows(load(ranged_pull()))
+        self.assertEqual(row["crossed"], [(ARROW, 6000, 8000)])
+        self.assertEqual(row["yards"]["homeranged"], 4.0)
+        self.assertEqual(dict(row["hurt"]), {"homeranged": 6000, "boarder": 20000})
+        self.assertEqual(row["wave"], [(2, 300000.0), (2, 300000.0), (1, 100000.0)])
+        self.assertEqual((set(row["aims"]), row["low"], row["died"]), ({"hometank"}, {"hometank": 70.0, "homeheal": None}, []))
+
+    def test_ranged_section(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            gsb.show_ranged(load(ranged_pull()))
+        self.assertIn("freeze at 0:30.000: 1 of 1 crossed\n    landed +6.0, first cast on him +8.0: Arrow +6.0/+8.0\n",
+                      out.getvalue())
+        self.assertIn("damage on him: boarder 20k, homeranged 6k\n", out.getvalue())
 
     def test_the_horde_raids_own_deck_is_the_southern_one(self):
         self.assertEqual([gsb.deck_side(y) for y in (2050.0, 2000.0, 2420.0, 2449.0)],

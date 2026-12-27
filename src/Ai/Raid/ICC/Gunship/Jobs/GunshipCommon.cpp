@@ -55,6 +55,13 @@ GsbSide const GSB_ALLIANCE{false,
                             Position(-377.1f, 2011.4f, 467.12f),
                             Position(-379.0f, 2012.6f, 467.08f),
                             Position(-380.5f, 2012.2f, 467.08f),
+                            Position(-379.6f, 2014.3f, 467.13f)},
+                           {Position(-382.5f, 2021.3f, 467.33f),
+                            Position(-382.05f, 2019.95f, 467.3f),
+                            Position(-381.6f, 2018.6f, 467.26f),
+                            Position(-381.15f, 2017.25f, 467.18f),
+                            Position(-380.7f, 2015.9f, 467.18f),
+                            Position(-380.6f, 2022.1f, 467.42f),
                             Position(-379.6f, 2014.3f, 467.13f)}};
 
 GsbSide const GSB_HORDE{true,
@@ -91,6 +98,13 @@ GsbSide const GSB_HORDE{true,
                          Position(-449.8f, 2456.7f, 470.9f),
                          Position(-448.2f, 2455.1f, 470.9f),
                          Position(-449.6f, 2455.0f, 470.9f),
+                         Position(-448.0f, 2453.6f, 470.9f)},
+                        {Position(-451.4f, 2453.2f, 470.9f),
+                         Position(-452.9f, 2453.1f, 470.9f),
+                         Position(-454.4f, 2452.9f, 470.9f),
+                         Position(-455.9f, 2452.8f, 470.9f),
+                         Position(-452.0f, 2454.7f, 470.9f),
+                         Position(-453.5f, 2454.6f, 470.9f),
                          Position(-448.0f, 2453.6f, 470.9f)}};
 
 char const* DeckName(GsbDeck deck)

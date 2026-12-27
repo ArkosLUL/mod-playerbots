@@ -45,11 +45,10 @@ bool BoardsAtFreeze(GsbState const& state, Player* bot, GsbDuty duty)
         case GsbDuty::BoardTank:
         case GsbDuty::BoardHeal:
         case GsbDuty::Boarder:
+        case GsbDuty::HomeRanged:
             return true;
         case GsbDuty::Cannon:
             return !IsRangedDpsPlayer(bot) || state.rangedBoard;
-        case GsbDuty::HomeRanged:
-            return state.rangedBoard;
         default:
             return false;
     }
