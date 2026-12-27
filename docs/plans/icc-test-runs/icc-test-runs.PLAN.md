@@ -1418,16 +1418,40 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
   - **Merged for 263:** Halion r13 `0da2d59b4` (464's proposal 5: Heroism once a tank has held him for 5 s; hunters keep Misdirection for a landing and
     his tank pulls the Inferno from range; no new places), the countdown session's `f293774de` with mod-dungeon-clear `3fec334` (waiting places at 14 more
     bosses).
-  - **263**, on `f293774de`, no new raid after 00:12 as the PC goes off at 00:30: Halion 25H 60 and 25N 30 (r13), Lich King 25H 30 (r63 again, a second
+  - **263**, 23:40 to 00:11 on `f293774de`, 120 raids, no freeze, server stopped at 00:15 for the PC: Halion 25H 60 and 25N 30 (r13), Lich King 25H 30 (r63 again, a second
     sample), 225 countdown pulls the user approved in the countdown session, 15 each at 25N: Kologarn, Iron Assembly, Sartharion, Tenebron, Shadron,
     Vesperon, Baltharus, Saviana, Anub'Rekhan, Faerlina, Maexxna, Heigan, Four Horsemen, Sapphiron, Malygos (speed kill off). Its analysis is theirs.
-  - **Lanes running:** Lich King r64 `fix` (the early lost pulls of 260, and 463's round two: nobody shoots a siphoner, the under-10% rule goes too, out over
-    60 Life Siphon deaths in 30 pulls as 49 were there before); Lich King r65 `positions`, plan only (463's round three: warlocks, hunters and mages apart
-    from the pile in phase two), worktree `rt-polish-val-kyr-twins`.
-  - **No `tactics` lane for the Lich King at 25H:** the research session does a third study of him (the clock, and everything after 40%), ordered by the
-    user there on 2026-12-27.
-  - **Next lanes:** Rotface `positions`; Putricide: his melee's walks and the 52 s a pull of holds before 80 and 35%, not his ranged again (r41's replay
-    found 2 s in nine layouts).
+
+    | Boss | Kills (clean) | Median | Before |
+    |---|---|---|---|
+    | Halion 25H (r13) | 22 of 60 (19): A 8, B 8, C 6 of 20 | 7:28 | 23 of 60 |
+    | Halion 25N (r13) | 30 (30) | 4:30 | 29, 4:34 |
+    | Lich King 25H (r63) | 0: 41.5% left, best 23%, 11 under 40% | | 40%, 31%, 14 (261) |
+    | The 15 countdown bosses | 15 of 15 each, Malygos 14 | | |
+
+    - *Halion r13 stays whole, but kills did not rise.* Met: 75% before the third meteor 57 of 60 (17; aim 48), 75% at 1:39 (1:49), late Infernos 2%
+      (20; aim 6), stops outside 73 s (81), nobody of 57 Ember tanks dead, his tank inside late 2 of 60 (20). Just missed: both hunters 10k+ at a
+      landing 72% (48; aim 75), the tank's ranged pull 78% (17; aim 80). Missed: 17 waves kill three or more (23; aim 10).
+    - *What loses now:* his tank dies within 4 s from 60% or more with the raid up in 24 of 60 pulls (11 of 30), 43 Cleave deaths while a tank
+      holds him, 2.13 raid deaths a minute in phase three, and C runs into the Berserk (10 of its 15 pulls without a clean kill), 0.4 to 3.5% left at 8:00.
+    - *Lich King r63:* verdict still to read, `the_lich_king.py --window` on `w263-the-lich-king.md`: members with neither cover an Infest (1.7), phase two
+      Infest deaths with 12 or more alive (122 in 261, 185 in 260, 96 in 257; aim 60, out over 85), healers' mana at its end (35%).
+  - **Merged, in no build yet:** Lich King r64 `04fbfe99a` (463's round two; warlocks stun a Frenzied Shambling again if nobody else can; tanks with spirits wait 1.5 and
+    2.5 s at the second Quake; Soul Reaper's strike in the heal forecast). Its limits for 30 pulls at 25H, with r64's own figures in his polish log: out
+    under 80k/s on him with 13 or more siphoners up or over 25 Life Siphon deaths with 12 or more alive; free tank dead before phase two over 4;
+    Shadowfury ready under 12; Shriek dead in the second Quake's first 4 s over 1 a winter or 2 spirit tanks fallen; over 12 strike deaths or over
+    6 paladins dead to Hand of Sacrifice.
+  - **Plans ready:**
+    - Lich King r65 (`polish/plans/the-lich-king-r65-positions.md`, 463's round three) advises against the move: +1.4k/s of 111k at 25H, 3 to 11 more Infest
+      deaths in 30 pulls. Asked, below. It found a bug for r66: only 2 of 180 warlocks have their circle down before the first Val'kyr wave.
+    - Putricide r42 `positions`, on branch `rt/polish-professor-putricide-r42` (`062f442fa`): stand walks give the turn back for instant casts, melee may
+      also stop 2, 4 or 6 yd behind him. About 4 to 6 s of a 6:57 kill. Ready for step `build`.
+  - **Next, once the PC is on:** no lane, window or server runs. Start window 264's build at once (Lich King 25H and 25N, 30 each, r64, with a recording at
+    25H), and two lanes beside it: Lich King r66 (470's first round and the circle bug) in `rt-polish-the-lich-king`, Putricide r42 `build`.
+    Then Halion r14 `fix` (his tank's deaths, Cleave, C's Berserk) in `rt-polish-vezax`, then Rotface `positions`.
+  - **Asked of the user on 2026-12-27, open:** close Sindragosa (25H, 25N), Sartharion 10N and Anub'arak 25H; the Lich King's free tank stands until his own
+    Shambling's running Shockwave cast ends (at most 1.25 s) on the walk to the first winter; one more melee inside at Halion from 50% on, not from 6:15;
+    Halion's Heroism later if the raid still wears the debuff at the pull; leave out 463's round three.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
   constellation kite at (1602, -279), Halion's note `hal.burstlet` flipping every tick.
@@ -5541,6 +5565,15 @@ proposal of the study is agreed.
      - Closed on the board: Blood Prince Council and Valithria (25H, 25N), Kel'Thuzad (10N, 25N), Gunship (25H, 25N).
 469. **Malygos is closed on the board** (2026-12-27, the user: "I want to see a fresh Malygos recording, you can drop it from scoreboard"), the speed kill
      at a median 4:24 included. The recording: `D:/OBSRecordings/raid-pov/malygos-25n-20261227-2307-overhead/pull1.mp4`, a kill at 5:04.
+470. **The third Lich King study's five proposals are all picked** (2026-12-27, the user in the research session: "Pass all five to the loop in that order"),
+     `docs/plans/lich-king-endgame-study/lich-king-endgame-study.PLAN.md` § Proposals, on top of r64:
+     - Round one: 1 (nobody dead at the return from Frostmourne) with 2 (the tanks leave earlier at the second Quake; r64's wait of 1.5 and 2.5 s there
+       has to be fitted to it). Round two: 3 (winter spirits on one spot, the leftover killed first) with 4 (one crossing between two trips). Then 5
+       (Bloodlust at the pull and in the first window after 10:05), only once 1 and 2 give clean trips.
+     - 3 replaces the part of 410 that puts the spirits' tanks between the three winter groups, the groups stay. 5 replaces 460.
+     - Judge a round by its "Works if", not by kills. "Nobody shoots the leftover spirit" is not picked, only the way out if 3 fails. The bear's
+       Rebirth (1c) is a row of his strategy, never druid class code (442). 1a's place at 28 yd in the Frostmourne room has no floor data, so the first
+       overhead recording checks it.
 
 ## Facts
 

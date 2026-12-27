@@ -62,10 +62,11 @@ blast, floor 10%, 10-man 15% (359; `--model`).
 
 **Status** on b2819878e and 547835028 (both r44's code). 25N 60 of 60, 7:18 to 7:31. 25H clean A 19, B 17, C 19 of 20,
 medians 6:13 to 6:23. Both pass 8 of 10. 10-man not pulled.
+Round 45, window 261 (`2aad9b056`): 30 of 30 clean at 25H and at 25N, every aim met.
 
 **Open failures** of 25H, ranked by cost:
 
-1. *The last air tomb* 2.7 s after the 4th bomb (25N 3.4): the west pair short of bots, mended in r45, not pulled.
+1. *The last air tomb* 2.7 s after the 4th bomb (25N 3.4): the west pair short of bots, mended in r45: 2.0 s, 25N 2.4.
 2. *No target:* 22-23% of the raid's damage in each design, up to 86 s of the kill, mostly forced.
 3. *Walks:* 24 s of casting a ranged or healer bot a pull, 79% of its walking not needed; `stand` costs most.
 4. *Last-phase deaths:* her breath through the raid once the holder falls; one a swap taunt turned (r45).

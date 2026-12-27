@@ -24,7 +24,7 @@ and at 25h on one build, then the 10n and 10h checks. No done call yet.
 
 **Polishing** (decision 287): the stuck rule is waived (decision 177's form: rounds go on while each fix
 holds for its own cause) for `winter adds`, `308 plague`, `add tank` and `enrage`, and 323's per-difficulty
-back-out (332); 405 and 409g have none. Newest, rounds 62 and 63, 30 pulls a size each: 25h no kill, best 31%; 25n 15 kills
+back-out (332); 405 and 409g have none. Newest, rounds 62 and 63, 60 pulls at 25h (windows 261, 263): no kill, best 23%; 30 a size at 25n: 15 kills
 both, 6 and 9 clean. 64 has no pulls yet.
 
 **Fight model** (builds `71cd04ca2` to `aeb1f818d`):

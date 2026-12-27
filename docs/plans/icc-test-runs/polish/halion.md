@@ -10,8 +10,8 @@ table with its `(lane may tune)` marks: `docs/plans/rs-rebuild/tactics/halion.md
 
 ## State
 
-Newest pulls read: `cbb942fba`, round 12, 60 at 25H and 30 at 25N (windows 258 and 259): 23 kills of 60 (3 in round 11, 11 in round 10). Round 13
-is built and not pulled.
+Newest pulls read: `f293774de`, round 13, 60 at 25H and 30 at 25N (window 263): 22 kills of 60 (23 in round 12), 30 of 30 at 25N. His aims are met, but
+his tank dies from 60% or more in 24 of the 60 pulls (11 of 30), so that comes next.
 
 **Fight model.** Phase one outside to 75%, phase two in the twilight realm to 50%, then both realms at once; berserk
 after 8 min. Outside a meteor every 40 s with four arms of flame, on 25H with an Inferno and up to 12 Embers. Combustion
@@ -88,8 +88,8 @@ damage to them.
 | 11 | outside dealers balance; next tank at the portal; healer heals himself; hunters step aside | stay: step 7 or higher 8.7% (15.1), 5.9 s (8.1), 11% dead (15) |
 | 11 | area spells held off a fresh Inferno; first tank stands | out in 12: 1.4M less damage by 1:45, Infernos late as often |
 | 12 | melee stay on Halion, area damage on the pile; last waves left to the Ember tank, one melee more inside; Light inside | work, all stay |
-| 13 | Heroism at the pull | not pulled |
-| 13 | Misdirection readied before the landing, tank's ranged pull | not pulled |
+| 13 | Heroism at the pull | stays: 75% before the third meteor in 57 of 60 pulls (17), kills 22 of 60 (23) |
+| 13 | Misdirection readied before the landing, tank's ranged pull | stays: late Infernos 2% (20), ranged pull 78% (17) |
 
 **Tried and rejected** (native simulation, `halion_plan_test.cpp`, unless said)
 
