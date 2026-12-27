@@ -88,6 +88,7 @@ public:
     std::vector<NextAction> getPrerequisites() override;
     bool Execute(Event event) override;
     bool isUseful() override;
+    bool isPossible() override;
 
     static bool CastOn(PlayerbotAI* botAI, Unit* corpse);
 };

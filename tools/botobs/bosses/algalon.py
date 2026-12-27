@@ -7269,8 +7269,7 @@ def show_afterhit(trace: Trace) -> None:
 def rebirth_rows(trace: Trace) -> list[dict]:
     """Per druid outside the tanks, over phase 1 up to its Rebirth: ms alive and unphased with a raid member dead,
     of them within REBIRTH_YD of a corpse and on algalon.spot=rebirth, and when it cast and on whom; `failed` class
-    Rebirth runs (in moonkin form with 65% mana or less the form stays and the cast is refused) and `dropped`, the
-    forms the node took off for it."""
+    Rebirth runs and `dropped`, the Rebirths it left a form for."""
     p1 = phase_one_span(trace)
     if p1 is None:
         return []
