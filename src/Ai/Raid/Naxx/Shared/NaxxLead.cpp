@@ -51,6 +51,16 @@ bool OutthreatsTank(TankLead const& lead, Player* healer, Unit* boss)
 }
 
 bool Braked(TankLead const& lead, Player* bot) { return Follows(lead, bot) && lead.braked.count(bot->GetGUID()); }
+
+bool GivesThreatToFighter(Player* bot, Action* action)
+{
+    if (bot->getClass() != CLASS_ROGUE || action->getName() != "tricks of the trade")
+        return false;
+
+    Unit* pick = action->GetTarget();
+    Player* receiver = pick ? pick->ToPlayer() : nullptr;
+    return receiver && !PlayerbotAI::IsTank(receiver);
+}
 }
 
 void UpdateLead(TankLead& lead, Player* bot, Unit* boss, std::vector<Player*> const& tanks, uint32 fightMs)
@@ -89,7 +99,8 @@ void KeepLead(TankLead const& lead, Player* bot, Unit* boss)
 
 bool BreaksLead(TankLead const& lead, Player* bot, Action* action, RaidSplashCache& splash, Unit* boss)
 {
-    return (AwaitsLead(lead, bot) || Braked(lead, bot)) && DamagesHeld(bot, action, splash, boss);
+    return GivesThreatToFighter(bot, action) ||
+           ((AwaitsLead(lead, bot) || Braked(lead, bot)) && DamagesHeld(bot, action, splash, boss));
 }
 
 bool HealsEarly(TankLead const& lead, Player* bot, Action* action, RaidSplashCache& splash, Unit* boss)
