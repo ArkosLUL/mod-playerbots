@@ -18,9 +18,10 @@ rounds: [history](history/icecrown-gunship-battle.md).
 
 **Fight model.** The raid shells the enemy ship from its cannons until Below
 Zero freezes them (first near 25 s, then 30-33.5 s after each freeze mage
-dies). The mage shows 5.4 s before the ice; the board tank jumps to the enemy
-deck then, the party right behind him, the melee kill the mage, everyone jumps
-home. The enemy captain (36939 Saurfang on Orgrim's Hammer) attacks only
+dies, so a shorter freeze brings the next one sooner by as much). The mage shows
+5.4 s before the ice; the board tank jumps to the enemy deck then, the party
+right behind him, the damage dealers kill the mage, everyone
+jumps home. The enemy captain (36939 Saurfang on Orgrim's Hammer) attacks only
 passengers of his own ship on his deck, never dies, stacks Battle Fury per hit
 (retreat at +200%) and casts Cleave 15284, which chains to the 2 players
 nearest his target within 10 yd of it in his front half. Boarders (from 0:11,
@@ -28,8 +29,7 @@ every 60 s), gunners and mortars hit the home deck. Only the captain is
 boss-flagged. What kills raids: Cleave and his melee on the boarding party.
 
 **Status.** Every design clears it at both sizes; open for speed and less
-walking by decision 456. Round 5 (jumps from where a bot stands) walks less and
-is not faster.
+walking by decision 456, whose last proposal is round 6: not run.
 
 | Build | Size | Kills | Median | Deaths |
 |---|---|---|---|---|
@@ -50,18 +50,16 @@ Compositions A, B, C at 25H on `2a7609eb6`: 10 of 10 each, 1:21, 1:24, 1:31.
 **Open failures, ranked.**
 
 1. **A second full freeze costs 25 s at 25H**: 12 of 30 pulls end before it, at
-   1:14 to 1:24, the other 18 at 1:41 to 2:04. Army of the Dead's long ones are
-   gone (462, window 254): the second freeze is 16.1 s at 25H and 17.0 at 25N,
-   the longest 18.3. Next: proposal 6 alone (r6).
-2. The party walks 21 yd before and 31 after each jump and lands 7.9 s after the
-   mage shows (25N 18, 31 and 6.7). R5, not run.
-3. A quarter of the jumps are stopped in the air by the ship check, and that
-   check decides whom the captain hits first: the tank in 15 of 47 freezes at
-   25H, 13 of 35 at 25N. R5, not run.
-4. The captain's Cleave on the party: 9 of the 10 dead on `2a7609eb6`.
-5. No Heroism: 11 of 120 pulls on `670b6c835`, none in 5 read on `9aed8c1b4`.
+   1:14 to 1:24, the other 18 at 1:41 to 2:04. The next mage counts from the last
+   one's death, so shorter freezes never bring a pull under it. Only more cannon
+   fire in the 37 s between would: the 18 end a median 10.9 s after the second
+   thaw. R6 cuts the freezes themselves. Not run.
+2. The party walks 35 yd around the jump out and 26 around the jump home, and the
+   first hit on the mage comes 4.2 s after the ice (25N 4.4).
+3. The captain's Cleave on the party: 9 of the 10 dead on `2a7609eb6`.
+4. No Heroism: 11 of 120 pulls on `670b6c835`, none in 5 read on `9aed8c1b4`.
    The base gate opens only after a tank held the captain for 3 s.
-6. Melee burst on an out-of-reach gunner after the first thaw (25N 246 casts on
+5. Melee burst on an out-of-reach gunner after the first thaw (25N 246 casts on
    `670b6c835`): the base gate releases on the current target, not the pick.
 
 **Fixes in place.**
@@ -79,10 +77,15 @@ Compositions A, B, C at 25H on `2a7609eb6`: 10 of 10 each, 1:21, 1:24, 1:31.
   25H 2:37 to 1:21, first freeze 34.7 to 17.3 s, fourth cannon 15.8 to 1.3 s.
 - R5: jumps up to 39.5 yd from where the bot stands to places on the way to the
   mage, the ship check held off in flight, the landed bot moved to the ship
-  below at once. Not run.
+  below at once. Works: stopped jumps 25% to 2%, the captain first on the tank in
+  80 of 80 freezes, 25H 2,355 to 2,209 yd, freeze 17.3 to 15.8 s.
+- 462, Army of the Dead held. Works: no freeze above 18.7 s (28 to 35 before).
+- R6: the home ranged board at a freeze. Not run.
 
 **Tried and rejected.**
 
+- Ranged finish the wave before they cross: 3 to 4 boarders live for the 13 s
+  after the mage's appearance, so they would miss the freeze.
 - Tank spot on the mage side of the landing point (-x on the Hammer): no trace
   shows a player on that deck, he would be dragged past the landing point from
   his post, and he would face the landing (about 147 degrees local).
@@ -123,91 +126,88 @@ Compositions A, B, C at 25H on `2a7609eb6`: 10 of 10 each, 1:21, 1:24, 1:31.
 
 **Open questions.** None.
 
-## Round 5 (on `2a7609eb6`)
+## Round 6 (on `7c35375cf`)
 
-**Read.** Window 249: 30 pulls at 25H, 29 at 25N, and the code. Task:
-[build plan](plans/icecrown-gunship-battle-r5-build.md), proposal 4 alone.
+**Read.** Window 254: 30 pulls at 25H and 30 at 25N on `cd3671c36`, all kills.
+Task: [build plan](plans/icecrown-gunship-battle-r6-build.md), proposal 6 of the
+video study alone, the only one expected to add walking.
 
-**Verdict on R4.** Works in every design, no back-out met; its table is in the
-[history](history/icecrown-gunship-battle.md).
+**Verdict on R5.** Stays, no back-out met: first freeze 15.8 and 16.2 s, first
+hit after the ice 4.2 and 4.4 s, 2,209 and 1,627 yd, 0 and 1 dead. Its table is
+in the [history](history/icecrown-gunship-battle.md).
 
-**The reader counted flights as walking.** `--walking` now leaves out time under
-the flight aura: 2,355 yd a pull at 25H (was 2,944), 2,009 at 25N (2,487). Later
-rounds compare with these.
-
-**Gain check before building**, by replaying the places on the recorded pulls:
-a freeze 1.9 s shorter at 25H (mean 2.5) and 2.0 at 25N, 345 yd less a pull
-(mean 465) and 290 (345). Over the plan's floor of 1 s or 300 yd, under the
-study's 3 s and 690 yd.
-
-**Root causes and changes.**
-
-- **Walking around each jump.** Every jump ran between two fixed points 24 yd
-  apart, with a pack that reaches 40. Now a bot takes the crossing with the least
-  walking before and after it, of equal ones the one that walks before the jump:
-  from its place, or from the nearest one that reaches further. In the replay a
-  boarder walks 13 yd, flies 38.6 and walks 13 more; home 15 yd (29 now); the
-  tank walks 5.5 to 8.6 yd and lands on his spot; healers do not walk (10 now).
-- **Where to land.** Nine places on the melee's walk to the mage, 13 yd or more
-  from the tank's spot, chosen again every tick: no rocket or pitch, nobody on
-  or flying to it, clear of the captain and his target. None was clear at the go
-  in 9 of 393 landings at 25H and 8 of 292 at 25N; the 30 s cap covers those.
-  When a rocket lies on every clear one, the party waits for it to land.
-- **Jumps stopped in the air**, 26% at 25H and 25% at 25N, not only over the
-  gap: the periodic ship check meets the other hull under a flying bot and stops
-  it. The check is held off in flight, and no dodge starts from launch to
-  landing. On landing the bot joins the ship below at
-  once, so the tank, 2 to 3 s ahead, is the captain's first target.
-- **A refused jump** (no sight of the landing) sends the bot over the old two
-  points until its next good jump: note `gsb.jump` `refused`.
-- **Reasons to walk**: no landing within 39.5 yd, a rocket on its place, the
-  rest of the way to the mage.
-- Reader: `--jumps`, whom the captain attacks first in `--freezes`.
-
-**A real player** changes nothing here: he keeps any job he takes, his landing
-as tank lets the party go, and his place counts as taken.
-
-**The next pulls must show** (at least 20 each, freezes without a retreat latch
-judged apart):
+**Gain check before building**, on the recorded damage and mage health of every
+full freeze. Six ranged stay home (5 or 6) and do 62k a second at 25H and 42k at
+25N there, against the party's 130k and 91k on the mage. They can hit him from
+the moment the melee do, 5.7 s after the tank lands. At three quarters of their
+rate:
 
 | | 25H | 25N |
+|---|---|---|
+| Saved, first freeze (mean) | 2.6 s (2.4) | 2.6 s (2.4) |
+| Saved, second freeze | 3.1 s (18 freezes) | 3.3 s (2) |
+| Kill median | 1:37 (now 1:42) | 1:14 (now 1:16) |
+| Pulls over before a second full freeze | 12, as now | 28, as now (the plan says 27) |
+| Added yards on foot on the way out | 4 a freeze | 3 a freeze |
+
+- **The plan's hope of 25 s is empty**: the next mage is set 30 to 33.5 s after
+  the last one's death (core), and 36.7 s pass from a thaw to the next ice. A
+  pull that needs a second freeze today needs it after this round too.
+- **The 200 to 300 yd of the study** rested on fixed jump points. The pack
+  reaches the rail from where 9 of 10 ranged stand; what is open is the walk
+  after the jump home.
+
+**The change.**
+
+- Home ranged belong to the boarding party (`BoardsAtFreeze`): they go once the
+  tank has landed, retreat and go home with the party. Reason to walk: no landing
+  within 39.5 yd, or a rocket on their place.
+- They land on seven places of their own between the healers' landing point and
+  the melee's places, 21 to 29 yd from the mage, 13 yd or more from the tank's
+  spot; the captain stood 15 yd or more from each in 95% of snapshots. They stand
+  there and shoot; only a mage out of range moves them.
+- As boarders they save their burst for the first mage (297), so the first wave
+  takes less of it from 0:12.
+- **Left on our deck**: home tank, 2 healers, 4 gunners in every design. In these
+  pulls the ranged do about half the damage on the wave during a freeze, so expect
+  about 0.7M more health on it at the thaw (0.85M now in the first freeze, 1.6M in
+  the second). The room is there: the home tank never fell under 84%, a healer
+  never under 76%, and the wave is on the tank in 85% of snapshots. The axes that hit
+  the ranged (42k a pull at 25H) fall on those seven.
+- **They do not finish a wave first** (State, tried and rejected).
+- **10-man**: same rule. The first two ranged sit in the cannons, any further one
+  crosses, none in a roster with two; a freeze there ends by the same damage race,
+  against a wave of 3, not 6. The tank, a healer and the 2 gunners stay. No pull.
+- Horde raids: own seven places, never pulled.
+- Reader: `--ranged`, in `--summary` too. Its figures for these 60 pulls are the
+  "now" below.
+
+**The next pulls must show** (at least 20 each), seconds and yards apart:
+
+| | 25H (now) | 25N (now) |
 |---|---|---|
 | Kills | every pull | every pull |
-| Kill median | 1:18 or less (1:21) | 1:15 or less (1:16) |
-| First freeze | 15.5 s or less (17.3) | 15 s or less (16.5) |
-| First hit after the ice | 3.5 s or less (5.2) | 2.5 s or less (3.7) |
-| Boarder on foot around the jump | 30 yd or less (52) | 30 or less (49) |
-| Boarder on foot to go home | 18 yd or less (29) | 18 or less (29) |
-| Yards a pull | 2,050 or less (2,355) | 1,750 or less (2,009) |
-| Jumps stopped in the air | under 3% (26%) | under 3% (25%) |
-| Captain first on the board tank | 80% of freezes (32%) | 80% (37%) |
-
-**Result** (window 252, 30 pulls a size, all kills):
-
-| | 25H | 25N |
-|---|---|---|
-| Kill median | 1:44 (1:21) | 1:16 (1:16) |
-| Killed before a second full freeze | 14 (17) | 25 (23 of 29) |
-| First freeze | 16.4 s (17.3) | 16.7 s (16.5) |
-| First hit after the ice | 4.8 s (5.2) | 4.5 s (3.7) |
-| Yards a pull | 2,131 (2,355) | 1,594 (2,009) |
-| Jumps stopped in the air | 2.4% (26) | 2.0% (25) |
-| Captain first on the board tank | 38 of 48 freezes (32%) | 32 of 35 (37%) |
-| Deaths | 2 in 1 pull (3) | 0 (7) |
-
-Less walking, whole jumps, fewer dead; the freeze is no shorter at 25N, which is a back-out by the letter, and 25H is slower. The kill time at
-25H is two groups, 1:13 to 1:24 without a second full freeze and 1:44 to 2:23 with one: 14 against 17 pulls in the first is chance, and
-10 of the 16 long second freezes last 28 to 35 s, Army of the Dead's (open failure 1). It stays for now, and is judged again with the next pulls.
+| First freeze | 13.5 s or less (15.8) | 14 s or less (16.2) |
+| Second full freeze | 13.5 s or less (16.3) | 14.5 or less (17.7, 2 pulls) |
+| Kill median, two full freezes | 1:42 or less (1:47) | - |
+| Kill median, one | 1:16 or less (1:18) | 1:14 or less (1:16) |
+| Ranged's first cast after the mage's appearance | 10 s or less | 10 s or less |
+| Ranged's damage on the mage | 400k or more (0) | 280k or more (0) |
+| **Yards, ranged, one freeze** | 100 or less (66) | 80 or less (31) |
+| **Yards, ranged, a pull** | 450 or less (335) | 350 or less (274) |
+| Yards, the others, a pull | not above 1,826 | not above 1,348 |
+| Captain on the board tank | 90% (94) | 90% (94) |
+| Fourth gunner after the thaw | 1.5 s or less (1.3) | 1.5 or less (1.3) |
 
 **Back-outs**, each at either size, `git revert` of the round's code commit:
-deaths above 1 a pull; Cleave or the captain's melee kill more than 0.5 party
-members a pull; yards not under 2,355 / 2,009, or the first freeze not shorter;
-stopped jumps above 26%; refused jumps above 10% (the places lack sight); any
-fall between the ships.
+first freeze above 14.8 s at 25H or 15.2 at 25N (under 1 s gained); deaths above
+0.5 a pull; a home tank or home healer dead in more than 2 of 30 pulls, or more
+than 6 attackers alive on our deck at once (5 now); the captain on the tank under
+80%, or any freeze above 25 s that starts in `retreat` (pets left on his deck);
+the ranged above 230 yd more a pull, the study's low end: then the user decides.
 
-**Unchecked places**, floor and sight: the ten home and nine enemy places per
-side in the boss doc's Coordinates, with their sample counts. The thinnest:
-(-376.5, 2009.8) with 3 samples and (-377.1, 2011.4) with 2. The Horde side
-rests on the core's crew slots and the Alliance raid's own deck, no pull.
+**Unchecked places**, floor and sight: the seven a side in the boss doc's
+Coordinates, with their sample counts. The thinnest is (-380.6, 2022.1), 412
+samples in 117 pulls. The Horde's rest on the Alliance raid's own Skybreaker.
 
-**Shared code.** None.
+**Shared code.** None. **Questions.** None.

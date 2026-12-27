@@ -41,10 +41,12 @@ Bots only; humans hold no duty and a player's skull wins. Rebuilt once a second 
   seat (`GsbState::seat`): the one it sits in, else the nearest free one, kept through the freezes. A real
   player's stays his from the mage's run until 10 s after the thaw.
 - **home heal**: 2 healers on 25, 1 on 10; the other healers **board heal**.
-- **boarder**: melee DPS; **home ranged**: ranged DPS. Ranged board only when no melee DPS bot exists.
+- **boarder**: melee DPS; **home ranged**: ranged DPS without a cannon, on the raid's deck between freezes.
 
 Below Zero ejects the cannoneers: melee ones board, ranged ones wait within 8 yd of their own cannon and
-shoot boarders.
+shoot boarders (they board only when no melee DPS bot exists). So a freeze takes the board tank and healers,
+the boarders and the home ranged across, and leaves the home tank, the home healers and the ranged
+cannoneers with the wave: 1, 2 and 4 on 25; 1, 1 and 2 on 10, where only ranged past the two cannons cross.
 
 Every bot takes its rocket pack from Zafod before the battle, a cannoneer before its seat; a mounted
 bot can board a cannon, and the seating action cancels its mount once seated. A bot
@@ -65,7 +67,8 @@ still without one holds no stand, since the stand would pull it back from Zafod.
   boarder still lands 16 to 21 yd off him and walks about 13 yd on each deck. The bot stops before it jumps:
   a jump launched mid-stride misfires.
 - **Landings** ([Coordinates](#coordinates)): the tank his own spot, the melee nine places on the walk to the
-  mage, the healers the landing point, everyone ten places on the raid's rail to go home. One is left out
+  mage, the ranged seven between the landing point and those nine, the healers the landing point, everyone ten
+  places on the raid's rail to go home. One is left out
   under a rocket or a pitch patch, within 1.25 yd of a raid member or another's flight, and for the party while
   the captain's target is within 12 yd of it, or he is within 12 yd (6 yd when it lies behind him). It is
   chosen anew every tick until the jump.
@@ -73,8 +76,13 @@ still without one holds no stand, since the stand would pull it back from Zafod.
   along it from the landing point toward his post, taunting him off any
   non-tank. The spot is within taunt range of his post, so he comes to it from there, facing the rail;
   every party landing and the melee's path to the mage lie 13 yd or more from the tank, out of his Cleave's
-  chain. The board healers stay on the landing point, in heal range of tank and mage, and the melee kill the
-  mage.
+  chain. The board healers stay on the landing point, in heal range of tank and mage, and the damage dealers
+  kill the mage: the ranged from where they landed, 21 to 29 yd off him, walking only if he is out of range.
+- **The ranged do not finish a wave first**: 1 to 2 boarders live at the mage's appearance and 3 to 4 for the
+  next 13 s, since the rest of the wave still lands, so waiting would keep them home all freeze.
+- **A shorter freeze gives no kill before the next one.** The core sets the next mage 30 to 33.5 s after the
+  last one dies, so the cannons always get about 37 s between two freezes; each second cut from a freeze is
+  one second off the kill.
 - When the mage dies everyone goes home, the tank once nobody else is on the enemy deck or 10 s on: the
   captain turns on whoever is left once his tank goes.
 - **Retreat**: once his stacks reach +200% (20 on normal, 17 on heroic) the party goes home, tank last,
@@ -160,9 +168,9 @@ the boarders on the raid's deck, so they would go at the first wave, about 0:12.
 
 The boarding party saves its burst for the first freeze mage (decision 297), whose death ends the freeze.
 Until the first freeze ends (`GsbState::thawed`), `IccGunshipBurstWindow` (the `icc burst window` hook)
-holds every burst action but lust of a damage dealer that boards at a freeze (boarder, melee cannoneer,
-ranged ones when no melee damage dealer exists) unless it stands on his deck with the freeze mage as its
-target. From the first thaw it spends like everyone else.
+holds every burst action but lust of a damage dealer that boards at a freeze (boarder, home ranged, melee
+cannoneer, ranged ones when no melee damage dealer exists) unless it stands on his deck with the freeze mage
+as its target. From the first thaw it spends like everyone else.
 
 ## Coordinates
 
@@ -203,6 +211,13 @@ is the Catmull-Rom tangent plus π (`MotionTransport::Update`).
   |---|---|---|
   | Alliance | z 467.0-467.1: (-378.0, 2009.3), (-379.4, 2008.9), (-376.5, 2009.8), (-378.5, 2011.0), (-379.9, 2010.5), (-377.1, 2011.4), (-379.0, 2012.6), (-380.5, 2012.2), (-379.6, 2014.3): 836 to 901 samples on the middle ones, 2 to 13 on the side ones | z 467.2-467.6: (-389.3, 2045.9) the launch point, (-386.8, 2046.4), (-391.6, 2045.1), (-384.4, 2047.1), (-389.9, 2048.2), (-387.5, 2048.9), (-392.3, 2047.5), (-385.1, 2049.5), (-394.7, 2046.9), (-382.7, 2050.2): 45 samples or more each |
   | Horde, never pulled | z 470.9: (-448.5, 2458.6), (-447.0, 2458.8), (-450.0, 2458.5), (-448.3, 2456.9), (-446.8, 2457.0), (-449.8, 2456.7), (-448.2, 2455.1), (-449.6, 2455.0), (-448.0, 2453.6), the deck part the Alliance raid stands on at home | z 470.5-471.1: (-444.8, 2420.1) the launch point, (-442.6, 2420.3), (-447.5, 2419.5), (-440.1, 2420.7), (-450.0, 2419.1), (-444.7, 2417.4), (-442.2, 2417.8), (-447.1, 2417.0), (-439.7, 2418.2), (-449.6, 2416.6), inside the core's crew slots |
+- **The ranged's places on the enemy ship** (`GsbSide::rangedPlaces`), 13 yd or more from the board tank's spot,
+  so out of his Cleave's chain, 1.4 yd or more apart; the last is one of the melee's nine:
+
+  | Raid | World x, y | Samples within 0.75 yd |
+  |---|---|---|
+  | Alliance, z 467.2-467.4 | (-382.5, 2021.3), (-382.0, 2020.0), (-381.6, 2018.6), (-381.2, 2017.3), (-380.7, 2015.9), (-380.6, 2022.1), (-379.6, 2014.3) | 3381, 2732, 2548, 4544, 2329, 412, 2455, each in 117 of 246 pulls or more |
+  | Horde, never pulled, z 470.9 | (-451.4, 2453.2), (-452.9, 2453.1), (-454.4, 2452.9), (-455.9, 2452.8), (-452.0, 2454.7), (-453.5, 2454.6), (-448.0, 2453.6) | on the Alliance raid's own Skybreaker: 753, 16905, 210, 1506, 608, 655, 5274, each in 39 of 60 pulls or more |
 - Every hull y lies inside the core's bounds, bar the Alliance Skybreaker's rearmost cannon (y 2041, 1 yd
   short of 2042).
 - The healers' four nearest edge slots stand 33 to 41 yd from the board tank's spot, every slot 31 to 45
@@ -218,6 +233,8 @@ fall.
 
 ## Known gaps
 
+- A pet follows its owner across and back by itself, about 6 s behind him. The captain hits one on the way: a
+  slow one left on his deck after the thaw would keep his stacks up, as the Army's ghouls did.
 - No coordinate or line of sight is checked: the decks are gameobject floors (see Coordinates).
 - Lust seldom goes at the boarding: Heroism went out in 8 of 120 pulls on `81843dbe3`, at 0:53 to 2:40,
   and 11 of 120 on `670b6c835`.
@@ -262,9 +279,13 @@ dodge, owned seats): 25H 30 kills, median 1:21, 3 deaths; 25N 29 read, all kills
 freeze lasted 17.3 s (25N 16.5), the fourth cannon was manned 1.3 s after the thaw (1.4), the raid walked
 2,355 yd a pull (2,009) with flights left out. His Cleave killed 9 of the 10 dead.
 
-**Open:** the jumps from where a bot stands, no pull yet, with every new place's floor and sight; the
-ghouls' stacks and lust at the boarding (Known gaps); the defensive thresholds against the tank's health
-(`--defensives`).
+**On `3fdde6d96`** (jumps from where a bot stands) and **`cd3671c36`** (death knights hold Army of the Dead), 30
+kills a size each: 25H median 1:44 and 1:42, 25N 1:16 on both. On `cd3671c36` the first freeze lasts 15.8 s
+(25N 16.2), the raid walks 2,209 yd (1,627), 0 and 1 dead. At 25H 12 of 30 end before a second full freeze, at
+1:14 to 1:24, the others at 1:41 to 2:04.
+
+**Open:** the ranged crossing at a freeze, no pull yet, with their places' floor and sight; lust at the
+boarding (Known gaps); the defensive thresholds against the tank's health (`--defensives`).
 
 ## What a trace answers
 
@@ -292,9 +313,12 @@ loss of health, each gunner's seat after the thaw, whom the captain attacks and 
 home deck), `--jumps` (jumps by length, yards on foot before and after one, seconds from the mage's
 appearance to each landing, jumps stopped in the air), `--walking` (yards on foot by duty and deck, flights
 left out, rocket hits, the most attackers on the home deck),
+`--ranged` (per freeze: each home ranged's landing and first cast on the mage, yards on foot by duty until 20 s
+after the thaw, damage on the mage by duty, the wave on the raid's deck, whom it hits and the home tank's and
+healers' lowest health),
 `--targets`, `--cannons`, `--dodges`, `--defensives`, `--cleave` (each Cleave's chain victims with their stand and distance from his target, and that target's distance from the landing
 point's bots), `--burst` (damage dealers' burst casts by their `gsb.target` pick, the base
 gate's veto rows on personal cooldowns, the boarding party's casts and `icc burst window` holds until the
 first mage died, lust casts), `--cheats`, `--guide` (his Cleave target never within 10 yd of a board
 healer on the landing point; no boarding-party burst before the first mage died but on its `mage` pick).
-`--summary` runs `--freezes`, `--jumps`, `--walking` and `--cleave`.
+`--summary` runs `--freezes`, `--jumps`, `--ranged`, `--walking` and `--cleave`.

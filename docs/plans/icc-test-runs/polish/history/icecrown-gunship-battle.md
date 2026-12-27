@@ -279,3 +279,108 @@ Skybreaker as enemy ship was never pulled.
 **Shared code.** `src/Bot/PlayerbotAI.cpp` (`eda197f8a`).
 
 **Questions.** None. Next in order: proposal 4, which also ends failure 7.
+
+## Round 5 (on `2a7609eb6`)
+
+**Read.** Window 249: 30 pulls at 25H, 29 at 25N, and the code. Task:
+[build plan](plans/icecrown-gunship-battle-r5-build.md), proposal 4 alone.
+
+**Verdict on R4.** Works in every design, no back-out met; its table is in the
+[history](history/icecrown-gunship-battle.md).
+
+**The reader counted flights as walking.** `--walking` now leaves out time under
+the flight aura: 2,355 yd a pull at 25H (was 2,944), 2,009 at 25N (2,487). Later
+rounds compare with these.
+
+**Gain check before building**, by replaying the places on the recorded pulls:
+a freeze 1.9 s shorter at 25H (mean 2.5) and 2.0 at 25N, 345 yd less a pull
+(mean 465) and 290 (345). Over the plan's floor of 1 s or 300 yd, under the
+study's 3 s and 690 yd.
+
+**Root causes and changes.**
+
+- **Walking around each jump.** Every jump ran between two fixed points 24 yd
+  apart, with a pack that reaches 40. Now a bot takes the crossing with the least
+  walking before and after it, of equal ones the one that walks before the jump:
+  from its place, or from the nearest one that reaches further. In the replay a
+  boarder walks 13 yd, flies 38.6 and walks 13 more; home 15 yd (29 now); the
+  tank walks 5.5 to 8.6 yd and lands on his spot; healers do not walk (10 now).
+- **Where to land.** Nine places on the melee's walk to the mage, 13 yd or more
+  from the tank's spot, chosen again every tick: no rocket or pitch, nobody on
+  or flying to it, clear of the captain and his target. None was clear at the go
+  in 9 of 393 landings at 25H and 8 of 292 at 25N; the 30 s cap covers those.
+  When a rocket lies on every clear one, the party waits for it to land.
+- **Jumps stopped in the air**, 26% at 25H and 25% at 25N, not only over the
+  gap: the periodic ship check meets the other hull under a flying bot and stops
+  it. The check is held off in flight, and no dodge starts from launch to
+  landing. On landing the bot joins the ship below at
+  once, so the tank, 2 to 3 s ahead, is the captain's first target.
+- **A refused jump** (no sight of the landing) sends the bot over the old two
+  points until its next good jump: note `gsb.jump` `refused`.
+- **Reasons to walk**: no landing within 39.5 yd, a rocket on its place, the
+  rest of the way to the mage.
+- Reader: `--jumps`, whom the captain attacks first in `--freezes`.
+
+**A real player** changes nothing here: he keeps any job he takes, his landing
+as tank lets the party go, and his place counts as taken.
+
+**The next pulls must show** (at least 20 each, freezes without a retreat latch
+judged apart):
+
+| | 25H | 25N |
+|---|---|---|
+| Kills | every pull | every pull |
+| Kill median | 1:18 or less (1:21) | 1:15 or less (1:16) |
+| First freeze | 15.5 s or less (17.3) | 15 s or less (16.5) |
+| First hit after the ice | 3.5 s or less (5.2) | 2.5 s or less (3.7) |
+| Boarder on foot around the jump | 30 yd or less (52) | 30 or less (49) |
+| Boarder on foot to go home | 18 yd or less (29) | 18 or less (29) |
+| Yards a pull | 2,050 or less (2,355) | 1,750 or less (2,009) |
+| Jumps stopped in the air | under 3% (26%) | under 3% (25%) |
+| Captain first on the board tank | 80% of freezes (32%) | 80% (37%) |
+
+**Result** (window 252, 30 pulls a size, all kills):
+
+| | 25H | 25N |
+|---|---|---|
+| Kill median | 1:44 (1:21) | 1:16 (1:16) |
+| Killed before a second full freeze | 14 (17) | 25 (23 of 29) |
+| First freeze | 16.4 s (17.3) | 16.7 s (16.5) |
+| First hit after the ice | 4.8 s (5.2) | 4.5 s (3.7) |
+| Yards a pull | 2,131 (2,355) | 1,594 (2,009) |
+| Jumps stopped in the air | 2.4% (26) | 2.0% (25) |
+| Captain first on the board tank | 38 of 48 freezes (32%) | 32 of 35 (37%) |
+| Deaths | 2 in 1 pull (3) | 0 (7) |
+
+Less walking, whole jumps, fewer dead; the freeze is no shorter at 25N, which is a back-out by the letter, and 25H is slower. The kill time at
+25H is two groups, 1:13 to 1:24 without a second full freeze and 1:44 to 2:23 with one: 14 against 17 pulls in the first is chance, and
+10 of the 16 long second freezes last 28 to 35 s, Army of the Dead's (open failure 1). It stays for now, and is judged again with the next pulls.
+
+**Judged again** on `cd3671c36` (decision 462 added; window 254, 30 pulls a size, all kills): it stays, no
+back-out met. Aims met: stopped jumps, the captain on the tank first, yards and deaths at 25N. Missed: the
+landing still leaves 35 yd on foot, and the freeze is 1.5 s shorter at 25H and 0.3 s at 25N, not 2 to 3.
+
+| | 25H (aim) | 25N (aim) |
+|---|---|---|
+| Kill median | 1:42 (1:18) | 1:16 (1:15) |
+| First freeze | 15.8 s (15.5) | 16.2 s (15) |
+| First hit after the ice | 4.2 s (3.5) | 4.4 s (2.5) |
+| Boarder on foot around the jump | 35 yd (30) | 36 (30) |
+| Boarder on foot to go home | 26 yd (18) | 26 (18) |
+| Yards a pull | 2,209 (2,050) | 1,627 (1,750) |
+| Jumps stopped in the air | 2.0% (3) | 2.1% (3) |
+| Captain first on the board tank | 48 of 48 freezes (80%) | 32 of 32 (80%) |
+| Deaths; refused jumps | 0; 1 of 1,230 | 1; 0 of 800 |
+
+**Back-outs**, each at either size, `git revert` of the round's code commit:
+deaths above 1 a pull; Cleave or the captain's melee kill more than 0.5 party
+members a pull; yards not under 2,355 / 2,009, or the first freeze not shorter;
+stopped jumps above 26%; refused jumps above 10% (the places lack sight); any
+fall between the ships.
+
+**Unchecked places**, floor and sight: the ten home and nine enemy places per
+side in the boss doc's Coordinates, with their sample counts. The thinnest:
+(-376.5, 2009.8) with 3 samples and (-377.1, 2011.4) with 2. The Horde side
+rests on the core's crew slots and the Alliance raid's own deck, no pull.
+
+**Shared code.** None.
