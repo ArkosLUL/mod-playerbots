@@ -92,3 +92,5 @@ The leader is `GetRaidLeaderOnInstance`: a bot's master can be on another map.
 `tools/botobs/bosses/thaddius.py`: `--split` (who waited at his place at the pull; each add's platform, tank and half), `--adds`
 (falls, revivals, holds), `--crossing`, `--charges` (walks per shift, late ones, casts that ran over, flights), `--burst`, `--tanks`,
 `--deaths`, `--summary`.
+Its flaws: "no note" for the split when that was written before the pull opened the trace, and a Polarity Shift that lands after the
+kill counts everybody as late.

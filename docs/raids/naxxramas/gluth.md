@@ -39,6 +39,7 @@ every 105 s after the first.
   kiter steps on when a zombie of his is within 14 / 8 yd.
 - **Lap on 10**: a zombie on a steady lap follows about half the radius behind him, and it hits up to 6.3 yd. So he never stops or turns
   round while chased.
+- **Open**: a zombie that rises in front of the kiter dazes him and the pack catches up. He dies in about one pull in ten.
 - **Loose zombie**: he goes to the side towards Gluth, on 10 only when nothing chases him, and takes the one nearest to Gluth: with a
   taunt, else with a tank's ranged spell, else with a shot, but that only while the zombie is on Gluth. A shot never wins one back from
   another raider.
