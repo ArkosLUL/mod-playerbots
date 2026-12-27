@@ -158,9 +158,11 @@ The runs depend on:
 
 - `Playerbot.env`: `+dungeon clear` out of the non-combat strategies
   (`+worldbuff` stays); `AC_DUNGEON_CLEAR_TEST_RUNS_ONLY=1`; DC's result
-  files (`DC_TESTRUNS_FILE`, `DC_TESTRUN_LIVE_FILE`, `DC_TESTPLANS_FILE`,
-  `DC_LAB_TRACE_DIR`, `AC_DUNGEON_CLEAR_TEST_RUN_ROSTER_DIR`) under host
-  `env/dist/logs/dc`; RaidObs retention 60 days,
+  files (`DC_TESTRUNS_FILE`, `DC_TESTPLANS_FILE`, `DC_LAB_TRACE_DIR`,
+  `AC_DUNGEON_CLEAR_TEST_RUN_ROSTER_DIR`) under host `env/dist/logs/dc`, but
+  `DC_TESTRUN_LIVE_FILE` in the container's `/tmp`: the world thread writes it
+  every 2 s, and a slow Windows folder would stop the server; RaidObs retention
+  60 days,
   `AC_PLAYERBOTS_OBS_MAX_DIR_MB` 204800; `AccountInstancesPerHour` 100.
 - `ServerPerformance.env`: `AC_MAP_UPDATE_THREADS` 24,
   `AC_CHARACTER_DATABASE_WORKER_THREADS` 4 (1 gave ~2.5 logins/s),
