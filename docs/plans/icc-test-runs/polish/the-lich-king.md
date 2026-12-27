@@ -11,7 +11,7 @@ Reader `tools/botobs/bosses/the_lich_king.py` (sections in its docstring;
 `--summary` prints `--shamblings`, `--shockwave`, `--spirits`, `--shriek`
 and `--infest`; `--guide` judges the guides' tactics and the user's by plan
 decision number; `--ahead` lists 413's and 414's casts, spikes and saves; `--aims`
-measures 402, 403, 410, 413, 414, 416, 423, 433, 445, 447 and rounds 48 to 56, then what the heals ahead cost (424); `--window
+measures 402, 403, 410, 413, 414, 416, 423, 433, 445, 447 and rounds 48 to 57, then what the heals ahead cost (424); `--window
 <report>` sums both over a window),
 tests in `tools/botobs/tests/test_the_lich_king.py`.
 Mechanics and decisions: `docs/raids/icecrown-citadel/the-lich-king.md`.
@@ -25,7 +25,7 @@ and at 25h on one build, then the 10n and 10h checks. No done call yet.
 **Polishing** (decision 287): the stuck rule is waived (decision 177's form: rounds go on while each fix
 holds for its own cause) for `winter adds`, `308 plague`, `add tank` and `enrage`, and 323's per-difficulty
 back-out (332); 405 and 409g have none. Newest results: 30 pulls a size on
-`3a9b15526` (rounds 54 and 55); 56 has no pulls yet.
+`3a9b15526` (rounds 54 and 55); 56 and 57 have no pulls yet.
 
 **Fight model** (builds `71cd04ca2` to `aeb1f818d`):
 
@@ -61,14 +61,15 @@ back-out (332); 405 and 409g have none. Newest results: 30 pulls a size on
   never taunts; Hand of Reckoning and Taunt can miss, with no fallback, and
   Soul Shriek's silence blocks the first.
 - The floor: a walk to a target with no floor under it leads down; a bot standing or on a walk laid before stays up. The ring falls at each Quake (floor to 46-50 yd left). The second winter's cast takes the whole floor for 1.5 s.
-- Vile Spirits come 20 s after the second Quake, then every 30 s, and land 15 s later; a Soul Reaper 40 s after it,
+- Vile Spirits come 20 s after the second Quake, then every 30 s, landing 15 s later; a Soul Reaper 40 s after it,
   then every 30.5 s, so one falls in nearly every landing.
 - Phase three at 25n starts at a median 8:19 with 39% left; the five kills came at a median 13:36, 1:24 before the
   Berserk. Harvest Soul comes 14 s after the second Quake, then every 75 s, so the second and fourth 7-9 s after a Vile
   Spirits cast: six ticks of 11.6k on 27k health, then up to 60 s inside. A lost one
   triples his swings for 15 s, 47k to 154k on a tank's 61k: 15.8 deaths a minute, else 2.0, 3.3 with one tank.
 - Inside the sword: the warden has 252k, Terenas 315k, healing himself 5k a second. Soul Rip is an 8 s channel, 180k in all,
-  first at 12-15 s, then 23-27 s later; dealers win at 35-50 s, priests at 57-59 of the 60.
+  first at 12-15 s, then 23-27 s later; dealers win at 35-50 s, priests at a median 55 of the 60. A dealer with a stop
+  wins 43 of 43, one without 2 of 11.
 - A Vile Spirits wave costs the raid 175k damage, 73k of it the soaker's; killing one spirit takes 2.6M. The first is
   there 1.3-2.9 s after the cast; they wake 16.5 s or more after it and burst mostly 22-32 s after it, a fifth after the
   next cast, the last a median 1.0-1.2 s and 90% within 3.4 s after that one. Crossing to the other side takes 8 to 9 s.
@@ -82,24 +83,24 @@ back-out (332); 405 and 409g have none. Newest results: 30 pulls a size on
   before the grab, the first 86-93 s after his 70%, 23.8-26.7 s after the Quake cast. A let-go past 50 yd out kills.
 - A bot walk's booked move refuses a re-aim at the same priority for up to 5 s: `wait` in trace `move` records.
 
-**Compositions on `aeb1f818d`** (30 pulls at 25n, 10 a design):
+**Compositions on `3a9b15526`** (30 pulls at 25n, 10 a design):
 
-| 25n | Kills, clean | Wipes: sixth death, his health then | Lost Harvests | Spirit Burst deaths a pull; passengers dropped |
-|---|---|---|---|---|
-| A | 3, 1 | 9:14, 39% | 7 of 22 | 6.4; 37 of 150 |
-| B | 2, 1 | 10:02, 29% | 7 of 26 | 8.7; 5 of 122 |
-| C | 2, 1 | 10:08, 29% | 11 of 30 | 8.0; 4 of 109 |
+| 25n | Kills, clean | Wipes: sixth death, his health then | Lost Harvests, the raid up |
+|---|---|---|---|
+| A | 3, 3 | 9:43, 32% | 5 of 29 |
+| B | 0, 0 | 9:09, 35% | 8 of 16, 5 of them classes without a stop |
+| C | 4, 0 | 10:09, 27% | 11 of 30 |
 
 25h (`3a9b15526`, 10 a design): no kill; sixth death A 6:23 at 61%, B 6:42 at 57%, C 7:32 at 56%. At that
 pace he dies at 15:29 to 16:44, past the Berserk.
 
-**Open failures** by cost (25n: 1 to 3 and 5 on `aeb1f818d`, the rest on `be4cc1a46`; 25h on `3a9b15526`):
+**Open failures** by cost (25n: 1 to 3 and 5 on `3a9b15526`, the rest on `be4cc1a46`; 25h on `3a9b15526`):
 
-1. His tank in phase three, 25n: dead with the raid up 44 times in 19 of 29 pulls, 33 within 20 s of a lost Harvest.
-2. Lost Harvests, 25n (r54): 25 of 78, 7 in the drain, 18 inside: 8 of 11 healers, 6 of 8 druids, 3 of 7 hunters.
-3. Vile Spirits, 25n: Spirit Burst 7.7 deaths a pull, 2.9 with two thirds up, mostly two bursts within 3 s; no fix found.
+1. His tank in phase three, 25n: dead with the raid up 39 times in 19 of 29 pulls, after 21 of 24 lost Harvests.
+2. Lost Harvests, 25n (r57): 24 of 75, 6 in the drain, 18 inside: 8 of 14 healers, 5 of 9 hunters, 4 of 7 warlocks.
+3. Vile Spirits, 25n: Spirit Burst 8.3 deaths a pull, mostly two bursts within 3 s; no fix found.
 4. Soul Shriek, 25n: 55 dead in 13 pulls, 7-8 to single casts in three (the doc's Known gaps).
-5. Val'kyr drops, 25n (r54): 46 of 381 passengers dead, A 37 of 150.
+5. Val'kyr drops, 25n: 21 of 375 passengers.
 6. Defile, 25n: none hit five others since r51.
 7. Before the first Val'kyrs at 25h (445): 66 dead in 12 of 28 pulls, 23 in phase one, most after the free tank's death (r56).
    Val'kyrs: 54 of 77 passengers of the first wave lived, 168 of 551 in all; 12.5 a pull over the edge. Her health stays (443).
@@ -118,21 +119,22 @@ pace he dies at 15:29 to 16:44, past the Berserk.
 - r49 (433's 9), the Harvest Soul won inside, its victim kept through the drain, the strong save in Soul Reaper's haste, the
   second winter's side measured from the raid; r50, a wave kept open until its spirits are born, a second stop for death
   knights and shadow priests; r51, the crossing at the cast before a Harvest Soul, the drain's healers standing, a Val'kyr
-  wave finished past 41%, a Defile target breaking its cast: work. Missed: lost Harvests, by the fights inside.
+  wave finished past 41%, a Defile target breaking its cast: work. Missed: lost Harvests.
 - r52 (443), heals ahead on his tank in phase three, the free tank taunting Vile Spirits that fly past: works. Missed: bursts.
 - r53 (445), Val'kyrs shot before the grab, a hammer each, a fresh Shambling kept until hit, throws saved: works, 10 of 30
   pulls to 40% (3), first wave let go 51 of 61. Missed: no hammer on 26 of 61 first carriers.
 - r54 (446), Soul Rip stopped by feral druids, healers' fights at 75 and 60%, area stuns counted for all they reach: works, a Val'kyr stands
-  still 6.3 s in 25h's first wave; 25n frees 355 of 375 (335 of 381). Missed: lost Harvests, 24 of 75, now hunters' (4 of 9 back) and
-  warlocks' (3 of 7).
-- r55 (447), a step a group, the first winter's side, the camp's way out: work. Its free tank's way out killed it: mended in r56.
-- r56, that way inside healers' and hunters' reach, the winter plague cured at once: no pulls yet.
+  still 6.3 s in 25h's first wave; 25n frees 354 of 375 (335 of 381). Missed: lost Harvests.
+- r55 (447), a step a group, the first winter's side, the camp's way out: work. Its free tank's way out: mended in r56.
+- r56, that way inside healers' and hunters' reach, the winter plague cured at once.
+- r57, Soul Rip stopped by beast mastery and survival hunters, warlocks and druids (twice), holy paladins' stuns.
 
 **Ideas tried and rejected** (more in the boss doc's Duties, the older ones at the end of `history/the-lich-king.md`):
 
 - The heal hold for a tank in phase three (reasoned): its stack walk is the side flip away from Vile Spirits.
 - Predicted saves in phase three (r52, reasoned): they would spend the externals and buttons kept for Soul Reaper.
-- A strong save after a lost Harvest (r49): a tank dead after 14 of 16; after 15 of 18 without it.
+- A strong save after a lost Harvest (r49): a tank dead after 14 of 16; after 15 of 18 without it. Every cooldown, the tanks in turn or
+  kiting (replayed, r57): 1.6 of 20 kept at best.
 - Another order of Val'kyrs (replayed, r53): 34 to 37 of 66 let go in time against 35; spread evenly 19.
 - Shields first for a Vile Spirit's target (measured, r54): 34 of 82 dead were one, about 13 saved in 30 pulls.
 - The free tank leaving with the raid (replayed, r56): 51 raider-seconds in Shamblings' fronts against 11.
@@ -166,64 +168,74 @@ Every mechanic is polished until bots do it in every pull.
 **Open questions:** (150, 8) as the first camp (round 48); the test harness waiting during his outro (round 49); a video of a
 healer inside the sword (round 50); leftovers while he is dragged (round 56).
 
-## Round 56 (25h, phase one's end: the free tank's way out; the winter plague)
+## Round 57 (25n, phase three: the fights inside the sword)
 
-**Read:** window 242's 30 pulls at 25h and 30 at 25n on `3a9b15526`, against window 240's 30 at 25h on `f9419357b`.
+**Read:** window 242's 30 pulls at 25n on `3a9b15526` (A, B, C 10 each), every lost fight inside replayed. Round 56 has no pulls and is not judged.
 
-**Round 55's verdict:** 25h breaks three outs: 23 dead in phase one (13), 10 to Shockwave past its victim (5), leftovers in 29 pulls
-(23). By design, dead in phase one, window 240 to 242: A 4 to 2, B 1 to 16, C 4 to 5. The rest is met: no raider hit by Remorseless Winter
-(7), 70% at 2:55 (3:00), 16.4 walks a raider by the analyst's count (24.6). 25n: met. Steps, side and the camp's way out stay (447); the free
-tank's part is mended, not taken out:
+**Verdict on r54 and r55 at 25n:** r54's druid stop holds, balance and feral 4 of 4 back; lost Harvests did not move, 24 of 75 against 25 of 78, the loss
+went from druids to hunters and warlocks. r55's figures at 25n are met.
 
-- *Taken out whole*, as the analyst and round 55's outs had it, the tank leaves with the raid. Window 240 is no measure of that: its raid had walked
-  to the end place, the tank at r 50, before 70%, and 447 struck that walk. Replayed on window 242's tracks, leaving on time and
-  straight: 51 raider-seconds in fronts a pull, 25-35 when 2-8 s earlier.
+**Picked:** the fights inside. 18 of 24 lost Harvests end there and 21 of 24 cost a tank within 20 s. A dealer with a stop 9 to 24 s in came
+back 43 of 43 times, one without 2 of 11. Four of six drain deaths follow a lost fight, in his 15 s of tripled swings.
+
+**What A and C have that B has not:** nothing in play. B lost 8 of its 16 Harvests, A 5 of 29, C 11 of 30, and 5 of B's 8 were classes with no
+working stop: 2 survival hunters, 2 demonology warlocks, a restoration druid.
 
 **Root causes:**
 
-1. *The free tank dies on its way out*, 4 of 30 (B 3), 5 to 11 s after setting off. `PickRoute` priced only raiders swept, so it led the
-   Shamblings behind the raid, both tank healers 41-61 yd off in two, and one Enraged with no hunter within 35 yd: each killing blow was 85-95k,
-   others 20-30k. 32 of the 48 Shambling kills in phase one and the winter follow these four, 13 two more tank deaths. The middle's step into the held
-   fronts is not it: no phase one cast on the free tank had its place in the cone.
-2. *The plague waits on the tank in the winter.* `PileBound` was phase one's only, so with its Shambling 3 yd off the cure came at the tick:
-   22 of 32 stays lasted 2 s or more (14 of 19 in window 240). In one the 10-stack tick, 1.28M, killed it, and nine by the next Shockwave.
-3. *Leftovers are dragged through the stack* (not fixed, question 1). The leftover spot turns with him toward the first carrier, so the
-   free tank crosses the camp ahead of its spirit or Shambling: 11 casts, 88 hit, 26 dead over both windows, 21 of them to one Shockwave.
-   Ten Soul Shrieks then hit 66; 39 from the camp spot hit 15.
+1. *Intimidation never worked as a duty.* `ReadyIntimidation` asked `CanCastSpell` with the hunter as target; the spell takes a beast only, so it said no.
+   The raid outside, asking without that check, broke his Steady Shot every 0.4 s through the whole Rip (31, C). No hunter
+   stunned a Val'kyr or a Shambling for a duty either.
+2. *The class spent it on Vile Spirits*, 61 times in 20 pulls, 12 and 1 s before the hunter was taken (33 A, 47 C). Decision 94 bars that stun anyway.
+3. *Survival:* Wyvern Sting is in the talent build and no strategy casts it. The warden is not immune: his row bars fear and horror only.
+4. *Demonology:* every warlock bot carries Infernal Stones, and Inferno was ready in all 4 lost fights.
+5. *Restoration druid:* Bash answers the first Rip only; the second gives 180k on Terenas and heals the warden 90k.
+6. *Holy paladin:* Holy Wrath had cause 1's fault (demons and undead only, asked on the bot), and Hammer of Justice was ready and unused.
 
-**Built** (one code path, every size):
+**Replayed** (a model fitted to 43 dealers' returns, median error 1 s):
 
-1. `Jobs/LichKingWayOut.cpp`: 15 yd of price for each 2 yd out of all healers' 38 yd, and of all hunters' 34; off at its way's length / 7
-   before 70%, without the 3 s on top (it left a median 17.7 s ahead). Replayed, as built then to now: raider-seconds in fronts 17.7 to 10.7, no healer
-   1.2 to 0 s, no hunter 8.4 to 2.4 s, way 78 to 66 yd.
-2. `Jobs/LichKingPlague.cpp`: outside phase one a tank with a Shambling on it counts as at the pile, so the cure is phase one's.
+| Class | Before | With the change |
+|---|---|---|
+| holy paladin | 8 to 31k short at 60 s | back at 49 to 56 s |
+| restoration druid | 70 to 105k short | 58 to 59 s, or 2 to 23k short: a coin flip |
+| hunters, warlocks | killed by the Rip | as every dealer with a stop, 35 to 50 s |
 
-Who walks and why: the free tank only, to be out before the winter lands.
+**Built** (one code path, every size and difficulty):
 
-**Reader:** `--aims` has a line for all three (`leftover_tank_row`), with a test.
+1. `Jobs/LichKingControl.cpp`: Intimidation asked and cast on the pet; Inferno aimed at the sword's floor inside it.
+2. `Jobs/LichKingFrostmourne.cpp`: Silencing Shot, Spell Lock and Wyvern Sting as kicks; Inferno after the stuns; Cyclone when Bash is down. A stop under
+   way is not broken from outside, a warlock's cast is broken for its pet's Spell Lock too, and nobody nukes a cycloned warden: the
+   druid heals Terenas.
+3. Same file: a holy paladin opens with Hammer of Justice, and Holy Wrath goes off.
+4. `vile stun hold`: no Intimidation from the class in phase three on the platform.
 
-**Next pulls must show** (30 at 25h; `--aims`, `--window`):
+Nobody walks for any of it.
+
+**Not built, the holder after a lost Harvest:** 20 of them replayed, best case. Kept alive: none as he stands, 0.4 with his own buttons, 1.2 with
+every outside cooldown, 1.6 with the tanks in turn. He moves 12 yd/s, so kiting fails; two tanks far apart
+taunting in turn still take 5 to 6 hits of 47 to 154k on 61k health. Only fewer lost fights help.
+
+**Reader:** the "healers who walked" were a fault: yards counted after the victim's death. Up to it none walked 10 yd (0 of 75). The Harvest line in `--aims` now
+splits hunters and warlocks by spec and counts the new stops; a line counts Vile Spirits stunned by Intimidation.
+
+**Next pulls must show** (30 at 25n; `--aims`, `--window`; raid up):
 
 | Change | Figure | Before | Aim | Out |
 |---|---|---|---|---|
-| 1 | pulls with the free tank dead before phase two | 6 | 1 | 4 |
-| 1 | dead in phase one; to Shockwave past its victim | 23; 10 | 9; 3 | 14; 6 |
-| 1 | on its way out, no healer; no hunter in reach, s a pull | 2.0; 4.0 | 0.3; 2 | 1.5; 4 |
-| 1 | raiders hit by Remorseless Winter | 0 | 0 | 8 |
-| 2 | winter plagues on a tank beside its Shambling for 2 s or more | 22 of 32 | 2 | 10 |
-| - | phase two's first 60 s, Soul Shriek and Shockwave hits past a tank | 59 | the same, for question 1 | |
-| - | Shamblings alive at the first winter | 42 | 42, no gain expected | 48, a flag |
-| - | 70%; walks a raider, phase one | 2:55; 16.4 | the same | 3:00; 18 |
-| - | dead before the first Val'kyrs | 66 in 12 pulls | 25 | |
+| 1, 2, 4 | beast mastery, survival, demonology back | 2 of 11 | two in three | under half |
+| 2, 3 | restoration druids and holy paladins back | 0 of 4 | half | none of 4 or more |
+| 1 to 4 | Harvests lost | 24 of 75 | 16 | 24 |
+| 4 | Vile Spirits stunned by Intimidation | 61 | 0 | 5 |
+| 1 to 4 | a tank dead within 20 s of a lost one | 21 | 12 | 21, a flag |
+| 1 to 4 | Harvests dead in the drain | 6 | 2 | 8, a flag |
+| 1 | passengers freed | 354 of 375 | the same | under 90% |
+| all | kills | 7 | 12 | 4, a flag |
 
-Out alone: 1 by `SendTank`, so the free tank goes at the winter; 2 by `PileBound`. 25n: 70% at 2:06 and 2 deaths in phase one no worse.
+25h: Intimidation now also stuns Shamblings and Val'kyrs there. Passengers of the first wave let go (54 of 77) and deaths in phase one (23) no worse.
 
-**Not fixed:** two one-off causes on the walk into phase two (Known gaps); the free tank under two Shamblings, one Frenzied, at 3:15 with
-healers in reach; spirits turning through the middle group at the Quake's taunts, 1-2 dead in 5 of 60 pulls.
+**Out alone:** Intimidation by `ReadyIntimidation` returning 0; Wyvern Sting by its `KICKS` entry; Inferno and Cyclone by their part of `StopRip` and `StopKnown`;
+the Hammer by `CastLkWardenNuke`'s first line; the hold by its `Block` row.
 
-**Places:** none new. **Shared code:** none.
+**Places:** none new. **Shared code:** none. Deathwhisper's `IntimidationReady` has cause 1's fault too; not touched.
 
-**Question 1:** may the free tank keep a leftover spirit or Shambling at the camp while he is dragged toward a Val'kyr? Decision 324 wants it
-beside him for the stack's cleave, and he is dragged up to 34 yd away. Recommended: yes, for the 26 dead of cause 3; not replayed. It was
-built in `6a60c4118` (`Jobs/LichKingStack.cpp`) and taken out in review. Leave the holder out if it is built: with a leftover on him he would
-stand at the camp too, and the Lich King would not be dragged at all.
+**Questions:** none new; round 56's question 1 is still open.

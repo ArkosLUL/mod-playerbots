@@ -375,4 +375,11 @@ bool IsLkTrapDue(PlayerbotAI* botAI)
     LateBot const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
     return bs && bs->trapDue && !st->trapDropped;
 }
+
+bool IsLkVileStunHeld(PlayerbotAI* botAI)
+{
+    LateState const* st = LiveLateStateOf(botAI);
+    LateBot const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
+    return bs && bs->phase == IccLichKingPhaseId::Three && IsLkDutyBot(botAI->GetBot());
+}
 }

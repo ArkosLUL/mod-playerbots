@@ -90,8 +90,9 @@ What the generic views miss here:
 - **Harvest Soul on normal** (`--frostmourne`, `--aims`): each victim dead in the 6 s drain (a priest that turns into a
   Spirit of Redemption there too), dead in his sword or back, and the tank deaths within 20 s of a lost one, while he
   carries Harvested Soul; the summed line takes those with 18 in 25 alive, and how many of the dead had their healers
-  walk 10 yd or more in the drain's first 5 s, and splits the way back by role and class. `lk.harvest` is the duty
-  inside: `warden`, `kick`, `maim`, `stun`, `dispel`, `bear` and `rage` on the way to Bash, `caster` back out of a
+  walk 10 yd or more in the drain's first 5 s, splits the way back by role and class, hunters and warlocks by spec,
+  and counts the HARVEST_STOPS cast in there. `lk.harvest` is the duty
+  inside: `warden`, `kick`, `maim`, `stun`, `inferno`, `cyclone`, `dispel`, `bear` and `rage` on the way to Bash, `caster` back out of a
   form, `stance` for Pummel,
   `heal` Terenas, `self`, `nuke` a healer on the warden. `lk.drainheal` is the healer kept on the victim, `lk.drainsave`
   the outside cooldown it gets, and `lk.defensive` `strong N` a tank's strongest button against his harder hits.
@@ -497,6 +498,10 @@ HARVEST_BACK_MS = 75000
 HARVEST_INSIDE_MS = 1500
 HARVEST_TANK_MS = 20000
 HARVEST_UP = (18, 25)
+HARVEST_STOPS = {19577: "Intimidation", 1122: "Inferno", 33786: "Cyclone", 10308: "Hammer of Justice", 48817: "Holy Wrath",
+                 **dict.fromkeys((19386, 24132, 24133, 27068, 49011, 49012), "Wyvern Sting")}
+SPLIT_SPECS = {3: ("beast mastery", "marksmanship", "survival"), 9: ("affliction", "demonology", "destruction")}
+INTIMIDATED = 24394
 DRAIN_LOOK_MS = 5000
 DRAIN_WALK_YD = 10.0
 WINTER_RUN_MS = 12000
@@ -2677,8 +2682,9 @@ def show_vile(trace: Trace) -> None:
 def harvest_rows(trace: Trace) -> list[dict]:
     """Per Harvest Soul on a member, normal only: `t`, `g`, `role`, `up`, HARVEST_UP of the raid alive then, `end`, `drain`
     for a victim dead before it entered his sword, `inside`, `back`, or None with the pull over first, `lost`, when a
-    dead one died, `tank`, a tank dead within HARVEST_TANK_MS of that, and `walked`, the mean yards its `lk.drainheal`
-    healers walk in the DRAIN_LOOK_MS from its start, None without one."""
+    dead one died, `tank`, a tank dead within HARVEST_TANK_MS of that, `walked`, the mean yards its `lk.drainheal`
+    healers walk in the DRAIN_LOOK_MS from its start or until it dies, None without one, and `stops`, the HARVEST_STOPS it
+    cast in there."""
     roster = roster_guids(trace)
     taken: dict[int, int] = {}
     begun = []
@@ -2713,12 +2719,18 @@ def harvest_rows(trace: Trace) -> list[dict]:
         else:
             end, lost = None, None
         alive = len(roster) - len({who for at, who in deaths if at < when})
-        look = when + DRAIN_LOOK_MS
+        look = min(when + DRAIN_LOOK_MS, until if lost is None else lost)
         paths = [[row[1:] for row in places.get(healer, []) if when <= row[0] <= look] for healer, spans in held.items()
                  if any(not off(value) and start < look and stop > when for value, start, stop in spans)]
         yards = [sum(map(dist2, path, path[1:])) for path in paths]
-        klass = trace.classes.get(guid)
-        out.append({"t": when, "g": guid, "role": trace.role(guid), "class": CLASS_NAMES.get(klass, str(klass)),
+        klass, spec = trace.classes.get(guid), trace.specs.get(guid)
+        name = CLASS_NAMES.get(klass, str(klass))
+        if klass in SPLIT_SPECS and spec in range(3):
+            name = f"{SPLIT_SPECS[klass][spec]} {name}"
+        out.append({"t": when, "g": guid, "role": trace.role(guid), "class": name,
+                    "stops": collections.Counter(HARVEST_STOPS[rec["sp"]] for rec in trace.of("cast")
+                                                 if inside and rec["s"] == guid and rec.get("sp") in HARVEST_STOPS
+                                                 and inside[0] <= rec["t"] <= inside[-1]),
                     "up": alive * whole >= len(roster) * part,
                     "end": end, "lost": lost, "walked": sum(yards) / len(yards) if yards else None,
                     "tank": lost is not None and any(who in tanks and lost <= at <= lost + HARVEST_TANK_MS
@@ -2740,7 +2752,12 @@ def harvest_text(rows: list[dict]) -> str:
             f" the drain, {sum(away)} of the {len(away)} whose healers walked {DRAIN_WALK_YD:.0f} yd or more in its first"
             f" {DRAIN_LOOK_MS // 1000} s; back out of his sword {sum(row['end'] == 'back' for row in entered)} of {len(entered)}"
             f" ({told or 'nobody entered'}); a tank dead within {HARVEST_TANK_MS // 1000} s of"
-            f" {sum(row['tank'] for row in lost)} of {len(lost)} lost ones")
+            f" {sum(row['tank'] for row in lost)} of {len(lost)} lost ones; cast in there"
+            f" {counted(sum((row['stops'] for row in ended), collections.Counter()))}")
+
+
+def vile_intimidations(trace: Trace) -> int:
+    return sum(rec.get("sp") == INTIMIDATED and trace.entries.get(rec.get("tgt")) == VILE_SPIRIT for rec in trace.of("cast"))
 
 
 def show_frostmourne(trace: Trace) -> None:
@@ -6034,7 +6051,7 @@ def leftover_tank_text(rows: list[dict]) -> str:
 
 
 def aims_row(trace: Trace) -> dict:
-    """What decisions 402, 403, 410, 413, 414, 416, 423, 433, 445 and 447 and rounds 48 to 56 are judged by, one
+    """What decisions 402, 403, 410, 413, 414, 416, 423, 433, 445 and 447 and rounds 48 to 57 are judged by, one
     pull."""
     first = first_winter(trace)
     end = icc.pull_end(trace)
@@ -6053,7 +6070,7 @@ def aims_row(trace: Trace) -> dict:
             "swings": first_swings(trace), "unhealed": unhealed_row(trace), "vile": vile_waves(trace),
             "crossings": vile_crossings(trace),
             "shrieks": late_shrieks(trace), "sixth": sixth_after_winter(trace),
-            "harvests": [] if heroic(trace) else harvest_rows(trace)}
+            "harvests": [] if heroic(trace) else harvest_rows(trace), "intimidated": vile_intimidations(trace)}
 
 
 def share(part: int, whole: int) -> str:
@@ -6116,6 +6133,8 @@ def aims_text(rows: list[dict]) -> list[str]:
     harvests = [harvest for row in rows for harvest in row["harvests"]]
     if harvests:
         lines.append(harvest_text(harvests))
+    if any(row["vile"] for row in rows):
+        lines.append(f"Vile Spirits stunned by Intimidation {sum(row['intimidated'] for row in rows)}")
     lines.append(f"Ice Burst deaths {sum(row['burst'] for row in rows)}")
     lines.append(move_text([move for row in rows for move in row["moves"]]))
     if winters:

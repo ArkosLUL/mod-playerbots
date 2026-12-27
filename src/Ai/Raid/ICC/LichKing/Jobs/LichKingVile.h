@@ -33,6 +33,7 @@ ObjectGuid PassingVile(LkState const& lk, Player* soaker);
 
 uint32 GetLkSoakGuard(PlayerbotAI* botAI);
 bool IsLkTrapDue(PlayerbotAI* botAI);
+bool IsLkVileStunHeld(PlayerbotAI* botAI);
 uint32 GetLkVileSacrifice(PlayerbotAI* botAI);
 }
 
