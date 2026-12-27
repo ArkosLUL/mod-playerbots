@@ -184,7 +184,11 @@ void LeaderDodge(LateState& st, Player* leader, std::string& note)
     uint32 const now = getMSTime();
     Position const here = leader->GetPosition();
     if (st.dodging && here.GetExactDist2d(st.dodgeSpot) <= PARK)
+    {
         st.dodging = false;
+        st.leaderPos = st.dodgeSpot;
+        st.leaderLatched = true;
+    }
 
     note = st.dodging ? "dodge" : "safe";
     if (!TollOf(st, leader, st.dodging ? st.dodgeSpot : here, BOMB_KEEP, st.dodging ? BOMB_ANY_MS : BOMB_SOON_MS, now)

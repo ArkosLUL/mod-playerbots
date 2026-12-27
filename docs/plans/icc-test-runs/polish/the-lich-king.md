@@ -189,6 +189,8 @@ of them. In a 20 yd ring no such spot is left, so it read `stuck` and stood 2 to
 - Each bomb's blast is known 9.5 s ahead (doc, Mechanics). About 2.5 fall a second, 1.5 of them on the pile.
 - Now: the group stands until one is due on it within 5 s, then takes the nearest walk no known blast catches on the way or at its end, 12 yd clear, else
   10.8, else the one with the fewest and latest.
+- The group's place follows the leader onto each dodge spot. After a 2 yd step it could stay on the old place (three times in the 16 trips, 11 to 22
+  raiders), which the smaller 10.8 yd berth no longer forgives. The simulation leaves this out: there the group always follows.
 - Simulated with the traces' rates, 80 trips: two blasts within 2 s in 61-76% of the trips before, 1-5% now; blasts on the group 3.5-4.4 before, 0.4-0.6
   now; walking 60% before, 45% now. The old rule's share matches the pulls.
 

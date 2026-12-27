@@ -566,6 +566,8 @@ User call (405): no snap puts a bot back on the platform.
   - It stands and casts until a blast is due on it within 5 s, then walks to the nearest spot no known blast catches on the way or
     once there (12 yd clear, else 10.8), else the one with the fewest, latest blasts. Blasts are timed, not circled: about 15 bombs
     hang under 14 yd at any time, and keeping off all of them left no spot in the 20 yd ring, 258 dead in 16 trips (25H, `94687f26f`).
+  - Once it is there, the others' place is that spot. It used to move only with a leader over 2 yd from the old one, so after the shortest
+    step, 2 yd, the raid could walk back into the blast: 17, 22 and 11 stood on the old place in three of those trips.
   - Simulated at the traces' rates: two blasts within 2 s in 61-76% of the trips so, 1-5% by landing time. Leaving at once instead of at 5 s
     gets no fewer and walks 85% of the time instead of 45%.
 - Harvest Soul's hold keys on its stun: Harvest Souls 73654 has no duration.
