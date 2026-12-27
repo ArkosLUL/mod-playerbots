@@ -10,8 +10,8 @@ table with its `(lane may tune)` marks: `docs/plans/rs-rebuild/tactics/halion.md
 
 ## State
 
-Newest pulls read: `1a067e078` and `cae373483`, round 10, 60 at 25H (windows 250 and 251) and 30 at 25N, every second one with the raid
-pull countdown (458). Round 11 is built and not pulled.
+Newest pulls read: `b57adc3b1`, round 11, 60 at 25H and 30 at 25N (window 255, no countdown): **worse than round 10**, 3 kills of 60 (11). Result
+at the end of this file.
 
 **Fight model.** Phase one outside to 75%, phase two in the twilight realm to 50%, then both realms at once; berserk
 after 8 min. Outside a meteor every 40 s with four arms of flame, on 25H with an Inferno and up to 12 Embers. Combustion
@@ -26,8 +26,8 @@ Every heroic swing, Cleave and breath is 22-39k, and two or three come within 2-
 
 | | Newest build pulled | Valid pulls | Result |
 |---|---|---|---|
-| 25N A, B, C | `1a067e078` | 10, 10, 10 | 10, 10 and 9 kills, 4:30 |
-| 25H A, B, C | `cae373483` | 20, 20, 20 | 5, 3 and 3 kills, median 7:48 |
+| 25N A, B, C | `b57adc3b1` | 10, 10, 10 | 10, 10 and 9 kills, 4:34 |
+| 25H A, B, C | `b57adc3b1` | 20, 20, 20 | 2, 1 and 0 kills, median 7:44 |
 | 10N, 10H | none | 0 | never pulled |
 
 **The race at 25H.** A raid that loses nobody would kill him at 7:46 (A), 8:02 (B) or 8:03 (C); 22 of 42 such raids make 8:00. 75% at
@@ -190,3 +190,28 @@ old ring instead. Its limit for change 4, healers held over 8 s, was already pas
 
 **Places.** 6 yd round the entry portals (3191.0, 533.3, 72.9) and (3121.0, 533.3, 72.9): floor on all sixteen points probed. The
 hunters' ring is the old one.
+
+**Result** (window 255, 60 pulls at 25H, `--ahead --window`): 3 kills (A 2, B 1, C 0), 25N 29 of 30 at 4:34.
+
+| Change | Figure | Aim | Out | Measured |
+|---|---|---|---|---|
+| all | raid deaths a minute, phase three, 20 up | 1.7 | 2.8 | 2.77 |
+| 1 | Infernos late on his tank; waves killing three | 6%; 5 in 30 | held in phase three under 85% | 20%; 31 in 60; held 87% (84% in phase one) |
+| 2 | step 7 or higher; first tank deaths there | 5%; 5 of 40 | 10%; 12; 60 s stopped | 8.7%; 5 of 37; 54 s (6 before) |
+| 3 | next tank inside after a death there | 5.5 s | over 10 dead in 5 s | 5.9 s; 8 |
+| 4 | healer carriers dead | 7% | 15% | 11% |
+| 5 | 50% | 3:56 | 3:57 | 3:58, **out** |
+
+75% falls at 2:16.7 (1:58). **He keeps more health from the first seconds on**, median % left of the pulls that got that far:
+
+| At | Rounds 9 and 10 (windows 246, 250, 251) | Round 11 |
+|---|---|---|
+| 0:15 | 97.0 to 97.4 | 97.6 |
+| 1:00 | 86.8 | 88.0 |
+| 1:30 | 81.3 | 83.0 |
+| 1:45 | 77.5 | 79.5 |
+| 4:00 | 48.2 to 48.6 | 51.4 |
+
+That is about 8% less damage in phase one. The server isn't the cause: window 251 had more snapshots late and was as fast as 246. First
+suspect, unproven: `964eab1b5`, whose hold takes every area spell from every dealer within 30 yd of a fresh Inferno and Starfall from the
+marker on, and it did not even make the waves safer. Lesser ones: `01afa96c7` (the first tank stands until Halion rests), `512e9ea2d`.

@@ -1298,6 +1298,17 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
 
     461 against window 251, 30 pulls each: with 7 to 9 leftover Val'kyrs up and 14 or more damage dealers alive he loses 144k a second between waves
     (96k; aim 130k). Life Siphon kills 14 with 12 or more alive (10) and 104 in all (70, so the limit of 25 can only mean the first figure).
+  - **255**, 19:00 to 19:34 on `b57adc3b1` (the countdown session's waiting places for Marrowgar and Blood-Queen are in it, switched off), no
+    countdown, 300 raids, none lost, 1.8% of snapshots late:
+
+    | Boss | Kills (clean) | Median | Before | Next |
+    |---|---|---|---|---|
+    | Halion 25H (r11), 60 pulls | 3 (3): A 2, B 1 | 7:44 | 11 of 60, 7:48 | about 8% less damage from the first seconds of phase one on: r12 `fix`, its polish log |
+    | Halion 25N (r11) | 29 | 4:34 | 29 of 30, 4:30 | none |
+    | Thorim (r78) | 27: A 10, B 8, C 9 | 6:25 | 26 | round 76's camp is back: camp deaths 1.00 a pull (1.63), walking 24.8 s |
+    | Anub'arak 25H | 27: 9 a design | 7:22 | 30, 7:24 | Nerubian Burrowers kill 3.7 a pull (1.6): 30 more in 257 |
+    | Deathwhisper 25N, XT-002, Vezax | 30 (30) each | 4:14, 7:07, 5:03 | 30 each, 4:12, 7:09, 5:09 | none |
+    | Sartharion 25n, Festergut 25N | 30 (30) each | 4:00, 4:12 | 30 each, 3:55, 4:13 | none |
   - **Merged for 249:** Gunship r4 (456's 1, 2, 3, 5 and the passenger fix `eda197f8a`) `2a7609eb6`.
   - **Merged for 250:** Halion r10 `fix` `1a067e078` (the clump stays out of the tank's beam gap), Flame Leviathan r12 `5e0b1fe0c`, Halion's
     waiting places `970aebdec`.
@@ -1318,14 +1329,13 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
   - **Merged for 256:** the Naxx session's `2d53e0bd4` (Thaddius, Kel'Thuzad), Lich King r59 `fix` `7a3e69e60` (Defiles carried back, a stone for
     the druid, r58's 2 and 5 out). Asked the user: ranged off the Vile Spirits.
   - **256**, both countdown settings on: Lich King 25H and 25N (r59) with a recording, Marrowgar and Blood-Queen 25H and 25N (the countdown session's
-    120 pulls), Thaddius and Kel'Thuzad 25n and 10n, Gluth 25n (the Naxx session's 150).
+    120 pulls), Thaddius and Kel'Thuzad 25n and 10n, Gluth 25n (the Naxx session's 150). Its first build recompiled every file and at the four
+    jobs allowed beside a window would have taken over half an hour: stopped at 19:36 and started again at twelve, the raids being over.
   - **Merged for 257:** Valithria r22 `positions` `7c35375cf` (portal healers stop 5.5 yd short of a portal, land in an arc, wait past each cloud;
     replayed 5:16 to 4:58 at 25N, 5:01 to 4:53 at 25H). It is in 256's build too, without pulls there. r21's changes 3 and 6 broke their
     limits at 25H (abominations 26 dead per 30 kills against 12, zombies 35 against 28) with 59 of 60 pulls clean: kept, the user told.
   - **Lanes running:** Lich King r60 `build` (463's round one), Gunship r6 `build` (456's proposal 6 alone).
-  - **Next lanes:** Sindragosa (why the last tomb falls later), Council r23, Blood-Queen 25N faster, Rotface `positions`.
-  - **255**, built beside 254 on `e6c2cf92c` (with the countdown session's `b57adc3b1`, Marrowgar's and Blood-Queen's waiting places, switched
-    off), 300 raids: Halion 25H (60 pulls) and 25N, Thorim, Deathwhisper 25N, XT-002, Vezax, Anub'arak 25H, Sartharion 25n, Festergut 25N.
+  - **Next lanes:** Halion r12 `fix` first, as soon as a lane ends, then Sindragosa (why the last tomb falls later), Council r23, Blood-Queen 25N faster, Rotface `positions`.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
   constellation kite at (1602, -279), Halion's note `hal.burstlet` flipping every tick.

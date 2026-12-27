@@ -279,3 +279,6 @@ holds.
 After +40 s cones hit 40 camp bots and killed 34, against 10 dead of 87 hits in the plan's 60 pulls (its whole phase). A spot moved 65 times a
 pull. Not looked into further: the kills stand without the layout, and it was built for the walking alone.
 The code and the boss doc's section went back to round 76's; the reader's `--camp` stays.
+
+**With round 76's camp back** (r78, window 255, 30 pulls): hard kills 27 (A 10, B 8, C 9), camp deaths 1.00 a pull (18 to chains, 12 to cones),
+walking 24.8 s, under two healers 1.2%.
