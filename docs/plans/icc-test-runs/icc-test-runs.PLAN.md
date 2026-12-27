@@ -1158,6 +1158,27 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
   - **246**, from 13:48 on `a5e750673`, mod-dungeon-clear `afaec99`, the countdown settings back at their defaults, 330 raids: `final-4`
     (Gothik, Thaddius, Patchwerk at 25n and 10n), the Lich King 25H and 25N for r56, Halion 25H and 25N for r9, XT-002 for the done bar. An
     overhead recording of the Lich King 25H runs beside it (408).
+    Over at 14:25, no pull lost, 0.25% of the snapshots late:
+
+    | Boss | Kills (clean) | Median | Before | Next step |
+    |---|---|---|---|---|
+    | Halion 25H (r9) | 8 (5), his first: A 4, B 1, C 3 | 7:54 (C) | 0 | r10 `fix` |
+    | Halion 25N (r9) | 30 (29) | 4:30 | 30 (29), 4:48 | `tactics` |
+    | Lich King 25H (r56) | 0, he ends at a median 51.5%, at best 44% | - | 0, 54.5% | r58 `tactics` |
+    | Lich King 25N (r56) | 7 (3): A 4, B 2, C 1 | 13:27 | 7 (3) | r57 plays in 247 |
+    | XT-002 | 30 (30) | 7:03 | 29 (29), 90 of 90 before that | meets the done rule |
+    | Gothik 25n / 10n | 30 (30) / 30 (30) | 5:00 / 5:06 | - | with the Naxx session |
+    | Thaddius 25n / 10n | 30 (30) / 30 (30) | 3:55 / 3:04 | - | with the Naxx session |
+    | Patchwerk 25n / 10n | 30 (30) / 30 (30) | 2:12 / 2:40 | - | with the Naxx session |
+
+    - Halion 25H: redirects 100% on a tank, no stops for threat or Corporeality; the armor debuff stands 79% of the time in the physical
+      realm, 69% inside (aim 85). A tank dies from 60% health or more in 11 of 30 pulls, two hits in about a second; design B loses to Cleave.
+      With 22 or more up at 8:00 he has 0.2 to 4.7% left.
+    - Lich King 25H, r56: deaths before the first Val'kyrs 66 to 34, 67 of 76 passengers of the first wave live (54 of 77). Its way out
+      meets two of its back-outs: 31 dead in phase one (23, out at 14), 21 of them to a Shockwave past the free tank's victim (10, out at 6).
+      Later waves are the wall: 252 of 608 Val'kyrs freed, 1.95 a wave with 14 or more damage dealers up, 0.66 with 10 to 13.
+  - **247**, on `bffe98533`, 330 raids: Flame Leviathan at 25 and 10 (r11), Mimiron, the Lich King 25N and 25H (r57, with a recording),
+    Lady Deathwhisper 25H, Blood-Queen 25N and 25H, Sartharion 10n, Shadron and Vesperon.
   - **Merged for 247:** Flame Leviathan r11 (444's proposals 3 and 4, 453) `09afb7a39`, Mimiron's two Frost Bomb mistakes `424fa3623`, Lich
     King r57 `fix` at 25N (what loses Harvest Souls inside the sword) `b5283f61e`, Lady Deathwhisper's hunters stunning the Deformed Fanatic
     through their pet `bffe98533` (the check asked for a beast and got the hunter, so it never fired).

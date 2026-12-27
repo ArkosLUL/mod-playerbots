@@ -121,7 +121,10 @@ named).
   are for one round (Round 24).
 - R24 the study's 1, 3a, 4, 5, 6, 8, 9, 11 (431): median 25H kill 8:07 to 6:38 on
   `3d49bc45e`. All work; 3a met its back-outs and stays, see Round 25.
-- R25 the study's 10, 3b, 7, 2a (431): not run yet.
+- R25 the study's 10, 3b, 7, 2a (431): windows 225 and 231, 25H 30 kills each (27 and 28 clean), median 6:01 and
+  6:07. All four stay (the plan's window 225).
+- `bffe98533`, no round of its own: a hunter's Intimidation stuns the Deformed Fanatic through the pet. The check asked with the hunter
+  as target, the spell takes a beast only, so it never fired. First pulls in window 247 (`--kite`, `--control`).
 
 **Tried and rejected.**
 
