@@ -32,7 +32,8 @@ constexpr uint32 HUMAN_CALL_CHECK_MS = 500;
 constexpr float BRAKE_CAP = 0.9f;
 constexpr float BRAKE_RELEASE = 0.8f;
 constexpr int32 SWAP_TAUNT_AFTER_MS = 0;
-constexpr float SWAP_TAUNT_NEAR = 5.0f;
+constexpr float SWAP_TAUNT_NEAR = 1.5f;
+constexpr float HOLDER_ON_T = 5.0f;
 constexpr uint32 SWAP_MISS_MS = 1000;
 constexpr uint32 SWAP_BUFFET_MAX = 2;
 constexpr uint32 SWAP_SHED_STACKS = 2;
@@ -86,7 +87,7 @@ bool TouchesDown(SgState const& st, Creature* boss)
 void CutHolderHeal(SgState const& st, Player* bot)
 {
     Player* holder = st.phase == IccSindragosaPhaseId::Last ? PlayerOf(bot, st.holder) : nullptr;
-    if (!holder || !IsDutyBot(holder) || holder->GetExactDist2d(st.stands.tank) <= SWAP_TAUNT_NEAR)
+    if (!holder || !IsDutyBot(holder) || holder->GetExactDist2d(st.stands.tank) <= HOLDER_ON_T)
         return;
 
     Spell* spell = holder->GetCurrentSpell(CURRENT_GENERIC_SPELL);

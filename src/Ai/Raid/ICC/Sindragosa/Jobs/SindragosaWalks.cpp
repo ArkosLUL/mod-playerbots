@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <string>
 #include <tuple>
 #include <unordered_map>
@@ -1055,6 +1056,7 @@ void UpdateBombHide(SgState& st, SgBotState& bs, Player* bot, Creature* boss, ui
     if (uint8 const next = pick && !bs.pairMoved ? NextPair(st, bs, bot, hides, left) : 0)
     {
         pick = NearestHide(hides, bot, left, next);
+        bs.pair = next;
         bs.pairMoved = true;
     }
 
@@ -1068,7 +1070,9 @@ void UpdateBombHide(SgState& st, SgBotState& bs, Player* bot, Creature* boss, ui
     if (!pick)
         return;
 
-    bs.pair = pick->pair;
+    if (!bs.pair)
+        bs.pair = pick->pair;
+
     bs.hideTomb = pick->tomb;
     bs.coverTomb = pick->tomb;
     bs.hideSpot = pick->spot;
@@ -1623,13 +1627,28 @@ void UpdateCleaveStand(SgState& st, Player* bot, Creature* boss)
                         boss->GetExactDist2d(stands.lastCleave) <= (open ? LAST_CLEAVE_KEEP : LAST_MELEE_REACH);
 }
 
+bool AllTombsUp(SgState const& st, std::vector<Player*> const& members)
+{
+    size_t frozen = 0;
+    for (Player* member : members)
+    {
+        if (IsTombed(member))
+            ++frozen;
+        else if (member->IsAlive() && IsBeaconed(member))
+            return false;
+    }
+
+    return frozen && st.tombs.size() >= frozen;
+}
+
 void DealTombPairs(SgState& st, Player* bot, std::vector<Player*> const& members, uint32 now)
 {
     MarkerInfo const* marker = OldestMarker(st);
     if (st.phase != IccSindragosaPhaseId::Air || !st.tombPairs.empty() || !marker || st.tombs.empty())
         return;
 
-    if (std::none_of(st.tombs.begin(), st.tombs.end(),
+    if (!AllTombsUp(st, members) &&
+        std::none_of(st.tombs.begin(), st.tombs.end(),
                      [&](TombInfo const& tomb) { return getMSTimeDiff(tomb.seenMs, now) >= TOMBS_LAND_MS; }))
         return;
 
@@ -1660,7 +1679,6 @@ void DealTombPairs(SgState& st, Player* bot, std::vector<Player*> const& members
               [](Player* a, Player* b)
               { return std::make_pair(DealRank(a), a->GetGUID()) < std::make_pair(DealRank(b), b->GetGUID()); });
 
-    int32 const left = static_cast<int32>(marker->seenMs + BOMB_LANDS_MS - now);
     std::vector<BombHide> const hides = BombHides(st, bot, marker->pos);
     std::vector<uint32> dealt(tombs.size());
     for (Player* member : order)
@@ -1670,7 +1688,7 @@ void DealTombPairs(SgState& st, Player* bot, std::vector<Player*> const& members
         std::pair<float, float> best;
         for (uint8 pair = 1; pair < tombs.size(); ++pair)
         {
-            BombHide const* hide = NearestHide(hides, member, left, pair);
+            BombHide const* hide = NearestHide(hides, member, std::numeric_limits<int32>::max(), pair);
             if (!hide)
                 continue;
 
@@ -1855,7 +1873,10 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
     if (!RaidObs::Active())
         return;
 
-    if (bs.hideTomb && bs.hideMarker)
+    bool const bombHide = bs.hideTomb && bs.hideMarker;
+    NoteDerived(bot, "sg.pair",
+                bombHide ? std::to_string(bs.pair) + (PairOf(st, bs.hideTomb) == bs.pair ? "" : " away") : "none");
+    if (bombHide)
         NoteDerived(bot, "sg.hide", Tag("bomb", bs.hideTomb) + (bs.hideWait ? " wait" : ""));
     else if (bs.buffetTomb)
         NoteDerived(bot, "sg.hide", Tag("buffet", bs.buffetTomb));
