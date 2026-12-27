@@ -99,11 +99,13 @@ in 17 pulls (3 of 47 in all), and no death knight tank took him in 13 (3 of 28 i
 
 Lord Marrowgar and Blood-Queen (`a8a09a189`) are in `Custom` since 2026-12-27 (`b57adc3b1`), their counted test rows in
 mod-dungeon-clear `Custom` (`70fdf89`). The user approved 120 test pulls, 30 each at 25 normal and 25 heroic, half with the
-countdown: they play in window 256, traces `631_*` from epoch 1798393696 on, build `7c35375cf`.
+countdown, played in window 256: Blood-Queen works, Marrowgar did harm, both were changed ("Window 256" under
+[Verification](#verification)).
 
-Hodir, Ignis, Loatheb and Rotface (`68a830122`, branch `raid-waiting-places`) are built and checked but not merged, their
-counted test rows `uld-hodir`, `uld-ignis`, `naxx-loatheb` and `icc-rotface` are `049d165` on mod-dungeon-clear
-`feat/pull-places`. The countdown is on by default now, so the merge switches these places on at the next server build.
+Hodir, Ignis, Loatheb and Rotface (`68a830122`) and the two changes from window 256 are in `Custom` since 2026-12-27
+(`dd2ba5297`), their counted test rows `uld-hodir`, `uld-ignis`, `naxx-loatheb` and `icc-rotface` in mod-dungeon-clear `Custom`
+(`899fd87`), live from the build of window 258 on. The user approved 210 test pulls, half with the countdown: 30 each at Hodir,
+Ignis and Loatheb (25 normal), Rotface (25 normal and 25 heroic), Marrowgar and Blood-Queen (25 heroic). They play in window 259.
 
 Round 1 (step 6) ran in window 238 on build `aeb1f818d`, 25 heroic, countdown on in every second raid. Each cell is with /
 without the countdown:
