@@ -184,18 +184,38 @@ public:
     bool IsActive() override;
 };
 
-class MainHandWeaponNoEnchantTrigger : public BuffTrigger
+class WeaponPoisonTrigger : public BuffTrigger
 {
 public:
-    MainHandWeaponNoEnchantTrigger(PlayerbotAI* botAI) : BuffTrigger(botAI, "main hand", 1) {}
-    virtual bool IsActive();
+    WeaponPoisonTrigger(PlayerbotAI* botAI, std::string const name, uint8 slot)
+        : BuffTrigger(botAI, name, 1), _slot(slot)
+    {
+    }
+    bool IsActive() override;
+
+private:
+    bool RunsOutSoon(Item* weapon);
+
+    uint8 _slot;
+    uint32 _readMs = 0;
 };
 
-class OffHandWeaponNoEnchantTrigger : public BuffTrigger
+class MainHandWeaponNoEnchantTrigger : public WeaponPoisonTrigger
 {
 public:
-    OffHandWeaponNoEnchantTrigger(PlayerbotAI* botAI) : BuffTrigger(botAI, "off hand", 1) {}
-    virtual bool IsActive();
+    MainHandWeaponNoEnchantTrigger(PlayerbotAI* botAI)
+        : WeaponPoisonTrigger(botAI, "main hand", EQUIPMENT_SLOT_MAINHAND)
+    {
+    }
+};
+
+class OffHandWeaponNoEnchantTrigger : public WeaponPoisonTrigger
+{
+public:
+    OffHandWeaponNoEnchantTrigger(PlayerbotAI* botAI)
+        : WeaponPoisonTrigger(botAI, "off hand", EQUIPMENT_SLOT_OFFHAND)
+    {
+    }
 };
 
 class TricksOfTheTradeOnMainTankTrigger : public BuffOnMainTankTrigger

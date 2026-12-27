@@ -160,19 +160,28 @@ public:
     bool isUseful() override;
 };
 
-class UseBestMainHandPoisonAction : public UseItemAction
+class UsePoisonAction : public UseItemAction
 {
 public:
-    UseBestMainHandPoisonAction(PlayerbotAI* botAI) : UseItemAction(botAI, "best main hand poison") {}
+    UsePoisonAction(PlayerbotAI* botAI, std::string const name) : UseItemAction(botAI, name) {}
+
+protected:
+    bool UsePoison(Item* poison, Item* weapon);
+};
+
+class UseBestMainHandPoisonAction : public UsePoisonAction
+{
+public:
+    UseBestMainHandPoisonAction(PlayerbotAI* botAI) : UsePoisonAction(botAI, "best main hand poison") {}
 
     bool Execute(Event event) override;
     bool isPossible() override { return true; }
 };
 
-class UseBestOffHandPoisonAction : public UseItemAction
+class UseBestOffHandPoisonAction : public UsePoisonAction
 {
 public:
-    UseBestOffHandPoisonAction(PlayerbotAI* botAI) : UseItemAction(botAI, "best off hand poison") {}
+    UseBestOffHandPoisonAction(PlayerbotAI* botAI) : UsePoisonAction(botAI, "best off hand poison") {}
 
     bool Execute(Event event) override;
     bool isPossible() override { return true; }

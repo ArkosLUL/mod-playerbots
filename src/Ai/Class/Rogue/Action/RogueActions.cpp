@@ -94,6 +94,22 @@ uint32 GetWeaponDelay(Item const* item)
     ItemTemplate const* proto = item->GetTemplate();
     return proto ? proto->Delay : 0;
 }
+
+uint32 CastTimeOf(Item const* poison)
+{
+    SpellInfo const* info = sSpellMgr->GetSpellInfo(poison->GetTemplate()->Spells[0].SpellId);
+    return info ? info->CalcCastTime() : 0;
+}
+}
+
+bool UsePoisonAction::UsePoison(Item* poison, Item* weapon)
+{
+    uint32 const castTime = CastTimeOf(poison);
+    if (!UseItem(poison, ObjectGuid::Empty, weapon))
+        return false;
+
+    botAI->SetNextCheckDelay(castTime + sPlayerbotAIConfig.ReactDelay);
+    return true;
 }
 
 bool UseBestMainHandPoisonAction::Execute(Event /*event*/)
@@ -109,7 +125,7 @@ bool UseBestMainHandPoisonAction::Execute(Event /*event*/)
     if (!poison)
         return false;
 
-    return UseItem(poison, ObjectGuid::Empty, mh);
+    return UsePoison(poison, mh);
 }
 
 bool UseBestOffHandPoisonAction::Execute(Event /*event*/)
@@ -125,5 +141,5 @@ bool UseBestOffHandPoisonAction::Execute(Event /*event*/)
     if (!poison)
         return false;
 
-    return UseItem(poison, ObjectGuid::Empty, oh);
+    return UsePoison(poison, oh);
 }

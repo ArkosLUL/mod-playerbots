@@ -38,7 +38,8 @@ the spec strategies carry only their rotation, stealth openers and Combat's Vani
   per-hit chance (30%, up to 50% with Improved Poisons), Instant at 8.53 PPM. Core
   `spell_rog_deadly_poison` casts the **other** weapon's poison for every Deadly proc on a 5-stack
   target, skipped when that poison is Deadly too, so Deadly on both hands wastes every proc past 5.
-  Triggers only fire on a weapon with no temp enchant: a bot keeps its old poison until it expires.
+  A bot keeps its old poison until it expires, out of combat until 20 minutes are left: poisoning a
+  weapon in a fight takes 3 s in which the bot reacts to nothing.
 - **Weapon speed** (`ApplyPreferredSpecWeapons`, daggers only for Assassination/Subtlety) follows the
   poisons: Assassination fast main hand (strong), slow off hand (weak); Subtlety slow main, fast off
   (weak); Combat slow main (weak), fast off hand for Combat Potency (strong).

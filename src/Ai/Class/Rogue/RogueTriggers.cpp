@@ -26,6 +26,8 @@ constexpr uint8 BOOST_MAX_ENERGY = 50;
 constexpr int32 EVISCERATE_MIN_RUPTURE_MS = 10000;
 constexpr int32 EVISCERATE_MIN_RUPTURE_RUSHING_MS = 6000;
 constexpr int32 SLICE_AND_DICE_PAST_RUPTURE_MS = 2000;
+constexpr uint32 POISON_RENEW_MS = 20 * MINUTE * IN_MILLISECONDS;
+constexpr uint32 POISON_READ_EVERY_MS = 10 * IN_MILLISECONDS;
 }
 
 // bool AdrenalineRushTrigger::isPossible()
@@ -244,20 +246,23 @@ bool ExposeArmorTrigger::IsActive()
            !GroupSuppliesMajorArmorDebuff(bot);
 }
 
-bool MainHandWeaponNoEnchantTrigger::IsActive()
+bool WeaponPoisonTrigger::IsActive()
 {
-    Item* const itemForSpell = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_MAINHAND);
-    if (!itemForSpell || itemForSpell->GetEnchantmentId(TEMP_ENCHANTMENT_SLOT))
-        return false;
-    return true;
+    Item* const weapon = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, _slot);
+    return weapon && (!weapon->GetEnchantmentId(TEMP_ENCHANTMENT_SLOT) || RunsOutSoon(weapon));
 }
 
-bool OffHandWeaponNoEnchantTrigger::IsActive()
+bool WeaponPoisonTrigger::RunsOutSoon(Item* weapon)
 {
-    Item* const itemForSpell = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_OFFHAND);
-    if (!itemForSpell || itemForSpell->GetEnchantmentId(TEMP_ENCHANTMENT_SLOT))
+    if (bot->IsInCombat() || bot->isMoving() || bot->IsMounted() ||
+        (_readMs && GetMSTimeDiffToNow(_readMs) < POISON_READ_EVERY_MS))
         return false;
-    return true;
+
+    _readMs = getMSTime();
+    // keep both calls, a worn item's own timer stands still until the first one writes it back
+    bot->RemoveEnchantmentDurations(weapon);
+    bot->AddEnchantmentDurations(weapon);
+    return weapon->GetEnchantmentDuration(TEMP_ENCHANTMENT_SLOT) < POISON_RENEW_MS;
 }
 
 bool RuptureForHungerTrigger::IsActive()
