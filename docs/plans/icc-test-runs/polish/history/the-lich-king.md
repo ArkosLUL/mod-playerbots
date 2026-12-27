@@ -5436,3 +5436,53 @@ were the free tank's own Shambling.
 the camp, but this is round 58's ruled-out wait in small. See Open questions.
 
 **Reader:** the `Shadowfury` and `heroic trips` lines of `--aims` and `--window`. **Places:** none. **Shared code:** none.
+
+## Round 63 (467: heals over time before each Infest)
+
+**Read:** `94687f26f`, 30 pulls at 25h, for the baseline; `0e72df4a2`, 30 at 25n (window report and reader output), rounds 60 and 61 on a server
+that kept up. Plan: `plans/the-lich-king-r63-build.md`.
+
+**Verdict on round 62:** no pulls yet; it plays by itself, its table is at the end of `history/the-lich-king.md`.
+
+**Verdict on round 61: it stays**, every design. 25n: Spirit Burst deaths a wave 1.03 (aim 1.02, out over 1.33), ranged aim at a spirit 0% (16%),
+79k a second on him with 18 of 25 alive (70k, aim 76k), 17 kills (12 and 16 before, aim 18).
+
+**Why:** an Infest (25h, 12 or more alive, no tanks) finds 11.8 members with a shield, 3.1 with a heal over time only, 4.8 with neither. Dead of
+those hit: 0.45, 0.94 and 1.75%; up a median 1, 2 and 3 s. There are casts to spare: the holy priest wands 3.2 times in the 8 s before.
+
+**The change**, one code path for every size and difficulty (`Jobs/LichKingHots`):
+
+- While `lk.infest` is `1`, each healer with one gets a member of its own (`lk.hot`): Rejuvenation, Renew, or Riptide when ready. A member is
+  open without a shadow absorb that lasts to the landing or a heal over time that lasts a tick (3 s) past it.
+- Order: Weakened Soul past the landing first, then the most health points. Tanks are left out, their own healers have them.
+- Nobody starts one with under 25% mana, a member in reach under half health, a raid cooldown to cast or a Harvest Soul's victim to heal.
+  The row sits below spike answers, saves, shields, heals ahead and dispels. All three are instant, so walks go on.
+- Wild Growth and Circle of Healing wait in the last 6 s (their cooldown), Chain Heal while it would land before the hit, about 2 s. A late
+  Infest makes all three wait longer, up to 5 s (5% come over 1.2 s late, 1% over 2.1 s). None waits with a member in reach under half health.
+
+**Where it leaves the plan:** the plan keeps healers in `healsAhead` out. At 25 those are always the paladin and the restoration druid, so 467's
+druid would never cast. He takes part under the plan's own 10-man rule: only while every tank in reach is above 85%, 71% of the
+samples, and any heal ahead due goes first. The others can't carry it: the holy priest is under 25% mana at 22% of the Infests and ends phase two at
+19%, the druid at 61%. Tank healers by role stay out while another healer with such a spell lives.
+
+**Doubts:**
+
+- Wild Growth alone covers 1.1 members an Infest today and now comes after the hit, so 6 are open, not 5.
+- At 25n no Infest kills in phase two, so there the change only costs mana.
+
+**Next pulls must show** (30 at 25h, `--window`; the baseline is the new reader's on `94687f26f`):
+
+| Figure | Before | Aim | Out |
+|---|---|---|---|
+| Members an Infest finds with neither, 12 or more alive | 4.8 | 1.5 | over 3.5: the healers don't get to it, look again |
+| Infest deaths in phase two, 12 or more alive | 96 | 60 | over 85: the round out |
+| Tank deaths by 6:15 | 9 | 9 | over 13: the druid out (`healsAhead`) |
+| Healer mana at phase two's end | 38% | 38% | under 28%: the round out |
+| Wild Growth; Circle of Healing; Chain Heal within 2 s after the hit | 24; 55; 81% | 60; 80; 85% | below before: that hold out |
+| The holy priest's Renew; the druid's Rejuvenation in the 8 s before | 0.9; 1.5 | 2.5; 3 | none alone |
+
+**The plan's figures against the reader's**, same 30 pulls: hits the same within 2%. The plan has 81 of 138 dead with neither, the reader 60 of 119: it
+leaves out the 36 who fell from a Val'kyr with Infest on, and counts 17 more at landings where the plan's script had fewer than 12 alive.
+
+**Reader:** `Infest covers`, `casts in the 8 s before an Infest` and `healer mana` in `--aims` and `--window`. **Places:** none. **Shared
+code:** none. **Question:** none.

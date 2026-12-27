@@ -5493,7 +5493,8 @@ proposal of the study is agreed.
 460. **Bloodlust on the heroic Lich King stays at the second Val'kyr wave** (2026-12-27, the user: "Yes to all 3"), as r58 built it.
 461. **Heroic siphoners: ranged leave them alone until more than 12 are up** (2026-12-27, the same answer), and hit the Lich King. Amends
      433's pick 6 (more than 6). Aim: he loses 130k a second between waves with 7 to 9 up and 14 or more dealers (now 78k); out under 100k.
-     Life Siphon kills more than 25 people in 30 pulls: back to 6 (window 251: 9 with 12 or more alive).
+     Life Siphon kills more than 25 people in 30 pulls: back to 6 (window 251: 9 with 12 or more alive). Replaced by 463's second
+     proposal: nobody shoots them, however many are up.
 462. **Death knights hold Army of the Dead on the Gunship** (2026-12-27, the same answer), and nothing else: 295 stands for every other
      personal cooldown. Aim: a second freeze that starts in `retreat` lasts 16 to 18 s, not 28.
 463. **All four proposals of the Val'kyr phase study go to the Lich King lanes, in its order** (2026-12-27, the user: "Pass all four to the

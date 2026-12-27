@@ -13,6 +13,8 @@
 
 namespace IccLichKing
 {
+constexpr int32 REAPER_STRIKE_LATE_MS = 4000;
+
 enum class LkTankRole : uint8
 {
     None = 0,
@@ -28,6 +30,7 @@ void AssignTaunts(LkState& st, Player* bot, Creature* boss, uint32 now);
 void AssignPickup(LkState& st, Player* bot, Creature* boss, uint32 now);
 Player* LkReaperTaker(LkState const& st, Player* bot);
 void UpdateReaper(LkState& st, Creature* boss, std::vector<Player*> const& members, uint32 now);
+bool LkReaperDueIn(LkState const& st, uint32 now, int32& dueInMs);
 bool IsReaperDue(LkState const& st, uint32 now);
 AddInfo const* RisingShambling(LkState const& st, Player* tank, uint32 now);
 void UpdateBrake(LkState& st, LkBotState& bs, Player* bot, Creature* boss);

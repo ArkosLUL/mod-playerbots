@@ -588,7 +588,7 @@ void AssignStuns(LkState& st, Player* bot, Creature* boss, std::vector<Player*> 
             bool const fury = furyKept && member->getClass() == CLASS_WARLOCK;
             if (shockwave || (!fury && !(walks && member->GetGUID() == st.stunKeeper.Get())))
                 consider(member);
-            else if (!fury || cast)
+            else
                 kept.push_back(member);
         }
 

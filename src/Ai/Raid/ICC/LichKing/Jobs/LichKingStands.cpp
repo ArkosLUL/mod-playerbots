@@ -824,6 +824,9 @@ void PickWinterSide(LkState& st, Player* bot, Creature* boss, std::vector<Player
         bestRank = rank;
     }
 
+    if (st.winterDeg.Get() != static_cast<uint16>(best))
+        st.winterGap.clear();
+
     st.winterDeg = static_cast<uint16>(best);
 }
 

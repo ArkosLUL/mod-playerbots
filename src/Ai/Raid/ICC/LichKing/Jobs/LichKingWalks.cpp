@@ -247,6 +247,12 @@ void UpdateQuakeWalk(LkState const& st, LkBotState& bs, Player* bot, Creature* b
         if (bs.quake || bot->GetExactDist2d(LK_CENTER) <= QUAKE_FROM)
             return;
 
+        if (KeepsSpiritsOut(st, bot, now))
+        {
+            bs.quakeNote = "quake stay";
+            return;
+        }
+
         bs.quake = true;
         bs.quakeSpot = AtRadius(bot->GetPosition(), QUAKE_TO);
         return;

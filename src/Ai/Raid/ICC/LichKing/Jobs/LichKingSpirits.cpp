@@ -51,6 +51,8 @@ constexpr float ASIDE_HEALED = 36.0f;
 constexpr float ASIDE_INNER = 28.0f;
 constexpr float ASIDE_OUTER = 40.0f;
 constexpr uint32 WALK_IN_MS = 15500;
+constexpr uint32 FREE_STAY_MS = 1500;
+constexpr uint32 HOLDER_STAY_MS = 2500;
 
 Position PileSpot(LkState const& st, ObjectGuid const& tank)
 {
@@ -66,7 +68,8 @@ Position OnRing(Position const& pos)
 
 void AssignGaps(LkState& st)
 {
-    uint8 const freeGap = st.phase == IccLichKingPhaseId::Winter2 ? FREE_GAP : st.out.gap;
+    uint8 const secondGap = SideAfterWinter(st) == SIDE_WEST ? HOLDER_GAP : FREE_GAP;
+    uint8 const freeGap = st.phase == IccLichKingPhaseId::Winter2 ? secondGap : st.out.gap;
     uint8 const holderGap = freeGap == FREE_GAP ? HOLDER_GAP : FREE_GAP;
     for (ObjectGuid const& tank : st.spiritTanks)
     {
@@ -177,6 +180,11 @@ bool QuakeRecent(LkState const& st, uint32 now)
 {
     IccLichKingPhaseId const after = st.quakeSecond ? IccLichKingPhaseId::Three : IccLichKingPhaseId::Two;
     return st.quakeMs && (st.quake || st.phase == after) && getMSTimeDiff(st.quakeMs, now) < WALK_IN_MS;
+}
+
+bool SpiritsStayOut(LkState const& st, uint32 now)
+{
+    return st.quake && st.quakeSecond && !st.spiritTank.empty() && getMSTimeDiff(st.quakeMs, now) < FREE_STAY_MS;
 }
 }
 
@@ -308,7 +316,7 @@ void NoteShrieks(LkState& st, Creature* boss, std::vector<Player*> const& member
 
 bool IsAside(LkState const& st, uint32 now)
 {
-    if (!st.freeTank || !QuakeRecent(st, now))
+    if (!st.freeTank || !QuakeRecent(st, now) || SpiritsStayOut(st, now))
         return false;
 
     if (st.quake)
@@ -323,6 +331,20 @@ bool IsAside(LkState const& st, uint32 now)
                            return spirit.victim == st.freeTank &&
                                   (itr == st.shriekMs.end() || static_cast<int32>(itr->second - st.quakeMs) < 0);
                        });
+}
+
+bool KeepsSpiritsOut(LkState const& st, Player* tank, uint32 now)
+{
+    if (!st.quake || !st.quakeSecond)
+        return false;
+
+    ObjectGuid const own = tank->GetGUID();
+    if (own == st.freeTank)
+        return SpiritsStayOut(st, now);
+
+    return own == st.holder && getMSTimeDiff(st.quakeMs, now) < HOLDER_STAY_MS &&
+           std::any_of(st.spirits.begin(), st.spirits.end(),
+                       [&own](SpiritInfo const& spirit) { return spirit.victim == own; });
 }
 
 uint8 SideAfterWinter(LkState const& st)
@@ -368,7 +390,7 @@ void AssignSpirits(LkState& st, Player* bot)
         if (!HumanTankHolds(bot, spirit.victim))
             ours.insert(spirit.guid);
 
-    bool const winter = IsWinter(st.phase) && !(st.freeTank && st.quake);
+    bool const winter = IsWinter(st.phase) && (!(st.freeTank && st.quake) || SpiritsStayOut(st, getMSTime()));
     for (auto itr = st.spiritTank.begin(); itr != st.spiritTank.end();)
     {
         bool const keep = ours.count(itr->first) && IsSpiritTank(st, itr->second) &&

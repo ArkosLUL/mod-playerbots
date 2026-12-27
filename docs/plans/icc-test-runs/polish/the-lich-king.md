@@ -11,7 +11,7 @@ Reader `tools/botobs/bosses/the_lich_king.py` (sections in its docstring;
 `--summary` prints `--shamblings`, `--shockwave`, `--spirits`, `--shriek`
 and `--infest`; `--guide` judges the guides' tactics and the user's by plan
 decision number; `--ahead` lists 413's and 414's casts, spikes and saves; `--aims`
-measures 402, 403, 410, 413, 414, 416, 423, 433, 445, 447, 463, 465 and rounds 48 to 63, then what the heals ahead cost (424); `--window
+measures 402, 403, 410, 413, 414, 416, 423, 433, 445, 447, 463, 465 and rounds 48 to 64, then what the heals ahead cost (424); `--window
 <report>` sums both over a window),
 tests in `tools/botobs/tests/test_the_lich_king.py`.
 Mechanics and decisions: `docs/raids/icecrown-citadel/the-lich-king.md`.
@@ -24,8 +24,8 @@ and at 25h on one build, then the 10n and 10h checks. No done call yet.
 
 **Polishing** (decision 287): the stuck rule is waived (decision 177's form: rounds go on while each fix
 holds for its own cause) for `winter adds`, `308 plague`, `add tank` and `enrage`, and 323's per-difficulty
-back-out (332); 405 and 409g have none. Newest results, rounds 60 and 61, 30 pulls a size: 25h no kill, median end 40.0%
-(49.0% on `7c35375cf`), best 36% (`94687f26f`); 25n 17 kills, 10 clean. 62 and 63 have no pulls yet.
+back-out (332); 405 and 409g have none. Newest, rounds 62 and 63, 30 pulls a size each: 25h no kill, best 31%; 25n 15 kills
+both, 6 and 9 clean. 64 has no pulls yet.
 
 **Fight model** (builds `71cd04ca2` to `aeb1f818d`):
 
@@ -35,11 +35,11 @@ back-out (332); 405 and 409g have none. Newest results, rounds 60 and 61, 30 pul
 - Phase one (386, 447): three groups, each stepping for itself. Shamblings spawn in a 15 yd disc 15 yd in front of him,
   summoned at about 0:16, 1:16, 2:16, 3:16, out 5 s later; heal threat sends an
   untaunted one to a healer.
-- The first winter comes at 3:05 at 25h, after a median 9 Shadow Traps, at 2:19 at 25n.
+- The first winter comes at 3:05 at 25h, at 2:19 at 25n.
 - His 70% phase change waits while he casts (the 1 s Shambling summon, the
   ghoul channel). 75-70% takes a median 24.5 s at 25n, 40 s at 25h. At 70% he
   walks to C and casts the winter 2.5 s later; its aura reaches 45 yd, the
-  south edge 46 yd at 165-195°.
+  south edge 46 at 165-195°.
 - Health: him 79.3M (25n) and 134.1M (25h), a Shambling 5.2M and 7.8M, an Ice
   Sphere 26k and 78k.
 - A stun cancels a Shambling's 1 s Enrage cast. Enraged it hits for 85-95k for 5 s, else 20-30k (25h).
@@ -48,7 +48,8 @@ back-out (332); 405 and 409g have none. Newest results, rounds 60 and 61, 30 pul
   A Raging Spirit every 20 s, rooted 3 s; its first Soul Shriek
   (17 yd, ±52°, ±30° at 10n, from the spirit at its victim) comes 12-15 s after
   it appears. A spirit stops 5 yd from its tank, a Shambling 3.
-- Soul Reaper comes 7-12 s after a heroic Frostmourne return. A taker past 30 yd
+- Soul Reaper's strike: 40 s after a Quake (1.7 late at the median), then 30.5 s after the last, never early, 0.3 late (p95 3.1). A median 54k, p95 74k,
+  shadow; 7-12 s after a heroic Frostmourne return. A taker past 30 yd
   never taunts; Hand of Reckoning and Taunt can miss, with no fallback, and
   Soul Shriek's silence blocks the first.
 - The floor: a walk to a target with no floor under it leads down; a bot standing or on a walk laid before stays up. The ring falls at each Quake (floor to 46-50 yd left). The second winter's cast takes the whole floor for 1.5 s.
@@ -77,57 +78,52 @@ back-out (332); 405 and 409g have none. Newest results, rounds 60 and 61, 30 pul
 - Shockwaves of one Shambling come 20.1-24.8 s apart. Defile comes 38 s after a Quake, then every 32.5 s, up to 6 s late, moved to 5 s after a Val'kyr wave it
   would meet, and at once after a heroic Frostmourne.
 
-**Compositions** (30 pulls, 10 a design; wipes: sixth death, his health then; 25n on `0e72df4a2`, 25h on `94687f26f`):
+**Compositions** (30 pulls, 10 a design; wipes: sixth death, his health then; 25n and 25h on `2aad9b056`, in brackets 25h on `3f392d3a3`):
 
-| | 25n kills (clean) | 25n wipes | He dies at | 25h wipes | He would die at |
+| | 25n kills (clean) | 25n wipes | 25h wipes | 25h best point, median | He would die at, 25h |
 |---|---|---|---|---|---|
-| A | 7 (3) | 9:21, 33% | 13:35 | 9:12, 45% | 16:25 |
-| B | 5 (4) | 10:10, 22% | 13:36 | 9:29, 43% | 16:25 |
-| C | 5 (3) | 9:08, 34% | 13:39 | 9:36, 42% | 16:49 |
+| A | 6 (5) | 8:46, 33% | 9:06, 44% (7:29, 54%) | 40% (54%) | 16:01 |
+| B | 3 (1) | 9:49, 26% | 8:28, 44% (5:00, 69%) | 39% (55%) | 15:02 |
+| C | 6 (3) | 9:35, 28% | 9:16, 46% (8:44, 45%) | 40% (40%) | 16:59 |
 
-No design is weakest at 25h: best health a median 44, 40 and 40%, ranges overlapping.
+At 25h A loses most to Val'kyr drops (4.8 of its first six dead, 2.2 in B, C): no warrior or bear tank, two stuns fewer.
 
-**Open failures** by cost (25h on `94687f26f`, 25n on `0e72df4a2` unless said):
+**Open failures** by cost (25h on `2aad9b056`, 25n on `0e72df4a2` unless said):
 
-1. 25h, too slow even with nobody dead (Berserk 15:00), 105k a second in phase two (82k).
-2. 25h, Spirit Bombs in his sword: 258 dead in 16 trips (r62).
-3. 25h, Infest in phase two: 133 dead, 96 of them with 12 or more alive, two thirds in a carry (r63).
-4. 25h, Val'kyr drops: 10.9 a pull, 3.6 dead of them in waves one to six (8.6), melee most. Her health stays (443).
-5. Vile Spirits, 25n: Spirit Burst 8.6 deaths a pull, 1.03 a wave, two or more within 4 s on healthy members; no fix is left.
-6. 25h, second winter, 17 pulls: Soul Shriek 34 dead, most 0.5 to 3.1 s after the second Quake as the raid walks in past a tank-held spirit, 12 of 19
-   casts on his holder. Cause open: `UpdateQuakeWalk` gives that walk no detour.
-7. Lost Harvests, 25n: 7 of 94 inside, 3 of 97 in the drain; a tank dead within 20 s of 5 of 10.
-8. Raging Spirits, 25n (`cae373483`): 2.7 dead a pull, nearly all after the sixth death (the doc's Known gaps).
-9. Shockwaves on the way into the first winter: 25h 12 into the raid, 19 dead; 25n 17, 10 dead (r62).
-10. Wicked Spirits in the sword, 25h: 35 dead in 16 trips.
-11. Guide misses, 25h: `386 ghouls`, `233a frenzy` (the check wants a button, saves answer some), `386 front` (its 5% line is too tight); not costed yet
-    `edge walk` (16 of 17), `233e fm cover` (10 of 15).
+1. 25h, too slow even with nobody dead (Berserk 15:00): 114k a second in phase two, 72k between waves with 13 or more siphoners up (r64).
+2. 25h, Val'kyr drops: 9.6 a pull, 3.5 dead of them in waves one to six, the largest killer with the raid up (125 of 293). Her health stays (443).
+3. 25h, Infest in phase two: 122 dead with 12 or more alive (185 on `3f392d3a3`), 70 of them in a carry (r63, verdict open).
+4. 25h, Soul Shriek at the second Quake, 27 dead in 18 (r64); in phase two and the first winter about 25 more with the raid up: a lone tank at the
+   plain holder spot (13 of 24 casts hit), the free tank leading in (6 of about 10), `KeepReaperReach` pulling it between spirit and raid (one pull, 10 dead).
+5. Vile Spirits, 25n: Spirit Burst 8.3 deaths a pull (`2aad9b056`), two or more within 4 s on healthy members; no fix is left.
+6. 25h, Soul Reaper's strike: 9 to 16 tanks in 30 pulls with the raid up in phase two (r64).
+7. 25h, Ice Burst in the second winter: 17 with the raid up, in 5 pulls (5 on `3f392d3a3`). Cause not traced.
+8. Lost Harvests, 25n: 7 of 94 inside, 3 of 97 in the drain; a tank dead within 20 s of 5 of 10.
+9. 25h, Shockwaves on the way into the first winter: 7 into the raid, 12 dead, 1 not stopped (3 on `3f392d3a3`).
+10. 25h, his sword: Spirit Bombs 1.8 a trip, Wicked Spirits 0.5.
+11. Raging Spirits, 25n (`cae373483`): 2.7 dead a pull, nearly all after the sixth death (the doc's Known gaps).
+12. Guide misses, 25h: `386 ghouls`, `233a frenzy` (saves answer some), `386 front` (5% is too tight); not costed: `edge walk`,
+    `233e fm cover`.
 
 **Fixes in place** (what each does: the boss doc's Duties):
 
 - r1-r48 work, but for the phase two heal hold, loose adds, ghouls on the death knight, `405 valkyr`, 25h's spheres, one line at 25n
   (47%), bursts on three or more and first swings.
 - r49 to r57 (Harvest Soul, Defile, heals ahead, area stuns, 447, Soul Rip): work. Missed: lost Harvests, bursts.
-- r58, no fire on a Val'kyr past 50 yd, Bloodlust in wave two, leftovers at the camp: work.
-- r59, no way back into the raid for a Defile's target, a stone for the druid: work, both stay (r62).
-- r60, warlocks, hunters and mages back alone from a drop, hunters 12 yd from him: works, all three stay (r62); 95% come back.
-- r61, nobody shoots a Vile Spirit: works, stays (r63).
-- r62, the sword's bombs dodged by their landing times, a Shadowfury kept for the way out: no pulls yet.
-- r63, heals over time before each Infest, group heals right after it: no pulls yet.
-
-**For 463's round two** (nobody shoots siphoners on heroic), a round of its own, baseline `94687f26f`:
-
-- As many siphoners as before round 60, a median 12 up at wave six, but they kill less: Life Siphon 49 (123), Infest a minute with over 6 up 1.49 (2.31).
-- Ranged aim at one for 14.5% of phase two, two thirds of that with 12 or fewer up, at those under 10% health: drop `SIPHONER_LOW_PCT`'s rule with
-  `SIPHONERS_BEFORE_HIM`'s, else it wins a third.
-- The study's back-out, Life Siphon over 25 in 30 pulls, is passed already (49): use 60.
+- r58, no fire on a Val'kyr past 50 yd, Bloodlust in wave two, leftovers at the camp; r59, no way back into the raid for a Defile's target, a
+  stone for the druid: work.
+- r60, warlocks, hunters and mages back alone from a drop, hunters 12 yd from him; r61, nobody shoots a Vile Spirit: work.
+- r62, the sword's bombs dodged by their landing times, a Shadowfury kept for the way out: work, stay; barred from Frenzies: out (r64).
+- r63, heals over time before each Infest, group heals right after it: pulls read, verdict still to come.
+- r64, nobody shoots a siphoner; tanks wait with their spirits at the second Quake; Soul Reaper's strike forecast: no pulls yet.
 
 **Ideas tried and rejected** (more in the boss doc's Duties, the older ones at the end of `history/the-lich-king.md`):
 
 - A strong save after a lost Harvest (r49, r57): 1.6 of 20 tanks kept at best with every cooldown, the tanks in turn or kiting.
 - The free tank waiting for a Shockwave due before the way out (measured, r58): he then leaves with the camp, 5 to 19 dead at 25n.
 - Raid cooldowns saved for Infests in a carry (measured, r58): none is ready for 84 of 87 uncovered ones, the calm's dead 35 to 62.
-- A looser stand against Spirit Bursts (replayed, r59): 0-7% fewer hits. Ranged keeping one Vile Spirit to its death: 3-7%.
+- A safe angle for the free tank leading a spirit into the first winter (measured, r64): about 10 such casts in 90 pulls, too few to tell.
+- A looser stand against Spirit Bursts (replayed, r59): 0-7% fewer hits.
 
 **User answers in force:** the ICC decisions in
 `docs/plans/icc-test-runs/icc-test-runs.PLAN.md`: zone buff off but 30% on
@@ -153,61 +149,78 @@ and knockbacks on them); heals ahead of the hits on his tank in phase three too 
 first Val'kyrs come at 25h, and more speed after the first let-go (r53). 446: area stuns on
 all three (r54). 447: phase one's groups step each for itself (r55).
 455: the free tank keeps leftover adds at the camp while he is dragged, with healers in reach, never his holder (r58).
-460: Bloodlust stays at the second Val'kyr wave. 461: ranged leave siphoners alone until more than 12 are up (stays, its table at the
-end of round 58 in `history/the-lich-king.md`). 463: the four Val'kyr study proposals, one round each in its order, the first is round 60.
+460: Bloodlust stays at the second Val'kyr wave. 463: the four Val'kyr study proposals, one round each in its order: the first is round 60, the
+second (nobody shoots a siphoner, replaces 461) round 64.
 465: ranged stay on him through the Vile Spirits (r61). 467: heals over time before each Infest, group heals kept for right after it (r63).
 Every mechanic is polished until bots do it in every pull.
 
 **Open questions:** (150, 8) as the first camp (round 48); the test harness waiting during his outro (round 49); a video of a
 healer inside the sword (round 50). May the free tank, due to leave for the first winter, first let its own Shambling's running Shockwave cast end
-(1.25 s)? Round 58 waited for one still to come. Recommended: yes, if round 62 leaves over 2 unstopped (14 of 34 dead in 60 pulls came so).
+(1.25 s)? Round 58 waited for one still to come. Round 62 left 4 unstopped in 60 pulls, 23 dead to all of them. Recommended: yes.
 
-## Round 63 (467: heals over time before each Infest)
+## Round 64 (463's round two; why pulls broke early; two root causes behind them)
 
-**Read:** `94687f26f`, 30 pulls at 25h, for the baseline; `0e72df4a2`, 30 at 25n (window report and reader output), rounds 60 and 61 on a server
-that kept up. Plan: `plans/the-lich-king-r63-build.md`.
+**Read:** 30 pulls a size on `3f392d3a3` (round 62) and on `2aad9b056` (round 63), `94687f26f`'s 30 at 25h as the baseline. All with the countdown but the baseline.
 
-**Verdict on round 62:** no pulls yet; it plays by itself, its table is at the end of `history/the-lich-king.md`.
+**Verdict on round 62**, 25h (`3f392d3a3`; `2aad9b056`):
 
-**Verdict on round 61: it stays**, every design. 25n: Spirit Burst deaths a wave 1.03 (aim 1.02, out over 1.33), ranged aim at a spirit 0% (16%),
-79k a second on him with 18 of 25 alive (70k, aim 76k), 17 kills (12 and 16 before, aim 18).
+| Figure | Aim, out | Read | A, B, C |
+|---|---|---|---|
+| Dead to Spirit Bombs, a trip (16.1) | under 4, over 10 | 4.5; 1.8 | 2.0, 8.7, 3.0 on the first |
+| Two blasts within 2 s | 15%, 40% | 3%; 6% | |
+| Shadowfury ready as the free tank leaves (1 of 30) | 24, under 15 | 23; 19 of 29 | 7, 10, 6; 7, 9, 3 |
+| Way-out Shockwaves not stopped (5), dead to them (19) | 2 and 5, over 5 and 15 | 3 and 11; 1 and 12 | |
+| Free tank dead before phase two (1) | 1, over 4 | **6; 4** | 2, 4, 0; 1, 3, 0 |
 
-**Why:** an Infest (25h, 12 or more alive, no tanks) finds 11.8 members with a shield, 3.1 with a heal over time only, 4.8 with neither. Dead of
-those hit: 0.45, 0.94 and 1.75%; up a median 1, 2 and 3 s. There are casts to spare: the holy priest wands 3.2 times in the 8 s before.
+The dodge and the hold stay in every design. The bar on Frenzies met its back-out and is out.
 
-**The change**, one code path for every size and difficulty (`Jobs/LichKingHots`):
+**Why pulls broke early:** six dead before 5:00 in 5, 8 and 4 of 30 (`94687f26f`, `3f392d3a3`, `2aad9b056`): mostly chance, and not the countdown, on in the
+last two. What broke each on `3f392d3a3`:
 
-- While `lk.infest` is `1`, each healer with one gets a member of its own (`lk.hot`): Rejuvenation, Renew, or Riptide when ready. A member is
-  open without a shadow absorb that lasts to the landing or a heal over time that lasts a tick (3 s) past it.
-- Order: Weakened Soul past the landing first, then the most health points. Tanks are left out, their own healers have them.
-- Nobody starts one with under 25% mana, a member in reach under half health, a raid cooldown to cast or a Harvest Soul's victim to heal.
-  The row sits below spike answers, saves, shields, heals ahead and dispels. All three are instant, so walks go on.
-- Wild Growth and Circle of Healing wait in the last 6 s (their cooldown), Chain Heal while it would land before the hit, about 2 s. A late
-  Infest makes all three wait longer, up to 5 s (5% come over 1.2 s late, 1% over 2.1 s). None waits with a member in reach under half health.
+| Pull | First cause | Round 62? |
+|---|---|---|
+| 631_11 | a Frenzy at 2:23 no stun answered, the free tank dead 1.3 s later | in part, 27 of the 53 dead before the first winter |
+| 631_15 | Shamblings on the free tank, the warlock 43 yd off | no |
+| 631_16 | the free tank's way out, a Shockwave into the melee in spite of a Hammer of Justice 0.5 s before (why, unknown) | no |
+| 631_23 | the free tank at 67% dead to a Shockwave, the stuns just spent (not in the brief) | no |
+| 631_30 | melee turning to a Frenzied Shambling, then the free tank walking off | no |
+| 631_1, 631_2, 631_5 | Soul Shriek and spirit melee as phase two starts | no |
+| 631_25 | an Infest while the healers walk in | no |
 
-**Where it leaves the plan:** the plan keeps healers in `healsAhead` out. At 25 those are always the paladin and the restoration druid, so 467's
-druid would never cast. He takes part under the plan's own 10-man rule: only while every tank in reach is above 85%, 71% of the
-samples, and any heal ahead due goes first. The others can't carry it: the holy priest is under 25% mana at 22% of the Infests and ends phase two at
-19%, the druid at 61%. Tank healers by role stay out while another healer with such a spell lives.
+Shamblings swing at a tank 0.17 times a second on all three builds.
 
-**Doubts:**
+**The change**, one code path for every size:
 
-- Wild Growth alone covers 1.1 members an Infest today and now comes after the hit, so 6 are open, not 5.
-- At 25n no Infest kills in phase two, so there the change only costs mana.
+1. **Siphoners** (463): `SIPHONERS_BEFORE_HIM` and `SIPHONER_LOW_PCT` are out, no `siphon` rule left in `lk.target`. Focus, stuns and pets were checked:
+   nothing else picks one but a player's skull. The free tank still taunts them.
+2. **Shadowfury** goes on a Frenzied Shambling again when nobody else can stun it, there is no Tranquilizing Shot and the raid isn't crossing its cone.
+3. **Second Quake:** nearly every spirit shrieks between 0.3 s before and 3.1 s after its cast (67 casts in 42 winters). The tanks stand outside with the spirits facing out, where
+   466 of 473 casts hit nobody; they walked in at once and turned the cones over the raid, about 30 of 50 hit. Now the free tank stays 1.5 s and
+   his holder 2.5 s, the first while a bot tank has a spirit, the second with one on it. Replayed over the recorded places: no group hit in the first 3.2 s (0.3 to
+   1.4 before), both within 44 yd 5.7 s after the cast at the latest, the ring breaks at 6.6. The free tank's gap in that winter now lies on the side it leaves to
+   (the two tanks swap gaps in a west winter), as its way crossed the raid in 7 of 37; a side changed in the winter's first second picks the gaps again.
+4. **Soul Reaper's strike** is in the forecast (`AddReaperStrike`), as heals ahead and saves only knew hits that announce themselves. 36 tanks in 90 pulls died on it in phase
+   two with the raid up, 30 of 70 with his swing in the last 0.6 s and no cut up, 27 of 704 else. A strike that kills leaves no aura, and
+   left the bots without a due time before: now his tank's death at the due time restarts the clock (another tank lived on in 26 of 44 such kills on the two
+   newer builds). 414's rule holds: a save only where the next hits would kill, none kept. Phase three gets the heals only.
 
-**Next pulls must show** (30 at 25h, `--window`; the baseline is the new reader's on `94687f26f`):
+**Next pulls must show** (30 at 25h, `--window`; before: `94687f26f`; `3f392d3a3`; `2aad9b056`). 1 and 2-4 come out separately:
 
 | Figure | Before | Aim | Out |
 |---|---|---|---|
-| Members an Infest finds with neither, 12 or more alive | 4.8 | 1.5 | over 3.5: the healers don't get to it, look again |
-| Infest deaths in phase two, 12 or more alive | 96 | 60 | over 85: the round out |
-| Tank deaths by 6:15 | 9 | 9 | over 13: the druid out (`healsAhead`) |
-| Healer mana at phase two's end | 38% | 38% | under 28%: the round out |
-| Wild Growth; Circle of Healing; Chain Heal within 2 s after the hit | 24; 55; 81% | 60; 80; 85% | below before: that hold out |
-| The holy priest's Renew; the druid's Rejuvenation in the 8 s before | 0.9; 1.5 | 2.5; 3 | none alone |
+| He loses between waves, 13 or more siphoners up | 65k; 54k; 72k | 130k | under 80k with the next line worse: 1 back to 18 |
+| Life Siphon kills (12 or more alive) | 49 (16); 67 (15); 48 (14) | 50 (15) | over 25 with 12 or more alive (461's limit): 1 back to 18. Over 60 in all: the user decides |
+| Free tank dead before phase two | 1; 6; 4 | 1 | over 4: not the bar, look again |
+| Shadowfury ready as it leaves | 1; 23; 19 | 18 | under 12: barred from Frenzies again |
+| Dead to Soul Shriek in the second Quake's first 4 s, a winter | 1.8; 2.6; 1.5 | 0.3 | over 1: 3 out |
+| A spirit tank fallen at the second Quake | not counted | 0 | 2: 3 out (`FREE_STAY_MS`, `HOLDER_STAY_MS`) |
+| Tanks killed by a Soul Reaper's strike, phase two, raid up | 11; 16; 9 | 5 | over 12, or over 6 paladins dead to Hand of Sacrifice (2-3): 4 out |
 
-**The plan's figures against the reader's**, same 30 pulls: hits the same within 2%. The plan has 81 of 138 dead with neither, the reader 60 of 119: it
-leaves out the 36 who fell from a Val'kyr with Infest on, and counts 17 more at landings where the plan's script had fewer than 12 alive.
+463 names 25 Life Siphon kills, read since window 254 as those with 12 or more alive (14 there, 104 in all); the 60 in all is the session's figure, not the user's.
+`3f392d3a3` had 67 with the old rule, so the total alone can't tell.
 
-**Reader:** `Infest covers`, `casts in the 8 s before an Infest` and `healer mana` in `--aims` and `--window`. **Places:** none. **Shared
-code:** none. **Question:** none.
+**Not built:** the first winter's lead-in and a lone tank's place (State, 4), too few casts or a new stand.
+
+**Reader:** in `--aims` and `--window` the siphoner line, the Soul Reaper strikes and the second Quake's first 4 s. `reaper deaths` and
+phase two's deaths within 10 s of a Soul Reaper now count strikes that kill: they leave no aura, so both missed them.
+**Places:** none. **Shared code:** none. **Question:** the running Shockwave (State).

@@ -37,8 +37,6 @@ namespace IccLichKing
 {
 namespace
 {
-constexpr int SIPHONERS_BEFORE_HIM = 12;
-constexpr float SIPHONER_LOW_PCT = 10.0f;
 constexpr float WALKBACK_MIN = 2.0f;
 constexpr float GHOUL_BY_HIM = 15.0f;
 constexpr float SPHERE_DUE = 18.0f;
@@ -574,27 +572,6 @@ Unit* Resolve(PlayerbotAI* botAI, LateState const& st, Creature* boss, char cons
             rule = "early";
             return valkyr;
         }
-
-        if (!dps || !ranged || !IsHeroic(bot) || st.push)
-            return nullptr;
-
-        bool const crowded = std::count_if(st.valkyrs.begin(), st.valkyrs.end(), [](ValkyrInfo const& info)
-                                           { return info.siphoner; }) > SIPHONERS_BEFORE_HIM;
-        Unit* best = nullptr;
-        for (ValkyrInfo const& info : st.valkyrs)
-        {
-            if (!info.siphoner || (!crowded && info.healthPct >= SIPHONER_LOW_PCT) ||
-                (best && info.healthPct >= best->GetHealthPct()))
-                continue;
-
-            if (Unit* unit = Pickable(bot, CreatureOf(bot, info.guid)))
-                best = unit;
-        }
-
-        if (best)
-            rule = "siphon";
-
-        return best;
     }
 
     return nullptr;

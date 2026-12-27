@@ -17,6 +17,7 @@
 #include "LichKingInfest.h"
 #include "LichKingSaves.h"
 #include "LichKingStands.h"
+#include "LichKingTanks.h"
 #include "LichKingVile.h"
 #include "LichKingWalks.h"
 #include "Player.h"
@@ -34,6 +35,7 @@ namespace
 {
 constexpr float HASTED_LAND_SHARE = 0.55f;
 constexpr float POST_SPARE = 8.0f;
+constexpr int32 STRIKE_SOON_MS = 500;
 
 std::vector<Player*> PredictedTanks(LkState const& st, std::vector<Player*> const& members)
 {
@@ -79,6 +81,40 @@ void AddReaperTick(PredictiveHealing::Fight& fight, Player* tank, Creature* boss
     if (size > 0.0f)
         fight.casts.push_back(
             {tank->GetGUID(), {boss->GetGUID(), inMs, static_cast<uint32>(size), SPELL_SCHOOL_MASK_SHADOW}});
+}
+
+void AddReaperStrike(PredictiveHealing::Fight& fight, LkState const& st, Creature* boss, uint32 now)
+{
+    int32 dueInMs = 0;
+    auto const struck = std::find(fight.tanks.begin(), fight.tanks.end(), boss->GetVictim());
+    SpellInfo const* info =
+        sSpellMgr->GetSpellInfo(sSpellMgr->GetSpellIdForDifficulty(SPELL_LK_SOUL_REAPER, boss));
+    if (struck == fight.tanks.end() || !info || !LkReaperDueIn(st, now, dueInMs) ||
+        dueInMs < -REAPER_STRIKE_LATE_MS)
+        return;
+
+    Player* tank = *struck;
+    if ((st.holder && !PlayerOf(tank, st.holder)) ||
+        std::any_of(fight.tanks.begin(), fight.tanks.end(), [boss](Player* other) { return HasReaper(other, boss); }))
+        return;
+
+    SpellSchoolMask const schools = info->GetSchoolMask();
+    for (SpellEffectInfo const& effect : info->Effects)
+    {
+        if (effect.Effect != SPELL_EFFECT_WEAPON_PERCENT_DAMAGE)
+            continue;
+
+        uint32 size = static_cast<uint32>(boss->GetFloatValue(UNIT_FIELD_MAXDAMAGE) * effect.CalcValue(boss) / 100.0f);
+        if (Unit::IsDamageReducedByArmor(schools, info))
+            size = Unit::CalcArmorReducedDamage(boss, tank, size, info);
+
+        size = static_cast<uint32>(
+            size * tank->GetTotalAuraMultiplierByMiscMask(SPELL_AURA_MOD_DAMAGE_PERCENT_TAKEN, schools));
+        fight.casts.push_back(
+            {tank->GetGUID(),
+             {boss->GetGUID(), static_cast<uint32>(std::max(dueInMs, STRIKE_SOON_MS)), size, schools}});
+        return;
+    }
 }
 
 void AddShockwaves(PredictiveHealing::Fight& fight, LkState const& st, Player* bot)
@@ -192,6 +228,7 @@ void UpdatePrediction(LkState& st, Player* bot, Creature* boss, uint32 now)
     for (Player* tank : fight.tanks)
         AddReaperTick(fight, tank, boss);
 
+    AddReaperStrike(fight, st, boss, now);
     AddShockwaves(fight, st, bot);
     AddBursts(fight, st, bot);
     for (Player* healer : LkHealerOrder(fight.members))
