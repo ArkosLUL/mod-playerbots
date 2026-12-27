@@ -323,7 +323,8 @@ bool DodgeFrostBomb(MimironMover& mover, Player* bot)
                        .fallback = MimironFallback::OnFloor,
                        .sectorScreen = true,
                        .frostBomb = true,
-                       .toward = lean});
+                       .toward = lean,
+                       .keepsLeg = true});
 }
 
 bool BombBotDue(Player* bot) { return BlastNear(bot, ULDUAR_MIMIRON_BOMB_BOT_BLAST_CLEARANCE).has_value(); }

@@ -249,8 +249,14 @@ bool MimironMover::Flee(MimironFlee const& flee)
     float const widest = flee.frostBomb ? ULDUAR_MIMIRON_FROST_BOMB_FAN_MAX : fanMax;
     auto const hop = [&](Landing const& to)
     {
-        return TryMoveTo(bot->GetMapId(), to.at.GetPositionX(), to.at.GetPositionY(), to.at.GetPositionZ(), false,
-                         false, true, to.exact, flee.priority) == MoveOutcome::Issued;
+        if (TryMoveTo(bot->GetMapId(), to.at.GetPositionX(), to.at.GetPositionY(), to.at.GetPositionZ(), false, false,
+                      true, to.exact, flee.priority) != MoveOutcome::Issued)
+            return false;
+
+        if (flee.keepsLeg)
+            NoteMimironEscape(bot, to.at, LastMoveMs(bot));
+
+        return true;
     };
 
     for (bool const mineClearWalk : {true, false})
@@ -304,9 +310,6 @@ bool MimironMover::Flee(MimironFlee const& flee)
 
             if (hop(landing))
             {
-                if (flee.keepsLeg)
-                    NoteMimironEscape(bot, landing.at, LastMoveMs(bot));
-
                 NoteFlee(bot, flee.relaxed ? "frostbomb fire" : flee.what, "ok", offAway, refused);
                 return true;
             }
