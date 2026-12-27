@@ -285,9 +285,9 @@ bool CircleWanted(LateState const& st, Player* bot, Position& spot)
 bool CircleDue(LateState const& st, LateBot const& bs, Player* bot, Position const& seat, uint32 now, Position& spot)
 {
     if (bs.phase != IccLichKingPhaseId::Two || st.push || bs.edge || bs.edgeBackMs || !st.valkyrDueMs ||
-        (st.defileActive && st.defileTarget == bot->GetGUID()) ||
-        std::any_of(st.valkyrs.begin(), st.valkyrs.end(),
-                    [](ValkyrInfo const& info) { return info.carrier || info.coming; }) ||
+        ValkyrGrabDue(st, now) || (st.defileActive && st.defileTarget == bot->GetGUID()) ||
+        std::any_of(st.valkyrs.begin(), st.valkyrs.end(), [&st](ValkyrInfo const& info)
+                    { return info.carrier || (info.coming && !st.carriedMs.count(info.guid)); }) ||
         !CircleWanted(st, bot, spot))
         return false;
 

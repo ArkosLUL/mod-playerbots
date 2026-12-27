@@ -41,6 +41,7 @@ struct Fall
     bool dead = false;
     uint32 spell = 0;
     uint32 cast = 0;
+    bool refused = false;
 };
 
 struct FallState
@@ -176,7 +177,10 @@ void TryReturn(Player* member, Fall& fall)
         return;
     }
 
-    NoteDerived(member, "lk.back", std::string("failed ") + why);
+    if (!fall.refused)
+        NoteDerived(member, "lk.back", std::string("failed ") + why);
+
+    fall.refused = true;
 }
 
 bool KeepReturning(Player* member, Fall& fall)

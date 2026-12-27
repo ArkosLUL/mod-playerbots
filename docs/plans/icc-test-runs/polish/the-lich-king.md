@@ -179,7 +179,7 @@ multiplier stops them, and the general knockback answer would land a Disengage l
 | Blink 1953 | without `MOVEMENTFLAG_FALLING` it walks the ground below | with the flag and 20 yd of air below it goes 20 yd level, r 44-48, then falls the 5 yd |
 
 The bot is free 0.2 s after the drop at Z 845.5 and passes the floor's height at 0.7 s: no cast time, no global cooldown running (passengers only
-swing). A refused cast is tried again every tick while there is height, the warlock's while the circle is in reach.
+swing). A refused cast is tried again every tick while there is height, the warlock's while the circle is in reach; `lk.back` keeps the first reason.
 
 **The change** (one commit; every size and difficulty; only bots count):
 
@@ -189,7 +189,8 @@ swing). A refused cast is tried again every tick while there is height, the warl
 2. `TryReturn` in the fall casts it for real, facing set, the falling flag on for Blink only; the bot stays off all other actions until it stands, then
    walks by the usual rules.
 3. The circle, 30 yd out at 281°, at 125° with the camp at (150, 12): laid on the walk in at the Quake, again in a calm when it is gone, older than 5 min or
-   the camp has changed, if there and back fits before the next wave. It was laid at the stack, 58 yd from the drop.
+   the camp has changed, if there and back fits before the next wave. Nobody sets off from 5 s before a wave is due to 6 s after: she comes
+   1.1 to 3.0 s after the clock (224 waves). It was laid at the stack, 58 yd from the drop.
 4. Hunters stand on seven seats round (173°, 9) from him, out of his melee reach on the pile's far side: 12 yd from where he
    stands, 81% of samples 10 or more. A seat 4 yd further from the healers; nobody walks more often.
 
