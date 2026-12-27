@@ -381,7 +381,7 @@ No cheat is left, not even a gated one.
   Inferno in phase one, 15 yd from the ball; phase three then needs a new answer.
 - An Inferno loose on a damage dealer isn't brought to the tank; without a hunter he meets it with area
   threat only. The Ember tank can take it by area damage alone, and then it stands in the ball.
-- Without a shaman there is no Heroism, nor when the raid's debuff from the last pull outlasts phase one.
+- Without a shaman there is no Heroism. Its debuff ends at death, so a wipe clears it.
 
 ## What a trace answers
 

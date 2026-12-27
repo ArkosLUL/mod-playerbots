@@ -131,11 +131,8 @@ now, all in raids already below 20: not met). **464**, the second study's five p
 
 **Open questions**
 
-- **One melee more inside from 50% on, instead of from 6:15?** Outside 10 or 11 dealers face 6 inside and stand idle 81 s a pull so that the dragons
-  stay level. It changes who does which job, so it is the user's. Recommended: yes.
-- **Heroism later in the fight when the raid still wears the debuff at the pull?** It lasts 10 min and a wipe doesn't take it off, so a raid that
-  pulls again soon after one has no Heroism unless it runs out in phase one. Until round 12 it could still come in phase three. Test pulls
-  never show it: each raid pulls once.
+None. **471**: one melee more inside from 50% on, instead of from 6:15 (outside 10 or 11 dealers face 6 inside and stand idle 81 s a pull so that the
+dragons stay level): yes, for round 14. Heroism later in the fight is not built: a wipe does take the debuff off.
 
 **Ideas, no source or not tested.** A potion before the pull through `Playerbots.RaidPrePull`: about 2 s (guess).
 

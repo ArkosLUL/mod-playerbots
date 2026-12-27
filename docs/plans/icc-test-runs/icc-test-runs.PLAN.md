@@ -1451,9 +1451,7 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     25H; 75 countdown pulls for the countdown session's `a3b22a94c`, which says the user approved them there: Heigan 30, Sartharion 30, Iron Assembly 15, 25N;
     it wants the start time and the build), and two lanes beside it: Lich King r66 (470's first round and the circle bug) in `rt-polish-the-lich-king`, Putricide r42 `build`.
     Then Halion r14 `fix` (his tank's deaths, Cleave, C's Berserk) in `rt-polish-vezax`, then Rotface `positions`.
-  - **Asked of the user on 2026-12-27, open:** close Sindragosa (25H, 25N), Sartharion 10N and Anub'arak 25H; the Lich King's free tank stands until his own
-    Shambling's running Shockwave cast ends (at most 1.25 s) on the walk to the first winter; one more melee inside at Halion from 50% on, not from 6:15;
-    Halion's Heroism later if the raid still wears the debuff at the pull; leave out 463's round three; keep r63.
+  - **Questions to the user:** none open, all six answered (471).
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
   constellation kite at (1602, -279), Halion's note `hal.burstlet` flipping every tick.
@@ -5576,6 +5574,17 @@ proposal of the study is agreed.
      - Judge a round by its "Works if", not by kills. "Nobody shoots the leftover spirit" is not picked, only the way out if 3 fails. The bear's
        Rebirth (1c) is a row of his strategy, never druid class code (442). 1a's place at 28 yd in the Frostmourne room has no floor data, so the first
        overhead recording checks it.
+471. **After window 263** (2026-12-28, the user: "1. Yes / 2. Yes / 3. Yes / 4. How could this happen in the first place? Debuff is cleared before the pull is
+     it not? / 5. Let's keep it for now, I don't see a direct correlation between the two currently / 6. Yes"):
+     - Closed on the board: Sindragosa 25H and 25N, Sartharion 10N, Anub'arak 25H. Decision 408's recordings of Sindragosa end with her pulls.
+     - The Lich King's free tank stands until his own Shambling's running Shockwave cast ends (at most 1.25 s) on the walk to the first winter (r66).
+     - Halion: one melee more inside from 50% on, not from 6:15 (r14).
+     - Heroism later at Halion: not built, the question was wrong. Death takes the debuff off (57723 and 57724 lack the attribute that keeps an aura
+       through death; 243 of 243 bots that died with it on in 12 Lich King pulls lost it in that moment), so a wipe leaves it on survivors only.
+     - 463's round three stays: warlocks, hunters and mages in places of their own in phase two, after 470's first round. r65's 3 to 11 more Infest deaths
+       were an estimate: in window 261 as many died 14 to 30 yd out as at the pile (10; 9.3 at the pile's rate). Judged by the study's own limit, out if Infest deaths
+       among the seven rise by more than 5 in 30 pulls.
+     - r63's heals ahead of Infest stay. Next a round tops up raiders under 60% health before each Infest.
 
 ## Facts
 
