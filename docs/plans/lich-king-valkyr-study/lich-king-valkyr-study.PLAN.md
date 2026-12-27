@@ -6,7 +6,8 @@ the [boss doc](../../raids/icecrown-citadel/the-lich-king.md); a siphoner is a V
 
 ## Status
 
-2026-12-27: study finished, proposals with the user. Picks: none yet.
+2026-12-27: study finished. **Picked by the user the same day: all four, built in the [order](#order) below** ("Pass all four to the loop in that order"). Sent
+to the raid progression loop.
 
 ## Answer
 
@@ -88,7 +89,7 @@ them.
 **Works if** Infest deaths among the seven stay level. **Back out** if they rise by more than 5 in 30 pulls. **Start:** `Jobs/LichKingStack.cpp`; the place is
 a job for `raid-positions`.
 
-### 4. If 3 is not taken: hunters step out of his melee reach
+### 4. Until 3 is built: hunters step out of his melee reach
 
 **Now:** as above. **Instead:** the hunters' seats in the pile lie 10 yd or more from him, on the far side. **Worth:** about 3k a second a hunter in the calm;
 60% to 64% with 1 and 2. **Walking:** 2 to 3 yd, once a place. **Works if** Steady Shot is back at 12 a minute or more. **Start:** `Jobs/LichKingStack.cpp`,
