@@ -24,6 +24,7 @@ HalionCarrier const* CarrierOf(HalionState const& state, Player const* player);
 bool IsLateCarrier(HalionCarrier const& carrier, uint32 now);
 bool IsOverdueCarrier(HalionCarrier const& carrier, uint32 now);
 bool AwaitsHealth(HalionCarrier const& carrier, Player* player);
+bool HealsHimself(HalionState const& state, Player* player);
 
 Player* GetHalionDispelTarget(PlayerbotAI* botAI);
 char const* HalionDispelName(Player* player);

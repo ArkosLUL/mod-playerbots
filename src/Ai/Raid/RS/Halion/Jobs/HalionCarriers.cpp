@@ -366,6 +366,12 @@ bool AwaitsHealth(HalionCarrier const& carrier, Player* player)
     return !carrier.ready && PatchHurts(carrier, player) && !FitForThePatch(player);
 }
 
+bool HealsHimself(HalionState const& state, Player* player)
+{
+    HalionCarrier const* carrier = CarrierOf(state, player);
+    return carrier && IsHealer(player) && AwaitsHealth(*carrier, player);
+}
+
 bool IsOverdueCarrier(HalionCarrier const& carrier, uint32 now)
 {
     return getMSTimeDiff(carrier.sinceMs, now) >= LATE_MS;
@@ -400,7 +406,8 @@ void UpdateFreedom(HalionState& state, Player* bot, std::vector<Player*> const& 
     for (auto const& [guid, carrier] : state.carriers)
     {
         Player* player = carrier.realm == HalionRealm::Twilight ? PlayerOf(bot, guid) : nullptr;
-        if (player && (carrier.ready || carrier.fitMs || getMSTimeDiff(carrier.sinceMs, now) >= LATE_MS))
+        bool const stands = player && IsHealer(player) && Distance(At(player), carrier.slot) <= SLOT_REACHED;
+        if (player && (stands || carrier.ready || carrier.fitMs || getMSTimeDiff(carrier.sinceMs, now) >= LATE_MS))
             slowed.push_back(player);
     }
 

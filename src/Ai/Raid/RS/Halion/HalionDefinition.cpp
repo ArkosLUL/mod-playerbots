@@ -57,6 +57,7 @@ void DefineHalion(EncounterBuilder& e)
     e.Node<RsHalionShiftTrigger, RsHalionShiftAction>(ACTION_RAID + 7.8f);
     e.Node<RsHalionFreedomTrigger, RsHalionFreedomAction>(ACTION_RAID + 7.5f);
     e.Node<RsHalionRedirectTrigger, RsHalionRedirectAction>(ACTION_RAID + 7);
+    e.Node<RsHalionSelfHealTrigger, RsHalionSelfHealAction>(ACTION_RAID + 6.8f);
     e.Node<RsHalionSpikeHealTrigger, RsHalionSpikeHealAction>(ACTION_RAID + 6.5f);
     e.Node<RsHalionPreHealTrigger, RsHalionPreHealAction>(ACTION_RAID + 6);
     e.Node<RsHalionAuraTrigger, RsHalionAuraAction>(ACTION_RAID + 5);

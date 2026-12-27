@@ -13,6 +13,8 @@
 #include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
 #include "RaidPredictiveHealing.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
 #include "Timer.h"
 #include <algorithm>
 #include <cstddef>
@@ -28,6 +30,7 @@ constexpr float GROUP_HEAL_UNDER_PCT = 85.0f;
 constexpr std::size_t GROUP_HEAL_FROM = 3;
 constexpr float GROUP_HEAL_REACH = 15.0f;
 constexpr float CHAIN_HEAL_REACH = 12.5f;
+constexpr uint32 SPELL_WEAKENED_SOUL = 6788;
 
 Player* HurtCarrierOf(HalionState const& state, Player* healer)
 {
@@ -81,6 +84,38 @@ bool ManaTideDue(PlayerbotAI* botAI)
     Player* bot = botAI->GetBot();
     return bot->GetPowerPct(POWER_MANA) < static_cast<float>(sPlayerbotAIConfig.MediumMana) &&
            botAI->CanCastSpell("mana tide totem", bot);
+}
+
+std::vector<char const*> SelfHeals(Player* healer)
+{
+    switch (healer->getClass())
+    {
+        case CLASS_PRIEST:
+            return {"power word: shield", "flash heal", "renew"};
+        case CLASS_DRUID:
+            return {"swiftmend", "rejuvenation", "nourish", "lifebloom"};
+        case CLASS_SHAMAN:
+            return {"riptide", "lesser healing wave"};
+        case CLASS_PALADIN:
+            return {"holy shock", "flash of light"};
+        default:
+            return {};
+    }
+}
+
+bool HelpsHimself(PlayerbotAI* botAI, std::string const& name)
+{
+    Player* bot = botAI->GetBot();
+    uint32 const spellId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", name)->Get();
+    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+    if (!info || (bot->isMoving() && info->CalcCastTime(bot) > 0))
+        return false;
+
+    if (name == "power word: shield" && bot->HasAura(SPELL_WEAKENED_SOUL))
+        return false;
+
+    bool const lasts = name == "renew" || name == "rejuvenation" || name == "lifebloom";
+    return !(lasts && botAI->HasAura(name, bot, false, true)) && botAI->CanCastSpell(name, bot);
 }
 }
 
@@ -161,6 +196,23 @@ Player* GetHalionChainHeal(PlayerbotAI* botAI, std::string& spell)
 
     spell = "chain heal";
     return botAI->CanCastSpell(spell, centre) ? centre : nullptr;
+}
+
+bool GetHalionSelfHeal(PlayerbotAI* botAI, std::string& spell)
+{
+    HalionState const* state = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!state || !IsDutyBot(bot) || !HealsHimself(*state, bot))
+        return false;
+
+    for (char const* name : SelfHeals(bot))
+        if (HelpsHimself(botAI, name))
+        {
+            spell = name;
+            return true;
+        }
+
+    return false;
 }
 
 bool IsHalionHealEarly(PlayerbotAI* botAI)
