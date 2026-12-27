@@ -76,13 +76,18 @@ void Scan(BpcState& st, Player* bot, uint32 now)
         st.bombTargets.push_back(target->GetPosition());
 
     std::unordered_map<ObjectGuid, BombSeen> seen;
+    std::vector<ObjectGuid> unexploded;
     for (Creature* bomb : Resolve(bot, st.bombs))
     {
         auto const before = st.bombSeen.find(bomb->GetGUID());
         seen[bomb->GetGUID()] = {BombRise(st, bomb), before != st.bombSeen.end() ? before->second.firstMs : now};
-        if (bomb->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) && st.landedBombs.insert(bomb->GetGUID()).second)
+        if (!bomb->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE))
+            unexploded.push_back(bomb->GetGUID());
+        else if (st.landedBombs.insert(bomb->GetGUID()).second)
             st.landedMs = now;
     }
+
+    st.bombs = std::move(unexploded);
 
     for (auto const& [guid, last] : st.bombSeen)
         if (!seen.count(guid) && last.rise <= BOMB_LANDED_RISE &&
@@ -115,6 +120,7 @@ void RefreshDuties(BpcState& st, Player* bot, Creature* valanar, uint32 now)
     AssignMisdirect(st, bot, members, now);
     DropOpeningNodes(st);
     AssignBombs(st, bot, members);
+    TrackBombShots(st, members, now);
     AssignPetBombs(st, bot, members);
     AssignSoak(st, bot, members);
     UpdateScatter(st, members, valanar, now);

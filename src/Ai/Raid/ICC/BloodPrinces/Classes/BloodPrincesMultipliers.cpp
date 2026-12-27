@@ -24,6 +24,7 @@ namespace
 {
 constexpr float BRAKE_AREA_REACH = 15.0f;
 std::set<std::string> const TANK_SECOND_TARGET_HITS = {"hammer of the righteous", "avenger's shield"};
+std::set<std::string> const RAID_LUSTS = {"bloodlust", "heroism"};
 
 bool LandsDamage(SpellInfo const* info)
 {
@@ -64,7 +65,7 @@ float IccBpcSplashMultiplier::GetValue(Action* action)
 
     bool const splashes = IsRaidAreaDamage(botAI, action, _splash) ||
                           (IsTankPlayer(bot) && TANK_SECOND_TARGET_HITS.count(action->getName()));
-    return splashes && IsBpcAreaDamageHeld(botAI) ? 0.0f : 1.0f;
+    return splashes && IsBpcAreaDamageHeld(botAI) && !RAID_LUSTS.count(action->getName()) ? 0.0f : 1.0f;
 }
 
 float IccBpcBrakeMultiplier::GetValue(Action* action)
@@ -80,7 +81,8 @@ float IccBpcBrakeMultiplier::GetValue(Action* action)
     if (target == prince || (!target && AI_VALUE(Unit*, "current target") == prince))
         return 0.0f;
 
-    return IsRaidAreaDamage(botAI, action, _splash) && bot->GetExactDist2d(prince) <= BRAKE_AREA_REACH ? 0.0f : 1.0f;
+    bool const adds = IsRaidAreaDamage(botAI, action, _splash) && bot->GetExactDist2d(prince) <= BRAKE_AREA_REACH;
+    return adds && !RAID_LUSTS.count(action->getName()) ? 0.0f : 1.0f;
 }
 
 float IccBpcHandsOffMultiplier::GetValue(Action* action)

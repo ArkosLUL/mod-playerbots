@@ -16,10 +16,12 @@ namespace IccBloodPrinces
 float BombRise(BpcState const& st, Creature* bomb);
 void AssignPetBombs(BpcState& st, Player* bot, std::vector<Player*> const& members);
 void AssignBombs(BpcState& st, Player* bot, std::vector<Player*> const& members);
+void TrackBombShots(BpcState& st, std::vector<Player*> const& members, uint32 now);
 Creature* ShotFor(BpcState const& st, Player* bot);
 Creature* PetShotFor(BpcState const& st, Player* bot);
 bool ShotReaches(Player* bot, Creature* bomb);
-bool BombPlace(BpcState const& st, Player* bot, bool walking, Position& spot);
+bool ShotOutOfReach(BpcState const& st, Player* bot);
+bool BombPlace(BpcState const& st, Player* bot, Position const* held, float clear, Position& spot);
 bool ReachesDutyBomb(BpcState const& st, Player* bot, Position const& pos);
 bool BombWalkFar(BpcState const& st, Player* bot);
 Unit* GetBpcPetTarget(PlayerbotAI* botAI);

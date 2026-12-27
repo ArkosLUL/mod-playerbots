@@ -184,7 +184,8 @@ definition alone:
     defensive` (a Keleseth stand-in's `GetRaidPersonalDefensive` on `icc.personal` per Shadow Lance),
     `icc bpc flame defensive` (the Inferno victim's magic row, never Cloak of Shadows, or Dispersion,
     else a healthstone; never an immunity; `bpc.flame`), plus `icc bpc brake`, a `LiveMultiplier`
-    holding non-owners at 90% of the empowered prince's owner's threat (frees at 80%);
+    holding non-owners at 90% of the empowered prince's owner's threat (frees at 80%), outside
+    Keleseth's melee range at 110% (100%);
   - Blood-Queen: `icc bql tank defensive` (any tank or damage-dealer mirror under 40%, her holder and
     the mirror in the last minute before Berserk, a damage dealer through `NextPhysicalDefensive`,
     class buttons held to 25%, `bql.defensive`, `bql.humancall`), `icc bql whirl cover` and `icc bql

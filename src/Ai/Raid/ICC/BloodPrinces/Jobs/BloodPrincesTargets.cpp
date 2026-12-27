@@ -34,7 +34,9 @@ namespace IccBloodPrinces
 namespace
 {
 constexpr float BRAKE_CAP = 0.9f;
-constexpr float BRAKE_RELEASE = 0.8f;
+constexpr float BRAKE_CAP_FAR = 1.1f;
+constexpr float BRAKE_RELEASE_GAP = 0.1f;
+constexpr float BRAKE_MELEE_SLACK = 3.0f;
 constexpr float SPLASH_GUARD = 12.0f;
 
 struct TargetMemo
@@ -387,7 +389,9 @@ void UpdateBrake(BpcState& st, Player* bot)
         {
             float const top = empowered->GetThreatMgr().GetThreat(reference);
             float const own = empowered->GetThreatMgr().GetThreat(bot);
-            float const share = st.brake.count(bot->GetGUID()) ? BRAKE_RELEASE : BRAKE_CAP;
+            bool const ranged = bit == BPC_PRINCE_KELESETH && !empowered->IsWithinMeleeRange(bot, BRAKE_MELEE_SLACK);
+            float const cap = ranged ? BRAKE_CAP_FAR : BRAKE_CAP;
+            float const share = st.brake.count(bot->GetGUID()) ? cap - BRAKE_RELEASE_GAP : cap;
             hold = top > 0.0f && own > 0.0f && own >= share * top;
         }
     }

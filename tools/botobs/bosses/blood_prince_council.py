@@ -90,8 +90,9 @@ What the generic views miss here:
   `--prison` splits each member's Prison damage by what moved it: `knockback` within 2.5 s of a vortex
   or bomb hit, else the last walk's `by` within 4 s, else `no move`.
 - **`bpc.bomb` is the bomb a duty bot juggles**, `0` once it is gone; `bpc.juggle` `shoot` while the
-  bomb falls low with nobody's hit on it, `walk` while its place is out of reach of the bomb as that
-  window opens and it walks to a spot in reach; `wait` otherwise. `bpc.petbomb` is the
+  bomb lands within 7 s (5 s from out of reach), rising or not, peaks under 18 yd and no shot of its own
+  flies at it, `walk` while its place is out of reach of the bomb as that window opens and it walks to a
+  spot in reach; `wait` otherwise. `bpc.petbomb` is the
   bomb the bot's pet stays under.
 - **`bpc.ball` is a ball's victim**: `plain` or `inferno`, `minion` when the ball is on its totem or
   minion, then `clear` (nobody in reach of the explosion), `away` (an Inferno victim walking straight
@@ -133,7 +134,7 @@ What the generic views miss here:
   splash autocasts (Cleave, Swipe) switched off within 12 yd of a nucleus, `free` once they are back,
   `none` with nothing to hold.
 - **`--climb` is each Kinetic Bomb's height over the council floor**: every damaging hit lifts it, so a
-  cast landing above the shot window (5 s of fall: 10 yd normal, 15 yd heroic) climbs it. A member
+  cast landing above the shot window (7 s of fall, at most 18 yd: 14 yd normal, 18 heroic) climbs it. A member
   or pet more than 20 yd up (a bomb's spawn height; an Ebon Gargoyle hovers at 15) has left the floor:
   the gallery is 23 yd up, the Blood-Queen's floor 40. One more than 5 yd down fell through it: the
   stage's floor is 3 yd up, and a walk aimed under it drops the walker 70 yd and more. Light's Hammer
@@ -174,7 +175,7 @@ What the generic views miss here:
 - **`pull_progress` (the runner's boss health) is the empowered prince's**: the council's health moves
   with the Invocation and the other two sit at 1 hp, so each snapshot with all three reads the highest.
 - **`bpc.brake` is `1` while the brake holds**: 90% of the empowered prince's owner's threat (his
-  victim's with no owner on him), freed at 80%.
+  victim's with no owner on him), freed at 80%; 110% and 100% outside Keleseth's melee range.
 - **`bpc.dispel` is a Glittering Sparks carrier**, its value the bot dealt to dispel it. `bpc.massdispel`
   is the one priest dealt Mass Dispel, its value the carrier it centres on, while 3 or more carriers stand
   within 15 yd of one it reaches; those carriers get no single dispel then.
@@ -213,17 +214,20 @@ What the generic views miss here:
   hit 3 or more; `nitro boosts` each 54861 applied to a member against its `bpc.nitro` row; `idle
   princes` the `--idle` casts.
 - **`--changes` is each tactic change still under test**, one line of its own: this pull's value, then in
-  brackets the value before it over the 30 valid 25H pulls of `9aed8c1b4` (28 kills), its aim and the
-  value it is backed out at. `--window` prints the same line over every pull a window report lists, all
-  and per composition, so read the verdict there: the numbers in brackets are 25H and over 30 pulls.
+  brackets the value before it over 30 valid 25H pulls (`9aed8c1b4`, 28 kills, for `nucleus floor` and
+  `holder buffs`; `aeb1f818d`, 30 kills, for the others), its aim and the value it is backed out at.
+  `--window` prints the same line over every pull a window report lists, all and per composition, so read
+  the verdict there: the numbers in brackets are 25H and over 30 pulls.
   `holder buffs` weighs Beacon of Light and Sacred Shield on whoever owns Keleseth over the time he is
   empowered, and counts the pulls whose first owner died in his phase apart from the other tanks' deaths in it.
   `keleseth threat` counts the kills where he turned on a member that did not hold him in his phase
-  (`--flicks`), and the living dealers braked from 0:40 into it. `own places` is the yards healers and
+  (`--flicks`), and the living dealers braked from 0:40 into it. `bomb shots` is the Kinetic Bombs that went
+  off, the members' own cast time at bombs (a cast under the 1.5 s global counts as one, Auto Shot as
+  none), and how high the bombs got over the council floor. `own places` is the yards healers and
   ranged that own no prince walked themselves, the ranged out of reach and the empowered prince's owner
   short of two healers in each phase, the Empowered Shock Vortex hits a neighbour passed on to healers and ranged per cast
   and to everybody at the first cast of the second Valanar phase, Flames hits, Inferno balls that went
-  off with stacks, and Kinetic Bombs that went off.
+  off with stacks.
 """
 from __future__ import annotations
 
@@ -284,7 +288,11 @@ BEAM_REACH_YD = 14.0
 BEAM_DIED_LEAD_MS = 100
 BEAM_DIED_TAIL_MS = 2000
 FLOOR_Z = anchor("ICC_BPC_ROOM_CENTER")[2]
-SHOT_LEAD_S = radius("BOMB_SHOOT_LEAD_S")
+SHOT_LEAD_S = radius("BOMB_SHOT_LEAD_S")
+SHOT_PEAK_YD = radius("BOMB_PEAK_MAX")
+BOMB_HIGH_YD = 25.0
+GLOBAL_COOLDOWN_MS = 1500
+AUTO_SHOT = 75
 BOMB_FALL_SPEED = {False: 2.0, True: 3.0}
 HEROIC_DIFFICULTIES = (2, 3)
 OFF_FLOOR_YD = 20.0
@@ -1313,7 +1321,7 @@ def show_thefts(trace: Trace) -> None:
 
 
 def shot_window(trace: Trace) -> float:
-    return BOMB_FALL_SPEED[trace.header.get("diff") in HEROIC_DIFFICULTIES] * SHOT_LEAD_S
+    return min(BOMB_FALL_SPEED[trace.header.get("diff") in HEROIC_DIFFICULTIES] * SHOT_LEAD_S, SHOT_PEAK_YD)
 
 
 def climb_rows(trace: Trace) -> list[dict]:
@@ -2637,6 +2645,23 @@ def say_threat(rows: list) -> str:
             f" {share(sum(row['misdirected'] for row in rows), len(rows))} pulls")
 
 
+def read_shots(trace: Trace) -> dict:
+    bombs, roster = guids_of_entry(trace, KINETIC_BOMB), roster_guids(trace)
+    costs = [max(rec.get("ct") or 0, GLOBAL_COOLDOWN_MS) for rec in trace.of("cast")
+             if rec.get("s") in roster and rec.get("tgt") in bombs and not rec.get("tr") and rec.get("sp") != AUTO_SHOT]
+    return {"landed": len(explosion_hits(trace)), "shots": len(costs), "cost": sum(costs),
+            "peaks": [row["peak"] for row in climb_rows(trace)]}
+
+
+def say_shots(rows: list) -> str:
+    peaks = [peak for row in rows for peak in row["peaks"]]
+    return (f"{sum(row['landed'] for row in rows) / len(rows):.1f} bombs landing a pull;"
+            f" {sum(row['shots'] for row in rows) / len(rows):.0f} shots cost"
+            f" {sum(row['cost'] for row in rows) / len(rows) / 1000:.0f} s of cast time;"
+            f" {share(sum(peak > BOMB_HIGH_YD for peak in peaks), len(peaks))} bombs over {BOMB_HIGH_YD:.0f} yd up,"
+            f" highest {max(peaks, default=0):.1f}")
+
+
 def read_places(trace: Trace) -> tuple[collections.Counter, int | None]:
     rows = scatter_rows(trace)
     second = next((sum(row["shared"].values()) for row in rows if row["second"]), None)
@@ -2644,8 +2669,7 @@ def read_places(trace: Trace) -> tuple[collections.Counter, int | None]:
     counts = place_shares(trace) + collections.Counter({
         "casts": len(rows), "shared": sum(row["shared"]["heal"] + row["shared"]["ranged"] for row in rows),
         "flames": sum(rec.get("sp") in FLAMES and rec.get("d") in roster for rec in trace.of("dmg")),
-        "balls": len(inferno_explosions(trace)), "stacked": len(stacked_explosions(trace)),
-        "bombs": len(explosion_hits(trace))})
+        "balls": len(inferno_explosions(trace)), "stacked": len(stacked_explosions(trace))})
     return counts, second
 
 
@@ -2657,18 +2681,21 @@ def say_places(rows: list) -> str:
             f" {slashed(phase_percents(total, 'bare', 'owner'))}; shared vortex hits a cast"
             f" {total['shared'] / max(total['casts'], 1):.1f}, first of the second Valanar phase"
             f" {f'{median(seconds):.0f}' if seconds else '-'}; Flames hits {total['flames'] / len(rows):.0f}; Inferno"
-            f" balls with stacks {share(total['stacked'], total['balls'])}; bombs landing {total['bombs'] / len(rows):.1f}")
+            f" balls with stacks {share(total['stacked'], total['balls'])}")
 
 
 CHANGES = (
     Change("nucleus floor", "was 6 of 30 pulls, 3 holders dead; aim none; back out at any",
            lambda trace: off_floor(trace, under=True), say_floor),
-    Change("bloodlust", "was 2 of 30 pulls; aim every pull, 5 to 10 s in; back out on one such dealer",
+    Change("bloodlust", "was 30 of 30 pulls, 15 at 25N at 2:30; aim every pull, 5 to 10 s in; back out on one such dealer",
            read_lust, say_lust),
-    Change("keleseth threat", "was 19 of 28 kills, 45 to 51%, 0%, 0; aim 9 of 28, 25%; back out over 19 of 28 kills",
+    Change("keleseth threat", "was 4 of 30 kills, 28%, 100%, 27; aim 4 of 30, 15%; back out over 9 of 30 kills",
            read_threat, say_threat),
-    Change("own places", "was 4,322, 8/27/18, 6/17/5, 4.1, 14, 62, 5 of 108, 2.9; aim 1,560, 9/7/10, 7/6/7, 1.0,"
-           " under 12, 17; back out over 2,500, 12% in one, 10% in one, 2.5, 12, -, 1 in 10, 3.5",
+    Change("bomb shots", "was 2.1, 65, 101 s, 16 of 275, 34.4; aim 1.5, 100 s, none; back out over 3.0 landings"
+           " or on a bomb over 25 yd",
+           read_shots, say_shots),
+    Change("own places", "was 1,446, 11/10/13, 7/6/6, 1.2, 6, 24, 5 of 75; aim 1,500, 10/9/10; back out over 2,500,"
+           " 12% in one, 10% in one, 2.5, 12, -, 1 in 10",
            read_places, say_places),
     Change("holder buffs", "was neither, 5 of 30 pulls, 2; aim 90%, 60%, 2 pulls; back out over 5 pulls or over 5 tanks",
            read_holder_buffs, say_holder_buffs),
