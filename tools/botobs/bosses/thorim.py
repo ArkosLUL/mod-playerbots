@@ -5196,7 +5196,7 @@ SECTIONS = (
      show_blizzard),
     ("chains", "each Chain Lightning hop by hop: the groups it crossed, how far, who died after which crossing",
      show_chains),
-    ("shelters", "each Lightning Charge against the camp: who walked to a shelter row, a cone step or a cone "
+    ("shelters", "each Lightning Charge against the camp: who walked to its slot's spot, a cone step or a cone "
      "exit, who got there, who the cone hit and what slowed them", show_shelters),
     ("slowdispel", "each lit orb against the camp: who stood in the cone under Sif's Volley or Frostbolt, the "
      "dispels healers spent on them, and who the cone hit", show_slowdispel),

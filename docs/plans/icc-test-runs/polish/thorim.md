@@ -215,7 +215,10 @@ with no orb lit and no Sif landing. 104 walks a pull for the ranged alone.
 - The step out of Sif's landing and the Blizzard escape go to the slot's own spot when that one is clear, and search as before
   when it isn't. The nearest-edge exit, the chain waits and the waits for her root are unchanged.
 - Each point the solver picks passes the core's floor check from the bot that walks to it.
-- A real player holds no spot and pushes none away.
+- A real player in the camp holds no spot and pushes none away. A real tank or melee counts as a body, as a bot does.
+- Review: a wipe clears the seven spots (they stayed where the last pull left them). The step out of Sif's landing goes to
+  the slot's spot only when the bot gets clear of her before the root and no Blizzard lies on the way. A point whose floor
+  isn't the arena's is refused.
 
 **The seventh spot against the plan's** (`reach7.py`, `ci7.py`, three runs a pull):
 

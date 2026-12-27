@@ -242,13 +242,13 @@ shelters per orb and the walk home after each.
   from him, preferably off the Blizzard's path and with no walk past another spot. **It stays there**: walking home
   again costs 6 s a bot a pull.
 - **Every point passes the core's straight-line floor check** from the slot's nearest bot, and a point that check pulls
-  back over 0.5 yd is refused.
+  back over 0.5 yd, or puts over 3 yd off the arena's floor, is refused.
 - **Healers take slots 1, 3, 5 and 6 (from 0), one each**: a damage dealer who comes first leaves room for them. The
   price of the layout is reach: a bot has fewer than two healers within 40 yd 13% of the time in the replay (1%
   before).
 - **The seventh spot (2097, −249) lies behind him**, in 60 of 732 cones. (2095, −247) lies in 3 of them but on the floor's
   edge.
-- **A real player in the camp moves no spot**: only bots hold spots or count as bodies.
+- **A real player in the camp moves no spot**, as he holds none. A real tank or melee counts as a body, as a bot does.
 - Lightning Charge is a burst one-shot: 8 of 16 bots dead before the first tank died from full in one hit.
 - **`ThorimThunderOrbIndex` refuses an orb over 4 yd from a known spawn**, and then no chain wait runs. The cone itself is
   always read off the live orb and Thorim.
@@ -402,7 +402,9 @@ For the same reason nobody can kick her Frostbolt.
 - **The camp steps out of her landing's 16 yd before Frost Nova. User call** (62597 damages at 12 yd and **roots at
   15**; ring melee and tanks stay): 961 of 1,177 camp bots within it were rooted, 25 then hit by the cone. The root
   lands ~5 s after she does.
-  - The step clears zones, a lit cone and every other body's chain jump, one point per landing, searched again while
+  - The step goes to the slot's own spot when that is clear, no Blizzard lies on the way and the bot is out of the 16 yd
+    before the root. Else it searches.
+  - The searched step clears zones, a lit cone and every other body's chain jump, one point per landing, searched again while
     none is found. Blind to the bodies, steps stacked spots and 7 chain hops ran through them.
   - A bot inside 16 yd walks to within 0.5 yd of it: the net arrival test never walked a short step. The camp's Blizzard
     escape respects the 16 yd too.

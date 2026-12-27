@@ -230,7 +230,8 @@ bool CampFloorHolds(Player* walker, CampCandidate& candidate)
                           walker->GetMap()->CheckCollisionAndGetValidCoords(
                               walker, walker->GetPositionX(), walker->GetPositionY(), walker->GetPositionZ(), x, y, z);
     candidate.refused =
-        !passable || candidate.spot.GetExactDist2d(x, y) > ULDUAR_THORIM_CAMP_SPOT_FLOOR_SLIP;
+        !passable || candidate.spot.GetExactDist2d(x, y) > ULDUAR_THORIM_CAMP_SPOT_FLOOR_SLIP ||
+        std::fabs(z - ULDUAR_THORIM_NEAR_ARENA_CENTER.GetPositionZ()) > ULDUAR_THORIM_ARENA_FLOOR_LIFT;
     if (!candidate.refused)
         candidate.spot = Position(candidate.spot.GetPositionX(), candidate.spot.GetPositionY(), z);
 
@@ -324,7 +325,7 @@ void GatherCampBodies(ThorimEncounterState const& state, Player* bot, CampHolder
     for (GroupReference* ref = bot->GetGroup() ? bot->GetGroup()->GetFirstMember() : nullptr; ref; ref = ref->next())
     {
         Player* member = ref->GetSource();
-        if (!MemberCounts(member, bot->GetInstanceId()) || !member->IsInWorld() || !IsBotPlayer(member) ||
+        if (!MemberCounts(member, bot->GetInstanceId()) || !member->IsInWorld() ||
             member->GetPositionZ() > ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD)
             continue;
 
