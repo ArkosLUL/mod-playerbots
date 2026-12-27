@@ -32,6 +32,8 @@ Sapphiron, Maexxna, Heigan, Gluth, Stalagg and Feugen, each through its own `Tan
 - **Healers**, at Gluth, Stalagg and Feugen: until the start, and to 0:15 while no tank has the boss or they are at 90% of his threat,
   they cast only on allies under 50% health. A tank who taunts and walks to his place hits nothing for up to 7 s, so heals alone would
   turn the boss.
+- **Tricks of the Trade and Misdirection** go to the lead's tanks only. While a rogue is under half the main tank's threat, his class
+  rule picks the strongest melee: two rogues' threat turns the boss to him, which `braked` cannot stop.
 
 Their readers show both with `--lead`.
 

@@ -66,8 +66,7 @@ void DefineThaddius(EncounterBuilder& e)
                    Family::DpsAssist | Family::TankAssist | Family::DpsAoe | Family::AggressiveTarget |
                        Family::AttackAnything | Family::AttackLeastHp | Family::AttackRti);
     e.Block("thaddius taunts", Role::Tank, Rule<&LeavesTaunts>, Family::Taunt);
-    e.Block("thaddius redirect owner", Role::Any, Rule<&Fighting>, 0,
-            {"tricks of the trade on main tank", "misdirection on main tank"});
+    e.Block("thaddius redirect owner", Role::Any, Rule<&Fighting>, 0, CLASS_REDIRECTS);
     e.LiveMultiplier<RaidVeto>(Family::Spell | Family::Melee, "thaddius add hold", &VetoHeldAdd);
     e.LiveMultiplier<RaidVeto>(Family::Spell, "thaddius late cast", &VetoLateCast);
     e.LiveMultiplier<RaidVeto>(Family::AnyAction, "thaddius burst hold", &VetoEarlyBurst);

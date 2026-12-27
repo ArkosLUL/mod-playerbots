@@ -58,8 +58,7 @@ void DefineFaerlina(EncounterBuilder& e)
               AttackPick(&FaerlinaTarget), ACTION_RAID + 1);
 
     e.OwnTargeting("faerlina targeting", Role::Any, Rule<&PicksTarget>);
-    e.Block("faerlina redirect owner", Role::Any, Rule<&Fighting>, 0,
-            {"tricks of the trade on main tank", "misdirection on main tank"});
+    e.Block("faerlina redirect owner", Role::Any, Rule<&Fighting>, 0, CLASS_REDIRECTS);
     e.LiveMultiplier<RaidVeto>(Family::AnyAction, "faerlina worshipper splash hold", &VetoWorshipperSplash);
     e.LiveMultiplier<RaidVeto>(Family::DebuffOnAttacker, "faerlina worshipper dot hold", &VetoWorshipperDot);
 

@@ -218,12 +218,9 @@ row helpers offer a shorter form than a convention describes, the row helpers wi
    committed between the first part and the last. Windows 242 to 245: [1](final-1.jobs.json), [2](final-2.jobs.json),
    [3](final-3.jobs.json), [4](final-4.jobs.json).
 5. **Closeout.** Done with b-plague: the README and one doc per boss, the Naxx lines in `docs/raids/README.md`, the raid-wide files and
-   `EncounterHelpers::GetFirstAliveUnitByEntry` deleted. Left:
-   - `RotateAroundTheCenterPointAction` (`MovementActions.h:504`) has no user.
-   - `tools/doceval/tasks/window/rule.md` quotes `HeiganBossHelper` and `GetFirstAliveUnitByEntry`.
-   - The table "How far a creature's spell reaches" above is in no permanent doc yet.
-   - Optional: one Mind Control helper for Faerlina and Razuvious, one Pack helper for Anub'Rekhan and Heigan.
-   - Then this folder is deleted.
+   `EncounterHelpers::GetFirstAliveUnitByEntry` deleted. `RotateAroundTheCenterPointAction` stays, upstream uses it;
+   `tools/doceval/tasks/window/rule.md` stays, it is the old text a test measures. Left, once `final-8` has passed: move the
+   durable facts of this folder that no permanent doc has, then delete it.
 
 ## Pulls of b-spider
 
@@ -613,6 +610,36 @@ Fix, on `nx/razuvious`: at Gluth, Stalagg and Feugen healers wait too ([README](
 
 To play: [7](final-7.jobs.json) (Gluth and Thaddius, 30 pulls a size). **Watch:** Gluth's kiter (lowest health, deaths), zombies eaten,
 kill time against 1:40, swaps back to a tank with wounds; at both, healers and tanks dead in the first 15 s.
+
+**Window 251** (`cae373483`, all of `final-7`): 120 of 120 valid pulls clean.
+
+| Boss | Before the rebuild's last fixes | Window 248 to 250 | Now |
+|---|---|---|---|
+| Gluth 10 | 1:40, 21 deaths | 29/30, 1:47, 27 deaths | 30/30, 1:47, 4 deaths |
+| Gluth 25 | 1:54, 8 deaths | 15/15, 2:18, 9 deaths | 30/30, 1:55, 5 deaths |
+| Thaddius 25 | 3:55, 3 deaths | 30/30, 3:57, 6 deaths | 30/30, 3:56, 2 deaths |
+| Thaddius 10 | 3:04, 3 deaths | 30/30, 3:07, none | 30/30, 3:10, none |
+
+- **Gluth's kiter** still died in 3 pulls of 30 at each size. In naxx16's at 10 (`533_14_gluth_1798383245`) a zombie that had just
+  risen met him head-on at 1:15 and dazed him, and the eight behind caught up.
+
+**Window 250** (`1a067e078`, without the Gluth and healer fixes): 105 of 105 valid pulls clean.
+
+| Boss | Before | With the fixes |
+|---|---|---|
+| Heigan 25 | 2:02, 2 deaths | 30/30, 2:04, 3 deaths, melee at 0:10 to 0:11 |
+| Razuvious 25 | 2:02, 2 deaths | 30/30, 2:02, 1 death |
+| Sapphiron 10 | 3:24, none | 15/15, 3:27, none |
+| Heigan 10 | 2:29, none | 15/15, 2:36, none |
+| Gluth 25 | 1:54, 8 deaths | 15/15, 2:18, 9 deaths, eight to Zombie Chow; to compare with `final-7` |
+
+- **Heigan's three dead** (naxx17, naxx25, naxx26): both rogues cast Tricks of the Trade on the melee at 0:04 to 0:05, whose threat
+  then passed the tank's. Fixed on `nx/razuvious`: with a tank lead, Tricks and Misdirection go to the lead's tanks only.
+- **Eleven bosses blocked a rogue rule nobody uses** (`tricks of the trade on main tank`), so rogues kept casting Tricks on the
+  strongest melee there. `CLASS_REDIRECTS` (`Shared/NaxxSupport`) now holds the right names. **Watch:** deaths and kill time at Razuvious,
+  the Horsemen, Patchwerk and Loatheb with rogues.
+
+To play after the merge: [8](final-8.jobs.json) (at 25: Heigan 30 pulls; Razuvious, Four Horsemen, Patchwerk, Loatheb 15 each).
 
 ## Lane rules
 

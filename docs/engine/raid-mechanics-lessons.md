@@ -125,14 +125,15 @@ Geometry:
 - **A creature's cannot-reach flag outlives a victim change**: while `Creature::GetCannotReachTarget` stands it evades
   every hit and taunt and regenerates, even with the new victim in reach. Only a dispatched chase move, a root or stun,
   or a cast with a cast time clears it: its victim must step out of the stop distance (Thorim, 39 s).
+  A kill minutes late whose boss health jumps up by a third every 2 s is this. The user wants no fix in the core.
 - **A range literal in a boss script is not the distance it says**: `GetDistance2d(WorldObject const*)` subtracts both
   reaches, so Mimiron's Napalm "> 15" is raw > 24.2 yd. An empty pool can fall through to something quite different.
   Ours too: `reach spell` fires through `IsWithinCombatRange`, so a formation clamped to raw `spellDistance` gives away
   both reaches.
 - **An area spell's radius** adds the target's reach only when a player-controlled caster hits a non-player: a
-  creature's AoE on players is centre to centre. A persistent area aura always adds the target's size (a 9 yd Inferno
-  reaches a siege engine at 16.7), a unit's own area aura the target's reach, and for a friendly one its owner's as
-  well.
+  creature's AoE on players is centre to centre. A cone and a unit's own area aura always add the target's reach (a
+  friendly aura its owner's as well), a persistent area aura the target's size (a 9 yd Inferno reaches a siege engine at
+  16.7).
 - **`Spell::CheckRange` adds `GetMeleeRange` to a ranged spell's minimum**: a 20-reach boss gives hunters a ~28 yd one.
   Only hunters have a minimum: don't move the whole ranged group for them.
 - **`EnemyTooCloseForSpellTrigger` stays active near a large boss** and every class wires it to an escape at 34-50. A
