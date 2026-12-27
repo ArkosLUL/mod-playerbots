@@ -43,7 +43,7 @@ bool IsHalionAiming(PlayerbotAI* botAI);
 Creature* GetHalionMisdirected(PlayerbotAI* botAI);
 float GetHalionShotSaving(PlayerbotAI* botAI);
 
-Creature* GetHalionPull(PlayerbotAI* botAI, char const*& spell);
+Creature* GetHalionPull(PlayerbotAI* botAI, std::vector<char const*>& spells);
 bool SavesHalionPull(PlayerbotAI* botAI);
 
 Unit* GetHalionTauntTarget(PlayerbotAI* botAI);

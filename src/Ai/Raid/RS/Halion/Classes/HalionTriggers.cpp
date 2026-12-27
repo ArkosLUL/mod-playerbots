@@ -7,6 +7,7 @@
 #include "HalionTriggers.h"
 
 #include <string>
+#include <vector>
 
 #include "Creature.h"
 #include "HalionAdds.h"
@@ -97,8 +98,8 @@ bool RsHalionRedirectTrigger::IsActive() { return GetHalionRedirectTank(botAI) !
 
 bool RsHalionPullTrigger::IsActive()
 {
-    char const* spell = nullptr;
-    return GetHalionPull(botAI, spell) != nullptr;
+    std::vector<char const*> spells;
+    return GetHalionPull(botAI, spells) != nullptr;
 }
 
 bool RsHalionDispelTrigger::IsActive() { return GetHalionDispelTarget(botAI) != nullptr; }

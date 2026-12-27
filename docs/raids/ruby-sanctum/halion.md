@@ -122,7 +122,7 @@ and at the tank's place the blast reaches nobody else.
   - While it runs, on every wave: no Hunter's Mark, trap, Volley or Aspect of the Viper, and no shot at anything else. A hunter
     with Combustion keeps it.
   - **Halion's tank pulls it from afar** (`rs halion pull`, up to 30 yd, not while Halion needs him): Avenger's Shield, Heroic Throw,
-    Icy Touch or Death Coil, Faerie Fire. In phase three he saves the first two while no Inferno lives.
+    Icy Touch, or Death Coil when that is out of reach or has no rune, Faerie Fire. In phase three he saves the first two while no Inferno lives.
 - Hunters shoot earlier only under Misdirection. It runs to one and stops 10 yd off, under a bow's 11 yd, and the other often
   stands on the same spot: he steps up to 20 yd along his ring to a place 12 yd clear of it. The one it is after stays, it
   would only follow. At 50% one of them keeps it, or the first Inferno of phase three comes
@@ -381,7 +381,7 @@ No cheat is left, not even a gated one.
   Inferno in phase one, 15 yd from the ball; phase three then needs a new answer.
 - An Inferno loose on a damage dealer isn't brought to the tank; without a hunter he meets it with area
   threat only. The Ember tank can take it by area damage alone, and then it stands in the ball.
-- Without a shaman there is no Heroism.
+- Without a shaman there is no Heroism, nor when the raid's debuff from the last pull outlasts phase one.
 
 ## What a trace answers
 

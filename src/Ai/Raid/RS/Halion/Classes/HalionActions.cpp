@@ -6,6 +6,7 @@
 
 #include "HalionActions.h"
 
+#include <algorithm>
 #include <cmath>
 #include <string>
 #include <vector>
@@ -218,9 +219,10 @@ Unit* RsHalionRedirectAction::GetThreatDumpTarget() { return GetHalionRedirectDu
 
 bool RsHalionPullAction::Execute(Event /*event*/)
 {
-    char const* spell = nullptr;
-    Creature* inferno = GetHalionPull(botAI, spell);
-    return inferno && botAI->CastSpell(spell, inferno);
+    std::vector<char const*> spells;
+    Creature* inferno = GetHalionPull(botAI, spells);
+    return std::any_of(spells.begin(), spells.end(),
+                       [&](char const* spell) { return botAI->CastSpell(spell, inferno); });
 }
 
 bool RsHalionDispelAction::Execute(Event /*event*/)

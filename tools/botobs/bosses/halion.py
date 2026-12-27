@@ -1314,7 +1314,7 @@ GUIDE = (
     ("meteors", "nobody under one", guide_meteors),
     ("carriers", f"clean within {CARRY_MS / 1000:.1f} s, nobody caught", guide_carriers),
     ("entry", "an external on the twilight tank as he goes in", guide_entry),
-    ("followers", f"a healer inside {HEALERS_WITHIN_MS / 1000:.0f} s after the tank", guide_followers),
+    ("followers", f"a healer inside {HEALERS_WITHIN_MS / 1000:.1f} s after the tank", guide_followers),
     ("heroism", "at the pull", guide_heroism),
     ("adds", "a wave dead before the next meteor, but for Embers left to their tank", guide_adds),
 )
@@ -2358,7 +2358,7 @@ GUARD_WAS = {"bursts": "; aim 7 before 8:00, was 15 and 80, 20 and 91, before th
 BALANCE_WAS = {"far": "; aim 5% and 5 of 40, back out over 10%, or over 12 in 60 pulls, was 15.1% and 16 of 37",
                "eased": "; limit 60 s, was 81 s and 0 s, before that 54 s",
                "waves": "; aim 6% and 5 in 30 pulls, back out over 20%, was 20% (n 221), 215 of 285, 23 in 60 pulls",
-               "shots": "; aim 75%, back out at 48% or less, was 48% and 17%; aim 80% for the pull",
+               "shots": "; aim 75%, back out at 48% or less, was 48% and 17%; aim 80% for the pull, back out under 50%",
                "relief": "; aim 5.5 s, back out over 10 dead in 60 pulls, was 8.1 s (n 27) and 8",
                "carriers": "; aim 7%, back out over 15%, was 15% (n 146) and 16%"}
 STAY_WAS = {"aim": "; aim 80%, was 8%; back out under 1100k, was 1425k, before that 1119k to 1247k",

@@ -138,8 +138,7 @@ nodes were asked and never fired gets the warning `strategy-off`, which voids th
 | 25-man healers | + resto shaman, resto druid, holy priest | + resto shaman, holy priest, resto druid | + holy priest, resto druid, holy paladin |
 
 - **Hunters** (Saviana's Enrage, Misdirection for the Inferno): two at 25, one at 10. The Inferno's Embers exist only on 25h.
-- **Shamans** (a Heroism in each realm): three at 25, two at 10h. At 10n A and B have one, which `tactics/halion.md` row
-  30 covers: one Heroism at 52% for everybody.
+- **Shamans** (Heroism; one is enough since it falls at Halion's pull, 464): three at 25, two at 10h, one at 10n A and B.
 - **Paladins:** at least one in every fill. Zarithrian's swap at 2 stacks works with any two tanks.
 
 ## Gear cap

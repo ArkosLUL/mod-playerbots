@@ -12,6 +12,7 @@
 #include <limits>
 #include <vector>
 
+#include "AiObjectContext.h"
 #include "Creature.h"
 #include "EncounterHelpers.h"
 #include "HalionAdds.h"
@@ -367,7 +368,7 @@ float GetHalionShotSaving(PlayerbotAI* botAI)
                                                         : std::numeric_limits<float>::max();
 }
 
-Creature* GetHalionPull(PlayerbotAI* botAI, char const*& spell)
+Creature* GetHalionPull(PlayerbotAI* botAI, std::vector<char const*>& spells)
 {
     HalionState const* state = LiveState(botAI);
     Player* bot = botAI->GetBot();
@@ -379,14 +380,15 @@ Creature* GetHalionPull(PlayerbotAI* botAI, char const*& spell)
     if (!inferno || !bot->IsValidAttackTarget(inferno) || bot->IsWithinMeleeRange(inferno))
         return nullptr;
 
+    // CanCastSpell passes a target out of range and a spell the bot has no runes for.
     for (char const* name : PullsOf(bot))
-        if (botAI->CanCastSpell(name, inferno))
-        {
-            spell = name;
-            return inferno;
-        }
+    {
+        uint32 const spellId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", name)->Get();
+        if (spellId && EncounterHelpers::IsInSpellReach(bot, inferno, spellId) && botAI->CanCastSpell(spellId, inferno))
+            spells.push_back(name);
+    }
 
-    return nullptr;
+    return spells.empty() ? nullptr : inferno;
 }
 
 bool SavesHalionPull(PlayerbotAI* botAI)

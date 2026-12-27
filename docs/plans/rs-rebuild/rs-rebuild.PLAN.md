@@ -78,7 +78,7 @@ From the tactic interview (2026-12-24):
    spread.
 9. **Commander packs.** The second tank drags the Commander out before his first shout, the pack dies first, he dies last.
 10. **Assumptions kept**, among them: Heroism at Baltharus's pull, none on Saviana or Zarithrian, then in Halion's
-    phase three, one per realm; a bot shut out at Zarithrian walks in through the closed walls. The rest stand in
+    phase three, one per realm (at his pull since 464); a bot shut out at Zarithrian walks in through the closed walls. The rest stand in
     `tactics/*.md`.
 11. **Heroic gear cap:** everything except heroic Ruby Sanctum loot, Icecrown heroic items included.
 12. **One heroic pool for both sizes:** 10H raids may wear 25-man normal loot.

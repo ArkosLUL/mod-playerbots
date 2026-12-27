@@ -133,6 +133,9 @@ now, all in raids already below 20: not met). **464**, the second study's five p
 
 - **One melee more inside from 50% on, instead of from 6:15?** Outside 10 or 11 dealers face 6 inside and stand idle 81 s a pull so that the dragons
   stay level. It changes who does which job, so it is the user's. Recommended: yes.
+- **Heroism later in the fight when the raid still wears the debuff at the pull?** It lasts 10 min and a wipe doesn't take it off, so a raid that
+  pulls again soon after one has no Heroism unless it runs out in phase one. Until round 12 it could still come in phase three. Test pulls
+  never show it: each raid pulls once.
 
 **Ideas, no source or not tested.** A potion before the pull through `Playerbots.RaidPrePull`: about 2 s (guess).
 
@@ -164,7 +167,7 @@ tank gets no lead: 0 at 4 s, 22k in a prompt one, the best other raider 10k in b
 - *The tank does nothing until it stands beside him.* In 99 of 149 paladin waves Avenger's Shield flew within seconds of the landing, at Halion.
 
 Now hunters with Misdirection ready stop shooting 3 s before a landing in phase three and cast it 0.7 s before; while it runs they do only what brings the
-Inferno threat. The tank pulls from afar. Replay, held by 5 s: 84% as it was, 88% with the pull, 94% with the hunters, 96% with both; never by 6 s 13.6
+Inferno threat. The tank pulls from afar, a death knight with Death Coil when Icy Touch is out of reach or its rune is spent. Replay, held by 5 s: 84% as it was, 88% with the pull, 94% with the hunters, 96% with both; never by 6 s 13.6
 to 3.2%. Cost: about 3.7k damage a hunter a wave. Nobody walks for it, and hunters mostly stood still then (7 to 11% moving).
 
 **Not mended**
@@ -172,6 +175,8 @@ to 3.2%. Cost: about 3.7k damage a hunter a wave. Nobody walks for it, and hunte
 - *Stops for corporeality*: the cause is the head count, see the open question.
 - *Ember tank dead from 6:35* (9 of 59): the reader's rule. One was the real Ember tank, five melee death knights standing in, three
   dealers inside. The reader counts real tanks only now (`bf38be2b5`), with rows for Misdirection's delivery and the tank's pull.
+- *`--guide`'s bars.* A first healer 6.5 s behind the tank passes now (5 s): 14 of 60 pulls missed it and 7 of them won. Embers left to their
+  tank no longer count as a living wave.
 
 **The analyst's report, checked.** "Cast Misdirection only when the Inferno is the next target": waiting after the landing is worse, the pause must lie before it. "Stand-in
 Ember tanks lack heals because prediction and externals ask for a tank": externals go to whoever holds the dragon, and the prediction counts no
@@ -189,7 +194,7 @@ Ember for any tank.
 | 1 | his health at 0:20, 1:00, 1:45, 4:00 | 94.8, 85.4, 74.9, 47.6% | 94, 84, 73.5, 47% | over 86, 76 or 48.5% at the last three |
 | 2 | Infernos late; waves killing three | 20%; 23 | 6%; 10 | over 20% |
 | 2 | both hunters 10k or more on it | 48% | 75% | 48% or less: the pause goes, the pull stays |
-| 2 | tank's ranged pull within 3 s | hardly any | 80% | none |
+| 2 | tank's ranged pull within 3 s | hardly any | 80% | under 50%: he stops saving his throw, the pull stays |
 | none | dealers stopped for corporeality | 81 s | 60 s, only with the question's yes | over 81 s: Heroism or the pause made it worse |
 | none | real Ember tank dead from 6:35 | 1 of 59 | 1 in 10 | over it: round 12's last waves |
 | all | 25N | 29 of 30, 4:34 | the same | under 28, or after 4:40 |
