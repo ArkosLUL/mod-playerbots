@@ -561,13 +561,18 @@ progression loop's session; copies lie in `build-toc-wt/_naxx-final/w<window>/`.
 
 - **The opening again:** six of the eight dead fell in the first 6 s, five to Stalagg or Feugen and one to a Hateful Strike.
 
-**The round is done: 899 of 900 valid pulls clean, every boss past the bar at both sizes.** Fixes to build, from the open points above:
+**The round is done: 899 of 900 valid pulls clean, every boss past the bar at both sizes.** The fixes from the open points above, built on
+`nx/razuvious`, each to be checked in one more window of 30 pulls:
 
-1. Sapphiron: damage waits for the boss tank. Then look at Maexxna, Heigan, Stalagg and Feugen, and who draws Gluth at 10.
-2. Four Horsemen: the middle place and the eye height.
-3. Loatheb: no Army of the Dead; the due group by the spore's side; Pestilence in the splash hold.
-4. Razuvious at 10: healers draw him before the first control.
-5. Gluth at 10: somebody kites when the kiter is dead.
+1. **Tank lead** (`Shared/NaxxLead`) at Sapphiron, Maexxna, Heigan, Gluth, Stalagg and Feugen: damage dealers and the second tank wait
+   until the boss tank has held the boss for 3 s, then stop at 90% of his threat; the second tank never taunts. In the traces read, the
+   druid second tank's Growl or a dealer's first casts turned the boss. **Watch:** kill times against the tables above, since the
+   brake costs ranged damage (`--lead` prints seconds per player), and deaths to the boss's own hits in the first 20 s.
+2. **Four Horsemen:** the middle place is (2520, -2944) within 1 yd, the step out of a zone checks sight with the bot's own height.
+3. **Loatheb:** no Army of the Dead, the due group by the spore's side, Pestilence in the splash hold.
+4. **Razuvious:** until an Understudy has him only tanks cast, the others just on an ally under 50% health. Changed at 25 too.
+   **Watch:** whom he hits before the first control, and tank deaths there.
+5. **Gluth at 10** keeps its rule (without a third tank nobody kites): that wipe began with a dead mage at 0:02, which the tank lead covers.
 
 ## Lane rules
 
