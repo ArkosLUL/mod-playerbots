@@ -41,6 +41,7 @@ constexpr float PLACE_HEALER_REACH = 38.0f;
 constexpr float PLACE_REACH_SLACK = 2.0f;
 constexpr uint32 PLACE_OUT_MS = 1000;
 constexpr float PLACE_SEARCH = 45.0f;
+constexpr float PLACE_STRIDE = 20.0f;
 constexpr float PLACE_NODE_REACH = 8.0f;
 constexpr float PLACE_EYE = 2.0f;
 
@@ -188,6 +189,17 @@ bool RangedReaches(Player* bot, Unit* prince, Position const& pos, float slack)
            (!hunter || distance >= PLACE_HUNTER_NEAR + slack);
 }
 
+bool StepNearer(BpcState const& st, Player* bot, Unit* empowered, Position& spot)
+{
+    float const apart = empowered ? bot->GetExactDist2d(empowered) : 0.0f;
+    return apart > PLACE_SEARCH &&
+           FindPlace(st, bot, nullptr, spot,
+                     [&](Position const& pos)
+                     {
+                         return empowered->GetExactDist2d(pos) <= apart - PLACE_STRIDE && ReachesDutyBomb(st, bot, pos);
+                     });
+}
+
 void Walk(Place& place, PlaceWalk walk, Position const& goal, uint32 now)
 {
     if (place.walk != walk)
@@ -195,6 +207,7 @@ void Walk(Place& place, PlaceWalk walk, Position const& goal, uint32 now)
 
     place.walk = walk;
     place.goal = goal;
+    place.partway = false;
 }
 
 void UpdatePlace(BpcState& st, std::vector<Player*> const& members, Player* bot, Creature* empowered, uint32 now,
@@ -265,7 +278,7 @@ void UpdatePlace(BpcState& st, std::vector<Player*> const& members, Player* bot,
         return;
     }
 
-    if (place.walk == PlaceWalk::Reach && goalClear && reaches(place.goal, 0.0f))
+    if (place.walk == PlaceWalk::Reach && goalClear && (place.partway || reaches(place.goal, 0.0f)))
         return;
 
     place.walk = PlaceWalk::None;
@@ -284,6 +297,11 @@ void UpdatePlace(BpcState& st, std::vector<Player*> const& members, Player* bot,
 
     if (find(PLACE_REACH_SLACK, goal) || find(0.0f, goal))
         Walk(place, PlaceWalk::Reach, goal, now);
+    else if (StepNearer(st, bot, empowered, goal))
+    {
+        Walk(place, PlaceWalk::Reach, goal, now);
+        place.partway = true;
+    }
     else
         place.outMs = stamp;
 }

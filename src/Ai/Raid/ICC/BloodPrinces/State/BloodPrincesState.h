@@ -54,6 +54,7 @@ struct Place
     uint32 walkMs = 0;
     uint32 outMs = 0;
     bool stuck = false;
+    bool partway = false;
 };
 
 struct BombSeen
