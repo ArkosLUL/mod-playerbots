@@ -5426,6 +5426,9 @@ proposal of the study is agreed.
 465. **Ranged stay on the Lich King through the Vile Spirits** (2026-12-27, the user to the question of round 59: "Try the LK phase 3 change
      you suggested"). Every size and difficulty; the free tank's soak and taunts stay. Out again if a wave's Spirit Bursts kill a fifth more
      (1.11 a wave at 25N in window 251, so over 1.33). Lich King r61.
+466. **Lady Deathwhisper, Festergut and Sartharion 25 are closed on the board** (2026-12-27, the user asked why they run, then "Yes" to closing
+     them): they play again only after an upstream merge (270). Sartharion 10 stays open: 26 of 30 kills in window 254, design C 7 of 10. The
+     loop fills no window with bosses at the done rule any more, whatever the board's "More pulls" and "New code" lists say.
 
 ## Facts
 
