@@ -316,6 +316,32 @@ forced. Each cell is with / without the countdown:
   counted boss: the tank casts Avenger's Shield, Heroic Throw, Faerie Fire or Icy Touch at him within 2.5 s of the engage.
 - Look at in the next pulls: how far Marrowgar walks, who dies in his first 25 s, and whether she still leaves the tank at 3 to 4 s.
 
+**Window 259** (2026-12-27, build `0e72df4a2`, traces from epoch 1798399560 to 1798402200): 210 pulls at 25, all kills, every bot
+in its place. 105 counted, every second raid. Each cell is with / without the countdown:
+
+| | Kill time from the first hit | 75% reached at | Deaths per pull | Raid damage by 10 s | Tank on its spot after |
+|---|---|---|---|---|---|
+| Marrowgar, heroic | 150.0 ± 1.6 / 159.8 ± 2.6 s | 31.4 / 38.1 s | 0.27 / 0.20 | 1.53M / 1.01M | 3.8 / 11.7 s |
+| Blood-Queen, heroic | 277.3 ± 0.9 / 278.8 ± 0.9 s | 76.2 / 80.9 s | 0.07 / 0.06 | 1.10M / 0.45M | 3.7 / 7.1 s |
+| Ignis | 152.8 ± 0.7 / 159.4 ± 0.9 s | 35.0 / 39.0 s | 0.00 / 0.00 | 1.17M / 0.91M | 12.4 / 22.5 s |
+| Loatheb | 171.0 ± 0.8 / 173.2 ± 1.6 s | 51.1 / 53.0 s | 0.07 / 0.13 | 0.81M / 0.56M | 3.4 / 5.6 s |
+| Rotface, normal | 229.6 ± 1.9 / 235.9 ± 1.9 s | 51.2 / 54.6 s | 0.88 / 0.64 | 1.53M / 0.92M | 2.7 / 5.2 s |
+| Rotface, heroic | 214.8 ± 2.0 / 215.5 ± 1.4 s | 47.9 / 49.9 s | 0.80 / 0.53 | 2.01M / 1.22M | 2.9 / 9.2 s |
+| Hodir | 149.5 ± 2.3 / 157.0 ± 2.4 s | 44.0 / 47.2 s | 0.40 / 0.60 | 0.78M / 0.46M | 1.3 / 10.3 s |
+
+- **Both changes from window 256 work.** Marrowgar goes 2.5 yd in all 15 counted pulls (18 yd before), and nobody died in the
+  first 25 s. Blood-Queen left the tank in 1 of 14 counted pulls, for one snapshot at 3.0 s (7 of 30 before). Every counted tank
+  cast its threat spell, 0.0 to 1.1 s after zero at every boss but Hodir.
+- **Ignis stays on the tank** in all 15 (without the countdown others took him in 8 of 15), and **Rotface** too (12 of 29).
+- Rotface's extra deaths are not the start's: none in the first 25 s, the same causes in both halves (Little and Big Ooze from
+  31 s on), and the difference is within chance.
+- **Hodir began 3.6 to 4.0 s before zero in all 15 counted pulls.** He attacks whoever damages an ice block (32938) while he waits
+  (`npc_ulduar_flash_freeze::DamageTaken`), and in 12 of 15 his first victim was the enhancement shaman's fire totem, placed 2 s
+  earlier; in the other 3 the tank had already taunted. So the raid lost its potions and early casts. Fix: totems off at Hodir,
+  not run in game. Army and Mirror Image stay: ghouls and images are `REACT_DEFENSIVE`.
+- One of 15 Loatheb pulls began 0.6 s early, on the tank.
+- Look at in the next Hodir pulls: does he wait for zero now.
+
 ## Risks
 
 - Threat: early casts and pets hit before the tank has a lead. The taunt holds the boss 3 s, and round 1 keeps the wait.
