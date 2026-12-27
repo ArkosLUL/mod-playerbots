@@ -184,7 +184,7 @@ bool QuakeRecent(LkState const& st, uint32 now)
 
 bool SpiritsStayOut(LkState const& st, uint32 now)
 {
-    return st.quake && st.quakeSecond && getMSTimeDiff(st.quakeMs, now) < FREE_STAY_MS;
+    return st.quake && st.quakeSecond && !st.spiritTank.empty() && getMSTimeDiff(st.quakeMs, now) < FREE_STAY_MS;
 }
 }
 
@@ -340,7 +340,7 @@ bool KeepsSpiritsOut(LkState const& st, Player* tank, uint32 now)
 
     ObjectGuid const own = tank->GetGUID();
     if (own == st.freeTank)
-        return SpiritsStayOut(st, now) && !st.spiritTank.empty();
+        return SpiritsStayOut(st, now);
 
     return own == st.holder && getMSTimeDiff(st.quakeMs, now) < HOLDER_STAY_MS &&
            std::any_of(st.spirits.begin(), st.spirits.end(),
