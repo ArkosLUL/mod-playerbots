@@ -1768,3 +1768,88 @@ unexploded bomb despawns at 60 s with no blast, under 6 yd in 7 of the 60
 pulls, which read as a landing. `--idle` and `idle princes` count Searing
 Totem attacks apart (the totem takes the nearest enemy itself; hands off
 leaves totems out): alone over 10 in 27 of the 60 pulls.
+
+## Round 22 (on `9aed8c1b4`'s code and pulls, no new ones)
+
+Read: the study's Results, `facts/ours.md` and `facts/walks.md`; its cache of the
+30 25H pulls (window 199, 28 kills), replayed again with this build's numbers.
+Steps 2 to 4 and the stop rules waived by the task; one commit per proposal.
+
+**1, `293d9d87e`: falls through the floor.** `GetBpcNucleusWalk`
+(`Jobs/BloodPrincesNuclei.cpp`) kept the walker's height for its goal; the dais
+is up to 3 yd higher, and of 117 walks ending over 2 yd under it 12 sank. The
+goal now takes the room floor's height (`OnRoomFloor`), as do soak, bomb and own
+place goals. No floor there: no walk.
+
+**4, `2401585e9`: Bloodlust with Valanar or Taldaram empowered.** One line in
+`Jobs/BloodPrincesCommon.cpp`; the shared burst code is untouched.
+
+**6, `c8a3cf63e`: Beacon of Light and Sacred Shield on Keleseth's owner** while he
+is empowered (`icc bpc holder buff`), the class picks blocked meanwhile. In every
+mode; at normal his owner is a tank and mostly had one of the two.
+
+**3, first half, `de23ecf54`:** Frost Presence for a DK dealer holding him, the
+rotation's presences blocked; the opener's Misdirection from the nearest hunter
+to the holder. Two things the study didn't say: that hunter must shoot Keleseth
+while it runs, idle or not (hands off exempts it), and one left unspent is taken
+off at 0:15, before the first ball at 0:20. No hunter in the raid: none.
+
+**2, `f0040a154`: own places** (`Jobs/BloodPrincesPlaces.cpp`, `bpc.place`): the
+rules are in the boss doc's Layout. Gone: both stacks, the live node deal, the
+runner nodes, the healers' walk to a thrown tank at normal (their reach rule
+covers him in every mode). Kept: opening nodes before the pull. The review made a
+called-off walk stop (`IsBpcPlaceWalkOver`): it ran on into the vortex cast.
+
+Replay, 30 pulls, played against this build's rules:
+
+| | played | own places |
+|---|---|---|
+| healers' and ranged's yards a pull | 4,466 | 1,612 |
+| ranged out of reach V/K/T | 8/27/17% | 9/8/11% |
+| two healers on the empowered owner V/K/T | - | 93/93/94% |
+| shared vortex hits a cast, healers and ranged | 4.3 | 1.2 |
+| the same, melee | - | 4.5 |
+| Flames hits a pull | 50 | 13 |
+| Inferno balls going off with stacks | 0 of 94 | 1 of 73 |
+| Shadow Prison on them a pull | 2,074k | 716k |
+| bomb shots out of reach | 6% | 12% |
+
+With a 1.0 s reaction instead of 0.25 s nearly the same (shared 1.0, melee 6.5).
+Not in the replay: totems, auras and group heals over a spread raid, and whether
+the walked seconds turn into damage.
+
+**Reader.** `--changes` (one row per change, value, was, aim, back-out) and
+`--window`; `--climb` sees falls; `--guide` `heroism` fails when never cast, `in
+reach` replaces `stacks`, `vortex spread` names the first cast of Valanar's second
+phase; `idle princes` says what it can't see; `bpc.ball` goes back to `none`.
+
+**Next window should show** (25N and 25H; `--window <report>`, 25H numbers), with
+the back-out over 30 pulls:
+
+| Row | was | aim | back out |
+|---|---|---|---|
+| `nucleus floor` | 6 pulls, 3 holders dead | none | any fall |
+| `bloodlust` | 2 pulls | every pull, 5-10 s in | a dealer killed by Valanar's melee in the first phase |
+| `keleseth threat`, on a member not holding him | 19 of 28 kills | 9 | over 19 |
+| `own places`, yards a pull | 4,322 | 1,560 | over 2,500 |
+| ranged out of reach V/K/T | 8/27/18% | 9/7/10% | over 12% in one |
+| owner short of two healers V/K/T | 6/17/5% | 7/6/7% | over 10% in one |
+| shared hits a cast, healers and ranged | 4.1 | 1.0 | over 2.5 |
+| Inferno balls with stacks | 5 of 108 | - | over 1 in 10 |
+| bombs landing a pull | 2.9 | - | over 3.5 |
+| `holder buffs`, Beacon and Sacred Shield | neither | 90%, 60% | holder dead in his phase in over 5 pulls, or over 5 other tanks |
+
+The last row's back-out and "over 3.5" are not in the study's Results: mine, and
+`facts/walks.md`'s. "Was" is the reader's own method, a few off the replay's.
+
+Retunes: none. New numbers (lane may tune): 8 s to cast and 15 s to drop the
+Misdirection, 5 s left to refresh a buff, 2 s inside a vortex before a walk turns
+urgent, 8 yd round a lattice node.
+
+**To navprobe:** no fixed coordinate is new. Own places are points of the live
+floor within 8 yd of a lattice node or Keleseth's spot, height and sight checked
+in the game, the path not. Nodes 43 (4690.07, 2742.25), 44 (4690.07, 2755.75), 45
+(4690.07, 2769.25), 46 (4690.07, 2782.75) and 47 (4701.76, 2762.50), z 364.09,
+were never probed: probe them with an 8 yd ring each.
+
+Shared code: none. Verdict: changed.

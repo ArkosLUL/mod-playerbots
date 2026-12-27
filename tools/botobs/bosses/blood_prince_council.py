@@ -2691,8 +2691,8 @@ CHANGES = (
            read_lust, say_lust),
     Change("keleseth threat", "was 4 of 30 kills, 28%, 100%, 27; aim 4 of 30, 15%; back out over 9 of 30 kills",
            read_threat, say_threat),
-    Change("bomb shots", "was 2.1, 65, 101 s, 16 of 275, 34.4; aim 1.5, 100 s, 2 of 275, 25; back out over 3.0"
-           " landings or 16 of 275 over 25 yd",
+    Change("bomb shots", "was 2.1, 65, 101 s, 16 of 275, 34.4; aim 1.5, 100 s, none; back out over 3.0 landings"
+           " or on a bomb over 25 yd",
            read_shots, say_shots),
     Change("own places", "was 1,446, 11/10/13, 7/6/6, 1.2, 6, 24, 5 of 75; aim 1,500, 10/9/10; back out over 2,500,"
            " 12% in one, 10% in one, 2.5, 12, -, 1 in 10",

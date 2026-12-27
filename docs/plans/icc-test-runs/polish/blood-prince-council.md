@@ -19,10 +19,11 @@ window; `--summary` is `--swings`, `--lances`, `--climb` and `--landings`;
 ## State
 
 **Where it stands.** Done by decision 269 on `7f46b4b07`; reopened 2026-12-25 by
-the user's picks from the kill video study
-(`docs/plans/council-video-study/council-video-study.PLAN.md`, Results). Round 22
-built 1, 2, 3's first half, 4 and 6; 5 (bomb shooters) and 3's second half (brake
-at 110% for dealers outside his melee reach) come after its window.
+the user's picks from the kill video study (decision 427,
+`docs/plans/council-video-study/council-video-study.PLAN.md`, Results). Round 22
+built 1, 2, 3's first half, 4 and 6: all 60 pulls of `aeb1f818d` killed, every
+change kept. Round 23 built 5 (bomb shooters), 3's second half (brake) and
+Bloodlust at 25N; no pulls on it yet.
 
 **Fight model.** The Invocation sits on Valanar 0:00-0:45, then moves every
 46 s to Keleseth or Taldaram at random, the other, Valanar again. Only the
@@ -64,28 +65,20 @@ three soakers on the path, or the spread it flies through, bring it to the plain
 `490b0daf0` 24, 7/6/7; `50b75b0cb` 30, 5/10/10; `7f46b4b07` 29, 8/10/8;
 `9aed8c1b4` 28, 10/9/8 at 60 raids at once, and 25 of 30 at 120, the load. 25H
 Empowered Shadow Lance deaths a pull over those five: 2.6, 3.5, 1.6, 1.6, 2.0.
+`aeb1f818d`: 30 and 30, 25N 10/10/10, 25H 10/10/9; median kill 25N 3:20 (A 3:19, B
+3:14, C 3:26), 25H 3:24 (3:19, 3:23, 3:26).
 
-**Open failures at 25H, ranked by seconds and deaths** (study, 30 pulls of
-`9aed8c1b4`; what answers each):
+**Open at 25H, ranked by seconds** (30 kills of `aeb1f818d`):
 
-1. Changes of prince, 7.7 s of damage lost each: ranged and healers walked
-   21-35 yd to a new node first (own places, r22).
-2. Keleseth's phase at 60-66% of Taldaram's pace: half the dealers braked on
-   the DK's thin threat after 45 s; he sat on a member not holding him in 19 of
-   28 kills; Empowered Shadow Lance 59 deaths in 12 pulls (presence and
-   Misdirection r22, then 3's second half).
-3. Kinetic Bombs, 2.9 landings a pull, 16 of 39 deaths in kills within 12 s
-   after one (proposal 5, next round).
-4. Empowered Shock Vortex, 12 deaths in 7 pulls, nearly all at the first cast of the
-   second Valanar phase (own places).
-5. Falls through the dais, 6 pulls (2 by only 7-8 yd), 3 holders dead, the start of a
-   wipe (r22).
-6. No Bloodlust in 28 of 30 pulls (r22).
-7. `--guide` on `50b75b0cb` (FAIL of 30, 25N/25H), older than these builds:
-   `vortex spread` 30/30, `hymn on landing` 19/16, `inferno away` 12/11,
-   `lance externals` 12/9, `nucleus thefts` 9/22, `nucleus stacks` 7/13,
-   `keleseth heals` 5/6, `vortex dodge` 5/7, `stair-top tanks` 3/10, `shadow
-   prison` 0/5.
+1. Kinetic Bombs: 101 s of the shooters' cast time and 2.1 landings a pull (r23).
+2. Keleseth's phase: 28% of the dealers braked after 0:40, B 43% (r23).
+3. Ranged out of the empowered prince's reach 11/10/13% of V/K/T, A 18% in
+   Taldaram's: throws, each phase's start, shooters standing for a bomb (r23 in
+   part).
+4. `--guide` (FAIL of 30, 25H/25N): `kinetic bombs` 26/27, `vortex spread` 25/11,
+   `in reach` 19/10, `inferno away` 16 of 28/22, `nucleus thefts` 15/6, `nucleus
+   stacks` 13/1, `lance externals` 13 of 20/7 of 7, `stair-top tanks` 6/1,
+   `keleseth heals` 4 of 20/0, `heroism` 0/15 (r23).
 
 **Fixes in place** (each held unless said):
 
@@ -115,8 +108,11 @@ Empowered Shadow Lance deaths a pull over those five: 2.6, 3.5, 1.6, 1.6, 2.0.
   (`bpc.regain`), 266 (`bpc.massdispel`), 265 (hands off idle princes). Kills and
   clean pulls held (above); its own sections not read since, no lane ran.
 - 2026-12-23 (user): a healthstone for the Inferno victim. Pending.
-- r22: below. Pending. Own places replace r10's stacks, r15's and r16's runner
-  nodes (162, 185) and decision 23's healer walk.
+- r22, held: walks end on the floor; Bloodlust with Valanar or Taldaram empowered;
+  Beacon of Light, Sacred Shield, Frost Presence and the opener's Misdirection for
+  Keleseth's holder; own places, for r10's stacks, r15's and r16's runner nodes
+  (162, 185) and decision 23's healer walk.
+- r23: below. Pending.
 
 **Tried and rejected:**
 
@@ -155,91 +151,95 @@ study's picks (2026-12-25, "Pass all six to the raid polish loop") ended 77, 162
 Done call: 8 of 10 clean per roster design at 25N and 25H, then the 10N and 10H
 checks.
 
-**Open questions:** none. (r21's, on cooldowns and Sated before a pull, was
-answered by 274; nobody was Sated: the shared lust also waits for a boss a tank
-spec has held, and a DPS holds Keleseth.)
+**Open questions:** the splash hold also keeps auras, shouts and Horn of Winter
+back near an idle prince (about two bots a pull at 25N), as the shared
+`IsRaidAreaDamage` reads area buffs as damage. Exempt them for every raid?
+Recommended: yes, there, in a round of its own that reads every raid using it.
 
-## Round 22 (on `9aed8c1b4`'s code and pulls, no new ones)
+## Round 23 (on `aeb1f818d`'s code and pulls)
 
-Read: the study's Results, `facts/ours.md` and `facts/walks.md`; its cache of the
-30 25H pulls (window 199, 28 kills), replayed again with this build's numbers.
-Steps 2 to 4 and the stop rules waived by the task; one commit per proposal.
+Read: the plan (decision 427's last two picks and Bloodlust at 25N), 30 pulls a
+size of `aeb1f818d`, all kills, clean 10/10/9 at 25H and 10/10/10 at 25N.
 
-**1, `293d9d87e`: falls through the floor.** `GetBpcNucleusWalk`
-(`Jobs/BloodPrincesNuclei.cpp`) kept the walker's height for its goal; the dais
-is up to 3 yd higher, and of 117 walks ending over 2 yd under it 12 sank. The
-goal now takes the room floor's height (`OnRoomFloor`), as do soak, bomb and own
-place goals. No floor there: no walk.
+**Verdict on round 22: kept whole.** No row past its back-out but one, by a point
+(25H, then A/B/C; 25N):
 
-**4, `2401585e9`: Bloodlust with Valanar or Taldaram empowered.** One line in
-`Jobs/BloodPrincesCommon.cpp`; the shared burst code is untouched.
+| Row | was | 25H | A/B/C | 25N |
+|---|---|---|---|---|
+| under the floor | 6 of 30 | 0 | 0 | 0 |
+| Bloodlust | 2 of 30 | 30, at 0:07 | 10/10/10 | 15, at 2:30 |
+| Keleseth off his holder, kills | 19 of 28 | 4 of 30 | 1/0/3 | 2 of 30 |
+| dealers braked from 0:40 | 45-51% | 28% | 25/43/16 | 8% |
+| yards a pull | 4,322 | 1,446 | 1,610/1,206/1,521 | 1,146 |
+| ranged out of reach V/K/T | 8/27/18% | 11/10/**13**% | T 18/9/12 | 7/7/8% |
+| owner short of two healers | 6/17/5% | 7/6/6% | - | 9/4/11% |
+| shared hits a cast | 4.1 | 1.2 | 1.1/0.9/1.4 | 0.9 |
+| Inferno balls with stacks | 5 of 108 | 5 of 75 | 2/1/2 | 1 of 72 |
+| landings a pull | 2.9 | 2.1 | 2.5/1.4/2.5 | 1.7 |
+| Beacon, Sacred Shield | neither | 86%, 77% | - | 97%, 97% |
+| first owner dead in his phase | 5 of 30 | 2 | 0/0/2 | 0 |
 
-**6, `c8a3cf63e`: Beacon of Light and Sacred Shield on Keleseth's owner** while he
-is empowered (`icc bpc holder buff`), the class picks blocked meanwhile. In every
-mode; at normal his owner is a tank and mostly had one of the two.
+**Reach in Taldaram's phase, 13% against 12.** Own places lowered it from 18%, but
+one of their rules costs part of it: spots were searched 45 yd round the bot only,
+so ranged thrown 74-100 yd off found none and stood there (`631_363` 1:34, five
+of A's for 40 s; `631_362` 2:19, three of C's for 44 s). Mended, `c9816a22f`: over
+45 yd off with no spot, walk 20 yd nearer him, look again. The rest is the phase's
+start (5.5 points), throws (4.8) and shooters standing for their bomb. Not
+mended: a shooter on the stage no spot serves both ways.
 
-**3, first half, `de23ecf54`:** Frost Presence for a DK dealer holding him, the
-rotation's presences blocked; the opener's Misdirection from the nearest hunter
-to the holder. Two things the study didn't say: that hunter must shoot Keleseth
-while it runs, idle or not (hands off exempts it), and one left unspent is taken
-off at 0:15, before the first ball at 0:20. No hunter in the raid: none.
+**Bloodlust at normal, `85dd02cd6`.** Not the shared rule the plan named (a boss a
+tank spec has held): that lets go at about 3.5 s. Then `icc bpc splash` vetoes it
+in all 30 pulls: `IsRaidAreaDamage` counts a raid-wide buff as area damage, and an
+idle prince stands within 12 yd, as at normal one tank holds two on one spot. At
+25H the split keeps them apart. The splash hold and the brake now let Bloodlust and
+Heroism through. `Classes/BloodPrincesMultipliers.cpp`.
 
-**2, `f0040a154`: own places** (`Jobs/BloodPrincesPlaces.cpp`, `bpc.place`): the
-rules are in the boss doc's Layout. Gone: both stacks, the live node deal, the
-runner nodes, the healers' walk to a thrown tank at normal (their reach rule
-covers him in every mode). Kept: opening nodes before the pull. The review made a
-called-off walk stop (`IsBpcPlaceWalkOver`): it ran on into the vortex cast.
+**Bomb shooters, `7c6950c96`** (`Jobs/BloodPrincesBombs.cpp`, `BloodPrincesPlaces.cpp`,
+`bombShots` in the state):
 
-Replay, 30 pulls, played against this build's rules:
+- In reach, a shooter fires from 7 s before the bomb lands, rising or not, if its
+  lift will peak under 18 yd. Out of reach still 5 s: the walk starts before it.
+- No second cast from its cast's end until its shot has landed.
+- Nobody in reach: the ranged bot that arrives first (cast left, walk, 1.5 s for
+  its first cast, none for a hunter), no longer the class order; soakers and ball
+  victims skipped. Where a vortex covers the straight spot, the nearest one 20-80
+  degrees round the bomb.
+- A bomb walk goes on once its window opens, urgent then.
+- The duty pet keeps off a bomb peaking over 18 yd too: imps' Firebolts, not the
+  bots, made the climbs (16 of 275 bombs over 25 yd at 25H, highest 34.4).
 
-| | played | own places |
-|---|---|---|
-| healers' and ranged's yards a pull | 4,466 | 1,612 |
-| ranged out of reach V/K/T | 8/27/17% | 9/8/11% |
-| two healers on the empowered owner V/K/T | - | 93/93/94% |
-| shared vortex hits a cast, healers and ranged | 4.3 | 1.2 |
-| the same, melee | - | 4.5 |
-| Flames hits a pull | 50 | 13 |
-| Inferno balls going off with stacks | 0 of 94 | 1 of 73 |
-| Shadow Prison on them a pull | 2,074k | 716k |
-| bomb shots out of reach | 6% | 12% |
+**Brake, `90bc9eafd`** (`Jobs/BloodPrincesTargets.cpp`): dealers over 3 yd outside
+Keleseth's melee range are stopped at 110% of his holder's threat and freed at
+100%; inside, and on the other princes, 90% and 80% as before. The core turns him
+at 130% at range.
 
-With a 1.0 s reaction instead of 0.25 s nearly the same (shared 1.0, melee 6.5).
-Not in the replay: totems, auras and group heals over a spread raid, and whether
-the walked seconds turn into damage.
+**Reader.** `--changes`: new row `bomb shots`; `bloodlust`, `keleseth threat` and
+`own places` measured against `aeb1f818d`; `--climb`'s window is the new one.
 
-**Reader.** `--changes` (one row per change, value, was, aim, back-out) and
-`--window`; `--climb` sees falls; `--guide` `heroism` fails when never cast, `in
-reach` replaces `stacks`, `vortex spread` names the first cast of Valanar's second
-phase; `idle princes` says what it can't see; `bpc.ball` goes back to `none`.
+**Next pulls should show** (30 a size, `--window <report>`):
 
-**Next window should show** (25N and 25H; `--window <report>`, 25H numbers), with
-the back-out over 30 pulls:
-
-| Row | was | aim | back out |
+| Figure | was 25H / 25N | aim | back out |
 |---|---|---|---|
-| `nucleus floor` | 6 pulls, 3 holders dead | none | any fall |
-| `bloodlust` | 2 pulls | every pull, 5-10 s in | a dealer killed by Valanar's melee in the first phase |
-| `keleseth threat`, on a member not holding him | 19 of 28 kills | 9 | over 19 |
-| `own places`, yards a pull | 4,322 | 1,560 | over 2,500 |
-| ranged out of reach V/K/T | 8/27/18% | 9/7/10% | over 12% in one |
-| owner short of two healers V/K/T | 6/17/5% | 7/6/7% | over 10% in one |
-| shared hits a cast, healers and ranged | 4.1 | 1.0 | over 2.5 |
-| Inferno balls with stacks | 5 of 108 | - | over 1 in 10 |
-| bombs landing a pull | 2.9 | - | over 3.5 |
-| `holder buffs`, Beacon and Sacred Shield | neither | 90%, 60% | holder dead in his phase in over 5 pulls, or over 5 other tanks |
+| Bloodlust | 30 at 0:07 / 15 at 2:30 | every pull, 5-10 s in | a dealer killed by Valanar's melee in his first phase |
+| landings a pull | 2.1 / 1.7 | 1.5 | over 3.0 |
+| shooters' cast time on bombs a pull | 101 / 79 s | no more | - |
+| bombs over 25 yd up | 16 of 275 / 4 of 274 | none | any (the plan's) |
+| dealers braked from 0:40 | 28% / 8% | 15% / 5% | - |
+| Keleseth off his holder, kills | 4 / 2 of 30 | 4 | over 9 of 30 |
+| ranged out of reach V/K/T | 11/10/13 / 7/7/8% | 10/9/10 / same | over 12% in one |
+| yards a pull | 1,446 / 1,146 | 1,500 / 1,200 | over 2,500 |
+| kill time, median | 3:24 / 3:20 | 3:20 / 3:10 | - |
 
-The last row's back-out and "over 3.5" are not in the study's Results: mine, and
-`facts/walks.md`'s. "Was" is the reader's own method, a few off the replay's.
+The build before already broke "any bomb over 25 yd up": a few left mean this round
+fell short of its aim, over 16 that it made climbs worse.
 
-Retunes: none. New numbers (lane may tune): 8 s to cast and 15 s to drop the
-Misdirection, 5 s left to refresh a buff, 2 s inside a vortex before a walk turns
-urgent, 8 yd round a lattice node.
+Retunes: none. New numbers (lane may tune): 7 s, 18 yd, 1.5 s first cast, 20
+degree turns, 3 yd melee slack, 20 yd stride.
 
-**To navprobe:** no fixed coordinate is new. Own places are points of the live
-floor within 8 yd of a lattice node or Keleseth's spot, height and sight checked
-in the game, the path not. Nodes 43 (4690.07, 2742.25), 44 (4690.07, 2755.75), 45
-(4690.07, 2769.25), 46 (4690.07, 2782.75) and 47 (4701.76, 2762.50), z 364.09,
-were never probed: probe them with an 8 yd ring each.
+**To navprobe:** no fixed coordinate is new. Bomb spots are floor points 28 yd
+(hunters 33) at most from a live bomb, own places' strides within 8 yd of a lattice
+node; height and sight checked in the game, the path not.
 
-Shared code: none. Verdict: changed.
+Shared code: none. For every raid: `IsRaidAreaDamage` reads area buffs as damage,
+so any raid's splash hold can keep Bloodlust, auras and shouts back. Verdict:
+changed.
