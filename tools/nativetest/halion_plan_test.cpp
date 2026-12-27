@@ -221,7 +221,8 @@ struct LeadRun
     int leads = 0;
 };
 
-LeadRun RunThePull(Point dragonAt, Point tankAt, float calm, int lag, float play = 5.0f, bool sticks = true)
+LeadRun RunThePull(Point dragonAt, Point tankAt, float calm, int lag, float play = 5.0f, bool sticks = true,
+                   int walks = 0, bool stands = false)
 {
     constexpr float STEP = 0.05f;
     constexpr float SPEED = 7.0f;
@@ -231,17 +232,19 @@ LeadRun RunThePull(Point dragonAt, Point tankAt, float calm, int lag, float play
     Chaser dragon{dragonAt, 10.0f, true};
     Homing homing;
     Point anchor = DRAGON;
-    Point goal = tankAt;
+    Point goal = walks ? Polar(DRAGON, PI, 15.0f) : tankAt;
     bool chases = Distance(dragonAt, tankAt) > REACH;
-    bool moves = false;
+    bool chased = false;
+    bool moves = walks > 0;
     bool led = false;
     LeadRun run;
     for (int tick = 0; tick < 1200; ++tick)
     {
         float const now = static_cast<float>(tick) * STEP;
-        if (tick % lag == 0)
+        if (tick >= walks && tick % lag == 0)
         {
-            Steer const steer = SteerHome(homing, DRAGON, play, dragon, tankAt, SPEED, calm);
+            bool const waits = stands && now < 9.0f && !Settles(homing, dragon, chased, tankAt, moves);
+            Steer const steer = waits ? Steer::Halt : SteerHome(homing, DRAGON, play, dragon, tankAt, SPEED, calm);
             anchor = AnchorOf(anchor, DRAGON, dragon, homing);
             run.leads += steer == Steer::Lead && !led ? 1 : 0;
             led = steer == Steer::Lead;
@@ -265,6 +268,7 @@ LeadRun RunThePull(Point dragonAt, Point tankAt, float calm, int lag, float play
         {
             dragon.at = Polar(dragon.at, Bearing(dragon.at, tankAt), std::min(apart, dragon.speed * STEP));
             run.lastMoved = now;
+            chased = true;
         }
 
         dragon.rests = now - run.lastMoved >= RESTS_AFTER;
@@ -300,6 +304,22 @@ void TheDragonIsLedHomeOnceAndStays()
                             CHECK(back.farthest < off + 1.0f);
                             CHECK(back.leads == 1);
                         }
+                }
+}
+
+void ATankWhoTauntsOnTheWalkStandsFirst()
+{
+    for (int const lag : {2, 5})
+        for (int const walks : {4, 8, 12})
+            for (int step = 0; step < 24; ++step)
+                for (float const out : {20.5f, 22.0f, 26.0f, 30.0f, 35.0f})
+                {
+                    Point const tank = Polar(DRAGON, static_cast<float>(step) * 15.0f * DEG, out);
+                    LeadRun const pull = RunThePull(DRAGON, tank, 60.0f, lag, 5.0f, true, walks, true);
+                    CHECK(pull.off <= 5.0f);
+                    CHECK(pull.lastMoved < 10.0f);
+                    CHECK(pull.farthest < (out > 30.0f ? 20.0f : 14.0f));
+                    CHECK(pull.leads <= 1);
                 }
 }
 
@@ -1160,6 +1180,7 @@ int main()
     AStandingRaidIsCaughtAndAWaitingOneIsNot();
     TheTankIsNeverHit();
     TheDragonIsLedHomeOnceAndStays();
+    ATankWhoTauntsOnTheWalkStandsFirst();
     ATankWithoutTimeStopsTheDragon();
     TheNextVolleyIsNeverCalledLate();
     TheClumpStaysBetweenTheBeams();
