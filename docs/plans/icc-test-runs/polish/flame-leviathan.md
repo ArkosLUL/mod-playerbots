@@ -29,6 +29,9 @@ Barrage and Flame Vents that nobody interrupted. At 10 a pull is a race a demoli
 median A 3:30, B 3:28, C 3:38 (target 4:27 met), 0.27 vehicles lost, 6.9 stacks, 0.26
 of 5 guns empty.
 
+**On `38b8f5668`** (window 244, 30 pulls at 25, all hard mode): 30 kills, all clean, median A 3:42, B 3:23, C 3:27, 7.0
+stacks, 0.23 vehicles lost, 0.23 of 5 guns empty: the same play, and round 11's baseline.
+
 **On `7bb049ffc`** (window 241, 30 pulls at 25, all hard mode): 30 kills,
 all clean, median A 4:30, B 4:14, C 4:45 (target 4:27), mean 4:33, 0.87 vehicles
 lost, 5.4 stacks, 1.7 of 5 guns empty.

@@ -27,6 +27,9 @@ Divine Guardian: A main tank and holy paladin, B holy paladin, C main tank.
 - Handover 32 s, fire bots culled. P4, all three parts at half health, 122 s, a mana race under Hand Pulse. It ends only
   if all three start Self Repair inside the first one's 15 s cast. First beams off at 44.5 s.
 
+**Status on `38b8f5668`** (window 244, 30 pulls): 30 kills, 26 clean (A 10, B 9, C 7), median 8:14 (A 8:00, B 8:14, C 8:26).
+60 of 60 on `7bb049ffc` (windows 241 and 241b), 8:15 to 8:22. Shock Blast is no longer among the top deaths.
+
 **Status on `360f5758b`** (the rewrite, 30 pulls): 29 kills, median 8:54, 21 clean (5 deaths or fewer), 122 deaths. Done
 by the kills rule on every design, and the rewrite passed its test. Round 46 is built and not yet fought.
 

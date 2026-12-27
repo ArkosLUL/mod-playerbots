@@ -1111,10 +1111,32 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
   - **244**, the first of 2026-12-27, from 12:34 on `73ffa1ea8` (`38b8f5668` `rr/old-mistakes`, `740519929`) and mod-dungeon-clear
     `afaec99` (waiting places), 265 raids: 30 pulls each of Mimiron, Faction Champions 25H and Flame Leviathan for `rr/old-mistakes`, 30 of
     XT-002 for the done bar, 22 of Kel'Thuzad 10n, 3 of Gluth 10n, Grobbulus and Sapphiron 25n and 10n (30 each). Both `raid-pre-pull`
-    settings at 0.
-  - **Next lanes:** Lich King r56 `fix` (Shamblings in phase one, then phase two's start), Halion 25H `tactics`, Flame Leviathan r11 (444's
-    proposals 3 and 4, 453), Thorim r77 `fix` (Chain Lightning's crossings), Sindragosa (why the last tomb falls later).
-  - **245** plays `final-3` (240) and tests the waiting places for the raid countdown session, with both `raid-pre-pull` settings at 1: `icc-festergut`
+    settings at 0. Over at 13:05, no pull lost, 0.08% of the snapshots late:
+
+    | Boss | Kills (clean) | Median | Before | Next step |
+    |---|---|---|---|---|
+    | Faction Champions 25H | 30 (30) | 4:59 | 29, 5:12 | `positions` |
+    | Mimiron hard mode | 30 (26) | 8:14 | 30, 8:16 | two Frost Bomb mistakes, below |
+    | Flame Leviathan, four towers | 30 (30) | 3:29 | 30, 3:29 | r11, below |
+    | XT-002 | 29 (29) | 7:04 | 30, 7:07 | `pull` for the done bar |
+    | Kel'Thuzad 10n / Gluth 10n | 22 of 22 / 3 of 3 | 7:43 / - | 30 of 30 with 242 / 29 of 30 with 243 | with the Naxx session |
+    | Grobbulus 25n / 10n | 30 / 30 | 1:46 / 2:08 | - | with the Naxx session |
+    | Sapphiron 25n / 10n | 30 / 30 | 2:44 / 3:24 | - | with the Naxx session |
+
+    - `rr/old-mistakes` harms none of its three bosses: Mimiron's stuck Shock Blast escapes went from 17 to 0. Its session found two more
+      old mistakes there, at the Frost Bomb, and asks the user; 30 pulls of Mimiron follow its merge.
+    - XT-002's loss is on B, after 90 kills in a row (240, 240b, 242): 3 of its first 6 deaths are Searing Light.
+  - **Lanes running:** Lich King r56 `fix` and Halion r9 `tactics` with its build.
+    - r56's analyst: r55's steps are not what kills. The free tank dies on the way out to the first winter (r55's change 5) in 4 of 30
+      pulls (0 in 240), its back to the Shamblings and out of its healers' reach; 45 of 48 Shambling kills follow a free tank's death. The
+      way out goes, the steps stay.
+    - r9's plan has four changes: Tricks and Misdirection to the tank with a threat brake, nobody stops for Corporeality, the Ember
+      tank farther from the Inferno, Expose Armor from the rogue. Together 12 to 22 s of the 15 to 28 s a full raid is short. For the
+      user once it has played: his 1.3 health modifier. Also asked: the raid countdown on Halion.
+  - **Next lanes:** Flame Leviathan r11 (444's proposals 3 and 4, 453), Thorim r77 `fix` (Chain Lightning's crossings), Sindragosa (why
+    the last tomb falls later).
+  - **245**, from 13:05 on `177bcd0c2` (452 merged, `72ef81b22` healthstones), 420 raids: 30 pulls each of Thorim, Yogg-Saron with Freya
+    and Algalon for 452. It plays `final-3` (240) and tests the waiting places for the raid countdown session, with both `raid-pre-pull` settings at 1: `icc-festergut`
     25H, `uld-vezax` 25N and `naxx-patchwerk-west` 25N, 30 each, and no other Festergut, Vezax, Patchwerk or ToC job. A Patchwerk pull may wait 5 minutes for him to walk up.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
