@@ -97,6 +97,13 @@ bool InReach(PlayerbotAI* botAI, GsbState const& state, GsbSide const& side)
     return !anyGunner;
 }
 
+bool MageInReach(PlayerbotAI* botAI, GsbState const& state)
+{
+    Player* bot = botAI->GetBot();
+    Creature* mage = AliveCreature(bot, state.mage);
+    return !state.frozen || !mage || bot->IsWithinCombatRange(mage, botAI->GetRange("spell"));
+}
+
 GsbStandKind DeckStand(PlayerbotAI* botAI, GsbState const& state, GsbSide const& side, Position& spot)
 {
     Player* bot = botAI->GetBot();
@@ -127,6 +134,12 @@ GsbStandKind DesiredStand(PlayerbotAI* botAI, GsbState const& state, GsbSide con
         {
             spot = side.landing;
             return GsbStandKind::Landing;
+        }
+
+        if (board == GsbBoard::Go && IsRangedDpsPlayer(bot) && MageInReach(botAI, state))
+        {
+            spot = bot->GetPosition();
+            return GsbStandKind::Hold;
         }
 
         return GsbStandKind::None;

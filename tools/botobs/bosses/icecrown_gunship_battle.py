@@ -8,6 +8,7 @@
     icecrown_gunship_battle.py <file> --boarding  per freeze, when the party went and came back
     icecrown_gunship_battle.py <file> --freezes   per freeze: the landings, the mage's end, the seats, his victims
     icecrown_gunship_battle.py <file> --jumps     rocket jumps per freeze: length, landing, yards before and after, stops
+    icecrown_gunship_battle.py <file> --ranged    per freeze: home ranged on the mage, yards by duty, damage, our deck
     icecrown_gunship_battle.py <file> --walking   yards on foot by duty, rocket hits, attackers on the home deck
     icecrown_gunship_battle.py <file> --targets   time per pick rule, and the stands held
     icecrown_gunship_battle.py <file> --cannons   what the cannons aimed at, and any overheat
@@ -45,6 +46,10 @@ What the generic views miss here:
   the gap or faster than 14 yd/s is a jump, a charge or a knockback, not walking. A rocket jump flies at
   13.5 yd/s, so the time under its flight aura is left out too: before round 5 that part counted as walking,
   and yards read from older reports are too high by about 500 a pull.
+- **Damage on the freeze mage is read off `dealt`**, a bot's running damage total: what it gained between two
+  snapshots goes to the target it had at the later one. A pet's damage counts for its owner, whatever the pet hits.
+- **`--ranged` counts yards from the mage's appearance to 20 s after the thaw** for everyone, so a build whose
+  ranged stay home gives the figure to compare with. Its waves are the boarders on the raid's own deck.
 - **A jump ends where its flight aura comes off.** A bot still high over its start then, or between the
   ships, was stopped on the way; `gsb.jump` `refused` is a jump the server did not start.
 - **The boarding party saves its personal burst for the first freeze mage.** Its damage dealers are those
@@ -93,6 +98,7 @@ TANK_BUTTONS = frozenset({"Last Stand", "Shield Wall", "Divine Protection", "Bar
 DIFFICULTIES = {0: "10N", 1: "25N", 2: "10H", 3: "25H"}
 CLEAVE = 15284
 FREEZE_MAGES = (37117, 37116)
+SHOWN_DUTIES = ("homeranged", "boarder", "boardheal", "boardtank", "hometank", "homeheal", "cannon")
 ATTACKERS = frozenset({36957, 36960, 36950, 36961})
 EXPLOSIONS = frozenset({69680, 69687, 69688, 69689})
 # The middle of the gap in world y: the Alliance raid's own deck lies above its value, the Horde's below
@@ -278,14 +284,20 @@ def appeared(trace: Trace, start: int) -> int | None:
     return next((begin for value, begin, stop in phase_steps(trace) if value == "mage" and stop == start), None)
 
 
-def first_hurt(healths: dict[int, list[tuple]], start: int, stop: int) -> int | None:
-    """The first snapshot below full health of the mage this freeze killed. The two at the portal live on, and
-    a dead one keeps its corpse in the next freeze."""
-    for samples in healths.values():
-        inside = [(when, health) for when, health in samples if start - SAMPLE_GAP_MS <= when <= stop + SAMPLE_GAP_MS]
-        if inside and inside[0][1] >= 90 and inside[-1][1] <= 50:
-            return next((when for when, health in inside if when >= start and health < MAGE_HURT_PCT), None)
+def killed_mage(healths: dict[int, list[tuple]], start: int, stop: int) -> int | None:
+    """The mage this freeze killed. The two at the portal live on, and a dead one keeps its corpse in the next
+    freeze."""
+    for guid, samples in healths.items():
+        inside = [health for when, health in samples if start - SAMPLE_GAP_MS <= when <= stop + SAMPLE_GAP_MS]
+        if inside and inside[0] >= 90 and inside[-1] <= 50:
+            return guid
     return None
+
+
+def first_hurt(healths: dict[int, list[tuple]], start: int, stop: int) -> int | None:
+    """The first snapshot below full health of the mage this freeze killed."""
+    return next((when for when, health in healths.get(killed_mage(healths, start, stop), [])
+                 if start <= when <= stop + SAMPLE_GAP_MS and health < MAGE_HURT_PCT), None)
 
 
 def freeze_rows(trace: Trace) -> list[dict]:
@@ -433,6 +445,64 @@ def jump_rows(trace: Trace) -> list[dict]:
                              on_foot(jump["guid"], jump["landed"], jump["landed"] + AFTER_LANDING_MS))
                         for jump in every if jump["way"] == way and low <= jump["t"] < high]
         out.append(row)
+    return out
+
+
+def ranged_rows(trace: Trace) -> list[dict]:
+    """Per freeze, all times in ms after the mage's appearance: `crossed`, each home ranged's `(guid, landed,
+    first cast on the mage)` (None: never), `yards` on foot by duty until 20 s after the thaw, `hurt`, the damage
+    on the mage by duty, `wave` at the appearance, the ice and the thaw as `(boarders alive on the raid's deck,
+    their health)`, `aims`, whom those boarders hit by snapshot, `low`, the lowest health of the home tank and
+    healers, and `died`, who died on the raid's deck by the thaw."""
+    end = pull_end(trace)
+    roster = roster_guids(trace)
+    duty = holder_spans(trace, DUTY, end)
+    healths = track(trace, {guid for guid, entry in trace.entries.items() if entry in FREEZE_MAGES}, cols=("t", "hp"))
+    dealt = track(trace, roster, cols=("t", "target", "dealt"))
+    lives = track(trace, roster, cols=("t", "hp"))
+    wave = track(trace, {guid for guid, entry in trace.entries.items() if entry in ATTACKERS},
+                 cols=("t", "y", "hp", "target"))
+    steps = foot_steps(trace)
+    every = jumps(trace)
+
+    def boarders_at(moment: int) -> tuple[int, float]:
+        last = {guid: next((spot for spot in reversed(spots) if moment - SAMPLE_GAP_MS <= spot[0] <= moment), None)
+                for guid, spots in wave.items()}
+        alive = {guid: spot[2] for guid, spot in last.items() if spot and spot[2] > 0 and deck_side(spot[1]) == "home"}
+        return len(alive), sum(health / 100 * (trace.maxhp_at(guid, moment) or 0) for guid, health in alive.items())
+
+    out = []
+    for start, stop in freezes(trace):
+        seen = appeared(trace, start)
+        begin = start if seen is None else seen
+        mage = killed_mage(healths, start, stop)
+        by_duty = {guid: value_at(duty.get(guid, []), start) or "none" for guid in roster}
+        crossed = []
+        for guid in sorted(guid for guid, held in by_duty.items() if held == "homeranged"):
+            landed = next((jump["landed"] for jump in every if jump["guid"] == guid and jump["way"] == "out" and
+                           begin <= jump["t"] < stop and jump["landed"] is not None), None)
+            cast = next((rec["t"] for rec in trace.of("cast") if rec.get("s") == guid and mage and
+                         rec.get("tgt") == mage and begin <= rec["t"] <= stop), None)
+            crossed.append((guid, None if landed is None else landed - begin, None if cast is None else cast - begin))
+        yards_by: dict[str, float] = collections.defaultdict(float)
+        hurt: collections.Counter = collections.Counter()
+        for guid, held in by_duty.items():
+            yards_by[held] += sum(step for then, _, step in steps.get(guid, [])
+                                  if begin <= then < stop + HOME_JUMPS_MS)
+            rows = dealt.get(guid, [])
+            hurt[held] += sum(max(0, now[2] - then[2]) for then, now in zip(rows, rows[1:])
+                              if mage and now[1] == mage and begin <= now[0] <= stop + SAMPLE_GAP_MS)
+        aims = collections.Counter(by_duty.get(target, "pet") for spots in wave.values()
+                                   for when, y, health, target in spots
+                                   if begin <= when <= stop and health > 0 and target and deck_side(y) == "home")
+        low = {held: min((health for guid, who in by_duty.items() if who == held for when, health in lives.get(guid, [])
+                          if begin <= when <= stop), default=None) for held in ("hometank", "homeheal")}
+        fallen = [(rec["g"], at(trace, rec["g"], rec["t"])) for rec in combat_deaths(trace) if begin <= rec["t"] <= stop]
+        died = [guid for guid, where in fallen if where and deck_side(where[1]) == "home"]
+        out.append({"start": start, "crossed": crossed, "yards": dict(yards_by), "hurt": +hurt,
+                    "wave": [boarders_at(moment) for moment in (begin, start, stop)], "aims": aims, "low": low,
+                    "died": died, "left": collections.Counter(held for held in by_duty.values()
+                                                              if held in ("hometank", "homeheal", "cannon"))})
     return out
 
 
@@ -704,6 +774,36 @@ def show_jumps(trace: Trace) -> None:
         print("  refused by the server: " + ", ".join(f"{trace.name(rec['g'])} {clock(rec['t'])}" for rec in refused))
 
 
+def show_ranged(trace: Trace) -> None:
+    print("HOME RANGED (seconds from the mage's appearance)")
+    if not mine(trace):
+        return
+    rows = ranged_rows(trace)
+    if not rows:
+        print("  no freeze")
+        return
+    for row in rows:
+        crossed = row["crossed"]
+        over = [landed for _, landed, _ in crossed if landed is not None]
+        first = [cast for _, _, cast in crossed if cast is not None]
+        print(f"  freeze at {clock(row['start'])}: {len(over)} of {len(crossed)} crossed")
+        if over or first:
+            print("    landed " + (after(statistics.median(over)) if over else "never") + ", first cast on him " +
+                  (after(statistics.median(first)) if first else "never") + ": " +
+                  ", ".join(f"{trace.name(guid)} {after(landed)}/{after(cast)}" for guid, landed, cast in crossed))
+        shown = sorted(row["yards"], key=lambda held: SHOWN_DUTIES.index(held) if held in SHOWN_DUTIES else 99)
+        print(f"    yards on foot until {HOME_JUMPS_MS // 1000} s after the thaw: " +
+              ", ".join(f"{held} {row['yards'][held]:.0f}" for held in shown))
+        print("    damage on him: " + (", ".join(f"{held} {total / 1000:.0f}k" for held, total in
+                                                  row["hurt"].most_common()) or "none"))
+        print("    our deck, left with " + ", ".join(f"{count} {held}" for held, count in sorted(row["left"].items())) +
+              ": boarders " + ", ".join(f"{count} ({health / 1000:.0f}k) {label}" for (count, health), label in
+                                        zip(row["wave"], ("at his appearance", "at the ice", "at the thaw"))))
+        print(f"      they hit {by_pick(row['aims']) or 'nobody'}; lowest health " +
+              ", ".join(f"{held} {'?' if health is None else f'{health:.0f}%'}" for held, health in row["low"].items())
+              + f"; died there {names(trace, row['died'])}")
+
+
 def show_walking(trace: Trace) -> None:
     print("WALKING")
     if not mine(trace):
@@ -925,6 +1025,7 @@ SECTIONS = (
     ("boarding", "per freeze, when the party went and came back", show_boarding),
     ("freezes", "per freeze: the landings, the mage's end, the seats after the thaw, the captain's victims", show_freezes),
     ("jumps", "rocket jumps per freeze: length, landing, yards on foot before and after, stops", show_jumps),
+    ("ranged", "per freeze: the home ranged on the mage, yards by duty, damage on him, the raid's own deck", show_ranged),
     ("walking", "yards on foot by duty, rocket hits, attackers on the home deck", show_walking),
     ("targets", "time per pick rule, and the stands held", show_targets),
     ("cannons", "what the cannons aimed at, and any overheat", show_cannons),
@@ -936,7 +1037,7 @@ SECTIONS = (
     ("guide", "the captain hold and the saved burst: pass or FAIL against each rule", show_guide),
 )
 
-SUMMARY = ("freezes", "jumps", "walking", "cleave")
+SUMMARY = ("freezes", "jumps", "ranged", "walking", "cleave")
 
 
 def main() -> int:
