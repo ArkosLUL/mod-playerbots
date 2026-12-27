@@ -5142,3 +5142,61 @@ the Hammer by `CastLkWardenNuke`'s first line; the hold by its `Block` row.
 **Places:** none new. **Shared code:** none. Deathwhisper's `IntimidationReady` has cause 1's fault too; not touched.
 
 **Questions:** none new; round 56's question 1 is still open.
+
+## Round 58 (25h, the Val'kyr phase: five changes from the researched plan)
+
+**Plan:** `plans/the-lich-king-r58-tactics.md`, read off 60 pulls at 25h, 30 on `a5e750673` and 30 on `bffe98533`. No pull of this round yet.
+
+**Verdict on r56** (`a5e750673` against `3a9b15526`, 25h): deaths before the first wave 66 to 34, into phase two 2.1 to 0.7 a pull, Shriek hits
+there 2.5 to 0.5, first wave lived 54 of 77 to 67 of 76, free tank dead before phase two 6 pulls to 4. Its back-outs were met there on phase one's
+dead (31, out 14) and Shockwave deaths past the victim (21, out 6). On `bffe98533` those are 10 and 5, and 4 of its Shockwaves
+into the raid came on the way out, so it stays and change 5 mends it.
+
+**Verdict on r57** (`bffe98533`): 25n 8 kills (7). Beast mastery, survival and warlocks back 9 of 9: stays. Restoration druids 0 of 6:
+Cyclone goes out by its back-out. Holy paladin 1 of 1: the Hammer stays. Lost Harvests 23 of 84 (aim 16, out 24), dead in the drain 12 (flag 8, a later
+round), tank deaths after a lost one 21 (flag). Intimidation on Vile Spirits 0. At 25h it holds a Val'kyr 0.7 s longer and frees no
+more: 1.99 a wave with 14 dealers, 1.95 before. Stays.
+
+**Picked, 25h:** he would die at 16:17 to 17:12 even with nobody dead. From wave two on each Val'kyr lacks 0.8 to 1.2M at 47 yd; damage is short, not aim.
+
+**Root cause and change,** one commit each, all sizes and difficulties, one code path:
+
+1. `cdde52739`, `Jobs/LichKingValkyrs.cpp` `PickFocus`: nobody is called onto a carrier over 50 yd from C; a let-go there kills anyway. With none
+   inside, they hit him (ranged the siphoners while more than 6 are up) and the damage cooldowns wait. Replayed: 1.1M a pull more on him, no life lost. The plan's other half, siphoners from
+   12 up instead of 6, is **not built**: decision 433's pick 6 says "more than 6" and has no `(lane may tune)`.
+2. `842fb9a40`, `Jobs/LichKingInfest.cpp` `DealCover`: the next ready cooldown went on every Infest, so by wave three none was left. Phase two now:
+   always one in a carry, also when it starts during the 2 s cast; in the calm only with two ready by the next Infest. Shortest cooldown first.
+3. `969124397`, new `Jobs/LichKingLust.cpp`, row `wave lust` over the heals ahead: Bloodlust waits for wave two where a wave needs more than the dealers do in 21 s (25h
+   only at this gear), later waves with 14 dealers, else phase three. Let go in phase one from 90 s on if the pace puts 70% past the fourth
+   Shambling's summon at 3:16; replayed, 1 to 6 of 60 pulls.
+4. `83aac1e7b`, `Jobs/LichKingStack.cpp`: while he is dragged, the free tank with a leftover on it stands on the leftover spot laid from the camp,
+   stepping toward the healers until 2 are within 38 yd (455). Its stand moves a median 15 yd, so it walks less.
+5. `64e3d05fe`, `Jobs/LichKingWayOut.cpp` `ShockwaveNear`: with a Shockwave due within 8 s the free tank waits for it, 6 s at most. In all three bad
+   ones it had just set off. Replayed on 60 pulls: Shockwaves in the walk's first 8 s 33 to 12, 43 pulls wait, a median 5.1 s.
+
+`e0eddeab0`: Cyclone out of `StopRip`, `StopKnown` and `BreakForRip`.
+
+**Reader** (`8634c4c4a`): `--aims` has four new phase two lines, `--guide` `lust` takes a kept one. "Before" below is that reader on `bffe98533`.
+
+**Next pulls must show** (30 at 25h, `--window`; the last row at 25n):
+
+| Change | Figure | Before | Aim | Out |
+|---|---|---|---|---|
+| all | median wipe; sixth death | 51%; 7:26 | 49%; 7:45 | none alone |
+| 1 | health carriers lost past 50 yd, a pull | 1.63M | under 0.3M | over 1M, or first wave lived under 64 of 84 |
+| 2 | Infests in a carry covered, 12 or more alive | 46% of 209 | 70% | under 55% |
+| 2 | Infest deaths, 12 or more alive, phase two | 145 | 125 | over 160 |
+| 3 | passengers alive in wave two, of 3 | 1.28 | 1.75 | under 1.45 |
+| 3 | first Bloodlust in wave two | 0 of 30 | 24 | under 15 |
+| 3 | 70%; pulls with a fourth Shambling | 2:56; 0 | 3:07; 1 | 3:15; 4 |
+| 4 | dead to a leftover's Shriek or Shockwave in a carry | 8 | 2 | over 6, or 2 free tanks dead with one on them |
+| 5 | Shockwaves into the raid on the way out | 4 | 2 | over 6 |
+| 5 | free tanks caught by the first winter | 0 | 0 | 2 |
+| Cyclone | 25n kills; lost Harvests | 8; 23 of 84 | 8; 20 | 4 kills or fewer |
+
+**Out alone:** 1 by `LOST_R`; 2 by `CoverSpared` returning true; 3 by `WaveNeedsLust` returning false; 4 by `campLeftover`; 5 by `ShockwaveNear`.
+
+**Places:** none new; the camp's leftover spot is the one it holds undragged. **Shared code:** none.
+
+**Questions:** siphoners from 12 up instead of 6. It changes pick 6. Ranged aim at them 393 s a pull, 3.3 to 4.3M or 2.5 to 3.2 points of his health; each one
+costs the raid 0.6 to 0.9k a second. Real raids leave 6 to 12 up. Recommended: yes, back to 6 if Life Siphon kills over 25 in 30 pulls.
