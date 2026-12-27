@@ -5,7 +5,8 @@ The user's ask (2026-12-27): "Let's do the same research for gunship battle as I
 built.
 
 **Status:** research finished 2026-12-27: our 30 pulls of 2026-12-20, 32 pulls of the four builds before them, 32 kills on video (31 of them 25 heroic) and
-three guides. Proposals are with the user, nothing picked yet.
+three guides. **Picked by the user the same day: all six,** and for 1 the fix in the general bot code ("Pass all 6 suggestions and the fix"). Sent to the raid
+progression loop. The bug behind 1 went to the session that does the upstream contributions too.
 
 **Questions, in this order**
 1. Which of our walks are not needed? Every proposal says what it does to walking.
@@ -47,7 +48,7 @@ Ranked by worth. Times come from a model of our 30 pulls (`model.py`), each row 
 | 6 | Six ranged and the four gunners stay home in a freeze | The home ranged cross too and shoot the mage from the near rail | 4 to 5 s a freeze (Estimate) | **+200 to 300** (Estimate) | more people near the captain, only the tank and the healers left with the wave |
 
 **Order:** 1 and 2 in one round, because an early party must be tested against a captain who fights. 3 and 5 can go into the same round, 4 after 2 is seen to
-work. **6 is not recommended now:** it adds walking, and 2 and 4 bring most of its gain.
+work. 6 comes last: it adds walking, and 2 and 4 bring most of its gain, so measure it on its own.
 
 **All of 1 to 5 together:** a kill in about 1:45 instead of 2:37 and about 2,500 yd instead of 5,800 (Estimate).
 
@@ -69,8 +70,8 @@ every freeze, all four cannons shooting 4 s after the thaw. **Back out if** deat
 
 - **1, where:** general code, `PlayerbotAI::UpdateAI`, the check `nextTransportCheck`. `shipPassenger` skips the check for every ship that moves. The line
   below it already treats ships of an instance differently (`!Instanceable()`); the same condition on `shipPassenger` gives back the behaviour from before the
-  merge (`2b308c666`, upstream #3057) and leaves the open sea as it is. The bug is upstream too. If general code is not wanted, attach the bot at the end of
-  the jump in the Gunship folder. Axe throwers may only attack players who are not on their ship, so boarders also lose the axes they get today.
+  merge (`2b308c666`, upstream #3057) and leaves the open sea as it is. The bug is upstream too. Not tested yet. Axe throwers may only attack players who are
+  not on their ship, so boarders also lose the axes they get today.
 - **2, signal:** the freeze mage on the enemy deck, more than 5 yd from (-372, 1994) and on his way there. `state.mage` already falls back to a mage who
   channels nothing, so it finds him on the run. The two portal mages have the same entry and look the same until they channel: tell them apart by where they
   run.
@@ -94,6 +95,9 @@ every freeze, all four cannons shooting 4 s after the thaw. **Back out if** deat
   yd.
 - **5, seat:** `GsbWantsCannon` and the row "enter cannon" (RAID+5) lose to "dodge" (EMERGENCY+6): 20 to 40 switches a thaw. In the last seconds before the
   thaw and during it a gunner within reach of his cannon sits down first. A seat belongs to one gunner, not to the nearest.
+- **6, who and where:** the six home ranged, not the gunners. One jump with no walk, to a place on the near rail within 30 yd of the mage, at least 12 yd from
+  the captain and out of his front. They go home with the party. In the videos all four casters who don't sit in a cannon play it this way ([own
+  ship](facts/kills-home.md), section 4).
 - **Decisions these touch:** 286 (captain on the near rail) and 295 stay. The 15 s wait and the edge slots are our own constants, never ordered by the user.
 
 ## First look (30 pulls, 25H, 2026-12-20)
