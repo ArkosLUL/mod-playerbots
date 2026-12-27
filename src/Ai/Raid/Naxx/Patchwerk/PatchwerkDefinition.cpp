@@ -5,6 +5,7 @@
  */
 
 #include "NaxxDefinitions.h"
+#include "NaxxSupport.h"
 #include "PatchwerkFight.h"
 #include "PatchwerkHealing.h"
 #include "PatchwerkSoakers.h"
@@ -54,8 +55,7 @@ void DefinePatchwerk(EncounterBuilder& e)
                                &VetoThreat);
     e.LiveMultiplier<RaidVeto>(Family::AnyAction, "patchwerk burst hold", &VetoEarlyBurst);
     e.Block("patchwerk taunts", Role::Tank, Rule<&LeavesTaunts>, Family::Taunt);
-    e.Block("patchwerk redirect owner", Role::Any, Rule<&Fighting>, 0,
-            {"tricks of the trade on main tank", "misdirection on main tank"});
+    e.Block("patchwerk redirect owner", Role::Any, Rule<&Fighting>, 0, CLASS_REDIRECTS);
     e.Block("patchwerk tank defensive hold", Role::Any, Rule<&SavesButtons>, 0, HeldTankDefensiveNames());
     e.Block("patchwerk beacon owner", Role::Any, Rule<&KeepsBeacon>, 0,
             {"beacon of light on tank", "beacon of light on main tank"});

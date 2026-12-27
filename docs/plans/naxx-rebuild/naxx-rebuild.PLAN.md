@@ -625,9 +625,12 @@ kill time against 1:40, swaps back to a tank with wounds; at both, healers and t
 | Gluth 25 | 1:54, 8 deaths | 15/15, 2:18, 9 deaths, eight to Zombie Chow; to compare with `final-7` |
 
 - **Heigan's three dead** (naxx17, naxx25, naxx26): both rogues cast Tricks of the Trade on the melee at 0:04 to 0:05, whose threat
-  then passed the tank's. Fixed on `nx/razuvious` (`e66354306`): with a tank lead, Tricks goes to tanks only.
+  then passed the tank's. Fixed on `nx/razuvious`: with a tank lead, Tricks and Misdirection go to the lead's tanks only.
+- **Eleven bosses blocked a rogue rule nobody uses** (`tricks of the trade on main tank`), so rogues kept casting Tricks on the
+  strongest melee there. `CLASS_REDIRECTS` (`Shared/NaxxSupport`) now holds the right names. **Watch:** deaths and kill time at Razuvious,
+  the Horsemen, Patchwerk and Loatheb with rogues.
 
-To play after the merge: [8](final-8.jobs.json) (Heigan 25, 30 pulls).
+To play after the merge: [8](final-8.jobs.json) (at 25: Heigan 30 pulls; Razuvious, Four Horsemen, Patchwerk, Loatheb 15 each).
 
 ## Lane rules
 

@@ -42,6 +42,7 @@ extern std::vector<std::string> const OTHER_WATER_TOTEMS;
 extern std::vector<std::string> const CLASS_POISON_CURES;
 extern std::vector<std::string> const CLASS_CURSE_CURES;
 extern std::vector<std::string> const CLASS_DISEASE_CURES;
+extern std::vector<std::string> const CLASS_REDIRECTS;
 }
 
 #endif

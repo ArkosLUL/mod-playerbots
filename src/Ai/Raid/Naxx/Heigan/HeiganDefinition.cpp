@@ -55,8 +55,7 @@ void DefineHeigan(EncounterBuilder& e)
     e.LiveMultiplier<RaidVeto>(Family::Spell | Family::Melee | Family::DebuffOnAttacker, "heigan threat hold",
                                &VetoThreat);
     e.Block("heigan taunts", Role::Tank, Rule<&LeavesTaunts>, Family::Taunt);
-    e.Block("heigan redirect hold", Role::Any, Rule<&HoldsRedirect>, 0,
-            {"tricks of the trade on main tank", "misdirection on main tank"});
+    e.Block("heigan redirect hold", Role::Any, Rule<&HoldsRedirect>, 0, CLASS_REDIRECTS);
     e.Block("heigan fever owner", Role::Any, Rule<&Fighting>, 0, CLASS_DISEASE_CURES);
     e.Block("heigan sprint keep", Role::Any, Rule<&Fighting>, 0, {"sprint", "dash"});
     e.Block("heigan daze guard", Role::Any, Rule<&Fighting>, 0, {"aspect of the pack", "aspect of the cheetah"});

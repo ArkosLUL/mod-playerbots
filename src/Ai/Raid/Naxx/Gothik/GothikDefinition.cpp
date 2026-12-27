@@ -47,8 +47,7 @@ void DefineGothik(EncounterBuilder& e)
     e.Block("gothik taunts", Role::Tank, Rule<&Fighting>, Family::Taunt);
     e.Block("gothik cures", Role::Any, Rule<&Fighting>, 0, CLASS_DISEASE_CURES);
     e.Block("gothik kicks", Role::Any, Rule<&IsDown>, 0, CLASS_INTERRUPTS);
-    e.Block("gothik redirect", Role::Any, Rule<&Fighting>, 0,
-            {"tricks of the trade on main tank", "misdirection on main tank"});
+    e.Block("gothik redirect", Role::Any, Rule<&Fighting>, 0, CLASS_REDIRECTS);
     e.LiveMultiplier<RaidVeto>(Family::AnyAction, "gothik burst hold", &VetoEarlyBurst);
     e.LiveMultiplier<RaidVeto>(Family::AnyAction, "gothik threat release", &ReleaseThreat);
 

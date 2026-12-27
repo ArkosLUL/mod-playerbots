@@ -50,8 +50,7 @@ void DefineNoth(EncounterBuilder& e)
     e.LiveMultiplier<RaidVeto>(Family::AnyAction, "noth burst hold", &VetoBurst);
 
     e.Block("noth taunts", Role::Tank, Rule<&LeavesTaunts>, Family::Taunt);
-    e.Block("noth redirect owner", Role::Any, Rule<&Fighting>, 0,
-            {"tricks of the trade on main tank", "misdirection on main tank"});
+    e.Block("noth redirect owner", Role::Any, Rule<&Fighting>, 0, CLASS_REDIRECTS);
     e.Block("noth curse owner", Role::Any, Rule<&Fighting>, 0, CLASS_CURSE_CURES);
     e.Block("noth kick owner", Role::Any, Rule<&Fighting>, 0, CLASS_INTERRUPTS);
 

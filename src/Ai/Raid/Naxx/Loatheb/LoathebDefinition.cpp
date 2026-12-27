@@ -12,6 +12,7 @@
 #include "LoathebStands.h"
 #include "LoathebState.h"
 #include "LoathebTargets.h"
+#include "NaxxSupport.h"
 #include "RaidRows.h"
 #include "RaidTankDefensive.h"
 #include "Strategy.h"
@@ -58,8 +59,7 @@ void DefineLoatheb(EncounterBuilder& e)
 
     e.Block("loatheb tank defensive hold", Role::Tank, Rule<&SavesTankButtons>, 0, HeldTankDefensiveNames());
     e.Block("loatheb taunts", Role::Tank, Rule<&LeavesTaunts>, Family::Taunt);
-    e.Block("loatheb redirect owner", Role::Any, Rule<&Fighting>, 0,
-            {"tricks of the trade on main tank", "misdirection on main tank"});
+    e.Block("loatheb redirect owner", Role::Any, Rule<&Fighting>, 0, CLASS_REDIRECTS);
     e.Block("loatheb doom save keep", Role::Any, Rule<&Fighting>, 0, DOOM_COVERS);
     e.Block("loatheb shadow aura hold", Role::Any, Rule<&HoldsShadowAura>, 0, OTHER_PALADIN_AURAS);
 

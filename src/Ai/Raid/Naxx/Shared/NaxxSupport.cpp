@@ -36,6 +36,7 @@ std::vector<std::string> const CLASS_DISEASE_CURES = {
     "abolish disease", "abolish disease on party", "cure disease", "cure disease on party", "cleanse disease",
     "cleanse disease on party", "purify disease", "purify disease on party", "cleanse spirit",
     "cleanse spirit disease on party", "cure toxins disease on party"};
+std::vector<std::string> const CLASS_REDIRECTS = {"tricks of the trade", "misdirection on main tank"};
 
 namespace
 {

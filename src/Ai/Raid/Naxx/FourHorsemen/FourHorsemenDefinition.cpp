@@ -14,6 +14,7 @@
 #include "FourHorsemenTanks.h"
 #include "FourHorsemenTargets.h"
 #include "FourHorsemenZones.h"
+#include "NaxxSupport.h"
 #include "RaidRows.h"
 #include "Strategy.h"
 
@@ -56,8 +57,7 @@ void DefineFourHorsemen(EncounterBuilder& e)
 
     e.OwnTargeting("four horsemen targeting", Role::Any, Rule<&PicksTarget>);
     e.Block("four horsemen taunts", Role::Tank, Rule<&LeavesTaunts>, Family::Taunt);
-    e.Block("four horsemen redirect owner", Role::Any, Rule<&Fighting>, 0,
-            {"tricks of the trade on main tank", "misdirection on main tank"});
+    e.Block("four horsemen redirect owner", Role::Any, Rule<&Fighting>, 0, CLASS_REDIRECTS);
     e.LiveMultiplier<RaidVeto>(Family::AnyAction, "four horsemen burst hold", &VetoEarlyBurst);
     e.LiveMultiplier<RaidVeto>(Family::AnyAction, "four horsemen threat release", &ReleaseThreat);
 

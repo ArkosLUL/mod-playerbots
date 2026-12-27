@@ -6,12 +6,14 @@
 
 #include "NaxxLead.h"
 #include "EncounterHelpers.h"
+#include "HunterActions.h"
 #include "NaxxFight.h"
 #include "NaxxHold.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "RaidCombatHelpers.h"
 #include "RaidSplash.h"
+#include "RogueActions.h"
 #include "ThreatManager.h"
 #include "Timer.h"
 #include <algorithm>
@@ -52,14 +54,14 @@ bool OutthreatsTank(TankLead const& lead, Player* healer, Unit* boss)
 
 bool Braked(TankLead const& lead, Player* bot) { return Follows(lead, bot) && lead.braked.count(bot->GetGUID()); }
 
-bool GivesThreatToFighter(Player* bot, Action* action)
+bool RedirectsPastLead(TankLead const& lead, Player* bot, Action* action)
 {
-    if (bot->getClass() != CLASS_ROGUE || action->getName() != "tricks of the trade")
-        return false;
-
-    Unit* pick = action->GetTarget();
+    bool const redirects =
+        (bot->getClass() == CLASS_ROGUE && dynamic_cast<CastTricksOfTheTradeAction*>(action)) ||
+        (bot->getClass() == CLASS_HUNTER && dynamic_cast<CastMisdirectionOnMainTankAction*>(action));
+    Unit* pick = redirects ? action->GetTarget() : nullptr;
     Player* receiver = pick ? pick->ToPlayer() : nullptr;
-    return receiver && !PlayerbotAI::IsTank(receiver);
+    return receiver && !IsLeadTank(lead, receiver);
 }
 }
 
@@ -99,7 +101,7 @@ void KeepLead(TankLead const& lead, Player* bot, Unit* boss)
 
 bool BreaksLead(TankLead const& lead, Player* bot, Action* action, RaidSplashCache& splash, Unit* boss)
 {
-    return GivesThreatToFighter(bot, action) ||
+    return RedirectsPastLead(lead, bot, action) ||
            ((AwaitsLead(lead, bot) || Braked(lead, bot)) && DamagesHeld(bot, action, splash, boss));
 }
 

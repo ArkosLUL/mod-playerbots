@@ -6,6 +6,7 @@
 
 #include "NaxxDefinitions.h"
 #include "EncounterHelpers.h"
+#include "NaxxSupport.h"
 #include "RaidRows.h"
 #include "RazuviousControl.h"
 #include "RazuviousFight.h"
@@ -64,8 +65,7 @@ void DefineRazuvious(EncounterBuilder& e)
             Family::Attack | Family::Melee | Family::PetAttack | Family::DebuffOnAttacker | Family::DpsAoe |
                 Family::Charge);
     e.Block("razuvious polymorph", Role::Any, Rule<&Fighting>, 0, {"polymorph"});
-    e.Block("razuvious redirect", Role::Any, Rule<&Fighting>, 0,
-            {"tricks of the trade on main tank", "misdirection on main tank"});
+    e.Block("razuvious redirect", Role::Any, Rule<&Fighting>, 0, CLASS_REDIRECTS);
     e.LiveMultiplier<RaidVeto>(Family::AnyAction, "razuvious early threat", &VetoEarlyThreat);
     e.LiveMultiplier<RaidVeto>(Family::AnyAction, "razuvious burst hold", &VetoEarlyBurst);
     e.LiveMultiplier<RaidVeto>(Family::AnyAction, "razuvious splash hold", &VetoSplash);

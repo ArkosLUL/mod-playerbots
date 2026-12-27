@@ -11,6 +11,7 @@
 #include "AnubrekhanState.h"
 #include "AnubrekhanSwarm.h"
 #include "AnubrekhanTargets.h"
+#include "NaxxSupport.h"
 #include "RaidRows.h"
 #include "Strategy.h"
 
@@ -46,8 +47,7 @@ void DefineAnubrekhan(EncounterBuilder& e)
               AttackPick(&RekhanTarget), ACTION_RAID + 1);
 
     e.OwnTargeting("anub'rekhan targeting", Role::Any, Rule<&PicksTarget>);
-    e.Block("anub'rekhan redirect owner", Role::Any, Rule<&Fighting>, 0,
-            {"tricks of the trade on main tank", "misdirection on main tank"});
+    e.Block("anub'rekhan redirect owner", Role::Any, Rule<&Fighting>, 0, CLASS_REDIRECTS);
     e.Block("anub'rekhan pack keep", Role::Any, Rule<&CarriesPack>, 0, ASPECTS);
     e.LiveMultiplier<RaidVeto>(Family::AnyAction, "anub'rekhan burst hold", &VetoBurst);
 
