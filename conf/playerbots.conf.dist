@@ -444,13 +444,13 @@ Playerbots.RaidPredictiveHealing = 1
 #   /rw pull 10          count down from 10 seconds (3 to 30), the main tank bot pulls at zero
 #   /rw pull 10 force    count down even though some bots are not ready
 #   /rw pull 0           cancel
-# Before bosses that start on their own after a speech, the bots get ready without a countdown.
-# At General Vezax and Patchwerk, clear the enemies around the boss and do a ready check near him first: the bots
-# walk to their waiting places and answer once they stand there. Without a running countdown, /rw pull 0 lets
-# them leave the places again. Patchwerk walks up and down, so do the ready check at the end of his route where
-# the raid comes in, and start the countdown right after he stops there.
-# Works in Trial of the Crusader, at Lord Marrowgar, Festergut, Blood-Queen Lana'thel, General Vezax, Patchwerk, Grobbulus
-# and Halion.
+# In every raid but Trial of the Crusader, clear the enemies around the boss first, select him and do a ready
+# check near him: the bots walk to their waiting places and answer once they stand there. Without a running
+# countdown, /rw pull 0 lets them leave the places again. It works at bosses who stand still, and at Patchwerk
+# and Grobbulus, who walk a route: do the ready check where he stops near the raid, and start the countdown right
+# after he stops there. At a few bosses, such as Gluth or the Lich King, there is no countdown.
+# Some bosses can't be attacked right after they are started: Gormok and the first try at Lord Jaraxxus, or
+# Malygos after someone uses the Focusing Iris. There the bots get ready on their own, without a countdown.
 # Default: 1 (enabled)
 Playerbots.RaidPrePull = 1
 
