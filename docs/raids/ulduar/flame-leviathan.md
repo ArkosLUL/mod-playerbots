@@ -82,7 +82,7 @@ caster-scoped overload.
 - **A driver that kites or dodges throws that refresh in passing**, since the drive takes the tick from
   `FireDemolisher`: never at the price of a speed boost it needs. Both actions share one count of barrels in flight, or
   each throws its own refresh.
-- **At 25 a chased one turns to him for it when he is behind**, throws and drives on: it stands 1.3 s, a player's time,
+- **A chased one turns to him for it when he is behind**, throws and drives on: it stands 1.3 s, a player's time,
   and the barrel leaves halfway. No barrel sideways or backwards: the core allows it, a player can't, so it is a cheat.
   Only when the stack would run out before the chase ends, once per refresh, up to 70 yd, clear of beams and fire, and
   only while he can't get into Ram's cast range (40 yd from his centre) during the stop: from 40 yd on without that, a

@@ -150,8 +150,8 @@ struct Driver
 
     bool MayStartTurn(uint32 sinceMs)
     {
-        if (entry != NPC_SALVAGED_DEMOLISHER || !IsRaid25Man(bot) || sinceMs < ULDUAR_FL_TURN_AGAIN_MS ||
-            !IsCrewUsable(bot) || hull->HasAura(SPELL_FL_PASSENGER_LOADED))
+        if (entry != NPC_SALVAGED_DEMOLISHER || sinceMs < ULDUAR_FL_TURN_AGAIN_MS || !IsCrewUsable(bot) ||
+            hull->HasAura(SPELL_FL_PASSENGER_LOADED))
             return false;
 
         Aura* own = TrackBarrels(bot, boss);

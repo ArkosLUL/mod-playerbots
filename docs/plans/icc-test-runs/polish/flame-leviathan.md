@@ -82,6 +82,7 @@ each wipe. r11 needs its own pulls there.
   3:31, no back-out met on two builds)
 - r11: the stands at 10 too; at 25 a chased demolisher turns to throw, and a gunner loads once a spare is there.
   (unmeasured)
+- r12: the turn at 10 too (457). Not played yet.
 
 **Rejected.** Heading limits on the riders' turrets (r2: the limit was a bot
 gap). Aiming throws from behind him (r2: every seat reaches every turret once
@@ -109,9 +110,10 @@ orchestrator's. Decision 444, 2026-12-26: all four rows of the video study, 1 an
 waits. No pyrite before the pull, no hunters thrown, a real player keeps any
 seat, 10-man as it is. Decision 453, 2026-12-27: the stands at 10 too, its seats stay.
 
-**Open question.** May a chased demolisher turn to throw at 10 too? 444 says "10-man as it is" and 453 opens only the
-stands, so the turn is gated to 25 (`MayStartTurn`). Replayed on the 38 pulls of `f43c5bc90`: 1.8 turns a pull, 8 s
-faster, 1.4 s more a pull in his Ram's reach. Recommended: yes, once the stands are measured there.
+Decision 457, 2026-12-27: a chased demolisher turns to throw at 10 too, so `MayStartTurn` has no size gate since round 12, a
+one-line change without a lane. Replayed on the 38 pulls of `f43c5bc90`: 1.8 turns a pull, 8 s faster, 1.4 s more a pull in
+his Ram's reach. **30 pulls at 10 must show** 1 turn a pull or more (0) and at most 1.0 stacks lost in reach while chased (1.67);
+out under 27 kills of 30 (60 of 60), or over 1.0 vehicles lost a pull (0.33).
 
 ## Round 11 (decisions 444, rows 3 and 4, and 453, on `916110a81`)
 
