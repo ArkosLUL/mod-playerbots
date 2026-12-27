@@ -5070,3 +5070,75 @@ healers in reach; spirits turning through the middle group at the Quake's taunts
 beside him for the stack's cleave, and he is dragged up to 34 yd away. Recommended: yes, for the 26 dead of cause 3; not replayed. It was
 built in `6a60c4118` (`Jobs/LichKingStack.cpp`) and taken out in review. Leave the holder out if it is built: with a leftover on him he would
 stand at the camp too, and the Lich King would not be dragged at all.
+
+## Round 57 (25n, phase three: the fights inside the sword)
+
+**Read:** window 242's 30 pulls at 25n on `3a9b15526` (A, B, C 10 each), every lost fight inside replayed. Round 56 has no pulls and is not judged.
+
+**Verdict on r54 and r55 at 25n:** r54's druid stop holds, balance and feral 4 of 4 back; lost Harvests did not move, 24 of 75 against 25 of 78, the loss
+went from druids to hunters and warlocks. r55's figures at 25n are met.
+
+**Picked:** the fights inside. 18 of 24 lost Harvests end there and 21 of 24 cost a tank within 20 s. A dealer with a stop 9 to 24 s in came
+back 43 of 43 times, one without 2 of 11. Four of six drain deaths follow a lost fight, in his 15 s of tripled swings.
+
+**What A and C have that B has not:** nothing in play. B lost 8 of its 16 Harvests, A 5 of 29, C 11 of 30, and 5 of B's 8 were classes with no
+working stop: 2 survival hunters, 2 demonology warlocks, a restoration druid.
+
+**Root causes:**
+
+1. *Intimidation never worked as a duty.* `ReadyIntimidation` asked `CanCastSpell` with the hunter as target; the spell takes a beast only, so it said no.
+   The raid outside, asking without that check, broke his Steady Shot every 0.4 s through the whole Rip (31, C). No hunter
+   stunned a Val'kyr or a Shambling for a duty either.
+2. *The class spent it on Vile Spirits*, 61 times in 20 pulls, 12 and 1 s before the hunter was taken (33 A, 47 C). Decision 94 bars that stun anyway.
+3. *Survival:* Wyvern Sting is in the talent build and no strategy casts it. The warden is not immune: his row bars fear and horror only.
+4. *Demonology:* every warlock bot carries Infernal Stones, and Inferno was ready in all 4 lost fights.
+5. *Restoration druid:* Bash answers the first Rip only; the second gives 180k on Terenas and heals the warden 90k.
+6. *Holy paladin:* Holy Wrath had cause 1's fault (demons and undead only, asked on the bot), and Hammer of Justice was ready and unused.
+
+**Replayed** (a model fitted to 43 dealers' returns, median error 1 s):
+
+| Class | Before | With the change |
+|---|---|---|
+| holy paladin | 8 to 31k short at 60 s | back at 49 to 56 s |
+| restoration druid | 70 to 105k short | 58 to 59 s, or 2 to 23k short: a coin flip |
+| hunters, warlocks | killed by the Rip | as every dealer with a stop, 35 to 50 s |
+
+**Built** (one code path, every size and difficulty):
+
+1. `Jobs/LichKingControl.cpp`: Intimidation asked and cast on the pet; Inferno aimed at the sword's floor inside it.
+2. `Jobs/LichKingFrostmourne.cpp`: Silencing Shot, Spell Lock and Wyvern Sting as kicks; Inferno after the stuns; Cyclone when Bash is down. A stop under
+   way is not broken from outside, a warlock's cast is broken for its pet's Spell Lock too, and nobody nukes a cycloned warden: the
+   druid heals Terenas.
+3. Same file: a holy paladin opens with Hammer of Justice, and Holy Wrath goes off.
+4. `vile stun hold`: no Intimidation from the class in phase three on the platform.
+
+Nobody walks for any of it.
+
+**Not built, the holder after a lost Harvest:** 20 of them replayed, best case. Kept alive: none as he stands, 0.4 with his own buttons, 1.2 with
+every outside cooldown, 1.6 with the tanks in turn. He moves 12 yd/s, so kiting fails; two tanks far apart
+taunting in turn still take 5 to 6 hits of 47 to 154k on 61k health. Only fewer lost fights help.
+
+**Reader:** the "healers who walked" were a fault: yards counted after the victim's death. Up to it none walked 10 yd (0 of 75). The Harvest line in `--aims` now
+splits hunters and warlocks by spec and counts the new stops; a line counts Vile Spirits stunned by Intimidation.
+
+**Next pulls must show** (30 at 25n; `--aims`, `--window`; raid up):
+
+| Change | Figure | Before | Aim | Out |
+|---|---|---|---|---|
+| 1, 2, 4 | beast mastery, survival, demonology back | 2 of 11 | two in three | under half |
+| 2, 3 | restoration druids and holy paladins back | 0 of 4 | half | none of 4 or more |
+| 1 to 4 | Harvests lost | 24 of 75 | 16 | 24 |
+| 4 | Vile Spirits stunned by Intimidation | 61 | 0 | 5 |
+| 1 to 4 | a tank dead within 20 s of a lost one | 21 | 12 | 21, a flag |
+| 1 to 4 | Harvests dead in the drain | 6 | 2 | 8, a flag |
+| 1 | passengers freed | 354 of 375 | the same | under 90% |
+| all | kills | 7 | 12 | 4, a flag |
+
+25h: Intimidation now also stuns Shamblings and Val'kyrs there. Passengers of the first wave let go (54 of 77) and deaths in phase one (23) no worse.
+
+**Out alone:** Intimidation by `ReadyIntimidation` returning 0; Wyvern Sting by its `KICKS` entry; Inferno and Cyclone by their part of `StopRip` and `StopKnown`;
+the Hammer by `CastLkWardenNuke`'s first line; the hold by its `Block` row.
+
+**Places:** none new. **Shared code:** none. Deathwhisper's `IntimidationReady` has cause 1's fault too; not touched.
+
+**Questions:** none new; round 56's question 1 is still open.
