@@ -1126,18 +1126,42 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     - `rr/old-mistakes` harms none of its three bosses: Mimiron's stuck Shock Blast escapes went from 17 to 0. Its session found two more
       old mistakes there, at the Frost Bomb, and asks the user; 30 pulls of Mimiron follow its merge.
     - XT-002's loss is on B, after 90 kills in a row (240, 240b, 242): 3 of its first 6 deaths are Searing Light.
-  - **Lanes running:** Lich King r56 `fix` and Halion r9 `tactics` with its build.
+  - **Lanes beside it, both merged since:** Lich King r56 `fix` (`56cd58548`) and Halion r9 `tactics` with its build (`a5e750673`, its two
+    Ember tank spots navprobed: flat floor at 72.89).
     - r56's analyst: r55's steps are not what kills. The free tank dies on the way out to the first winter (r55's change 5) in 4 of 30
       pulls (0 in 240), its back to the Shamblings and out of its healers' reach; 45 of 48 Shambling kills follow a free tank's death. The
       way out goes, the steps stay.
     - r9's plan has four changes: Tricks and Misdirection to the tank with a threat brake, nobody stops for Corporeality, the Ember
       tank farther from the Inferno, Expose Armor from the rogue. Together 12 to 22 s of the 15 to 28 s a full raid is short. For the
       user once it has played: his 1.3 health modifier. Also asked: the raid countdown on Halion.
-  - **Next lanes:** Flame Leviathan r11 (444's proposals 3 and 4, 453), Thorim r77 `fix` (Chain Lightning's crossings), Sindragosa (why
-    the last tomb falls later).
   - **245**, from 13:05 on `177bcd0c2` (452 merged, `72ef81b22` healthstones), 420 raids: 30 pulls each of Thorim, Yogg-Saron with Freya
     and Algalon for 452. It plays `final-3` (240) and tests the waiting places for the raid countdown session, with both `raid-pre-pull` settings at 1: `icc-festergut`
     25H, `uld-vezax` 25N and `naxx-patchwerk-west` 25N, 30 each, and no other Festergut, Vezax, Patchwerk or ToC job. A Patchwerk pull may wait 5 minutes for him to walk up.
+    Over at 13:48, no pull lost, 0.63% of the snapshots late:
+
+    | Boss | Kills (clean) | Median | Before | Next step |
+    |---|---|---|---|---|
+    | Thorim hard mode (r76, 452) | 25: A 10, B 6, C 9 | 6:25 | 24, same code | r77 `positions`, running |
+    | Algalon (r54, 452) | 29 (25): 10, 10, 9 | 6:14 | 84 of 90, 6:12 | `pull` |
+    | Yogg-Saron with Freya (452) | 28: 9, 9, 10 | 9:46 | 29 of 30, 9:42 | `pull` |
+    | Noth 25n / 10n | 30 (30) / 30 (30) | 1:43 / 2:29 | - | with the Naxx session |
+    | Heigan 25n / 10n | 30 (30) / 30 (30) | 2:02 / 2:29 | - | with the Naxx session |
+    | Anub'Rekhan 25n / 10n | 30 (30) / 30 (30) | 1:23 / 1:29 | - | with the Naxx session |
+    | Maexxna 25n / 10n | 30 (30) / 30 (30) | 1:29 / 1:55 | - | with the Naxx session |
+    | Festergut 25H, General Vezax, Patchwerk (waiting places) | 30 each | - | - | with the countdown session |
+
+    - 452 works: on Thorim 32 Rebirths, 20 of them out of a form, no failed try, B's damage dealers dead 63 s a pull (77). It moves no
+      kill count outside chance on the three bosses.
+    - Algalon's heals ahead hold: a tank dead from 60% or more in 3 of 30 pulls (14 of 60 before them), raid deaths 1.5 a pull (2.85).
+      C's loss is Black Hole Explosion, 5 of its first 6 deaths.
+    - Yogg-Saron's two losses both end on Immortal Guardians; the first 6 deaths of A's are Crush.
+  - **246**, from 13:48 on `a5e750673`, mod-dungeon-clear `afaec99`, the countdown settings back at their defaults, 330 raids: `final-4`
+    (Gothik, Thaddius, Patchwerk at 25n and 10n), the Lich King 25H and 25N for r56, Halion 25H and 25N for r9, XT-002 for the done bar. An
+    overhead recording of the Lich King 25H runs beside it (408).
+  - **Merged for 247:** Flame Leviathan r11 (444's proposals 3 and 4, 453) `09afb7a39`, Mimiron's two Frost Bomb mistakes `424fa3623`.
+  - **Lanes running:** Lich King r57 `fix` at 25N (what loses Harvest Souls inside the sword), Thorim r77 `positions` (phase two places
+    that Chain Lightning cannot cross).
+  - **Next lanes:** Sindragosa (why the last tomb falls later), Council r23, Blood-Queen 25N faster, Valithria and Rotface `positions`.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
   constellation kite at (1602, -279), Halion's note `hal.burstlet` flipping every tick.
@@ -5176,6 +5200,9 @@ proposal of the study is agreed.
      own copies go with it.
 453. **Flame Leviathan's demolishers stand still to throw at 10-man too** (2026-12-27, the same answer); the seats at 10 stay as they are
      (444). Replay: 4:54 to 4:38.
+454. **Shared changes are kept in a list for later PRs** (2026-12-27, the user: "I want to keep a list of them so that we can PR them
+     later"): [shared-changes-upstream](../shared-changes-upstream/shared-changes-upstream.PLAN.md). A lane that changes shared code adds
+     its row with the merge.
 
 ## Facts
 

@@ -30,6 +30,7 @@ druid; B paladin, disc and holy priest, shaman; C disc and holy priest, shaman, 
 | | Pulls | Kills | A | B | C |
 |---|---|---|---|---|---|
 | No Keeper, `b41aa01fd`, 2026-12-25, pulls that count | 30 | 22 | 9 | 8 | 5 |
+| Freya, `177bcd0c2`, 2026-12-27 | 30 | 28 | 9 | 9 | 10 |
 | Freya, `b41aa01fd` | 30 | 29 | 10 | 9 | 10 |
 | No Keeper, `476b865af`, with the 27 a server freeze voided | 57 | 40 | 13 of 18 | 11 of 19 | 16 of 20 |
 | Freya, `476b865af` | 30 | 29 | 10 | 9 | 10 |
