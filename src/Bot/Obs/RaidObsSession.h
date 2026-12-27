@@ -9,12 +9,15 @@
 
 #include "RaidObs.h"
 
+#include <array>
 #include <atomic>
 #include <deque>
 #include <fstream>
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -98,13 +101,14 @@ struct DamageEntry
 
 // One verdict out of an engine pass. A veto carries the multiplier that zeroed the action in
 // `verdict` and has no relevance of its own.
+// Names must come from ObsSession::Intern: they are compared by pointer.
 struct TickEntry
 {
     uint32 ms;
-    bool veto;
-    std::string action;
     float relevance;
-    std::string verdict;
+    std::string const* action;
+    std::string const* verdict;
+    bool veto;
 };
 
 // A whole engine pass' ordered verdict set, plus how many passes running produced it. A pass walks
@@ -135,9 +139,8 @@ struct AuraState
 
 struct ActionLatch
 {
-    std::string verdict;
+    std::string const* verdict = nullptr;
     uint32 ms = 0;
-    bool seen = false;
 };
 
 // Uses of one cheat key not yet written, and the latest of them, which is what the next row carries.
@@ -178,10 +181,10 @@ struct BotTrace
     // The pass being buffered, and the run-length-encoded history a death record replays.
     std::vector<TickEntry> tick;
     std::deque<TickRecord> ticks;
-    // Last verdict written to the stream per action. The whole-pass compare below it is the wrong
-    // grain on its own: relevance drifts reorder the priority queue every tick, so two passes almost
-    // never match, while the individual verdicts inside them hold for seconds at a time.
-    std::unordered_map<std::string, ActionLatch> emitted;
+    // Last verdict written to the stream per action, vetoes in the second map. The whole-pass compare
+    // below it is the wrong grain on its own: relevance drifts reorder the priority queue every tick, so
+    // two passes almost never match, while the individual verdicts inside them hold for seconds at a time.
+    std::array<std::unordered_map<std::string const*, ActionLatch>, 2> emitted;
     std::unordered_map<uint32 /*spellId*/, AuraState> auras;
     // Last value emitted for each NoteDerived key, so a helper can be probed on every call.
     std::unordered_map<std::string, std::string> derived;
@@ -204,15 +207,15 @@ struct BotTrace
     // "did this name ever do anything" goes, and they share a Trigger* anyway.
     struct CoverageRow
     {
-        std::string strategy;
-        std::string alias;
-        bool multiStrategy = false;
+        std::string const* strategy = nullptr;
+        std::string const* alias = nullptr;
         NodeCoverage counts;
+        bool multiStrategy = false;
     };
-    std::unordered_map<std::string, CoverageRow> coverage;
+    std::unordered_map<std::string const*, CoverageRow> coverage;
     // Executions credited to the trigger name that originated the Event, from the OK verdict site.
     // Separate from `coverage` because the join is by trigger name, not by node.
-    std::unordered_map<std::string, uint32> wins;
+    std::unordered_map<std::string const*, uint32> wins;
 };
 
 struct SnapshotRows
@@ -297,6 +300,9 @@ public:
     // than the start and must stay negative, which is what marks them as leading up to the pull.
     int64 Stamp(uint32 ms) const { return static_cast<int32>(ms - startMs); }
 
+    std::string const* Intern(std::string_view name);
+    std::string const* FindName(std::string_view name) const;
+
     // --- write path (RaidObsSession.cpp) ---
 
     // `force` writes past the size cap. Only the end record uses it: without one, postmortem.py
@@ -348,6 +354,15 @@ public:
     void UpgradeBossName(std::string const& slug);
     // Renames whatever the trace is called now. UpgradeBossName is the guarded form.
     void Rename(std::string const& slug);
+
+private:
+    struct NameHash
+    {
+        using is_transparent = void;
+        std::size_t operator()(std::string_view name) const { return std::hash<std::string_view>{}(name); }
+    };
+
+    std::unordered_set<std::string, NameHash, std::equal_to<>> _names;
 };
 
 // The registry is the only shared structure here. Bumped on every open and close so map threads can

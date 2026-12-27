@@ -220,6 +220,21 @@ bool MapIsTracked(Map* map)
 
 // --- the write path -----------------------------------------------------------
 
+std::string const* ObsSession::Intern(std::string_view name)
+{
+    auto it = _names.find(name);
+    if (it == _names.end())
+        it = _names.emplace(name).first;
+
+    return &*it;
+}
+
+std::string const* ObsSession::FindName(std::string_view name) const
+{
+    auto it = _names.find(name);
+    return it == _names.end() ? nullptr : &*it;
+}
+
 // `force` writes past the size cap. Only the end record uses it: without one, postmortem.py reports
 // a clean kill that happened to hit the cap as a trace cut short by a crash.
 void ObsSession::Write(std::string const& line, bool force)

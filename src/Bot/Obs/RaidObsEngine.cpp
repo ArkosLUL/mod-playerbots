@@ -48,15 +48,15 @@ void ObsSession::EmitTickEntry(uint64 key, TickEntry const& entry)
     std::string fields = "\"g\":" + std::to_string(key);
     if (entry.veto)
     {
-        fields += ",\"m\":" + Quoted(entry.verdict);
-        fields += ",\"a\":" + Quoted(entry.action);
+        fields += ",\"m\":" + Quoted(*entry.verdict);
+        fields += ",\"a\":" + Quoted(*entry.action);
         Emit(entry.ms, "veto", fields);
         return;
     }
 
-    fields += ",\"a\":" + Quoted(entry.action);
+    fields += ",\"a\":" + Quoted(*entry.action);
     fields += ",\"rel\":" + Num(entry.relevance);
-    fields += ",\"vd\":" + Quoted(entry.verdict);
+    fields += ",\"vd\":" + Quoted(*entry.verdict);
     Emit(entry.ms, "act", fields);
 }
 
@@ -64,12 +64,10 @@ void ObsSession::EmitTickEntry(uint64 key, TickEntry const& entry)
 // answer for the same action. A pass repeating verbatim is rare; a verdict repeating is the norm.
 bool ShouldEmit(BotTrace& trace, TickEntry const& entry)
 {
-    ActionLatch& latch = trace.emitted[(entry.veto ? "v" : "a") + entry.action];
-    if (latch.seen && latch.verdict == entry.verdict &&
-        getMSTimeDiff(latch.ms, entry.ms) < OBS_ACTION_REPEAT_MS)
+    ActionLatch& latch = trace.emitted[entry.veto ? 1 : 0][entry.action];
+    if (latch.verdict == entry.verdict && getMSTimeDiff(latch.ms, entry.ms) < OBS_ACTION_REPEAT_MS)
         return false;
 
-    latch.seen = true;
     latch.verdict = entry.verdict;
     latch.ms = entry.ms;
     return true;
@@ -133,7 +131,8 @@ void NoteAction(Player* bot, char const* action, float relevance, char const* ve
     if (trace.tick.size() >= OBS_MAX_TICK_ENTRIES)
         return;
 
-    trace.tick.push_back({getMSTime(), false, action, relevance, verdict});
+    ObsSession& s = probe.Session();
+    trace.tick.push_back({getMSTime(), relevance, s.Intern(action), s.Intern(verdict), false});
 }
 
 void NoteVeto(Player* bot, char const* multiplier, char const* action)
@@ -149,7 +148,8 @@ void NoteVeto(Player* bot, char const* multiplier, char const* action)
     if (trace.tick.size() >= OBS_MAX_TICK_ENTRIES)
         return;
 
-    trace.tick.push_back({getMSTime(), true, action, 0.0f, multiplier});
+    ObsSession& s = probe.Session();
+    trace.tick.push_back({getMSTime(), 0.0f, s.Intern(action), s.Intern(multiplier), true});
 }
 
 // One dictionary for the whole raid, then a row block per bot. The same ~950 node names live on all
@@ -161,7 +161,7 @@ void NoteVeto(Player* bot, char const* multiplier, char const* action)
 // worth catching here are role-shaped. A reader can sum rows; it cannot un-sum a total.
 void ObsSession::EmitCoverage()
 {
-    std::unordered_map<std::string, uint32> ids;
+    std::unordered_map<std::string const*, uint32> ids;
     std::string dict;
     uint32 chunk = 0;
 
@@ -182,25 +182,27 @@ void ObsSession::EmitCoverage()
             if (!row.counts.Any())
                 continue;
 
+            // name is "<engine>/<node>"; the dictionary carries them apart.
+            std::size_t const slash = name->find('/');
             auto found = ids.find(name);
             if (found == ids.end())
             {
                 uint32 const id = static_cast<uint32>(ids.size());
                 found = ids.emplace(name, id).first;
 
-                // name is "<engine>/<node>"; the dictionary carries them apart.
-                std::size_t const slash = name.find('/');
-                std::string const engine = name.substr(0, slash);
-                std::string const node = name.substr(slash + 1);
+                std::string const engine = name->substr(0, slash);
+                std::string const node = name->substr(slash + 1);
 
                 // A trailing + means more than one strategy contributed this name in this engine.
-                std::string const strategy = row.multiStrategy ? row.strategy + "+" : row.strategy;
+                std::string strategy = row.strategy ? *row.strategy : "";
+                if (row.multiStrategy)
+                    strategy += "+";
                 if (!dict.empty())
                     dict += ",";
                 dict += "[" + std::to_string(id) + "," + Quoted(node) + "," + Quoted(strategy) + "," +
                         Quoted(engine);
-                if (!row.alias.empty())
-                    dict += "," + Quoted(row.alias);
+                if (row.alias)
+                    dict += "," + Quoted(*row.alias);
                 dict += "]";
 
                 // Chunked so no single line runs to hundreds of kilobytes.
@@ -211,7 +213,8 @@ void ObsSession::EmitCoverage()
             NodeCoverage const& c = row.counts;
             uint32 const won = [&]
             {
-                auto hit = trace.wins.find(row.alias.empty() ? name.substr(name.find('/') + 1) : row.alias);
+                auto hit = trace.wins.find(row.alias ? row.alias
+                                                     : FindName(std::string_view(*name).substr(slash + 1)));
                 return hit == trace.wins.end() ? 0u : hit->second;
             }();
 
@@ -258,8 +261,8 @@ void NoteNodeCoverage(Player* bot, char const* engine, char const* strategy, cha
     if (!probe)
         return;
 
-    BotTrace& trace = probe.Trace();
-    BotTrace::CoverageRow& row = trace.coverage[std::string(engine) + "/" + node];
+    ObsSession& s = probe.Session();
+    BotTrace::CoverageRow& row = probe.Trace().coverage[s.Intern(std::string(engine) + "/" + node)];
 
     // Every counter accumulates: Engine::Init drains and resets mid-pull whenever the bot crosses
     // into or out of combat, so one node can report several times in one trace.
@@ -273,13 +276,14 @@ void NoteNodeCoverage(Player* bot, char const* engine, char const* strategy, cha
 
     if (strategy && *strategy)
     {
-        if (row.strategy.empty())
-            row.strategy = strategy;
-        else if (row.strategy != strategy)
+        std::string const* const name = s.Intern(strategy);
+        if (!row.strategy)
+            row.strategy = name;
+        else if (row.strategy != name)
             row.multiStrategy = true;
     }
-    if (trigger && *trigger && row.alias.empty())
-        row.alias = trigger;
+    if (trigger && *trigger && !row.alias)
+        row.alias = s.Intern(trigger);
 }
 
 void NoteNodeWin(Player* bot, char const* trigger)
@@ -291,7 +295,7 @@ void NoteNodeWin(Player* bot, char const* trigger)
     if (!probe)
         return;
 
-    ++probe.Trace().wins[trigger];
+    ++probe.Trace().wins[probe.Session().Intern(trigger)];
 }
 
 void NoteMove(Player* bot, MoveKind kind, float x, float y, float z, ObjectGuid target, MoveOutcome outcome,

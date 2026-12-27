@@ -595,9 +595,9 @@ void NoteDeath(Unit* unit, Unit* killer)
             firstAct = false;
             acts += "[" + std::to_string(s.Stamp(record.firstMs));
             acts += "," + std::to_string(s.Stamp(record.lastMs));
-            acts += "," + Quoted(entry.action);
+            acts += "," + Quoted(*entry.action);
             acts += "," + Num(entry.relevance);
-            acts += "," + Quoted(entry.veto ? "VETO:" + entry.verdict : entry.verdict);
+            acts += "," + Quoted(entry.veto ? "VETO:" + *entry.verdict : *entry.verdict);
             acts += "," + std::to_string(record.repeats);
             acts += "]";
         }
