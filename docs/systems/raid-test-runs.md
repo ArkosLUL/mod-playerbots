@@ -847,6 +847,11 @@ pov.py record --boss lord-marrowgar --scenario icc-marrowgar --raid icch \
   26 wore tank gear on damage-dealer death knights until their re-gear on
   2026-11-30 (between windows 95 and 96); ToC pools toc5, 10, 14 and 18 were
   re-geared then too.
+- **Compare kill times by the report's "kill at" lines**: its duration column
+  also counts time before the pull, which differs between windows. Since
+  window 229 (2026-12-26, `AC_MIN_WORLD_UPDATE_TIME` 34) the server does at
+  most ~29 update rounds a second, 47-72 before: rule that out before a slower
+  kill than an older build's counts against the code.
 - **`.server debug` over SOAP segfaulted the worldserver** before core
   `ea83cc94b`.
 - **Heavy I/O under `env/dist/logs` stalls map threads:** it is a Windows
