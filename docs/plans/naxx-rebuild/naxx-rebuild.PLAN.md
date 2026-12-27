@@ -575,6 +575,29 @@ progression loop's session; copies lie in `build-toc-wt/_naxx-final/w<window>/`.
    **Watch:** whom he hits before the first control, and tank deaths there.
 5. **Gluth at 10** keeps its rule (without a third tank nobody kites): that wipe began with a dead mage at 0:02, which the tank lead covers.
 
+**Window 248** (`a42696d50`, the first five jobs of `final-5`): 149 of 150 valid pulls clean.
+
+| Boss | Before | With the fixes |
+|---|---|---|
+| Sapphiron 25 | 2:44, 21 deaths | 30/30, 2:49, 1 death |
+| Razuvious 10 | 2:56, 10 deaths | 30/30, 2:45, none |
+| Loatheb 25 | 2:56, 4 deaths | 30/30, 2:55, 3 deaths; the spore buff reached 98 of 125 due players in five pulls |
+| Four Horsemen 25 | 2:29, 11 deaths | 30/30, 2:27, 2 deaths (Thane on a ranged at 0:08, design B) |
+| Gluth 10 | 1:40, 21 deaths | **29/30**, 1:47, 27 deaths; eleven kills after 4:00, design A at a median of 4:19 |
+
+**Gluth at 10 got worse, in three ways:**
+
+- **The kiter died in 15 pulls** (7 of 27 before), at 1:12 to 1:47, just before the kill; Gluth then ate the zombies (+35 to +50% health).
+  Before the fixes he survived narrowly: 6% at 1:25 in naxx25's old pull (`533_289_gluth_1798323025`), dead at 1:20 in the new one
+  (`533_358_gluth_1798378469`). His 12 yd circle keeps the zombies 5.5 yd behind him and they hit up to 6.3 yd, so seven of them
+  deal 80k in 10 s, daze him to half speed, and each turn for a new zombie takes him through them.
+- **The second tank stood idle**, up to 109 s in one pull, so the raid did 8% less damage and met the Decimate at 1:50.
+- **No tank had Gluth in the first 4 s**: healing alone drew him. The lost pull (naxx19) began with a dead healer at 0:03.
+
+Fixes, on `nx/razuvious`: a 17 yd lap at 10 that never turns round while chased; only a tank with wounds holds back; the first tank
+taunts as soon as no tank has him. To play: [7](final-7.jobs.json) (Gluth, 30 pulls a size). **Watch:** the kiter's lowest health and
+deaths, zombies eaten, kill time against 1:40, swaps back to a tank with wounds.
+
 ## Lane rules
 
 - **Paths.** Core `G:/DevStuff/GitHub/azerothcore-wotlk-pb`; core Naxx scripts
