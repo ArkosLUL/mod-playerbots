@@ -67,8 +67,7 @@ stay.
   human or bot, who ranks ahead: the next riders first, then the emptiest demolisher. A ceiling above the bar spilled
   40%.
 - **No drive to a crate out of barrel reach of him**: unleashed, starved demolishers sat past 70 yd for 22-47% of a
-  pull. At 25 the [stand rule](#one-action-owns-all-movement) picks among places in reach of him, at 10 a detour to a
-  crate must end in reach.
+  pull. The [stand rule](#one-action-owns-all-movement) picks only among places in reach of him.
 
 **Hurl Pyrite Barrel** costs 5 energy at 10-70 yd and applies **Blue Pyrite 68605**: 10 s, 10 stacks. Every landing
 resets the duration, at 10 stacks too, and loses no tick. Each demolisher carries its **own** aura instance: use the
@@ -81,8 +80,13 @@ caster-scoped overload.
   barrels in flight (they lob 1-3 s): blind to them it threw 15-20 a minute against ~7. `TrackBarrels`
   must run before any early return.
 - **A driver that kites or dodges throws that refresh in passing**, since the drive takes the tick from
-  `FireDemolisher`: never turning or slowing for it, never at the price of a speed boost it needs. Both actions share
-  one count of barrels in flight, or each throws its own refresh.
+  `FireDemolisher`: never at the price of a speed boost it needs. Both actions share one count of barrels in flight, or
+  each throws its own refresh.
+- **At 25 a chased one turns to him for it when he is behind**, throws and drives on: it stands 1.3 s, a player's time,
+  and the barrel leaves halfway. No barrel sideways or backwards: the core allows it, a player can't, so it is a cheat.
+  Only when the stack would run out before the chase ends, once per refresh, up to 70 yd, clear of beams and fire, and
+  only while he can't get into Ram's cast range (40 yd from his centre) during the stop: from 40 yd on without that, a
+  replay spends 2.3 s more a pull in his reach, for 0.8 s of kill time.
 - **Read stacks off `fl.pyrite`, never tick damage**: ticks arrive partially reduced and invent one-stack drops the aura
   cannot produce. It refreshes whole or falls off whole.
 
@@ -162,8 +166,8 @@ only **Mortar** and **Blue Pyrite** ignite it, incidentally. **Fire Cannon is ph
 - **Hunters never ride**: a shot's minimum range is 5 yd and the rider's own pair of turrets sits inside it.
 
 **User call**: riders kill all his turrets, are ranged DPS but no hunters, 2 at 25 and 1 at 10, thrown from up to 70 yd,
-rotate by demolisher and load on about a full bar; ranged gunners are ferried first; siege gunners help kill the adds,
-which the cannon takes before him.
+rotate by demolisher and load on about a full bar, or at once when a spare waits for the gun; ranged gunners are
+ferried first; siege gunners help kill the adds, which the cannon takes before him.
 
 What the bots do, each seat's job done by whoever sits there, human or bot:
 
@@ -172,7 +176,8 @@ What the bots do, each seat's job done by whoever sits there, human or bot:
   gunner loads anyway, so one that never loads cannot stall the wave.
 - **It loads on a full bar**: without a spare its demolisher gets no crates while it is away (median 46 s) and sat dry
   for 93% of that after a load under 5 energy, 25% after one at 40 or more. So the next riders also take a crate that
-  spills. Once a seat has waited 10 s, the turn alone decides.
+  spills. Once a seat has waited 10 s, the turn alone decides. **At 25 it loads on any bar once a spare, bot or human,
+  is in hopping range (10 yd) for that very gun**: the spare fetches the crates.
 - **At 25 a spare takes the gun the moment its gunner is in the catapult.** Its chopper waits beside the next demolisher to
   throw, or goes to any gun that is free. No fixed pairs: whoever comes back from him is the next spare, so a death
   costs one spare. A human spare keeps his gun reserved for 5 s, then a bot may take it too.
@@ -210,7 +215,7 @@ would aim Steam Rush straight at him and drop the tar on the wrong side.
 
 **`DriveVehicle` is the only thing that steers a vehicle**, hazard clearance included, since two owners of
 one vehicle bounce. Precedence: kite when Pursued → clear a hard-mode hazard → back out of Battering Ram → hold for a
-throw → ferry → pick up → corner post → crate detour (demolishers at 10) → hold station.
+throw → ferry → pick up → corner post → hold station.
 
 - **A branch with nothing left to do falls through; the action must not fail**, which would hand the tick to the on-foot
   rotation. `DriveTo` returns true only while travelling, so a failed move shows as a standing vehicle.
@@ -225,10 +230,9 @@ throw → ferry → pick up → corner post → crate detour (demolishers at 10)
 
 **Stations.** Siege engines and choppers hold his rear arc; the vent reserve's place is led along his heading, as the
 hull arrives late, and swings toward the arena centre. One chopper runs *ahead* of him so its tar lands in his path.
-Stand distances count from his combat reach (23.1). **At 10** demolishers still follow him like the reserve, on a 50 yd
-band clamped to the barrel's 70 yd from his centre (user call: 10-man stays as it is).
+Stand distances count from his combat reach (23.1).
 
-**At 25 demolishers stand still** (`TickStands`): following a point behind him cost 4.6 yd/s and 12% of their
+**Demolishers stand still** (`TickStands`): following a point behind him cost 4.6 yd/s and 12% of their
 time out of barrel reach. One leaves its place only when he, 2 s ahead of where he is, is past 58 or under 28 yd from
 its centre, the place is a hazard, another standing one is within 8 yd, or it wants a crate and none lies in its
 gunner's reach. It wants one at 25 energy or less, or to fill up before it throws its gunner.
@@ -387,9 +391,9 @@ on the map: a median 4.1k tail, near 150k direct. The circle is worth dodging; t
 
 | Topic | `fl.` keys |
 |---|---|
-| Drive | `drive` (**the only one that says what a hull did**), `station` and `corner` (an assignment), `rush`, `speed`, `frozen`, `stand` (why a demolisher left its place: `far`, `near`, `hazard`, `crowd`, `crate`, else `hold`), `fury`, `pursued` (up to ~4 s after the aura), `ramtarget` |
+| Drive | `drive` (**the only one that says what a hull did**; `kite:turn` the stop to throw), `station` and `corner` (an assignment), `rush`, `speed`, `frozen`, `stand` (why a demolisher left its place: `far`, `near`, `hazard`, `crowd`, `crate`, else `hold`), `fury`, `pursued` (up to ~4 s after the aura), `ramtarget` |
 | Vents | `reserve`, `interrupter`, `vent` (`hit` / `miss`) |
-| Pyrite | `pyrite` (stacks), `barrel` (`burst`, `refresh`, `hold`, `dry` no energy, `fail` the core refused, `not boss`), `pass` (`<stacks> <ms left> <yd>`), `crate`, `lift` (`<guid> <x> <y>`) |
+| Pyrite | `pyrite` (stacks), `barrel` (`burst`, `refresh`, `hold`, `dry` no energy, `fail` the core refused, `not boss`), `pass` (`<stacks> <ms left> <yd>`, then `turn` if it turned for it), `crate`, `lift` (`<guid> <x> <y>`) |
 | Catapult | `seat` (4 gunner, 5 catapult, 6 his seat, 8 chopper passenger, 9 on foot, 0 dead; humans too), `load`, `claim`, `slots`, `origin`, `throw`, `unload`, `turrets` (bitmask), `shutdown`, `jump` (a rider leaving on its own; 6 → 9 without it is his eject) |
 | Rides | `pickup`, `ferry`, `drop`, `yield`, `regun`, `heal`, `gunseat` (`0` nobody on the gun, up to `7bb049ffc` the gunner while he sits in the catapult; the demolisher's own guid when it lost the seat) |
 
@@ -398,7 +402,7 @@ on the map: a median 4.1k tail, near 150k direct. The circle is worth dodging; t
 - **`fl.pyrite` writes nothing while the driver kites or dodges**: count a stack off the barrels that landed (`dmg`
   62489), as `--passing` does. Fire Cannon lands as 62357, Blue Pyrite ticks as 68605.
 - **A full Flame Vents channel is 11 `63847` ticks**; fewer is an interrupt.
-- `--stands` scores a pull on stacks, places, driving, empty guns and stuns; its stacks count all five demolishers for
+- `--stands` scores a pull on stacks, places, driving, empty guns, loads and stuns; its stacks count all five demolishers for
   the whole pull, so they read lower than `--energy`'s.
 - `--hulls` attributes hull loss by position, so its figures are shares.
 
@@ -409,8 +413,7 @@ on the map: a median 4.1k tail, near 150k direct. The circle is worth dodging; t
 - **Nothing picks the landing seat**: the hookshot takes the free one nearest the passenger in flight. Two riders on one
   side activate only its pair, so one must leave stranded first.
 - **A crewless bot walks to its pickup** under Missile Barrage and Flame Vents. With every rear seat full it gets none.
-- **Most stacks still run out**: 15.8 of 5 or more a pull, 10.3 of them neither kiting nor dodging, cause unread.
-  Passing throws can save at most 1.7: a hull fleeing straight away throws nothing.
+- **Most stacks still run out**: 10.3 of 5 or more a pull at 25, 6.0 of them neither kiting nor dodging, cause unread.
 - No chopper pyrite ferry, the retail supply line `spell_vehicle_grab_pyrite` supports.
 - More `late` stack losses in `--pyrite` mean `ULDUAR_FL_PYRITE_REFRESH_SLACK_MS` (2 s) runs short.
 - **A demolisher driven by a human gets no advice where to stand**, and a human gunner is never the next to throw, so no
@@ -453,12 +456,14 @@ side, pickups only by a bot's chopper.
 | `f43c5bc90`, 25-man | refresh in passing: 30 of 30, mean 4:33, 0.77 hulls lost |
 | `f43c5bc90`, 10-man | 29 of 38, clean 7/8/6 of 10 |
 | `7bb049ffc`, 25-man | the baseline before the stands and the spares: 30 of 30, mean 4:33, `--stands` 5.4 stacks, 1.7 guns empty, 0.87 vehicles lost |
+| `b2819878e`, 25-man | stands and spares: 30 of 30, median 3:29, 6.9 stacks, 0.26 guns empty, 0.27 vehicles lost |
+| `38b8f5668`, 25-man | the same play: 30 of 30, median 3:29, 7.0 stacks, 0.23 guns empty, 0.23 vehicles lost |
 
 **Open:**
 
-- **Standing demolishers and spare gunners are unmeasured.** Replayed on the 30 pulls of `7bb049ffc`: 4:33 to 4:06 with
-  the stands, to 3:50 with the spares. Both are off at 10, where the stands replay 4:54 to 4:38 on 38 pulls of
-  `f43c5bc90`.
+- **Unmeasured**: the stands at 10 (4:54 to 4:38 in a replay of 38 pulls of `f43c5bc90`), and at 25 the turn in a chase
+  (3 s in a replay of the 30 pulls of `38b8f5668`) and loading beside a spare (under 1 s: a spare is seldom there
+  before the bar is full). The turn is off at 10.
 - **The fuel rules are short of their marks**: `dry` 20% (under 15), 5.8 stacks (6.5), 11.4 crates a minute (15), 47
   cannon hits a minute on him (60). A first shutdown much past 0:49 means loads wait too long: shorten
   `ULDUAR_FL_CATAPULT_FUEL_WAIT_MS`.

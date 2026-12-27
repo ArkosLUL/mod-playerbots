@@ -23,6 +23,7 @@
 #include "FlameLeviathanVents.h"
 #include "LastMovementValue.h"
 #include "Playerbots.h"
+#include "RaidDifficulty.h"
 #include "SpellAuras.h"
 #include "UldScripts.h"
 
@@ -46,10 +47,7 @@ char const* HazardBranch(Unit* hazard)
     }
 }
 
-uint32 StrictFire(Player* bot)
-{
-    return TakesStands(bot) && bot->GetVehicleBase()->GetEntry() == NPC_SALVAGED_DEMOLISHER ? FL_TOWER_FLAMES : 0;
-}
+uint32 StrictFire(Unit* hull) { return hull->GetEntry() == NPC_SALVAGED_DEMOLISHER ? FL_TOWER_FLAMES : 0; }
 
 struct Driver
 {
@@ -144,6 +142,45 @@ struct Driver
         return std::nullopt;
     }
 
+    bool CanRefresh(Aura* own) const
+    {
+        return PyriteRunsOut(bot, own) && hull->GetPower(POWER_ENERGY) >= ULDUAR_FL_PYRITE_BARREL_COST &&
+               IsBarrelReady(hull) && !BarrelCostsBoost(bot);
+    }
+
+    bool MayStartTurn(uint32 sinceMs)
+    {
+        if (entry != NPC_SALVAGED_DEMOLISHER || !IsRaid25Man(bot) || sinceMs < ULDUAR_FL_TURN_AGAIN_MS ||
+            !IsCrewUsable(bot) || hull->HasAura(SPELL_FL_PASSENGER_LOADED))
+            return false;
+
+        Aura* own = TrackBarrels(bot, boss);
+        if (!CanRefresh(own) || hull->HasInArc(CAST_ANGLE_IN_FRONT, boss) ||
+            hull->GetExactDist2d(boss) > ULDUAR_FL_HURL_BOULDER_MAX_RANGE)
+            return false;
+
+        float const closing = boss->GetSpeed(MOVE_RUN) * ULDUAR_FL_TURN_MS / IN_MILLISECONDS;
+        Aura* pursued = hull->GetAura(SPELL_FL_PURSUED);
+        return !boss->IsWithinCombatRange(hull, ULDUAR_FL_BATTERING_RAM_CAST_RANGE + closing) &&
+               (!pursued || pursued->GetDuration() + int32(mine.barrels.leadMs) >= own->GetDuration());
+    }
+
+    bool TurnsToThrow(bool clearLeg)
+    {
+        uint32 const now = getMSTime();
+        uint32 const sinceMs = getMSTimeDiff(mine.turnMs, now);
+        bool const turns = clearLeg && (mine.turning ? sinceMs < ULDUAR_FL_TURN_MS : MayStartTurn(sinceMs)) &&
+                           IsClearToStand(bot);
+        if (turns && !mine.turning)
+        {
+            mine.turnMs = now;
+            act.Booked().clear();
+        }
+
+        mine.turning = turns;
+        return turns;
+    }
+
     void Kite()
     {
         branch = IsPursued(bot) ? "kite" : "kite:victim";
@@ -154,7 +191,16 @@ struct Driver
         float const margin = boss->IsWithinCombatRange(hull, ULDUAR_FL_BATTERING_RAM_CAST_RANGE)
                                  ? 0.0f
                                  : ULDUAR_FL_TOWER_HAZARD_MARGIN;
-        if (!AheadClear(hull, goal, ULDUAR_FL_KITE_FIRE_LOOKAHEAD, HazardsNear(bot, FL_TOWER_FLAMES), margin))
+        bool const clearLeg =
+            AheadClear(hull, goal, ULDUAR_FL_KITE_FIRE_LOOKAHEAD, HazardsNear(bot, FL_TOWER_FLAMES), margin);
+        if (TurnsToThrow(clearLeg))
+        {
+            branch = "kite:turn";
+            DriveTo(hull->GetPosition(), Facing(boss));
+            return;
+        }
+
+        if (!clearLeg)
         {
             std::optional<Position> detour = Detour(goal, false, margin, ULDUAR_FL_KITE_DETOUR_MAX_TURN);
             if (!detour)
@@ -197,6 +243,7 @@ struct Driver
             return;
 
         mine.kiteNode = -1;
+        mine.turning = false;
         act.Booked().priority = MovementPriority::MOVEMENT_NORMAL;
     }
 
@@ -234,7 +281,7 @@ struct Driver
     {
         bool const ventDuty = !IsShutdown(boss) && IsVentReserve(bot) &&
                               MsToNextVent(bot, boss) <= ULDUAR_FL_VENT_RUSH_LEAD_MS;
-        Unit* hazard = HazardAtHull(bot, ventDuty ? uint32(FL_TOWER_STORM) : StrictFire(bot));
+        Unit* hazard = HazardAtHull(bot, ventDuty ? uint32(FL_TOWER_STORM) : StrictFire(hull));
         float const reach = hazard ? HazardReach(hazard, hull) : 0.0f;
         float const step =
             hazard ? reach + 2.0f * ULDUAR_FL_ARRIVE_TOLERANCE - hull->GetExactDist2d(hazard) : 0.0f;
@@ -285,9 +332,8 @@ struct Driver
             return;
 
         Aura* own = TrackBarrels(bot, boss);
-        if (!PyriteRunsOut(bot, own) || !hull->HasInArc(CAST_ANGLE_IN_FRONT, boss) ||
-            hull->GetPower(POWER_ENERGY) < ULDUAR_FL_PYRITE_BARREL_COST || !IsBarrelReady(hull) ||
-            BarrelCostsBoost(bot))
+        if (!CanRefresh(own) || !hull->HasInArc(CAST_ANGLE_IN_FRONT, boss) ||
+            getMSTimeDiff(mine.turnMs, getMSTime()) < ULDUAR_FL_TURN_AIM_MS)
             return;
 
         uint32 const stacks = own->GetStackAmount();
@@ -299,7 +345,8 @@ struct Driver
         if (RaidObs::Active())
             RaidObs::Note(bot, "fl.pass",
                           std::to_string(stacks) + " " + std::to_string(leftMs) + " " +
-                              std::to_string(static_cast<int32>(hull->GetExactDist2d(boss))));
+                              std::to_string(static_cast<int32>(hull->GetExactDist2d(boss))) +
+                              (mine.turning ? " turn" : ""));
     }
 
     bool LineUpCatapult()
@@ -328,28 +375,6 @@ struct Driver
             }
 
         DriveTo(goal, Facing(other), MovementPriority::MOVEMENT_COMBAT, arrive);
-        return true;
-    }
-
-    bool FetchCrate()
-    {
-        if (entry != NPC_SALVAGED_DEMOLISHER || TakesStands(bot) || !WantsCrateDetour(bot))
-            return false;
-
-        auto const yards = [this](Unit* crate) { return hull->GetExactDist2d(crate); };
-        Unit* crate = Lowest(
-            FreeCrates(bot), [&](Unit* each) { return yards(each) <= ULDUAR_FL_CRATE_DETOUR_RADIUS; }, yards);
-        float const grab = ULDUAR_FL_CRATE_GRAB_RANGE - ULDUAR_FL_ARRIVE_TOLERANCE;
-        if (!crate || yards(crate) <= grab)
-            return false;
-
-        Position const goal = Toward(*crate, *hull, grab);
-        if (boss->GetExactDist2d(goal) >
-            boss->GetCombatReach() + DemolisherStandDist(boss) + ULDUAR_FL_ARRIVE_TOLERANCE)
-            return false;
-
-        branch = "crate";
-        DriveTo(goal, Facing(boss));
         return true;
     }
 
@@ -419,8 +444,7 @@ struct Driver
     bool HoldStation()
     {
         branch = "station";
-        bool const demolisher = entry == NPC_SALVAGED_DEMOLISHER;
-        if (demolisher && TakesStands(bot))
+        if (entry == NPC_SALVAGED_DEMOLISHER)
             return HoldStand();
 
         bool const tarLead = entry == NPC_VEHICLE_CHOPPER && IsTarLead(bot);
@@ -434,12 +458,7 @@ struct Driver
         char const* how = onVents ? "vent" : "siege";
         float standDist = ULDUAR_FL_SIEGE_STAND_DIST;
         float coneRadius = onVents ? 0.0f : ULDUAR_FL_RAM_CONE_RADIUS;
-        if (demolisher)
-        {
-            how = "demolisher";
-            standDist = DemolisherStandDist(boss);
-        }
-        else if (entry == NPC_VEHICLE_CHOPPER)
+        if (entry == NPC_VEHICLE_CHOPPER)
         {
             how = "chopper";
             standDist = ULDUAR_FL_CHOPPER_STAND_DIST;
@@ -452,7 +471,7 @@ struct Driver
         if (onVents && !IsShutdown(boss) && RushToVents())
             return true;
 
-        Position goal = StationPoint(bot, boss, standDist, onVents || demolisher);
+        Position goal = StationPoint(bot, boss, standDist, onVents);
         if (std::optional<Position> const detour = Detour(goal, true))
         {
             goal = *detour;
@@ -483,7 +502,7 @@ struct Driver
         if (std::optional<uint8> const corner = CornerPost(bot))
             return HoldCorner(*corner);
 
-        return FetchCrate() || HoldStation();
+        return HoldStation();
     }
 };
 }
@@ -492,7 +511,7 @@ bool DriveUrgent(Player* bot)
 {
     return IsDriver(bot) && Engaged(bot) &&
            ((!IsShutdown(Boss(bot)) && IsChased(bot)) || MustClearRam(bot) ||
-            HazardAtHull(bot, StrictFire(bot)));
+            HazardAtHull(bot, StrictFire(bot->GetVehicleBase())));
 }
 
 bool DriveVehicle(RaidWalkAction& act, Player* bot)

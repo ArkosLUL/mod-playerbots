@@ -165,3 +165,72 @@ out** if hulls lost pass 1.27 a pull (0.73), the mean kill is later than 5:04 (4
 
 **Not fixed, for later.** The 10.3 other stacks lost a pull are the bigger half and unread. Widening the arc to 180°
 would add at most 0.4 a pull.
+
+## Round 10 (decision 444, rows 1 and 2, on `3a9b15526`)
+
+**Read.** `w241-flame-leviathan.md` and its 30 traces (`7bb049ffc`), all by script; 38 pulls of `f43c5bc90` at 10. No
+failed pull. Plan: `plans/flame-leviathan-r10-build.md`; tactic: the user's pick from the
+[video study](../../../leviathan-video-study/leviathan-video-study.PLAN.md).
+
+**Verdict on r9:** no gain, no harm. Stacks lost kiting or dodging 5.8 a pull (A 5.9, B 5.7, C 5.8; aim under 4.7), 2.4
+passing barrels, 0.87 vehicles lost, mean 4:33, demolishers turn back on 22% of legs. Kept: row 3 builds on it.
+
+**1. Demolishers stand still** (`FlameLeviathanStands.cpp`, 25-man, for `FetchCrate` and their fan of stations). Limits and
+grid are the replay's. The reason to walk is one of five, noted in `fl.stand`: he is too far or too near, a hazard, two
+hulls on one spot, no crate in reach when one is wanted. Where the code differs from `joint()`, replayed first (mean of
+30 pulls, recorded 4:33):
+
+| Variant | Time | Driving | In a patch, each |
+|---|---|---|---|
+| `joint()` as written | 3:58 | 2.5 yd/s | 6.9 s |
+| ways round fire instead of through it | 4:04 | 2.8 | 2.4 s with the reticle counted as fire, 0.5 s in patches |
+| the 8 yd margin of today's dodge kept round every patch | 4:09 | 3.1 | 0.4 s |
+| 1 yd round patches, 8 yd round the reticle and 2 s of its way | 4:04 | 2.9 | 0.1 s |
+| that, clear of Hammer marks, topped up before a throw: **built** | **4:06** | 3.0 | 0.1 s |
+| built + a spare on the gun 5 s after a load | **3:50** | 3.2 | 0.1 s |
+
+- So a demolisher's hazard dodge now leaves the Inferno to the stand rule until the hull burns, or both would steer.
+  Hammer marks and Hodir's Fury are dodged first, as before.
+- Safety in the replay: within 25 yd of him 75 → 13 demolisher-s a pull, within 20 yd of the chased vehicle 20 → 36 s,
+  in reach of his Ram 1.3 → 2.3 s, two on one spot 211 → 35 s.
+- `joint()` also drives a hull back that stands outside the grid. Left out, and the last two rows are replayed without it.
+- **Not at 10** (444, "10-man as it is"; the review took it out): demolishers keep the fan of stations, `FetchCrate` and
+  the 8 yd dodge there. The rule replays 4:54 → 4:38 at 10, driving 4.6 → 2.8 yd/s, 17 → 3 s near him. If the user wants
+  it, `TakesStands` is the one gate.
+
+**2. Two spare gunners at 25** (`SeatPlan`, `AssignFerries`). Three choppers, two ranged damage dealers who may ride on
+their back seats. A spare's chopper waits beside the next demolisher to throw; the gun is open as soon as its gunner sits
+in the catapult. 10-man keeps its plan, its order of pickups, and the gun shut while its gunner sits in the catapult
+(`GunHolder`). Needed with it:
+
+- a passenger waits for the pull on his seat, he used to get off before it;
+- a chased gunner whose gun is taken stays in the catapult; off it for a shutdown or after 10 s (0.4 a pull) he stands
+  beside the demolisher, and the chopper that brought the spare fetches him;
+- riders are picked up first, as three back seats are fewer than five;
+- while he fights nobody walks to a hull outside the arena, or a thrown rider would leave for the two empty choppers
+  behind the Shield Wall and the cycle would lose him.
+
+**Real player, read in the code, seat by seat.** Siege driver and gunner: untouched. Demolisher driver: his hull stays
+where he puts it, the others keep 11 yd off, spares serve his gun; he throws himself. Demolisher gunner: loads when he
+likes, then a spare takes his gun; no spare waits beside him before. Chopper driver: one of the three, never told to
+ferry, so spares board bots' choppers only. Back seat: a bot drives him to the next gun, kept free for him for 5 s. On
+him or on foot: a bot's chopper comes for him, and he is a spare from then on.
+
+**Result** (window 243, 30 pulls on `b2819878e`): 30 kills, medians A 3:30, B 3:28, C 3:38 (4:30, 4:14, 4:45).
+Stacks 6.9, past 70 yd 6.4%, 3.7 yd/s, 0.27 vehicles lost, 46.7 crates; guns empty 0.26, 1.6 s to the next gunner, dry in a
+stun 2.5%, stuns 37.9 s apart, 0.23 deaths on foot. No back-out met, both changes stay. Just short: past 70 yd and the speed.
+
+**Must show** (`--stands`, last line, mean of 30 pulls at 25; `7bb049ffc` in brackets):
+
+| | Must show | Back out if |
+|---|---|---|
+| 1 | stacks 6.5 (5.4), past 70 yd 5% or less (12.0), 3.5 yd/s or less (4.7) | over 1.2 vehicles lost a pull (0.87), or under 45 crates (51.0) |
+| 2 | guns empty 0.5 or fewer (1.7), 1.5-10 s from load to the next gunner (median 39), dry in a stun 2.7% or less (5.4) | gap between stuns past 50 s (44.3), or over 0.8 deaths on foot a pull (0.47) |
+
+- By design: A 4:38, 5.3 stacks, 1.1 lost; B 4:11, 5.7, 0.4; C 4:48, 5.2, 1.1 (means).
+- The study's back-out for 2 is a gap of 45 s from 39 on window 230; this build's pulls already have 44.3, so 50 keeps
+  its 6 s. Its "18% past 70 yd" and "5.1 yd/s" do not come back from its own pulls: 13.9% and 4.7 by the same rule.
+- Each comes out alone, with the review's fix to it: 1 is "Let Leviathan's demolishers stand still to throw" and "Keep
+  Leviathan's demolishers driving at 10-man", 2 is "Keep Leviathan's demolisher guns manned at 25" and "Keep
+  Leviathan's gun swaps out of 10-man".
+- Watch `fl.stand`: `hazard` or `crowd` far ahead of `far` means the hulls shuttle.
