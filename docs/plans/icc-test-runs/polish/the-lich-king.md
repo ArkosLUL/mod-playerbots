@@ -100,8 +100,7 @@ back-out (332); 405 and 409g have none. Newest results: 30 pulls a size on
 4. Lost Harvests, 25n: 19 of 86, 7 in the drain, 12 inside, 4 of them restoration druids (r59); a tank dead within 20 s of 12.
 5. Infest, 25h phase two: 162 dead, 100 in a carry; no cooldown is ready for more.
 6. Raging Spirits, 25n: 2.7 dead a pull, nearly all after the sixth death; Soul Shriek 36 dead (the doc's Known gaps).
-7. Shockwaves on the way into the first winter: 19 dead at 25n, 17 at 25h (r59).
-8. Defile targets carried back into the raid: a wipe at 25n, 31 dead at 25h in 4 pulls (r59).
+7. Shockwaves on the way into the first winter: 25h 10 into the raid, 30 dead on moves (window 256, out over 7); 25n 4 dead (19).
 9. Phase one, 25h: 15 dead in 30 pulls. Third Shamblings: 26 of 27 leftover ones die in the winter.
 10. Leftover adds in a carry, 25h: 10 dead, 4 of them with the free tank at the camp (455).
 11. Guide misses, 25h: `386 ghouls`, `233a frenzy` (the saves answer some, the check wants a button), `413 ahead` (72% of 75%), `323 dps` (87%
@@ -115,7 +114,9 @@ back-out (332); 405 and 409g have none. Newest results: 30 pulls a size on
   breaking its cast, heals ahead in phase three, Val'kyrs shot before the grab, area stuns): work. Missed: lost Harvests, bursts.
 - r55 to r57 (447's step a group, the first winter's side, the way out inside healers' and hunters' reach, more classes stopping Soul Rip): work.
 - r58, no fire on a Val'kyr past 50 yd, Bloodlust in wave two, leftovers at the camp: work. Its saved cooldowns and its wait for a Shockwave are out (r59).
-- r59, no way back into the raid for a Defile's target, a stone for the druid: no pulls yet.
+- r59, no way back into the raid for a Defile's target, a stone for the druid: work (window 256, 16 kills at 25n). Defiles moved by the target's
+  own ability 0 and 0; dead in phase two's Infests at 25h 108 (162); no Harvested Soul from a healing druid (4). Healing priests back out of the
+  sword 4 of 6 (out under 7 in 10): too few, count again. Killing Sprees not counted yet.
 - r60, warlocks, hunters and mages back alone from a drop, hunters 12 yd from him: no pulls yet.
 - r61, nobody shoots a Vile Spirit: no pulls yet.
 
@@ -165,7 +166,7 @@ healer inside the sword (round 50).
 
 ## Round 61 (465: ranged stay on him through the Vile Spirits)
 
-**Read:** `cae373483`, 30 pulls at 25n (round 59's study of them). No verdict on r59 or r60: neither has pulls yet.
+**Read:** `cae373483`, 30 pulls at 25n (round 59's study of them). No verdict on r59 or r60: neither had pulls yet (r59's is in the State).
 
 **Why:** ranged DPS spent 16% of phase three aiming at Vile Spirits, 1.2 s on each, and killed 8 of 1,848. That time on him is worth 9 to
 13% more damage in the phase, so he dies 25 to 35 s sooner, about one Vile Spirits wave.
@@ -177,10 +178,10 @@ tank's soak, taunts and the stun hold stay. A player's skull on a spirit still c
 
 | Figure | Before | Aim | Out |
 |---|---|---|---|
-| Spirit Burst deaths a wave | 1.11 (252 in 227) | 1.11 or less | over 1.33, a fifth more (465); window 256's r59 pulls give the newer figure |
+| Spirit Burst deaths a wave | 1.11 (252 in 227); r59 1.02 (250 in 246) | 1.02 or less | over 1.33, a fifth more (465) |
 | Ranged aiming at a spirit | 16% | 0% | over 2%: a class action picks them |
-| Damage a second on him with 18 of 25 alive | window 256 | 9% more | none alone |
-| Kills of 30 | 12 | 15 | none alone |
+| Damage a second on him with 18 of 25 alive | 70k | 76k | none alone |
+| Kills of 30 | 12, r59 16 | 18 | none alone |
 
 **Reader:** the last `phase three` line of `--aims`, and `a wave` in the Vile Spirits line. **Shared code:** none. **Question:** none.
 

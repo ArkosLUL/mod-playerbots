@@ -1309,6 +1309,18 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     | Anub'arak 25H | 27: 9 a design | 7:22 | 30, 7:24 | Nerubian Burrowers kill 3.7 a pull (1.6): 30 more in 257 |
     | Deathwhisper 25N, XT-002, Vezax | 30 (30) each | 4:14, 7:07, 5:03 | 30 each, 4:12, 7:09, 5:09 | none |
     | Sartharion 25n, Festergut 25N | 30 (30) each | 4:00, 4:12 | 30 each, 3:55, 4:13 | none |
+  - **256**, 19:48 to 20:30 on `7c35375cf` (mod-dungeon-clear `48971ac`), the countdown on every second raid, 330 raids, none lost, 0.57% of
+    snapshots late, lowest free memory 4.7 GB:
+
+    | Boss | Kills (clean) | Median | Before | Next |
+    |---|---|---|---|---|
+    | Lich King 25H (r59) | 0, he has 49.0% left, best 37% | | 47.0%, best 39% | Shockwaves on the way out: 10 into the raid, 30 dead (out over 7): `fix` |
+    | Lich King 25N (r59) | **16** (6): A 6, B 6, C 4 | 13:04 to 13:48 | 12 (4) | r59's aims met, r61's baseline is read (polish log) |
+    | Blood-Queen 25H / 25N | 30 / 30 (30) | 4:38 / 5:12 | 30, 4:43 / 23, 5:22 | none: 254's 23 was the memory |
+    | Marrowgar 25H / 25N | 30 / 30 | 2:36 / 2:39 | | the countdown session: 31 dead in the first 25 s with it, 1 without; its fix is in 258 |
+    | Thaddius 25n / 10n | 30 / 30 | 3:58 / 3:11 | 30 each, 3:56 / 3:06 | none |
+    | Kel'Thuzad 25n / 10n | 30 / 30 | 6:30 / 7:51 | | `7e87675aa`: 10n again in 258 |
+    | Gluth 25n | 30: A 9 clean | 1:56 | 30, 1:55 | none |
   - **Merged for 249:** Gunship r4 (456's 1, 2, 3, 5 and the passenger fix `eda197f8a`) `2a7609eb6`.
   - **Merged for 250:** Halion r10 `fix` `1a067e078` (the clump stays out of the tank's beam gap), Flame Leviathan r12 `5e0b1fe0c`, Halion's
     waiting places `970aebdec`.
@@ -1336,9 +1348,15 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     limits at 25H (abominations 26 dead per 30 kills against 12, zombies 35 against 28) with 59 of 60 pulls clean: kept, the user told.
     Lich King r60 `build` `9c41f5107` (463's round one; 117 floor points and 50 sight lines probed, all good) and r61 `94687f26f` (465).
   - **257** runs no done boss (270): Deathwhisper, Sartharion and Festergut in 255 were filler on the board's word, the user asked why.
-  - **Lanes running:** Halion r12 `build` (464 and round 11's lost damage, located in the combat logs:
-    `polish/plans/halion-r12-build.md`).
-  - **Next lanes:** Halion r13 (why one Inferno wave in five reaches his tank late), Sindragosa (why the last tomb falls later), Council r23, Blood-Queen 25N faster, Rotface `positions`.
+  - **Merged for 258:** Council r23 `fix` `1c3388590` (Bloodlust at 25N was held back by its own area spell hold), the Naxx session's `7e87675aa`
+    (Kel'Thuzad), Halion r12 `build` `e188374c7` (464's 1, 3 and 4, round 11's lost damage back; no new places), the countdown session's
+    `dd2ba5297` with mod-dungeon-clear `899fd87`.
+  - **258:** Halion 25H (60) and 25N, Council 25H and 25N, Kel'Thuzad 10n, the countdown on in every raid. **259:** the countdown session's 210
+    pulls, which the user approved there: Hodir, Ignis and Loatheb 25n, Rotface 25n and 25h, Marrowgar and Blood-Queen 25h, 30 each, the
+    countdown on every second raid.
+  - **Lanes running:** Sindragosa r45 `fix` (why the last tomb falls later).
+  - **Next lanes:** Lich King `fix` (Shockwaves on the way into the first winter, 25H), Halion r13 (why one Inferno wave in five reaches his
+    tank late), Lich King 463's round two once r60 is read, Rotface `positions`.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
   constellation kite at (1602, -279), Halion's note `hal.burstlet` flipping every tick.
