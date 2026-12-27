@@ -68,6 +68,23 @@ bool InHazard(std::vector<Hazard> const& hazards, Point at)
                        [at](Hazard const& hazard) { return Distance(hazard.at, at) < hazard.inside; });
 }
 
+bool Crosses(Player* bot, Hazard const& hazard, Point to)
+{
+    Position const goal(to.x, to.y, bot->GetPositionZ());
+    Position const middle(hazard.at.x, hazard.at.y, bot->GetPositionZ());
+    return EncounterHelpers::SegmentCrossesCircle(bot->GetPosition(), goal, {middle, hazard.inside - WALK_PAST});
+}
+
+bool WalksInto(Player* bot, std::vector<Hazard> const& hazards, Point to)
+{
+    return std::any_of(hazards.begin(), hazards.end(),
+                       [=](Hazard const& hazard)
+                       {
+                           return Distance(hazard.at, At(bot)) > hazard.inside - WALK_PAST &&
+                                  Crosses(bot, hazard, to);
+                       });
+}
+
 bool StaysAtWork(Player* bot, Point spot)
 {
     if (InAddsPhase(bot))
@@ -100,8 +117,12 @@ std::optional<Point> StepSpot(Player* bot, std::vector<Hazard> const& hazards)
         return Distance(here, spot) + crowd * CROWD_COST;
     };
     auto const clear = [&hazards](Point spot) { return !InHazard(hazards, spot); };
-    std::optional<Point> const best =
-        CheapestStand(spots, cost, [&](Point spot) { return clear(spot) && StaysAtWork(bot, spot); });
+    auto const safe = [&](Point spot) { return clear(spot) && !WalksInto(bot, hazards, spot); };
+    std::optional<Point> best =
+        CheapestStand(spots, cost, [&](Point spot) { return safe(spot) && StaysAtWork(bot, spot); });
+    if (!best)
+        best = CheapestStand(spots, cost, safe);
+
     return best ? best : CheapestStand(spots, cost, clear);
 }
 
@@ -139,15 +160,8 @@ std::optional<Stand> WeaverStep(Player* bot) { return InAddsPhase(bot) ? StepOf(
 bool WayBlocked(Player* bot, Point to)
 {
     std::vector<Hazard> const hazards = HazardsFor(bot);
-    Position const goal(to.x, to.y, bot->GetPositionZ());
-    return InHazard(hazards, to) ||
-           std::any_of(hazards.begin(), hazards.end(),
-                       [&](Hazard const& hazard)
-                       {
-                           Position const middle(hazard.at.x, hazard.at.y, bot->GetPositionZ());
-                           return EncounterHelpers::SegmentCrossesCircle(bot->GetPosition(), goal,
-                                                                         {middle, hazard.inside - WALK_PAST});
-                       });
+    return InHazard(hazards, to) || std::any_of(hazards.begin(), hazards.end(),
+                                                [=](Hazard const& hazard) { return Crosses(bot, hazard, to); });
 }
 
 void CutCastsInFissures(Player* bot)
