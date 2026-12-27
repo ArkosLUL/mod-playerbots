@@ -23,8 +23,8 @@ missing.
 | Ability (ids) | Script, 10N / 25N / 10H / 25H | Guide | Bots |
 |---|---|---|---|
 | Cannons: Cannon Blast 69399/70172, Incinerating Blast 69401/70174 | 2 cannons on 10, 4 on 25 (spawn masks). Blast adds 6-10 heat, 500 ms; Incinerating spends it, 1000 + (heat - 10)² × 8, 1500 ms; 100 heat is Overheat 69487 (2.5 s); both reach 150 yd | spam Blast, Incinerate near full, aim the mortars | ranged DPS first, then melee, one per live cannon; Incinerate from 90 heat; mortars, then gunners, then anything on the enemy deck. A shot counts once the heat moves (`CastVehicleSpell` reports a refused cast as sent), and its cooldown is stamped on the cannon, which as a creature gets none of its own |
-| Below Zero 69705 | the freeze mage's 900 s channel stuns every cannon and ejects its gunner; first when the enemy ship falls under 90% and 45 s after his ship spawned, then 30-33.5 s after the last one dies | board, kill the mage, come back | see Boarding. The freeze mage is the one channelling Below Zero, else the one of his entry not channelling Shadow Channeling 43897, as the two portal mages do |
-| Captain (36939 / 36948), Battle Fury 69638 | attacks only players on his deck, never dies (his health is held at 1); each hit adds a stack, +10% on normal (72306 on 25), +12% on heroic (72307, 72308), 16 s, refreshed per stack; Cleave 15284 also hits the 2 players nearest his target within 10 yd of it in his front half (melee chain, no `spell_jump_distance` row); Rending Throw 70309 off melee, Taste of Blood 69634 under 65%; taunts diminish on him (`flags_extra` 0x80000) | a tank picks him up first and drags him to the edge; leave with the party; a defensive if the stacks climb | the board tank holds him on the near rail off the landing point ([Boarding](#boarding)) and spends a button at +50% and at +100% of his hit ([Defensives](#defensives)); retreat at +200% |
+| Below Zero 69705 | the freeze mage's 900 s channel stuns every cannon and ejects its gunner; first when the enemy ship falls under 90% and 45 s after his ship spawned, then 30-33.5 s after the last one dies | board, kill the mage, come back | see Boarding. He runs 48 yd from the portal to his slot, so he shows 5.4 s before the ice (Horde raid about 3 s). Three mages share his entry: his is the one whose transport home position is that slot (`GsbSide::freezeSlot`), set as he spawns |
+| Captain (36939 / 36948), Battle Fury 69638 | attacks only passengers of his own ship who stand on his deck (`CanAIAttack`), never dies (his health is held at 1); each hit adds a stack, +10% on normal (72306 on 25), +12% on heroic (72307, 72308), 16 s, refreshed per stack; Cleave 15284 also hits the 2 players nearest his target within 10 yd of it in his front half (melee chain, no `spell_jump_distance` row); Rending Throw 70309 off melee, Taste of Blood 69634 under 65%; taunts diminish on him (`flags_extra` 0x80000) | a tank picks him up first and drags him to the edge; leave with the party; a defensive if the stacks climb | the board tank holds him on the near rail off the landing point ([Boarding](#boarding)) and spends a button at +50% and at +100% of his hit ([Defensives](#defensives)); retreat at +200% |
 | Riflemen 36969 / Axethrowers 36968 | 4 on 10, 8 on 25, 30 s respawn; Shoot / Hurl Axe (2 s, rows 2195-2196) at players on the other ship | ranged clear them from the edge | home ranged, after boarders, in range only |
 | Mortars 36978 / Rocketeers 36982 | 2 on 10, 4 on 25, every 9 s: 69679, a 5 s cast at a player's spot on the raid's ship, the 71371 marker for 5 s from launch, then Explosion 4 yd centre to centre (69680, 69687; heroic 69688/69689 knock back) | move out; the cannons kill them, out of ranged reach (IC also sends the boarders) | dodge; cannons aim at them first |
 | Boarders: marines 36950 / reavers 36957, sergeants 36961 / 36960 | 12 s in, then every 60 s: 2 + 1 on 10, 4 + 2 on 25, through the portal to the raid's ship; Wounding Strike 69651; Bladestorm 69652, whose 69653 has no radius, so it hits nobody here; Desperate Resolve under 25%; Burning Pitch (a 5 yd patch for 3 s) on the hull when no player is valid | the home tank collects them, the raid kills the oldest first | home tank at the portal exit, taunts, one button per wave on it ([Defensives](#defensives)); home melee and ranged by rank |
@@ -37,11 +37,14 @@ missing.
 Bots only; humans hold no duty and a player's skull wins. Rebuilt once a second from the living group:
 
 - **board tank**: the first bot tank, main tank first; **home tank**: the next.
-- **cannon**: ranged DPS by guid, then melee DPS, one per live cannon.
+- **cannon**: ranged DPS by guid, then melee DPS, one per live cannon no real player sits in. Each owns one
+  seat (`GsbState::seat`): the one it sits in, else the nearest free one, kept through the freezes. A real
+  player's stays his from the mage's run until 10 s after the thaw.
 - **home heal**: 2 healers on 25, 1 on 10; the other healers **board heal**.
 - **boarder**: melee DPS; **home ranged**: ranged DPS. Ranged board only when no melee DPS bot exists.
 
-Below Zero ejects the cannoneers: melee ones board, ranged ones take an edge slot.
+Below Zero ejects the cannoneers: melee ones board, ranged ones wait within 8 yd of their own cannon and
+shoot boarders.
 
 Every bot takes its rocket pack from Zafod before the battle, a cannoneer before its seat; a mounted
 bot can board a cannon, and the seating action cancels its mount once seated. A bot
@@ -51,11 +54,13 @@ still without one holds no stand, since the stand would pull it back from Zafod.
 
 `gsb.board` per bot: `home`, `wait`, `go`, `back`, `retreat`.
 
-- A freeze sends the board tank across at once; the rest of the party walks to the launch point and
-  waits until the landing point is clear, the captain and his target both 12 yd or more off it, and a
-  tank holds him or the freeze is 15 s old. From 30 s they go regardless.
+- The freeze mage's appearance sends the board tank across at once; the rest of the party walks to the
+  launch point and follows once a tank, bot or player, has landed (or 2 s into the ice without one) and the
+  landing point is clear, the captain and his target both 12 yd or more off it. From 30 s of ice they go
+  regardless. Nobody waits for the tank to hold him: alone on that deck, a tank waited a median 4.6 s for his
+  first attack (39 freezes before `2b308c666`).
 - Jumps run launch point ↔ landing point (24 yd Alliance, 30 yd Horde), walking there first, but not
-  while a hazard covers it. The bot stops before it jumps: a jump launched mid-stride misfires.
+  while a rocket is about to land on it. The bot stops before it jumps: a jump launched mid-stride misfires.
 - On the enemy deck the board tank holds him on the near rail (the one facing the raid's ship), 16 yd
   along it from the landing point toward his post ([Coordinates](#coordinates)), taunting him off any
   non-tank. The spot is within taunt range of his post, so he comes to it from there, facing the rail;
@@ -66,12 +71,24 @@ still without one holds no stand, since the stand would pull it back from Zafod.
 - **Retreat**: once his stacks reach +200% (20 on normal, 17 on heroic) the party goes home, tank last,
   and boards again once his stacks are gone. Nobody hits him meanwhile, so they fall off 16 s after.
 
+**Which ship a bot belongs to** comes from `PlayerbotAI::UpdateAI`: once a second it looks for a deck under
+the bot. A rocket jump alone leaves it a passenger of the ship it left. From `2b308c666` to `eda197f8a` the
+check skipped every passenger, the captain ignored all boarders but rogues (Killing Spree clears the ship),
+and the kills were easier than they should be.
+
+That check finds no deck between the ships, so a jump it catches there stops in the air (28 of 1,501 jumps
+before `2b308c666`, one bot a pull): the bot loses its ship, and its chase then led it down below the deck.
+`GsbOverGap` holds everything else and the jump action walks it on in a straight line to the landing point,
+or home.
+
 ## Home deck
 
 - Home tank: holds the portal exit (the core's `SkybreakerTeleportExit` / `OrgrimsHammerTeleportExit`,
   transport-local) while no boarder is on deck, and taunts any boarder not on a tank, one per cooldown.
 - Healers and ranged: edge slots 5 yd apart, 4 and 8.5 yd inboard of the cannon line (transport-local),
-  healers nearest the landing.
+  healers nearest the landing. Only the first walk goes there. After that each stays where its last step or
+  jump ended (`hold`) and returns only when a boarder on this deck is out of its range, when a ranged has
+  no living gunner in range, or when a healer has the home tank out of range.
 - Melee home DPS and ranged: boarders on the home deck, highest rank first, then the closest to dying;
   ranged then riflemen in `reach spell` range, then mortars in range.
 
@@ -83,14 +100,20 @@ still without one holds no stand, since the stand would pull it back from Zafod.
   formation, flee, run away, random moves, collision steps, blink, disengage and avoid aoe are blocked
   while live: each can walk a bot off the edge.
 - Stands latch (park within 1 yd, walk back past 2.5) and hold every generic mover but attacks.
-- **Dodge**: anyone on deck and out of a cannon who stands within 5.5 yd of a mortar cast's spot or a
-  71371 marker, or inside a Burning Pitch patch's reach + 1.5, walks to the spot 6.5 yd clear (reach +
-  2.5) nearest its stand, so the walk home is short, or just past the reach when overlapping blasts leave
-  nothing that clear; `MOVEMENT_FORCED`, interrupting a cast only on heroic, whose explosion knocks back,
-  off the deck at its edge. Generic movers are held inside that clearance, or they'd walk the bot back
+- A walk to a stand, the jump or a cannon goes round a circle with a marker (`GsbWalkLeg`, at most 10 yd
+  longer), or stops until the rocket has landed.
+- **Dodge**: a rocket lands 10.9 s after its cast starts, 5 s of cast, then about 6 s with the 71371 marker
+  on the deck. Anyone on deck and out of a cannon who stands within 5.5 yd of a marker, or inside a Burning
+  Pitch patch's reach + 1.5, walks to the spot 6.5 yd clear (reach + 2.5) nearest its stand, a gunner nearest
+  its cannon, or just past the reach when overlapping blasts leave nothing that clear. A cast alone moves
+  nobody, but its spot is no place to step to. `MOVEMENT_FORCED`, interrupting a cast only on heroic,
+  whose explosion knocks back, off the deck at its edge. Generic movers are held inside that clearance, or they'd walk the bot back
   in. The sweep stays inside a box per hull from the core's crew slots (Skybreaker x -31..10, y -21..15;
   Orgrim's Hammer x -13..30, y -21..27, transport-local) and on the bot's deck:
   `FindNearestPositionClearOfHazards`' navmesh check refuses every point on a transport deck.
+- **A gunner's seat goes before a dodge** (`UpdateSeatRush`) while the mage has 20% health or less and for
+  4 s after the thaw, within 10 yd of his cannon. He sits through one rocket a freeze (8k), never through two
+  at once or a second one.
 
 ## Defensives
 
@@ -179,6 +202,8 @@ fall.
   reads: the captain (25N 34 of 2063 personal casts on `670b6c835`) or an axethrower on the enemy ship,
   out of a melee dealer's reach. The boarding party's hold covers this until the first thaw; after it,
   boarders cast on gunners again (25N 246 casts on `670b6c835`, decks not split).
+- A marker on the launch point holds the whole party up to 6 s: the jump has no second starting place.
+- Bots hold wherever a step ended inside the hull box, so a mast or cabin may hide a target from them.
 - The defensive thresholds are guesses until a pull shows the stacks against the tank's health.
 - A home tank's window latch ends once fewer than 3 boarders sit on it (and none is a Veteran), so a wave
   that flaps around 3 can cost a second button every 12 s or so. Kept so each fresh wave gets one.
@@ -204,7 +229,13 @@ any tank held the captain, in about 40% of freezes, where most deaths fall. Befo
 (`81843dbe3`) 25N lost 39 and kills took 1:52; before the near-rail spot (`8a026e2a0`, tank 6 yd from the
 landing point) 25N lost 138 to Cleave and 25H 42.
 
-**Open:** the defensive thresholds against the tank's health (`--defensives`), dodges against Explosion
+**On `9aed8c1b4`** (upstream merge `2b308c666` in, the captain ignores the boarders), 30 kills each: 25H
+median 2:37, 0.4 deaths a pull, a freeze 34.7 s, the party landing 16 s into it, 5,800 yd walked by the raid;
+25N median 2:03. Where that time went, and the picks built since:
+[video study](../../plans/gunship-video-study/gunship-video-study.PLAN.md).
+
+**Open:** boarding on the mage's run, staying put after a dodge and the owned seats, all three without a pull;
+the defensive thresholds against the tank's health (`--defensives`), dodges against Explosion
 hits, deaths by falls (the rescue's teleport 67335), the boarding party's saved burst (`--guide`, no pull
 yet), lust at the boarding (Known gaps).
 
@@ -212,11 +243,11 @@ yet), lust at the boarding (Known gaps).
 
 | Key | Shape | Says |
 |---|---|---|
-| `gsb.phase` | per bot | `fight`, `frozen` |
+| `gsb.phase` | per bot | `fight`, `mage` (he runs to his slot), `frozen` |
 | `gsb.duty` | per bot | the roster above |
 | `gsb.deck` | per bot | `friendly`, `enemy`, `between` (airborne), `cannon`, `falling` (6 yd under the lowest deck point) |
 | `gsb.board` | per bot | Boarding |
-| `gsb.stand` | per bot | `tank`, `landing`, `launch`, `exit`, `edge`, `none` |
+| `gsb.stand` | per bot | `tank`, `landing`, `launch`, `exit`, `edge`, `hold` (stays where it is), `cannon` (walks to its own), `none` |
 | `gsb.target` | per bot | the pick's rule: `skull`, `captain`, `mage`, `boarder`, `gunner`, `mortar`, `none` |
 | `gsb.cannon` | per cannoneer | the aim: `mortar`, `gunner`, `other`, `none`, `overheat` |
 | `gsb.dodge` | per bot | `rocket`, `pitch`, `none` |
@@ -228,9 +259,12 @@ yet), lust at the boarding (Known gaps).
 
 Each mortar cast is a hazard circle (69679, 4 yd). No cheat key. `tools/botobs/bosses/icecrown_gunship_battle.py`:
 `--phases`, `--duties`, `--decks`, `--boarding` (per freeze: the tank's go, a tank holding the captain, the
-party's go, the return), `--targets`, `--cannons`, `--dodges`, `--defensives`, `--cleave` (each Cleave's
-chain victims with their stand and distance from his target, and that target's distance from the landing
-point's bots; `--summary`), `--burst` (damage dealers' burst casts by their `gsb.target` pick, the base
+party's go, the return), `--freezes` (seconds from the ice: mage seen, tank and party landed, his first
+loss of health, each gunner's seat after the thaw, whom the captain attacks, attackers on the home deck),
+`--walking` (yards on foot by duty and deck, rocket hits, the most attackers on the home deck),
+`--targets`, `--cannons`, `--dodges`, `--defensives`, `--cleave` (each Cleave's chain victims with their stand and distance from his target, and that target's distance from the landing
+point's bots), `--burst` (damage dealers' burst casts by their `gsb.target` pick, the base
 gate's veto rows on personal cooldowns, the boarding party's casts and `icc burst window` holds until the
 first mage died, lust casts), `--cheats`, `--guide` (his Cleave target never within 10 yd of a board
 healer on the landing point; no boarding-party burst before the first mage died but on its `mage` pick).
+`--summary` runs `--freezes`, `--walking` and `--cleave`.

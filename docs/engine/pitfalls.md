@@ -413,6 +413,9 @@ Taking upstream's side on any of these compiles.
   upstream's flat 10% a piece ([itemization.md](../systems/itemization.md#set-bonuses)).
 - **`AttackersValue::IsPossibleTarget` has upstream's `IsInCombatWith(bot)` gate**, so helpers on `"possible targets"`
   find a mob slightly before the pull: `nullptr` is no test for "not engaged yet".
+- **`shipPassenger` in `PlayerbotAI::UpdateAI` holds only on maps that are not `Instanceable()`.** Without it a bot
+  that rocket-jumps to the other gunship stays a passenger of the one it left, and the enemy captain ignores it
+  ([icecrown-gunship-battle.md](../raids/icecrown-citadel/icecrown-gunship-battle.md)).
 
 ## State does not cross objects
 

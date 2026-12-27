@@ -121,3 +121,59 @@ Watch: a damage dealer dying on the enemy deck after its party's `back`
 **Retunes and back-outs.** None: the release is the user's decision.
 
 **Question.** Q1 in State.
+
+## Round 3 (on `670b6c835`)
+
+**Read.** `w173-icecrown-gunship-battle-25n-job1.md`, `-25h-job2.md`,
+`-10n-job3.md`, `-10h-job4.md`: 30 pulls each on `670b6c835`, all traced; every
+pull through `--burst`, `--guide`, `--boarding`; each damage dealer's burst
+cast against its snapshot target, deck and duty, and each death against the
+victim's `gsb.board` and deck (scratch).
+
+**Deaths.** 25N: melee 5, Cleave 3: iccn15 (C) 3, iccn23 (B) 2, iccn5 (B),
+iccn7 (A), iccn16 (A) 1. 25H: melee 4, Cleave 3: icch20 (B) 4, icch8 (B) 3.
+10N: iccn5 (B) 3. 10H: Cleave 8, melee 3: icch4 (A) 7, icch26 (B) 3, icch28
+(A) 1. Every victim was on the enemy deck but iccn7's (Cleave at 1:07, its
+deck `falling`), mostly
+in freezes a tank held at +22 to +51 s or never (iccn15, icch4); iccn15's
+three and icch4's 0:59 deaths came after the party's `back`, under an unheld
+captain, none after an Army of the Dead channel.
+
+**Verdict on R2.** The release works, per composition every damage dealer
+cast personal burst in every pull (25-man 180 of 180, 10-man 60 of 60); the
+captain took 25N 34 of 2063 casts, 25H 22 of 2441, 10N 12 of 603, 10H 12 of
+725 (149 of 150 before). Heroism 11 of 120 pulls (8 before). Deaths 25N 39 to
+8, 25H 17 to 7, 10N 1 to 3, 10H 8 to 11 (one build, no trend); kill median
+25N 1:52 to 1:40, 25H 2:32 to 2:30, 10N 1:32 to 1:29, 10H 2:15 to 2:13. Against
+the expected "boarding party on boarders or the mage": in 25-man it mostly
+cast on axethrowers out of reach (failure 2).
+
+**Task: decision 297.** The party's burst before the first thaw (failure 1):
+in 25-man it goes at 0:05-0:09, before the first boarders. A melee boarder
+with no boarder on deck has pick `none` (`ResolveTarget`,
+`GunshipTargets.cpp`), the generic target takes an axethrower on the enemy
+ship, and the base gate releases on that current target, a listed gunner
+(`BurstWindowStrategy.cpp:75`), 400 casts from the raid's deck in 25N, 418 in
+25H. In 10-man the first casts go on the first boarders at 0:14.
+
+**Fix.** `IccGunshipBurstWindow` (`GunshipBoarding.cpp`, declared in the new
+folder face `Gunship.h`, a `HookRows()` row in `ICCSeams.cpp`): until the
+first freeze ends (`GsbState::thawed`, latched in `UpdateFreeze`), a damage
+dealer that boards at a freeze (`BoardsAtFreeze`, split out of
+`InBoardingParty`: boarder, melee cannoneer, ranged when no melee dealer
+exists) gets `allowAll` only while its current target is the freeze mage
+(`state.mage`) and it stands on his deck. Lust passes; Hysteria, potions and
+trinkets wait with the rest. From the first thaw R2's release holds unchanged.
+Shared code: one row in `ICCSeams.cpp`, read only while the Gunship is live,
+so no other boss changes. The reader gains `party_burst`, a `--burst` line and
+the `--guide` check, with tests.
+
+**Next window should show:** "burst saved for the mage" passing in every
+pull, `icc burst window` hold rows on the party, its pre-thaw casts on the
+mage; the first freeze shorter than now (median 25N 34.3 s, 25H 35.8, 10N
+27.3, 10H 29.9); done rule still met at all four, deaths not up (25N 8, 25H 7,
+10N 3, 10H 11), Heroism about 11 of 120.
+
+**Retunes and back-outs.** None: the hold is the user's decision.
+
+**Questions.** None.
