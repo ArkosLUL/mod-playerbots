@@ -38,8 +38,10 @@ The leader is `GetRaidLeaderOnInstance`: a bot's master can be on another map.
 - **Owners**: a player's tank gets the add he holds. A dead owner is replaced by a free tank, else by the plate damage
   dealer of that half with the most health. Magnetic Pull swaps owners, that dealer too. Only the owner taunts, and only his
   add; no other tank row picks one.
-- Each half follows the [tank lead](README.md#tank-lead) of its owner.
-- **Places**: tanks at (3436.1, -2920.0) and (3522.9, -3002.6), 20 yd from the spawns; ranged and healers at (3441.0, -2942.0)
+- Each half follows the [tank lead](README.md#tank-lead) of its owner, healers those of both: a heal on one tank is threat on the
+  other add too, once that had him on its list.
+- **Places**: tanks at (3436.1, -2920.0) and (3522.9, -3002.6), 20 yd from the spawns; each fights his add where they meet until he
+  has a grip on it, for with his back to it he hits nothing. Ranged and healers at (3441.0, -2942.0)
   and (3500.5, -2997.9). Nobody chases an add off its platform, nobody changes sides.
 - **Balance** (`thaddius.held`): from 30% on, the lower add is held when it is 5 points ahead, until 2 points; at 5% always;
   once both are under 8%, never. Held means: no swing, shot, channel, pet or area damage from that half. Its tank goes on until 8%.
@@ -72,6 +74,8 @@ The leader is `GetRaidLeaderOnInstance`: a bot's master can be on another map.
 - **The add nearest a tank is his**: when the raid was not split at the pull, both tanks took Stalagg, Feugen came across, and half
   the raid stood at an empty platform (6 of 6 first pulls).
 - **The master as raid leader**: the split before the pull never ran in a test run, whose master stands on another map.
+- **Walking to the tank place right after the taunt**: no hit for up to 7 s, so the first shot, or a shield on the other tank, took
+  Feugen.
 - **A damage stop that only refused spells**: swings, auto shots and pets went on; 1 to 9 revivals a pull.
 - **`flee` from "enemy too close"** at the camps: 43 of 43 walks with one were late, 4 of 31 without.
 - **Asking `IsAlive` about the adds** kept the raid at two feigning ones until 1.7 s before he woke.
