@@ -50,9 +50,9 @@ Compositions A, B, C at 25H on `2a7609eb6`: 10 of 10 each, 1:21, 1:24, 1:31.
 1. **Army of the Dead keeps the captain at 22 to 33 stacks**, so the board
    starts the second freeze in `retreat`: 11 of 20 at 25H, 2 of 7 at 25N. The
    tank goes 11 to 18 s late and the freeze lasts 27.7 s instead of 16.3. He was
-   on a ghoul before 12 of these 13 and before none of the other 14. Not fixed:
-   outside round 5's plan. Fix to build next: hold `army of the dead` while the
-   Gunship is live, as Blood Princes and Rotface do.
+   on a ghoul before 12 of these 13 and before none of the other 14. Built
+   2026-12-27 (462): `icc gunship army hold`; plays in window 254. Read: a second
+   freeze that starts in `retreat` lasts 16 to 18 s, not 28.
 2. The party walks 21 yd before and 31 after each jump and lands 7.9 s after the
    mage shows (25N 18, 31 and 6.7). R5, not run.
 3. A quarter of the jumps are stopped in the air by the ship check, and that
@@ -119,8 +119,9 @@ Compositions A, B, C at 25H on `2a7609eb6`: 10 of 10 each, 1:21, 1:24, 1:31.
 - 456: all six proposals of the 25H video study and the passenger fix: 1, 2, 3
   and 5 in one round, then 4, then 6 alone with its yards apart.
 
-**Open questions.** Shall death knights keep Army of the Dead during this fight
-(failure 1)? Recommended, before proposal 6.
+- 462: death knights hold Army of the Dead for the whole fight, nothing else.
+
+**Open questions.** None.
 
 ## Round 5 (on `2a7609eb6`)
 
