@@ -1327,14 +1327,16 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     of walking a pull and leave it under two healers 12% of the time (2%). Asked the user. Plan `polish/plans/thorim-r77-positions.md`;
     its reader fix is in: the walk judge knows the Lightning Charge cone.
   - **Merged for 256:** the Naxx session's `2d53e0bd4` (Thaddius, Kel'Thuzad), Lich King r59 `fix` `7a3e69e60` (Defiles carried back, a stone for
-    the druid, r58's 2 and 5 out). Asked the user: ranged off the Vile Spirits.
+    the druid, r58's 2 and 5 out).
   - **256**, both countdown settings on: Lich King 25H and 25N (r59) with a recording, Marrowgar and Blood-Queen 25H and 25N (the countdown session's
     120 pulls), Thaddius and Kel'Thuzad 25n and 10n, Gluth 25n (the Naxx session's 150). Its first build recompiled every file and at the four
     jobs allowed beside a window would have taken over half an hour: stopped at 19:36 and started again at twelve, the raids being over.
   - **Merged for 257:** Gunship r6 `build` `966abcfb7` (456's proposal 6; its landing places on the enemy deck are ones bots stood on), Valithria r22 `positions` `7c35375cf` (portal healers stop 5.5 yd short of a portal, land in an arc, wait past each cloud;
     replayed 5:16 to 4:58 at 25N, 5:01 to 4:53 at 25H). It is in 256's build too, without pulls there. r21's changes 3 and 6 broke their
     limits at 25H (abominations 26 dead per 30 kills against 12, zombies 35 against 28) with 59 of 60 pulls clean: kept, the user told.
-  - **Lanes running:** Lich King r60 `build` (463's round one), Halion r12 `build` (464 and round 11's lost damage, located in the combat logs:
+    Lich King r60 `build` `9c41f5107` (463's round one; 117 floor points and 50 sight lines probed, all good) and r61 `94687f26f` (465).
+  - **257** runs no done boss (270): Deathwhisper, Sartharion and Festergut in 255 were filler on the board's word, the user asked why.
+  - **Lanes running:** Halion r12 `build` (464 and round 11's lost damage, located in the combat logs:
     `polish/plans/halion-r12-build.md`).
   - **Next lanes:** Halion r13 (why one Inferno wave in five reaches his tank late), Sindragosa (why the last tomb falls later), Council r23, Blood-Queen 25N faster, Rotface `positions`.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
@@ -5421,6 +5423,9 @@ proposal of the study is agreed.
      the same round. 2, the raid pull countdown, is on by default for every boss that has it (`b2f0af436`, the user: "Turn it on, I am happy how
      it works"), so kill times shift by a few seconds from window 257 on; a window without it needs `Playerbots.RaidPrePull = 0`. 5 (Heroism at
      the pull) replaces 449 only once a window shows 75% at about 1:47. His health stays at 1.3: the user saw the figures and gave no word.
+465. **Ranged stay on the Lich King through the Vile Spirits** (2026-12-27, the user to the question of round 59: "Try the LK phase 3 change
+     you suggested"). Every size and difficulty; the free tank's soak and taunts stay. Out again if a wave's Spirit Bursts kill a fifth more
+     (1.11 a wave at 25N in window 251, so over 1.33). Lich King r61.
 
 ## Facts
 
