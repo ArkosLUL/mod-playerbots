@@ -27,7 +27,7 @@
     valithria_dreamwalker.py <file> --defensives  tank buttons and calls to a human tank
     valithria_dreamwalker.py <file> --cheats   cheat uses in this pull
     valithria_dreamwalker.py <file> --guide    each guide tactic: its measured value, pass or fail
-    valithria_dreamwalker.py <file> --backouts the figures the round 21 changes are judged by, each with its limit
+    valithria_dreamwalker.py <file> --backouts the figures rounds 21 and 22 are judged by, each with its limit
     valithria_dreamwalker.py --window [--traces <folder>] [--jobs <n>] <report>...  the same figures pooled over the
                                                pulls of each window report, pass or fail, and the --guide fails
 
@@ -47,12 +47,12 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
   phased away from the adds, and from everyone outside. `vd.dream` is the flight rule per bot:
   `refresh` (its nearest cloud), `gather` (onto the group's leader, older builds only), `cloud` (the
   shared one), `human` (onto a player in Dream State), `wait` (9 yd off a cloud another dreamer holds for
-  its carry, while its own stacks won't carry and no shared cloud is left), `hover`, `descend` (the last 3.5 s), `land`
-  (still in the air after it), `none`; a heroic bot at the stack cap (`STACK_CAP`, 30; 25 up to build
-  72e8bfe59) or more flies `clear` (low under the
-  shared cloud's bearing), `approach` (12 yd off the cloud it will take, from 10 s left) and `carry`
-  (into it, from 7 s left, or `join` from 8.5 s while another dreamer is within 8 yd of it) instead,
-  plus `refresh`. `vd.cloud` is written by the bot that moves the shared cloud:
+  its carry, while its own stacks won't carry and no shared cloud is left), `hover`, `descend` (the last
+  3.5 s, straight down), `arc` (the same to its own place 20 yd from her), `land` (still in the air after
+  it), `none`; a heroic bot at the stack cap (`STACK_CAP`, 30; 25 up to build 72e8bfe59) or more flies
+  `clear` (low under the shared cloud's bearing), `approach` (12 yd off the cloud it will take, from
+  10 s left) and `carry` (into it, from 7 s left, or `join` from 8.5 s while another dreamer is within
+  8 yd of it) instead, plus `refresh`. `vd.cloud` is written by the bot that moves the shared cloud:
   `cloud` and the unit, or `none`. `--vigor` counts a stack gain inside a window (plus 1.5 s) as a
   cloud reaching the bot; Aura Mastery 31821 is a `cast` row.
 - **`vd.nova` is a bot mage's suppresser post**: `walk` to its spot 28-40 yd out on its half's lead
@@ -116,7 +116,9 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
 - **`vd.portalskip` is her health as a portal wave opened at 97% or more**, a raid-wide latch, `0` once
   the wave is gone: the portal healers drop their claims and keep healing her. `--guide` leaves out stack
   lapses between a skip and the bot's next dream.
-- **`--backouts` reads the round 21 changes**, each against the limit it is taken back at. Yards are steps of
+- **`--backouts` reads the round 21 and 22 changes**, each against the limit it is taken back at. A portal walk's
+  yards are its bot's steps since its last dream while its newest order was `icc valithria portal`, a height at a
+  dream's end lies between the samples round it. Yards a minute are steps of
   0.25 to 15 yd between snapshots at most 600 ms apart, outside Dream State. A Holy Light on the parked pet
   finished when the casting column stayed set through 85% of its cast time and its caster cast nothing else.
   A worm counts as old after 10 s on tanks. Counts of deaths and channelling take kills only: a wipe piles
@@ -175,6 +177,7 @@ import dataclasses
 import math
 import pathlib
 import re
+import statistics
 import sys
 from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor
@@ -196,7 +199,7 @@ DREAM_STATE = 70766
 NO_CLAIM = "0"
 HEALER_DUTIES = {"1": "raid", "2": "portal", "0": "released"}
 FLIGHTS = ("refresh", "gather", "cloud", "human", "hover", "wait", "clear", "approach", "carry", "join", "descend",
-           "land", "none")
+           "arc", "land", "none")
 TIERS = ("skull", "owned", "skeleton", "suppresser", "archmage", "zombie", "abomination", "worm", "none")
 KILL_RANK = {"skeleton": 0, "suppresser": 1, "archmage": 3, "zombie": 4, "abomination": 5, "worm": 5}
 HEROIC_RANGED_RANK = {**KILL_RANK, "zombie": 3, "archmage": 4}
@@ -222,6 +225,12 @@ BEACON_HEALS = {53652, 53654}
 SUPPRESSER = 37863
 SUPPRESSION = 70588
 TARGET_ACTION = "icc valithria target"
+PORTAL_ACTION = "icc valithria portal"
+WALK_JOBS = {"icc valithria dream": "flies to a cloud"}
+FLOOR_Z = 364.87
+ALOFT_YD = 3.5
+LATE_ENTRY_MS = 3000
+LATE_KILL_MS = 310000
 ABOMINATION = 37886
 ADD_KINDS = {36791: "skeleton", 37863: "suppresser", 37907: "worm", 37868: "archmage", 37934: "zombie",
              ABOMINATION: "abomination"}
@@ -272,6 +281,8 @@ NITRO_SAVE_MS = 20000
 NITRO_COOLDOWN_MS = 180000
 NITRO_CLOSE_YD = 14.0
 DREAM_FULL_MS = 19000
+ENTRY_LOOK_MS = 27000
+ENTRY_SLACK_MS = 600
 AURA_MASTERY = 31821
 FROST_NOVA = {122, 865, 6131, 10230, 27088, 42917}
 NOVA_HIT_YD = 11.0
@@ -2482,6 +2493,56 @@ def old_worms(trace: Trace) -> list[int]:
     return [last[guid] - when for guid, when in old.items()]
 
 
+def portal_entries(trace: Trace) -> dict:
+    """Per bot dream: `walks`, the yards it walked to the portal since its last dream, and `late`, the ms from the
+    wave's opening to its entry; of the dreams lived through, `aloft`, the yards over her floor at each one's end;
+    and `first`, the clouds in each bot's first full dream."""
+    orders: dict[int, list[tuple[int, str]]] = collections.defaultdict(list)
+    for rec in trace.of("move"):
+        if rec.get("ok"):
+            orders[rec["g"]].append((rec["t"], rec.get("by") or ""))
+    tracks: dict[int, list[tuple[int, list]]] = collections.defaultdict(list)
+    for when, rows in live_snaps(trace):
+        for guid, row in rows.items():
+            if guid in trace.roles:
+                tracks[guid].append((when, row))
+    opened = [row["open"] for row in waves(trace) if row["open"] is not None]
+    since: dict[int, int] = {}
+    seen = set()
+    walks, late, aloft, first = [], [], [], []
+    for dream in dream_gains(trace):
+        bot = dream["bot"]
+        if bot in trace.humans:
+            continue
+        track, given = tracks[bot], orders[bot]
+        times = [when for when, _ in track]
+        begin = max(since.get(bot, 0), dream["start"] - ENTRY_LOOK_MS)
+        since[bot] = dream["stop"]
+        yards = 0.0
+        low, high = bisect.bisect_left(times, begin), bisect.bisect_right(times, dream["start"])
+        for (before, old), (when, row) in zip(track[low:high], track[low + 1:high]):
+            order = bisect.bisect_right(given, (before, chr(0x10FFFF))) - 1
+            step = apart(row, old)
+            if (order >= 0 and given[order][1] == PORTAL_ACTION and when - before <= SAMPLE_GAP_MS
+                    and STEP_YD[0] < step < STEP_YD[1]):
+                yards += step
+        walks.append(yards)
+        waited = [dream["start"] - when for when in opened if when <= dream["start"] + ENTRY_SLACK_MS]
+        if waited:
+            late.append(max(waited[-1], 0))
+        if dream["died"]:
+            continue
+        after = bisect.bisect_left(times, dream["stop"])
+        if 0 < after < len(track):
+            (before, old), (when, row) = track[after - 1], track[after]
+            part = (dream["stop"] - before) / max(when - before, 1)
+            aloft.append(old[3] + (row[3] - old[3]) * part - FLOOR_Z)
+        if bot not in seen and dream["stop"] - dream["start"] >= DREAM_FULL_MS:
+            first.append(len(dream["gains"]))
+        seen.add(bot)
+    return {"walks": walks, "late": late, "aloft": aloft, "first": first}
+
+
 def backout_figures(trace: Trace) -> dict:
     """What `BACKOUTS` judges, for one pull."""
     lives = {row["kind"]: row["lives"] for row in add_lives(trace)}
@@ -2490,7 +2551,11 @@ def backout_figures(trace: Trace) -> dict:
     pet = pet_heals(trace)
     settled = [hold["yards"] for hold in abomination_holds(trace) if hold["yards"] is not None]
     hits = [last_hit(death) for death in combat_deaths(trace)]
-    return {"kill": killed(trace), "ms": icc.pull_end(trace), "pet": pet["timed"], "landed": pet["landed"],
+    duties = healer_duties(trace)
+    return {**portal_entries(trace), "heroic": icc.difficulty(trace).endswith("H"),
+            "lapsed": bool(vigor(trace)["lapses"]),
+            "healers": sum(duties.get(death["g"]) == "portal" for death in combat_deaths(trace)),
+            "kill": killed(trace), "ms": icc.pull_end(trace), "pet": pet["timed"], "landed": pet["landed"],
             "sprayed": sum(hit["aimed"] is False for hit in spray_hits(trace)["hits"]),
             "settled": len(settled), "off": sum(away > SETTLE_NEAR_YD for away in settled),
             "mauled": len(abomination_deaths(trace)["rows"]),
@@ -2530,10 +2595,15 @@ class Backout:
     measure: Callable[[list[dict]], float | None]
     holds: Callable[[float], bool]
     form: Callable[[float], str]
+    heroic: Callable[[float], bool] | None = None
 
 
 def one_place(value: float) -> str:
     return f"{value:.1f}"
+
+
+def one_pct(value: float) -> str:
+    return f"{100 * value:.1f}%"
 
 
 def whole(value: float) -> str:
@@ -2544,7 +2614,19 @@ def seconds(value: float) -> str:
     return f"{value / 1000:.1f} s"
 
 
-BACKOUTS = (
+def average(values: list[float]) -> float | None:
+    return sum(values) / len(values) if values else None
+
+
+def average_middle(values: list[float]) -> float | None:
+    return statistics.median(values) if values else None
+
+
+def in_thirty(rows: list[dict], key: str) -> float | None:
+    return 30 * sum(row[key] for row in rows) / len(rows) if rows else None
+
+
+ROUND_21 = (
     Backout("1", "pet heals finished", ">= 80%",
             lambda rows: share(sum(row["landed"] for row in rows), sum(row["pet"] for row in rows)),
             lambda v: v >= 0.8, pct),
@@ -2576,13 +2658,38 @@ BACKOUTS = (
                                len(pooled(rows, "skips"))),
             lambda v: v >= 0.8, pct),
 )
+ROUND_22 = (
+    Backout("1", "yards a portal walk", "<= 13", lambda rows: average(pooled(rows, "walks")),
+            lambda v: v <= 13, one_place),
+    Backout("1", "entries over 3 s after the opening", "<= 1%",
+            lambda rows: share(sum(ms > LATE_ENTRY_MS for ms in pooled(rows, "late")), len(pooled(rows, "late"))),
+            lambda v: v <= 0.01, one_pct),
+    Backout("2", "dreams ended over 3.5 yd up", "<= 1%",
+            lambda rows: share(sum(up > ALOFT_YD for up in pooled(rows, "aloft")), len(pooled(rows, "aloft"))),
+            lambda v: v <= 0.01, one_pct),
+    Backout("2", "portal healer deaths, 30 pulls", "<= 4, heroic 12", lambda rows: in_thirty(rows, "healers"),
+            lambda v: v <= 4, one_place, lambda v: v <= 12),
+    Backout("3", "clouds in a healer's first dream", ">= 8.3, heroic 6.8", lambda rows: average(pooled(rows, "first")),
+            lambda v: v >= 8.3, one_place, lambda v: v >= 6.8),
+    Backout("3", "stacks kept failed, 30 pulls", "<= 3", lambda rows: in_thirty(rows, "lapsed"),
+            lambda v: v <= 3, one_place),
+    Backout("all", "pulls past 5:10, 30 pulls", "<= 10, heroic 7",
+            lambda rows: 30 * share(sum(row["ms"] > LATE_KILL_MS for row in rows), len(rows)),
+            lambda v: v <= 10, one_place, lambda v: v <= 7),
+    Backout("all", "median kill", "<= 5:16, heroic 5:01",
+            lambda rows: average_middle([row["ms"] for row in rows if row["kill"]]),
+            lambda v: v < 317000, clock, lambda v: v < 302000),
+)
 
 
 def print_backouts(rows: list[dict]) -> None:
-    for backout in BACKOUTS:
-        value = backout.measure(rows)
-        print(f"    {backout.change:<8}  {backout.name:<34}  {verdict(value, backout.holds):<4}  "
-              f"{backout.form(value) if value is not None else '-':>8}  [{backout.limit}]")
+    for number, backouts in ((21, ROUND_21), (22, ROUND_22)):
+        print(f"    round {number}")
+        for backout in backouts:
+            value = backout.measure(rows)
+            holds = backout.heroic if backout.heroic and rows[0]["heroic"] else backout.holds
+            print(f"    {backout.change:<8}  {backout.name:<34}  {verdict(value, holds):<4}  "
+                  f"{backout.form(value) if value is not None else '-':>8}  [{backout.limit}]")
     kills = sum(row["kill"] for row in rows)
     worms = pooled(rows, "worms")
     print(f"    {len(rows)} pull(s), {kills} kill(s); in all pulls {sum(row['mauled'] for row in rows)} abomination and "
@@ -2595,7 +2702,7 @@ def print_backouts(rows: list[dict]) -> None:
 def show_backouts(trace: Trace) -> None:
     if refuse(trace, "BACKOUTS"):
         return
-    print("  per round 21 change: this pull's figure and the limit over 30 pulls it is taken back at; one pull "
+    print("  per change: this pull's figure and the limit over 30 pulls it is taken back at; one pull "
           "decides nothing, pool them with --window\n")
     print_backouts([backout_figures(trace)])
 
@@ -2669,7 +2776,7 @@ SECTIONS = (
     ("defensives", "tank buttons and calls to a human tank", show_defensives),
     ("cheats", "cheat uses in this pull", show_cheats),
     ("guide", "each guide tactic: its measured value, pass or fail", show_guide),
-    ("backouts", "the figures the round 21 changes are judged by, each with its limit", show_backouts),
+    ("backouts", "the figures rounds 21 and 22 are judged by, each with its limit", show_backouts),
 )
 
 

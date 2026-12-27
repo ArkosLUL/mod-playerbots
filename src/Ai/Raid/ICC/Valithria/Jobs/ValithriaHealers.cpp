@@ -188,8 +188,6 @@ bool Dire(Player* player)
            Margin(player, DREAMER_DIRE_PCT, DREAMER_DIRE_SECONDS) < 1.0f;
 }
 
-bool KiteSelfHeals(Player* bot) { return bot->HasAura(SPELL_VD_TWISTED_NIGHTMARES) && LowMargin(bot) < 1.0f; }
-
 void NoteKiteHeal(Player* bot, bool self)
 {
     NoteDerived(bot, "vd.lowheal", self ? "kite " + RaidObs::DescribeAssignment(bot->GetGUID()) : std::string("none"));
@@ -245,6 +243,23 @@ Player* LowDreamer(VdState const& st, Player* bot, std::vector<Player*> const& m
 
     return lowest;
 }
+
+Position PortalStand(Player* bot, Position const& portal)
+{
+    float const gap = bot->GetExactDist2d(portal);
+    if (gap <= VD_PORTAL_STAND)
+        return portal;
+
+    float const scale = VD_PORTAL_STAND / gap;
+    return Position(portal.GetPositionX() + (bot->GetPositionX() - portal.GetPositionX()) * scale,
+                    portal.GetPositionY() + (bot->GetPositionY() - portal.GetPositionY()) * scale,
+                    portal.GetPositionZ());
+}
+}
+
+bool NightmaresLow(Player* player)
+{
+    return player->HasAura(SPELL_VD_TWISTED_NIGHTMARES) && LowMargin(player) < 1.0f;
 }
 
 Creature* ClaimedOpenPortal(VdState const& st, Player* bot)
@@ -444,8 +459,8 @@ bool GetVdPortalWalk(PlayerbotAI* botAI, Position& spot, Creature*& portal)
     if (claim == st->claimSpot.end())
         return false;
 
-    spot = claim->second;
-    portal = RealPortalAt(*st, bot, spot);
+    spot = PortalStand(bot, claim->second);
+    portal = RealPortalAt(*st, bot, claim->second);
     if (portal)
         return true;
 
@@ -474,7 +489,7 @@ Unit* GetVdHealTarget(PlayerbotAI* botAI)
 
     if (Kiting(*st, bot))
     {
-        NoteKiteHeal(bot, KiteSelfHeals(bot));
+        NoteKiteHeal(bot, NightmaresLow(bot));
         return nullptr;
     }
 
@@ -534,7 +549,7 @@ Player* GetVdKiteSelfHeal(PlayerbotAI* botAI)
     if (!st || !IsDutyBot(bot) || !IsHealer(bot) || Dreaming(bot) || !Kiting(*st, bot))
         return nullptr;
 
-    bool const self = KiteSelfHeals(bot);
+    bool const self = NightmaresLow(bot);
     NoteKiteHeal(bot, self);
     return self ? bot : nullptr;
 }

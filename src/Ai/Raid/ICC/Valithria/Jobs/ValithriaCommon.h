@@ -61,9 +61,11 @@ constexpr float VD_FLOOR_RADIUS = 30.0f;
 constexpr float VD_KITE_RADIUS = 25.0f;
 constexpr uint8 VD_KITE_POINTS = 24;
 
-constexpr float VD_STAND_PARK = 1.0f;
-constexpr float VD_STAND_UNPARK = 2.5f;
-static_assert(VD_STAND_PARK < VD_STAND_UNPARK, "a walk has to end inside its own trigger");
+constexpr float VD_PORTAL_STAND = 5.5f;
+constexpr float VD_STAND_PARK = 6.0f;
+constexpr float VD_STAND_UNPARK = 7.0f;
+static_assert(VD_PORTAL_STAND < VD_STAND_PARK && VD_STAND_PARK < VD_STAND_UNPARK,
+              "a walk has to end inside its own trigger");
 
 constexpr int8 VD_WEST = 1;
 constexpr int8 VD_EAST = -1;

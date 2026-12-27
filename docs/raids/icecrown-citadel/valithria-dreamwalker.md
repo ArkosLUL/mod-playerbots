@@ -35,7 +35,7 @@ a creature's on players: centre to centre.
 navprobe `--nav 0x09` settles every point within 30 yd of her at 364.86-364.88, 11 rings of up to 48 headings, each in
 sight of her; 427 sight lines from the 25 yd ring to every cloud spawn and between every pair of clouds are clear. Every
 derived stand stays in that disc: dodge spots, the kite ring at 25 yd (24 points), the heal walk to 25 yd, the landing
-point (the bot's bearing from her, at most 25 yd out, 1 yd above her), the tanks' waiting stands 18 yd from her along y
+points (20 yd out, or the bot's own bearing at most 25 yd out, 1 yd above her), the tanks' waiting stands 18 yd from her along y
 (west +y, east -y), the raid healer's 5 yd from her toward the entrance (+x), the parked pet's 2 yd that way, Frost Trap
 spots 25-28 yd out on a suppresser's bearing and a Disengage's landing. Her spawn settles at 364.873. Exceptions:
 
@@ -65,6 +65,8 @@ changes; numbered decisions are in the ICC plan. Commits name the build a figure
   heal target walks them off the portal.
 - **Healing her goes by name**: she is no party member, so no generic heal reaches her. Earth Shield and Sacred Shield
   stay on the tank.
+- **A portal healer waits 5.5 yd short of its portal**: a click works from 8 yd (5.5 yd plus both reaches), and walking
+  onto the spot cost 20 yd a wave. The stand must stay within that reach, or the bot walks again as the portal opens.
 - **A portal click needs the bot out of form and cast first**: it casts Dream State, which a cast in progress refuses.
   An open portal is worth a dropped cast or the rest of a kite or dodge leg.
 - **No portal once she is at 97%** (`vd.portalskip`, decision 429): in 8 of 29 kills the healers went into the last
@@ -83,6 +85,14 @@ changes; numbered decisions are in the ICC plan. Commits name the build a figure
 
 ### Dream State
 
+- **Dreamers wait 3 yd past the shared cloud, toward the next one**: a cloud sees a player from 5 yd plus reach and bursts
+  10 yd wide 0.5 s later, so the group stays inside both with a shorter hop. 4 yd past loses clouds that drift. A burst
+  counts as the shared cloud's within 10 yd of it, or as that of a used one still up and nearer, since the nearest one
+  can then be the next.
+- **The first cloud is the one nearest the portal healers' middle**, not the first dreamer: they enter apart.
+- **Dreamers land 45° apart, 20 yd from her**, round the group's bearing: portals open 20-30 yd out, on 25-man all round her, and
+  bots landing in a heap shared the near ones. With one low on Twisted Nightmares all go straight down, the shorter
+  flight, which leaves time for a timed heal.
 - **One shared cloud from the start, led by the lowest guid** (`vd.dream`, decision 82), a solo refresh only to save
   stacks. Wowhead's refresh-then-gather reached a median 5 clouds a dream at 25N and 4 at 25H.
 - **Stacks never drop**: portal healers take every wave, heroic too. Dreams come about 46.5 s apart, past Vigor's 40 s,
@@ -234,19 +244,23 @@ Kills of 30:
 | `72e8bfe59` (heroic gets the zone buff) | 27 (clean 8/9/7) | 24 (clean 6/6/8) |
 | `50b75b0cb` | 30 (clean 10/10/10) | 30 (clean 9/7/8, B one short) |
 | `414f52d69` | 28 (clean 9/9/9), a median 6:24 and 1 death | 27 (clean 9/7/9), a median 6:13 and 2 deaths |
+| `1a067e078` (decision 429) | 30 (clean 10/10/10), a median 5:16 and 1 death | 60 of 60 (59 clean), a median 5:01 and 2 deaths |
 
-**`--guide` over the 60 pulls on `414f52d69`** (fails of 30, 25N/25H): stacks kept 1/5, acid burst kicked 3/1, stacks
-per dream 0/4, dreamers alive (heroic only) 4, suppressers on her 1/3, suppressers novaed 2/1, frost trap 1/1. `tank
-stand`, `own half`, `kill order` and `pet beacon` there scored the tactics before decision 429 and the heals started,
-not finished.
+**`--guide` on `1a067e078`** (fails of 30 at 25N, of 60 at 25H): acid burst kicked 12/15, though a burst then hits 0.1
+to 0.2 players a pull; stacks per dream 0/11, stacks kept 0/3, the rest 2 or fewer.
 
-**Before decision 429** (`--backouts`, 25N/25H on `414f52d69`): pet heals finished 0.6%/0.6%, sprays on others 7.1/7.3 a
-kill, abominations settled over 8 yd from their place 64%/65%, melee 306/303 and ranged 172/169 yd a minute, suppressers
-channelling 106/101 s a kill, skeletons over 15 s 8.9%/12.5%, archmages a median 13.0/13.4 s, burst hits 2.1/1.9 a pull.
+**What decision 429 changed** (`--backouts`, 25N/25H, `414f52d69` → `1a067e078`): pet heals finished 0.6%/0.6% →
+100%/100%, sprays on others 7.1/7.3 → 1.9/1.6 a kill, abominations settled over 8 yd from their place 64%/65% →
+14%/12%, melee 306/303 → 261/256 and ranged 172/169 → 119/119 yd a minute, suppressers channelling 106/101 → 67/52 s a
+kill, burst hits 2.1/1.9 → 0.1/0.2 a pull. Worse: abomination melee deaths in 30 kills 4/20 → 11/26, zombie melee ones
+18/23 → 16/35.
 
-**Open** (deaths a pull on `414f52d69`, 25N/25H):
+**Open** (deaths a pull on `1a067e078`, 25N/25H):
 
-- Worm melee 1.1/1.2, zombie melee 1.0/1.3, abomination melee 0.7/1.6, Flesh Rot 0.3/0.1, Gut Spray 0/0.4.
+- Zombie melee 0.5/1.2: 59 of 70 heroic victims had the zombie on them for under 1 s, so a kite can't answer it.
+- Abomination melee 0.4/0.9: 44 of 52 heroic ones within 15 s of its spawn; 24 of 43 left the tank after 2.3-3.6 s, a
+  taunt's length.
+- Worm melee 0.2/0.2; Gut Spray, Flesh Rot and Twisted Nightmares under 0.1 each.
 - Heroic dreamers die at 25-37 stacks when add melee, a Gut Spray or an Acid Burst lands on top of Twisted Nightmares.
 - Frost Nova was late on 21 of 289 heroic half-waves on `852104884` (the spray-cone walk loop).
 - A paladin dreamer back at low health re-beacons her before healing itself.
@@ -262,7 +276,7 @@ channelling 106/101 s a kill, skeletons over 15 s 8.9%/12.5%, archmages a median
 | `vd.portalclaim` | traced map, healer → pre-effect | The claimed portal; `0` once it lapses |
 | `vd.portalskip` | latch | Her health as a portal wave the healers skip opened (97% or more); `0` once it is gone |
 | `vd.lowheal` | per bot healer | `dream`, `dire` or `out` and the low dreamer it heals first; `fly` with instants only while its stacks need a later cloud, `descent` in the last 3.5 s; `hold` while its heal on one casts in Dream State; `kite` and itself while it heals itself on a kite; `none` |
-| `vd.dream` | per bot | The flight rule: `refresh`, `cloud`, `human`, `wait`, `hover`, capped `clear`, `approach`, `carry`, `join`, `descend`, `land`, `none`; `gather` (onto the leader) in older traces |
+| `vd.dream` | per bot | The flight rule: `refresh`, `cloud`, `human`, `wait`, `hover`, capped `clear`, `approach`, `carry`, `join`, `descend` (straight down), `arc` (to its own landing place), `land`, `none`; `gather` (onto the leader) in older traces |
 | `vd.cloud` | the bot that moves the shared cloud | `cloud` and the unit, `none` |
 | `vd.target` | per tank and damage dealer | `skull`, `owned`, the add kind, `none` |
 | `vd.side` | traced map, tank or damage dealer → half | `1` west (+y of her), `2` east |
@@ -290,7 +304,8 @@ s of it. Aura Mastery, Frost Nova (no target), Frost Trap, Nitro Boosts and Holy
 slick 13810 is a hazard row.
 
 `tools/botobs/bosses/valithria_dreamwalker.py --help` says what each flag prints; `--guide` holds each tactic against
-its threshold, `--backouts` each figure decision 429 is judged by against the limit at which its change is taken back,
+its threshold, `--backouts` each figure decision 429 and the portal healers' places are judged by against the limit at
+which its change is taken back,
 `--summary` adds the first four sections, and the banner names declared keys the pull never wrote. `--window [--traces
 <folder>] [--jobs <n>] <report>...` pools `--backouts` and the `--guide` fails over a window report's pulls, all and per
 composition.
