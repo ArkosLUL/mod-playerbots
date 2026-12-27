@@ -58,6 +58,7 @@ struct GsbState
     std::unordered_map<ObjectGuid, uint32> edgeSlot;
     bool rangedBoard = false;
 
+    bool boarding = false;
     bool frozen = false;
     bool thawed = false;
     uint32 frozenSinceMs = 0;

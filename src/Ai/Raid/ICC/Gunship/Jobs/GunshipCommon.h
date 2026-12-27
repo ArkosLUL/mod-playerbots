@@ -40,7 +40,6 @@ constexpr float GSB_ARTILLERY_RADIUS = 4.0f;
 constexpr uint32 SPELL_GSB_BURNING_PITCH = 69660;
 constexpr float GSB_PITCH_RADIUS = 5.0f;
 constexpr uint32 SPELL_GSB_OVERHEAT = 69487;
-constexpr uint32 SPELL_GSB_SHADOW_CHANNELING = 43897;
 constexpr uint32 SPELL_GSB_ROCKET_PACK_FLIGHT = 68721;
 constexpr uint32 SPELL_GSB_EXPERIENCED = 71188;
 constexpr uint32 SPELL_GSB_VETERAN = 71193;
@@ -86,6 +85,7 @@ struct GsbSide
     Position landing;
     Position tankSpot;
     Position portalExit;
+    Position freezeSlot;
 };
 
 enum class GsbDeck : uint8

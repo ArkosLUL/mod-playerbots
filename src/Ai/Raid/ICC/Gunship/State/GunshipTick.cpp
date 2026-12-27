@@ -31,6 +31,7 @@ namespace
 {
 constexpr uint32 GSB_UNIT_SCAN_MS = 200;
 constexpr uint32 GSB_ROSTER_MS = 1000;
+constexpr float GSB_FREEZE_SLOT_TOLERANCE = 2.0f;
 
 constexpr float SKYBREAKER_EDGE_ROWS[] = {-20.5f, -16.0f};
 constexpr float SKYBREAKER_EDGE_X0 = -29.0f;
@@ -107,8 +108,7 @@ void RefreshUnits(GsbState& state, Player* bot, GsbSide const& side, uint32 now,
     if (home && live)
         BuildEdgeSlots(state, home, side);
 
-    ObjectGuid mageFallback;
-    auto const sort = [&state, &side, &mageFallback, bot](Creature* creature)
+    auto const sort = [&state, &side, bot](Creature* creature)
     {
         if (!creature->IsAlive())
             return;
@@ -128,10 +128,8 @@ void RefreshUnits(GsbState& state, Player* bot, GsbSide const& side, uint32 now,
         }
         else if (entry == side.mage)
         {
-            if (creature->FindCurrentSpellBySpellId(SPELL_BELOW_ZERO))
+            if (creature->GetTransportHomePosition().GetExactDist2d(side.freezeSlot) <= GSB_FREEZE_SLOT_TOLERANCE)
                 state.mage = creature->GetGUID();
-            else if (!creature->FindCurrentSpellBySpellId(SPELL_GSB_SHADOW_CHANNELING))
-                mageFallback = creature->GetGUID();
         }
         else if (entry == side.gunner)
             state.gunners.push_back(creature->GetGUID());
@@ -142,8 +140,6 @@ void RefreshUnits(GsbState& state, Player* bot, GsbSide const& side, uint32 now,
     };
     ForEachPassenger(home, sort);
     ForEachPassenger(Ship(bot, state.enemyShip), sort);
-    if (!state.mage)
-        state.mage = mageFallback;
 }
 
 void RefreshRoster(GsbState& state, Player* bot, uint32 now)
