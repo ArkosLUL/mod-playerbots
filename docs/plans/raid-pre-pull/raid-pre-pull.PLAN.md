@@ -59,6 +59,11 @@ They ran in window 248 on 2026-12-27, build `a42696d50`, 25 normal, 15 pulls wit
 - The count waited 45 to 58 s for Patchwerk to stop and 213 to 241 s for Grobbulus, so a raid gathered at a bad moment waits
   his whole round.
 
+Halion (`128775a9f`) is in `Custom` since 2026-12-27 (`970aebdec`), his counted test row in mod-dungeon-clear `Custom`
+(`ed0f6a8`), both switched off and not tested yet. The user wants normal and heroic. His 30 pulls at 25 heroic in window 246
+(traces `724_*` from epoch 1798372000 on) are the figures to beat: he runs 20 yd to the raid and is home again after 8 s, the
+raid has dealt a median 0.7M by 10 s and about 270k a second from 12 s on, 8 kills at a median 7:56.
+
 Round 1 (step 6) ran in window 238 on build `aeb1f818d`, 25 heroic, countdown on in every second raid. Each cell is with /
 without the countdown:
 
@@ -217,12 +222,12 @@ still explains the fight or clears trash, and XT-002's walk before the pull was 
 
 | Kind | Bosses | Where bots wait | Zero |
 |---|---|---|---|
-| Stands still, room to wait | Hodir, Vezax, Ignis, Iron Assembly, Kologarn, Marrowgar, Rotface, Blood-Queen, Sartharion, Onyxia, Saviana, Baltharus, Anub'Rekhan, Faerlina, Maexxna, Loatheb, Heigan (wanders 4 yd), Four Horsemen (one tank each) | the shared rule | leader's count |
+| Stands still, room to wait | Hodir, Vezax, Ignis, Iron Assembly, Kologarn, Marrowgar, Rotface, Blood-Queen, Sartharion, Onyxia, Saviana, Baltharus, Anub'Rekhan, Faerlina, Maexxna, Loatheb, Heigan (wanders 4 yd), Four Horsemen (one tank each), Halion (own places) | the shared rule | leader's count |
 | Walks a route | Grobbulus, Freya, Patchwerk, Auriaya, XT-002, Razuvious, Noth | round the spot where the raid fights him, clear of his whole route | leader's count, while he is in reach |
 | No safe floor | Gluth | up on the ledge | leader's count; only the tank jumps |
 | A button or speech starts it | Mimiron, Saurfang, Lich King, ToC's Beasts and Jaraxxus | the strategy's own places | known time after the start, no count |
 | Nothing to pull at the start | Kel'Thuzad (unattackable for 228 s), Gothik (his waves come first), Thorim (arena first), Razorscale (in the air), Valithria, Flame Leviathan, Gunship | the strategy's own, if any | none, steps off |
-| Not sorted yet | Yogg-Saron, Deathwhisper, Malygos, Sapphiron, Halion, Zarithrian, Algalon, Sindragosa, Blood Princes, Putricide, Festergut, Thaddius | | read the script first |
+| Not sorted yet | Yogg-Saron, Deathwhisper, Malygos, Sapphiron, Zarithrian, Algalon, Sindragosa, Blood Princes, Putricide, Festergut, Thaddius | | read the script first |
 
 The first row comes from spawn data alone (no route, no script start seen). No room in it is measured: one without floor
 outside the clearance moves to "no safe floor".
@@ -277,6 +282,21 @@ a normal path for all 25. One round takes him about 4 min.
   stands within 25 yd of the places. So his row has its own rule (`roomReady`): the ready check does nothing while a giant
   lives. The test row despawns them, so test pulls never exercise it.
 - Test pulls: `naxx-grobbulus` lands the raid 65 yd from the stop and counts with a 300 s wait.
+
+**Halion** (`RSWaitingBosses.cpp`), places approved by the user on 2026-12-27 for every size and difficulty. He stands at
+(3156, 533.8) facing south (bearing 180) and notices at 23 yd; the ring of fire, 48.5 yd out, shuts 5 s into the fight.
+
+- Main tank 27 yd off at bearing 220, 18 yd from his place in the fight. His reach is 18 yd, so Halion should stay home and the
+  first lead (`SteerHome`) falls away. Bearing 180 is too far from the healers for the tank care steps.
+- All others at bearing 292, where the ball stands: healers and ranged in rows of nine from 27 yd, melee and the other tanks in
+  the row behind. The shared rule would put casters 48.5 yd off, in the ring; melee reach him from 19.5 yd, so they can wait
+  behind. Death knights 43 yd off for Army.
+- Steps: all but totems, since the raid walks 12 to 19 yd at the pull. Army already falls in the first 30 s today. No step casts
+  Heroism, which stays in phase three.
+- He sleeps until his intro is over and for 30 s after a wipe (`REACT_PASSIVE`), so `roomReady` asks for `REACT_AGGRESSIVE`.
+- `navprobe`: floor and sight to him for all 26 places. Test row `rs-halion`, 60 s wait.
+- Not touched: `WaitsForTheFirstLead` (`HalionWalks.cpp`) keeps melee still until a tank has held him for 3 s, probably too long
+  once he stays home.
 
 **Gluth.** With no victim he attacks a living player below z 300 within 50 yd of him, the first in the map's player list, not
 the nearest (`SelectPlayerInRoom`, `boss_gluth.cpp`). So 23 yd is no guide: nobody but the tank may land before the tank has
