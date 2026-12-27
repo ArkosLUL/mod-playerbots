@@ -27,7 +27,7 @@ The orchestrator alone edits this table.
 | 3 | `b-construct`: same brief | merged 2026-12-26 (`62fd0e34d`), reviewed | window 235: 114 of 120 kills; round 2 in window 237: 45 of 45: [Pulls of b-construct](#pulls-of-b-construct) |
 | 3 | `b-military`: same brief | merged 2026-12-26 (`fca3aa93d`), reviewed | window 238: Razuvious and Gothik 60 of 60 kills; Four Horsemen 60 of 60 in windows 240 and 241, the walk to Sir fixed since (`9308d569e`): [Pulls of b-military](#pulls-of-b-military) |
 | 3 | `b-plague`: same brief | merged 2026-12-26 (`639831fe2`), reviewed; the raid-wide files are gone and the overview is `docs/raids/naxxramas/README.md` | window 240: 90 of 90 kills, Loatheb's spores fixed since: [Pulls of b-plague](#pulls-of-b-plague) |
-| 4 | test pulls and rounds, by the raid progression loop's rules | running | the final round on one build, `final-1..4.jobs.json`, windows 242 to 245, build with `9308d569e`; `src/Ai/Raid/Naxx` stays frozen until the fourth file has played |
+| 4 | test pulls and rounds, by the raid progression loop's rules | running | the final round is done, windows 242 to 246: 899 of 900 kills. Its fixes are merged (`a42696d50`) and play `final-5` and `final-6` |
 | 5 | closeout | | |
 
 ## What is there now
@@ -562,7 +562,8 @@ progression loop's session; copies lie in `build-toc-wt/_naxx-final/w<window>/`.
 - **The opening again:** six of the eight dead fell in the first 6 s, five to Stalagg or Feugen and one to a Hateful Strike.
 
 **The round is done: 899 of 900 valid pulls clean, every boss past the bar at both sizes.** The fixes from the open points above, built on
-`nx/razuvious`, each to be checked in one more window of 30 pulls:
+`nx/razuvious` and merged 2026-12-27 (`a42696d50`). To play: [5](final-5.jobs.json) (300 pulls, the sizes that lost players), then
+[6](final-6.jobs.json) (60 pulls, whether the tank lead costs time at the clean sizes):
 
 1. **Tank lead** (`Shared/NaxxLead`) at Sapphiron, Maexxna, Heigan, Gluth, Stalagg and Feugen: damage dealers and the second tank wait
    until the boss tank has held the boss for 3 s, then stop at 90% of his threat; the second tank never taunts. In the traces read, the
