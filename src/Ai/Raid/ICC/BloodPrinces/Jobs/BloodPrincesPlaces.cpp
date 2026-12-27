@@ -200,18 +200,20 @@ void Walk(Place& place, PlaceWalk walk, Position const& goal, uint32 now)
 void UpdatePlace(BpcState& st, std::vector<Player*> const& members, Player* bot, Creature* empowered, uint32 now,
                  Place& place)
 {
-    if (OnSideDuty(st, bot) || Thrown(bot))
+    Position const from = bot->GetPosition();
+    bool const late = ShotOutOfReach(st, bot);
+    if (BallChasing(st, bot) || st.soak.count(bot->GetGUID()) || Thrown(bot) ||
+        (late && (st.scatterUntilMs || InVortex(st, from, PLACE_LEAVE))))
     {
         place = Place();
         return;
     }
 
-    Position const from = bot->GetPosition();
     if (place.walk != PlaceWalk::None && from.GetExactDist2d(place.goal) <= BPC_STAND_PARK)
         place.walk = PlaceWalk::None;
 
     bool const goalClear = place.walk != PlaceWalk::None && !InVortex(st, place.goal, PLACE_LEAVE);
-    if (place.walk == PlaceWalk::Vortex && goalClear)
+    if (place.walk == PlaceWalk::Vortex && goalClear && !late)
         return;
 
     bool const healer = PlayerbotAI::IsHeal(bot);
@@ -249,10 +251,17 @@ void UpdatePlace(BpcState& st, std::vector<Player*> const& members, Player* bot,
         return;
     }
 
-    if (BombPlace(st, bot, place.walk == PlaceWalk::Bomb, goal) && !InVortex(st, goal, PLACE_CLEAR))
+    Position const* const held = place.walk == PlaceWalk::Bomb && goalClear ? &place.goal : nullptr;
+    if (BombPlace(st, bot, held, PLACE_CLEAR, goal))
     {
         place.outMs = 0;
         Walk(place, PlaceWalk::Bomb, goal, now);
+        return;
+    }
+
+    if (late)
+    {
+        place = Place();
         return;
     }
 
@@ -320,8 +329,8 @@ void SpreadRunner(BpcState const& st, std::vector<Runner> const& raid, Creature*
 
 bool OnSideDuty(BpcState const& st, Player* bot)
 {
-    Creature* shot = ShotFor(st, bot);
-    return (shot && !ShotReaches(bot, shot)) || BallChasing(st, bot) || st.soak.count(bot->GetGUID());
+    return (PlaceWalkOf(st, bot) != PlaceWalk::Bomb && ShotOutOfReach(st, bot)) || BallChasing(st, bot) ||
+           st.soak.count(bot->GetGUID());
 }
 
 PlaceWalk PlaceWalkOf(BpcState const& st, Player* member)
@@ -357,7 +366,8 @@ void UpdateScatter(BpcState& st, std::vector<Player*> const& members, Creature* 
         runner.spot = walk == PlaceWalk::Vortex || walk == PlaceWalk::Scatter ? MemberSpot(st, member)
                                                                               : member->GetPosition();
         runner.free = IsDutyBot(member) && !IsTankPlayer(member) && !OwnedBy(st, member) &&
-                      !st.scatterHits.count(member->GetGUID()) && !OnSideDuty(st, member) && !Thrown(member);
+                      !st.scatterHits.count(member->GetGUID()) && !OnSideDuty(st, member) &&
+                      !ShotOutOfReach(st, member) && !Thrown(member);
         if (runner.free)
             order.push_back(raid.size());
 
@@ -454,6 +464,7 @@ bool IsBpcUrgentWalk(PlayerbotAI* botAI)
         return false;
 
     return place->second.walk == PlaceWalk::Scatter ||
+           (place->second.walk == PlaceWalk::Bomb && ShotOutOfReach(*st, bot)) ||
            (place->second.walk == PlaceWalk::Vortex &&
             getMSTimeDiff(place->second.walkMs, getMSTime()) >= PLACE_URGENT_MS &&
             InVortex(*st, bot->GetPosition(), VORTEX_TRIGGER));

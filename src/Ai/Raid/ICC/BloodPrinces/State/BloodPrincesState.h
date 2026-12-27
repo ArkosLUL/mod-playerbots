@@ -62,6 +62,13 @@ struct BombSeen
     uint32 firstMs = 0;
 };
 
+struct BombShot
+{
+    ObjectGuid bomb;
+    uint32 castEndMs = 0;
+    uint32 landMs = 0;
+};
+
 struct BpcState
 {
     uint32 pullMs = 0;
@@ -83,6 +90,7 @@ struct BpcState
     bool misdirected = false;
     RaidObs::ObsGuidMap<uint8> slot{"bpc.slot"};
     RaidObs::ObsGuidMap<ObjectGuid> bomb{"bpc.bomb"};
+    std::unordered_map<ObjectGuid, BombShot> bombShots;
     RaidObs::ObsGuidMap<ObjectGuid> petBomb{"bpc.petbomb"};
     RaidObs::ObsGuidSet soak{"bpc.soak"};
     ObjectGuid soakBall;

@@ -115,6 +115,7 @@ void RefreshDuties(BpcState& st, Player* bot, Creature* valanar, uint32 now)
     AssignMisdirect(st, bot, members, now);
     DropOpeningNodes(st);
     AssignBombs(st, bot, members);
+    TrackBombShots(st, members, now);
     AssignPetBombs(st, bot, members);
     AssignSoak(st, bot, members);
     UpdateScatter(st, members, valanar, now);
