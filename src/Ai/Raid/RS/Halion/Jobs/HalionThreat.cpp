@@ -380,7 +380,6 @@ Creature* GetHalionPull(PlayerbotAI* botAI, std::vector<char const*>& spells)
     if (!inferno || !bot->IsValidAttackTarget(inferno) || bot->IsWithinMeleeRange(inferno))
         return nullptr;
 
-    // CanCastSpell passes a target out of range and a spell the bot has no runes for.
     for (char const* name : PullsOf(bot))
     {
         uint32 const spellId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", name)->Get();
