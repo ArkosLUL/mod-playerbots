@@ -486,8 +486,8 @@ All under `tools/raidtest/`, run by the orchestrator only.
 - `buildcap.py` runs with every window and cycle and holds all compile work
   beside the raids to 8 cores together, 4 per container; a `build.sh` build
   counts as 4 and uses 4 jobs instead of 12 if raids run when it starts. It
-  finds containers by the image `acore/ac-wotlk-build:master`, so run your own
-  builds from that one.
+  finds containers by image (`BUILD_IMAGES`: ours and the Go ones), so run
+  your own builds from one of those.
 - `merge-lane.sh <branch> "<subject>" [repo]` merges `--no-ff` as
   `Merge <branch>: <subject>` (pass only the subject). It refuses during a
   rebuild or a build, and on no commits, a conflict, `src/` comment lines the

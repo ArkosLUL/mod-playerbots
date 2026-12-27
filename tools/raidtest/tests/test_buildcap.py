@@ -16,8 +16,9 @@ class FakeDocker:
         self.images: dict[str, str] = {}
         self.updates: list[tuple[str, float]] = []
         self.broken = False
+        self.ending: dict[str, str] = {}
 
-    def add(self, cid: str, limit: float, use: float = 4.0, image: str = buildcap.BUILD_IMAGE) -> str:
+    def add(self, cid: str, limit: float, use: float = 4.0, image: str = "acore/ac-wotlk-build:master") -> str:
         cid = cid.ljust(12, "0")
         self.limits[cid], self.use[cid], self.images[cid] = limit, use, image
         return cid
@@ -30,10 +31,18 @@ class FakeDocker:
             raise OSError("docker ps: not running")
         if args[0] == "ps":
             return "".join(f"{cid}|{image}\n" for cid, image in self.images.items())
-        if args[0] == "inspect":
-            return "".join(f"{cid}ffff|{round(self.limits[cid] * 1e9)}\n" for cid in args[3:])
+        ended = [cid for cid, command in self.ending.items() if command == args[0]]
+        for cid in ended:
+            self.remove(cid)
+            del self.ending[cid]
         if args[0] == "stats":
-            return "".join(f"{cid}|{100 * self.use[cid]:.2f}%\n" for cid in args[4:])
+            assert len(args) == 4
+            return "".join([f"{cid}|--\n" for cid in ended] +
+                           [f"{cid}|{100 * use:.2f}%\n" for cid, use in self.use.items()])
+        if args[3] not in self.limits:
+            raise buildcap.Gone(f"docker {args[0]}: No such container: {args[3]}")
+        if args[0] == "inspect":
+            return f"{round(self.limits[args[3]] * 1e9)}\n"
         self.limits[args[3]] = float(args[2])
         self.updates.append((args[3], float(args[2])))
         return args[3]
@@ -87,6 +96,28 @@ class BuildCapTest(unittest.TestCase):
         cid = self.docker.add("a", 0, use=16, image="acore/ac-wotlk-worldserver:master")
         self.cap.tick()
         self.assertEqual(self.docker.limits[cid], 0)
+
+    def test_go_builds_share_the_cores_with_the_checks(self):
+        ids = [self.docker.add("a", 4), self.docker.add("b", 4)]
+        ids += [self.docker.add(name, 0, use=12, image=image) for name, image in
+                (("c", "golang:1.26"), ("d", "golangci/golangci-lint:v2.6.2"), ("e", "wowsim-toolchain"))]
+        others = [self.docker.add(name, 0, use=5, image=image) for name, image in
+                  (("f", "chronicle-app"), ("g", "mysql:8.4"), ("h", "wowsims-wotlk:latest"))]
+        self.cap.tick()
+        self.assertEqual([self.docker.limits[cid] for cid in ids], [1.6] * 5)
+        self.assertEqual([self.docker.limits[cid] for cid in others], [0] * 3)
+
+    def test_a_container_that_ends_in_a_round_does_not_stop_it(self):
+        for command in ("inspect", "stats", "update"):
+            with self.subTest(command):
+                self.docker.__init__()
+                gone = self.docker.add("a", 0, use=2, image="golang:1.26")
+                ids = [self.docker.add(name, 0, use=2) for name in "bc"]
+                self.docker.ending[gone] = command
+                self.cap.tick()
+                self.assertNotIn(gone, self.docker.limits)
+                self.assertTrue(all(0 < self.docker.limits[cid] <= 4 for cid in ids))
+                self.assertEqual(self.said, [])
 
     def test_nothing_is_capped_without_raids(self):
         cid = self.docker.add("a", 0, use=20)
