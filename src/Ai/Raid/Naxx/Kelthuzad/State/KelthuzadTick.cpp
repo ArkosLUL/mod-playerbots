@@ -72,6 +72,7 @@ void TickKelthuzad(PlayerbotAI* botAI)
     }
 
     UpdateStep(state, bot);
+    DropTankShield(bot);
     NoteDuty(bot);
 }
 }

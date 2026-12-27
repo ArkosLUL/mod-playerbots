@@ -10,12 +10,11 @@
 #include "NaxxHold.h"
 #include "NaxxInterrupts.h"
 #include "NaxxSpellIds.h"
+#include "NaxxSupport.h"
 #include "NaxxTanks.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "SpellAuras.h"
-#include "SpellInfo.h"
-#include "SpellMgr.h"
 #include "Timer.h"
 #include <algorithm>
 #include <tuple>
@@ -67,9 +66,7 @@ bool AfterBlink(Player* bot, uint32 ms) { return Fighting(bot) && !ViewOf(bot).b
 bool MassDispels(Player* member)
 {
     return IsDutyBot(member) && member->getClass() == CLASS_PRIEST && member->HasSpell(SPELL_MASS_DISPEL) &&
-           CanPay(member, SPELL_MASS_DISPEL) &&
-           sSpellMgr->AssertSpellInfo(SPELL_MASS_DISPEL)->CheckShapeshift(member->GetShapeshiftForm()) ==
-               SPELL_CAST_OK;
+           CanPay(member, SPELL_MASS_DISPEL) && FormAllows(member, SPELL_MASS_DISPEL);
 }
 
 std::vector<Player*> MassDispellers(Player* bot)

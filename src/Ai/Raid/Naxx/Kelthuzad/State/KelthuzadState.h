@@ -68,9 +68,11 @@ struct KelthuzadEncounterState
     uint32 volleyMs = 0;
     uint32 lateVolleys = 0;
     bool volleyAnswered = false;
-    uint32 raidSaveMs = 0;
+    uint32 raidSaverMs = 0;
+    uint32 raidSavedMs = 0;
     RaidCover raidSave = RaidCover::None;
     RaidObs::ObsValue<ObjectGuid> raidSaver{"kel.raidsaver"};
+    std::unordered_set<ObjectGuid> missedSavers;
 };
 
 KelthuzadEncounterState const& KelthuzadStateOf(Player* bot);
