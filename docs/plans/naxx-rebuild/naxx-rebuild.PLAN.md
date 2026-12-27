@@ -595,8 +595,24 @@ progression loop's session; copies lie in `build-toc-wt/_naxx-final/w<window>/`.
 - **No tank had Gluth in the first 4 s**: healing alone drew him. The lost pull (naxx19) began with a dead healer at 0:03.
 
 Fixes, on `nx/razuvious`: a 17 yd lap at 10 that never turns round while chased; only a tank with wounds holds back; the first tank
-taunts as soon as no tank has him. To play: [7](final-7.jobs.json) (Gluth, 30 pulls a size). **Watch:** the kiter's lowest health and
-deaths, zombies eaten, kill time against 1:40, swaps back to a tank with wounds.
+taunts as soon as no tank has him.
+
+**Window 249** (`2a7609eb6`, the rest of `final-5` begun):
+
+| Boss | Before | With the fixes |
+|---|---|---|
+| Maexxna 25 | 1:29, 4 deaths | 30/30, 1:30, none |
+| Maexxna 10 | 1:55, none | 30/30, about 2:01, none |
+| Thaddius 25 | 3:55, 3 deaths | 30/30, 3:57, 6 deaths, four of them healers Feugen hit at 0:03 to 0:06 |
+| Thaddius 10 | 3:04, 3 deaths | 30/30, 3:07, none |
+
+- **Healers draw Feugen.** `533_169_thaddius_1798380747` (naxx21): the tank taunts at 0:00.7, walks to his place and hits nothing until
+  0:07.7, while the healers shield, heal and shoot; the taunt ends at 0:03.7 and Feugen kills two of them. Gluth's lost pull is the same.
+
+Fix, on `nx/razuvious`: at Gluth, Stalagg and Feugen healers wait too ([README](../../raids/naxxramas/README.md#tank-lead)).
+
+To play: [7](final-7.jobs.json) (Gluth and Thaddius, 30 pulls a size). **Watch:** Gluth's kiter (lowest health, deaths), zombies eaten,
+kill time against 1:40, swaps back to a tank with wounds; at both, healers and tanks dead in the first 15 s.
 
 ## Lane rules
 
