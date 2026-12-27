@@ -174,7 +174,6 @@ struct Driver
         if (turns && !mine.turning)
         {
             mine.turnMs = now;
-            // the way on is the same node again, refused as a duplicate for 5 s after it was booked
             act.Booked().clear();
         }
 
