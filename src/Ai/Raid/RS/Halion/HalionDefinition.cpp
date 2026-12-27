@@ -56,6 +56,7 @@ void DefineHalion(EncounterBuilder& e)
     e.Node<RsHalionShiftTrigger, RsHalionShiftAction>(ACTION_RAID + 7.8f);
     e.Node<RsHalionFreedomTrigger, RsHalionFreedomAction>(ACTION_RAID + 7.5f);
     e.Node<RsHalionRedirectTrigger, RsHalionRedirectAction>(ACTION_RAID + 7);
+    e.Node<RsHalionPullTrigger, RsHalionPullAction>(ACTION_RAID + 6.9f);
     e.Node<RsHalionSelfHealTrigger, RsHalionSelfHealAction>(ACTION_RAID + 6.8f);
     e.Node<RsHalionSpikeHealTrigger, RsHalionSpikeHealAction>(ACTION_RAID + 6.5f);
     e.Node<RsHalionPreHealTrigger, RsHalionPreHealAction>(ACTION_RAID + 6);
@@ -82,6 +83,7 @@ void DefineHalion(EncounterBuilder& e)
     e.LiveMultiplier<RsHalionHoldMultiplier>(Family::Spell | Family::Melee | Family::Attack);
     e.LiveMultiplier<RsHalionCollectMultiplier>(Family::Spell);
     e.LiveMultiplier<RsHalionEmberMultiplier>(Family::Spell);
+    e.LiveMultiplier<RsHalionShotMultiplier>(Family::Spell);
     e.LiveMultiplier<RsHalionHelpMultiplier>(Family::Spell);
 
     e.OwnTargeting("rs halion targeting", Role::Any, &IsHalionTargetOwned,
@@ -94,6 +96,7 @@ void DefineHalion(EncounterBuilder& e)
     e.Block("rs halion spree hold", Role::Any, &IsHalionSpreeHeld, 0, {"killing spree"});
     e.Block("rs halion taunts", Role::Any, &IsHalionTargetOwned, Family::Taunt,
             {"misdirection on main tank", "tricks of the trade on main tank"});
+    e.Block("rs halion pull saving", Role::Tank, &SavesHalionPull, 0, {"avenger's shield", "heroic throw"});
     e.Block("rs halion tricks hold", Role::Any, &IsHalionTricksOwned, 0, {"tricks of the trade"});
     e.Block("rs halion expose saving", Role::Melee, &SavesPointsForExpose, 0, {"rupture", "eviscerate", "envenom"});
     e.Block("rs halion expose before dice", Role::Melee, &SavesPointsOverSliceAndDice, 0, {"slice and dice"});

@@ -145,6 +145,15 @@ protected:
     Unit* GetThreatDumpTarget() override;
 };
 
+class RsHalionPullAction : public Action
+{
+public:
+    static constexpr char const* Name = "rs halion pull";
+
+    RsHalionPullAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class RsHalionDispelAction : public Action
 {
 public:

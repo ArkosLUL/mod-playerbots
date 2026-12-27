@@ -85,7 +85,8 @@ enum class HalionHold : uint8
     None,
     Opener,
     Threat,
-    Balance
+    Balance,
+    Aim
 };
 
 enum class HalionBurst : uint8
@@ -251,6 +252,7 @@ struct HalionState
     RaidObs::ObsValue<uint32> embers{"hal.embers"};
     RaidObs::ObsValue<uint32> embersLeft{"hal.left"};
     RaidObs::ObsValue<uint32> infernos{"hal.infernos"};
+    bool infernosCome = false;
     bool dragonFirst = false;
     RaidObs::ObsGuidMap<ObjectGuid> grip{"hal.grip"};
     uint32 gripMs = 0;

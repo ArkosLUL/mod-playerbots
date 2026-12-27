@@ -39,6 +39,13 @@ public:
     float GetValue(Action* action) override;
 };
 
+class RsHalionShotMultiplier : public Multiplier
+{
+public:
+    RsHalionShotMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "rs halion shot") {}
+    float GetValue(Action* action) override;
+};
+
 class RsHalionBurstMultiplier : public RaidBurstWindowMultiplier
 {
 public:

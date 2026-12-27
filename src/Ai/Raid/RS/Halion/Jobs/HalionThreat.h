@@ -31,6 +31,7 @@ void UpdateBalance(HalionState& state, std::vector<Player*> const& members, uint
 bool IsSecondDealer(HalionState const& state, Player* bot, bool rangedOnly);
 
 bool RedirectRuns(Player* bot);
+bool AimsAtLanding(HalionState const& state, Player const* player);
 bool OwnsDragon(HalionState const& state, Player const* player);
 bool LuresDragon(HalionState const& state, Player* player);
 Creature* GetHalionHeldDragon(PlayerbotAI* botAI);
@@ -38,6 +39,12 @@ Creature* GetHalionHeldDragon(PlayerbotAI* botAI);
 Player* GetHalionRedirectTank(PlayerbotAI* botAI);
 bool IsHalionTricksOwned(PlayerbotAI* botAI);
 Unit* GetHalionRedirectDump(PlayerbotAI* botAI);
+bool IsHalionAiming(PlayerbotAI* botAI);
+Creature* GetHalionMisdirected(PlayerbotAI* botAI);
+float GetHalionShotSaving(PlayerbotAI* botAI);
+
+Creature* GetHalionPull(PlayerbotAI* botAI, char const*& spell);
+bool SavesHalionPull(PlayerbotAI* botAI);
 
 Unit* GetHalionTauntTarget(PlayerbotAI* botAI);
 }

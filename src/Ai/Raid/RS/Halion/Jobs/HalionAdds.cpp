@@ -13,6 +13,7 @@
 
 #include "Creature.h"
 #include "EncounterHelpers.h"
+#include "HalionBall.h"
 #include "HalionCommon.h"
 #include "HalionThreat.h"
 #include "Player.h"
@@ -49,6 +50,7 @@ constexpr uint32 LEFT_FROM_MS = 375000;
 constexpr float AREA_TAUNT_REACH = 9.0f;
 constexpr uint32 AREA_TAUNT_FROM = 3;
 constexpr float AREA_TAUNT_TURNS_DRAGON = 30.0f;
+constexpr float NO_WAVE = 600.0f;
 
 bool IsAwake(HalionSighting const& add, uint32 wakesMs, uint32 now)
 {
@@ -238,6 +240,7 @@ void UpdateAdds(HalionState& state, Player* bot, uint32 now)
     state.embers = embers;
     state.embersLeft = left;
     state.infernos = infernos;
+    state.infernosCome = state.infernosCome || infernos;
     state.dragonFirst = infernos && DragonNeedsTank(state, PlayerOf(bot, tank), now);
     if (embers + infernos == 0)
         return;
@@ -284,9 +287,22 @@ Creature* LooseInferno(HalionState const& state, Player* bot, uint32 now)
     return loose;
 }
 
+float InfernoLandsIn(HalionState const& state, uint32 now)
+{
+    if (!state.infernosCome || !WaveFalls(state, now))
+        return NO_WAVE;
+
+    uint32 const since = getMSTimeDiff(state.meteor.seenMs, now);
+    bool landed = false;
+    EachAdd(state, NPC_LIVING_INFERNO,
+            [&](ObjectGuid /*guid*/, HalionSighting const& inferno)
+            { landed = landed || getMSTimeDiff(state.meteor.seenMs, inferno.firstMs) <= since; });
+    return landed ? NO_WAVE : MeteorLandsIn(state, now);
+}
+
 Creature* PickAdd(HalionState const& state, Player* bot, uint32 now)
 {
-    if (state.embers + state.infernos == 0)
+    if (state.embers + state.infernos == 0 || AimsAtLanding(state, bot))
         return nullptr;
 
     if (DutyOf(state, bot) == Duty::PhysicalTank)

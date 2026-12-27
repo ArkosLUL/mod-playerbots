@@ -23,6 +23,7 @@ bool CollectsEmbers(HalionState const& state, Player const* player);
 bool IsStrayEmber(HalionState const& state, HalionSighting const& ember);
 bool InfernoComes(HalionState const& state, Player const* tank, uint32 now);
 Creature* LooseInferno(HalionState const& state, Player* bot, uint32 now);
+float InfernoLandsIn(HalionState const& state, uint32 now);
 
 Creature* PickAdd(HalionState const& state, Player* bot, uint32 now);
 Creature* PickStrayEmber(HalionState const& state, Player* bot);

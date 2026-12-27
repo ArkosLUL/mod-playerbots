@@ -216,6 +216,13 @@ Player* RsHalionRedirectAction::GetRedirectTank() { return GetHalionRedirectTank
 
 Unit* RsHalionRedirectAction::GetThreatDumpTarget() { return GetHalionRedirectDump(botAI); }
 
+bool RsHalionPullAction::Execute(Event /*event*/)
+{
+    char const* spell = nullptr;
+    Creature* inferno = GetHalionPull(botAI, spell);
+    return inferno && botAI->CastSpell(spell, inferno);
+}
+
 bool RsHalionDispelAction::Execute(Event /*event*/)
 {
     Player* carrier = GetHalionDispelTarget(botAI);
@@ -294,7 +301,8 @@ bool RsHalionHoldAction::Execute(Event /*event*/)
         return false;
 
     bool const stopped = EncounterHelpers::StopAttackingAndChanneling(bot);
-    if (AI_VALUE(Unit*, "current target") != dragon)
+    Unit* target = AI_VALUE(Unit*, "current target");
+    if (!target || (target != dragon && !IsHalionAiming(botAI)))
         return stopped;
 
     context->GetValue<Unit*>("current target")->Set(nullptr);
