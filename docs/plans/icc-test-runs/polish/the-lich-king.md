@@ -187,11 +187,11 @@ more: 1.99 a wave with 14 dealers, 1.95 before. Stays.
 **Root cause and change,** one commit each, all sizes and difficulties, one code path:
 
 1. `cdde52739`, `Jobs/LichKingValkyrs.cpp` `PickFocus`: nobody is called onto a carrier over 50 yd from C; a let-go there kills anyway. With none
-   inside, they hit him and the damage cooldowns wait. Replayed: 1.1M a pull more on him, no life lost. The plan's other half, siphoners from
+   inside, they hit him (ranged the siphoners while more than 6 are up) and the damage cooldowns wait. Replayed: 1.1M a pull more on him, no life lost. The plan's other half, siphoners from
    12 up instead of 6, is **not built**: decision 433's pick 6 says "more than 6" and has no `(lane may tune)`.
 2. `842fb9a40`, `Jobs/LichKingInfest.cpp` `DealCover`: the next ready cooldown went on every Infest, so by wave three none was left. Phase two now:
    always one in a carry, also when it starts during the 2 s cast; in the calm only with two ready by the next Infest. Shortest cooldown first.
-3. `969124397`, new `Jobs/LichKingLust.cpp`, row `wave lust`: Bloodlust waits for wave two where a wave needs more than the dealers do in 21 s (25h
+3. `969124397`, new `Jobs/LichKingLust.cpp`, row `wave lust` over the heals ahead: Bloodlust waits for wave two where a wave needs more than the dealers do in 21 s (25h
    only at this gear), later waves with 14 dealers, else phase three. Let go in phase one from 90 s on if the pace puts 70% past the fourth
    Shambling's summon at 3:16; replayed, 1 to 6 of 60 pulls.
 4. `83aac1e7b`, `Jobs/LichKingStack.cpp`: while he is dragged, the free tank with a leftover on it stands on the leftover spot laid from the camp,

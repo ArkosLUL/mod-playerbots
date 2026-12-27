@@ -453,7 +453,7 @@ User call (405): no snap puts a bot back on the platform.
   and all 6 Defiles that hit five or more others within 4 s were theirs. From 43%, at the edge, it runs toward C
   (user call, 433), so the last puddle is not on the winter's places.
 - **Val'kyrs** (`lk.focus`, user call, 416): every DPS bot on one until she lets go or is over 50 yd from C, where a let-go
-  kills her passenger anyway, one with a healer first. With none left inside they hit him.
+  kills her passenger anyway, one with a healer first. With none left inside they hit him, ranged the siphoners past 6.
   At 25H a wave takes 286k a second and the raid does 190k, so split over three it freed 33 of 142, none in 34
   of 59 pulls. The class rotations' own area spells go into three carriers within 8 yd: 29-70% of a class's casts.
   From 41% a wave already carrying is finished first and a later one ignored (`push`): at the second winter's cast, a
@@ -512,8 +512,8 @@ User call (405): no snap puts a bot back on the platform.
   the stack (VG), Divine Guardian first since it covers the whole raid.
 - **Lust** (`lk.lust`) on the pull, while Plague Siphon ramps, and again in phase three once every spirit is dead. It is
   kept for the second Val'kyr wave where the carriers' health to the let-go is over dealers x 10k x 21 s: 25H, 5.84M
-  against 3.8M, not 25N (3.0M) nor 10-man. Its elected shaman casts it itself (`wave lust`), as the class row needs a tank
-  holding the target. Missed, any later wave with 14 dealers takes it. Phase one gets it after all from 90 s on if the pace puts 70% past
+  against 3.8M, not 25N (2.7M) nor 10-man. Its elected shaman casts it itself (`wave lust`, over its heals ahead), as the class row needs a
+  tank holding the target. Missed, any later wave with 14 dealers takes it. Phase one gets it after all from 90 s on if the pace puts 70% past
   the fourth Shambling. At 25H the first wave saves 2.5 of 3, the second 1.3; replayed, 20% more damage there saves 0.4-0.8 more.
 - **Harvest Soul's drain, normal**: priests shield non-tanks before it, two raid healers (one at 10) heal the victim alone, even
   at full health (`lk.drainheal`), and it gets a Hand of Sacrifice, else Pain Suppression, while another outside cooldown stays
@@ -629,7 +629,6 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
   15 in 4 of 30 pulls); replays show far less of it than traces do.
 - With the first winter on a side 60° off his bearing, melee and the holder run up to 45 yd at 70%. The free tank's Shamblings are still
   out of every hunter's reach for 2.4 s a pull on its way out (replayed; 8.4 before).
-
 - Walking into phase two (25H, `f9419357b`), once each in 30 pulls: a Shambling stunned on the way stayed behind, so its next Shockwave
   went through the raid at the free tank past it (14 dead); of two spirits aside, the first shrieked again on the walk in (8 dead).
   Waiting for both to have 6 s left helps 2 of 4 such pulls in the replay.
