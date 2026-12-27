@@ -289,7 +289,11 @@ bool VetoHeldAdd(Player* bot, Action* action, RaidSplashCache& splash)
         return DamagesHeld(bot, action, splash, add);
 
     Creature* own = OwnAdd(bot);
-    return own && BreaksLead(LeadOf(ThaddiusStateOf(bot), SideOf(bot)), bot, action, splash, own);
+    if (!own)
+        return false;
+
+    TankLead const& lead = LeadOf(ThaddiusStateOf(bot), SideOf(bot));
+    return BreaksLead(lead, bot, action, splash, own) || HealsEarly(lead, bot, action, splash, own);
 }
 
 void UpdateSplit(ThaddiusEncounterState& state, Player* bot)

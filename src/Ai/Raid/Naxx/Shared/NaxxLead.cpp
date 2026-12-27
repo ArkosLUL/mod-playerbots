@@ -11,6 +11,7 @@
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "RaidCombatHelpers.h"
+#include "RaidSplash.h"
 #include "ThreatManager.h"
 #include "Timer.h"
 #include <algorithm>
@@ -21,6 +22,7 @@ namespace
 {
 constexpr uint32 HELD_MS = 3000;
 constexpr uint32 LATEST_MS = 10000;
+constexpr uint32 EARLY_MS = 15000;
 
 bool IsFighter(Player* member) { return PlayerbotAI::IsTank(member) || IsRaidDpsBot(member); }
 
@@ -35,6 +37,12 @@ Player* ThreatRival(Unit* boss, std::vector<Player*> const& tanks)
     Player* holder = RaidRows::HeldBy(boss);
     Player* rival = holder && PlayerbotAI::IsTank(holder) ? holder : tanks.empty() ? nullptr : tanks.front();
     return rival && boss->GetThreatMgr().GetThreat(rival) > 0.0f ? rival : nullptr;
+}
+
+bool OutthreatsTank(Player* healer, Unit* boss)
+{
+    Player* holder = RaidRows::HeldBy(boss);
+    return !holder || !PlayerbotAI::IsTank(holder) || OverThreat(healer, boss, holder, false);
 }
 
 bool Braked(TankLead const& lead, Player* bot) { return Follows(lead, bot) && lead.braked.count(bot->GetGUID()); }
@@ -54,6 +62,7 @@ void UpdateLead(TankLead& lead, Player* bot, Unit* boss, std::vector<Player*> co
 
     bool const held = lead.heldSinceMs && getMSTimeDiff(lead.heldSinceMs, now) >= HELD_MS;
     lead.opened = lead.opened.Get() || held || fightMs >= LATEST_MS;
+    lead.early = fightMs < EARLY_MS;
     UpdateBraked(lead.braked, bot, boss, ThreatRival(boss, tanks),
                  [&lead](Player* member) { return Follows(lead, member); });
 }
@@ -76,5 +85,14 @@ void KeepLead(TankLead const& lead, Player* bot, Unit* boss)
 bool BreaksLead(TankLead const& lead, Player* bot, Action* action, RaidSplashCache& splash, Unit* boss)
 {
     return (AwaitsLead(lead, bot) || Braked(lead, bot)) && DamagesHeld(bot, action, splash, boss);
+}
+
+bool HealsEarly(TankLead const& lead, Player* bot, Action* action, RaidSplashCache& splash, Unit* boss)
+{
+    if (lead.tanks.empty() || !PlayerbotAI::IsHeal(bot))
+        return false;
+
+    bool const waits = !lead.opened.Get() || (lead.early && OutthreatsTank(bot, boss));
+    return waits && splash.Of(action).cast && !HelpsLowAlly(bot, action->GetTarget());
 }
 }

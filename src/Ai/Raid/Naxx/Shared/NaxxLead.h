@@ -24,6 +24,7 @@ struct TankLead
 
     std::vector<ObjectGuid> tanks;
     uint32 heldSinceMs = 0;
+    bool early = false;
     RaidObs::ObsValue<bool> opened;
     RaidObs::ObsGuidSet braked;
 };
@@ -34,6 +35,7 @@ void UpdateLead(TankLead& lead, Player* bot, Unit* boss, Player* tank, uint32 fi
 bool AwaitsLead(TankLead const& lead, Player* bot);
 void KeepLead(TankLead const& lead, Player* bot, Unit* boss);
 bool BreaksLead(TankLead const& lead, Player* bot, Action* action, RaidSplashCache& splash, Unit* boss);
+bool HealsEarly(TankLead const& lead, Player* bot, Action* action, RaidSplashCache& splash, Unit* boss);
 }
 
 #endif

@@ -69,7 +69,12 @@ bool PicksTarget(Player* bot) { return Fighting(bot) && (PlayerbotAI::IsTank(bot
 
 bool VetoThreat(Player* bot, Action* action, RaidSplashCache& splash)
 {
-    return Fighting(bot) && BreaksLead(GluthStateOf(bot).lead, bot, action, splash, ViewOf(bot).boss);
+    if (!Fighting(bot))
+        return false;
+
+    TankLead const& lead = GluthStateOf(bot).lead;
+    Creature* boss = ViewOf(bot).boss;
+    return BreaksLead(lead, bot, action, splash, boss) || HealsEarly(lead, bot, action, splash, boss);
 }
 
 bool SparesZombies(Player* bot) { return Fighting(bot) && !IsKiter(bot); }

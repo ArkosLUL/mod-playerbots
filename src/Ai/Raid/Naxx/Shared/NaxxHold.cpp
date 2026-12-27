@@ -23,6 +23,7 @@ namespace Naxxramas
 namespace
 {
 constexpr float SPLASH_REACH = 14.0f;
+constexpr float LOW_ALLY_PCT = 50.0f;
 constexpr float THREAT_CAP = 0.9f;
 constexpr float THREAT_RELEASE = 0.8f;
 }
@@ -55,6 +56,11 @@ bool DamagesHeld(Player* bot, Action* action, RaidSplashCache& splash, Unit* hel
     bool const inReach =
         bot->GetExactDist2d(held) <= SPLASH_REACH || (aimed && aimed->GetExactDist2d(held) <= SPLASH_REACH);
     return inReach && IsRaidAreaDamage(AiOf(bot), action, splash);
+}
+
+bool HelpsLowAlly(Player* bot, Unit* patient)
+{
+    return patient && bot->IsFriendlyTo(patient) && patient->GetHealthPct() < LOW_ALLY_PCT;
 }
 
 bool OverThreat(Player* bot, Unit* target, Player* rival, bool braked)

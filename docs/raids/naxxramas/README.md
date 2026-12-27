@@ -29,6 +29,9 @@ Sapphiron, Maexxna, Heigan, Gluth, Stalagg and Feugen, each through its own `Tan
 - **Stop** (`braked`) at 90% of the threat of the tank who holds the boss, else of the boss tank, until 80%; never while that threat
   is zero (a tank just resurrected, Magnetic Pull). Ranged as well: a boss that lands, comes down or changes tanks picks the highest
   threat anew, without the 130% margin.
+- **Healers**, at Gluth, Stalagg and Feugen: until the start, and to 0:15 while no tank has the boss or they are at 90% of his threat,
+  they cast only on allies under 50% health. A tank who taunts and walks to his place hits nothing for up to 7 s, so heals alone would
+  turn the boss.
 
 Their readers show both with `--lead`.
 
