@@ -414,3 +414,63 @@ New walking: none.
 real raids use them.
 
 **Places.** None new.
+
+## Round 8 (build `3a9b15526`, judged in round 9)
+
+**Read.** The 30 pulls at 25H of round 7's build `748899009` (window 237), 30 valid, with the analyst's report; 25N 30 of 30 at 4:48.
+0 kills (2), 7 pulls under 10% (4), best 1.8%, 2.9% at 8:00.
+
+**Verdict on round 7**
+
+| Change | Figure | Before | Aim | Now | Verdict |
+|---|---|---|---|---|---|
+| 1 group heals | Circle of Healing; dead by Dusk Shroud | 2.2; 65 | 5; 20 | 6.7; 13 | stays |
+| 1 | Chain Heal | 6.5 | 12 | 7.4 | aim gone: his minute is full, 14 Healing Waves for the tank, 6 Riptides, 5 totems. More would cost the tank |
+| 1 | tank dies first inside | 4 of 27 | out over 9 of 30 | 6 of 24 | stays |
+| 2, 3 | held four fifths, phase 3 | 81% | 90% | 82% (`--ahead` with 22 up: 87) | stay |
+| 2 | loose one lives | 38 s | 20, out over 30 | 35 s | the reader's fault: it counted those that outlived the raid. Killed ones 25 s (23) |
+| 2, 3 | waves that killed three | 11 | 3 | 15, 9 of them before the Berserk | reader mended |
+| 3 | healers by Embers | 0 | 0 | 1 | back-out met by one death; stays, its waves cost 12 to 36 |
+| 4 | shaman's mana; druid dry | 15%; 3 | 30%; out over 3 | 35%; 4 | back-out met by one pull; stays for the shaman's mana, whether a dry druid cost a raid isn't traced |
+| 5 | carriers dead; held | 10; 7% | 6%; out over 12 | 6; 9% | stays |
+| 6 Heroism | 75% | 2:04.5 | 1:55, out under 5 s | 1:54.9 | **stays for one more window**, below |
+
+**Why the tank is late: Heroism put 75% onto the third wave.** It is marked at 1:45. At 75% an Inferno lived in 22 of 30 pulls (16 of
+29) and in 10 it died 11.6-14.9 s later, just after the door had shut: tank and raid must fit before the first volley at 21 s, so he
+goes by 12 s or after 30. The rule is as in round 6. Worse, in 6 the meteor was still falling: two raids walked into it (41, 51), three
+left its wave alive outside (33, 45, 50: 6 Embers and the Inferno at 50%, 13 to 17 dead in the next minute), one was lost before (60).
+
+**Heroism at the pull is worth 1 to 2 s once the raid is inside, not 10.** 75% is 10 s earlier, but half the damage dealers go in 16.0 s after
+it, 7.8 before. 50% comes at 4:08 (3:57). Without late or falling waves it is still 3:58 against 3:50: phase two deals 187k a second (209k), not
+all traced: the damage dealers have no target 8.9% of the time (5.6), the threat brake 5.3% (3.5). Phase three without it
+loses 16 and 25k in its first two 40 s.
+
+**Changed, each its own commit**
+
+1. *The add tank spares a passing Inferno* (`73f5e180b`). The first moment on Halion's tank ended the ban, and Swipe at +4.0 and
+   +6.7 s took it from 4-11 yd (40: 12 dead; 55). Now until 14 s while it is within 14 yd.
+2. *A meteor falling at 75% counts as adds* (`82b2d27c5`), every size: nobody goes in until 1 s after it lands, no external before.
+   Cooldowns wait the 20 s of adds only on 25H.
+3. *Tank and healers ahead at the last moment* (`1edaeb724`): Inferno at 45% or less, seven Embers at most; the raid follows when it is
+   dead and five live. Played over the 30 recorded pulls the raid gets in at 14.6-15.4 s in all 10 late ones (33.7-40.1), 17 being the last
+   chance. A new walk: the raid waits at the portal while it shoots, a walk it had to make anyway.
+4. *Nobody arrives before his mouth* (`83aaee216`), heroic: 16 died within 4 s of going in, 14 in two pulls (48, 53). In 53 the tank came from
+   the ball, on the clump's side, and the healers 1 s behind him. Now they wait, 4.5 s at most, while he is led or
+   faces within 60° of their place.
+5. *Reader*: a line on the way in, one on adds left at 50% with its time, loose waves split, no deaths after the Berserk, the opening
+   check passes at 0.6 s.
+
+**Next pulls must show** (25H, `--ahead --window`)
+
+| Change | Figure | Now | Must show | Back if |
+|---|---|---|---|---|
+| 1 | waves another tank took | 5 of 68 | 2 | healers killed by Embers over 3 |
+| 2 | an add alive at 50%; outside tank or healer dead in phase two | 3 of 24; 6 of 30 | none | over 2 of 30 |
+| 3 | tank later than 20 s | 10 of 30 | only under a falling meteor | |
+| 3 | half the damage dealers inside, no falling meteor | 16.0 s, slowest 40.1 | 15, slowest 17 | the raid splits before a volley in over 3 |
+| 4 | dead by the mouth within 4 s of going in | 0.5 a pull | 0.1 | first healer over 6 s after the tank (now 2.2) |
+| 1 to 4 | first tank inside dead before 50% with 20 up | 0 of 30 | 0 | over 3 |
+| 2, 3 and Heroism | 50% at a median | 4:08 | 3:50 | **over 3:57: Heroism goes back to phase three** (`dcd7ea0e0`) |
+| 2 | 25N | 30 of 30, 4:48 | the same | below 8 of 10 a design |
+
+**Places.** None new.

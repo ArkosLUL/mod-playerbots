@@ -19,7 +19,7 @@ the tactic table.
 | `HalionThreat` (opener, brake, taunts, redirects), `HalionTanks` (cooldowns, externals, HoTs) | 2, 3, 16, 21, 23 |
 | `HalionAdds`, `HalionGrips`, `HalionTargets` | 10-12, 31 |
 | `HalionClump` (raid and tank inside), `HalionCovers`, `HalionAuras` | 16-18, 20 |
-| `HalionLust`, `HalionBalance` | 29-31 |
+| `HalionLust`, `HalionBurn` | 29-31 |
 | `HalionBurst` (cooldowns before 75% and 50%) | none, asked for later |
 | `HalionWalks` (one walk per bot, interrupting casts), `HalionHeals`, `HalionScripts` (creature sightings) | all |
 
