@@ -30,12 +30,7 @@ committed; the user ticks the AC guidelines box.
 
 | Name | Base | State |
 |---|---|---|
-| `knockback-walls` | mod-playerbots `test-staging` `b9a62aff2` | From `f7be4cbe4` and `9ff3ba8c2`: a throw keeps its speed and gets shorter until it fits. The same code is on `Custom` and passed on Maexxna in window 249: throws from within 55 yd reach the wall, nobody fell. #3014 rewrites the same code but still loses the pull |
-| `rebirth` | same | From `23246e0f5`, `d9817f98c`, `ae7357f37`, ported by hand without the RaidObs note. A druid who does not tank leaves Moonkin or Cat Form for Rebirth at any mana, only when the cast can go out, and never spends it on a player who can still get up alone. Our raid PRs change `PartyMemberToResurrect` too |
-| `bot-login-twice` | same | The server crash of 2026-09-04 (`env/dist/logs/crashes/gdb-2026-09-04-19-44-12.txt`) was one character in the world twice, both copies on one bot AI. The check after the load is on `Custom` since `2837e30af`. New in the branch, not on `Custom`: a real player's login also logs out a bot that is still loading, between maps, without its AI yet, or whose master is not the player who added it |
-| `teleport-pause` | same | From `e131b1990`: no 1 to 2 s pause after a bot's own near teleport in combat, such as Killing Spree |
-| one potion a fight | #3176's branch `offensive-potions` | A commit for the open draft, by the user's choice, text (`HANDOVER-2`) and patch in [offensive-potions](../offensive-potions/). Simpler than `Custom`'s class list (`9bcc43b72`, `4bd3e88e3`): a DPS bot with an offensive potion drinks no mana potion on a boss |
-| `heal-absorb` | same | From `9e9e1aaa5`. **Send with #3064**: upstream's healers never pick a player at full health, so alone it changes nothing |
+| `heal-absorb` | mod-playerbots `test-staging` `b9a62aff2` | From `9e9e1aaa5`. **Send with #3064**: upstream's healers never pick a player at full health, so alone it changes nothing |
 
 ## 1. Fixes that stand alone
 
@@ -173,7 +168,7 @@ Once the PRs under "Sent" are merged, the next upstream merge into `Custom` repl
 | PR | What | State |
 |---|---|---|
 | #3175 | Item use during Auto Shot and on the move | open |
-| #3176 | Offensive potions | draft, on #3175 |
+| #3176 | Offensive potions. Since 2026-12-27 also: a DPS bot with one drinks no mana potion on a boss, simpler than `Custom`'s class list (`9bcc43b72`, `4bd3e88e3`), not tested in game | draft, on #3175 |
 | #3177 | Hysteria on the best physical damage dealer | open |
 | #3182 | Server load, six fixes | draft |
 | #3007 | Ritual of Souls | open |
@@ -185,4 +180,8 @@ Once the PRs under "Sent" are merged, the next upstream merge into `Custom` repl
 | AzerothCore issue #29435 | Widow's Embrace does nothing to Faerlina with 25 players; fixed here by `34e8843f2` | open, 2026-12-27 |
 | AzerothCore issue #29436 | A Frost Sphere killed near the ground slides off its Permafrost. The user declined the fix on our server (2026-12-26) | open, 2026-12-27 |
 | #3188 | A bot forgets its attack order when it dies, from `1e29f574e` | draft, 2026-12-27 |
+| #3189 | Rebirth out of form at any mana, never on a player who can get up alone, from `23246e0f5`, `d9817f98c`, `ae7357f37`. The port is not tested in game. Our raid PRs change `PartyMemberToResurrect` too | draft, 2026-12-27 |
+| #3190 | The same character can't log in twice, the cause of the server crash of 2026-09-04. `Custom` has only the check after the load (`2837e30af`). It lacks the rest: a real player's login also logs out a bot that is still loading, between maps, without its AI yet, or whose master is not the player who added it. Not tested in game | draft, 2026-12-27 |
+| #3191 | No pause after a bot's own near teleport in combat, from `e131b1990` | draft, 2026-12-27 |
+| #3192 | Knockbacks with a negative speed, and throws at outer walls, the same code as on `Custom` (`f7be4cbe4`, `9ff3ba8c2`, `003feac5d`). #3014 rewrites it but still loses the pull | draft, 2026-12-27 |
 | #3185 (Vezajin's) | Cached units kept by GUID, the same as our `2ecfc013c` and `cbb0e0175`. Asked there to add the four reads of a boss's spell target that can be freed memory: `GetInfernoTarget`, `GetAirBurstTarget`, `AssignCthunSpots`, `RaidOnyxiaSpreadOutAction::Execute`. Vezajin adds them there. `Custom`'s `Resolve()` calls `GetUnit` without a check that the bot has a map, which stops the server; #3185 has the check, so take its version with the merge | open, agreed 2026-12-27 |
