@@ -30,6 +30,7 @@ constexpr float BOSS_AGGRO_RANGE = 23.0f;
 constexpr float RUN_ALONG_BEHIND = 4.0f;
 constexpr float RUN_STOP_DISTANCE = 3.0f;
 constexpr uint32 LATE_TAUNT_MS = 1500;
+constexpr uint32 THREAT_SPELL_MS = 2500;
 constexpr uint32 WALK_STALL_MS = 500;
 constexpr uint32 SPELL_LIFE_TAP_GLYPH = 63320;
 constexpr char const* OFFENSIVE_POTION = "offensive potion";
@@ -226,6 +227,45 @@ bool Taunt(PlayerbotAI* botAI, RaidPrePullState const& state, RaidPrePullBot& re
     Trace(state, record, "taunt");
     return true;
 }
+
+char const* ThreatSpell(Player* bot)
+{
+    switch (bot->getClass())
+    {
+        case CLASS_WARRIOR:
+            return "heroic throw";
+        case CLASS_PALADIN:
+            return "avenger's shield";
+        case CLASS_DRUID:
+            return "faerie fire (feral)";
+        case CLASS_DEATH_KNIGHT:
+            return "icy touch";
+        default:
+            return nullptr;
+    }
+}
+
+bool ThreatSpellDue(PlayerbotAI* botAI, RaidPrePullState const& state, RaidPrePullBot const& record)
+{
+    if (state.phase != RaidPrePullPhase::Engaged || !record.job.takesBoss || record.threatSpellDone ||
+        getMSTimeDiff(state.engagedMs, state.memoMs) > THREAT_SPELL_MS)
+        return false;
+
+    char const* spell = ThreatSpell(botAI->GetBot());
+    Unit* boss = spell ? botAI->GetUnit(record.job.boss) : nullptr;
+    return boss && boss->IsAlive() && boss->IsInCombat() && botAI->CanCastSpell(spell, boss);
+}
+
+bool CastThreatSpell(PlayerbotAI* botAI, RaidPrePullState const& state, RaidPrePullBot& record)
+{
+    char const* spell = ThreatSpell(botAI->GetBot());
+    if (!botAI->CastSpell(spell, botAI->GetUnit(record.job.boss)))
+        return false;
+
+    record.threatSpellDone = true;
+    Trace(state, record, spell);
+    return true;
+}
 }  // namespace
 
 bool IsRaidPrePullPotionDue(PlayerbotAI* botAI)
@@ -246,7 +286,7 @@ bool RaidPrePullStepTrigger::IsActive()
         return false;
 
     if (state->phase == RaidPrePullPhase::Engaged)
-        return LateTauntDue(botAI, *state, *record);
+        return LateTauntDue(botAI, *state, *record) || ThreatSpellDue(botAI, *state, *record);
 
     int32 const until = state->UntilZeroMs();
     if (until < 0)
@@ -276,7 +316,12 @@ bool RaidPrePullStepAction::Execute(Event /*event*/)
         return false;
 
     if (state->phase == RaidPrePullPhase::Engaged)
-        return Taunt(botAI, *state, *record);
+    {
+        if (LateTauntDue(botAI, *state, *record) && Taunt(botAI, *state, *record))
+            return true;
+
+        return ThreatSpellDue(botAI, *state, *record) && CastThreatSpell(botAI, *state, *record);
+    }
 
     char const* form = PlayerbotAI::IsTank(bot) ? EncounterHelpers::TankFormSpell(botAI) : nullptr;
     if (form && botAI->CastSpell(form, bot))
