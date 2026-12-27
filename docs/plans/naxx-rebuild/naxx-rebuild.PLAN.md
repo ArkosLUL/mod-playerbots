@@ -551,7 +551,23 @@ progression loop's session; copies lie in `build-toc-wt/_naxx-final/w<window>/`.
 - **The opening again:** five of the eight dead are damage dealers the boss himself hit at 0:03-0:18 (Heigan 2, Maexxna 3), as at Sapphiron
   at 25 and Gluth at 10. Traces not read. When building Sapphiron's hold, check whether these need the same.
 
-**Left to play:** `final-4` in window 246, live since 13:48 on 2026-12-27 (`a5e750673`).
+**Window 246** (`a5e750673`, all of `final-4`): 180 of 180 valid pulls clean.
+
+| Boss | 25 | 10 |
+|---|---|---|
+| Gothik | 30/30, 5:00, 1 death | 30/30, 5:06, none |
+| Thaddius | 30/30, 3:55, 3 deaths | 30/30, 3:04, 3 deaths |
+| Patchwerk | 30/30, 2:12, none | 30/30, 2:40, 1 death |
+
+- **The opening again:** six of the eight dead fell in the first 6 s, five to Stalagg or Feugen and one to a Hateful Strike.
+
+**The round is done: 899 of 900 valid pulls clean, every boss past the bar at both sizes.** Fixes to build, from the open points above:
+
+1. Sapphiron: damage waits for the boss tank. Then look at Maexxna, Heigan, Stalagg and Feugen, and who draws Gluth at 10.
+2. Four Horsemen: the middle place and the eye height.
+3. Loatheb: no Army of the Dead; the due group by the spore's side; Pestilence in the splash hold.
+4. Razuvious at 10: healers draw him before the first control.
+5. Gluth at 10: somebody kites when the kiter is dead.
 
 ## Lane rules
 
