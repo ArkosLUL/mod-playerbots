@@ -521,7 +521,25 @@ progression loop's session; copies lie in `build-toc-wt/_naxx-final/w<window>/`.
   160% of his health, and the Berserk at 6:00 ended it. A second pull lost a ranged player at 0:02 too. Look at both: who draws him
   at the pull, and whether somebody should kite once the kiter is dead.
 
-**Left to play**, first window of 2026-12-27: 22 pulls of Kel'Thuzad at 10, 3 of Gluth at 10, Grobbulus, Sapphiron, `final-3`; then `final-4`.
+**Window 244** (`38b8f5668`, the rest of `final-1` and `final-2`): 145 of 145 valid pulls clean.
+
+| Boss | 25 | 10 |
+|---|---|---|
+| Grobbulus | 30/30, 1:46, none | 30/30, 2:08, 2 deaths to Mutagen Explosion |
+| Sapphiron | 30/30, 2:44, 21 deaths in 13 pulls | 30/30, 3:24, none |
+| Kel'Thuzad | done in window 242 | 22/22, 7:43, 3 deaths; with window 242 30/30 |
+| Gluth | done in window 243 | 3/3; with window 243 29/30 |
+
+- **Sapphiron at 25, open:** 12 deaths to Cleave, the first at 0:05 at the median, and 9 to his swings. Melee died in 7 of design B's 10 pulls.
+  Read in `533_233_sapphiron_1798368906.ndjson` (naxx26, three dead at 0:06): the druid who is not the boss tank stands with the melee
+  and has the most threat at 0:03, so he turns 97 degrees from the boss tank to the melee's place, and his first Cleave (cast at 0:05)
+  hits them all. The boss tank has him back at 0:06.5. Fix, after the freeze: melee and the other tanks hold their damage until the
+  boss tank has had him for some seconds; first see what other bosses' folders use for that. Four of the other deaths are ranged players
+  hit at 1:12 and 2:32-2:36, not read; he lands about then, so probably the same threat question after a flight.
+- **Kel'Thuzad at 10:** all three dead are healers, to Void Blast 27812 at 7:40-7:41, 2 s after the last Frost Blast (7:39). One was
+  frozen in it, and a frozen player cannot leave a fissure; the other two not read.
+
+**Left to play:** `final-3` in window 245 (live since 13:05 on 2026-12-27, `177bcd0c2`), then `final-4` in window 246.
 
 ## Lane rules
 
