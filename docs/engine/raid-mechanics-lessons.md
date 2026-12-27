@@ -121,6 +121,7 @@ Geometry:
 - **A creature's cannot-reach flag outlives a victim change**: while `Creature::GetCannotReachTarget` stands it evades
   every hit and taunt and regenerates, even with the new victim in reach. Only a dispatched chase move, a root or stun,
   or a cast with a cast time clears it: its victim must step out of the stop distance (Thorim, 39 s).
+  A kill minutes late whose boss health jumps up by a third every 2 s is this. The user wants no fix in the core.
 - **A range literal in a boss script is not the distance it says**: `GetDistance2d(WorldObject const*)` subtracts both
   reaches, so Mimiron's Napalm "> 15" is raw > 24.2 yd. An empty pool can fall through to something quite different.
   Ours too: `reach spell` fires through `IsWithinCombatRange`, so a formation clamped to raw `spellDistance` gives away
