@@ -69,6 +69,7 @@ TWILIGHT_STEP_KEY = "hal.corptwi"
 PHYSICAL_HOLDER_KEY = "hal.tank"
 TWILIGHT_HOLDER_KEY = "hal.twitank"
 CUTTER_KEY = "hal.cutter"
+BEAM_KEY = "hal.beam"
 METEOR_KEY = "hal.meteor"
 EMBERS_KEY = "hal.embers"
 INFERNOS_KEY = "hal.infernos"
@@ -172,6 +173,10 @@ TANK_COOLDOWNS = {
 LUST_LEAD_MS = 30_000
 EXTERNAL_CAST_MS = 3000
 CUTTER_TAIL_MS = 500
+BEAM_DEG_S = 8.22
+BEAM_HALF_YD = 2.5
+BEAM_YD = 46.0
+HEROIC = (2, 3)
 SHOUT_TURNS_MS = 3000
 OPENING_MS = 9000
 OPENING_LOOSE_MS = 600
@@ -210,6 +215,11 @@ WAVE_COSTLY = 3
 WAVE_TAKEN_MS = 14_000
 TAKEN_FOR_MS = 2000
 OUTLIVED_MS = 2000
+TRICKS = 57934
+MISDIRECTION = 34477
+CAST_AGAIN_MS = 5000
+ARMOR_FROM_MS = 12_000
+ARMOR_DEBUFFS = {"Sunder Armor": 30_000, "Devastate": 30_000, "Expose Armor": 24_000, "Acid Spit": 10_000}
 MANA_AFTER_MS = 120_000
 DRY = 15
 
@@ -529,15 +539,37 @@ def turn_rows(trace: Trace) -> list[dict]:
     return rows
 
 
+def beam_areas(trace: Trace) -> list[Area]:
+    """The beams of each volley inside, turned on from the angle the bots read as it began."""
+    realms, angles = Realms(trace), rs.steps(trace, BEAM_KEY)
+    spacing = 90.0 if trace.header.get("diff") in HEROIC else 180.0
+
+    def swept(start: int, angle: float):
+        def covers(point: tuple, when: int) -> bool:
+            out = math.dist(point[:2], ROOM)
+            beam = angle - BEAM_DEG_S * (when - start) / 1000
+            off = (math.degrees(math.atan2(point[1] - ROOM[1], point[0] - ROOM[0])) - beam) % spacing
+            return out <= BEAM_YD and out * math.sin(math.radians(min(off, spacing - off))) <= BEAM_HALF_YD
+        return covers
+
+    areas = []
+    for row in cutter_rows(trace):
+        angle = rs.value_at(angles, row["start"])
+        if str(angle).isdigit():
+            areas.append(Area("Twilight Cutter", row["start"], row["stop"], swept(row["start"], float(angle)),
+                              hits=lambda guid, when: realms.at(guid, when) == TWILIGHT))
+    return areas
+
+
 def walk_areas(trace: Trace) -> list[Area]:
-    """Where each meteor lands, which the shared grounds do not know."""
+    """Where each meteor lands and each beam turns, which the shared grounds do not know."""
     marks: dict[int, tuple[int, tuple[float, float]]] = {}
     for snap in trace.of("snap"):
         for row in snap.get("u", []):
             if trace.entries.get(row[0]) == METEOR_MARKER:
                 marks.setdefault(row[0], (snap["t"], (row[1], row[2])))
     return [circle("Meteor Strike", when + IMPACT_MS[0], when + IMPACT_MS[1], spot, IMPACT_YD)
-            for when, spot in marks.values()]
+            for when, spot in marks.values()] + beam_areas(trace)
 
 
 def external_rows(trace: Trace) -> list[dict]:
@@ -1700,6 +1732,7 @@ def raid_row(trace: Trace) -> dict:
         "burned": burn_row(trace, frames),
         "entry": entry_figures(trace, frames),
         "last": last_phase_row(trace, frames),
+        "race": race_row(trace),
     }
 
 
@@ -1732,7 +1765,8 @@ def raid_lines(rows: list[dict]) -> list[str]:
                      + ", ".join(f"{row['up']} to {row['left']}" for row in burned)
                      + f"; health lost a second {statistics.median(row['before'] for row in burned):.3f}% before, "
                      f"{statistics.median(row['burn'] for row in burned):.3f}% in it" + RAID_WAS["burned"])
-    return lines + entry_lines([row["entry"] for row in rows]) + last_phase_lines([row["last"] for row in rows])
+    return (lines + entry_lines([row["entry"] for row in rows]) + last_phase_lines([row["last"] for row in rows])
+            + race_lines([row["race"] for row in rows]))
 
 
 def share(count: int, total: int) -> str:
@@ -1779,6 +1813,100 @@ def figure_lines(rows: list[dict]) -> list[str]:
     return lines + raid_lines(rows)
 
 
+def held_ms(trace: Trace, why: str, span: tuple[int, int]) -> int:
+    """How long the damage dealers stood stopped for one reason in a span, all of them added up."""
+    return sum(rs.overlap((start, stop), span) for spans in rs.values_by_bot(trace, HOLD_KEY).values()
+               for value, start, stop in spans if value == why)
+
+
+def redirects(trace: Trace, realms: Realms, start: int, stop: int) -> list[int]:
+    """Tricks of the Trade and Misdirection cast inside: those on a tank, and all."""
+    counts, last = [0, 0], {}
+    for rec in trace.of("cast"):
+        by, when = rec.get("s"), rec["t"]
+        if rec.get("sp") not in (TRICKS, MISDIRECTION) or not start <= when < stop or realms.at(by, when) != TWILIGHT:
+            continue
+        if when - last.get(by, -CAST_AGAIN_MS) >= CAST_AGAIN_MS:
+            counts[0] += trace.role(rec.get("tgt")) == "tank"
+            counts[1] += 1
+        last[by] = when
+    return counts
+
+
+def armor_ms(trace: Trace, start: int, stop: int) -> list[int]:
+    """How long the inside dragon wore a 20% armor debuff, off the casts, and how long he was judged."""
+    worn, reached = 0, start
+    for rec in trace.of("cast"):
+        lasts = ARMOR_DEBUFFS.get(trace.spells.get(rec.get("sp")))
+        if lasts and trace.entries.get(rec.get("tgt")) == TWILIGHT_HALION and rec["t"] < stop:
+            begin, end = max(rec["t"], reached), min(rec["t"] + lasts, stop)
+            worn += max(end - begin, 0)
+            reached = max(reached, end)
+    return [worn, max(stop - start, 0)]
+
+
+def ember_health(trace: Trace, until: int) -> dict[str, list[float]]:
+    """Per phase, what each Ember killed took, as a share of the health it came with."""
+    phases = rs.steps(trace, PHASE_KEY)
+    taken: collections.Counter = collections.Counter()
+    out: dict[str, list[float]] = {"1": [], "3": []}
+    for rec in trace.of("dmg"):
+        ember = rec.get("d")
+        if trace.entries.get(ember) != LIVING_EMBER or rec["t"] >= until:
+            continue
+        taken[ember] += rec.get("a", 0) - (rec.get("ok") or 0)
+        phase = rs.value_at(phases, rec["t"])
+        if rec.get("ok") and phase in out and trace.maxhp.get(ember):
+            out[phase].append(taken[ember] / trace.maxhp[ember])
+    return out
+
+
+def race_row(trace: Trace) -> dict:
+    """Damage lost on the way to the Berserk, one pull's counts."""
+    spans, realms, until = phase_spans(trace), Realms(trace), standing_until(trace)
+    second, third = (spans.get(phase) for phase in ("2", "3"))
+    out = {"threat": None, "balance": None, "redirects": [0, 0], "armor": {}, "embers": ember_health(trace, until),
+           "left": None}
+    for phase, span, late in (("2", second, ARMOR_FROM_MS), ("3", third, 0)):
+        if span and min(span[1], until) > span[0] + late:
+            stop = min(span[1], until)
+            out["armor"][phase] = armor_ms(trace, span[0] + late, stop)
+            out["redirects"] = [a + b for a, b in zip(out["redirects"], redirects(trace, realms, span[0], stop))]
+    if second and third:
+        out["threat"] = held_ms(trace, "threat", second)
+        out["balance"] = held_ms(trace, "balance", third)
+    end = frame_at(raid_frames(trace), BERSERK_MS)
+    if end and end[0] >= BERSERK_MS - 2000 and end[2] >= WAVE_UP:
+        out["left"] = min((row[rs.SNAP_HEALTH] for guid, row in end[1].items() if trace.entries.get(guid) in DRAGONS
+                           and row[rs.SNAP_HEALTH] > 0), default=0.0)
+    return out
+
+
+def race_lines(rows: list[dict]) -> list[str]:
+    """`race_row` over pulls, each figure with its aim and what it was before round 9."""
+    def middle(key: str) -> str:
+        known = [row[key] for row in rows if row[key] is not None]
+        return f"{statistics.median(known) / 1000:.0f} s" if known else "-"
+
+    onto, cast = (sum(row["redirects"][index] for row in rows) for index in (0, 1))
+    armor = {phase: [sum(row["armor"][phase][index] for row in rows if phase in row["armor"]) for index in (0, 1)]
+             for phase in ("2", "3")}
+    embers = {phase: [need for row in rows for need in row["embers"][phase]] for phase in ("1", "3")}
+    left = sorted(row["left"] for row in rows if row["left"] is not None)
+    return [f"damage dealers stopped a pull (median): for threat in phase two {middle('threat')}, for corporeality "
+            f"{middle('balance')}" + RACE_WAS["held"],
+            f"Tricks and Misdirection cast inside: {share(onto, cast)} on a tank, {cast / max(len(rows), 1):.1f} a pull"
+            + RACE_WAS["redirects"],
+            "the inside dragon wore an armor debuff: "
+            + ", ".join(f"phase {phase} {armor[phase][0] / max(armor[phase][1], 1):.0%}" for phase in armor)
+            + RACE_WAS["armor"],
+            "health an Ember took, times its own: " + ", ".join(
+                f"phase {phase} {statistics.mean(needs):.2f} (n {len(needs)})" for phase, needs in embers.items() if needs)
+            + RACE_WAS["embers"],
+            f"left on him at 8:00 with {WAVE_UP} or more up: " + (", ".join(f"{health:.1f}%" for health in left) or "-")
+            + RACE_WAS["left"]]
+
+
 def total_of(rows: list[dict], key: str) -> int:
     return sum(row[key] for row in rows)
 
@@ -1810,6 +1938,11 @@ LAST_PHASE_WAS = {"deaths": "; was 1.48, phase 3 2.89; 13 and 1",
                   "at75": "; aim 1:55, was 1:54.9, before that 2:04.5",
                   "mana": "; aim 30%, was 35% and 4 pulls",
                   "tank": "; back out over 9 of 30, was 6 of 24"}
+RACE_WAS = {"held": "; aim 30 s and 0, was 109 s and 129 s",
+            "redirects": "; aim 90%, was 12% and 6.3",
+            "armor": "; aim 85%, was 58% and 34% (B 0%, C 19% in phase 3)",
+            "embers": "; aim 1.45 in phase 3, back out over 1.50, was 1.55 and 1.58",
+            "left": "; aim 2%, was 2.9%, 4.9%, 5.2%, 7.5%"}
 AHEAD_WAS = {"bursts": "was 10 of 31 pulls, 12 deaths, 1 with one under way",
              "kills": "was 0 of 34",
              "under": "was 18%",
