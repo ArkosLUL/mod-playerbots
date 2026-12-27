@@ -101,7 +101,7 @@ back-out (332); 405 and 409g have none. Newest results: 30 pulls a size on
 7. Shockwaves on the way into the first winter: 19 dead at 25n, 17 at 25h (r59).
 8. Defile targets carried back into the raid: a wipe at 25n, 31 dead at 25h in 4 pulls (r59).
 9. Phase one, 25h: 15 dead in 30 pulls. Third Shamblings: 26 of 27 leftover ones die in the winter.
-10. Leftover adds at the camp in a carry, 25h: 4 dead (455).
+10. Leftover adds in a carry, 25h: 10 dead, 4 of them with the free tank at the camp (455).
 11. Guide misses, 25h: `386 ghouls`, `233a frenzy` (the saves answer some, the check wants a button), `413 ahead` (72% of 75%), `323 dps` (87%
     of 90%), `386 front`, mostly with no hit: its 5% line is too tight.
 
@@ -158,8 +158,8 @@ all three (r54). 447: phase one's groups step each for itself (r55).
 Every mechanic is polished until bots do it in every pull.
 
 **Open questions:** (150, 8) as the first camp (round 48); the test harness waiting during his outro (round 49); a video of a
-healer inside the sword (round 50); siphoners from 12 up instead of 6 (round 58); a warlock circle at the camp; ranged off the Vile
-Spirits (round 59).
+healer inside the sword (round 50); siphoners from 12 up instead of 6, and a warlock circle at the drop edge, a new place (round 58,
+its plan); ranged off the Vile Spirits (round 59).
 
 ## Round 59 (25n's phase three; round 58 judged at 25h)
 
@@ -182,8 +182,9 @@ Spirits (round 59).
 2. Cooldowns for a carry's Infest: 53% covered (out under 55), 162 dead (out over 160). **Out.** 84 of 87 uncovered ones had none ready: order can't
    make more, and the calm's dead rose from 35 to 62.
 3. Bloodlust at wave two: 26 of 30, 2.04 passengers (aim 1.75), 70% at 3:02, a fourth Shambling in 1. **Stays.**
-4. The free tank at the camp: the reader counted every Shriek and Shockwave in a carry. With him there it is 17 casts, 13 hits, **4 dead**, none by a Shockwave.
-   **Stays.** Not mended: 3 of the 4 (631_59) died as he led a spirit he had just taunted from 27 yd off through the camp, 1 after a spirit had left him for the other tank.
+4. The free tank at the camp: by the count it was set on, every Shriek and Shockwave in a carry, 10 dead (8 before, aim 2, out over 6), so its back-out is met.
+   6 of the 10 came with him elsewhere and the add on somebody else (631_35, 631_44). With him there it is 17 casts, 13 hits, **4 dead**, none by a Shockwave.
+   **Stays** on those 4, and the figure is now that count. Not mended: 3 of the 4 (631_59) died as he led a spirit he had just taunted from 27 yd off through the camp, 1 after a spirit had left him for the other tank.
    Neither is the place's fault, and one pull each is too little to lay a way round from.
 5. The wait for a Shockwave: 7 into the raid on the way out (out over 6). **Out.** They come 20.1-24.8 s apart, so a wait begun at 12 s ends at 18 without
    one, and he leaves with the camp: 5.9 to 1.2 s ahead of 70% at 25n, 15 of the 19 dead in the 18 pulls he led by under 1 s.
