@@ -150,6 +150,7 @@ and `.server debug` are fixed there. Faerlina is issue #29435, the chase crash i
 | Commit | What |
 |---|---|
 | `fb271727f` | Looking up a player no longer takes a lock |
+| `d18ccc150` | Setting `LoadLocales`: a server with only English clients can skip the texts in other languages, about 300 MB. On by default |
 | `76f0fd6c3`, `e98ba65bc` | GM commands for a group: reset cooldowns, clear Sated and Exhaustion |
 
 Stay here: the Lich King buff changes (`445201df9`, `17cd37e61`), Algalon's longer timer
