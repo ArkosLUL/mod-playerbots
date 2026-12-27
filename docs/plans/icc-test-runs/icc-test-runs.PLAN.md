@@ -1269,8 +1269,20 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     | Festergut 25N, Blood-Queen 25N | 30 (30) each | 4:14, 5:12 | 30 each, 4:16, 5:12 | none |
     | Valithria 25H, Vesperon 10n | 30 (29), 30 (30) | 5:04, 0:25 | 30, 4:57; new | none |
 
-  - **253**, from 17:47 on `547835028`, 300 raids: Thorim (r77), Sindragosa 25H and 25N with a 25H recording, Lady Deathwhisper 25H, Festergut
-    25H, Flame Leviathan 25, Beasts 25H, `final-8.jobs.json` (Naxx, 90).
+  - **253**, 17:47 to 18:28 on `547835028`, no countdown, 333 raids, 33 lost to one 3.0 s freeze at 18:11 and pulled again, 2.3% of snapshots late:
+
+    | Boss | Kills (clean) | Median | Before | Next |
+    |---|---|---|---|---|
+    | Thorim (r77) | 26: A 9, B 9, C 8 | 6:24 | 24 | two outs met (walking 20.6 s, camp deaths 1.63 a pull): taken out, r78 |
+    | Sindragosa 25H | 28 (28): B 8 | 6:22 | 29 (26), 6:26 | 57 of 60 on one strategy; its last tomb still falls late |
+    | Sindragosa 25N | 30 (30) | 7:29 | 30, 7:34 | none |
+    | Lady Deathwhisper 25H | 30 (29) | 5:58 | 30, 6:08 | none |
+    | Festergut 25H, Beasts 25H, Flame Leviathan 25 | 30 (30) each | 3:49, 6:34, 3:26 | 30 each, 3:47, 6:36, 3:34 | none |
+    | Naxx 25n: Heigan 30, Razuvious, Four Horsemen, Patchwerk, Loatheb 15 each | 90 (90) | 2:08, 2:00, 2:28, 2:13, 2:54 | | the Naxx rewrite is closed (`1ce709b1f`), its raid is one like the others |
+
+    In the freeze the world thread ran on one core for 2.7 s with memory and disk free: not a load from beside it. With the bottlenecks session.
+  - **254**, from 18:26 on `cd3671c36`, 300 raids: Algalon again, Lich King 25H (r58 with 461) with a recording, Gunship 25H and 25N (r5 with
+    462), Iron Assembly, Mimiron, Jaraxxus 25H, Sartharion 10n, Blood-Queen 25H and 25N.
   - **Merged for 249:** Gunship r4 (456's 1, 2, 3, 5 and the passenger fix `eda197f8a`) `2a7609eb6`.
   - **Merged for 250:** Halion r10 `fix` `1a067e078` (the clump stays out of the tank's beam gap), Flame Leviathan r12 `5e0b1fe0c`, Halion's
     waiting places `970aebdec`.
@@ -1279,13 +1291,18 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
   - **Merged for 252:** Gunship r5 `build` `3fdde6d96` (456's proposal 4). Its ten home places are ones bots already stood on; of the nine on the
     enemy deck bots stood within 1 yd of two and 1 to 3 yd of the rest, and navprobe does not see ships.
   - **Merged for 253:** Thorim r77 `build` `ce1386170` (459), the Naxx session's `547835028`.
+  - **On Custom for 254:** `303bd9296` (462), `cd3671c36` (461).
+  - **Merged for 255:** Halion r11 `tactics` `23c6940a5` (its six changes and their limits are in the polish log, the portal spots probed), Thorim
+    r78 `bd100f2ff` (r77 taken out).
+  - **Razorscale gets no `tactics` lane:** her second flight (2:20) is the whole gap to raids in like gear, and the way round it, the raid on her
+    landing spot with Bloodlust at the first landing, was rejected by the user (2026-12-23, "depends too much on gear").
   - **Thorim r77** `positions`: planned, not built. No layout cuts the chains that cross from group to group (28 today, 29 in the best draft
     over 60 pulls): two thirds come around Sif's landings with the camp walking, wherever its homes are. Seven spots would save a camp bot 8 s
     of walking a pull and leave it under two healers 12% of the time (2%). Asked the user. Plan `polish/plans/thorim-r77-positions.md`;
     its reader fix is in: the walk judge knows the Lightning Charge cone.
-  - **Lanes running:** Halion r11 `tactics` at 25H (tank deaths in phase three), Lich King r59 `fix` at 25N (Spirit Burst; r58's changes 2, 4, 5).
-  - **Next lanes:** Gunship 456's proposal 6 alone, Sindragosa (why the last tomb falls later), Council r23, Blood-Queen 25N faster, Valithria 25N and
-    Rotface `positions`.
+  - **Lanes running:** Lich King r59 `fix` at 25N (Spirit Burst; r58's changes 2, 4, 5), Valithria `positions` at 25N (the healers' walks).
+  - **Next lanes:** Gunship 456's proposal 6 alone (once 254 shows the Gunship with 462), Sindragosa (why the last tomb falls later), Council r23,
+    Blood-Queen 25N faster, Rotface `positions`.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
   constellation kite at (1602, -279), Halion's note `hal.burstlet` flipping every tick.
@@ -5346,7 +5363,8 @@ proposal of the study is agreed.
      with it beside 30 without. Heroism stays in phase three (449).
 459. **Thorim's phase two camp gets seven places** (2026-12-27, the user: "3. Try it"): r77's layout, only the covered place moves. The gain
      asked for is walking, 8 s a camp bot a pull; it goes out by the plan's table. The seventh place moves off the edge, to (2097, -249,
-     420.15): (2095, -247) has no floor a yard north or west of it, this one has 2 yd on every side.
+     420.15): (2095, -247) has no floor a yard north or west of it, this one has 2 yd on every side. Out again after window 253: 2.6 s
+     saved, 1.63 camp deaths a pull (0.87).
 460. **Bloodlust on the heroic Lich King stays at the second Val'kyr wave** (2026-12-27, the user: "Yes to all 3"), as r58 built it.
 461. **Heroic siphoners: ranged leave them alone until more than 12 are up** (2026-12-27, the same answer), and hit the Lich King. Amends
      433's pick 6 (more than 6). Aim: he loses 130k a second between waves with 7 to 9 up and 14 or more dealers (now 78k); out under 100k.
