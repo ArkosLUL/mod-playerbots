@@ -40,7 +40,8 @@ side of the line through him, up to 10 yd behind him. There the bots hide behind
 
 All on his right side (165° from the middle), each with its own floor height, checked with `navprobe`:
 
-- **Boss tank** (3512.1, -5274.1). He comes 17.7 yd forward and faces 256°. The other tanks are damage dealers.
+- **Boss tank** (3512.1, -5274.1). He comes 17.7 yd forward and faces 256°. The other tanks are damage
+  dealers and never taunt; [tank lead](README.md#tank-lead).
 - **Melee** (3510.7, -5249.1), at his hind leg, 28° clear of the tail.
 - **Ranged and healers** on 17 places 10.3 yd or more apart, on rings of 26, 37 and 48 yd: healers from the end that
   reaches the tank, hunters from the other one, 48 yd out. A place belongs to its player for the whole fight, dead or alive.
@@ -76,6 +77,7 @@ Nobody interrupts, stuns or silences him at either size: a kicked bolt leaves a 
 | Hide after the last bolt, not after the first | Together behind block 1, everyone takes bolts 2 and 3 |
 | Behind the block, never the frozen player (10 and 25) | He ended up to 6.5 yd from it in 10 of 31 cases, 47 yd after a kick |
 | Nobody shoots while hidden | The line of sight that hits him is the one the breath uses |
+| Tank lead | The second tank had the most threat at 0:03, so he turned and the first Cleave hit the melee; some died in 7 of 10 pulls |
 
 ## Tried and dropped
 
@@ -92,6 +94,7 @@ Nobody interrupts, stuns or silences him at either size: a kicked bolt leaves a 
 | `sapphiron.cover` | per player | While the raid hides: `1` in his sight, `2` hidden, `3` attacking, `4` frozen |
 | `sapphiron.bursthold`, `sapphiron.raidsaver` | raid | `1` while damage cooldowns wait; who gives this flight's raid cooldown |
 | `sapphiron.duty`, `sapphiron.target` | per bot | `boss`, `melee`, `healer`, `ranged`, `chill`, `hide`, `frozen`; the resolver's pick, none while the attack stops |
+| `sapphiron.opened`, `sapphiron.braked` | raid, per player | The tank lead |
 | `sapphiron.aura` | per paladin | `frost` for the one who holds the resistance |
 
 `tools/botobs/bosses/sapphiron.py`: `--flights` (blocks, how fast the raid was in cover, who was not at the breath, who died to

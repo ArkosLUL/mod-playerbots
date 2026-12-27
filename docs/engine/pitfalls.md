@@ -141,6 +141,8 @@ acore/ac-wotlk-build:master --map 649 --data /d ring X Y Z RADIUS 16`
 - **Floor is not sight**: check both, `ring ... --los-from X Y Z` or `los`. Batch rays through stdin, since loading the
   vmap tree dominates, and keep stderr apart: its tally shifts the verdicts under `2>&1`. For a whole room loop `point`
   in one container.
+- **`los` lifts both ends by 2.03 yd itself**: a z with the eye height in it counts it twice. For real heights use `--collision 0`
+  and put them into z: players are 1.2 yd (gnome) to 2.6 (tauren) tall, and a ledge hides the short ones.
 - **A gameobject counts only where placed** (`--gameobject`): display id and `size` from `gameobject_template` (a
   destructible's other states from `DestructibleModelData.dbc`), the rest from its `gameobject` row. Leave out objects
   with no collision in game (destroyed, an open door). On a map without vmaps every ray reads clear (`coverage` says

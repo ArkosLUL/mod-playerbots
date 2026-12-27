@@ -25,9 +25,9 @@ The orchestrator alone edits this table.
 | 3 | `b-spider` ([brief](b-boss.PLAN.md)) | merged 2026-12-26 (`11cf6b58e`), reviewed | 90 of 90 kills in window 233, no deaths; Anub'Rekhan 45 of 45 in window 234, a minute faster: [Pulls of b-spider](#pulls-of-b-spider) |
 | 3 | `b-frostwyrm`: same brief | merged 2026-12-26 (`4a72ee0d8`), reviewed | window 235: 60 of 60 kills; Kel'Thuzad round 2 in window 237: 15 of 15: [Pulls of b-frostwyrm](#pulls-of-b-frostwyrm) |
 | 3 | `b-construct`: same brief | merged 2026-12-26 (`62fd0e34d`), reviewed | window 235: 114 of 120 kills; round 2 in window 237: 45 of 45: [Pulls of b-construct](#pulls-of-b-construct) |
-| 3 | `b-military`: same brief | merged 2026-12-26 (`fca3aa93d`), reviewed | window 238: Razuvious and Gothik 60 of 60 kills; Four Horsemen 30 of 30 in window 240, two more fixes since: [Pulls of b-military](#pulls-of-b-military) |
+| 3 | `b-military`: same brief | merged 2026-12-26 (`fca3aa93d`), reviewed | window 238: Razuvious and Gothik 60 of 60 kills; Four Horsemen 60 of 60 in windows 240 and 241, the walk to Sir fixed since (`9308d569e`): [Pulls of b-military](#pulls-of-b-military) |
 | 3 | `b-plague`: same brief | merged 2026-12-26 (`639831fe2`), reviewed; the raid-wide files are gone and the overview is `docs/raids/naxxramas/README.md` | window 240: 90 of 90 kills, Loatheb's spores fixed since: [Pulls of b-plague](#pulls-of-b-plague) |
-| 4 | test pulls and rounds, by the raid progression loop's rules | | |
+| 4 | test pulls and rounds, by the raid progression loop's rules | running | the final round on one build, `final-1..4.jobs.json`, windows 242 to 245, build with `9308d569e`; `src/Ai/Raid/Naxx` stays frozen until the fourth file has played |
 | 5 | closeout | | |
 
 ## What is there now
@@ -134,7 +134,7 @@ The user's answers:
    the core's `boss_faerlina.cpp`.
 5. **Test gear is item level 200** (2026-12-26), a raid that enters Naxxramas for the first time: 30 pools of its own, `naxx1`-`naxx30`,
    and `naxx31` for recordings.
-   The `os` pools stay as they are. A short check at 213 closes the effort.
+   The `os` pools stay as they are. No check at 213 at the end (the user, 2026-12-27).
 6. **Four Horsemen, rear healers in the middle of the room**, on the platform, out of both marks.
 7. **Four Horsemen, the last two:** the user asked what real speed kills do and then ruled their play out ("I think this strategy is
    for speedruns with overgeared characters, not for progression"). The progression play it is: Lady first with everyone but the
@@ -144,6 +144,8 @@ The user's answers:
 10. **Sapphiron on the ground:** ranged and healers 10 yd apart the whole time, on his right side.
 11. **Anub'Rekhan's Locust Swarm:** the full guide play. The main tank leaves on the cast, a hunter's Aspect of the Pack, the guard and
     everyone else at the opposite wall.
+12. **The core's chase code stays as it is** (2026-12-26): no fix for a boss that counts his tank as out of reach and heals (Noth,
+    window 240). A kill time that stands far out with health jumps of 33.3% is this fault, not the bots'.
 
 Decided by the first pulls, told to the user, open to a veto:
 
@@ -221,7 +223,7 @@ row helpers offer a shorter form than a convention describes, the row helpers wi
    - `tools/doceval/tasks/window/rule.md` quotes `HeiganBossHelper` and `GetFirstAliveUnitByEntry`.
    - The table "How far a creature's spell reaches" above is in no permanent doc yet.
    - Optional: one Mind Control helper for Faerlina and Razuvious, one Pack helper for Anub'Rekhan and Heigan.
-   - A short check at item level 213, then this folder is deleted.
+   - Then this folder is deleted.
 
 ## Pulls of b-spider
 
@@ -406,6 +408,16 @@ only the tank.
 - **Answered:** Lady dies 37-60 s after Baron, before her marks hurt; zones hit 4-39 times a pull and nobody died to one.
 - **At 10 the front pair falls at 1:19-1:25**, past the reader's 75 s, with five of Baron's marks on a healer once; nobody died of it.
 
+**Window 241** (`7bb049ffc`, without `9308d569e`): Four Horsemen and Razuvious 60 of 60, all clean.
+
+- **Four Horsemen**, 2:25 at 25, 2:54 at 10. 18 deaths in 7 pulls at 25: 17 to the one Holy Wrath at 1:47 as the raid reaches Sir
+  (what `9308d569e` answers), 1 baiter to a Holy Bolt. None at 10. With `c494fe11e` against circling behind Lady the
+  melee walk 28% of the fight at 25, 36% in window 240.
+- **Razuvious**, 2:00 at 25, 2:55 at 10. After the first taunt he was loose in 2 of 30 pulls, for 0.7 s at most. No death at 25.
+- **Razuvious at 10, open:** a healer dies in the first 8 s in 5 of 15 pulls, as in window 238. He is on the healers for most of the
+  9 s the two tanks need to the crystals. Idea for after the freeze: healers hold heals and totems until the first control.
+- **Harmless:** the report's "reach melee <-> reach spell" switches; in the pull read both send the bot the same way, to its target.
+
 ## Pulls of b-plague
 
 90 pulls at item level 200: [b-plague.jobs.json](b-plague.jobs.json). Before (window 228, other gear, 3 pulls each):
@@ -448,11 +460,119 @@ only the tank.
   came in 14 pulls, its adds were on tanks within seconds, no Arcane Explosion landed.
 - **Noth, one pull 6:14:** at 1:27 the core marked his tank as out of reach, though he stood 2 yd from him. Every hit then missed as
   "evade" and he regained a third of his health every 2 s. The core tries a new path only when the target moves
-  (`TargetedMovementGenerator.cpp`, `_lastTargetPosition`). In 700 Naxxramas traces: Noth once, Maexxna twice. A fix belongs in the
-  core and waits for the user.
+  (`TargetedMovementGenerator.cpp`, `_lastTargetPosition`). In 700 Naxxramas traces: Noth once, Maexxna twice. The user wants
+  no fix (decision 12).
 - **Loatheb** 2:54 at 25, 3:29 at 10, 3 deaths in all, tanks to his melee. At 10 the buff reached 152 of 180 due players in 6 sampled
   pulls, at 25 91 of 150: splash killed the spore on its way. Hammer of the Righteous, Avenger's Shield, Living Bomb and Starfall are
   held since `ba1b32118`; warlock pets, Wandering Plague and fire elementals still hit it. Read `--spores` again.
+
+## The final round
+
+900 pulls on frozen code, 30 a size and boss: `final-1.jobs.json` to `final-4.jobs.json`. The reports are temporary files of the
+progression loop's session; copies lie in `build-toc-wt/_naxx-final/w<window>/`.
+
+**Window 242** (`3a9b15526`, all of `final-1` but 22 of Kel'Thuzad's 30 pulls at 10): 218 of 218 valid pulls clean.
+
+| Boss | 25 | 10 |
+|---|---|---|
+| Four Horsemen | 30/30, 2:29, 11 deaths in 10 pulls | 30/30, 2:54, 1 death |
+| Loatheb | 30/30, 2:56, 4 deaths | 30/30, 3:26, 1 death |
+| Grand Widow Faerlina | 30/30, 1:29, none | 30/30, 1:25, none |
+| Kel'Thuzad | 30/30, 6:29, 3 deaths | 8/8, 7:47, none; 22 pulls to come |
+
+- **Four Horsemen, the walk to Sir works:** no death to Holy Wrath, 17 in window 241's 15 pulls.
+- **Four Horsemen at 25, open:** 10 deaths of Sir's baiter to his Holy Bolts in 9 pulls, 8 of those pulls in design C; 7 deaths at
+  1:46-1:52, as the raid waits or walks to Sir, 3 at 0:58-1:09 (not read yet). **Cause of the late ones: the healers cannot see
+  him.** The two middle healers stand on the platform at (2520, -2950), 4.3 yd above Sir's corner, and its edge (y -2936.5) hides
+  short bots at the second holder's place (2528, -2920.5). `PartyMemberToHeal::Check` asks for sight, so they skip him. In design
+  C he is a gnome warlock. `533_151_four-horsemen_1798319535.ndjson` (naxx30): at 1:04-1:08 he is at 11-58% and neither
+  healer casts at him; at 1:08.7 he is up the ramp and both do at once. Back at the place from 1:44, he gets no heal again and
+  dies at 1:50. The healers tick in the combat engine the whole time.
+  - `navprobe` with each race's height from the DBC: from (2520, -2950) a night elf healer does not see gnomes and dwarves there, a
+    human healer no undead either, a dwarf healer hardly anyone, and at the first place (2510, -2918) a human healer sees no gnome.
+  - **Fix, after the freeze:** `MIDDLE` to (2520, -2944), same floor, 47.0 yd from Sir and 51.2 from Lady (marks reach 45). Of all
+    healer and baiter heights at the four baiter places only a dwarf healer with a gnome at the second place stays blocked. Give
+    it a 1 yd tolerance: `STAND_TOLERANCE` is 2, all that is left to Sir's mark. `Sees()` in `FourHorsemenZones.cpp` takes 2.0 yd for every bot's eyes:
+    give it the bot's own height. Correct "rear healers see both baiters" in the boss doc.
+  - **Trap for `docs/engine/pitfalls.md`:** `navprobe los` adds an eye height of 2.03 yd to both ends itself. Heights already in the
+    coordinates count twice and hidden points read clear. For a short race: `--collision 0`, real heights in the coordinates.
+- **Loatheb's spores:** in the six pulls summarized per size the buff reached 99 of 145 due players at 25 (91 of 150 before
+  `ba1b32118`) and 155 of 170 at 10 (152 of 180). At 25 the second spore (0:50) is the worst: in 4 of 6 pulls it died 7-12 yd from its
+  place, before it was free. The healers named as killers only had it targeted; none hit it. Read in
+  `533_186_loatheb_1798319792.ndjson` (naxx3) and, for a good pull, `533_190_loatheb_1798320014.ndjson`. Fixes, after the freeze:
+  - **Second spore (0:50): Army of the Dead.** Both Death Knights cast it at 0:23-0:29 with the first buff, so its ghouls live past
+    1:05. They taunt the spore off its leader again and again (0:58-1:05) and pull it through group B's place to Loatheb, where
+    ghouls and pets kill it. Block `army of the dead` for the whole fight, as `BloodPrincesDefinition.cpp` does.
+  - **Third spore (1:25): it came from the south while group C, in the north, was due,** so its way led past the boss tank and through
+    the melee; it died there, 24 yd short, and the tank got the buff. The same distance in naxx1's report, trace not read. Let the
+    spore's side decide: C only for one that need not pass Loatheb, else the next of A and B.
+  - Pestilence put both diseases on the second spore of the good pull (100 to 61%). The splash hold does not know it yet.
+
+**Window 243** (`b2819878e`, part of `final-2`): 116 of 117 valid pulls clean. Grobbulus and Sapphiron did not play.
+
+| Boss | 25 | 10 |
+|---|---|---|
+| Instructor Razuvious | 30/30, 2:02, 2 deaths | 30/30, 2:56, 10 deaths in 8 pulls, all to his melee |
+| Gluth | 30/30, 1:54, 8 deaths | 26/27, 1:40, 21 deaths; 3 pulls to come |
+
+- **Razuvious at 10** keeps the open point of window 241: the median first death is at 0:05, before the first control.
+- **Gluth at 10, the one wipe** (`533_287_gluth_1798323008.ndjson`, naxx3, design C, 6:21 with 1.2% left): he hit a ranged player dead at
+  0:02, and a Zombie Chow killed the kiting tank at 1:48, 2 s before the Decimate. Nobody took over the kiting, he ate 32 zombies and healed
+  160% of his health, and the Berserk at 6:00 ended it. A second pull lost a ranged player at 0:02 too. Look at both: who draws him
+  at the pull, and whether somebody should kite once the kiter is dead.
+
+**Window 244** (`38b8f5668`, the rest of `final-1` and `final-2`): 145 of 145 valid pulls clean.
+
+| Boss | 25 | 10 |
+|---|---|---|
+| Grobbulus | 30/30, 1:46, none | 30/30, 2:08, 2 deaths to Mutagen Explosion |
+| Sapphiron | 30/30, 2:44, 21 deaths in 13 pulls | 30/30, 3:24, none |
+| Kel'Thuzad | done in window 242 | 22/22, 7:43, 3 deaths; with window 242 30/30 |
+| Gluth | done in window 243 | 3/3; with window 243 29/30 |
+
+- **Sapphiron at 25, open:** 12 deaths to Cleave, the first at 0:05 at the median, and 9 to his swings. Melee died in 7 of design B's 10 pulls.
+  Read in `533_233_sapphiron_1798368906.ndjson` (naxx26, three dead at 0:06): the druid who is not the boss tank stands with the melee
+  and has the most threat at 0:03, so he turns 97 degrees from the boss tank to the melee's place, and his first Cleave (cast at 0:05)
+  hits them all. The boss tank has him back at 0:06.5. Fix, after the freeze: melee and the other tanks hold their damage until the
+  boss tank has had him for some seconds; first see what other bosses' folders use for that. Four of the other deaths are ranged players
+  hit at 1:12 and 2:32-2:36, not read; he lands about then, so probably the same threat question after a flight.
+- **Kel'Thuzad at 10:** all three dead are healers, to Void Blast 27812 at 7:40-7:41, 2 s after the last Frost Blast (7:39). One was
+  frozen in it, and a frozen player cannot leave a fissure; the other two not read.
+
+**Window 245** (`177bcd0c2`, all of `final-3`): 240 of 240 valid pulls clean.
+
+| Boss | 25 | 10 |
+|---|---|---|
+| Noth | 30/30, 1:43, 2 deaths | 30/30, 2:29, none; designs A and B 3:13 and 3:04, C 1:45 |
+| Heigan | 30/30, 2:02, 2 deaths | 30/30, 2:29, none |
+| Anub'Rekhan | 30/30, 1:23, none | 30/30, 1:29, none |
+| Maexxna | 30/30, 1:29, 4 deaths | 30/30, 1:55, none |
+
+- **The opening again:** five of the eight dead are damage dealers the boss himself hit at 0:03-0:18 (Heigan 2, Maexxna 3), as at Sapphiron
+  at 25 and Gluth at 10. Traces not read. When building Sapphiron's hold, check whether these need the same.
+
+**Window 246** (`a5e750673`, all of `final-4`): 180 of 180 valid pulls clean.
+
+| Boss | 25 | 10 |
+|---|---|---|
+| Gothik | 30/30, 5:00, 1 death | 30/30, 5:06, none |
+| Thaddius | 30/30, 3:55, 3 deaths | 30/30, 3:04, 3 deaths |
+| Patchwerk | 30/30, 2:12, none | 30/30, 2:40, 1 death |
+
+- **The opening again:** six of the eight dead fell in the first 6 s, five to Stalagg or Feugen and one to a Hateful Strike.
+
+**The round is done: 899 of 900 valid pulls clean, every boss past the bar at both sizes.** The fixes from the open points above, built on
+`nx/razuvious`, each to be checked in one more window of 30 pulls:
+
+1. **Tank lead** (`Shared/NaxxLead`) at Sapphiron, Maexxna, Heigan, Gluth, Stalagg and Feugen: damage dealers and the second tank wait
+   until the boss tank has held the boss for 3 s, then stop at 90% of his threat; the second tank never taunts. In the traces read, the
+   druid second tank's Growl or a dealer's first casts turned the boss. **Watch:** kill times against the tables above, since the
+   brake costs ranged damage (`--lead` prints seconds per player), and deaths to the boss's own hits in the first 20 s.
+2. **Four Horsemen:** the middle place is (2520, -2944) within 1 yd, the step out of a zone checks sight with the bot's own height.
+3. **Loatheb:** no Army of the Dead, the due group by the spore's side, Pestilence in the splash hold.
+4. **Razuvious:** until an Understudy has him only tanks cast, the others just on an ally under 50% health. Changed at 25 too.
+   **Watch:** whom he hits before the first control, and tank deaths there.
+5. **Gluth at 10** keeps its rule (without a third tank nobody kites): that wipe began with a dead mage at 0:02, which the tank lead covers.
 
 ## Lane rules
 

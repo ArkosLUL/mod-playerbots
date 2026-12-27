@@ -3,6 +3,7 @@
 
     sapphiron.py <file>            every section
     sapphiron.py <file> --phases   ground, walk home, bolts, hide, landing
+    sapphiron.py <file> --lead     when damage started, who held back for the tank's threat
     sapphiron.py <file> --flights  each flight: the blocks, who was in cover at the breath, who died to it
     sapphiron.py <file> --drains   how long Life Drain stayed on the raid
     sapphiron.py <file> --chill    who stood in Chill and for how long
@@ -40,8 +41,8 @@ BLOCKS_KEY = "sapphiron.blocks"
 COVER_KEY = "sapphiron.cover"
 SAVER_KEY = "sapphiron.raidsaver"
 AURA_KEY = "sapphiron.aura"
-READER = Reader(ENCOUNTER, TITLE, PHASE_KEY, PHASES, holders=((HOLDER_KEY, TITLE),))
-SUMMARY = ("phases", "flights", "drains", "chill", "support", "deaths")
+READER = Reader(ENCOUNTER, TITLE, PHASE_KEY, PHASES, holders=((HOLDER_KEY, TITLE),), leads=(("sapphiron", TITLE),))
+SUMMARY = ("phases", "lead", "flights", "drains", "chill", "support", "deaths")
 
 FROST_BREATH = frozenset({28524, 29318})
 BREATH_LANDS_MS = 1500

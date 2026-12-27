@@ -14,8 +14,6 @@
 #include "RaidDirectTargeting.h"
 #include "RaidSplash.h"
 #include "RazuviousControl.h"
-#include "SpellInfo.h"
-#include "SpellMgr.h"
 #include <algorithm>
 
 namespace NaxxRazuvious
@@ -24,6 +22,12 @@ namespace
 {
 constexpr float TAUNT_YARDS = 30.0f;
 constexpr float SPLASH_YARDS = 10.0f;
+constexpr float LOW_ALLY_PCT = 50.0f;
+
+bool HelpsLowAlly(Player* bot, Unit* patient)
+{
+    return patient && bot->IsFriendlyTo(patient) && patient->GetHealthPct() < LOW_ALLY_PCT;
+}
 
 bool HeldByOtherTank(Creature* study, Player* bot)
 {
@@ -116,15 +120,13 @@ void StopDamage(Player* bot)
             controlled->AttackStop();
 }
 
-bool VetoEarlyDamage(Player* bot, Action* action, RaidSplashCache& splash)
+bool VetoEarlyThreat(Player* bot, Action* action, RaidSplashCache& splash)
 {
     if (!HoldsDamage(bot) || PlayerbotAI::IsTank(bot))
         return false;
 
-    RaidSplashCache::Facts& facts = splash.Of(action);
-    uint32 const spellId = facts.cast && !facts.heal ? facts.spellId.Get(AiOf(bot), facts.cast) : 0;
-    SpellInfo const* spell = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-    return (spell && !spell->IsPositive()) || IsRaidAreaDamage(AiOf(bot), action, splash);
+    return splash.Of(action).cast ? !HelpsLowAlly(bot, action->GetTarget())
+                                  : IsRaidAreaDamage(AiOf(bot), action, splash);
 }
 
 bool VetoSplash(Player* bot, Action* action, RaidSplashCache& splash)

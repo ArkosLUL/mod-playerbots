@@ -66,7 +66,7 @@ void DefineRazuvious(EncounterBuilder& e)
     e.Block("razuvious polymorph", Role::Any, Rule<&Fighting>, 0, {"polymorph"});
     e.Block("razuvious redirect", Role::Any, Rule<&Fighting>, 0,
             {"tricks of the trade on main tank", "misdirection on main tank"});
-    e.LiveMultiplier<RaidVeto>(Family::AnyAction, "razuvious early damage", &VetoEarlyDamage);
+    e.LiveMultiplier<RaidVeto>(Family::AnyAction, "razuvious early threat", &VetoEarlyThreat);
     e.LiveMultiplier<RaidVeto>(Family::AnyAction, "razuvious burst hold", &VetoEarlyBurst);
     e.LiveMultiplier<RaidVeto>(Family::AnyAction, "razuvious splash hold", &VetoSplash);
     e.LiveMultiplier<RaidVeto>(Family::AnyAction, "razuvious threat release", &ReleaseThreat);

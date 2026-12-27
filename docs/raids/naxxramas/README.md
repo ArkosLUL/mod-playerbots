@@ -17,8 +17,19 @@ A new node prefix needs a row in `NAXX_PREFIXES`, a new key prefix one in `NOTE_
 
 Nothing is raid-wide: every boss has a boss state, so `BossStateGate` fits each, and his threat redirects and burst
 holds are rules in his own definition. `Shared/` holds what several bosses use: `NaxxFight` (tank order, ranges),
-`NaxxTanks` (taunts, a stand-in tank), `NaxxHold` (damage stops, the threat brake), `NaxxInterrupts`, `NaxxSupport` (cures,
-totems, saves). Vault of Archavon uses `NaxxRoleGroups` too.
+`NaxxTanks` (taunts, a stand-in tank), `NaxxHold` (damage stops, the threat brake), `NaxxLead` (below), `NaxxInterrupts`,
+`NaxxSupport` (cures, totems, saves). Vault of Archavon uses `NaxxRoleGroups` too.
+
+## Tank lead
+
+Sapphiron, Maexxna, Heigan, Gluth, Stalagg and Feugen, each through its own `TankLead`. Damage dealers and the other tanks:
+
+- **Start** (`opened`) once the boss tank has held the boss for 3 s in a row, at the latest after 10 s; pets wait too.
+- **Stop** (`braked`) at 90% of the threat of the tank who holds the boss, else of the boss tank, until 80%; never while that threat
+  is zero (a tank just resurrected, Magnetic Pull). Ranged as well: a boss that lands, comes down or changes tanks picks the highest
+  threat anew, without the 130% margin.
+
+Their readers show both with `--lead`.
 
 ## Scripts
 

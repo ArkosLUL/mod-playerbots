@@ -27,6 +27,7 @@ every 105 s after the first.
 - **Enrage**: the first hunter by guid in range with the shot and its mana. Nobody after 1.5 s: the holder presses a button that is ready
   again by Decimate.
 - Hunters and rogues redirect to the holder for 10 s, the generic redirects are off.
+- The [tank lead](README.md#tank-lead) goes by the holder, before the first one by the first boss tank.
 
 ## Zombies
 
@@ -76,6 +77,7 @@ Not built: a rogue's Anesthetic Poison against Enrage, since no bot puts that po
 |---|---|---|
 | `gluth.phase` | raid | `2` during the 3 s after Decimate |
 | `gluth.holder`, `gluth.wounds` | raid | Who he is on, Mortal Wounds on that tank |
+| `gluth.opened`, `gluth.braked` | raid, per player | The tank lead |
 | `gluth.kiter` | raid | The first kiter, 0 for none |
 | `gluth.burst.held` | raid | `1` while cooldowns wait for Decimate |
 | `gluth.job` | per bot | `holder`, `waits`, `kiter`, `lays slow`, `melee`, `ranged`, `healer` |

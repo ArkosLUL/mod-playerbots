@@ -20,7 +20,7 @@ Unit* StudyToTaunt(Player* bot);
 bool HoldsSpares(Player* bot);
 
 void StopDamage(Player* bot);
-bool VetoEarlyDamage(Player* bot, Action* action, RaidSplashCache& splash);
+bool VetoEarlyThreat(Player* bot, Action* action, RaidSplashCache& splash);
 bool VetoSplash(Player* bot, Action* action, RaidSplashCache& splash);
 bool VetoEarlyBurst(Player* bot, Action* action, RaidSplashCache& splash);
 bool ReleaseThreat(Player* bot, Action* action, RaidSplashCache& splash);

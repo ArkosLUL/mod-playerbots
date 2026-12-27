@@ -53,8 +53,9 @@ void DefineMaexxna(EncounterBuilder& e)
               AttackPick(&MaexxnaTarget), ACTION_RAID + 1);
 
     e.OwnTargeting("maexxna targeting", Role::Any, Rule<&PicksTarget>);
-    e.LiveMultiplier<RaidVeto>(Family::Spell | Family::Melee | Family::DebuffOnAttacker, "maexxna opener hold",
-                               &VetoOpener);
+    e.LiveMultiplier<RaidVeto>(Family::Spell | Family::Melee | Family::DebuffOnAttacker, "maexxna threat hold",
+                               &VetoThreat);
+    e.Block("maexxna taunts", Role::Tank, Rule<&LeavesTaunts>, Family::Taunt);
 
     e.Block("maexxna poison owner", Role::Any, Rule<&Fighting>, 0, CLASS_POISON_CURES);
     e.Block("maexxna water totem keep", Role::Any, Rule<&IsTotemShaman>, 0, OTHER_WATER_TOTEMS);

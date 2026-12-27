@@ -6,6 +6,7 @@
 
 #include "HeiganFight.h"
 #include "Creature.h"
+#include "HeiganState.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "RaidCombatHelpers.h"
@@ -43,5 +44,8 @@ Player* BossTank(Player* bot) { return TankAt(ViewOf(bot).tanks, 0); }
 
 bool PicksTarget(Player* bot) { return Fighting(bot) && (PlayerbotAI::IsTank(bot) || IsRaidDpsBot(bot)); }
 
-Unit* HeiganTarget(Player* bot) { return PicksTarget(bot) ? ViewOf(bot).boss : nullptr; }
+Unit* HeiganTarget(Player* bot)
+{
+    return PicksTarget(bot) && !AwaitsLead(HeiganStateOf(bot).lead, bot) ? ViewOf(bot).boss : nullptr;
+}
 }

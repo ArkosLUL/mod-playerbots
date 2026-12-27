@@ -29,12 +29,6 @@ bool WaveComing(Player* bot)
     return sprayIn && *sprayIn >= SPIDERLINGS_BEFORE_SPRAY_MS && *sprayIn <= SPIDERLINGS_BEFORE_SPRAY_MS + WAVE_LEAD_MS;
 }
 
-bool HoldsFire(Player* bot)
-{
-    MaexxnaEncounterState const& state = MaexxnaStateOf(bot);
-    return Fighting(bot) && IsRaidDpsBot(bot) && state.fightStartMs && !state.opened;
-}
-
 Unit* TankTarget(Player* bot)
 {
     FightView const& view = ViewOf(bot);
@@ -58,11 +52,11 @@ Unit* DealerTarget(Player* bot)
 
 Unit* PickTarget(Player* bot)
 {
+    if (AwaitsLead(MaexxnaStateOf(bot).lead, bot))
+        return nullptr;
+
     if (PlayerbotAI::IsTank(bot))
         return TankTarget(bot);
-
-    if (HoldsFire(bot))
-        return nullptr;
 
     Unit* skull = GetRaidHumanSkull(AiOf(bot), &IsFightUnit);
     return skull ? skull : DealerTarget(bot);
@@ -112,9 +106,13 @@ bool FrostTrapDue(Player* bot)
                          [](Player* member) { return member->GetGUID(); });
 }
 
-bool VetoOpener(Player* bot, Action* action, RaidSplashCache& /*splash*/)
+bool VetoThreat(Player* bot, Action* action, RaidSplashCache& splash)
 {
-    Unit* target = HoldsFire(bot) ? action->GetTarget() : nullptr;
-    return target && bot->IsHostileTo(target);
+    return Fighting(bot) && BreaksLead(MaexxnaStateOf(bot).lead, bot, action, splash, ViewOf(bot).boss);
+}
+
+bool LeavesTaunts(Player* bot)
+{
+    return Fighting(bot) && !IsBossTank(bot) && ViewOf(bot).spiderlings.empty();
 }
 }

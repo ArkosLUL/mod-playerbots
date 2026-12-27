@@ -47,6 +47,9 @@ void DefineSapphiron(EncounterBuilder& e)
     e.Block("sapphiron breath stop", Role::Any, Rule<&AttackHeld>,
             Family::Attack | Family::PetAttack | Family::DropTarget | Family::Taunt | Family::DebuffOnAttacker);
     e.LiveMultiplier<RaidVeto>(Family::Spell, "sapphiron breath spell stop", &VetoAttack);
+    e.LiveMultiplier<RaidVeto>(Family::Spell | Family::Melee | Family::DebuffOnAttacker, "sapphiron threat hold",
+                               &VetoThreat);
+    e.Block("sapphiron taunts", Role::Tank, Rule<&LeavesTaunts>, Family::Taunt);
     e.LiveMultiplier<RaidVeto>(Family::AnyAction, "sapphiron burst hold", &VetoBurst);
     e.Block("sapphiron icebolt keep", Role::Any, Rule<&Fighting>, 0, BOLT_BREAKERS);
 
