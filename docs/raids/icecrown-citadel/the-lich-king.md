@@ -221,8 +221,13 @@ trap hits from melee crossing traps.
 - **No channelled area spell** in phase one (user call, 349): the ghouls are plague fodder.
 - **The way out** (447, after heroic kills on video, whose raids stand at their winter place by 70%): each third of ranged
   and healers sets off once its run to r 45 + 2 s outlasts the forecast time to 70%, his walk to C and the 2.5 s cast; melee and
-  the holder at 70%. A free tank with a leftover goes ahead, its way's length / 7 yd/s + 3 s before 70%, with one
-  healer, by one waypoint round the raid (straight on once a trap lands within 6 yd of it): replayed, straight across sweeps 21 raider-seconds at 25H, round it 8.
+  the holder at 70%. A free tank with a leftover goes ahead, its way's length / 7 yd/s before the forecast 70%, with one
+  healer, by one waypoint round the raid (straight on once a trap lands within 6 yd of it).
+  - The way costs its yards, 6 for each raider in a Shambling's front and 15 for each 2 yd with every healer over 38 yd away
+    or every hunter over 34 from the Shamblings. Without that last price it led them behind the raid, 41-61 yd from the healers, and
+    an Enrage no hunter reached killed it with one 85-95k blow: 4 of 30 pulls at 25H (`3a9b15526`), two of them then losing 9
+    and 10 raiders to one Shockwave.
+  - It can't simply leave with the raid: replayed on those pulls that puts 51 raider-seconds in the fronts, the priced way 11, as built then 18.
 
 ### Shamblings
 
@@ -301,6 +306,8 @@ living hunter 39-57 yd off. Anesthetic Poison needs weapon poisons bots don't ma
 - **The cure rule follows the core**, on live positions in the cure's own tick: a jump reaches 10 yd in 3D
   to a player, 10 yd from its combat reach to an add. The delivery spot keeps 4.5 yd clear of members; 7
   pile plagues had jumped onto one 0.5-1.1 yd off.
+- **The free tank beside its Shambling is cured at once**, after phase one any tank with one on it: in the winters the cure waited for the tick, so the plague sat
+  on the free tank a median 3.5 s instead of on the leftover, and one 10-stack tick of 1.28M killed it (25H, `3a9b15526`).
 - **Isolate instead** when no walk reaches the pile before the first tick (`far`) or a trap blocks each one
   (`stranded`): 22 carriers stood still until the emergency cure jumped it onto a neighbour.
 - **Class disease cures and Cleansing Totem wait all fight**: a carrier lands before the state tick lists it.
@@ -594,8 +601,14 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
 - The free tank still turns its back on its Shamblings on its own steps.
 - Each group stepping for itself leaves more raiders in a held Shambling's front (replayed 1.7 to 5.9 raider-seconds a pull at 25H, over
   15 in 4 of 30 pulls); replays show far less of it than traces do.
-- With the first winter on a side 60° off his bearing, melee and the holder run up to 45 yd at 70%, and the healers' reach of the free tank on its way
-  round the raid rests on the one healer sent along.
+- With the first winter on a side 60° off his bearing, melee and the holder run up to 45 yd at 70%. The free tank's Shamblings are still
+  out of every hunter's reach for 2.4 s a pull on its way out (replayed; 8.4 before).
+- The leftover spot turns with him as he is dragged toward a Val'kyr, so the free tank walks its leftovers through the stack: in
+  60 pulls at 25H 11 Soul Shrieks and Shockwaves within 4 s of the turn hit 88 raiders and killed 26. Keeping them at the camp then
+  is a question to the user (round 56), as 324 wants them beside him.
+- Walking into phase two (25H, `f9419357b`), once each in 30 pulls: a Shambling stunned on the way stayed behind, so its next Shockwave
+  went through the raid at the free tank past it (14 dead); of two spirits aside, the first shrieked again on the walk in (8 dead).
+  Waiting for both to have 6 s left helps 2 of 4 such pulls in the replay.
 - Every roster pool has two DPS death knights, so the free tank's ghoul pickup and a paladin holder
   run in tests only once both are dead.
 - Trap reach and the walk round a puddle have no cap like the stands' 15 s: one that never lands holds
@@ -702,6 +715,10 @@ fewest hammers and deals 173k a second to the called one, the others 201-205k. S
 pace since the pull he would die at 15:59 to 17:03, the Berserk comes at 15:00. Of 576 carried 216 were let go at half her health, 153
 within 50 yd of the middle, and 177 lived; in the first wave 51 of 79. Before it 25 died in 12 pulls: 9 of 91 fresh Shamblings and
 9 of 83 Raging Spirits left their tank within 16 s.
+
+25H on `3a9b15526` (30 pulls, a step a group and the way out): no kill, a median wipe at 54.5%, 70% at 2:55. 23 died in phase one, the free
+tank before phase two in 6 pulls; 45 of 48 Shambling kills came with or after its death. 42 Shamblings outlived phase one, 40 of them
+dead in the first winter.
 
 **Open:** how long phase one's Shamblings outlive the plague (`--life`), a 25N third one, out just
 before the winter, untouched by it in 19 of 20; the 25H free tank dying under two to four Shamblings

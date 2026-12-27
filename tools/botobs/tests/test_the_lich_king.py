@@ -3226,6 +3226,40 @@ class Unhealed(unittest.TestCase):
         self.assertEqual((row["alone"], [round(gap) for gap in row["off"]], row["shockwave"]), (2000, [4] * 5, 0))
 
 
+class LeftoverTank(unittest.TestCase):
+    def test_the_way_out_with_nobody_in_reach_and_its_death(self):
+        def out(when: int, camp: float) -> dict:
+            return frame(when, ((BASTION, spot(90, 40), 0, 100.0), (SHAMBLING, spot(90, 37), BASTION, 80.0),
+                                (MEND, spot(90, 40 - camp), 0, 100.0), (ARCANE, spot(90, 37 - camp), 0, 100.0)))
+        records = short_pull(note(50, BASTION, "lk.tank", "2"), cast(20000, ARCANE, 19801, SHAMBLING),
+                             note(50000, BASTION, "lk.stand", "gap way"), out(50000, 30), out(51000, 38), out(52000, 45),
+                             out(53000, 45), out(54000, 30), blow(54500, BASTION, SHAMBLING),
+                             note(56000, BULWARK, "lk.phase", "winter1"), cast(57000, LICH_KING, 68981))
+        row = lk.leftover_tank_row(load(records))
+        self.assertEqual((row["dead"], row["unhealed"], row["uncalmed"]), (True, 2000, 3000))
+        self.assertFalse(lk.leftover_tank_row(load([rec for rec in records if rec["e"] != "death"]))["dead"])
+
+    def test_a_first_winter_plague_on_a_tank_beside_its_shambling(self):
+        def stay(gap: float, until: int) -> list[int]:
+            return lk.leftover_tank_row(load(short_pull(
+                note(60000, BULWARK, "lk.phase", "winter1"),
+                *(frame(when, ((BASTION, spot(90, 61), 0, 100.0), (SHAMBLING, spot(90, 61 - gap), BASTION, 40.0)))
+                  for when in (62000, 63000)),
+                aura(62500, BASTION, 73787), aura(until, BASTION, 73787, 1))))["plagues"]
+        self.assertEqual(stay(4, 66700), [4200])
+        self.assertEqual(stay(4, 62700), [200])
+        self.assertEqual(stay(12, 66700), [])
+
+    def test_the_line_sums_them(self):
+        rows = [{"dead": True, "unhealed": 2000, "uncalmed": 5000, "plagues": [4200, 200], "opens": [2, 24, 3]},
+                {"dead": False, "unhealed": 0, "uncalmed": 0, "plagues": [], "opens": [1, 0, 0]}]
+        self.assertEqual(lk.leftover_tank_text(rows),
+                         "the free tank dead before phase two in 1 of 2 pull(s); on its way out no healer within 40 yd 1.0 s"
+                         " a pull, no hunter within 35 yd of its Shamblings 2.5 s; first winter plagues on a tank beside its"
+                         " Shambling 2, 1 for 2 s or more; Soul Shrieks and Shockwaves on a tank in phase two's first 60 s:"
+                         " 3 cast(s), 24 hit past it, 3 died")
+
+
 class MoveShockwaves(unittest.TestCase):
     STUN = ({"t": 1, "e": "spell", "sp": 853, "n": "Hammer of Justice"}, cast(62600, BASTION, 853, SHAMBLING))
 
