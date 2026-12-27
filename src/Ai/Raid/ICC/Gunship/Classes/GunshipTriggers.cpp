@@ -22,7 +22,7 @@ bool IccGunshipRocketJumpTrigger::IsActive()
 {
     Position spot;
     GsbJump const plan = GsbJumpPlan(botAI, spot);
-    return plan == GsbJump::Walk || plan == GsbJump::Fire;
+    return plan == GsbJump::Walk || plan == GsbJump::Fire || plan == GsbJump::Glide;
 }
 
 bool IccGunshipTauntTrigger::IsActive() { return GsbTauntTarget(botAI) != nullptr; }

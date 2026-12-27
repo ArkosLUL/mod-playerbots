@@ -39,7 +39,13 @@ GsbDeck WantedDeck(GsbState const& state, GsbSide const& side, Player* bot, GsbB
 
 bool Airborne(Player* bot, GsbSide const& side)
 {
-    return bot->HasAura(SPELL_GSB_ROCKET_PACK_FLIGHT) || GsbDeckOf(side, bot) == GsbDeck::Gap;
+    return bot->HasAura(SPELL_GSB_ROCKET_PACK_FLIGHT) || GsbDeckOf(side, bot) == GsbDeck::Gap ||
+           GsbOverGap(bot, side);
+}
+
+bool StoppedOverGap(Player* bot, GsbSide const& side)
+{
+    return GsbOverGap(bot, side) && !bot->HasAura(SPELL_GSB_ROCKET_PACK_FLIGHT) && !bot->isMoving();
 }
 }
 
@@ -69,6 +75,12 @@ GsbJump GsbJumpPlan(PlayerbotAI* botAI, Position& spot)
     GsbState const* state = StateOf(bot);
     if (!side || !state || !bot->IsAlive() || !GsbLive(botAI))
         return GsbJump::None;
+
+    if (StoppedOverGap(bot, *side))
+    {
+        spot = GsbBoardOf(botAI) == GsbBoard::Go ? side->landing : side->launch;
+        return GsbJump::Glide;
+    }
 
     if (Airborne(bot, *side))
         return GsbJump::InFlight;

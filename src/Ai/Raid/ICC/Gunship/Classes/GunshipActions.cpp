@@ -116,6 +116,13 @@ bool IccGunshipRocketJumpAction::Execute(Event /*event*/)
     }
 
     DropWalk();
+    if (plan == GsbJump::Glide)
+    {
+        AI_VALUE(LastMovement&, "last movement").clear();
+        return MoveTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), false, false,
+                      false, true, MovementPriority::MOVEMENT_FORCED);
+    }
+
     if (plan != GsbJump::Fire)
         return false;
 

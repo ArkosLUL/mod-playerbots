@@ -116,7 +116,7 @@ bool CanDodge(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
     GsbSide const* side = GsbSideOf(bot);
-    if (!side || !bot->IsAlive() || bot->GetVehicle() || !GsbLive(botAI))
+    if (!side || !bot->IsAlive() || bot->GetVehicle() || !GsbLive(botAI) || GsbOverGap(bot, *side))
         return false;
 
     GsbDeck const deck = GsbDeckOf(*side, bot);

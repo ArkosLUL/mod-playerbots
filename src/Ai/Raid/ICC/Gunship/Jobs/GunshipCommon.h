@@ -130,6 +130,7 @@ bool GsbLive(PlayerbotAI* botAI);
 GsbDeck GsbDeckAt(GsbSide const& side, Position const& pos);
 GsbDeck GsbDeckOf(GsbSide const& side, Unit* unit);
 GsbDeck GsbBotDeck(PlayerbotAI* botAI);
+bool GsbOverGap(Player* bot, GsbSide const& side);
 }
 
 #endif

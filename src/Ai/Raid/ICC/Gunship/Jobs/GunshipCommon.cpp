@@ -203,4 +203,13 @@ GsbDeck GsbBotDeck(PlayerbotAI* botAI)
     RaidObs::NoteDerived(bot, "gsb.deck", DeckName(deck));
     return deck;
 }
+
+bool GsbOverGap(Player* bot, GsbSide const& side)
+{
+    if (bot->GetTransport() || bot->GetVehicle() || GsbDeckOf(side, bot) == GsbDeck::Falling)
+        return false;
+
+    float const y = bot->GetPositionY();
+    return y > std::min(side.homeBoundY, side.enemyBoundY) && y < std::max(side.homeBoundY, side.enemyBoundY);
+}
 }
