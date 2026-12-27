@@ -1490,3 +1490,88 @@ run out; `stacks per dream` failing under 3; 25N clean 8+ in each design, 25H B 
 **Questions:** none.
 
 **Shared code:** none.
+
+## Round 21 (traces on `414f52d69`)
+
+**Read:** window reports `w198-valithria-dreamwalker-25n-job18.md` and `-25h-job19.md`; an analyst's
+pass over their 60 traces and 30 25H ones of 2026-12-20 (`631_1257` to `631_1286`), its figures
+checked on single traces; every Acid Burst of 20 pulls, 10 a size, against its kicks; the video study
+(`docs/plans/valithria-video-study`). The user ordered its proposals 1, 2, 3, 4b, 5, 6, 7 and 8 in
+one round (429), so the failures picked are the study's.
+
+**Deaths by mechanic:** as in State.
+
+**Verdict on round 20** (`50b75b0cb` → `414f52d69`):
+
+- Acid Burst kicks (267): worked; 319 of 368 and 336 of 363 bursts kicked (8% and 4% before),
+  `acid burst kicked` fails 60 → 4 of 60, deaths 1/2 → 0/1. Of 49 kicks refused in 20 pulls 42 came
+  after another bot's had landed.
+- Voids live while burning (265): worked, no step 30 s after a void's first sample.
+- `wait` (stacks): in part; 31 flights, but 13 dreams still hover 3 s or more (aim under 12), `stacks
+  per dream` fails 4 (aim under 3), uncapped lapses stay (icch23, icch25).
+- Aims met: 25N clean 9/9/9. Missed: 25H B 7.
+
+**Causes and fixes** (code in `Jobs/` unless named):
+
+- **1, pet heals.** `PlayerbotAI` cuts a heal on a full-health target, and the parked pet is always
+  full. `CastHeals` (`Classes/ValithriaActions.cpp`) marks the cast with `MarkHealAhead()`.
+- **2, pillars.** `tank face` turned the abomination sideways at 18 yd. `UpdatePillarTanks`
+  latches a tank whose abomination is on him within 8 yd, the pillar place within 35° of outward;
+  `GetVdTankStand` walks him to `PillarStand`; `PillarStep` pushes him along the wall; `tank face` is
+  blocked, his reach while he waits or holds (`IsVdTankAnchored`). `WatchAbominations` reads each
+  spray's time off its aura, and `Sprayed` waits 8.5 s.
+- **3, free tank.** `ResolveTarget` gives him only adds within 12 yd of his 18 yd stand. Damage
+  dealers now wait until the abomination stood within 8 yd of its tank, not only until it targets
+  one: a taunt from 30 yd ends after 3 s, about when it arrives, and their damage would turn it.
+- **4b and 5, targets.** Melee rank (other half, kind), ranged (out of reach unless a skeleton,
+  kind, other half). `GetVdRangedStand` walks only while the suppresser timer on the Lich King
+  controller has 10 s or less left.
+- **6, runs.** `CoverBursts` runs the kick election over zombies under 15%; who has 60% health stays
+  for a covered burst (the biggest hit seen is 15.2k). In the 20 pulls 6 unkicked bursts had an
+  elected kicker that dodged, since the dodge outranked the kick: the kick now runs above it. Kites
+  start at 20 yd and end at 22; `Chased` keeps the 45 for the nova and door walks and the Volley's
+  freeing. A spray dodge rings its target only if that is in reach. Healers' reach to adds is blocked.
+- **7, old worms.** `WatchWorms` times a worm on tanks; after 10 s it ranks behind suppressers.
+- **8, portal skip.** `LatchPortalSkip` drops the claims as a wave opens with her at 97% or more.
+- **Review.** `ChasingZombie` returned the first zombie in the list, so one 40 yd off hid one in
+  melee once kites start at 20 yd: now the nearest. The healer hold blocks `reach spell` and `reach
+  melee` by name, since the family also held a druid's walk to a Rebirth. A tank waits until his
+  abomination is 43 yd from her, not 50: at 50 on the door line it is 34 yd from his stand, past his
+  taunt, so he ran out. The reader took a hunter's reach as 37 yd, the code 32.
+
+**Back-outs** (`--window <report>...`, pooled over 30 pulls; deaths and channelling per kill):
+
+| Change | Figure | 25N | 25H | Taken back at |
+|---|---|---|---|---|
+| 1 | pet heals finished | 0.6% | 0.6% | under 80% |
+| 2 | sprays on others a kill | 7.1 | 7.3 | over 5 |
+| 2 | abominations settled over 8 yd from their place | 64% | 65% | over 25% |
+| 3 | abomination melee deaths, 30 kills | 4 | 20 | over 12 |
+| 4b / 5 | melee / ranged yd a minute | 306 / 172 | 303 / 169 | over 270 / 135 |
+| 4b, 5 | `suppressers on her` failed | 1 | 3 | over 3 |
+| 4b, 5 | suppresser seconds on her a kill | 106 | 101 | over 125 |
+| 4b, 5, 7 | skeletons over 15 s | 8.9% | 12.5% | over 15% |
+| 4b, 5 | archmage median life; median kill | 13.0 s; 6:24 | 13.4 s; 6:13 | over 15 s; 6:30 |
+| 6 | burst hits a pull; zombie melee deaths, 30 kills | 2.1; 18 | 1.9; 23 | over 6; over 28 |
+| 8 | skipped portals with her at 100% within 30 s | - | - | under 80% |
+
+**Reader:** `--backouts` and `--window`; `--abominations` lists where each settled; `pet beacon` counts
+heals finished; `tank stand` measures the pillar stand, `kill order` and `own half` the new ranks;
+lapses after a skipped portal aside. Checked against the analyst's figures on `631_235`: equal.
+
+**Next window should show:** each limit above held, and `vd.stand` `pillar` on both tanks, `tank
+stand` passing (median 5 yd or less), `pet beacon` passing; `vd.portalskip` in some kills; the median
+kill under 6:00 once pet heals land (estimate); 25N clean 8+ in each design, 25H B back to 8+. Watch a
+tank fidgeting at the pillar: 32.0 and 30.8 yd are the fallback.
+
+**Retunes** (numbers chosen here, each its change's back-out): pick range 12 yd round the tank's stand,
+his wait until his abomination is 43 yd from her, dealers from 8 yd, kite 20/22 yd, stay from 60%
+health (tank at the pillar 50%), 3 yd more reach for the current pick.
+
+**To navprobe before the merge** (map 631): pillar stands (4203.65, 2516.19, 364.87) and (4203.65,
+2452.59, 364.87), both probed by the study; their side steps (4209.15, 2514.89) and (4198.15, 2514.89)
+west, (4209.15, 2454.09) and (4198.15, 2454.09) east, unprobed.
+
+**Questions:** none.
+
+**Shared code:** none.

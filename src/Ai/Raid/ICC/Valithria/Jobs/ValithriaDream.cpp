@@ -22,17 +22,25 @@
 #include "RaidObs.h"
 #include "SpellAuras.h"
 #include "Timer.h"
+#include "ValithriaHealers.h"
 
 namespace IccValithria
 {
 namespace
 {
 constexpr int32 REFRESH_FLOOR_MS = 6000;
-constexpr float CLOUD_ARRIVE = 3.0f;
+constexpr float CLOUD_ARRIVE = 5.0f;
+constexpr float CLOUD_PAST = 3.0f;
+constexpr float CLOUD_VIGOR_RANGE = 10.0f;
 constexpr float CLOUD_BURST_RANGE = 15.0f;
 constexpr uint32 CLOUD_POP_MS = 1300;
 constexpr uint32 CLOUD_FORGET_MS = 5000;
 constexpr float LAND_HEIGHT = 1.0f;
+constexpr float LAND_RADIUS = 20.0f;
+constexpr float LAND_STEP = static_cast<float>(M_PI) / 4.0f;
+constexpr int32 LAND_LEAD_MS = 200;
+constexpr int32 LAND_SLACK_MS = 300;
+constexpr size_t LAND_PLACES = 6;
 constexpr int32 MASTERY_LEAD_MS = 2000;
 constexpr int32 CARRY_MS = 7000;
 constexpr int32 JOIN_MS = 8500;
@@ -132,13 +140,13 @@ Creature* HeldCloud(VdState const& st, std::vector<Creature*> const& clouds, Pla
     return nearest;
 }
 
-Position Standoff(Player* bot, Creature* cloud, float yards)
+Position Standoff(Unit* toward, Creature* cloud, float yards)
 {
-    float const gap = bot->GetExactDist(cloud);
+    float const gap = toward->GetExactDist(cloud);
     float const scale = gap > 0.0f ? yards / gap : 0.0f;
-    return Position(cloud->GetPositionX() + (bot->GetPositionX() - cloud->GetPositionX()) * scale,
-                    cloud->GetPositionY() + (bot->GetPositionY() - cloud->GetPositionY()) * scale,
-                    cloud->GetPositionZ() + (bot->GetPositionZ() - cloud->GetPositionZ()) * scale);
+    return Position(cloud->GetPositionX() + (toward->GetPositionX() - cloud->GetPositionX()) * scale,
+                    cloud->GetPositionY() + (toward->GetPositionY() - cloud->GetPositionY()) * scale,
+                    cloud->GetPositionZ() + (toward->GetPositionZ() - cloud->GetPositionZ()) * scale);
 }
 
 Creature* OwnCarryCloud(VdState const& st, std::vector<Creature*> const& clouds, Player* bot)
@@ -195,10 +203,10 @@ void ReserveCarries(VdState& st, std::vector<Player*> dreamers, std::vector<Crea
     st.carryCloud.swap(kept);
 }
 
-Creature* SharedCloud(VdState const& st, std::vector<Creature*> const& clouds)
+Creature* CloudOf(std::vector<Creature*> const& clouds, ObjectGuid const& guid)
 {
     for (Creature* cloud : clouds)
-        if (cloud->GetGUID() == st.dreamCloud)
+        if (cloud->GetGUID() == guid)
             return cloud;
 
     return nullptr;
@@ -227,7 +235,7 @@ VdFlight CappedFlight(Player* bot, Creature* valithria, VdState const* st, std::
         return VdFlight::Approach;
     }
 
-    Creature* shared = st ? SharedCloud(*st, clouds) : nullptr;
+    Creature* shared = st ? CloudOf(clouds, st->dreamCloud) : nullptr;
     Position const anchor = shared ? shared->GetPosition() : bot->GetPosition();
     float const angle = valithria->GetAngle(anchor.GetPositionX(), anchor.GetPositionY());
     dest.Relocate(valithria->GetPositionX() + CLEAR_RADIUS * std::cos(angle),
@@ -239,6 +247,7 @@ VdFlight CappedFlight(Player* bot, Creature* valithria, VdState const* st, std::
 void NoteBursts(VdState& st, std::vector<Player*> const& dreamers, std::vector<Creature*> const& clouds, uint32 now)
 {
     std::unordered_map<ObjectGuid, int32> seen;
+    Creature* shared = CloudOf(clouds, st.dreamCloud);
     for (Player* dreamer : dreamers)
     {
         int32 const left = VigorLeft(dreamer);
@@ -247,12 +256,107 @@ void NoteBursts(VdState& st, std::vector<Player*> const& dreamers, std::vector<C
         if (before == st.vigorSeen.end() || left <= before->second)
             continue;
 
-        Creature* burst = NearestCloud(clouds, dreamer);
+        bool const refreshed = before->second > 0 && before->second < REFRESH_FLOOR_MS;
+        bool const gathers = shared && !refreshed && !StacksCapped(dreamer) &&
+                             dreamer->GetExactDist(shared) <= CLOUD_VIGOR_RANGE;
+        Creature* burst = gathers ? shared : NearestCloud(clouds, dreamer);
         if (burst && dreamer->GetExactDist(burst) <= CLOUD_BURST_RANGE)
             st.popped[burst->GetGUID()] = now;
     }
 
     st.vigorSeen.swap(seen);
+}
+
+Position MeanOf(std::vector<Player*> const& players)
+{
+    float x = 0.0f;
+    float y = 0.0f;
+    float z = 0.0f;
+    for (Player* player : players)
+    {
+        x += player->GetPositionX();
+        y += player->GetPositionY();
+        z += player->GetPositionZ();
+    }
+
+    float const count = static_cast<float>(players.size());
+    return Position(x / count, y / count, z / count);
+}
+
+bool Descending(Player* dreamer)
+{
+    Aura const* dream = dreamer->GetAura(SPELL_DREAM_STATE);
+    return dream && dream->GetDuration() <= VD_DESCENT_MS + LAND_LEAD_MS;
+}
+
+void AssignLandings(VdState& st, Player* bot, std::vector<Player*> const& dreamers)
+{
+    if (dreamers.empty())
+    {
+        st.landingSet = false;
+        st.landings.clear();
+        return;
+    }
+
+    if (st.landingSet || std::none_of(dreamers.begin(), dreamers.end(), &Descending))
+        return;
+
+    Creature* valithria = SlotCreature(bot, VD_DATA_VALITHRIA_GUID);
+    if (!valithria)
+        return;
+
+    st.landingSet = true;
+    size_t const count = dreamers.size();
+    if (count > LAND_PLACES || std::any_of(dreamers.begin(), dreamers.end(), &NightmaresLow))
+        return;
+
+    Position const group = MeanOf(dreamers);
+    float const middle = valithria->GetAngle(&group);
+    std::vector<Position> places;
+    std::vector<size_t> order;
+    for (size_t i = 0; i < count; ++i)
+    {
+        float const angle = middle + (static_cast<float>(i) - static_cast<float>(count - 1) / 2.0f) * LAND_STEP;
+        places.emplace_back(valithria->GetPositionX() + LAND_RADIUS * std::cos(angle),
+                            valithria->GetPositionY() + LAND_RADIUS * std::sin(angle),
+                            valithria->GetPositionZ() + LAND_HEIGHT);
+        order.push_back(i);
+    }
+
+    auto const longest = [&](std::vector<size_t> const& picks)
+    {
+        float flight = 0.0f;
+        for (size_t i = 0; i < count; ++i)
+            flight = std::max(flight, dreamers[i]->GetExactDist(places[picks[i]]) /
+                                          std::max(dreamers[i]->GetSpeed(MOVE_FLIGHT), 1.0f));
+        return flight;
+    };
+
+    std::vector<size_t> best = order;
+    float least = longest(order);
+    while (std::next_permutation(order.begin(), order.end()))
+        if (float const flight = longest(order); flight < least)
+        {
+            least = flight;
+            best = order;
+        }
+
+    for (size_t i = 0; i < count; ++i)
+        st.landings[dreamers[i]->GetGUID()] = places[best[i]];
+}
+
+Position LandingInReach(Player* bot, Position const& place, int32 left)
+{
+    float const reach = bot->GetSpeed(MOVE_FLIGHT) * std::max(left - LAND_SLACK_MS, 0) / IN_MILLISECONDS;
+    if (bot->GetExactDist(place) <= reach)
+        return place;
+
+    float const drop = bot->GetPositionZ() - place.GetPositionZ();
+    float const flat = std::sqrt(std::max(reach * reach - drop * drop, 0.0f));
+    float const gap = bot->GetExactDist2d(place);
+    float const part = gap > 0.0f ? std::min(flat / gap, 1.0f) : 1.0f;
+    return Position(bot->GetPositionX() + (place.GetPositionX() - bot->GetPositionX()) * part,
+                    bot->GetPositionY() + (place.GetPositionY() - bot->GetPositionY()) * part, place.GetPositionZ());
 }
 }
 
@@ -260,13 +364,23 @@ void UpdateDream(VdState& st, Player* bot, std::vector<Player*> const& members, 
 {
     std::vector<Player*> dreamers;
     std::vector<Player*> group;
+    std::vector<Player*> healers;
     for (Player* member : members)
-        if (IsDutyBot(member) && Dreaming(member))
+    {
+        bool const dreams = Dreaming(member);
+        if (!IsDutyBot(member) || !member->IsAlive() || (!dreams && !st.claimSpot.count(member->GetGUID())))
+            continue;
+
+        healers.push_back(member);
+        if (dreams)
         {
             dreamers.push_back(member);
             if (!NeedsRefresh(member) && !StacksCapped(member))
                 group.push_back(member);
         }
+    }
+
+    AssignLandings(st, bot, dreamers);
 
     for (auto itr = st.popped.begin(); itr != st.popped.end();)
         itr = getMSTimeDiff(itr->second, now) > CLOUD_FORGET_MS ? st.popped.erase(itr) : std::next(itr);
@@ -276,10 +390,22 @@ void UpdateDream(VdState& st, Player* bot, std::vector<Player*> const& members, 
     ReserveCarries(st, dreamers, clouds);
     auto const free = [&st](Creature* cloud)
     { return !st.popped.count(cloud->GetGUID()) && !CarriesFor(st, cloud->GetGUID(), ObjectGuid::Empty); };
-    Creature* target = nullptr;
-    for (Creature* cloud : clouds)
-        if (cloud->GetGUID() == st.dreamCloud && free(cloud))
-            target = cloud;
+    auto const nearestFree = [&](Position const& from, Creature* except)
+    {
+        Creature* nearest = nullptr;
+        for (Creature* cloud : clouds)
+            if (cloud != except && free(cloud) &&
+                (!nearest || cloud->GetExactDist(from) < nearest->GetExactDist(from)))
+                nearest = cloud;
+
+        return nearest;
+    };
+    Creature* target = CloudOf(clouds, st.dreamCloud);
+    if (target && !free(target))
+        target = nullptr;
+    Creature* next = CloudOf(clouds, st.nextCloud);
+    if (next && !free(next))
+        next = nullptr;
 
     Player* leader = LowestGuid(group);
     st.dreamLeader = leader ? leader->GetGUID() : ObjectGuid::Empty;
@@ -287,6 +413,7 @@ void UpdateDream(VdState& st, Player* bot, std::vector<Player*> const& members, 
     if (!leader)
     {
         st.dreamCloud = ObjectGuid::Empty;
+        st.nextCloud = ObjectGuid::Empty;
         st.cloudArrivedMs = 0;
         if (!before.IsEmpty())
             NoteDerived(bot, "vd.cloud", "none");
@@ -309,11 +436,13 @@ void UpdateDream(VdState& st, Player* bot, std::vector<Player*> const& members, 
     if (!target)
     {
         st.cloudArrivedMs = 0;
-        for (Creature* cloud : clouds)
-            if (free(cloud) && (!target || leader->GetExactDist(cloud) < leader->GetExactDist(target)))
-                target = cloud;
+        target = next ? next : nearestFree(before.IsEmpty() ? MeanOf(healers) : leader->GetPosition(), nullptr);
     }
 
+    if (target && (!next || next == target))
+        next = nearestFree(*target, target);
+
+    st.nextCloud = next ? next->GetGUID() : ObjectGuid::Empty;
     st.dreamCloud = target ? target->GetGUID() : ObjectGuid::Empty;
     if (st.dreamCloud != before)
         NoteDerived(bot, "vd.cloud",
@@ -341,8 +470,16 @@ VdFlight GetVdFlight(PlayerbotAI* botAI, Position& dest)
         return VdFlight::None;
     }
 
+    VdState const* st = VdStateOf(bot);
     if (dream->GetDuration() <= VD_DESCENT_MS)
     {
+        if (st && st->landings.count(bot->GetGUID()))
+        {
+            dest = LandingInReach(bot, st->landings.at(bot->GetGUID()), dream->GetDuration());
+            NoteDerived(bot, "vd.dream", "arc");
+            return VdFlight::Descend;
+        }
+
         float const angle = valithria->GetAngle(bot);
         float const radius = std::min(valithria->GetExactDist2d(bot), VD_KITE_RADIUS);
         dest.Relocate(valithria->GetPositionX() + radius * std::cos(angle),
@@ -351,7 +488,6 @@ VdFlight GetVdFlight(PlayerbotAI* botAI, Position& dest)
         return VdFlight::Descend;
     }
 
-    VdState const* st = VdStateOf(bot);
     std::vector<Creature*> clouds = st ? Resolve(bot, st->clouds) : std::vector<Creature*>();
     if (IsDutyBot(bot) && StacksCapped(bot))
         return CappedFlight(bot, valithria, st, clouds, dream, dest);
@@ -374,9 +510,10 @@ VdFlight GetVdFlight(PlayerbotAI* botAI, Position& dest)
         return VdFlight::Refresh;
     }
 
-    if (Creature* shared = st ? SharedCloud(*st, clouds) : nullptr)
+    if (Creature* shared = st ? CloudOf(clouds, st->dreamCloud) : nullptr)
     {
-        dest = shared->GetPosition();
+        Creature* next = CloudOf(clouds, st->nextCloud);
+        dest = next ? Standoff(next, shared, CLOUD_PAST) : shared->GetPosition();
         NoteDerived(bot, "vd.dream", "cloud");
         return VdFlight::Cloud;
     }

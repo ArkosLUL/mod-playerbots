@@ -13,8 +13,8 @@ each stack lapse against the dream before it in `--lapses`, Nitro Boosts uses an
 against spent boots in `--nitro`, each Acid Burst's kick, hits and ready kickers in `--bursts`,
 each half-wave's Frost Nova post and miss in `--novas`, Frost Traps, trap walks, kite slows and
 each half-wave's slicked suppressers in `--traps`, where each abomination settled in
-`--abominations`, each guide tactic scored in `--guide`, round 21's back-outs in `--backouts` and
-over a window in `--window <report>...`), tests
+`--abominations`, each guide tactic scored in `--guide`, rounds 21's and 22's back-outs in
+`--backouts` and over a window in `--window <report>...`), tests
 `tools/botobs/tests/test_valithria_dreamwalker.py`. Mechanics and decisions:
 `docs/raids/icecrown-citadel/valithria-dreamwalker.md`. Older rounds:
 `history/valithria-dreamwalker.md`.
@@ -46,34 +46,28 @@ healers at 30-39 stacks died to Twisted Nightmares 3 times in 9,756 s on `50b75b
 1000 s out of the dream, 0.25 in), none reaching 40. The damage dealers deal about twice what the
 adds need, so walking costs no kill time; healing sets the length, in steps of one portal wave.
 
-**Compositions on `414f52d69`** (10 pulls each; round 20's strategy, 25H with the zone buff):
+**Compositions on `1a067e078`** (round 21's strategy; 25H with the zone buff, over two windows):
 
 | | 25N | 25H |
 |---|---|---|
-| A | 9 clean, 9 kills | 9 clean, 10 kills |
-| B | 9 clean, 9 kills | 7 clean, 8 kills |
-| C | 9 clean, 10 kills | 9 clean, 9 kills |
+| A | 10 of 10 clean, 5:03 | 20 of 20 clean |
+| B | 10 of 10 clean, 5:26 | 19 of 20 clean |
+| C | 10 of 10 clean, 5:27 | 20 of 20 clean |
 
-25N: 28 kills, a median 6:24 and 1 death; clean A 8→10→9, B 9→10→9, C 7→10→9 over the last three
-windows (8-of-10 met). 25H: 27 kills, a median 6:13 and 2 deaths; clean A 6→9→9, B 6→7→7, C
-8→8→9, B one short. Not polished: `--guide` checks fail at both sizes.
+Every pull a kill: a median 5:16 and 1 death at 25N, 5:01 and 2 deaths at 25H; pulls past 5:10, the
+sixth wave, 15 of 30 and 14 of 60. Not polished: `--guide` checks fail at both sizes.
 
-**Mechanics missed, by pulls of 30 on `414f52d69` (25N/25H), `--guide`:**
+**Open failures, by cost** (fails of 30 at 25N, of 60 at 25H on `1a067e078`):
 
-1. Stacks kept 1/5 (iccn1; icch7, icch16, icch23, icch25, icch27).
-2. Acid burst kicked 3/1 (iccn5, iccn24, iccn30, icch21: 64-73%).
-3. Stacks per dream 0/4 (icch16, icch17, icch20, icch23, a median 5 each); dreamers alive (heroic
-   only) 4 (icch4, icch5, icch14, icch26); suppressers on her 1/3 (iccn23, icch6, icch23, icch24).
-4. Suppressers novaed 2/1 (iccn15, iccn22, icch1), frost trap 1/1 (iccn16, icch10).
+1. Healing time: a portal healer walked 20 yd to its portal and took 8.4 / 6.9 clouds in its first
+   dream. Round 22.
+2. Heroic zombie melee 70 deaths in 60 pulls, abomination melee 52: causes in round 22's verdict, no
+   fix yet. One pull of 90 unclean (icch8, B).
+3. Stacks per dream 0/11, stacks kept 0/3: heroic group pace.
+4. Acid burst kicked 12/15: costs nothing, a burst hits 0.1-0.2 players a pull.
 
-**Mechanics missed that no guide line scored** (the video study, 30 25H pulls on the same strategy):
-pet heals cut (38 of 8,048 finished), sprays on others 7 a kill, abominations 13-14 yd short of
-their place, melee 308 and ranged 170 yd a minute. Round 21's build.
-
-**Deaths across the 60 (25N/25H):** abomination melee 20/49, zombie melee 30/38, worm melee 34/36,
-Flesh Rot 9/3, Gut Spray 1/11, Twisted Nightmares 0/8, archmage melee 4/2, Volley 3/2, Lay Waste 2/4,
-Column of Frost 1/0, Mana Void 1/0, Acid Burst 0/1. The 2 and 3 wipes hold most of the abomination
-deaths (4/18 in kills) and many zombie ones (17/21).
+**Deaths on `1a067e078`** (30 pulls 25N / 60 pulls 25H): zombie melee 16/70, abomination melee 11/52, worm
+melee 6/12, Gut Spray 2/0, Flesh Rot 2/1, Twisted Nightmares 0/1, Fireball 0/1.
 
 **Fixes in place:**
 
@@ -121,7 +115,10 @@ deaths (4/18 in kills) and many zombie ones (17/21).
 - Round 21, eight changes from the video study (decision 429): pet heals finish, abominations at the
   room pillars, a free tank stays put, spray dodge on its timer, melee's own half first, ranged in
   reach first with the door stand only before a wave, no run from a covered burst, kites from 20 yd,
-  old worms up, portals skipped at 97%: untested.
+  old worms up, portals skipped at 97%: worked on `1a067e078` (median kill 6:24 → 5:16 and 6:13 →
+  5:01), changes 3 and 6 past their limits at 25H, kept until the user answers.
+- Round 22, portal healers stop short of the portal, land in an arc and wait past each cloud:
+  untested.
 
 **Ideas tried and rejected:**
 
@@ -145,6 +142,8 @@ deaths (4/18 in kills) and many zombie ones (17/21).
   decision 202.
 - Hunters on the door stands (round 18 question 1): Distracting Shot would miss most of the kite
   ring; decision 221 sends them out only to lay Frost Trap.
+- Landings 90° apart (first cloud later), 4 yd past a cloud (lost when it drifts), clouds planned
+  ahead and portals skipped from 90-96% (no gain): round 22's replay.
 
 **User answers in force:** two tanks at 10 and 25 (plan decision 7); five healers at 25, two at 10
 (decision 61, kept for now), druids Innervating healers (decision 8); one raid healer, the rest on
@@ -166,99 +165,82 @@ the 30% zone buff (205); the chased bot slows its own zombie, tanks taunt worms 
 keep DoTs off loose worms, portal healers heal her, not the raid (agreed round 18); decisions 144,
 158, 194, 202, 223 and 208 within 30-35 stacks lane may tune (264); voids past their burn and the
 10N spray dodge fixed as botched mechanics (265); bot mages and shamans in reach kick each Acid
-Burst (267). Done call: not done; 25N met the 8-of-10 rule on `414f52d69` (9/9/9); 25H 9/7/9, B one
-short; `--guide` fails at both.
+Burst (267). Done call: 8 of 10 met in every design at both sizes on
+`1a067e078`; `--guide` fails at both.
 
-**Open questions:** none; facts gap 4 (unburst Nightmare Clouds wear her down) stays unasked unless
-25H still wipes with round 21 built.
+**Open questions:** round 21's changes 3 (free tank stays put) and 6 (kites from 20 yd) passed their 25H
+death limits while 59 of 60 pulls were clean: keep them or take them back? Recommended: keep both and
+work on the causes.
 
 **Watch:** paladin dreamers back at low health re-beaconing her before healing themselves; Frost
 Nova `late` on heroic half-waves (the spray-cone walk loop); the trap duty dropping once a pack's
-lead is within 28 yd (iccn1, icch2); heroic group pace at 4-6 clouds a dream with nobody capped
-(`stacks per dream`); a portal healer kiting at a wave swapping portals and entering late (iccn16,
-6.3 s after its portal opened).
+lead is within 28 yd (iccn1, icch2); a portal healer kiting at a wave swapping portals and entering
+late (iccn16, 6.3 s after its portal opened).
 
-## Round 21 (traces on `414f52d69`)
+## Round 22 (traces on `1a067e078`)
 
-**Read:** window reports `w198-valithria-dreamwalker-25n-job18.md` and `-25h-job19.md`; an analyst's
-pass over their 60 traces and 30 25H ones of 2026-12-20 (`631_1257` to `631_1286`), its figures
-checked on single traces; every Acid Burst of 20 pulls, 10 a size, against its kicks; the video study
-(`docs/plans/valithria-video-study`). The user ordered its proposals 1, 2, 3, 4b, 5, 6, 7 and 8 in
-one round (429), so the failures picked are the study's.
+**Read:** the reports `w250-valithria-dreamwalker-25n-job13.md`, `-25h-job9.md` and
+`w252-valithria-dreamwalker.md` (its build `3fdde6d96`, the same Valithria code), 90 pulls in
+`--window`; the plan `plans/valithria-dreamwalker-r22-positions.md`, with its replay scripts rerun
+where the code depends on them.
 
-**Deaths by mechanic:** as in State.
+**Verdict on round 21** (`414f52d69` → `1a067e078`, 25N / 25H; limits in its entry): worked. All kills, median
+6:24 → 5:16 and 6:13 → 5:01.
 
-**Verdict on round 20** (`50b75b0cb` → `414f52d69`):
+| Change | Result | Verdict |
+|---|---|---|
+| 1 pet heals | 100% / 100% finished | held |
+| 2 pillars | sprays on others 1.9 / 1.6, off their place 14% / 12% | held |
+| 3 free tank | abomination deaths in 30 kills 11 / **26** (limit 12, before 4 / 20) | past its limit at 25H |
+| 4b, 5 walks | melee 261 / 256, ranged 119 / 119 yd a minute | held |
+| 4b, 5, 7 adds | on her 67 / 52 s, 0 failed; skeletons 11% / 11%; archmages 12.6 / 12.0 s | held |
+| 6 runs, kites | burst hits 0.1 / 0.2; zombie deaths 16 / **35** (limit 28, before 18 / 23) | past its limit at 25H |
+| 8 skip | full within 30 s: 13 of 13 / 22 of 22 | held |
 
-- Acid Burst kicks (267): worked; 319 of 368 and 336 of 363 bursts kicked (8% and 4% before),
-  `acid burst kicked` fails 60 → 4 of 60, deaths 1/2 → 0/1. Of 49 kicks refused in 20 pulls 42 came
-  after another bot's had landed.
-- Voids live while burning (265): worked, no step 30 s after a void's first sample.
-- `wait` (stacks): in part; 31 flights, but 13 dreams still hover 3 s or more (aim under 12), `stacks
-  per dream` fails 4 (aim under 3), uncapped lapses stay (icch23, icch25).
-- Aims met: 25N clean 9/9/9. Missed: 25H B 7.
+Neither was taken back: they are the user's (429), and 25H went from 25 clean of 30 to 59 of 60. The
+old kite start could save 5 of 70 zombie victims at most.
 
-**Causes and fixes** (code in `Jobs/` unless named):
+**Picked:** healing sets the kill in steps of one wave, and 15 of 30 normal pulls needed a sixth. A portal
+healer lost 2.9 s of each 26.3 s window to its walk: it walked onto the portal, which opens from 8 yd,
+and all four landed in a heap and shared the near portals. `icc valithria dream`'s "97 s lost" costs
+nothing: no cast in Dream State reaches her.
 
-- **1, pet heals.** `PlayerbotAI` cuts a heal on a full-health target, and the parked pet is always
-  full. `CastHeals` (`Classes/ValithriaActions.cpp`) marks the cast with `MarkHealAhead()`.
-- **2, pillars.** `tank face` turned the abomination sideways at 18 yd. `UpdatePillarTanks`
-  latches a tank whose abomination is on him within 8 yd, the pillar place within 35° of outward;
-  `GetVdTankStand` walks him to `PillarStand`; `PillarStep` pushes him along the wall; `tank face` is
-  blocked, his reach while he waits or holds (`IsVdTankAnchored`). `WatchAbominations` reads each
-  spray's time off its aura, and `Sprayed` waits 8.5 s.
-- **3, free tank.** `ResolveTarget` gives him only adds within 12 yd of his 18 yd stand. Damage
-  dealers now wait until the abomination stood within 8 yd of its tank, not only until it targets
-  one: a taunt from 30 yd ends after 3 s, about when it arrives, and their damage would turn it.
-- **4b and 5, targets.** Melee rank (other half, kind), ranged (out of reach unless a skeleton,
-  kind, other half). `GetVdRangedStand` walks only while the suppresser timer on the Lich King
-  controller has 10 s or less left.
-- **6, runs.** `CoverBursts` runs the kick election over zombies under 15%; who has 60% health stays
-  for a covered burst (the biggest hit seen is 15.2k). In the 20 pulls 6 unkicked bursts had an
-  elected kicker that dodged, since the dodge outranked the kick: the kick now runs above it. Kites
-  start at 20 yd and end at 22; `Chased` keeps the 45 for the nova and door walks and the Volley's
-  freeing. A spray dodge rings its target only if that is in reach. Healers' reach to adds is blocked.
-- **7, old worms.** `WatchWorms` times a worm on tanks; after 10 s it ranks behind suppressers.
-- **8, portal skip.** `LatchPortalSkip` drops the claims as a wave opens with her at 97% or more.
-- **Review.** `ChasingZombie` returned the first zombie in the list, so one 40 yd off hid one in
-  melee once kites start at 20 yd: now the nearest. The healer hold blocks `reach spell` and `reach
-  melee` by name, since the family also held a druid's walk to a Rebirth. A tank waits until his
-  abomination is 43 yd from her, not 50: at 50 on the door line it is 34 yd from his stand, past his
-  taunt, so he ran out. The reader took a hunter's reach as 37 yd, the code 32.
+**Changes** (`Jobs/`; one path at every size and difficulty):
 
-**Back-outs** (`--window <report>...`, pooled over 30 pulls; deaths and channelling per kill):
+1. **Stop short.** `PortalStand` ends the walk 5.5 yd from the claim, parked within 6, again from 7.
+   The void test takes that point; `claimSpot` stays on the portal.
+2. **Arc.** `AssignLandings` hands out places 45° apart, 20 yd from her, once a dream, 0.2 s before the
+   first bot's descent, so that nobody starts straight down first; every order is tried (up to 6
+   dreamers), as swapping pairs was up to 0.4 s worse. `LandingInReach` cuts a flight to the time
+   left less 0.3 s. A dreamer low on Twisted Nightmares sends all straight down.
+3. **Far side.** Uncapped dreamers aim 3 yd past the shared cloud toward `nextCloud`, kept while free;
+   the first pick is from the portal healers' middle. `NoteBursts` takes the shared cloud within 10
+   yd, but not for a bot that was refreshing or capped: that one flies to a cloud of its own.
 
-| Change | Figure | 25N | 25H | Taken back at |
+**Walks:** each new order replaces a longer one; nobody walks who stood before.
+
+**Must move** (30 pulls a size, `--window`; medians are true ones):
+
+| Change | Figure | Now 25N / 25H | Aim | Out at |
 |---|---|---|---|---|
-| 1 | pet heals finished | 0.6% | 0.6% | under 80% |
-| 2 | sprays on others a kill | 7.1 | 7.3 | over 5 |
-| 2 | abominations settled over 8 yd from their place | 64% | 65% | over 25% |
-| 3 | abomination melee deaths, 30 kills | 4 | 20 | over 12 |
-| 4b / 5 | melee / ranged yd a minute | 306 / 172 | 303 / 169 | over 270 / 135 |
-| 4b, 5 | `suppressers on her` failed | 1 | 3 | over 3 |
-| 4b, 5 | suppresser seconds on her a kill | 106 | 101 | over 125 |
-| 4b, 5, 7 | skeletons over 15 s | 8.9% | 12.5% | over 15% |
-| 4b, 5 | archmage median life; median kill | 13.0 s; 6:24 | 13.4 s; 6:13 | over 15 s; 6:30 |
-| 6 | burst hits a pull; zombie melee deaths, 30 kills | 2.1; 18 | 1.9; 23 | over 6; over 28 |
-| 8 | skipped portals with her at 100% within 30 s | - | - | under 80% |
+| 1 | yards a portal walk | 20.1 / 19.8 | 6-7 | over 13 |
+| 1 | entries over 3 s after the opening | 0 / 0.1% | same | over 1% |
+| 2 | dreams ended over 3.5 yd up | 0 / 0.1% | same | over 1% |
+| 2 | portal healer deaths | 1 / 8 | same | over 4 / 12 |
+| 3 | clouds in a healer's first dream | 8.4 / 6.9 | 9.0 / 7.3 | under 8.3 / 6.8 |
+| 3 | `stacks kept` failed | 0 / 1.5 | same | over 3 |
+| all | pulls past 5:10 | 15 / 7 | 3 / 1-2 | over 10 / 7 |
+| all | median kill | 5:16 / 5:01 | 4:58 / 4:53 | over today's |
+| all | clean | 30 / 29.5 | same | under 29 at 25H |
 
-**Reader:** `--backouts` and `--window`; `--abominations` lists where each settled; `pet beacon` counts
-heals finished; `tank stand` measures the pillar stand, `kill order` and `own half` the new ranks;
-lapses after a skipped portal aside. Checked against the analyst's figures on `631_235`: equal.
+`vd.dream` must read `arc` in most dreams' last 3.5 s, `descend` only with a dreamer low.
 
-**Next window should show:** each limit above held, and `vd.stand` `pillar` on both tanks, `tank
-stand` passing (median 5 yd or less), `pet beacon` passing; `vd.portalskip` in some kills; the median
-kill under 6:00 once pet heals land (estimate); 25N clean 8+ in each design, 25H B back to 8+. Watch a
-tank fidgeting at the pillar: 32.0 and 30.8 yd are the fallback.
+**Claims found wrong:** the replay split the portals the cheapest way, the code claims greedily by guid:
+6.8 / 7.1 yd a walk instead of 5.7 / 5.9, 0.15 s of the 1.9 s saved, so the aim is 6-7 yd. A
+portal opens from 8.0 yd, not 7.5 (`INTERACTION_DISTANCE` is 5.5). `acid burst kicked` failing in 27 of
+90 was not named.
 
-**Retunes** (numbers chosen here, each its change's back-out): pick range 12 yd round the tank's stand,
-his wait until his abomination is 43 yd from her, dealers from 8 yd, kite 20/22 yd, stay from 60%
-health (tank at the pillar 50%), 3 yd more reach for the current pick.
+**Reader:** round 22's rows in `--backouts` and `--window`, with limits per difficulty; `arc`;
+`WALK_JOBS` for `icc valithria dream`.
 
-**To navprobe before the merge** (map 631): pillar stands (4203.65, 2516.19, 364.87) and (4203.65,
-2452.59, 364.87), both probed by the study; their side steps (4209.15, 2514.89) and (4198.15, 2514.89)
-west, (4209.15, 2454.09) and (4198.15, 2454.09) east, unprobed.
-
-**Questions:** none.
-
-**Shared code:** none.
+**To navprobe:** nothing, all inside the probed 30 yd disc. **Shared code:** none. **Question:** in State.

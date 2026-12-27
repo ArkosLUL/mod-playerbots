@@ -1527,9 +1527,10 @@ class Backouts(unittest.TestCase):
     def test_section(self):
         self.assertEqual(printed(vd.show_backouts, load(hold_pull())), (
             "BACKOUTS\n"
-            "  per round 21 change: this pull's figure and the limit over 30 pulls it is taken back at; one pull "
+            "  per change: this pull's figure and the limit over 30 pulls it is taken back at; one pull "
             "decides nothing, pool them with --window\n"
             "\n"
+            "    round 21\n"
             "    1         pet heals finished                  n/a          -  [>= 80%]\n"
             "    2         sprays on others a kill             PASS       0.0  [<= 5]\n"
             "    2         abominations off their place        PASS        0%  [<= 25% over 8 yd]\n"
@@ -1544,8 +1545,41 @@ class Backouts(unittest.TestCase):
             "    6         burst hits a pull                   PASS       0.0  [<= 6]\n"
             "    6         zombie melee deaths, 30 kills       PASS         0  [<= 28]\n"
             "    8         skipped portals full within 30 s    PASS      100%  [>= 80%]\n"
+            "    round 22\n"
+            "    1         yards a portal walk                 PASS       0.0  [<= 13]\n"
+            "    1         entries over 3 s after the opening  PASS      0.0%  [<= 1%]\n"
+            "    2         dreams ended over 3.5 yd up         n/a          -  [<= 1%]\n"
+            "    2         portal healer deaths, 30 pulls      FAIL      30.0  [<= 4, heroic 12]\n"
+            "    3         clouds in a healer's first dream    FAIL       0.0  [>= 8.3, heroic 6.8]\n"
+            "    3         stacks kept failed, 30 pulls        PASS       0.0  [<= 3]\n"
+            "    all       pulls past 5:10, 30 pulls           PASS       0.0  [<= 10, heroic 7]\n"
+            "    all       median kill                         PASS  5:00.000  [<= 5:16, heroic 5:01]\n"
             "    1 pull(s), 1 kill(s); in all pulls 0 abomination and 0 zombie melee deaths, 1 abominations settled, "
             "0 pet heals, 1 portal wave(s) skipped, 0 worm(s) over 10 s on tanks\n"))
+
+    def test_a_portal_walk_counts_its_own_steps(self):
+        def order(when: int, action: str) -> dict:
+            return {"t": when, "e": "move", "g": MEND, "k": "point", "x": 0.0, "y": 0.0, "z": 0.0, "by": action,
+                    "ok": 1}
+
+        def at(when: int, x: float, up: float) -> dict:
+            return {"t": when, "e": "snap", "hz": [],
+                    "u": [[MEND, x, 0.0, vd.FLOOR_Z + up, 0.0, 100.0, 100.0, 0, 0, 0, 0, 0]]}
+
+        records = pull()
+        records[-1:-1] = [order(46500, vd.PORTAL_ACTION), at(46600, 0, 0), at(47000, 3, 0), at(47400, 6, 0),
+                          order(47400, "icc valithria dodge"), at(47800, 9, 0), vigor(64000, MEND, 1),
+                          vigor(66000, MEND, 2), at(81300, 9, 6), at(81700, 9, 2)]
+        found = vd.portal_entries(load(records))
+        self.assertEqual((found["walks"][0], found["late"][0], found["first"][0]), (6.0, 500, 2))
+        self.assertAlmostEqual(found["aloft"][0], 4.0, places=6)
+
+    def test_heroic_has_its_own_limits(self):
+        rows = [{**vd.backout_figures(load(hold_pull())), "healers": 1 / 3, "heroic": heroic}
+                for heroic in (True, False)]
+        lines = [next(line for line in printed(vd.print_backouts, [row]).splitlines() if "portal healer deaths" in line)
+                 for row in rows]
+        self.assertEqual(["PASS" in line for line in lines], [True, False])
 
     def test_a_window_pools_the_pulls_its_reports_list(self):
         with tempfile.TemporaryDirectory() as folder:

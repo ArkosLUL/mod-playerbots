@@ -25,6 +25,7 @@ enum class VdDreamHeal
     Descent
 };
 
+bool NightmaresLow(Player* player);
 Creature* ClaimedOpenPortal(VdState const& st, Player* bot);
 void AssignHealers(VdState& st, std::vector<Player*> const& members);
 void LatchPortalSkip(VdState& st, Creature* valithria);

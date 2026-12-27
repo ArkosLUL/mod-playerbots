@@ -92,10 +92,13 @@ struct VdState
 
     ObjectGuid dreamLeader;
     ObjectGuid dreamCloud;
+    ObjectGuid nextCloud;
     uint32 cloudArrivedMs = 0;
     std::unordered_map<ObjectGuid, uint32> popped;
     std::unordered_map<ObjectGuid, ObjectGuid> carryCloud;
     std::unordered_map<ObjectGuid, int32> vigorSeen;
+    bool landingSet = false;
+    std::unordered_map<ObjectGuid, Position> landings;
     std::unordered_set<ObjectGuid> inDream;
     std::unordered_map<ObjectGuid, uint32> dreamLeftMs;
 };
