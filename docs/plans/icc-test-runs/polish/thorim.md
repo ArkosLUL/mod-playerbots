@@ -117,6 +117,9 @@ Thorim code): A and C are at 8 of 10, B isn't.
 
 **Tried and rejected:**
 
+- New phase 2 camp layouts (R77, replayed on 60 pulls): the best, seven spots of two with
+  only the covered one moving, crosses 29 chains against 28 and saves 8 s of walking a
+  camp bot. [Plan](plans/thorim-r77-positions.md).
 - Holding the leader below for the ramp adds (R68, cap 11 s): they outlived the
   cap in 30 of 30 pulls, the walk after it was dead time, and an engage past 20
   s after the last Honor Guard's drew summons.

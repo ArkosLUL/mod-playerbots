@@ -159,6 +159,11 @@ a chase. In the catapult: no turn with him loaded. Back seat: he counts as the s
 gun is his for 5 s, then a bot may take it. Chopper driver: never told to ferry. On him, siege driver, siege gunner: nothing
 new reaches them.
 
+**Result** (window 247, `bffe98533`, 30 pulls a size): 25 30 clean kills at 3:20, 10 30 clean at 3:31 (21 of 30, 4:29). At 25: 1.37 turns, 1.67
+stacks lost in reach, 5.8 Rams, 0.33 vehicles lost, 38.2 s between stuns, dry after a load 4.9%, on foot 0.57 dead. At 10: 5.39 stacks, past
+70 yd 9.6%, 3.96 yd/s, 0.33 vehicles lost, 1.67 stacks lost while chased. Turns, and all three at 10, short of their aim; no back-out met:
+everything stays.
+
 **Must show** (last line of `--passing` and `--stands`, means of 30 pulls; `38b8f5668` at 25 and `f43c5bc90` at 10 in brackets):
 
 | | Must show | Back out if |

@@ -1177,14 +1177,50 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     - Lich King 25H, r56: deaths before the first Val'kyrs 66 to 34, 67 of 76 passengers of the first wave live (54 of 77). Its way out
       meets two of its back-outs: 31 dead in phase one (23, out at 14), 21 of them to a Shockwave past the free tank's victim (10, out at 6).
       Later waves are the wall: 252 of 608 Val'kyrs freed, 1.95 a wave with 14 or more damage dealers up, 0.66 with 10 to 13.
-  - **247**, on `bffe98533`, 330 raids: Flame Leviathan at 25 and 10 (r11), Mimiron, the Lich King 25N and 25H (r57, with a recording),
-    Lady Deathwhisper 25H, Blood-Queen 25N and 25H, Sartharion 10n, Shadron and Vesperon.
+  - **247**, 14:26 to 15:04 on `bffe98533`, 330 raids, none lost, 4.0% of the snapshots late (0.25% in 246; pings at p95 109 and 102 ms from
+    14:30 to 14:50, 58 after, cause not looked into):
+
+    | Boss | Kills (clean) | Median | Before | Next step |
+    |---|---|---|---|---|
+    | Flame Leviathan 25 (r11) | 30 (30) | 3:20 | 30, 3:29 | stays |
+    | Flame Leviathan 10 (r11) | 30 (30) | 3:31 | 21 of 30, 4:29 | stays; a question to the user below |
+    | Mimiron hard mode | 29 (28) | 8:24 | 30, 8:14 | with the simplification session: both Frost Bomb fixes good |
+    | Lich King 25N (r57) | 8 (2): A 3, B 2, C 3 | 13:36 | 7 (3) | r59 |
+    | Lich King 25H (r57) | 0, he ends at a median 51.0%, at best 41% | - | 0, 51.5%, 44% | r58 `tactics` |
+    | Lady Deathwhisper 25H | 30 (29) | 6:06 | 30 (28), 6:07 | - |
+    | Blood-Queen 25N / 25H | 30 (30) / 30 (30) | 5:13 / 4:40 | 25H 30 (30), 4:42 | 25N 0:15 before her Berserk: faster |
+    | Sartharion 10n | 22 (22): A 8, B 5, C 9 | 6:32 | 28 of 30, twice on 12-25 | 30 more pulls in 249 |
+    | Shadron, Vesperon | 30 (30) each | 0:33, 0:19 | 30 each, 0:31, 0:20 | - |
+
+    - Flame Leviathan r11, means a pull: at 25 chased demolishers turn 1.37 times (aim 2) and lose 1.67 stacks in reach (2.6, aim 1.6), 5.8
+      Rams (out 7), 0.33 vehicles lost (out 0.6), stuns 38.2 s apart (39.2), dry after a load 4.9% (out 6). At 10 5.39 stacks (aim 4.5),
+      past 70 yd 9.6% of the time (aim 7), 3.96 yd/s (aim 3.7). Every change stays. At 10 he still loses 1.67 stacks while chased.
+    - Lich King 25N, r57: back out of the sword 61 of 72; hunters 3 of 3, warlocks 6 of 6, holy paladin 1 of 1, restoration druids 0 of 6
+      with Cyclone, which r58 takes out. Harvests lost 23 of 84, dead in the drain 12 (flag 8), Vile Spirits stunned by Intimidation 0 (61).
+      Spirit Burst takes 10.1 raiders a pull.
+    - Lich King 25H, r57, two windows on r56's way out: phase one dead 31, then 10; Shockwaves past the free tank's victim killed 21, then 5.
+      So it varies by window, 20 and 13 a window on average, past its back-outs (14, 6). First wave 77 of 84 freed (70 of 76). Later waves the
+      same wall: 1.99 of 3 with 14 or more damage dealers up, 0.52 with 10 to 13, 0.02 below; 13.8 raiders a pull dropped past the edge.
+    - Lady Deathwhisper: Intimidation goes off, but never on a Deformed Fanatic (0 of its 21 stun lines in 30 pulls). It killed one raider in
+      all 30, so nothing to gain there.
+    - Sartharion 10n: no commit since 12-25 explains the drop. Every pull with a death before 2:45 was lost, 7 of 7 against 0 of 6 then.
   - **Merged for 247:** Flame Leviathan r11 (444's proposals 3 and 4, 453) `09afb7a39`, Mimiron's two Frost Bomb mistakes `424fa3623`, Lich
     King r57 `fix` at 25N (what loses Harvest Souls inside the sword) `b5283f61e`, Lady Deathwhisper's hunters stunning the Deformed Fanatic
     through their pet `bffe98533` (the check asked for a beast and got the hunter, so it never fired).
-  - **Lanes running:** Thorim r77 `positions` (phase two places that Chain Lightning cannot cross), Gunship r4 `build` (456: 1, 2, 3 and 5).
-  - **Next lanes:** Lich King r58 `tactics` at 25H (the Val'kyr phase, with 455), Halion r10 `fix` at 25H (tanks dead to two hits within a
-    second), Sindragosa (why the last tomb falls later), Council r23, Blood-Queen 25N faster, Valithria and Rotface `positions`.
+  - **248**, from 15:05 on `a42696d50`, mod-dungeon-clear `5a469e8`, both pre-pull settings at 1, 360 raids: Patchwerk (west) and Grobbulus 25n
+    for the countdown session, five of `final-5`'s jobs (Sapphiron 25n, Razuvious 10n, Loatheb 25n, the Four Horsemen 25n, Gluth 10n), XT-002,
+    Flame Leviathan 25 and 10, Sindragosa 25H and 25N, with an overhead recording of her.
+  - **249**, built on `2a7609eb6`, the pre-pull settings back at their defaults, 315 raids: Gunship 25H and 25N (r4), Sartharion 10n again,
+    the contributions session's 60 Maexxna pulls (`maexxna-throws.jobs.json`, for the throw fix `003feac5d`), the rest of `final-5` and
+    `final-6` without their Maexxna rows.
+  - **Merged for 249:** Gunship r4 (456's 1, 2, 3, 5 and the passenger fix `eda197f8a`) `2a7609eb6`.
+  - **Thorim r77** `positions`: planned, not built. No layout cuts the chains that cross from group to group (28 today, 29 in the best draft
+    over 60 pulls): two thirds come around Sif's landings with the camp walking, wherever its homes are. Seven spots would save a camp bot 8 s
+    of walking a pull and leave it under two healers 12% of the time (2%). Asked the user. Plan `polish/plans/thorim-r77-positions.md`;
+    its reader fix is in: the walk judge knows the Lightning Charge cone.
+  - **Lanes running:** Lich King r58 `tactics` at 25H (455, the way out, the Val'kyr phase), Halion r10 `fix` at 25H.
+  - **Next lanes:** Gunship 456's proposal 4 once r4 has played, Lich King r59 at 25N (the drain deaths, Spirit Burst), Sindragosa (why the
+    last tomb falls later), Council r23, Blood-Queen 25N faster, Valithria and Rotface `positions`.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
   constellation kite at (1602, -279), Halion's note `hal.burstlet` flipping every tick.
