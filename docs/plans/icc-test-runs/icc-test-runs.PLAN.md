@@ -1258,9 +1258,18 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     | Thaddius 10n / 25n | 30 (30) each | 3:06 / 3:56 | | with the Naxx session |
 
     Halion's countdown over both windows: 5 of 32 kills with it, 6 of 28 without, no harm and no gain; its session asks for no more pulls.
-  - **252**, from 17:18 on `3fdde6d96`, no countdown, 270 raids: Gunship 25H and 25N (r5), Anub'arak 25H, Festergut 25N, Algalon, Yogg-Saron alone,
-    Vesperon 10n, Valithria 25H, Blood-Queen 25N.
-  - **253**, built 17:35 on `eb91d9ef4`, 300 raids: Thorim (r77), Sindragosa 25H and 25N with a 25H recording, Lady Deathwhisper 25H, Festergut
+  - **252**, 17:18 to 17:47 on `3fdde6d96`, no countdown, 270 raids, none lost, 0.78% of snapshots late:
+
+    | Boss | Kills (clean) | Median | Before | Next |
+    |---|---|---|---|---|
+    | Gunship 25H / 25N (r5) | 30 (30) each | 1:44 / 1:16 | 30 each, 1:21 / 1:16 | less walking, not faster: its log; the Army question is asked |
+    | Algalon | 24: A 10, B 7, C 7 | 6:18 | 29, 6:14; 113 of 120 on r54 | the server: 1.4% late in his pulls, 0.1% in 245; 30 more in 254 |
+    | Yogg-Saron alone | 28 | 10:06 | 29, 9:46 | over the user's bar (428) |
+    | Anub'arak 25H | 29 (29) | 7:23 | 27, 7:22 | none |
+    | Festergut 25N, Blood-Queen 25N | 30 (30) each | 4:14, 5:12 | 30 each, 4:16, 5:12 | none |
+    | Valithria 25H, Vesperon 10n | 30 (29), 30 (30) | 5:04, 0:25 | 30, 4:57; new | none |
+
+  - **253**, from 17:47 on `547835028`, 300 raids: Thorim (r77), Sindragosa 25H and 25N with a 25H recording, Lady Deathwhisper 25H, Festergut
     25H, Flame Leviathan 25, Beasts 25H, `final-8.jobs.json` (Naxx, 90).
   - **Merged for 249:** Gunship r4 (456's 1, 2, 3, 5 and the passenger fix `eda197f8a`) `2a7609eb6`.
   - **Merged for 250:** Halion r10 `fix` `1a067e078` (the clump stays out of the tank's beam gap), Flame Leviathan r12 `5e0b1fe0c`, Halion's
