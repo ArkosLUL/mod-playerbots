@@ -59,7 +59,8 @@ bool StandsUntilHeRests(HalionState& state, Player* tank, uint32 now)
 {
     HalionDragon& dragon = state.physical;
     if (!JustPulled(state, now) || !dragon.active || dragon.victim != tank->GetGUID() ||
-        RsHalionPlan::Settles(dragon.homing, ChaserOf(dragon, now), dragon.movedMs != 0, At(tank), tank->isMoving()))
+        !RsHalionPlan::StandsForHim(dragon.homing, HALION_HOME, ChaserOf(dragon, now), dragon.movedMs != 0, At(tank),
+                                    tank->isMoving()))
         return false;
 
     dragon.homing.leads = false;

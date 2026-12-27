@@ -647,6 +647,7 @@ struct Homing
     bool leads = false;
     Point to;
     bool settled = false;
+    bool ledOnTheRun = false;
 };
 
 enum class Steer : uint8_t
@@ -695,12 +696,15 @@ inline Steer SteerHome(Homing& homing, Point home, float play, Chaser const& dra
     return reached && !dragon.rests ? Steer::Halt : Steer::Stand;
 }
 
-inline bool Settles(Homing& homing, Chaser const& dragon, bool dragonMoved, Point tank, bool tankMoves)
+inline bool StandsForHim(Homing& homing, Point home, Chaser const& dragon, bool dragonMoved, Point tank,
+                         bool tankMoves)
 {
     constexpr float LEFT_ALONE = 21.0f;
+    constexpr float RESTS_NEAR_HOME = 25.0f;
     homing.settled = homing.settled || (!tankMoves && dragon.rests &&
                                         (dragonMoved || Distance(tank, dragon.at) <= LEFT_ALONE));
-    return homing.settled;
+    homing.ledOnTheRun = homing.ledOnTheRun || Distance(home, tank) > RESTS_NEAR_HOME;
+    return !homing.settled && !homing.ledOnTheRun;
 }
 
 inline Point AnchorOf(Point anchor, Point home, Chaser const& dragon, Homing const& homing)

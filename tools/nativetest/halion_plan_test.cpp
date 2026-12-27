@@ -243,7 +243,8 @@ LeadRun RunThePull(Point dragonAt, Point tankAt, float calm, int lag, float play
         float const now = static_cast<float>(tick) * STEP;
         if (tick >= walks && tick % lag == 0)
         {
-            bool const waits = stands && now < 9.0f && !Settles(homing, dragon, chased, tankAt, moves);
+            bool const waits =
+                stands && now < 9.0f && StandsForHim(homing, DRAGON, dragon, chased, tankAt, moves);
             Steer const steer = waits ? Steer::Halt : SteerHome(homing, DRAGON, play, dragon, tankAt, SPEED, calm);
             anchor = AnchorOf(anchor, DRAGON, dragon, homing);
             run.leads += steer == Steer::Lead && !led ? 1 : 0;
@@ -312,13 +313,13 @@ void ATankWhoTauntsOnTheWalkStandsFirst()
     for (int const lag : {2, 5})
         for (int const walks : {4, 8, 12})
             for (int step = 0; step < 24; ++step)
-                for (float const out : {20.5f, 22.0f, 26.0f, 30.0f, 35.0f})
+                for (float const out : {20.5f, 22.0f, 24.5f, 30.0f, 35.0f})
                 {
                     Point const tank = Polar(DRAGON, static_cast<float>(step) * 15.0f * DEG, out);
                     LeadRun const pull = RunThePull(DRAGON, tank, 60.0f, lag, 5.0f, true, walks, true);
                     CHECK(pull.off <= 5.0f);
-                    CHECK(pull.lastMoved < 10.0f);
-                    CHECK(pull.farthest < (out > 30.0f ? 20.0f : 14.0f));
+                    CHECK(pull.lastMoved < 9.0f);
+                    CHECK(pull.farthest < (out > 25.0f ? 25.0f : 12.0f));
                     CHECK(pull.leads <= 1);
                 }
 }
