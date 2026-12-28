@@ -38,6 +38,7 @@ constexpr float KITE_SAFE_GAP = 16.0f;
 constexpr float KITE_THIN_GAP = 12.0f;
 constexpr float KITE_WIDE_GAP = 24.0f;
 constexpr float KITE_STAY_SECS = 1.0f;
+constexpr float KITE_CAST_SECS = 3.0f;
 constexpr int32 KITE_CAST_MARGIN_MS = 500;
 constexpr float KITE_SLOW_SHARE = 0.5f;
 constexpr float KITE_MIN_SPEED = 1.0f;
@@ -207,6 +208,19 @@ std::vector<Danger> DangersFor(PpState const& st, Player* bot)
                 dangers.push_back({victim->GetPosition(), KITE_ERUPTION_CLEAR, 0.0f, -1.0f, FOREVER, ERUPTION_COST});
 
     return dangers;
+}
+
+float BurstLeadSecs(std::vector<Danger> const& dangers, Position const& at, float speed)
+{
+    float secs = FOREVER;
+    for (Danger const& danger : dangers)
+    {
+        float const inside = danger.radius - danger.at.GetExactDist2d(at);
+        if (danger.burst >= 0.0f && inside > 0.0f)
+            secs = std::min(secs, danger.burst - inside / std::max(speed, KITE_MIN_SPEED));
+    }
+
+    return secs;
 }
 
 float BoostSecs(Player* bot)
@@ -477,9 +491,11 @@ bool HoldsHere(Chase const& chase, Player* bot, Run const& start, KiteRoute& rou
         return false;
 
     Spell* cast = bot->GetCurrentSpell(CURRENT_GENERIC_SPELL);
-    float const stay = cast && cast->getState() == SPELL_STATE_PREPARING
-                           ? (cast->GetCastTimeRemaining() + KITE_CAST_MARGIN_MS) / 1000.0f
-                           : KITE_STAY_SECS;
+    bool const casting = cast && cast->getState() == SPELL_STATE_PREPARING;
+    if (!casting && BurstLeadSecs(chase.dangers, start.at, chase.speed) < KITE_CAST_SECS)
+        return false;
+
+    float const stay = casting ? (cast->GetCastTimeRemaining() + KITE_CAST_MARGIN_MS) / 1000.0f : KITE_STAY_SECS;
     Run idle = start;
     for (uint8 sample = 0; sample < ROUTE_SAMPLES; ++sample)
         Step(chase, idle, start.at, stay / ROUTE_SAMPLES);
@@ -632,7 +648,8 @@ int32 PpKiterCastSlackMs(PpState const& st, Player* kiter)
     if (!cloud || !PaceSlowed(pace))
         return 0;
 
-    int32 const safeMs = static_cast<int32>(SafeSecs(pace, kiter->GetExactDist2d(cloud)) * 1000.0f);
-    return std::max(0, safeMs - KITE_CAST_MARGIN_MS);
+    float const lead = BurstLeadSecs(DangersFor(st, kiter), kiter->GetPosition(), kiter->GetSpeed(MOVE_RUN));
+    float const safe = std::min(SafeSecs(pace, kiter->GetExactDist2d(cloud)), lead);
+    return std::max(0, static_cast<int32>(safe * 1000.0f) - KITE_CAST_MARGIN_MS);
 }
 }
