@@ -31,6 +31,7 @@
 #include "LichKingTraps.h"
 #include "LichKingValkyrs.h"
 #include "LichKingVile.h"
+#include "LichKingWayOut.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "RaidCombatHelpers.h"
@@ -492,6 +493,16 @@ void UpdateBoundary(LkState const& st, LkBotState& bs, Player* bot, Unit* pick, 
     bs.boundaryAdd = found && fouler ? fouler->GetGUID() : ObjectGuid::Empty;
 }
 
+bool ShockedOnWayOut(LkState const& st, Player* bot, Creature* boss)
+{
+    ObjectGuid const own = bot->GetGUID();
+    bool const leaves = st.phase == IccLichKingPhaseId::One
+                            ? IsOnWayOut(st, bot)
+                            : st.phase == IccLichKingPhaseId::Winter1 && WinterLandsInMs(boss) > 0;
+    return leaves && own == st.freeTank && std::any_of(st.adds.begin(), st.adds.end(), [&own](AddInfo const& add)
+                                                       { return add.shocking && add.victim == own; });
+}
+
 void SetWalk(LkBotState& bs, Player* bot, WalkKind kind, Position const& spot)
 {
     if (kind != bs.walk || (kind != WalkKind::None && bs.walkSpot.GetExactDist2d(spot) > 0.5f))
@@ -671,6 +682,8 @@ void UpdateWalks(LkState& st, LkBotState& bs, Player* bot, Creature* boss, Unit*
 
     bool const plagueWalk = bs.plague != PlagueMode::None && bs.plagueValid;
     bool const standWalk = bs.stand != StandKind::None && !bs.standHeld && !StandResting(bs);
+    bs.shockStop = standWalk && !st.quake && !bs.quake && !bs.trap && !plagueWalk && !bs.boundary &&
+                   ShockedOnWayOut(st, bot, boss);
     if (bs.quake)
         SetWalk(bs, bot, WalkKind::Quake, bs.quakeSpot);
     else if (st.quake)
@@ -681,6 +694,8 @@ void UpdateWalks(LkState& st, LkBotState& bs, Player* bot, Creature* boss, Unit*
         SetWalk(bs, bot, WalkKind::Plague, bs.plagueSpot);
     else if (bs.boundary)
         SetWalk(bs, bot, WalkKind::Boundary, bs.boundarySpot);
+    else if (bs.shockStop)
+        SetWalk(bs, bot, WalkKind::None, Position());
     else if (bs.reach && bs.reachValid)
         SetWalk(bs, bot, WalkKind::Reach, bs.reachSpot);
     else if (standWalk)
@@ -928,7 +943,7 @@ bool IsLkSphereStopDue(PlayerbotAI* botAI)
     LkBotState const* bs = st ? BotOf(*st, bot) : nullptr;
     LateState const* late = LateStateOf(botAI);
     LateBot const* lateBot = late ? BotOf(*late, bot) : nullptr;
-    return (bs && bs->quakeStop) || (lateBot && lateBot->sphereHeld);
+    return (bs && (bs->quakeStop || bs->shockStop)) || (lateBot && lateBot->sphereHeld);
 }
 
 bool GetLkTrapWalk(PlayerbotAI* botAI, Position& spot) { return WalkOf(botAI, WalkKind::Trap, spot); }

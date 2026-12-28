@@ -321,7 +321,11 @@ void NoteBot(LkState const& st, LkBotState const& bs, Player* bot)
     if (!RaidObs::Active())
         return;
 
-    NoteDerived(bot, "lk.stand", st.quake ? bs.quakeNote : bs.stand != StandKind::None ? bs.standNote : "none");
+    NoteDerived(bot, "lk.stand",
+                st.quake                            ? std::string(bs.quakeNote)
+                : bs.shockStop                      ? std::string("gap shock")
+                : bs.stand != StandKind::None ? bs.standNote
+                                                    : std::string("none"));
     if (st.heroic)
     {
         std::string trap = "none";

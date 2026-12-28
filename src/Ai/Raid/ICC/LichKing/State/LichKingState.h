@@ -266,6 +266,7 @@ struct LkBotState
     bool quakeStop = false;
     Position quakeSpot;
     char const* quakeNote = "quake";
+    bool shockStop = false;
 
     ObjectGuid sphereFor;
     Position sphereSpot;
