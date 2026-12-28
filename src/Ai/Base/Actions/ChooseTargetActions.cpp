@@ -8,6 +8,7 @@
 
 #include "Battleground.h"
 #include "ChooseRpgTargetAction.h"
+#include "EncounterHelpers.h"
 #include "Event.h"
 #include "LootObjectStack.h"
 #include "NewRpgStrategy.h"
@@ -51,6 +52,11 @@ bool AggressiveTargetAction::isUseful()
         return false;
 
     return true;
+}
+
+bool DropTargetAction::isUseful()
+{
+    return AI_VALUE(Unit*, "current target") || !EncounterHelpers::KeepsHealerInCombat(bot);
 }
 
 bool DropTargetAction::Execute(Event /*event*/)

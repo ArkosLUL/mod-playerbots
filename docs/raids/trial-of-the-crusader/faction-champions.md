@@ -206,7 +206,7 @@ Fortitude, Cloak of Shadows, Retaliation, Blade Flurry and Bladestorm aren't dis
 - **Focus**: every non-healer with no ice duty, tanks included, attacks the kill target directly. Assist is zeroed
   meanwhile, or it takes the bot off on any tick the settled node returns false.
 - **Healers take no target.** Assist offers a Feared champion that `invalid target` drops the next tick, flipping a
-  healer to the non-combat engine and back with no heal (`raid.healerengine`): all four looped through a 10 s Fear and
+  healer to the non-combat engine and back with no heal: all four looped through a 10 s Fear and
   two bots died. A healer's pick also holds our Polymorph and Fear off that champion.
 - **Kill squad melee wait** (`faction champions kill squad wait`) while the player's pull is open or a grip duty is on a
   kill target still in the pack: going in earlier they stand in the pack it leaves. **Rejected**: waiting for every

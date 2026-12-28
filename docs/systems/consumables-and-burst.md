@@ -239,41 +239,24 @@ IMPOSSIBLE rather than USELESS, so the healthstone → healing potion chain stil
 
 ## Engineering tinkers
 
-Scoring a tinker and pressing it are one feature: valuing `USE_SPELL` enchants is only right while
-bots actually use them, so the two ship together or not at all.
+Scoring a tinker and using it are one feature: a scored `USE_SPELL` enchant that nobody uses costs the
+bot a stat enchant. Both cover only Hyperspeed Accelerators (`TinkerDefines.h`), the one tinker that
+gives a bot a stat to fight with: `UseTinkerAction` reads it off the gloves, `StatsCollector` scores it
+over its `RecoveryTime`. Boss code asking for a tinker's cooldown reads the same two constants.
 
-`UseTinkerAction` walks the equipped gear slots, reads `ITEM_ENCHANTMENT_TYPE_USE_SPELL` off each
-enchantment, and fires it with the same `CMSG_USE_ITEM` packet `UseTrinketAction` uses. The reason
-that works at all:
+`UseTinkerAction` sends the `CMSG_USE_ITEM` packet `UseTrinketAction` uses. That works because:
 
 - **`WorldSession::HandleUseItemOpcode` does not validate the packet's `spellId` against
   `proto->Spells[]`.** It only requires the spell to exist and the item to be equipped and usable.
-- `Player::CastItemUseSpell` then iterates `MAX_ENCHANTMENT_SLOT`, finds the `USE_SPELL` entry,
-  checks `HasCooldown` itself, and casts with `m_CastItem = item`. It is reachable for bots —
-  `UseTrinketAction` already reaches it.
+- `Player::CastItemUseSpell` then finds the `USE_SPELL` entry in the item's enchantments, checks
+  `HasCooldown` itself, and casts with `m_CastItem = item`.
 
-Both the action and `StatsCollector` share one predicate, `IsUsableTinkerSpell`, so **only tinkers
-granting a combat-stat aura count**: positive spell, at least one `SPELL_EFFECT_APPLY_AURA` whose
-`ApplyAuraName` is `MOD_RATING`, `MOD_STAT`, `MOD_ATTACK_POWER`, `MOD_RANGED_ATTACK_POWER`,
-`MOD_DAMAGE_DONE`, `MOD_HEALING_DONE`, `MOD_INCREASE_HEALTH` or `MOD_RESISTANCE`. Grenades,
-parachutes and sprints score 0 and are never pressed.
+Tailoring embroidery always beats an engineering cloak tinker, because the enchant loop skips
+`enchant->requiredSkill == SKILL_ENGINEERING` on `INVTYPE_CLOAK` outright.
 
-**Both user-facing ranking rules fall out structurally, with no hardcoded ids:**
-
-- Hyperspeed Accelerators always beats Hand-Mounted Pyro Rocket on gloves, because Pyro Rocket is
-  damage-only and fails the predicate.
-- Tailoring embroidery always beats an engineering cloak tinker, because the enchant loop skips
-  `enchant->requiredSkill == SKILL_ENGINEERING` on `INVTYPE_CLOAK` outright.
-
-Reference ids (not needed by the code): Hyperspeed 54758 (item 41093), Pyro Rocket 54998 (41091),
-Flexweave 55002 (41111), Nitro Boosts 55016 (41118), EMP Generator 54736 (40776).
-
-**Watch in testing:** if an enchant spell carries no `RecoveryTime`/`CategoryRecoveryTime`,
-`GetRemainingCooldown` returns 0 and the bot retries every tick — the fallback is a fixed cooldown
-constant in the action.
-
-Out of scope and deliberately unused: Frag Belt, Personal EMP Generator, Mind Amplification Dish and
-the parachute tinkers — all targeted or utility effects needing their own targeting logic.
+Deliberately unused, as targeted or utility effects that need their own logic: Hand-Mounted Pyro Rocket
+54998 (item 41091), Personal EMP Generator 54736 (40776), Flexweave Underlay 55002 (41111), Frag Belt,
+Mind Amplification Dish. Nitro Boosts 55016 (41118) only serve an encounter's walk.
 
 ## Ammo
 

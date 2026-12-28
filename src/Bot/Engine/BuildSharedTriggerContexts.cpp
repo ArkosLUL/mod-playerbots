@@ -21,7 +21,6 @@
 #include "OSTriggerContext.h"
 #include "OnyTriggerContext.h"
 #include "RSTriggerContext.h"
-#include "RaidHealerEngine.h"
 #include "RaidPrePullSteps.h"
 #include "SSCTriggerContext.h"
 #include "SWPTriggerContext.h"
@@ -64,7 +63,6 @@ void AiObjectContext::BuildSharedTriggerContexts(
     triggerContexts.Add(new RaidIccTriggerContext());
     triggerContexts.Add(new RaidRsTriggerContext());
     triggerContexts.Add(new RaidTrialOfTheCrusaderTriggerContext());
-    triggerContexts.Add(new RaidHealerEngineTriggerContext());
     triggerContexts.Add(new RaidPrePullTriggerContext());
     triggerContexts.Add(new VanillaDungeonMaraudonTriggerContext());
     triggerContexts.Add(new TbcDungeonAuchenaiCryptsTriggerContext());

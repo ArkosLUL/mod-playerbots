@@ -208,7 +208,7 @@ did this for two pulls that ended at 99% boss health. The trace tell is a `covde
 engine. A rule wider than its assigning node strands the bot the same way in the gap, so key an
 `OwnTargeting` predicate on `resolver != nullptr`. A fight that owns targeting and hands a healer none
 strands it the same way (Yogg-Saron's phase 3 healers ran dry); in raid boss fights
-`raid healer engine` covers that ([../raids/README.md](../raids/README.md#targeting-the-whole-fight)).
+`KeepsHealerInCombat` covers that ([../raids/README.md](../raids/README.md#targeting-the-whole-fight)).
 
 **A multiplier that leaves a bot one boss action needs that action's trigger in exactly the same
 state**, or the bot runs nothing and stands still: the Blood Prince Council's plain Ball of Flame

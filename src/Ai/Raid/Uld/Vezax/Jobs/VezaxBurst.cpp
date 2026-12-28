@@ -18,7 +18,7 @@
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "Timer.h"
-#include "TinkerUtils.h"
+#include "TinkerDefines.h"
 #include "VezaxAnimus.h"
 #include "VezaxState.h"
 
@@ -92,14 +92,9 @@ std::optional<uint32> ReadyCooldown(Player* bot, std::string const& action)
     }
     else if (action == "use tinker")
     {
-        for (uint8 const slot : {EQUIPMENT_SLOT_HANDS, EQUIPMENT_SLOT_WAIST, EQUIPMENT_SLOT_FEET, EQUIPMENT_SLOT_HEAD,
-                                 EQUIPMENT_SLOT_BACK})
-        {
-            Item* item = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, slot);
-            uint32 const spellId = item ? ai::tinker::GetUsableTinkerSpell(item) : 0;
-            if (spellId && !ai::spell::HasSpellOrCategoryCooldown(bot, spellId))
-                isReady(ai::tinker::GetTinkerCooldownMs(spellId));
-        }
+        Item const* gloves = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_HANDS);
+        if (gloves && gloves->GetEnchantmentId(PERM_ENCHANTMENT_SLOT) == ENCHANT_HYPERSPEED_ACCELERATORS)
+            take(SPELL_HYPERSPEED_ACCELERATION, nullptr);
     }
     else if (action == "offensive potion")
     {

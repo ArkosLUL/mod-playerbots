@@ -14,7 +14,7 @@
 #include "SpellAuraDefines.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
-#include "TinkerUtils.h"
+#include "TinkerDefines.h"
 #include "Util.h"
 #include <map>
 #include <mutex>
@@ -580,13 +580,10 @@ void StatsCollector::CollectEnchantStats(SpellItemEnchantmentEntry const* enchan
             }
             case ITEM_ENCHANTMENT_TYPE_USE_SPELL:
             {
-                // Only score the tinkers UseTinkerAction will press. Anything else would trade a
-                // stat enchant for a button nobody uses.
-                if (!ai::tinker::IsUsableTinkerSpell(enchant_spell_id))
-                    break;
-
-                CollectSpellStats(enchant_spell_id, 1.0f,
-                                  Milliseconds(ai::tinker::GetTinkerCooldownMs(enchant_spell_id)));
+                // Score only the tinker that UseTinkerAction uses. The others would do nothing for the bot.
+                SpellInfo const* tinker = sSpellMgr->GetSpellInfo(enchant_spell_id);
+                if (tinker && enchant_spell_id == SPELL_HYPERSPEED_ACCELERATION)
+                    CollectSpellStats(enchant_spell_id, 1.0f, Milliseconds(tinker->RecoveryTime));
                 break;
             }
             case ITEM_ENCHANTMENT_TYPE_STAT:

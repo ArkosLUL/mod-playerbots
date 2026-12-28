@@ -20,7 +20,6 @@
 #include "SpellMgr.h"
 #include "StringFormat.h"
 #include "Timer.h"
-#include "TinkerUtils.h"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -373,25 +372,14 @@ uint32 CooldownMs(Player* bot, std::string const& action)
     if (action == "offensive potion")
         return NEVER_SHORT;
 
-    auto const longestOf = [bot](std::initializer_list<EquipmentSlots> slots, auto const& cooldownMs)
+    if (action == "use trinket")
     {
         uint32 longest = 0;
-        for (EquipmentSlots const slot : slots)
+        for (EquipmentSlots const slot : {EQUIPMENT_SLOT_TRINKET1, EQUIPMENT_SLOT_TRINKET2})
             if (Item* item = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, slot))
-                longest = std::max(longest, cooldownMs(item));
+                longest = std::max(longest, OnUseCooldownMs(bot, item->GetTemplate()));
         return longest;
-    };
-    if (action == "use trinket")
-        return longestOf({EQUIPMENT_SLOT_TRINKET1, EQUIPMENT_SLOT_TRINKET2},
-                         [bot](Item* item) { return OnUseCooldownMs(bot, item->GetTemplate()); });
-    if (action == "use tinker")
-        return longestOf({EQUIPMENT_SLOT_HANDS, EQUIPMENT_SLOT_WAIST, EQUIPMENT_SLOT_FEET, EQUIPMENT_SLOT_HEAD,
-                          EQUIPMENT_SLOT_BACK},
-                         [](Item* item)
-                         {
-                             uint32 const spellId = ai::tinker::GetUsableTinkerSpell(item);
-                             return spellId ? ai::tinker::GetTinkerCooldownMs(spellId) : 0;
-                         });
+    }
 
     uint32 const spellId = SpellIdOf(bot, action.c_str());
     SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
@@ -748,8 +736,12 @@ void EndSpeedKill(Player* bot)
 
     if (SpeedKill* kill = FindSpeedKill(bot))
         *kill = SpeedKill();
-    if (SpeedKillChosen(bot))
-        AllowPetStuns(bot, true);
+    if (!SpeedKillChosen(bot))
+        return;
+
+    for (Player* member : Raiders(bot))
+        if (IsDutyBot(member) && member->IsInMap(bot))
+            AllowPetStuns(member, true);
 }
 
 bool SpeedKillReleased(Player* bot)

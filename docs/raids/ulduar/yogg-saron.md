@@ -807,7 +807,7 @@ their pile spot.
   tentacles to 40+ yd from the tank. **User call, at a known cost**: fresh Guardians hit healers at ~41k on heal threat.
 - **A healer with no target drops off the combat engine** ([why](../../engine/action-selection.md#multiplier-semantics))
   and loses Mana Tide, Divine Plea, Innervate and potions: `yogg-saron healer combat engine` switches it back and
-  `healer target hold` blocks `drop target` in combat. **Both now duplicate the shared `raid healer engine`**
+  `healer target hold` blocks `drop target` in combat. **Both now duplicate the shared `KeepsHealerInCombat`**
   ([raids/README](../README.md#targeting-the-whole-fight)) and are redundant.
 - **The walk back from a far leftover Crusher stays. User call**: stopping in reach would spread the ranged round Yogg.
 

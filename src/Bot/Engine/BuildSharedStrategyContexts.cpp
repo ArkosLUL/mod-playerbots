@@ -6,7 +6,6 @@
 
 #include "AiObjectContext.h"
 #include "DungeonStrategyContext.h"
-#include "RaidHealerEngine.h"
 #include "RaidPrePullSteps.h"
 #include "RaidStrategyContext.h"
 #include "StrategyContext.h"
@@ -19,6 +18,5 @@ void AiObjectContext::BuildSharedStrategyContexts(SharedNamedObjectContextList<S
     strategyContexts.Add(new QuestStrategyContext());
     strategyContexts.Add(new DungeonStrategyContext());
     strategyContexts.Add(new RaidStrategyContext());
-    strategyContexts.Add(new RaidHealerEngineStrategyContext());
     strategyContexts.Add(new RaidPrePullStrategyContext());
 }

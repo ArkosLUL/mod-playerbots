@@ -235,8 +235,7 @@
                                      burrower within 5 yd of a healer in phase 3 with no step from its exit or
                                      emerge within 7.5 yd of a Permafrost centre; per side tank and the main tank
                                      the seconds alive with no healer within 40 yd, in phase 3 a side tank's with under 2,
-                                     each stretch with its walks before it; raid healer engine in the
-                                     coverage; per phase healing done on Warcraft Logs' rules, pets and totems
+                                     each stretch with its walks before it; per phase healing done on Warcraft Logs' rules, pets and totems
                                      folded into their owner: effective healing plus the absorbs credited to the
                                      shield's caster, overheal as a share of that plus overheal, HPS over the
                                      phase and the share of the raid's, and the sources with no owner in the
@@ -839,7 +838,6 @@ FACING_STATES = ((False, False), (False, True), (True, False), (True, True))
 AREA_TAUNTS = (5209, 1161)
 # the main tank's area casts this far before a burrower's first Expose Weakness on him
 EXPOSE_LEAD_MS = 5000
-HEALER_ENGINE = "raid healer engine"
 MANA_COOLDOWNS = {54428: "Divine Plea", 29166: "Innervate", 64901: "Hymn of Hope", 34433: "Shadowfiend",
                   16190: "Mana Tide Totem"}
 SPELL_INNERVATE = 29166
@@ -9945,23 +9943,6 @@ def engine_passes(trace: Trace) -> dict[int, dict[str, int]]:
             for guid, engines in sums.items()}
 
 
-def healer_engine_coverage(trace: Trace) -> dict[str, dict]:
-    """Per engine, the bots whose `cov` rows carry a `raid healer engine` node, and its checks, fires and wins
-    summed."""
-    ids = {node_id for node_id, node in trace.covnodes.items() if node["strategy"] == HEALER_ENGINE}
-    out: dict[str, dict] = {}
-    for rec in trace.of("cov"):
-        for row in rec.get("r", []):
-            if row[0] not in ids:
-                continue
-            columns = dict(zip(COVERAGE_COLUMNS, list(row[1:]) + [0] * (len(COVERAGE_COLUMNS) + 1 - len(row))))
-            entry = out.setdefault(trace.covnodes[row[0]]["engine"], {"bots": set(), "checks": 0, "fires": 0, "won": 0})
-            entry["bots"].add(rec.get("g"))
-            for name in ("checks", "fires", "won"):
-                entry[name] += columns[name]
-    return out
-
-
 def hstand_time(trace: Trace) -> dict[int, dict[str, int]]:
     """Per bot, the milliseconds of the pull each `anub.hstand` value held."""
     end = pull_end(trace)
@@ -10144,7 +10125,7 @@ def show_healer_mana(trace: Trace, samples: Samples) -> None:
 
 def show_healer_engines(trace: Trace, healers: list[int]) -> None:
     if not trace.of("cov"):
-        print("  no cov records, so no engine passes and no raid healer engine coverage")
+        print("  no cov records, so no engine passes")
         return
     passes = engine_passes(trace)
     parts = []
@@ -10156,13 +10137,6 @@ def show_healer_engines(trace: Trace, healers: list[int]) -> None:
             f"{ENGINE_NAMES[engine]} {mine.get(engine, 0)}" + (share if engine == "n" else "") for engine in "cnd"))
     print("  engine passes from the session's open, the non-combat share of combat and non-combat: "
           + ("; ".join(parts) or "none"))
-    coverage = healer_engine_coverage(trace)
-    if not coverage:
-        print(f"  {HEALER_ENGINE} in the coverage: absent from every engine")
-        return
-    print(f"  {HEALER_ENGINE} in the coverage: " + "; ".join(
-        f"{ENGINE_NAMES.get(engine, engine)} {len(entry['bots'])} bot(s), {entry['checks']} checks,"
-        f" {entry['fires']} fires, {entry['won']} won" for engine, entry in sorted(coverage.items())))
 
 
 def healing_done(trace: Trace) -> list[dict]:
@@ -12872,7 +12846,7 @@ SECTIONS = (
     ("healers", "per healer and phase the distance to the main and side tanks, far from a side tank on a burrower,"
      " follow acts, engine passes, anub.hstand, the walk behind the tank patches from anub.hbehind go to standing"
      " still, burrowers reaching a healer in phase 3 past no patch; side tanks and the main tank with no healer in"
-     " reach, phase 3 side tanks with under 2 and the walks before; raid healer engine coverage; per phase healing done on Warcraft Logs' rules with pets and totems"
+     " reach, phase 3 side tanks with under 2 and the walks before; per phase healing done on Warcraft Logs' rules with pets and totems"
      " folded into their owner: effective healing plus absorbs, overheal share, HPS and share of the raid's; each"
      " healer's mana at phase 3's start and 30 s in, the mana cooldowns' casts per phase, the druids' Innervate acts"
      " that cast it and that didn't",

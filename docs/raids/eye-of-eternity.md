@@ -30,7 +30,7 @@ Verified against `boss_malygos.cpp`:
   1 s, less than any heal, and the tank was at full health before 93-98% of the breaths.
 - **The normal P1 suppresses no heal or buff cast.** "Disc priests never shield on Malygos" was a
   generic priest bug ([../classes/priest.md](../classes/priest.md)). P1 leaves healers targetless;
-  only `raid healer engine` ([README.md](README.md#targeting-the-whole-fight)) keeps them on the
+  only `KeepsHealerInCombat` ([README.md](README.md#targeting-the-whole-fight)) keeps them on the
   combat engine, where the shield lives.
 
 ## Phase model
@@ -253,9 +253,8 @@ in a bubble.
 - **Every second ranged in group order takes a Scion first**, the rest a Lord, each the other kind
   when its own is out of reach. A druid or shadow priest whose Treants or Shadowfiend are ready
   takes a Lord until they are out, since they go only on a Lord it is targeting.
-- **`GetMalygosPhase` answers P1 for up to 500 ms after T0**, when the speed kill is already over:
-  the normal P1 then sent the ranged 14 to 30 yd out of the pools. So `HoldMalygosSpot` reads the
-  adds' places before the phase.
+- **`HoldMalygosSpot` reads the adds' places before the phase**: P2's own branch only walks a bot
+  back from the edge.
 
 **P3:** the flight first parks at the first drake's own bearing, not at −90°, since a drake on the
 ring only turns forward and one flight took the long way round. When he starts P3 at 1% or less, all
@@ -271,16 +270,16 @@ tick count of its aura 56432. It is never in `"possible targets"`: read it from 
 cache.
 
 - `avoid surge of power` is only the fallback for a bot with no bubble to go to. It waits while
-  there is one (`OwesBubble`): outranked by `malygos seek bubble` alone, it still turned the bot
-  round every other tick. The bubble is **latched by GUID** and spread by group slot, or bots hop
-  between bubbles as they shrink. Melee and tanks skip it while a Nexus Lord is near or a free disk
-  waits: they owe the raid a dead Lord and then a ride.
+  there is one (`OwesBubble`) or a disk to board (`OwesDisk`): outranked by `malygos seek bubble`
+  alone, it still turned the bot round every other tick. The bubble is **latched by GUID** and
+  spread by group slot, or bots hop between bubbles as they shrink. Melee and tanks skip it while a
+  Nexus Lord is near or a free disk waits: they owe the raid a dead Lord and then a ride.
 - **Targets**: ranged take a Nexus Lord or Scion inside `spellDistance` by
   **`IsWithinCombatRange`**, as the Scions hover 20–30 yd up, and one further out only while neither
-  kind is in reach. A held add is kept **by GUID**: matching on entry welded bots to an add they
-  could never reach, and re-picking flipped two equidistant Scions forever. Lords come first for
-  everyone, except for half the ranged [after a speed kill's
-  burn](#after-the-burn-the-adds-from-the-pools).
+  kind is in reach and they hold none: a Scion just out of reach, left for a far Lord, was taken
+  back at once. A held add is kept **by GUID**: matching on entry welded bots to an add they could
+  never reach, and re-picking flipped two equidistant Scions forever. Lords come first for everyone,
+  except for half the ranged [after a speed kill's burn](#after-the-burn-the-adds-from-the-pools).
 - **A ranged bot swaps its add for one of the same kind only from out of reach to in reach**
   (`KeepsAdd`): taking the nearest while none was in reach swapped Scions back and forth. A margin
   past the reach instead leaves the target out of reach for longer.
@@ -298,9 +297,10 @@ cache.
 **Hover disks — melee only.** Landed + selectable + free seat means the rider is dead. Melee DPS
 board it (`HandleSpellClick` is required) and ride to the Scions. **Passengers are immune to both
 Arcane Overload and Surge of Power**, which is why tanks, ranged and healers use bubbles instead.
-Boarding needs a Scion alive. A rider dismounts only once the disk is back at the platform: stepping
-off at Scion altitude is a 20–30 yd drop. Ending the ride is manual, as the core keeps the disks
-until both add kinds are gone.
+Boarding needs a Scion alive and a walk that stays 12 yd off the beam (`WalksThroughBeam`), or the
+disk and the dodge take turns. A rider dismounts only once the disk is back at the platform:
+stepping off at Scion altitude is a 20–30 yd drop. Ending the ride is manual, as the core keeps the
+disks until both add kinds are gone.
 
 - **A bot that owes a ride (`OwesDisk`) has its Reach and `set behind` blocked**: they walked it
   back to the Lord between two steps to the disk.
@@ -310,7 +310,7 @@ until both add kinds are gone.
 - **Pets go on Nexus Lords, always**, redirected at the top of the P2 branch, before every early
   return: a pet would chase its owner's airborne target forever. With the last Lord dead they are
   stopped once (`petOnLord`) and then follow their owner's attacks: a stop every tick also reset
-  their AI.
+  their AI. A pet keeps its Lord, unless that is in the air and the nearest is not.
 
 ## P3 — the flight
 
@@ -411,15 +411,17 @@ Per-raid cost in general is in
 - **`ViewOf` is what one bot sees in one tick**: boss, phase, aggro, P1 place, sparks, adds. The
   bot's own update drops it first. **Nothing under `RunningSpeedKill` may read it**, as building the
   view calls `RunningSpeedKill`: use `FindCreatures`, `GetMalygos` and `PlacesOf` there.
-- `GetMalygosPhase` memoises per instance for 500 ms, after the per-bot Skytalon check. `GetMalygos`
-  asks the instance script first. **Nothing uses `"find target" malygos`**: it costs a name
-  conversion per threat entry and answers only for units the bot already threatens ([things the bot
-  cannot see](../engine/pitfalls.md#things-the-bot-cannot-see)).
+- `GetMalygosPhase` memoises per instance for 500 ms, after the per-bot Skytalon check, but looks
+  again, with a new creature search, once he turns unattackable in P1: a P1 kept past T0 sent the
+  speed kill's ranged 14 to 30 yd out of the pools. `GetMalygos` asks the instance script first.
+  **Nothing uses `"find target" malygos`**: it costs a name conversion per threat entry and answers
+  only for units the bot already threatens ([things the bot cannot
+  see](../engine/pitfalls.md#things-the-bot-cannot-see)).
 - The main tank and the flight's drakes are looked up once per instance and tick. The P3 healer
   roster is cached for 2 s, the rank never, as it reads live energy.
 - **A pet's stun spells are listed again when its spell count changes**, not only for a new pet: the
   core loads a pet's spells some time after the pet joins its owner. Autocast is still set every
-  tick.
+  tick. One bot runs the fight's end, so it frees the stuns of every pet in the raid.
 - A veto tests what the action is before it looks up the view: it runs for every action a bot
   considers.
 - All caches and latches live in `RaidInstanceState`; latches also expire after 5 min, so a re-pull
