@@ -464,4 +464,21 @@ Unit* GetHalionTauntTarget(PlayerbotAI* botAI)
     bool const humanTank = held && !IsDutyBot(held) && IsTankPlayer(held);
     return humanTank ? nullptr : dragon;
 }
+
+Player* GetHalionDefended(PlayerbotAI* botAI)
+{
+    HalionState const* state = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!state || !IsDutyBot(bot) || bot->getClass() != CLASS_PALADIN || !OwnsDragon(*state, bot) ||
+        GetHalionTauntTarget(botAI))
+        return nullptr;
+
+    Creature* dragon = DragonUnit(*state, bot);
+    Unit* victim = dragon ? dragon->GetVictim() : nullptr;
+    Player* held = victim ? victim->ToPlayer() : nullptr;
+    if (!held || IsTankPlayer(held) || dragon->HasAuraType(SPELL_AURA_MOD_TAUNT))
+        return nullptr;
+
+    return botAI->CanCastSpell("righteous defense", held) ? held : nullptr;
+}
 }

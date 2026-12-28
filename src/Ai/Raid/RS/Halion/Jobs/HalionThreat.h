@@ -49,6 +49,7 @@ Creature* GetHalionPull(PlayerbotAI* botAI, std::vector<char const*>& spells);
 bool SavesHalionPull(PlayerbotAI* botAI);
 
 Unit* GetHalionTauntTarget(PlayerbotAI* botAI);
+Player* GetHalionDefended(PlayerbotAI* botAI);
 }
 
 #endif
