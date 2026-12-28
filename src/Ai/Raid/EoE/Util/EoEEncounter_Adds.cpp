@@ -171,10 +171,20 @@ Unit* PickAdd(Player* bot, uint32 entry, bool inReach)
         [bot](Unit* unit) { return bot->GetExactDist(unit); });
 }
 
+bool IsLord(Unit* unit) { return unit && unit->IsAlive() && unit->GetEntry() == NPC_NEXUS_LORD; }
+
+bool IsGroundedLord(Unit* unit)
+{
+    return IsLord(unit) && unit->GetPositionZ() <= MALYGOS_PLATFORM_Z + NEXUS_LORD_GROUNDED_HEIGHT;
+}
+
 void SendPetToLord(Player* bot)
 {
     bool& sent = MemoryOf(bot).petOnLord;
+    Unit* held = bot->GetGuardianPet()->GetVictim();
     Unit* lord = NearestCreature(bot, NPC_NEXUS_LORD);
+    if (IsLord(held) && (IsGroundedLord(held) || !IsGroundedLord(lord)))
+        lord = held;
     if (lord)
         CommandPetAttack(AiOf(bot), lord);
     else if (sent)
@@ -201,12 +211,6 @@ bool OwesSummon(Player* bot)
     char const* summon = LordSummon(bot);
     uint32 const spellId = summon ? SpellIdOf(bot, summon) : 0;
     return spellId && bot->HasSpell(spellId) && !bot->GetSpellHistory()->HasCooldown(spellId);
-}
-
-bool IsGroundedLord(Unit* unit)
-{
-    return unit && unit->IsAlive() && unit->GetEntry() == NPC_NEXUS_LORD &&
-           unit->GetPositionZ() <= MALYGOS_PLATFORM_Z + NEXUS_LORD_GROUNDED_HEIGHT;
 }
 }
 
@@ -341,17 +345,20 @@ bool FightAdds(RaidTankAction& act, Player* bot)
         return false;
 
     bool const ranged = PlayerbotAI::IsRanged(bot);
+    Unit* current = CurrentTargetOf(bot);
     Unit* lord = PickAdd(bot, NPC_NEXUS_LORD, ranged);
     Unit* scion = PickAdd(bot, NPC_SCION_OF_ETERNITY, ranged);
     if (!lord && !scion)
     {
+        if (std::ranges::count(AttackableAdds(bot), current))
+            return false;
+
         lord = PickAdd(bot, NPC_NEXUS_LORD, false);
         scion = PickAdd(bot, NPC_SCION_OF_ETERNITY, false);
     }
 
     bool const scionFirst = scion && SpeedKillTakesScionFirst(bot) && !(lord && OwesSummon(bot));
     Unit* target = scionFirst || (!lord && PlayerbotAI::IsRangedDps(bot)) ? scion : lord;
-    Unit* current = CurrentTargetOf(bot);
     return target && current != target && !KeepsAdd(bot, current, target) && act.Attack(target);
 }
 
