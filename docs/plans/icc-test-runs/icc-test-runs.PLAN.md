@@ -1592,7 +1592,8 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
   - **277**, 22:26 to 22:33 on the same build, speed kill on: only the other 10 Malygos timing raids, all kills (`build-toc-wt/perf/_pmon/eoe-after4/speed`).
   - **278:** speed kill off. Malygos 10N 30 again (his session wants 7:50) with `rr/eoe` merged, which changes healers in every raid: those without a target stay in combat mode while the group
     fights. The Lich King 30 a size with 472's core fix.
-  - **The Lich King's r71 is out** (`fa6d0178e`, 471's own limit): Infest killed 45 and 36 of the seven at 25H, 27 before.
+  - **The Lich King's r71 is out** (`fa6d0178e`, 471's own limit): Infest killed 45 and 36 of the seven at 25H, 27 before. 276 without it: 45 too, so that limit was chance. It stays out, since
+    standing apart costs a hunter, mage or warlock 0.8k of 17.2k damage a second.
   - **Merged:** a pull's trace ends only when its own boss resets (`d6ac4f7ee`). Putricide's walks home count as needed (`bb5091a02`); his r44 `positions` found no layout that saves clear walking.
     Known, not built: Auriaya's `BelowFloor` teleports everybody under z 410 once she fights, a raid in Yogg-Saron's room too.
   - **Lanes merged:** Halion r16 (`36609c68a`, plan `polish/plans/halion-r16-tactics.md`: inside dealers ease off from outside step 6, Curse of Weakness), Lich King r72 (`0ef28c485`: the Defile

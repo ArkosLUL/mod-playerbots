@@ -5884,6 +5884,8 @@ The round goes back out as one commit; the reader lines stay.
 
 **Verdict: out** (`840ead958`, merged as `fa6d0178e`), by its first limit (471) in both windows, 273 and 274. Standing apart they deal 0.6k to 0.8k a second less at 25h, all of it on the
 Val'kyrs, and Infest kills more in the pile too, though as many healers reach both. 25n: 17 and 15 kills, 19 before.
+Window 276 without the round (`fa6d0178e`): Infest killed 45 / 85 again, so its deaths swing that much by chance (64 to 137 in all, windows 267 to 276) and the limit proved nothing. The round
+stays out for the damage: 17.2k a second each again, 9.6k on the Val'kyrs; 25n back at 19 kills.
 
 **Reader:** `--aims` and `--window` have three lines, on older traces too: Infest deaths of the seven and the others with the healers in reach, their walking, their damage by target.
 **Places to check** (z 840.857): (487.73, -2150.10), seats within 2 yd of it; the circle (488.12, -2152.65). (509.35, -2154.11) was checked in round 60.
