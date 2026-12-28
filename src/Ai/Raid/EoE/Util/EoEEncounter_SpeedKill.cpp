@@ -946,14 +946,14 @@ bool PressBurst(Player* bot)
 
 bool HoldsCooldown(Player* bot, Action* action, RaidActionCache<ActionFacts>& known)
 {
-    SpeedKill const* kill = ViewOf(bot).speedKill;
-    if (!kill)
+    if (!sPlayerbotAIConfig.MalygosSpeedKill)
         return false;
 
     ActionFacts const& facts = known.Get(action, [&] { return ReadFacts(bot, action); });
-    if (facts.summon)
-        return true;
-    if (!facts.cooldown || kill->burnAt || (kill->releasedAt && !PlayerbotAI::IsRanged(bot)))
+    SpeedKill const* kill = facts.summon || facts.cooldown ? ViewOf(bot).speedKill : nullptr;
+    if (!kill || facts.summon)
+        return kill;
+    if (kill->burnAt || (kill->releasedAt && !PlayerbotAI::IsRanged(bot)))
         return false;
 
     bool const late =
@@ -963,15 +963,13 @@ bool HoldsCooldown(Player* bot, Action* action, RaidActionCache<ActionFacts>& kn
 
 bool KeepsForDuty(Player* bot, Action* action, RaidActionCache<ActionFacts>& known)
 {
-    SpeedKill const* kill = ViewOf(bot).speedKill;
-    if (!kill)
+    if (!sPlayerbotAIConfig.MalygosSpeedKill)
         return false;
 
     ActionFacts& facts = known.Get(action, [&] { return ReadFacts(bot, action); });
-    if (!facts.cast)
-        return false;
-    if (facts.control)
-        return true;
+    SpeedKill const* kill = facts.cast ? ViewOf(bot).speedKill : nullptr;
+    if (!kill || facts.control)
+        return kill;
 
     SpellInfo const* info = sSpellMgr->GetSpellInfo(facts.spellId.Get(AiOf(bot), facts.cast));
     return info && OwesDuty(bot, *kill, info);
@@ -979,9 +977,12 @@ bool KeepsForDuty(Player* bot, Action* action, RaidActionCache<ActionFacts>& kno
 
 bool FireVetoes(Player* bot, Action* action, RaidSplashCache& splash)
 {
+    if (!sPlayerbotAIConfig.MalygosSpeedKill || splash.Of(action).heal)
+        return false;
+
     SpeedKill const* kill = ViewOf(bot).speedKill;
     Unit* boss = ViewOf(bot).boss;
-    if (!kill || !boss || splash.Of(action).heal)
+    if (!kill || !boss)
         return false;
 
     bool const holdsFire = SpeedKillHoldsFire(bot);

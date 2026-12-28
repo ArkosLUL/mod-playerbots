@@ -60,6 +60,16 @@ struct MalygosInstanceState
 RaidInstanceState<MalygosInstanceState> malygosStates;
 RaidTickViews<MalygosView> tickViews;
 
+struct LastLook
+{
+    Player* bot = nullptr;
+    uint32 instanceId = 0;
+    uint32 tick = 0;
+    MalygosView* view = nullptr;
+};
+
+thread_local LastLook lastLook;
+
 MalygosInstanceState& StateFor(Player* bot) { return malygosStates.For(bot->GetInstanceId()); }
 
 GuidVector SearchCreatures(Player* bot)
@@ -281,9 +291,20 @@ bool TakeAddsHold(RaidWalkAction& act, Player* bot, AddsHold const& hold)
 }
 }
 
-MalygosView& ViewOf(Player* bot) { return tickViews.Of(bot, &Look); }
+MalygosView& ViewOf(Player* bot)
+{
+    uint32 const instanceId = bot->GetInstanceId();
+    uint32 const tick = WorldTick();
+    if (!instanceId || lastLook.bot != bot || lastLook.instanceId != instanceId || lastLook.tick != tick)
+        lastLook = {bot, instanceId, tick, &tickViews.Of(bot, &Look)};
+    return *lastLook.view;
+}
 
-void ForgetView(Player* bot) { tickViews.Forget(bot); }
+void ForgetView(Player* bot)
+{
+    lastLook = LastLook();
+    tickViews.Forget(bot);
+}
 
 MalygosMemory& MemoryOf(Player* bot) { return StateFor(bot).memory[bot->GetGUID()]; }
 
@@ -597,8 +618,11 @@ void ReleaseThreatBrake(Player* bot)
 
 bool BrakeVetoes(Player* bot, Action* action, RaidSplashCache& splash)
 {
+    if (splash.Of(action).heal)
+        return false;
+
     MalygosView const& view = ViewOf(bot);
-    if (splash.Of(action).heal || !view.braked || !view.boss)
+    if (!view.braked || !view.boss)
         return false;
 
     Unit* aimed = AimOf(bot, action);
@@ -608,8 +632,8 @@ bool BrakeVetoes(Player* bot, Action* action, RaidSplashCache& splash)
 
 bool TricksVetoes(Player* bot, Action* action, RaidSplashCache& /*splash*/)
 {
-    if (!dynamic_cast<CastTricksOfTheTradeAction*>(action) &&
-        !dynamic_cast<CastTricksOfTheTradeOnMainTankAction*>(action))
+    if (!bot->IsClass(CLASS_ROGUE) || (!dynamic_cast<CastTricksOfTheTradeAction*>(action) &&
+                                       !dynamic_cast<CastTricksOfTheTradeOnMainTankAction*>(action)))
         return false;
     if (!InPhase<MalygosPhase::P1>(bot) && !InPhase<MalygosPhase::Transition>(bot))
         return false;
