@@ -71,6 +71,18 @@ enum Missing : uint8
     MISSING_BANISH = 1 << 3,
 };
 
+struct Places
+{
+    Point landing;
+    float bearing = 0.0f;
+    Point tank;
+    Point pool;
+    Point knight;
+    Point healer;
+    Point hunter;
+    Point flank;
+};
+
 struct SpeedKill
 {
     uint32 refreshedAt = 0;
@@ -111,21 +123,11 @@ struct SpeedKill
     std::unordered_map<ObjectGuid, Order> orders;
     std::unordered_map<ObjectGuid, uint32> pulses;
     char const* step = nullptr;
-};
-
-struct Places
-{
-    float bearing = 0.0f;
-    Point tank;
-    Point pool;
-    Point knight;
-    Point healer;
-    Point hunter;
-    Point flank;
+    Places places;
 };
 
 SpeedKill* FindSpeedKill(Player* bot);
-Places PlacesOf(Player* bot);
+Places const& PlacesOf(Player* bot);
 
 int32 Until(uint32 at, uint32 now);
 bool IsListed(std::vector<ObjectGuid> const& guids, Player* bot);

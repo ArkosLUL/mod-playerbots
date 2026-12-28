@@ -486,28 +486,31 @@ bool StunsSparks(uint32 spellId)
            first == SPELL_HUNTER_PET_SWOOP;
 }
 
-bool AllowStuns(Unit* controlled, bool allow)
+bool AllowStuns(Unit* controlled, PetStuns& stuns, bool allow)
 {
     CharmInfo* charmInfo = controlled->GetCharmInfo();
-    std::vector<uint32> stuns;
     Pet* pet = controlled->ToPet();
-    if (pet)
+    bool const guards = !pet && charmInfo && controlled->HasUnitTypeMask(UNIT_MASK_CONTROLLABLE_GUARDIAN);
+    std::size_t const known = pet ? pet->m_spells.size() : guards ? MAX_SPELL_CHARM : 0;
+    if (stuns.known != known)
     {
-        for (auto const& [spellId, spell] : pet->m_spells)
-            if (spell.state != PETSPELL_REMOVED && StunsSparks(spellId))
-                stuns.push_back(spellId);
-    }
-    else if (charmInfo && controlled->HasUnitTypeMask(UNIT_MASK_CONTROLLABLE_GUARDIAN))
-    {
-        for (uint8 i = 0; i < MAX_SPELL_CHARM; ++i)
-            if (uint32 const spellId = charmInfo->GetCharmSpell(i)->GetAction(); StunsSparks(spellId))
-                stuns.push_back(spellId);
+        stuns = {known, {}};
+        auto const add = [&stuns](uint32 spellId)
+        {
+            if (StunsSparks(spellId))
+                stuns.spells.push_back(spellId);
+        };
+        if (pet)
+            for (auto const& entry : pet->m_spells)
+                add(entry.first);
+        for (uint8 i = 0; guards && i < MAX_SPELL_CHARM; ++i)
+            add(charmInfo->GetCharmSpell(i)->GetAction());
     }
 
     bool found = false;
-    for (uint32 const spellId : stuns)
+    for (uint32 const spellId : stuns.spells)
     {
-        SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId);
+        SpellInfo const* info = pet && !pet->HasSpell(spellId) ? nullptr : sSpellMgr->GetSpellInfo(spellId);
         if (!info)
             continue;
 
@@ -527,9 +530,13 @@ void AllowPetStuns(Player* bot, bool allow)
     if (IsSelfBot(bot))
         return;
 
+    std::unordered_map<ObjectGuid, PetStuns>& stuns = MemoryOf(bot).petStuns;
+    if (stuns.size() > bot->m_Controlled.size())
+        stuns.clear();
+
     bool found = false;
     for (Unit* controlled : bot->m_Controlled)
-        found = AllowStuns(controlled, allow) || found;
+        found = AllowStuns(controlled, stuns[controlled->GetGUID()], allow) || found;
 
     if (found)
         RaidObs::NoteDerived(bot, "malygos.sk.pets", allow ? "free" : "held");
@@ -559,11 +566,8 @@ std::string NoticeText(uint8 answer, bool engaged)
 
 void TellRealPlayers(Player* bot, uint32 now)
 {
-    if (!IsMechanicTrackerBot(bot, EOE_MAP_ID) || !GetMalygos(bot))
-        return;
-
     SpeedKill const& kill = speedKills.For(bot->GetInstanceId());
-    if (kill.engaged && !kill.fellBack)
+    if ((kill.engaged && !kill.fellBack) || !IsMechanicTrackerBot(bot, EOE_MAP_ID) || !GetMalygos(bot))
         return;
 
     NoticeState& notice = speedKillNotices.For(bot->GetInstanceId());
@@ -633,11 +637,15 @@ SpeedKill* BurnedSpeedKill(Player* bot)
     return kill && !kill->runs && kill->addsAt ? kill : nullptr;
 }
 
-Places PlacesOf(Player* bot)
+Places const& PlacesOf(Player* bot)
 {
-    Places places;
-    places.bearing =
-        Bearing(MALYGOS_CENTER_POSITION, P1LayoutOf(bot).tank) + static_cast<float>(M_PI + M_PI_4);
+    Point const landing = P1LayoutOf(bot).tank;
+    Places& places = speedKills.For(bot->GetInstanceId()).places;
+    if (places.landing.x == landing.x && places.landing.y == landing.y)
+        return places;
+
+    places.landing = landing;
+    places.bearing = Bearing(MALYGOS_CENTER_POSITION, landing) + static_cast<float>(M_PI + M_PI_4);
     places.tank = MalygosP1Spot(places.bearing, SPEED_KILL_TANK_OFFSET);
     places.pool = MalygosP1Spot(places.bearing, SPEED_KILL_POOL_OFFSET);
     places.knight = MalygosP1Spot(places.bearing, SPEED_KILL_KNIGHT_OFFSET);
@@ -770,7 +778,7 @@ bool SpeedKillStandsStill(Player* bot)
 
 MalygosP1Hold SpeedKillHold(Player* bot, SpeedKill const& kill, bool intro)
 {
-    Places const places = PlacesOf(bot);
+    Places const& places = PlacesOf(bot);
     MalygosAggro const& aggro = AggroOf(bot);
     bool const burning = kill.burnAt != 0;
     bool const knight = IsListed(kill.knights, bot);

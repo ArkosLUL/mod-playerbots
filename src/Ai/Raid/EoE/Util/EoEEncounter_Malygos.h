@@ -14,6 +14,7 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace EyeOfEternity
@@ -83,6 +84,12 @@ struct MalygosView
     std::optional<bool> shieldsSparks;
 };
 
+struct PetStuns
+{
+    std::size_t known = 0;
+    std::vector<uint32> spells;
+};
+
 struct MalygosMemory
 {
     std::optional<Point> follow;
@@ -93,6 +100,7 @@ struct MalygosMemory
     uint32 drakeStackAtMs = 0;
     std::optional<Point> drakeStack;
     std::optional<Point> drakeSentTo;
+    std::unordered_map<ObjectGuid, PetStuns> petStuns;
 };
 
 MalygosView& ViewOf(Player* bot);
