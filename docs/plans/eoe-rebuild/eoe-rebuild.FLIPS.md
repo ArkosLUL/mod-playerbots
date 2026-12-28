@@ -33,12 +33,12 @@ Each is its own commit on `rr/eoe`. 2, 3, 4, 7, 8 and 9 revert cleanly, 1, 5, 6 
 
 | # | Commit | Take it out if |
 |---|---|---|
-| 1 | `2b219997a` | still 10 or more turnbacks a pull; the replay on old traces gives about 5.7 |
+| 1 | `2b219997a` | stays. Window 270: 14.4 turnbacks a pull (old 17.4), of which 10.1 (13.6) follow a Lord whose disk slides past, so the aim of 6 was too low; time in reach is the same, 61% |
 | 2 | `c1c6e0f31` | the damage dealers' share of time in a pool falls by over 5% (replay: 2.5%, 0.8 false starts a pull) |
 | 3 | `b65b775c7` | the main tank is over 5 yd off his spot in more than 3 of 10 pulls when Malygos takes a victim again |
 | 4 | `311ecd24b` | hits by the Phase 2 Surge rise |
 | 5 | `6b0b2fec0` | a bot stands beside a free disk over 3 s without boarding |
-| 6 | `b0e3b3d01` | ranged casts on Scions fall by over 5%, or more speed kills miss T0+54 |
+| 6 | `b0e3b3d01`, then `762878f16` | the margin did not help (2.6 a pull, old 2.7) and cost time in reach, so round 3 replaced it. Take that out if ranged casts on Scions fall by over 5%, or more speed kills miss T0+54 |
 | 7 | `08d35c30f`, `889d2363d` | healers stay on a target they should have left |
 | 8 | `ed64b2a6d` | any bot reads Phase 3 outside it |
 | 9 | `9cd601ab5` | pets pull something or get lost |
@@ -55,6 +55,7 @@ Still possible: a pool at the edge of the breath cone or of the 25 yd stack limi
   against `malygos seek bubble`: both orders lead the same way.
 - The Death Knight's walk to the grip spot and back; rogues' Killing Spree (their "turnbacks" in Phase 1); a new bubble when
   one shrinks.
+- Phase 2, tank: Nexus Lord, other Lord, back (1.5 a pull, old 1.0): he picks up a loose Lord.
 - Phase 3 on the drake: no flip. The threat brake: its 90 and 80% are the margin.
 
 ## What the window after round 2 must show
