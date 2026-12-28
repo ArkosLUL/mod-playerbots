@@ -1,8 +1,10 @@
 # Eye of Eternity — Malygos (map 616)
 
-Strategy key `wotlk-eoe`, all of it in `Definition/EoEDefinition_Malygos.cpp`; ids and tuning
-constants are in `Util/EoEData.h`. Cross-raid conventions are in [README.md](README.md). **User
-call** marks a choice only the user changes.
+Strategy key `wotlk-eoe`. `Definition/EoEDefinition_Malygos.cpp` has every row and rule; the
+functions they name are in `Util/`: `EoEEncounter_Malygos` for P1 and what each bot sees,
+`EoEEncounter_Adds` for P2, `EoEEncounter_Drakes` for P3, `EoEEncounter_SpeedKill` and
+`EoESpeedKillSparks` for the speed kill, `EoEData.h` for ids and tuning constants. Cross-raid
+conventions are in [README.md](README.md). **User call** marks a choice only the user changes.
 
 ## Settled — do not re-audit
 
@@ -58,14 +60,14 @@ Sparks reaching Malygos stack a damage + haste buff (56152) into a soft enrage. 
 one of four corners, 94–107 yd from centre, walks straight at Malygos at 6.0 yd/s, and hands over
 its buff at 12 yd, centre to centre.
 
-- **Reach decides who shoots it.** Nobody walks in P1, so `GetPowerSparkToKill` only returns a spark
-  the bot can hit standing still, of those the one nearest Malygos. Without that gate bots stood
-  locked onto a spark 100 yd away. The tank never switches: dropping Malygos swings the breath cone.
+- **Reach decides who shoots it.** Nobody walks in P1, so `SparkToKill` only returns a spark the bot
+  can hit standing still, of those the one nearest Malygos. Without that gate bots stood locked onto
+  a spark 100 yd away. The tank never switches: dropping Malygos swings the breath cone.
 - **A killed spark stays `IsAlive()` for 60 s**, unselectable and unattackable. Unfiltered, the
   corpse kept the trigger firing, masked a live spark and drew Chains of Ice, so every consumer goes
-  through `GetLivePowerSparks`. **The filter stays spark-specific**: Arcane Overload, Static Field,
-  Surge of Power and the hover disks are `UNIT_FLAG_NOT_SELECTABLE` from spawn, so the same test in
-  the creature cache would blind the bubble seek, the surge dodge and the disk boarding.
+  through `LiveSparks`. **The filter stays spark-specific**: Arcane Overload, Static Field, Surge of
+  Power and the hover disks are `UNIT_FLAG_NOT_SELECTABLE` from spawn, so the same test in the
+  creature cache would blind the bubble seek, the surge dodge and the disk boarding.
 - The corpse's aura 55852 fires 55849 once a second: **+50% damage done** within **8 yd**. **Damage
   dealers shift into a pool near him**: melee at most 5 yd and only in reach of him, casters any;
   never tanks, healers, hunters or the grip DK. A spot counts only on the platform, clear of the
@@ -77,10 +79,9 @@ its buff at 12 yd, centre to centre.
   under 18 yd from him and duty never starts.
 - **No range gate on the grip**: `CanCastSpell` passes `SPELL_FAILED_OUT_OF_RANGE` as castable
   ([../engine/action-selection.md](../engine/action-selection.md#casting)). The choice is bounded by
-  `GetNearestPowerSparkTo`, **anchored on the grip spot, not the bot**.
-- `MalygosPositionAction` owns all the walking and `PullPowerSparkAction` only casts; both read
-  `IsOnPowerSparkGripDuty`. Duty is never a tank's, and it needs the grip off cooldown and a spark
-  within 45 yd of the spot.
+  `SparkNearestTo`, **anchored on the grip spot, not the bot**.
+- `HoldMalygosSpot` owns all the walking and `PullPowerSpark` only casts; both read `SparkToGrip`.
+  Duty is never a tank's, and it needs the grip off cooldown and a spark within 45 yd of the spot.
 - **The grip is followed by Chains of Ice** on the nearest unchained spark within 15 yd, whoever
   chained it; a DK whose grip is on cooldown still chains one walking past.
 
@@ -108,9 +109,9 @@ towards him:
 - The **flank spot**: the stack offset, then **24 yd** to his left. The off-tank holds it, and a
   breath at it would have caught a stack member in 4% of samples.
 
-`GetMalygosP1Layout` resolves the set once and **latches it for the pull**. Spots are never
-recomputed from his live position: a chasing spot flipped to his far side while he walked out, and
-the tank ping-ponged, sweeping the cone through the raid. A bot corrects only past 5 yd.
+`P1LayoutOf` resolves the set once and **latches it for the pull**. Spots are never recomputed from
+his live position: a chasing spot flipped to his far side while he walked out, and the tank
+ping-ponged, sweeping the cone through the raid. A bot corrects only past 5 yd.
 
 - **Breath carriers and stray victims go to the flank**, `MOVEMENT_FORCED` at `ACTION_EMERGENCY +
   1`. The breath is a 60°, 40 yd cone on his victim, and its 5 s aura then blows up on every ally
@@ -121,8 +122,8 @@ the tank ping-ponged, sweeping the cone through the raid. A bot corrects only pa
   RunAway, Blink and Disengage are blocked. `AttackAction` is a `MovementAction`, so the EoE attack
   actions must be named. His victim's Reach and ReachHeal are blocked too: he parks just outside
   what `ReachMeleeAction` calls melee, so reach would walk the tank in every tick.
-- `MalygosPositionAction` returns false once a bot is on its spot, or it would outrank the rotation
-  and stop the tank attacking.
+- `malygos position` returns false once a bot is on its spot, or it would outrank the rotation and
+  stop the tank attacking.
 - **Only the assigned tank pulls him back.** The Taunt family is zeroed for anyone not `IsMainTank`,
   **only while a tank player is his victim**: with nobody on him the taunt is the rescue.
 - **Threat redirects.** Misdirection reaches the tank, Tricks of the Trade (20 yd) does not from the
@@ -143,10 +144,10 @@ burn; 10 players always play the normal fight. **Goal: the shortest kill** (user
 1 health before P2 is only a means. `SetInvincibility(true)` floors him there until P3 starts, so the
 burn saves P3, never the adds. **Not one bot behaves differently with it off.**
 
-`MalygosSpeedKillRuns` is the single gate, and every normal path yields to it: setting on, 25
-players, a living Death Knight bot that isn't the main tank, two living warlock bots. Real players
-never count, since only a bot can be given a duty. The server needs its Banish fix (core
-`cf27b0149`, upstream PR 29158, with the SQL).
+`RunningSpeedKill` is the single gate, and every normal path yields to it: setting on, 25 players, a
+living Death Knight bot that isn't the main tank, two living warlock bots. Real players never count,
+since only a bot can be given a duty. The server needs its Banish fix (core `cf27b0149`, upstream PR
+29158, with the SQL).
 
 **Places**, offsets from centre with the tank at 0°, 45° off the line opposite his landing corner,
 so none of the four spark lines crosses the tank. All sit on the flat floor (r ≤ 29).
@@ -244,8 +245,8 @@ in a bubble.
   when its own is out of reach. A druid or shadow priest whose Treants or Shadowfiend are ready
   takes a Lord until they are out, since they go only on a Lord it is targeting.
 - **`GetMalygosPhase` answers P1 for up to 500 ms after T0**, when the speed kill is already over:
-  the normal P1 then sent the ranged 14 to 30 yd out of the pools. So the adds' places are read
-  before the phase in `MalygosPositionAction`.
+  the normal P1 then sent the ranged 14 to 30 yd out of the pools. So `HoldMalygosSpot` reads the
+  adds' places before the phase.
 
 **P3:** the flight first parks at the first drake's own bearing, not at −90°, since a drake on the
 ring only turns forward and one flight took the long way round. When he starts P3 at 1% or less, all
@@ -269,8 +270,8 @@ cache.
   add they could never reach, and re-picking flipped two equidistant Scions forever. Lords come
   first for everyone, except for half the ranged [after a speed kill's
   burn](#after-the-burn-the-adds-from-the-pools).
-- `MalygosScionTankAssistMultiplier` zeroes `tank assist` onto a Scion: that tank ends up standing
-  under it. A `Block` on `Flee` keeps bots off the edge.
+- `AimsAtScion` zeroes `tank assist` onto a Scion: that tank ends up standing under it. A `Block` on
+  `Flee` keeps bots off the edge.
 - **Mages steal the Nexus Lords' Haste** (57060) with `malygos spellsteal`, off the nearest Lord in
   range, never touching the bot's target: the generic trigger only looks at the current one.
 
@@ -289,11 +290,11 @@ until both add kinds are gone.
 
 ## P3 — the flight
 
-**One stack point, owned by `EoEFlyDrakeAction` alone.** Malygos is immobile for the whole phase, so
-the park spot is a fixed offset from him, 45 yd. Its height is the constant `MALYGOS_P3_BOSS_Z`,
-**not** his live Z: he opens the phase 75 yd higher and sinks, and a stack anchored on him flew the
-flight up and down. `DRAKE_STACK_TOLERANCE` (10 yd) is loose on purpose. Everything a drake casts
-targets the boss or itself, so healers are pinned too.
+**One stack point, owned by `FlyDrake` alone.** Malygos is immobile for the whole phase, so the park
+spot is a fixed offset from him, 45 yd. Its height is the constant `MALYGOS_P3_BOSS_Z`, **not** his
+live Z: he opens the phase 75 yd higher and sinks, and a stack anchored on him flew the flight up
+and down. `DRAKE_STACK_TOLERANCE` (10 yd) is loose on purpose. Everything a drake casts targets the
+boss or itself, so healers are pinned too.
 
 With no boss to anchor on, the flight fans out behind the raid leader's drake. `MoveFollow` on the
 leader and the rotation's `MoveForwards` each left drakes unable to fire
@@ -302,17 +303,17 @@ drake flight` trigger: the Oculus `group flying` needs the leader mounted.
 
 **Static Field: the stack slides round it.** It lands on a random raider every 12 s and pulses for
 20 s, so it cannot be pre-dodged. **A separate `avoid static field` action steering the same vehicle
-was the bounce** and is gone: `GetDrakeStackPoint` folds the hazard into the park spot, sliding
-**around the boss** on the 45 yd ring. Hopping straight off towards the most clearance often went
-boss-ward, into Arcane Pulse.
+was the bounce** and is gone: `FindDrakeStack` folds the hazard into the park spot, sliding **around
+the boss** on the 45 yd ring. Hopping straight off towards the most clearance often went boss-ward,
+into Arcane Pulse.
 
 - The heading is latched per instance and swept **forward only**: backwards finds ground still under
   the field just dodged, and re-sweeping from a fixed base reversed the formation around every third
   field ([oscillation](../engine/raid-mechanics-lessons.md#movement-that-oscillates)). The clearance
   is 32 yd **plus** the stack tolerance.
-- **The flight walks round to a new point** in 60° hops along the ring (`GetDrakeApproachPoint`): a
-  chord past a quarter of it cuts through Arcane Pulse. A drake off the ring takes the **shortest**
-  way instead, as at the phase's start.
+- **The flight walks round to a new point** in 60° hops along the ring (`NextLeg`): a chord past a
+  quarter of it cuts through Arcane Pulse. A drake off the ring takes the **shortest** way instead,
+  as at the phase's start.
 
 ## P3 — drakes and Surge of Power
 
@@ -337,7 +338,7 @@ points](../engine/raid-mechanics-lessons.md#combo-points-finishers-and-stacking-
 
 **Healers.** **They cast only on themselves**: combo points are held for one target, so chasing
 whoever was lowest reset the bank every switch. `CastVehicleSpell` reports success on a rejected
-self-cast, so `DrakeCanAfford` checks the power itself.
+self-cast, so `Affords` checks the power itself.
 
 - **They bank five points and then hold them**, for the **+50% healing done** Life Burst leaves on
   the caster, not for its heal. Bursting the instant the bank hit five made the whole corps burst in
@@ -363,7 +364,7 @@ three slots), which stay set until the next pick.
   builders and never finish**, or the point for the re-shield at t+5 goes into Engulf and the
   re-shield silently drops.
 - **The rotation reserves the energy**: a fixated drake finishes only while it can pay for the
-  finisher and the shield (`DrakeCanAffordWithShield`), then rebuilds to one point and stops. Only
+  finisher and the shield (`Affords` with `keepsShield`), then rebuilds to one point and stops. Only
   while the pick is younger than the beam's end: the slots stay set for a whole cycle.
 - **The reserve is one point, not two**: at two, fixated drakes reached the beam with the points and
   not the 25 energy. **Open gap**: measured before the fixate-clock fix; worth re-measuring.
@@ -380,15 +381,23 @@ three slots), which stay set until the next pick.
 Per-raid cost in general is in
 [../engine/raid-mechanics-lessons.md](../engine/raid-mechanics-lessons.md#what-a-strategy-costs-per-raid).
 
-- **One creature cache for the instance**, refilled at most every 300 ms and anchored on the centre,
-  not the refreshing bot. That anchor needs a file-local check functor: `AllCreaturesOfEntryInRange`
-  always measures from the object it was built with. Guids are cached, not pointers.
+- **One creature cache for the instance**: one search for all seven kinds at most every 300 ms,
+  anchored on the centre, not the refreshing bot. Guids are cached, not pointers. The Lords and
+  Scions to attack come from it too: `possible targets no los` is a search for each bot and read.
+- **`ViewOf` is what one bot sees in one tick**: boss, phase, aggro, P1 place, sparks, adds. The
+  bot's own update drops it first. **Nothing under `RunningSpeedKill` may read it**, as building the
+  view calls `RunningSpeedKill`: use `FindCreatures`, `GetMalygos` and `PlacesOf` there.
 - `GetMalygosPhase` memoises per instance for 500 ms, after the per-bot Skytalon check. `GetMalygos`
   asks the instance script first. **Nothing uses `"find target" malygos`**: it costs a name
   conversion per threat entry and answers only for units the bot already threatens ([things the bot
   cannot see](../engine/pitfalls.md#things-the-bot-cannot-see)).
-- `GetMalygosAggro` is read once per bot per tick; the P3 healer roster is cached for 2 s, the rank
-  never, as it reads live energy.
+- The main tank and the flight's drakes are looked up once per instance and tick. The P3 healer
+  roster is cached for 2 s, the rank never, as it reads live energy.
+- **A pet's stun spells are listed again when its spell count changes**, not only for a new pet: the
+  core loads a pet's spells some time after the pet joins its owner. Autocast is still set every
+  tick.
+- A veto tests what the action is before it looks up the view: it runs for every action a bot
+  considers.
 - All caches and latches live in `RaidInstanceState`; latches also expire after 5 min, so a re-pull
   doesn't inherit the last pull's heading. Surge fixates are keyed on the bot, not its drake.
 - Triggers that start a walk the `MotionMaster` carries on with are paced at 200-300 ms; `malygos`,
