@@ -69,6 +69,7 @@ constexpr float MELEE_ON_HIM = 0.5f;
 constexpr float MELEE_ARC = 75.0f * PI_F / 180.0f;
 constexpr float MELEE_KEEP_ARC = 85.0f * PI_F / 180.0f;
 constexpr uint8 MELEE_BEARINGS = 16;
+constexpr float MELEE_NEAR_RINGS[] = {2.0f, 4.0f, 6.0f};
 constexpr float MELEE_WAIT_NEAR = 5.0f;
 constexpr uint32 ADDS_APPEAR_MS = 10000;
 constexpr float LAB_RADIUS = 45.0f;
@@ -486,22 +487,29 @@ bool MeleeSpot(PpState const& st, Player* bot, Creature* boss, Stand const& stan
             auto const consider = [&](float bearing, float radius)
             {
                 Position const at = AtAngle(him, radius, bearing);
+                if (!fits(at, pickReach + 0.01f, arc + 0.01f, clear))
+                    return;
+
                 float const walk = here.GetExactDist2d(at) + (PpWalkBlocked(st, here, at) ? PLACE_DETOUR : 0.0f);
-                if ((!found || walk < best) && fits(at, pickReach + 0.01f, arc + 0.01f, clear))
+                if (!found || walk < best)
                 {
                     spot = at;
                     best = walk;
                     found = true;
                 }
             };
-
-            for (float const radius : {pickReach, std::clamp(off, MELEE_ON_HIM, pickReach)})
+            auto const ring = [&](float radius)
             {
                 consider(back + arc, radius);
                 consider(back - arc, radius);
                 for (uint8 step = 0; step < MELEE_BEARINGS; ++step)
                     consider(own + step * 2.0f * PI_F / MELEE_BEARINGS, radius);
-            }
+            };
+
+            ring(pickReach);
+            ring(std::clamp(off, MELEE_ON_HIM, pickReach));
+            for (float const radius : MELEE_NEAR_RINGS)
+                ring(radius);
 
             if (found)
                 return true;
