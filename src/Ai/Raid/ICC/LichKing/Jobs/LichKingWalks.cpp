@@ -800,6 +800,13 @@ void UpdateBot(LateState& st, LateBot& bs, PlayerbotAI* botAI, Creature* boss, I
         else if (assigned && bot->GetGUID() == st.freeTank && IsLkReaperTauntKept(botAI))
             KeepReaperReach(st, bot, boss, want, stackNote);
 
+        Position via;
+        if (assigned && phase == IccLichKingPhaseId::Three && CrossesAside(st, bs, bot, now, via))
+        {
+            want = via;
+            stackNote = std::string("p3 ") + SideName(st.side.Get()) + " cross aside";
+        }
+
         Position circle;
         bs.circle = assigned && CircleDue(st, bs, bot, want, now, circle);
         if (bs.circle)

@@ -13,6 +13,7 @@
 #include "Creature.h"
 #include "LichKingDefile.h"
 #include "LichKingInfest.h"
+#include "LichKingStack.h"
 #include "LichKingTanks.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -320,6 +321,7 @@ void DetectVileCast(LateState& st, Player* bot, Creature* boss, IccLichKingPhase
         {
             StartWave(st, now);
             st.crossDue = true;
+            PlanCrossVia(st, bot);
         }
     }
 

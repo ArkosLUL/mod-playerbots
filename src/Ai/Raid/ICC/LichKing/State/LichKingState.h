@@ -523,6 +523,7 @@ struct LateBot
     bool meets = false;
     uint32 meetMs = 0;
     Position meetSpot;
+    uint32 viaDone = 0;
 
     bool follow = false;
     ObjectGuid edgeFor;
@@ -598,6 +599,8 @@ struct LateState
     bool crossBack = false;
     bool crossed = false;
     uint32 vileCastMs = 0;
+    uint32 crossViaFor = 0;
+    Position crossVia;
 
     uint32 defileCastMs = 0;
     ObjectGuid defileTarget;

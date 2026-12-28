@@ -54,6 +54,9 @@ constexpr float LEFTOVER_SLIDE_MAX = 4.0f;
 constexpr float LEFTOVER_SIDES[] = {90.0f, -90.0f};
 constexpr float LEFTOVER_HEALED = 38.0f;
 constexpr size_t LEFTOVER_HEALERS = 2;
+constexpr float CROSS_ASIDE[] = {14.0f, 11.0f, 18.0f};
+constexpr float CROSS_VIA_NEAR = 3.0f;
+constexpr uint32 CROSS_VIA_MS = 8000;
 constexpr float MIDDLE_WAIT = 5.0f;
 constexpr float MIDDLE_PAST = 16.0f;
 constexpr float MIDDLE_ASIDE = 8.0f;
@@ -473,6 +476,59 @@ bool StackSpotOf(LateState const& st, Player* bot, IccLichKingPhaseId phase, Pos
     char const* mode = st.frameFor == FRAME_DRAG ? (inCamp ? "" : "drag ") : st.frameFor == FRAME_EDGE ? "edge " : "";
     note = phase == IccLichKingPhaseId::Two ? std::string("p2 ") + mode + tag
                                             : std::string("p3 ") + SideName(st.side.Get()) + " " + tag;
+    return true;
+}
+
+void PlanCrossVia(LateState& st, Player* bot)
+{
+    float const away = SideDeg(st.side.Get());
+    Position const centre(LK_CENTER.GetPositionX(), LK_CENTER.GetPositionY(), FloorZ());
+    Position const across = PointAt(centre, away + 90.0f, 1.0f);
+    float const px = across.GetPositionX() - centre.GetPositionX();
+    float const py = across.GetPositionY() - centre.GetPositionY();
+    std::vector<float> offsets;
+    for (Player* member : LkMembersOnMap(bot))
+        if (StandsInCamp(member) && !UnableToAct(member))
+            offsets.push_back((member->GetPositionX() - centre.GetPositionX()) * px +
+                              (member->GetPositionY() - centre.GetPositionY()) * py);
+
+    st.crossViaFor = 0;
+    if (offsets.empty())
+        return;
+
+    auto const middle = offsets.begin() + offsets.size() / 2;
+    std::nth_element(offsets.begin(), middle, offsets.end());
+    for (float const aside : CROSS_ASIDE)
+    {
+        Position const via = PointAt(centre, away + (*middle > 0.0f ? -90.0f : 90.0f), aside);
+        if (PointFouled(st, bot, via))
+            continue;
+
+        st.crossViaFor = st.vileCastMs;
+        st.crossVia = via;
+        return;
+    }
+}
+
+bool CrossesAside(LateState const& st, LateBot& bs, Player* bot, uint32 now, Position& via)
+{
+    LkState const* lk = LkStateOf(bot);
+    ObjectGuid const own = bot->GetGUID();
+    if (!lk || !st.wave || !st.crossViaFor || st.crossViaFor != st.vileCastMs || bs.viaDone == st.crossViaFor ||
+        (own != st.holder && own != st.freeTank) ||
+        std::none_of(lk->spirits.begin(), lk->spirits.end(),
+                     [&own](SpiritInfo const& spirit) { return spirit.inCombat && spirit.victim == own; }))
+        return false;
+
+    if (!st.crossDue && (bot->GetExactDist2d(st.crossVia) <= CROSS_VIA_NEAR ||
+                         getMSTimeDiff(st.crossViaFor, now) >= CROSS_VIA_MS ||
+                         bot->GetExactDist2d(st.anchor) < st.crossVia.GetExactDist2d(st.anchor)))
+    {
+        bs.viaDone = st.crossViaFor;
+        return false;
+    }
+
+    via = st.crossVia;
     return true;
 }
 

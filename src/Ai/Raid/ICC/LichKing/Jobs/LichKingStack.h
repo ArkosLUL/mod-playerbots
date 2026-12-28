@@ -18,6 +18,8 @@ void UpdateStack(LateState& st, Player* bot, Creature* boss, std::vector<Player*
                  IccLichKingPhaseId phase);
 bool StackSpotOf(LateState const& st, Player* bot, IccLichKingPhaseId phase, Position& want,
                  std::string& note);
+void PlanCrossVia(LateState& st, Player* bot);
+bool CrossesAside(LateState const& st, LateBot& bs, Player* bot, uint32 now, Position& via);
 bool StackOnEdge(LateState const& st);
 bool CampOnEdge(LateState const& st);
 size_t CampOf(LateState const& st);
