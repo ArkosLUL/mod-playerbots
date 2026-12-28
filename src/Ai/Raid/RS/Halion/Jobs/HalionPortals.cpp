@@ -16,6 +16,7 @@
 #include "HalionCommon.h"
 #include "HalionRoles.h"
 #include "HalionTanks.h"
+#include "HalionThreat.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -257,13 +258,16 @@ bool PlanEnter(HalionState const& state, Player* bot, Volley const& volley, uint
     return mayEnter || WaitsAtPortal(state, bot, run, now);
 }
 
-bool PlanLeave(HalionState const& state, Player* bot, Volley const& volley, PortalRun& run)
+bool PlanLeave(HalionState const& state, Player* bot, Volley const& volley, uint32 now, PortalRun& run)
 {
     if (state.stage != HalionStage::Both || HasConsumption(bot))
         return false;
 
     run = {GO_HALION_PORTAL_LEAVE, Nearer(At(bot), WEST, EAST)};
-    return Calm(volley, WalkSeconds(bot, run.at) + LEAVE_CALM);
+    float const needs = WalkSeconds(bot, run.at) + LEAVE_CALM;
+    bool const mayWait = Calm(volley, needs + LAST_MOMENT);
+    run.open = !mayWait || !WaitsForIgnite(state, bot, now);
+    return Calm(volley, needs) && (!mayWait || !WaitsForOutsideTank(state, bot, now));
 }
 
 bool PlanRun(HalionState const& state, Player* bot, uint32 now, PortalRun& run)
@@ -275,7 +279,7 @@ bool PlanRun(HalionState const& state, Player* bot, uint32 now, PortalRun& run)
 
     Volley const volley = VolleyOf(state, now);
     return realm == HalionRealm::Physical ? PlanEnter(state, bot, volley, now, run)
-                                          : PlanLeave(state, bot, volley, run);
+                                          : PlanLeave(state, bot, volley, now, run);
 }
 }
 

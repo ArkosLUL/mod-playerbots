@@ -22,6 +22,7 @@
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "RaidRedirectThreat.h"
+#include "SpellAuraEffects.h"
 #include "Timer.h"
 
 namespace RsHalion
@@ -42,6 +43,8 @@ constexpr float TAUNT_RANGE = 30.0f;
 constexpr uint32 SPELL_MISDIRECTION_CAST = 34477;
 constexpr uint32 SPELL_TRICKS_CAST = 57934;
 constexpr uint32 SPELL_TRICKS_PROC = 59628;
+constexpr uint32 SPELL_IGNITE_BURN = 12654;
+constexpr int32 IGNITE_ROLLED = 20000;
 constexpr float AIM_AHEAD = 3.0f;
 constexpr float MISDIRECT_AHEAD = 0.7f;
 constexpr std::array<char const*, 5> HOLD_NAMES = {"none", "opener", "threat", "balance", "aim"};
@@ -64,6 +67,13 @@ bool KeepsMisdirection(HalionState const& state, Player* bot)
                         });
 }
 
+bool LeavesTwilight(HalionState const& state, Player* bot)
+{
+    auto const side = state.side.find(bot->GetGUID());
+    return RealmOf(bot) == HalionRealm::Twilight && side != state.side.end() &&
+           side->second == HalionRealm::Physical;
+}
+
 bool SavesForOutside(HalionState const& state, Player* bot)
 {
     if (RealmOf(bot) != HalionRealm::Twilight)
@@ -72,8 +82,7 @@ bool SavesForOutside(HalionState const& state, Player* bot)
     if (state.stage == HalionStage::Twilight)
         return state.twilight.healthPct <= LEAVERS_KNOWN_PCT && ChangesRealm(state, bot);
 
-    auto const side = state.side.find(bot->GetGUID());
-    return side != state.side.end() && side->second == HalionRealm::Physical;
+    return LeavesTwilight(state, bot);
 }
 
 bool RedirectReady(Player* bot)
@@ -172,6 +181,13 @@ std::vector<char const*> PullsOf(Player* tank)
     }
 }
 
+bool MayStayInside(HalionState const& state, Player* bot, uint32 now)
+{
+    return state.stage == HalionStage::Both && getMSTimeDiff(state.stageMs, now) < RELEASE_LATEST_MS &&
+           IsDutyBot(bot) && !IsTankPlayer(bot) && DutyOf(state, bot) == Duty::OutsideDamage &&
+           LeavesTwilight(state, bot);
+}
+
 bool HoldsAsSpareTank(HalionState const& state, Player* bot, HalionDragon const& dragon)
 {
     return IsTankPlayer(bot) && getMSTimeDiff(dragon.activeMs, getMSTime()) < SPARE_TANK_HOLD_MS &&
@@ -187,7 +203,7 @@ HalionHold HoldFor(HalionState const& state, Player* bot, HalionHold before)
     if (!dragon.active || !IsDutyBot(bot) || IsHealer(bot) || OwnsDragon(state, bot) || RedirectRuns(bot))
         return HalionHold::None;
 
-    if (!dragon.released || HoldsAsSpareTank(state, bot, dragon))
+    if (!dragon.released || HoldsAsSpareTank(state, bot, dragon) || WaitsForIgnite(state, bot, getMSTime()))
         return HalionHold::Opener;
 
     if (NearsTheTank(state, bot, dragon, before == HalionHold::Threat))
@@ -270,6 +286,21 @@ bool RedirectRuns(Player* bot)
             return true;
 
     return false;
+}
+
+bool WaitsForOutsideTank(HalionState const& state, Player* bot, uint32 now)
+{
+    return !state.physical.released && MayStayInside(state, bot, now) && !RedirectReady(bot);
+}
+
+bool WaitsForIgnite(HalionState const& state, Player* bot, uint32 now)
+{
+    if (bot->getClass() != CLASS_MAGE || !MayStayInside(state, bot, now))
+        return false;
+
+    Creature* dragon = DragonUnit(state, bot);
+    AuraEffect* burn = dragon ? dragon->GetAuraEffect(SPELL_IGNITE_BURN, EFFECT_0, bot->GetGUID()) : nullptr;
+    return burn && burn->GetAmount() >= IGNITE_ROLLED;
 }
 
 bool AimsAtLanding(HalionState const& state, Player const* player)

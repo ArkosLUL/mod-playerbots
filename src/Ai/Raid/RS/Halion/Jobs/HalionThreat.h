@@ -31,6 +31,8 @@ void UpdateBalance(HalionState& state, std::vector<Player*> const& members, uint
 bool IsSecondDealer(HalionState const& state, Player* bot, bool rangedOnly);
 
 bool RedirectRuns(Player* bot);
+bool WaitsForOutsideTank(HalionState const& state, Player* bot, uint32 now);
+bool WaitsForIgnite(HalionState const& state, Player* bot, uint32 now);
 bool AimsAtLanding(HalionState const& state, Player const* player);
 bool OwnsDragon(HalionState const& state, Player const* player);
 bool LuresDragon(HalionState const& state, Player* player);
