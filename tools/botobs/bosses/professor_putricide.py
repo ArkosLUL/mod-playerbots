@@ -2557,7 +2557,7 @@ def stand_steps(trace: Trace) -> list[StandStep]:
         for row in living_bots(trace, rows.values(), ("melee", "ranged")):
             guid, role = row[0], trace.role(row[0])
             last = bisect.bisect_right(walks[guid], when, key=lambda walk: walk[0]) - 1
-            if last < 0 or walks[guid][last][1] != WALK_PREFIX + "stand" or not walking(index, guid) \
+            if last < 0 or walks[guid][last][1] != STAND_WALK or not walking(index, guid) \
                     or role == "melee" and (row[TARGET] != him[0] or math.dist(row[1:3], him[1:3]) > STEP_REACH_YD):
                 continue
             before, was = snaps[index - 1][0], snaps[index - 1][1][guid]
@@ -2581,7 +2581,7 @@ def stride_counts(trace: Trace) -> collections.Counter:
 def stride_text(counts: collections.Counter) -> str:
     shown = [f"{role} {counts[role, 'casts'] * 1000 / counts[role, 'ms']:.2f} casts a second over "
              f"{counts[role, 'ms'] / 1000:.0f} s" for role in ("melee", "ranged") if counts[role, "ms"]]
-    return ", ".join(shown) + "; was 0.08 and 0.01, aim 0.30 and 0.15, back out change 1 under 0.15 and 0.05"
+    return ", ".join(shown) + "; was 0.08 and 0.01 at 25H, aim 0.30 and 0.15, back out change 1 under 0.15 and 0.05"
 
 
 def away_counts(trace: Trace) -> collections.Counter:
