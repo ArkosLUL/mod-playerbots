@@ -1461,12 +1461,36 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
       the death knight took him in 2 of 20. Fix on `raid-waiting-places` (`18c9bb5a7`), its merge and new pulls wait for the user there.
   - **After 264, on its server** (the user's yes in the Malygos session, "Raid strategy simplification", for its rounds, merges and pulls): 30 Malygos at 25N and 30 at 10N with
     the speed kill off, then 10 raids with pmon with it off and, after a restart, 10 with it on. Its reading is theirs; it asks before it merges.
-  - **Merged, in no build yet:** Putricide r42 `5ef2693b8`: stand walks give the turn back for instant casts, melee may also stop 2, 4 or 6 yd behind him. Aims and
-    limits in his polish log; about 4 to 6 s of a 6:57 kill.
-  - **Plans ready:** Lich King r65 (`polish/plans/the-lich-king-r65-positions.md`, 463's round three) advises against the move, the user keeps it (471): built after 470's first round.
-  - **Lanes:** Lich King r66 (470's first round, the circle bug, 471's wait for a Shockwave, the lost souls rule in the doc) in `rt-polish-the-lich-king`; Halion r14 `fix` in
-    `rt-polish-vezax`; briefs in the scratchpad's `window264/lanes/`. Then Rotface `positions`.
-  - **Next:** window 265 (scripts ready): Lich King r66 and Putricide r42, 30 a size each, recordings of both at 25H.
+  - Both pmon runs of it were void: the runner counts valid pulls of the same head from before (give the row `"pulls": 2, "cap": 3`), a report folder that holds a
+    report is refused, and SOAP times out right after "server ready".
+  - **265**, 2026-12-28 14:21 to 14:52 on `1831815cc`, 120 raids, no freeze, p95 gap 311 ms, recordings of both at 25H:
+
+    | Boss | Kills (clean) | Median | Before |
+    |---|---|---|---|
+    | Lich King 25H (r66) | 0: 39% left, best 21%, 17 under 40% | | 39%, 33%, 18 (264) |
+    | Lich King 25N (r66) | 18 (9): A 4, B 7, C 7 | 12:23 to 12:30 | 20 (9) |
+    | Putricide 25H (r42) | 27 (27): A 10, B 7, C 10 | 6:19 | 28, 6:57 (231) |
+    | Putricide 25N (r42) | 30 (30) | 6:37 | 30, 7:06 (233) |
+
+    - *LK r66 stays, the sword is solved:* trips entered with 15 or more and nobody dead at the return 24 of 26 (9 of 12; aim 8 in 10), 0.2 dead a trip, in at 90%
+      health; dead in the sword 56 of 670 (172 of 493); 13 raised inside, none dead again; nobody under Z 1049 or past 28 yd. No warlock of wave one called for want of a
+      circle (12 of 12). Second Quake 3 dead in its first 4 s in 20 pulls. The free tank dead before phase two 3 of 30. His own Shockwave went into the raid
+      once on the way out, 13 dead.
+    - *So 470's proposal 5 is due* (Bloodlust at the pull and past 10:05), after round 67.
+    - *What costs most now at 25H:* drops 3.3 a pull (same), Infest with 12 or more alive 87 dead, 66 deaths before the first Val'kyr wave in 10 of 29 pulls, Vile
+      Spirits 64 dead in 46 waves (13 in 15: more pulls live to see them; soaked by nobody 10), Ice Bursts 20, second winter 2.5 (3.6).
+    - *Putricide r42:* casts on a stand walk melee 0.60 (0.08; aim 0.30), ranged 0.31 (0.01; 0.15), steps away from him 85 s (142; aim 90), melee walk P2/P3 170/111 yd a
+      minute (181/122). *One limit broken:* 9 dead to Unbound Plague (1; out at 5). Seven are carriers who held it 13 to 21 s, five of them because the walk to the
+      receiver took 5 to 9 s; median hold and walk are as before, walks over 6 s 14 of 389 (8 of 441). Six are ranged, so it need not be the melee's
+      change. Round 43 finds the cause before anything goes back; with it the Expunged Gas wipes of B (13 of the first 18 dead in its 3 wipes).
+  - **Merged, in window 266:** Halion r14 `cc967baf5` (7 inside and 10 outside from 50%, other tanks 12 s and healers 2.5 s off a waking dragon, walks round his
+    mouth, out of a patch under beams), Sartharion stays on his tank on the way to the corner `c864ec60e` (countdown session, 30 pulls, its reading).
+  - **Plans ready:** Lich King r65 (`polish/plans/the-lich-king-r65-positions.md`, 463's round three) advises against the move, the user keeps it (471).
+  - **Lanes:** Lich King r67 (470's 3 and 4, the second winter's first seconds) in `rt-polish-the-lich-king`; Yogg-Saron r6 `positions`, no Keeper, in
+    `rt-polish-val-kyr-twins`; briefs in the scratchpad's `window265/lanes/` and `window266/lanes/`. Then Putricide r43, Lich King r68 (470's 5, topping up hurt raiders
+    before an Infest), Rotface `positions`.
+  - **After 266, on its server:** the Malygos timing raids with the speed kill off, once more; the run with it on goes before 266's raids.
+  - **Later Halion lead (r14):** in design B the paladin outside and the warrior inside, on its own: outside warriors died 11 times in 52 min, inside paladins never.
   - **Questions to the user:** none open, all six answered (471).
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
