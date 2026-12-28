@@ -445,6 +445,9 @@ Unit* ResolveTarget(PlayerbotAI* botAI, Player* bot, Unit* currentTarget)
         return target;
 
     Unit* fallback = AI_VALUE(Unit*, "dps target");
+    if (fallback && YoggSaronAbovePlatform(fallback))
+        return nullptr;
+
     if (fallback && brainLevel && TierOf(fallback, true) <= 1 && !YoggSaronIllusionTentacleAllowed(botAI, fallback))
         return nullptr;
 

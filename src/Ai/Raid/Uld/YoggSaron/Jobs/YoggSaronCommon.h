@@ -131,6 +131,7 @@ inline constexpr float ULDUAR_YOGG_SARON_ICECROWN_CITADEL_RADIUS = 60.0f;
 inline constexpr float ULDUAR_YOGG_SARON_CHAMBER_OF_ASPECTS_RADIUS = 60.0f;
 inline constexpr float ULDUAR_YOGG_SARON_BRAIN_ROOM_RADIUS = 50.0f;
 
+inline constexpr float ULDUAR_YOGG_SARON_PLATFORM_MAX_Z = 340.0f;
 inline constexpr float ULDUAR_YOGG_SARON_BRAIN_LEVEL_MIN_Z = 230.0f;
 inline constexpr float ULDUAR_YOGG_SARON_BRAIN_LEVEL_MAX_Z = 250.0f;
 
@@ -611,6 +612,9 @@ bool YoggSaronInPhase1Room(Player* bot);
 bool YoggSaronInPhase1Approach(Player* bot);
 
 bool YoggSaronInBodyKnockback(Player* player);
+
+bool YoggSaronAbovePlatform(Unit* unit);
+
 bool YoggSaronRouteClearOfBody(Player* bot, float x, float y);
 
 bool YoggSaronRouteClearOfDeathRays(Player* bot, std::vector<Position> const& rays, float x, float y);

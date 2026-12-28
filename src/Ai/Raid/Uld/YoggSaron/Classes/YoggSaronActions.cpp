@@ -729,6 +729,12 @@ bool YoggSaronSetDpsPriorityAction::Execute(Event /*event*/)
         currentTarget = nullptr;
     }
 
+    if (currentTarget && YoggSaronAbovePlatform(currentTarget))
+    {
+        DropTarget(currentTarget, YoggSaronCastingAt(bot, currentTarget));
+        currentTarget = nullptr;
+    }
+
     Unit* target = phaseOne ? YoggSaronPhase1Focus(botAI) : ResolveTarget(botAI, bot, currentTarget);
 
     if (target && currentTarget && target != currentTarget && currentTarget->GetEntry() == NPC_IMMORTAL_GUARDIAN)
