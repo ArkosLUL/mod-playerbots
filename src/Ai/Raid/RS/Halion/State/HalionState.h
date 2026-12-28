@@ -239,7 +239,6 @@ struct HalionState
     ObjectGuid stayHealer;
     std::size_t healersPlanned = 0;
     std::size_t damagePlanned = 0;
-    bool sentInside = false;
 
     RaidObs::ObsValue<HalionEntry> entry{"hal.entry"};
     uint32 entryMs = 0;

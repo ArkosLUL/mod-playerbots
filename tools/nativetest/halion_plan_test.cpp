@@ -72,7 +72,7 @@ void TheSplitIsTheTables()
     Expect(Split(Raid(2, 2, 6), TEN), 0, 1, 1, 3, 3);
     Expect(Split(Raid(2, 3, 5), TEN_HEROIC), 0, 1, 2, 3, 2);
     Expect(Split(Raid(2, 5, 18), BIG), 0, 2, 3, 9, 9);
-    Expect(Split(Raid(3, 5, 17), BIG_HEROIC), 1, 2, 3, 11, 6);
+    Expect(Split(Raid(3, 5, 17), BIG_HEROIC), 1, 2, 3, 10, 7);
 }
 
 void AThinRaidStillFillsBothRealms()

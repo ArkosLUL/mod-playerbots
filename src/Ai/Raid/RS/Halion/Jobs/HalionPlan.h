@@ -124,7 +124,7 @@ inline std::size_t DamageInside(std::size_t damage, RaidSize size)
     if (damage < 2)
         return 0;
 
-    float const share = !size.heroic ? 0.5f : size.big ? 0.35f : 0.4f;
+    float const share = !size.heroic ? 0.5f : size.big ? 0.41f : 0.4f;
     std::size_t const inside = static_cast<std::size_t>(std::lround(share * static_cast<float>(damage)));
     return std::clamp<std::size_t>(inside, 1, damage - 1);
 }
