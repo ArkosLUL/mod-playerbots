@@ -43,8 +43,7 @@ gets it, a human inside counts for the inside.
 | Outside in phase two | tank | tank | tank, healer | tank, Ember tank, healer |
 | Inside in phase three | tank, 1, 3 | tank, 2, 2 | tank, 3, 9 | tank, 3, 7 |
 
-- Main tank outside, first assist tank inside, second assist tank the Embers. **If the first assist tank is a paladin and the main
-  tank is not, they trade** (`HalionOutsideTank`, bots only); the paladin pulls too. A test. Fewer tanks: the sturdiest
+- Main tank outside, first assist tank inside, second assist tank the Embers. Fewer tanks: the sturdiest
   plate damage dealer fills the missing job; a third tank on another size deals damage.
 - Paladins and Discipline heal outside first, druids inside. **On 25-man the holy paladin goes in for
   phase two and Discipline stays out** (`StaysOut`), if the raid has both: outside there is next to nothing

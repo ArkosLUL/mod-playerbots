@@ -90,7 +90,7 @@ damage to them.
 | 13 | Misdirection readied before the landing, tank's ranged pull | stays: late Infernos 2% (20), ranged pull 78% (17) |
 | 14 | other tanks and healers off a waking dragon; walks round his mouth; out of a patch under beams | work, all stay: 0 of 60 (22), 7 Cleave deaths on a walk (24), 5 dead in their patch (17) |
 | 14 | a melee more inside from 50% on | stays: dealers stop 9 s (73); the steps it raised are answered in 15 |
-| 15 | dealers leave once the outside tank holds, mages after their Ignite; Righteous Defense; Embers left at step 5, Infernos at 6; paladin outside | not pulled yet |
+| 15 | dealers leave once the outside tank holds, mages after their Ignite; Righteous Defense; Embers left at step 5, Infernos at 6 | not pulled yet |
 
 **Tried and rejected** (native simulation, `halion_plan_test.cpp`, unless said)
 
@@ -133,8 +133,9 @@ now, all in raids already below 20: not met). **464**, the second study's five p
 
 **Open questions**
 
-- None. The paladin outside and the warrior inside in B is built as a test in round 15; by round 14's rates it wins nothing (0.35 tanks lost a
-  minute for 0.36), so it goes unless its pulls say otherwise.
+- B: the paladin outside and the warrior inside, as a test? Built in round 15 (`a30d48ac9`) and taken out again in its review: another tank on Halion is
+  the user's choice. By round 14's rates it wins nothing: 0.35 tanks lost a minute of holding for 0.36. For it speaks only Righteous Defense outside,
+  and just 2 of the 16 killed after 50% were in B.
 
 Answered: **471**, one melee more inside from 50% on, yes. Heroism later in the fight is not built: death takes the debuff off.
 
@@ -193,8 +194,8 @@ rules only answered at 6 and 7. *Change:* no Ember for outside dealers from step
 
 471's split stays: another split does less than the thresholds.
 
-**3. The paladin of the first two tanks holds Halion** (`HalionOutsideTank`), a test. Only roster B changes; the paladin pulls too. Expect no gain by the numbers: tanks lost a minute of holding were 0.36 (warrior outside) and 0.00 (paladin inside) in B, elsewhere 0.23 (paladin outside)
-and 0.12 (warrior inside), so 0.35 for 0.36. What may help is Righteous Defense outside. At 25N and 10-man any raid with a paladin as second tank swaps too.
+**3. Not built: B's paladin outside, its warrior inside.** Tanks lost a minute of holding were 0.36 (warrior outside) and 0.00 (paladin inside) in B, elsewhere 0.23 (paladin outside)
+and 0.12 (warrior inside), so 0.35 for 0.36. See Open questions.
 
 **The reader.** Three lines (`left_row`): dealers turned on in the first 7 s, when they left and big ticks after it; Righteous Defense; tanks lost a minute by dragon and class.
 
@@ -216,6 +217,5 @@ come out again.
 | 2 | dealers stopped for corporeality, outside | 9 s | 40 s | over 73 s |
 | 2 | health an Ember took in phase three | 1.37 | 1.45 | over 1.50 |
 | 2 | Infernos that killed three or more | 40 | 40 | over 50 |
-| 3 | B's tanks lost a minute, both dragons | 0.36 | 0.36 | over 0.50, or under 4 kills of 20 |
 | all | 25N | 30 of 30 | the same | under 28 |
 | none | tank dead in one burst before 8:00 | 31 | 15 | no limit, watched |

@@ -2536,8 +2536,7 @@ TAKEN_WAS = {"took": "; aim 0, 0, 2, 18 and 6 in 60 pulls, back out at 8, 22, 10
 LEFT_WAS = {"left": "; aim 8 in 60 pulls, 5 s and 4, back out at 20 pulls or over 7 s, was 20, 3.6 s and 20, before that 13, 3.3 s "
                     "and 8",
             "saved": "; aim 10 in 60 pulls, was none",
-            "held": "; roster B's outside and inside tank added up: aim 0.36, back out over 0.50, was 0.36 and 0.00; a paladin "
-                    "outside was 0.23, a warrior inside 0.12"}
+            "held": "; no aim, was 0.23 for a paladin and 0.36 for a warrior outside, 0.00 and 0.12 inside"}
 AHEAD_WAS = {"bursts": "was 11 of 30 pulls, 16 deaths, 8 with one under way",
              "kills": "aim 24 of 30, was 8 of 30, before that 0 of 30",
              "under": "was 64%",

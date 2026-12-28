@@ -13,7 +13,6 @@
 #include <utility>
 
 #include "AiFactory.h"
-#include "EncounterHelpers.h"
 #include "HalionCommon.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -34,11 +33,8 @@ constexpr std::size_t DAMAGE_INSIDE_FLOOR = 2;
 
 uint32 TankRank(Player* player)
 {
-    if (player == HalionOutsideTank(player))
-        return 0;
-
     if (PlayerbotAI::IsMainTank(player))
-        return 1;
+        return 0;
 
     for (uint8 index = 0; index < 4; ++index)
         if (PlayerbotAI::IsAssistTankOfIndex(player, index, true))
@@ -303,15 +299,6 @@ bool BelongsInside(HalionState const& state, HalionStage stage, Player const* pl
             return false;
     }
 }
-}
-
-Player* HalionOutsideTank(Player* bot)
-{
-    Player* main = EncounterHelpers::GetGroupMainTank(bot);
-    Player* second = EncounterHelpers::GetGroupAssistTank(bot, 0);
-    bool const trade = IsDutyBot(main) && IsDutyBot(second) && main->getClass() != CLASS_PALADIN &&
-                       second->getClass() == CLASS_PALADIN;
-    return trade ? second : main;
 }
 
 void ForecastLeavers(HalionState& state, Player* bot, std::vector<Player*> const& members)

@@ -6,8 +6,8 @@
 
 #include "RSWaitingBosses.h"
 #include "Creature.h"
+#include "EncounterHelpers.h"
 #include "Group.h"
-#include "HalionRoles.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "RSData.h"
@@ -38,7 +38,7 @@ std::optional<Position> HalionWaitingSpot(PlayerbotAI* botAI, Creature* halion)
         return std::nullopt;
 
     KeepOut const keepOut{{halion->GetPositionX(), halion->GetPositionY()}, RaidWaitingPathClearance(halion, bot)};
-    Player* tank = RsHalion::HalionOutsideTank(bot);
+    Player* tank = EncounterHelpers::GetGroupMainTank(bot);
     if (tank == bot)
     {
         Point const place = DefaultPlace(keepOut, HALION_TANK_BEARING, 0.0f, Seat::Tank, 0);
@@ -78,7 +78,6 @@ RaidWaitingBosses const& RsWaitingBosses()
          .leaderRange = 60.0f,
          .stepsOff = StepBit(Step::Totems),
          .facing = HALION_RAID_BEARING,
-         .puller = &RsHalion::HalionOutsideTank,
          .opening = &HalionWaitingSpot,
          .roomReady = &IsHalionAwake},
         {.entry = NPC_SAVIANA_RAGEFIRE,
