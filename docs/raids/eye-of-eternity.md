@@ -127,6 +127,8 @@ ping-ponged, sweeping the cone through the raid. A bot corrects only past 5 yd.
   RunAway, Blink and Disengage are blocked. `AttackAction` is a `MovementAction`, so the EoE attack
   actions must be named. His victim's Reach and ReachHeal are blocked too: he parks just outside
   what `ReachMeleeAction` calls melee, so reach would walk the tank in every tick.
+- **The main tank waits on his spot while nobody holds Malygos** (`MainTankWaits`: Reach, Charge),
+  as through every Vortex, and in the speed kill also while another tank does.
 - `malygos position` returns false once a bot is on its spot, or it would outrank the rotation and
   stop the tank attacking.
 - **Only the assigned tank pulls him back.** The Taunt family is zeroed for anyone not `IsMainTank`,

@@ -48,6 +48,16 @@ bool SurgePicksDrake(Player* bot) { return InPhase<MalygosPhase::P3>(bot) && IsS
 bool OffMainTank(Player* bot) { return InPhase<MalygosPhase::P1>(bot) && !AggroOf(bot).mainTank; }
 bool OffHeldBoss(Player* bot) { return OffMainTank(bot) && AggroOf(bot).victimIsTank; }
 bool HasMalygos(Player* bot) { return InPhase<MalygosPhase::P1>(bot) && AggroOf(bot).victim; }
+
+bool MainTankWaits(Player* bot)
+{
+    if (!InPhase<MalygosPhase::P1>(bot) || !AggroOf(bot).mainTank)
+        return false;
+
+    MalygosAggro const& aggro = AggroOf(bot);
+    return aggro.unheld || (ViewOf(bot).speedKill && aggro.victimIsTank && !aggro.victim);
+}
+
 bool OnDisk(Player* bot) { return InPhase<MalygosPhase::P2>(bot) && bot->GetVehicle(); }
 bool OnFoot(Player* bot) { return InPhase<MalygosPhase::P2>(bot) && !bot->GetVehicle(); }
 
@@ -118,6 +128,7 @@ void DefineMalygos(EncounterBuilder& e)
     e.Block("malygos", Role::Any, Rule<&InPhase<MalygosPhase::P1>>, Family::Follow);
     e.Block("malygos", Role::Dps, Rule<&InPhase<MalygosPhase::P1>>, Family::DropTarget);
     e.Block("malygos", Role::Any, Rule<&HasMalygos>, Family::Reach | Family::ReachHeal);
+    e.Block("malygos", Role::Any, Rule<&MainTankWaits>, Family::Reach | Family::Charge);
     e.OwnTargeting("malygos", Role::Dps, Rule<&InPhase<MalygosPhase::P1>>, Family::DpsAssist);
     e.OwnMovement("malygos", Role::Any, Rule<&OffMainTank>, Family::ReachHeal,
                   {"malygos position", "malygos target", "malygos kill power spark"});

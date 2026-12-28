@@ -66,6 +66,7 @@ struct MalygosAggro
     bool mainTank = false;
     bool victim = false;
     bool victimIsTank = false;
+    bool unheld = false;
 };
 
 struct MalygosView

@@ -424,7 +424,8 @@ MalygosAggro const& AggroOf(Player* bot)
                     Player* holder = boss ? HeldBy(boss) : nullptr;
                     bool const mainTank = bot->GetGroup() ? LookAtMainTank(bot).guid == bot->GetGUID()
                                                           : PlayerbotAI::IsTank(bot);
-                    return MalygosAggro{mainTank, holder == bot, holder && PlayerbotAI::IsTank(holder)};
+                    return MalygosAggro{mainTank, holder == bot, holder && PlayerbotAI::IsTank(holder),
+                                        boss && !boss->GetVictim()};
                 });
 }
 
