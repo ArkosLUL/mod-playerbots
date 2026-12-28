@@ -4,6 +4,7 @@
  * or (at your option) any later version.
  */
 #include "EoEEncounter_Adds.h"
+#include "AttackersValue.h"
 #include "EncounterHelpers.h"
 #include "EoEEncounter_SpeedKill.h"
 #include "MotionMaster.h"
@@ -116,14 +117,15 @@ std::vector<Unit*> const& AttackableAdds(Player* bot)
     return Once(ViewOf(bot).adds,
                 [bot]
                 {
-                    std::vector<Unit*> adds;
-                    AiObjectContext* context = AiOf(bot)->GetAiObjectContext();
-                    for (ObjectGuid const& guid : AI_VALUE(GuidVector, "possible targets no los"))
-                    {
-                        Unit* unit = AiOf(bot)->GetUnit(guid);
-                        if (unit && (unit->GetEntry() == NPC_NEXUS_LORD || unit->GetEntry() == NPC_SCION_OF_ETERNITY))
-                            adds.push_back(unit);
-                    }
+                    std::vector<Unit*> adds = CreaturesOf(bot, NPC_NEXUS_LORD);
+                    std::vector<Unit*> const& scions = CreaturesOf(bot, NPC_SCION_OF_ETERNITY);
+                    adds.insert(adds.end(), scions.begin(), scions.end());
+                    std::erase_if(adds,
+                                  [bot](Unit* add)
+                                  {
+                                      return !bot->IsWithinDistInMap(add, sPlayerbotAIConfig.SightDistance) ||
+                                             !AttackersValue::IsPossibleTarget(add, bot);
+                                  });
                     return adds;
                 });
 }

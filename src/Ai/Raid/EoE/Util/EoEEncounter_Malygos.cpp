@@ -35,12 +35,6 @@ constexpr float MALYGOS_BEARING_DEADZONE = 1.0f;
 constexpr char const* P1_JOB_NAMES[] = {"tank",   "breath", "aggro", "flank",  "grip",
                                         "hunter", "pool",   "stack", "forward"};
 
-struct CreatureList
-{
-    uint32 at = 0;
-    std::vector<ObjectGuid> guids;
-};
-
 struct MalygosInstanceState
 {
     uint32 phaseAt = 0;
@@ -49,7 +43,7 @@ struct MalygosInstanceState
     uint32 layoutAt = 0;
     bool layoutLatched = false;
     MalygosP1Layout layout;
-    std::unordered_map<uint32 /*entry*/, CreatureList> creatures;
+    InstanceObjectList creatures;
     RaidObs::ObsGuidSet threatBrake{"malygos.brake"};
     std::unordered_map<ObjectGuid, MalygosMemory> memory;
 };
@@ -58,6 +52,14 @@ RaidInstanceState<MalygosInstanceState> malygosStates;
 RaidTickViews<MalygosView> tickViews;
 
 MalygosInstanceState& StateFor(Player* bot) { return malygosStates.For(bot->GetInstanceId()); }
+
+GuidVector SearchCreatures(Player* bot)
+{
+    return FindCreatureGuidsAround(bot, {MALYGOS_CENTER_POSITION.x, MALYGOS_CENTER_POSITION.y, 0.0f},
+                                   EOE_CACHE_SWEEP_RADIUS,
+                                   {NPC_POWER_SPARK, NPC_NEXUS_LORD, NPC_SCION_OF_ETERNITY, NPC_ARCANE_OVERLOAD,
+                                    NPC_SURGE_OF_POWER, NPC_STATIC_FIELD, NPC_HOVER_DISK});
+}
 
 MalygosView Look(Player* bot)
 {
@@ -359,19 +361,13 @@ std::vector<Unit*> FindCreatures(Player* bot, uint32 entry)
     if (bot->GetMapId() != EOE_MAP_ID)
         return found;
 
-    uint32 const now = getMSTime();
-    CreatureList& list = StateFor(bot).creatures[entry];
-    if (!list.at || getMSTimeDiff(list.at, now) >= EOE_CREATURE_CACHE_MS)
+    for (ObjectGuid const& guid :
+         GetInstanceObjectList(StateFor(bot).creatures, EOE_CREATURE_CACHE_MS, bot, &SearchCreatures))
     {
-        list.at = now;
-        list.guids = FindCreatureGuidsAround(bot, {MALYGOS_CENTER_POSITION.x, MALYGOS_CENTER_POSITION.y, 0.0f},
-                                             EOE_CACHE_SWEEP_RADIUS, {entry});
-    }
-
-    for (ObjectGuid const& guid : list.guids)
-        if (Unit* unit = ObjectAccessor::GetUnit(*bot, guid); unit && unit->IsAlive())
+        Unit* unit = guid.GetEntry() == entry ? ObjectAccessor::GetUnit(*bot, guid) : nullptr;
+        if (unit && unit->IsAlive())
             found.push_back(unit);
-
+    }
     return found;
 }
 
