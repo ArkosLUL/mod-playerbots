@@ -28,7 +28,7 @@ HalionBrake BrakeOf(HalionDragon const& dragon, uint32 now);
 void UpdateRelease(HalionState& state, Player* bot, uint32 now);
 void UpdateHold(HalionState& state, Player* bot);
 void UpdateBalance(HalionState& state, std::vector<Player*> const& members, uint32 now);
-bool IsSecondDealer(HalionState const& state, Player* bot, bool rangedOnly);
+bool IsSecondRanged(HalionState const& state, Player* bot);
 
 bool RedirectRuns(Player* bot);
 bool WaitsForOutsideTank(HalionState const& state, Player* bot, uint32 now);

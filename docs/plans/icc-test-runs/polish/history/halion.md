@@ -900,3 +900,79 @@ and the spent taunt are); "C's death knight inside is likely its shortfall" (dea
 | 4 | beams hit | 0.03 a minute | the same | over 0.07 |
 | all | 25N | 30 of 30 | the same | under 28 |
 | none | tank dead in one burst before 8:00 | 26 | 15 | no limit, watched |
+
+## Round 15 (build `ec1f000a6`, judged in round 16)
+
+**Read.** The 60 pulls of round 14 at 25H beside the 60 of round 13, the brief and the analyst's report.
+
+**Round 14 stays.** 21 kills of 60 (22), 25N 30 of 30, median 7:14 (7:28). Two of its limits broke, both mended here.
+
+| Figure | Round 13 | Round 14 | Limit | |
+|---|---|---|---|---|
+| another tank took him, first 20 s: pull, 50% | 8, 22 | 0, 0 | 8, 22 | met |
+| killed by his swings in the 20 s after 50% | 11 | 16 | 11 | **broken**, 1 |
+| outside tank dead within 25 s after 50% | 2 of 58 | 3 of 60 | 1 in 10 | met |
+| Cleave deaths under a tank; on a walk | 43; 24 | 36; 7 | 43; 20 | met, aim 20 missed |
+| patch stays of 4 ticks or more; dead there | 29; 17 | 4; 5 | 29; 17 | met |
+| dealers stopped for corporeality | 73 s | 9 s | 81 s | met |
+| step 7 or higher in phase three; first tank dead there | 9.3%; 6 of 37 | 19.9%; 10 of 41 | 10%; 12 | **broken**, 2 |
+| Tail Lash, beams hit, a minute | 0.35, 0.03 | 0.18, 0.04 | 0.6, 0.07 | met |
+
+The spare tanks' 12 s are not what the dealers pay for: no turn began with a spare tank.
+
+**1. A dealer brings his threat out of the twilight realm.** 37 turns on a dealer in the 20 s after 50% (25 in round 13), 11 of them before he had cast anything at Halion.
+Damage on one dragon is dealt again to the other by the same attacker (`SPELL_COPY_DAMAGE`), and it makes threat there once he stands in that realm. So a bolt in flight or a
+dot still ticking on the inside dragon counts outside, and the hold on casting cannot stop it.
+
+- Seven turns came 0.7 to 2.4 s after 50%, by 7 to 20k, before the tank had any threat. They cost him his taunt.
+- A mage's Ignite adds up while he crits: each crit pushes the tick 2 s back. It pays 45 to 190k in one tick, about 2 s after his last crit. 20 such ticks fell within 4 s of leaving (8 in round
+  13), against 13k that the tank had dealt. 11 turns were mages, 6 of them died.
+- 22 turns were warlocks, 5 died: four of the early ones, the rest at 4 to 19 s by what they cast outside. Only the second taunt and a taunt not spent before help there.
+
+*Change.* Dealers who go out stay on the inside dragon until the tank outside has held Halion (`WaitsForOutsideTank`), 8 s at most. Hunters and rogues with a redirect ready go at once, for it is the tank's best early threat (two early turns were hunters). A mage with 20k or
+more a tick stops casting and waits at the exit until the Ignite is gone (`WaitsForIgnite`). Nobody waits when the next volley would close the way. The dealer who waited longer *outside* was turned down in round 14; this one goes on
+casting, and the new evidence is where the threat comes from.
+
+*Second taunt.* Death follows a turn by 0 to 1.4 s with the taunt spent. A paladin who tanks a dragon now casts Righteous Defense on the victim: no global cooldown, 8 s, 40 yd (`GetHalionDefended`). By the
+recorded turns it was in time for 8 to 10 of the 16; it was never cast before.
+
+**2. The dealers turned back to Halion too late.** 52 of the 56 first stays at step 7 had the inside ahead. Over a whole pull the two sides are level (75 and 69k a second), but each wave takes the outside dealers for 20 to 30 s: checks went up in 65, 82 and
+39% of cases 0-10, 10-20 and 20-30 s after a wave, 8% later. With the seventh dealer inside the steps swing round 5.7 (5.0 to 5.4 before), and the
+rules only answered at 6 and 7. *Change:* no Ember for outside dealers from step 5, every second ranged off a held Inferno from 6; the cap at 4 stays.
+
+| Replay of the checks | step 7 or higher | step 3 or lower | ranged on Embers |
+|---|---|---|---|
+| as it was (recorded 18.6%) | 20% | 1.5% | 22.9k a second |
+| all three one lower | 5.6% | 2.2% | 14.4k |
+| **5 and 6, cap at 4** | 5.7% | 2.9% | 11.6k |
+| Embers only | 13% | 2.3% | 10.9k |
+| Inferno only | 7.8% | 1.7% | 32.2k |
+| one melee out, one ranged in | 17% | 1.6% | |
+
+471's split stays: another split does less than the thresholds.
+
+**3. Not built: B's paladin outside, its warrior inside.** Tanks lost a minute of holding were 0.36 (warrior outside) and 0.00 (paladin inside) in B, elsewhere 0.23 (paladin outside)
+and 0.12 (warrior inside), so 0.35 for 0.36. See Open questions.
+
+**The reader.** Three lines (`left_row`): dealers turned on in the first 7 s, when they left and big ticks after it; Righteous Defense; tanks lost a minute by dragon and class.
+
+**The analyst's report, checked.** Wrong: that the dealers dealt their 46 to 240k to Halion before a turn (much of it fell on the inside dragon), and that the cause can't be found in the traces. State's "12 holder deaths for 21" by the swap does not
+come out again.
+
+**Places:** none new. **Shared code:** none. **New probe names:** none; `hal.hold` `opener` inside is now a mage waiting for his Ignite.
+
+**Next 60 pulls at 25H must show** (`--ahead --window`)
+
+| Change | Figure | Round 14 | Must show | Back if |
+|---|---|---|---|---|
+| 1 | killed by his swings in the 20 s after 50% | 16 | 6 | 11 |
+| 1 | pulls a dealer had him: first 7 s, first 20 s | 20, 30 | 8, 18 | 20, 30 |
+| 1 | ticks of 45k within 4 s of leaving | 20 | 4 | 20: the Ignite wait goes |
+| 1 | dealers leave, median | 3.6 s | 5 s | over 7 s |
+| 1 | Righteous Defense | none | 10 casts | none: the node does not fire |
+| 2 | step 7 or higher; first tank dead there | 19.9%; 10 of 41 | 7%; 5 | 10%; over 12 |
+| 2 | dealers stopped for corporeality, outside | 9 s | 40 s | over 73 s |
+| 2 | health an Ember took in phase three | 1.37 | 1.45 | over 1.50 |
+| 2 | Infernos that killed three or more | 40 | 40 | over 50 |
+| all | 25N | 30 of 30 | the same | under 28 |
+| none | tank dead in one burst before 8:00 | 31 | 15 | no limit, watched |

@@ -503,6 +503,18 @@ class HalionReader(unittest.TestCase):
         self.assertIn("under 80%: phase 2 67% (n 3)", lines)
         self.assertIn("physical dragon weakened in phase 1, by his tank: warrior 50% (n 60)", lines)
 
+    def test_a_curse_weakens_a_dragon_until_vindication_throws_it_off(self):
+        curse, vindication = 50511, 26017
+        named = [{"t": 0, "e": "spell", "sp": curse, "n": "Curse of Weakness"},
+                 {"t": 0, "e": "spell", "sp": vindication, "n": "Vindication"}]
+        casts = [{"t": 10_000, "e": "cast", "s": MAGE, "sp": curse, "tgt": HALION},
+                 {"t": 30_000, "e": "cast", "s": TANK, "sp": vindication, "tgt": HALION, "tr": 1},
+                 {"t": 45_000, "e": "cast", "s": MAGE, "sp": curse, "tgt": HALION}]
+        trace = load(sorted([*pull(), *named, *casts], key=lambda rec: rec.get("t", -1)))
+        spans = halion.weakened_spans(trace, halion.Realms(trace))
+        self.assertEqual(spans[halion.PHYSICAL], [(10_000, 30_000), (30_000, 40_000), (45_000, 165_000)])
+        self.assertEqual(halion.figure_row(trace)["curses"], 2)
+
     def test_what_keeps_the_raid_alive_is_counted(self):
         carried = [aura(150_000, MAGE, halion.CONSUMPTION), aura(159_000, MAGE, halion.CONSUMPTION, removed=1),
                    aura(160_000, ROGUE, halion.CONSUMPTION), aura(162_000, ROGUE, halion.CONSUMPTION, removed=1)]
@@ -750,6 +762,7 @@ class HalionReader(unittest.TestCase):
         text = "\n".join(halion.left_lines([found]))
         self.assertIn("first 7 s in 1 of 1 pulls; the dealers who left did so at 8.0 s (median, n 1), and 1 dealt 45k", text)
         self.assertIn("physical warrior 3.00 (n 1), physical paladin 0.00 (n 0)", text)
+        self.assertIn("the same over all tanks: physical 1.02 (n 1), twilight 0.00 (n 0)", text)
 
     def test_the_balance_counts_strong_dragons_late_waves_and_who_took_over(self):
         prompt, late = (1 << 32) + 6, (1 << 32) + 7

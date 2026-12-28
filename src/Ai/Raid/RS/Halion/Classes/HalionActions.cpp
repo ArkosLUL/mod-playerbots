@@ -20,6 +20,7 @@
 #include "HalionBuffs.h"
 #include "HalionCarriers.h"
 #include "HalionCovers.h"
+#include "HalionCurse.h"
 #include "HalionGrips.h"
 #include "HalionHeals.h"
 #include "HalionLust.h"
@@ -355,6 +356,12 @@ bool RsHalionExposeAction::Execute(Event /*event*/)
 {
     Creature* dragon = GetHalionExposeTarget(botAI);
     return dragon && botAI->CanCastSpell("expose armor", dragon) && botAI->CastSpell("expose armor", dragon);
+}
+
+bool RsHalionCurseAction::Execute(Event /*event*/)
+{
+    Creature* dragon = GetHalionCurseTarget(botAI);
+    return dragon && botAI->CanCastSpell("curse of weakness", dragon) && botAI->CastSpell("curse of weakness", dragon);
 }
 
 bool RsHalionHealAheadAction::Execute(Event /*event*/)

@@ -173,9 +173,8 @@ None stays, not even behind the `raid` cheat setting.
 - Clump inside: 90° from the tank (85° to 105°), centre 20 yd out `(lane may tune)`
 - Beams: tank starts at most 4 s early, raid moves when the arm behind is 6 yd away, 1.2 s to spare at the portals `(lane may tune)`
 - Outside team ready from 52% `(lane may tune)`
-- Corporeality: half the damage dealers of a realm stop only while its own dragon reads 20 or less (row 29's stop at 30 cost
-  3.6 s a pull, none at all let a dragon stand at 80 or more twice as long), tank cooldown at 70 or more
-  `(lane may tune)`
+- Corporeality: one in three inside dealers stops while the outside dragon reads 60, two in three from 70; outside, targets balance it.
+  Tank cooldown at 70 or more `(lane may tune)`
 - Everything on the dragon below 4% or in the last 40 s `(lane may tune)`
 - 25H split: 6 damage dealers inside, 11 outside `(lane may tune)`
 

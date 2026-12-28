@@ -16,6 +16,7 @@
 #include "HalionBuffs.h"
 #include "HalionCarriers.h"
 #include "HalionCovers.h"
+#include "HalionCurse.h"
 #include "HalionGrips.h"
 #include "HalionHeals.h"
 #include "HalionLust.h"
@@ -163,6 +164,8 @@ bool RsHalionTankBuffTrigger::IsActive()
 }
 
 bool RsHalionExposeTrigger::IsActive() { return GetHalionExposeTarget(botAI) != nullptr; }
+
+bool RsHalionCurseTrigger::IsActive() { return GetHalionCurseTarget(botAI) != nullptr; }
 
 bool RsHalionDemoralizeTrigger::IsActive()
 {
