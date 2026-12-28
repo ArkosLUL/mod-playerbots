@@ -649,6 +649,28 @@ columns are window 263's pulls. Kill time in seconds from the first hit, deaths 
   either tank class: about 2,500 damage and a 2 s stun. He is still on the way to the corner then, since the tank stands 3 s
   first (window 263, without that wait: 3 hits, but he left the tank). No deaths from it in 90 pulls.
 
+### Saurfang, the Lich King, Mimiron
+
+Ordered by the user on 2026-12-29. Built on `raid-waiting-places` (`b9e71c51d`), checks passed, not merged, not read by a fresh
+reviewer, not run in game. No countdown: the raid's own row (`.scriptZeroMs`, `.scriptJob` in `RaidWaitingBoss`) gives the
+moment the script starts the fight, and the steps run toward it as at Malygos. `prepull.clock` has the error of the estimate.
+
+| Boss | Zero | Steps off |
+|---|---|---|
+| Saurfang | event NPC at his first step + 15.6 s (Horde 66.2 s), the clock his Army already used | Army (his own rule casts it), totems of a shaman not yet on his place |
+| Lich King | he stands up for Tirion + 55.2 s (`LkState::introMs`) | Army (held in phase one, it keeps Shamblings off the free tank), totems (own rule) |
+| Mimiron | fight begins + 8.1 s, with the button 13.3 s | Army, totems, potion (the raid is in combat already, it would be the only one) |
+
+- **Long casts** are off at all three: nobody can be attacked before zero.
+- **Mimiron's main tank runs to the MK II before it wakes** (`.waitsAtBoss`) and taunts at zero. With the button he leaves the
+  pocket only after the first fire seeds, so the user call on the pocket stays.
+- Today, newest 30 recordings each: the MK II first goes for somebody who is no tank in 27 of 30 (awake at 13.2 to 13.3 s, on a
+  tank at a median 19.4 s), the Lich King in 2 of 30, Saurfang in none. Raid damage by 15 s: Saurfang 3.8M, Lich King 3.1M.
+- Look at in test pulls: the clock's error, the MK II's first victims, the main tank and the first seeds, a second potion later
+  in the fight at Saurfang and the Lich King, damage by 15 s, kill time.
+- Next: a fresh reviewer, then the user's word on the merge and the test pulls. `Custom` has moved on in all three folders, so
+  run `pb-check` on the merged tree.
+
 ## Verification
 
 - **Native test** `tools/nativetest/raid_prepull_schedule_test.cpp`: parsing (`pull`, `pull 10`, `pull 10 force`, `pull 0`,
