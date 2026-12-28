@@ -438,12 +438,9 @@ Unit* LatePhasePick(Player* bot, LkState const& st, Creature* boss, char const*&
     if (AddInfo const* add = Lowest<AddInfo>(
             st.adds, [&](AddInfo const& a)
             {
-                if (a.entry != NPC_LK_SHAMBLING_HORROR || !a.inCombat || (bs && bs->brakedAdds.count(a.guid)) ||
-                    (away && a.victim == away->GetGUID()))
-                    return false;
-
-                Unit* unit = ranged ? FoeOf(bot, a.guid) : nullptr;
-                return !ranged || (unit && InReach(bot, unit));
+                return a.entry == NPC_LK_SHAMBLING_HORROR && a.inCombat && !(bs && bs->brakedAdds.count(a.guid)) &&
+                       !(away && a.victim == away->GetGUID()) &&
+                       (!ranged || bot->GetExactDist2d(a.pos) <= RANGED_REACH);
             }))
         if (Unit* unit = FoeOf(bot, add->guid))
         {

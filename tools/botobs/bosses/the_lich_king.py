@@ -572,6 +572,12 @@ SPIRIT_BOMB = (73576, 73803, 73804, 73805)
 BOMB_KILL_MS = 1000
 BOMB_PAIR_MS = 2000
 TRIP_RETURN_MS = 48500
+BERSERK = (47008,)
+RETURN_RAID = 17
+RETURN_SIDE_MS = 2500
+RETURN_OVER_YD = 8.0
+RETURN_LATE_S = 6.0
+RETURN_TANK_MS = 13000
 TRIP_FULL = 15
 BLAST_MS = 300
 BLAST_SHARE = 0.5
@@ -3186,6 +3192,11 @@ def guide_reaper_swap(trace: Trace) -> tuple[str, bool | None]:
         return "no Soul Reaper with a second tank alive", None
     swapped = sum(row["swap"] for row in rows)
     return f"swapped on {swapped} of {len(rows)} Soul Reapers within {REAPER_SWAP_MS // 1000} s", swapped == len(rows)
+
+
+def berserk_at(trace: Trace) -> float:
+    """When his Berserk falls, infinity without one."""
+    return next((rec["t"] for rec in trace.of("cast") if rec.get("sp") in BERSERK), math.inf)
 
 
 def raid_up(trace: Trace):
@@ -6397,18 +6408,19 @@ def three_pace(trace: Trace, spans: list[tuple[int, int]]) -> dict:
 def three_row(trace: Trace) -> dict | None:
     """What decision 443 d is judged by, one pull that got to phase three: `blows`, per hit of his on his tank, his Soul
     Reapers left out, whether a healer who heals ahead stood in reach and whether a cast heal was under way; `deaths`,
-    his tank dead with RAID_UP of the raid not dead yet; and `caught`, the healers killed by a Defile or a Spirit Burst
+    his tank dead with RAID_UP of the raid not dead yet, `raged` of them after his Berserk; and `caught`, the healers killed by a Defile or a Spirit Burst
     within CAUGHT_MS of a heal they cast ahead."""
     spans = [(start, stop) for value, start, stop in icc.phase_steps(trace) if value == "three"]
     if not spans:
         return None
-    standing = standing_check(trace)
+    standing, rage = standing_check(trace), berserk_at(trace)
+    lost = [death["t"] for death in tank_deaths(trace, "three")[0] if death["up"] and death["duty"] == "holder"]
     casts = [(rec["t"], rec.get("g")) for rec in notes(trace, AHEAD) if str(rec.get("txt")).startswith("cast ")
              and any(start <= rec["t"] < stop for start, stop in spans)]
     return {**prediction_row(trace, AHEAD, SPIKE, spans), "ms": sum(stop - start for start, stop in spans),
             "blows": [(standing(blow["tank"], blow["t"]), blow["healed"]) for blow in tank_blows(trace, "three")
                       if blow["duty"] == "holder" and blow["his"] and not blow["reaper"]],
-            "deaths": sum(death["up"] and death["duty"] == "holder" for death in tank_deaths(trace, "three")[0]),
+            "deaths": len(lost), "raged": sum(when >= rage for when in lost),
             "caught": sum(last_blow(rec) in SPIRIT_BURST + DEFILE
                           and any(guid == rec["g"] and 0 <= rec["t"] - when <= CAUGHT_MS for when, guid in casts)
                           for rec in combat_deaths(trace)),
@@ -6428,7 +6440,7 @@ def three_text(rows: list[dict]) -> list[str]:
         f" {BIG_HIT // 1000}k or more on his tank, {share(sum(told[True]), len(told[True]))} of the {len(told[True])} with"
         f" a healer ahead standing in reach, {share(sum(told[False]), len(told[False]))} of the others; his tank dead with"
         f" the raid up {sum(row['deaths'] for row in rows)} time(s) in {sum(row['deaths'] > 0 for row in rows)} of"
-        f" {len(rows)} pull(s)",
+        f" {len(rows)} pull(s), {sum(row['raged'] for row in rows)} of them after his Berserk",
         spike_line(rows),
         f"with {part} in {whole} of the raid alive he takes"
         f" {sum(row['pace']['lost'] for row in rows) / max(sum(row['pace']['ms'] for row in rows), 1):.0f}k damage a second;"
@@ -6855,13 +6867,14 @@ def pile_text(rows: list[dict]) -> str:
 def stretch_rows(trace: Trace) -> list[dict]:
     """What the one crossing between two trips is judged by, per return of TRIP_FULL or more with nobody dead: `first`, the
     fight's first return, `aims`, the living damage dealers' snapshots from it to the next Harvest Souls by role with those
-    on the move, `sides`, how often the raid changed sides in it, `bursts`, the deaths by a Vile Spirit's burst, and `ms`."""
+    on the move, `sides`, how often the raid changed sides in it, `bursts`, the deaths by a Vile Spirit's burst, `raged`,
+    those of them after his Berserk, and `ms`."""
     trips = trip_rows(trace)
     if not trips:
         return []
     dealers = {guid: trace.role(guid) for guid in roster_guids(trace) if trace.role(guid) in ("melee", "ranged")}
     begun, end, deaths = harvest_casts(trace), icc.pull_end(trace), combat_deaths(trace)
-    steps = side_steps(trace)
+    steps, rage = side_steps(trace), berserk_at(trace)
     out = []
     for trip in trips:
         if trip["alive"] < TRIP_FULL or trip["lost"] != 0:
@@ -6878,7 +6891,8 @@ def stretch_rows(trace: Trace) -> list[dict]:
         out.append({"first": trip is trips[0], "aims": aims, "ms": stop - back,
                     "sides": sum(before != after and back - SNAP_GAP_MS <= when < stop
                                  for (before, _), (after, when) in zip(steps, steps[1:])),
-                    "bursts": sum(back <= rec["t"] < stop and last_blow(rec) in SPIRIT_BURST for rec in deaths)})
+                    "bursts": sum(back <= rec["t"] < stop and last_blow(rec) in SPIRIT_BURST for rec in deaths),
+                    "raged": sum(max(back, rage) <= rec["t"] < stop and last_blow(rec) in SPIRIT_BURST for rec in deaths)})
     return out
 
 
@@ -6946,6 +6960,40 @@ def lust_text(rows: list[dict]) -> list[str]:
             " (0.13 before, out over 0.75)"]
 
 
+def return_rows(trace: Trace) -> list[tuple[float | None, bool]]:
+    """Per heroic return of RETURN_RAID or more before his Berserk that the raid crosses at: the seconds until half the
+    healers alive then are RETURN_OVER_YD past the middle, None if they never are within RETURN_TANK_MS, and whether his
+    tank died within RETURN_TANK_MS."""
+    roster, sides, steps = roster_guids(trace), side_steps(trace), floor_rows(trace)
+    alive, rage = alive_check(trace, roster), berserk_at(trace)
+    lost = [death["t"] for death in tank_deaths(trace, "three")[0] if death["duty"] == "holder"]
+    out = []
+    for trip in trip_rows(trace):
+        back = trip["t"] + TRIP_RETURN_MS
+        side = next((side for side, when in sides if abs(when - back) <= RETURN_SIDE_MS), None)
+        if side is None or back + RETURN_TANK_MS > rage or sum(alive(guid, back + SNAP_GAP_MS) for guid in roster) < RETURN_RAID:
+            continue
+        toward = -1 if SIDES.get(side) == "east" else 1
+        over = []
+        for guid in roster:
+            if trace.role(guid) == "heal" and alive(guid, back + SNAP_GAP_MS):
+                over.append(next((when - back for when, row in steps.get(guid, []) if back <= when <= back + RETURN_TANK_MS
+                                  and not in_frostmourne(row) and toward * (row[2] - LK_CENTRE[1]) >= RETURN_OVER_YD),
+                                 math.inf))
+        half = median(over) if over else math.inf
+        out.append((None if half == math.inf else half / 1000, any(back <= when <= back + RETURN_TANK_MS for when in lost)))
+    return out
+
+
+def return_text(rows: list[tuple[float | None, bool]]) -> str:
+    over = [seconds for seconds, _ in rows if seconds is not None]
+    late = [lost for seconds, lost in rows if seconds is None or seconds > RETURN_LATE_S]
+    return (f"returns the raid crosses at, {len(rows)} with {RETURN_RAID} or more alive before his Berserk: half the healers over"
+            f" the middle a median {f'{median(over):.1f} s' if over else '-'} after it, later than {RETURN_LATE_S:.0f} s in"
+            f" {len(late)}; his tank dead within {RETURN_TANK_MS // 1000} s in {sum(lost for _, lost in rows)}, {sum(late)} of"
+            " them after a late one")
+
+
 def stretch_text(rows: list[dict]) -> str:
     aims = sum((row["aims"] for row in rows), collections.Counter())
     walks = ", ".join(f"{role} {share(aims[f'{role} walk'], aims[role])}" for role in ("melee", "ranged"))
@@ -6953,7 +7001,8 @@ def stretch_text(rows: list[dict]) -> str:
     return (f"between two trips, {len(rows)} clean return(s), {sum(row['ms'] for row in rows) / 1000 / count:.0f} s each:"
             f" dealers walk {walks} of it (47% and 33% before, aim under 30%); {sum(row['sides'] for row in rows) / count:.1f}"
             f" change(s) of side each; {sum(row['bursts'] for row in rows)} killed by a Spirit Burst,"
-            f" {sum(row['bursts'] for row in rows) / count:.1f} each (3.5 before)")
+            f" {sum(row['bursts'] for row in rows) / count:.1f} each (3.5 before), {sum(row['raged'] for row in rows)} of them"
+            " after his Berserk")
 
 
 def circle_text(rows: list[dict]) -> str:
@@ -7222,7 +7271,7 @@ def prep_text(rows: list[dict]) -> list[str]:
 
 
 def aims_row(trace: Trace) -> dict:
-    """What decisions 402, 403, 410, 413, 414, 416, 423, 433, 445, 447 and 463 and rounds 48 to 71 are judged by, one
+    """What decisions 402, 403, 410, 413, 414, 416, 423, 433, 445, 447 and 463 and rounds 48 to 72 are judged by, one
     pull."""
     first = first_winter(trace)
     end, prep = icc.pull_end(trace), prep_row(trace)
@@ -7237,7 +7286,8 @@ def aims_row(trace: Trace) -> dict:
             "pets": winter_pets(trace), "tolls": winter_tolls(trace), "ahead": ahead_row(trace),
             "two": two_row(trace), "three": three_row(trace), "defiles": defile_starts(trace),
             "crowds": defile_crowds(trace), "fury": fury_row(trace), "bombs": bomb_rows(trace),
-            "trips": trip_rows(trace), "pile": pile_row(trace), "stretches": stretch_rows(trace), "storm": storm_row(trace),
+            "trips": trip_rows(trace), "pile": pile_row(trace), "stretches": stretch_rows(trace), "crossed": return_rows(trace),
+            "storm": storm_row(trace),
             "prep": prep, "lift": lift_row(trace, prep["infests"]),
             "carry": carry_row(trace), "ready": wave_ready_row(trace), "still": still_row(trace),
             "siphoners": siphoner_row(trace), "strikes": strike_rows(trace), "moves": move_shockwaves(trace),
@@ -7321,6 +7371,7 @@ def aims_text(rows: list[dict]) -> list[str]:
         lines.append(bomb_text(trips))
         lines += trip_text([trip for row in rows for trip in row["trips"]])
         lines.append(stretch_text([stretch for row in rows for stretch in row["stretches"]]))
+        lines.append(return_text([crossed for row in rows for crossed in row["crossed"]]))
     if winters:
         lines.append(fury_text([row["fury"] for row in rows]))
         lines.append(cooldown_text([row["cooldowns"] for row in winters]))
