@@ -3043,7 +3043,7 @@ class PhaseThree(unittest.TestCase):
         self.assertTrue(lines[0].endswith("; 1 healer(s) killed by a Defile or a Spirit Burst within 4 s of casting one"))
         self.assertEqual(lines[1], "a cast heal under way at 50% of his 2 hits of 25k or more on his tank, 100% of the 1"
                                    " with a healer ahead standing in reach, 0% of the others; his tank dead with the raid up"
-                                   " 1 time(s) in 1 of 1 pull(s)")
+                                   " 1 time(s) in 1 of 1 pull(s), 0 of them after his Berserk")
         self.assertIsNone(lk.three_row(load(two_pull())))
 
     def test_his_pace_and_what_the_ranged_aim_at_with_the_raid_up(self):
@@ -3734,6 +3734,30 @@ class Trips(unittest.TestCase):
         self.assertEqual(sum(count for name, count in row["aims"].items() if name.endswith("walk")), 1)
         self.assertIn("1 killed by a Spirit Burst, 1.0 each", lk.stretch_text([row]))
         self.assertEqual(lk.stretch_rows(load(records)), [])
+
+    def crossing(self, *records: dict) -> list:
+        where = {"early": spot(270, 5), "over": spot(270, 12)}
+        return short_pull(
+            cast(self.START, LICH_KING, 74297), note(self.START - 9000, BULWARK, "lk.phase", "three"),
+            note(self.START - 8000, BULWARK, "lk.side", "2"), note(self.START - 8000, BULWARK, "lk.tank", "1"),
+            frame(self.START - 500, ((MEND, spot(90, 20), 0, 90.0), (BULWARK, spot(90, 30), 0, 90.0))),
+            self.sword(37000, (MEND, 0, 100.0, self.DEEP), (BULWARK, 5, 80.0, self.DEEP)),
+            note(self.BACK + 500, BULWARK, "lk.side", "1"),
+            frame(self.BACK + 1000, ((MEND, spot(90, 20), 0, 90.0), (BULWARK, spot(90, 30), 0, 90.0))),
+            frame(self.BACK + 4000, ((MEND, where["early"], 0, 90.0),)),
+            frame(self.BACK + 7000, ((MEND, where["over"], 0, 90.0),)), *records)
+
+    def test_the_healers_way_over_at_a_return(self):
+        with mock.patch.object(lk, "RETURN_RAID", 2):
+            self.assertEqual(lk.return_rows(load(self.crossing())), [(7.0, False)])
+            died = blow(self.BACK + 9000, BULWARK, LICH_KING)
+            row, = lk.return_rows(load(self.crossing(died)))
+            self.assertEqual(row, (7.0, True))
+            raged = {"t": self.BACK + 5000, "e": "cast", "s": LICH_KING, "sp": 47008, "tgt": LICH_KING}
+            self.assertEqual(lk.return_rows(load(self.crossing(raged))), [])
+        self.assertEqual(lk.return_rows(load(self.crossing())), [])
+        told = lk.return_text([row, (4.5, False)])
+        self.assertIn("a median 7.0 s after it, later than 6 s in 1; his tank dead within 13 s in 1, 1 of them", told)
 
     def test_the_two_bloodlusts_and_what_he_loses_after_a_return(self):
         him = {"t": 1, "e": "unit", "g": LICH_KING, "en": 36597, "n": "The Lich King", "mhp": 1000000}

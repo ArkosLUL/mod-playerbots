@@ -11,7 +11,7 @@ Reader `tools/botobs/bosses/the_lich_king.py` (sections in its docstring;
 `--summary` prints `--shamblings`, `--shockwave`, `--spirits`, `--shriek`
 and `--infest`; `--guide` judges the guides' tactics and the user's by plan
 decision number; `--ahead` lists 413's and 414's casts, spikes and saves; `--aims`
-measures 402, 403, 410, 413, 414, 416, 423, 433, 445, 447, 463, 465, 470, 471 and rounds 48 to 71, then what the heals ahead cost (424); `--window
+measures 402, 403, 410, 413, 414, 416, 423, 433, 445, 447, 463, 465, 470, 471 and rounds 48 to 72, then what the heals ahead cost (424); `--window
 <report>` sums both over a window),
 tests in `tools/botobs/tests/test_the_lich_king.py`.
 Mechanics and decisions: `docs/raids/icecrown-citadel/the-lich-king.md`.
@@ -24,8 +24,8 @@ and at 25h on one build, then the 10n and 10h checks. No done call yet.
 
 **Polishing** (decision 287): the stuck rule is waived (decision 177's form: rounds go on while each fix
 holds for its own cause) for `winter adds`, `308 plague`, `add tank` and `enrage`, and 323's per-difficulty
-back-out (332); 405 and 409g have none. Newest judged: round 68, 30 pulls a size on `5149ee4bc`: 25h no kill, best 17%; 25n 20 kills.
-69 and 70 run in window 271 and are not judged: their tables of what must show are the last two rounds of `history/`.
+back-out (332); 405 and 409g have none. Newest judged: rounds 69 and 70, 30 pulls a size on `3877c84c9`: 25h no kill, best 12%; 25n 19 kills.
+Round 71 is on test, not judged: what it must show is the last round of `history/`.
 
 **Fight model** (builds `71cd04ca2` to `aeb1f818d`):
 
@@ -75,28 +75,29 @@ back-out (332); 405 and 409g have none. Newest judged: round 68, 30 pulls a size
   One member dead at the return, 48.5 s after the cast, mostly ends the pull.
 - Shockwaves of one Shambling come 20.1-24.8 s apart.
 
-**Compositions** (`2ec4d1f28`, 30 pulls a size, 10 a design; wipes: sixth death, his health then):
+**Compositions** (`3877c84c9`, 30 pulls a size, 10 a design; wipes: sixth death, his health then):
 
 | | 25n kills (clean) | 25n wipes | 25h wipes | He would die at, 25h |
 |---|---|---|---|---|
-| A | 7 (1) | 9:55, 28% | 9:31, 40% | 15:45 |
-| B | 6 (1) | 9:35, 30% | 8:54, 40% | 15:09 |
-| C | 7 (2) | 9:35, 28% | 9:24, 40% | 15:52 |
+| A | 7 (2) | 8:35, 29% | 10:17, 42% | 17:33 |
+| B | 4 (3) | 9:04, 28% | 9:18, 40% | 15:21 |
+| C | 8 (6) | 9:22, 30% | 9:19, 41% | 16:26 |
 
-At 25h A loses most to Val'kyr drops (4.5 a pull, 3.0 in B, C): no warrior or bear tank, two stuns fewer.
+At 25h A loses most to Val'kyr drops (3.6 of a pull's first six deaths, 2.5 in B, C): no warrior or bear tank, two stuns fewer.
 
-**Open failures** by cost (on `2ec4d1f28` unless said):
+**Open failures** by cost (on `3877c84c9` unless said):
 
-1. 25h, too slow even with nobody dead (Berserk 15:00): 130k a second in phase two, 115k without Bloodlust there (r68; back by r70).
-2. 25h, Val'kyr drops: 9.1 a pull, 3.6 dead of them in waves one to six. Her health stays (443).
-3. 25h, Spirit Bursts between two trips: 97 dead in 28 clean windows. No cause proven yet.
-4. 25h, the second winter: 3.9 dead each in 23: 41 to Ice Burst, 17 in its storm's first 8 s, 11 to Raging Spirits (r69).
-5. Vile Spirits, 25n: Spirit Burst 1.24 dead a wave (r69; 1.03 to 1.11 before).
-6. 25h, Infest in phase two: 64 dead with 12 or more alive, 37 of them in a carry, most from its twelfth cast on (r68's question);
-   114 on `5149ee4bc`, without Bloodlust in a wave.
-7. 25h, his tank dead in phase three with the raid up: 15 in 8 pulls, cause unknown.
-8. 25h, phase one Shockwave: 16 dead in 2 pulls, the raid walking past with no stun kept.
-9. 25h, Soul Shriek within 40 s of the second Quake (22 dead on `1831815cc`); in phase two and the first winter about 25 (`2aad9b056`): the doc's Known gaps,
+1. 25h, too slow even with nobody dead (Berserk 15:00): 127k a second in phase two.
+2. 25h, Val'kyr drops: 3.9 dead of them a pull in waves one to six. Her health stays (443).
+3. 25h, Spirit Bursts between two trips: 89 dead in 32 clean windows before the Berserk, 13 after it. Two bursts within a second on the stack; no mend
+   within the rulings found (r72).
+4. 25h, the second winter: 2.7 dead each.
+5. 25h, Infest in phase two: 75 dead with 12 or more alive, 45 in a carry, nearly all from its tenth cast on (r68's question).
+6. Vile Spirits, 25n: Spirit Burst 1.08 dead a wave.
+7. 25h, his tank dead in phase three with the raid up: 10 before the Berserk, 6 after it, in 7 of 21 pulls. Seven within 13 s of a return that crosses (r72's
+   change), two to a swing and Soul Reaper's strike within a second (r72's question).
+8. 25h, phase one Shockwave: 16 dead in 2 pulls (`2ec4d1f28`), the raid walking past with no stun kept.
+9. 25h, Soul Shriek within 40 s of the second Quake: 17 dead; in phase two and the first winter about 25 (`2aad9b056`): the doc's Known gaps,
    and `KeepReaperReach` pulling the free tank between spirit and raid.
 10. Lost Harvests, 25n (`a3b22a94c`): 7 of 94 inside, 3 of 97 in the drain; a tank dead within 20 s of 5 of 10.
 11. Raging Spirits, 25n (`cae373483`): 2.7 dead a pull, nearly all after the sixth death (the doc's Known gaps).
@@ -104,18 +105,13 @@ At 25h A loses most to Val'kyr drops (4.5 a pull, 3.0 in B, C): no warrior or be
 
 **Fixes in place** (what each does: the boss doc's Duties):
 
-- r1-r48 work, but for the phase two heal hold, loose adds, ghouls on the death knight, `405 valkyr`, 25h's spheres, one line at 25n
-  (47%), bursts on three or more and first swings.
-- r49 to r62 (Harvest Soul, Defile, heals ahead, area stuns, 447, Soul Rip, three classes back alone from a drop, nobody on a Vile Spirit, bombs dodged by
-  their landing times): work. Missed: lost Harvests, bursts.
-- r63, heals over time before each Infest, group heals right after it: cover up, deaths not down. It stays (471).
-- r64, nobody shoots a siphoner, the second Quake's wait, Soul Reaper's strike forecast: work.
-- r66, bombs dodged across the whole sword, raises and raid heals inside, a Rebirth kept a trip; the first circle before the first wave; the free tank stands for his own Shockwave: work.
-- r67, the second winter's one pile, leftovers first, one crossing between two trips, boots pressed as the storm starts: stay. Two sphere shooters: work until the Quake.
-  Its broken casts and its casters beside the middle: mended by r69.
-- r68, Bloodlust at the pull and in the first window after his sword: out (r70). Weak raiders healed up before Infest: stays for one more judgement.
-- No pulls yet: r69 (casts broken as the second winter starts, its side by the shortest way out, spheres first before the walk in, casters beside the middle only
-  after his sword), r70 (Bloodlust in the second Val'kyr wave again), r71 (hunters, mages and warlocks apart from the pile in phase two).
+- r1 to r67 work, but for the phase two heal hold, loose adds, ghouls on the death knight, `405 valkyr`, 25h's spheres, one line at 25n
+  (47%), bursts on three or more, first swings and lost Harvests. r63's heals over time cover the raid at each Infest, deaths not down: they stay (471).
+  r67's broken casts and its casters beside the middle: mended by r69.
+- r68, Bloodlust at the pull and in the first window after his sword: out (r70). Weak raiders healed up before Infest: stays.
+- r69, casts broken as the second winter starts, its side by the shortest way out, spheres first before the walk in, casters beside the middle only after his
+  sword; r70, Bloodlust in the second Val'kyr wave: stay.
+- No pulls yet: r71 (hunters, mages and warlocks apart from the pile in phase two), r72 (the Defile after his sword off the raid's way).
 
 **Ideas tried and rejected** (more in the boss doc's Duties and at the end of `history/the-lich-king.md`):
 
@@ -123,6 +119,8 @@ At 25h A loses most to Val'kyr drops (4.5 a pull, 3.0 in B, C): no warrior or be
 - Bloodlust at the pull and after his sword at 25h (r68): 115k a second in phase two for 130k, 114 dead to Infest there for 64 (r70).
 - Of the seven only warlocks, mages or hunters apart, or all of them at (281, 30) or (240, 22): replayed, no better (r65's plan).
 - A third sphere shooter (r69): with two, 4% burst until the Quake. Standing 3 s at the second Quake: raiders in the Soul Shrieks.
+- Healers who stop for a due spike in phase three (r72): the engine gives a moving healer instants only, so there is no cast to stop for.
+- A looser stack against Spirit Bursts (r72): replayed, 0-14% fewer raiders hit.
 - Both tanks leaving 1.5 s after the second Quake's cast (r66): more hit by shrieks.
 
 **User answers in force:** the ICC decisions in
@@ -155,53 +153,73 @@ second (nobody shoots a siphoner, replaces 461) round 64, the third (kept agains
 471: the free tank stands for his own running Shockwave on the way out (r66); r63's heals stay; raiders under 60% healed up before each Infest (r68). 467: heals over time before each Infest, group heals kept for right after it (r63).
 Every mechanic is polished until bots do it in every pull.
 
-**Open questions:** one healer an Infested member (r68); the edge stand with siphoners alive (r69); (150, 8) as the first camp (round 48); the test harness waiting during his outro (round 49); a video of a
+**Open questions:** a save on his tank for a Soul Reaper strike forecast to kill in phase three (r72); one healer an Infested member (r68); the edge stand with siphoners alive (r69); (150, 8) as the first camp (round 48); the test harness waiting during his outro (round 49); a video of a
 healer inside the sword (round 50).
 
-## Round 71 (463's round three: hunters, mages and warlocks apart from the pile in phase two)
+## Round 72 (the Defile after his sword, 25h phase three)
 
-**Read:** no new pulls; 30 a size on `5149ee4bc` (window 268) with this round's three reader lines, for the "before". The plan is
-`plans/the-lich-king-r65-positions.md`, "The move, if you want it all the same"; it advises against it, the user keeps it (471).
+**Read:** 30 pulls at 25h on `3877c84c9` (window 271, rounds 69 and 70 in, 71 not), 21 of them in phase three; 25n's 30 for the verdict only.
 
-**Verdict on rounds 69 and 70:** none yet, both run in window 271.
+**Verdict on round 69: stays.**
 
-**The change** (one code path for every size and difficulty; "the seven" are the hunter, mage and warlock dealers, however many there are):
-
-1. **Their place:** all at (238, 30), seats 1 yd apart, within 2 yd. A puddle on it: (281, 30), else slid up to 20 yd; back once it is clear. Healers, shamans, shadow priests
-   and moonkins stay in the pile. From 43%, at the edge, everybody stands as before.
-2. **Always in the healers' reach:** a place counts only within 34 yd of the camp, and with none they stand in the pile. The plan's fallback alone breaks this: (281, 30) is 38.9 yd
-   from the camp at (150, 12), and heals, the lift before Infest and the heals over time all end at 38.5. From (238, 30) the three camps are 22, 27 and 32 yd off. So nothing
-   in the heals themselves had to change.
-3. **The step in:** with him out of reach of the seat, a bot standing in his reach and within 36 yd of the camp stays there and casts; any other walks to 2 yd inside
-   his reach on the line to its seat, and back once the seat reaches him. Not while its target is a Val'kyr, on a circle walk or with a spell home due. After the called Val'kyr they walk as before.
-4. **Defile on one of them:** it runs toward the middle, off the pile, 12 yd clear of everybody. Running along the ring instead is no better in the replay (25h +1.3k a second for +1.4k, 25n -0.6k
-   for -0.4k), so the plan's rule stays. When the target can't run, they spread round their own place.
-5. **The circle** at (241, 32), at the second place (281, 30). The walk in goes winter, circle, 3 yd to the seat. The third camp's (125, 30) is gone.
-
-6. **A leftover Shambling** in phases two and three is now shot by ranged within 30 yd plus both combat reaches (33.5), as spirits are, not within 30. From (238, 30) its tank's spot is
-   on the edge of 30: in phase two at 25h on `5149ee4bc` 37% of a Shambling's time was within 30 yd of that place and 94% within 33.5, but it lives only 1.6 s a pull there.
-   A leftover Raging Spirit (21.5 s a pull) was within 33.5 yd for 69%. Farther ones they leave to the pile and shoot him.
-
-**Why anybody walks:** out of a puddle on the place, after the called Val'kyr, in to him. Replayed: 21 s more a pull for the seven together at 25h.
-
-**Next pulls must show** (30 a size, `--window`; the first three rows are the new lines, 12 or more alive):
-
-| Figure | `5149ee4bc` | Now (window 271) | Aim | Out |
+| Figure | Before | Now | Aim | |
 |---|---|---|---|---|
-| 25h, dead to Infest in phase two: the seven / the others | 40 / 74 | | no more | the seven over 5 more than Now |
-| 25h, healers within 38.5 yd of one of the seven as it lands; fewer than 3 | 4.7; 2% | | 4.3; 6% | under 3.8 |
-| 25h / 25n, they walk, of their time on foot | 11 / 12% | | 12 / 13% | |
-| the same, seconds a pull together | 204 / 147 | | 225 / 161 | over 300 at 25h |
-| 25h, one of them deals a second: on him / Val'kyrs / the rest | 6.7k / 9.6k / 0.4k | | +0.2k together | under Now by 1k |
-| 25n, the same | 4.9k / 3.3k / 0.3k | | no less | |
-| their time on a place apart (`p2 apart`) | 0% | 0% | over 50% | |
-| 25h, warlocks carried and called for `reach` | 16 of 75 | | 25 | |
-| 25h, others hit as a Defile lands | 0.03 | | 0.1 | over 0.3 |
+| 25h, dead in the storm's first 8 s | 17 | 5 | 5 | met |
+| 25h, hit by it three times or more | 66 | 13 | under 30 | met |
+| 25h, spheres burst in the second winter | 42 of 184 | 20 of 175 | under 12% | met |
+| of those, after the Quake | 37 of 66 | 8 of 48 | under 1 in 4 | met |
+| 25h, Ice Burst dead there | 41 | 18 | 15 | near |
+| 25h, puddle dead there | 4 | 1 | 4 | met |
+| 25h, into Raging Spirits by the Quake | 6.3M | 5.8M | 8M | missed, at its limit; the spheres it pays for are gone, so it stays |
+| 25h, dead to Soul Shriek within 40 s of the Quake | 17 | 17 | 17 | met |
+| 25h, second winter deaths each | 3.9 | 2.7 | 2.5 | near |
+| 25n, bursts on three or more | 344 | 161 | 175 | met |
+| 25n, Spirit Burst dead a wave | 1.24 | 1.08 | 1.03 | near |
 
-Read the seven's damage against Now, not against `5149ee4bc`: that build had no Bloodlust in a wave. Infest deaths at 25n are 0 on `5149ee4bc`, so only 25h judges them.
-The round goes back out as one commit; the reader lines stay.
+**Verdict on round 70: stays**, the lift before Infest too. Phase two's damage 115k → 127k a second (aim 130k), its Infest deaths 114 → 75 (aim 60, out over 87), second winters
+begun with 20 or more 13 → 16 (aim 19), a later Bloodlust in 29 of 30.
 
-**Reader:** `--aims` and `--window` have three lines, on older traces too: Infest deaths of the seven and the others with the healers in reach, their walking, their damage by target.
-**Places to check** (z 840.857): (487.73, -2150.10), seats within 2 yd of it; the circle (488.12, -2152.65). (509.35, -2154.11) was checked in round 60.
-**Shared code:** none. No new probe; `lk.stack` has `p2 apart N` and a ` reach` at its end.
-**Question:** none.
+**1. His tank dead with the raid up** (failure 7): 16 in 7 pulls, 10 before the Berserk. The other 6 are the Berserk's; the reader now splits them.
+
+- 7 of the 10 fall within 13 s of a return from his sword, at 6 returns. He casts Defile within a second of it onto the stacked raid, which at the second and later returns also starts over the middle to
+  its new camp. The target ran by the camp from before the crossing and towards the middle, so the puddle landed on the raid's way: whoever stood within 13 yd stepped off, waited out the
+  cast and then walked round it.
+- 13 such returns with 17 or more alive: half the healers were over at a median 6.8 s. His first swings land at 4-8 s, Soul Reaper's strike at 7-11 s. Later than 6 s his tank died in 5
+  of 7, sooner in 1 of 6. Good landings went outward, (245°, 35.7) in one; bad ones across, (143°, 19.6), (39°, 20.1).
+- The report's cause, healers walking, is true of every such return, so it does not tell the deaths apart. Its mend (a hold on `DueSpike`) can't work: `CanAnswer` gives a moving healer only
+  instants, which it casts on the walk anyway.
+- Two more (631_80, 11:22 and 11:52) had healers standing: a swing and Soul Reaper's strike 0.8 and 0.1 s apart, no save up. No heal answers that: the question below.
+
+**2. Spirit Bursts** (failure 3), no change. 80 of the 89 dead before the Berserk had another burst within 8 s before, a median 0.6 s, 49 with no heal between: ten spirits wake within
+5 s and one soaker catches few. He is named 1-2.7 s before the first descends and in place in time. Only 7 deaths fall within 13 s of a return, so the two failures do not share a cause.
+A looser stack replayed: 0-14% fewer hits.
+
+**The change** (phase three, every size and difficulty):
+
+1. **The target runs off everyone's way** when more than half of those with a place (of the players only a tank) have 10 yd or more to it: to the nearest spot within 18 yd that is 12 yd or more from every
+   raider's line to its place, away from the camp, 40 yd from the middle at most. None there: the old rule.
+2. **The crossing is known first:** the tick picks the camp before the run spot (phase two too), and picks the spot again when the camp moves within 1 s of the cast,
+   as well as the spread from a target that does not run.
+3. **Who is clear in time walks on:** a raider whose own walk takes it 14 yd off the landing before the cast ends no longer stops for it. Not the soaker nor whoever walks a trap off.
+
+**Why anybody walks:** nobody walks more; the target runs up to 18 yd, not 30. Replayed on those returns, raiders that go straight / wait / go round: 292 / 27 / 53 → 369 / 1 / 2; at first
+returns 258 / 21 / 67 → 303 / 17 / 26.
+
+**Next pulls must show** (30 at 25h, `--window`):
+
+| Figure | Now | Aim | Out |
+|---|---|---|---|
+| Half the healers over after a return that crosses | 6.8 s | 5.5 s | |
+| later than 6 s | 7 of 13 | 2 | over 40% |
+| His tank dead within 13 s of one | 6 of 13 | 2 | 6 of 13 or more |
+| His tank dead with the raid up, before the Berserk | 10 | 5 | |
+| Spirit Burst dead a clean window, before the Berserk | 2.8 | no more | over 3.4 |
+| Dead to a Defile in phase three | 0 | 0 | 3 |
+| Others hit as one lands at a return | 0 in 42 | 0 | over 0.1 each |
+| Puddle hits in the 32 s after a return's Defile | 37 in 42 | fewer | over 80 |
+
+**Reader:** `--aims` and `--window` have a line on the returns the raid crosses at, and say how many burst and tank deaths come after the Berserk.
+**Places to check:** none fixed; the run spots are picked live on accepted floor. Typical ones (z 840.857): (519.4, -2092.3), (488.8, -2092.9), (488.8, -2156.4), (521.6, -2157.0).
+**Shared code:** none. No new probe.
+**Question:** may a save (his own button or another's) go up in phase three when the forecast says Soul Reaper's strike will kill him? Today they wait there until after the strike, and 12 of
+61 strikes killed him. Recommended, only for a strike forecast to kill; a yes changes the cooldown plan, a no leaves the deaths where a swing lands with the strike.

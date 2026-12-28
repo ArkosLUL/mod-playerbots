@@ -572,6 +572,10 @@ User call (405): no snap puts a bot back on the platform.
   stack, and with the camp bursts on the tank fell from 5.9 to 4.4 a wave, bursts on three or more doubled. Not in the middle
   itself: replayed, 5 to 6 raiders are hit a wave at (14, 5), 2.7 where they stand, 2.4 in one stack. The soaker is measured from the melee's stack for the same
   reason. A Defile's target there runs to its own side of the ring, as a puddle in the middle would take the camp.
+- **The Defile at his return** (heroic): he casts it within a second of it, onto the stacked raid as it starts for its places. With over half the raid 10 yd or more from its
+  place, in any mode, the target runs to the nearest spot within 18 yd that is 12 yd off everyone's line to its place, away from the camp. Whoever is 14 yd clear of the
+  landing before the cast ends on its own walk goes on, the soaker and a trap's walker aside. A puddle on the way over the middle cost his tank: his first swings
+  land 4-8 s after the return, Soul Reaper's strike at 7-11, and with half the healers over later than 6 s he died in 5 of 7, sooner in 1 of 6 (25H, `3877c84c9`).
 - **The free tank takes the spirits** (user call, 433, after raids on video): 20-25 yd ahead of the stack, into each that wakes
   within 25 yd of it and is down to 8 yd, 10 yd or more off the stack, a button of 12 s or longer once one is within
   10 yd. The immune damage dealer 10 yd ahead before it left 95 of 445 bursts on three or more and 219 dead in 80
@@ -678,6 +682,10 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
 - Vile Spirits: 86 died to Spirit Bursts with two thirds of the raid alive in 30 pulls at 25N (`aeb1f818d`), mostly to two bursts within
   3 s, and only 34 of the 82 off the tanks were a spirit's own target, so shields on those would save about 13. Replayed on 30 pulls of
   `cae373483`: a stand 6 yd apart takes 0-7% off the raid's hits, ranged DPS killing one spirit (260k health) after another 3-7%.
+  At 25H (`3877c84c9`) 80 of 89 had an earlier burst within 8 s, a median 0.6 s, 49 with no heal between: ten spirits wake within 5 s, one soaker catches few. A looser
+  stack: 0-14% fewer hit.
+- His tank in phase three, 25H: a swing and Soul Reaper's strike within a second kill him with healers standing, and no save goes up before that strike (12 of 61 strikes
+  killed him on `3877c84c9`).
 - A Shambling whose emerge taunt misses emerges onto its top threat, often a healer: 6 of 60 at 25N
   on `3a80eba9f`. The reach cap leaves one spawning more than 39 yd from a free tank holding
   another untaunted (3 of 12 such at 25H on `f12edcb70`), and nobody taunts one emerging after the
@@ -793,7 +801,7 @@ the same plus `--traps` with no hit and `reach` over `hold`, Frenzy stuns and ta
 no ranged on a siphoner and 130k a second on him between waves with 13 or more up (`--aims`),
 bomb dodges with under 4 dead to bombs a trip, 8 of 10 trips entered with 15 or more ending with nobody dead (`--aims`), nobody under Z 1049 in there, a Shadowfury ready as the free tank leaves for the first winter (`--aims`) and no
 `winter2` after the return; in the second winter 8M into Raging Spirits by the Quake's landing, 5 dead in 30 pulls in the storm's first 8 s, under 12% of the spheres burst; after a clean return the
-leftovers dead by 21 s and dealers walking under 30% (all in `--aims`).
+leftovers dead by 21 s and dealers walking under 30%; at a return the raid crosses at, half the healers over by 5.5 s (all in `--aims`).
 
 ## Test runs
 
@@ -806,9 +814,9 @@ Two tanks at 25 and 10, five healers at 25, two at 10.
 **Done** by the rule: 8 of 10 clean kills (at most 5 deaths) per roster design on one build at 25N
 (`iccn`) and 25H (`icch`), then one pull per pool at 10N and 10H.
 
-One hundred and seventy-one pulls have beaten him, all at 25N: one on `360f5758b`, 13 alive at 14:30, one on `e548a2feb` at 13:36, five of 30
+One hundred and ninety pulls have beaten him, all at 25N: one on `360f5758b`, 13 alive at 14:30, one on `e548a2feb` at 13:36, five of 30
 on `be4cc1a46` at a median 13:36, three of them clean, seven of 30 on `aeb1f818d` at 13:24 to 14:17, three clean, seven of 30 on `3a9b15526`
-at 13:15 to 13:34 (design medians), three clean, eight of 30 on `bffe98533`, twelve of 30 on `cae373483`, 16 of 30 on `7c35375cf`, nine of 30 on `94687f26f`, 17 of 30 on `0e72df4a2`, 15 of 30 each on `3f392d3a3` and `2aad9b056`, 20 of 30 on `a3b22a94c`, 18 of 30 on `1831815cc`, 20 of 30 on `2ec4d1f28`. The harness calls a wipe 15 s after Fury of Frostmourne, so the
+at 13:15 to 13:34 (design medians), three clean, eight of 30 on `bffe98533`, twelve of 30 on `cae373483`, 16 of 30 on `7c35375cf`, nine of 30 on `94687f26f`, 17 of 30 on `0e72df4a2`, 15 of 30 each on `3f392d3a3` and `2aad9b056`, 20 of 30 on `a3b22a94c`, 18 of 30 on `1831815cc`, 20 of 30 on `2ec4d1f28`, 19 of 30 on `3877c84c9`. The harness calls a wipe 15 s after Fury of Frostmourne, so the
 reader calls the kill. Best health and median wipe over 30 pulls a size, for the builds that changed the plan; the window
 reports hold the rest:
 
@@ -845,7 +853,12 @@ thirds of the raid up in 12; 12 pulls, the free one in 5; 0, a heal under way at
 two leftover Shamblings killed 24 at 25H, each once the free tank had died in phase two's first 5 s. The
 first wave let 17 of 67; 74 of 81 go in time, 8.8; 5.4 a pull went over the edge.
 
-**Now**, 30 pulls a size on `2ec4d1f28` (one pile in the second winter, one crossing between two trips, casters beside the middle). 25H: no kill, best 16%, a median
+**Now**, 30 pulls a size on `3877c84c9` (the second winter by the shortest way out, its casts broken, spheres first; Bloodlust in the second wave). 25H: no kill, best 12%, a median
+39% left, the sixth death at 10:17, 9:18 and 9:19 with him at 42, 40 and 41% (A, B, C); 127k a second on him in phase two, its Infests kill 0.70 a minute, Val'kyr drops 3.9 a pull in waves
+one to six. 22 reach the second winter, 2.7 dead each, 5 in its storm's first 8 s. 21 reach phase three: 32 of 36 trips with 15 or more end with nobody dead, Spirit Bursts kill 2.8 a clean window before the
+Berserk, his tank dies there with the raid up 10 times before it. 25N: 19 kills, 7, 4 and 8 of 10, clean 2, 3 and 6, at 13:17, 12:40 and 12:36; Spirit Burst kills 1.08 a wave, 161 on three or more at once.
+
+Before it, 30 pulls a size on `2ec4d1f28` (one pile in the second winter, one crossing between two trips, casters beside the middle). 25H: no kill, best 16%, a median
 39% left, the sixth death at 9:31, 8:54 and 9:24 with him at 40% (A, B, C). 23 reach the second winter, 3.9 dead each: 41 to Ice Burst, 17 in its storm's first 8 s.
 Spirit Bursts kill 3.5 a clean window between two trips, phase two's Infests 0.59 a minute. 25N: 20 kills, 4 clean; Spirit Burst kills 1.24 a wave, 344 on three or more at once.
 
