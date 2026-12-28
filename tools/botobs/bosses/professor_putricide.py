@@ -528,6 +528,7 @@ FEW_SHARERS = (4, 9)
 FEW_PCT = 25
 LATE_PCT = 20
 TRANSITIONS = ("80%", "35%")
+HOME_NOTE_MS = 400
 HOME = (4364.60, 3225.60)
 HOME_YD = 14.0
 HOME_PCT = 60
@@ -4111,6 +4112,23 @@ def show_cheats(trace: Trace) -> None:
 
 
 WALK_JOBS = {"icc putricide stack": "shares the eruption"}
+
+
+def walk_job_of(trace: Trace) -> Callable:
+    """A walk to the home place in a heroic transition is a job, so that the next eruption is shared."""
+    places: dict[int, list[tuple[int, str]]] = collections.defaultdict(list)
+    for rec in notes(trace, "pp.place"):
+        places[rec["g"]].append((rec["t"], str(rec.get("txt", "")).split(" ")[0]))
+    spans = [(start, stop) for name, start, stop in pull_parts(trace) if name in TRANSITIONS]
+
+    def job(walk) -> str | None:
+        if walk.rule != STAND_WALK or not any(start <= walk.start < stop for start, stop in spans):
+            return None
+        own = places.get(walk.guid, [])
+        last = bisect.bisect_right(own, walk.start + HOME_NOTE_MS, key=lambda place: place[0]) - 1
+        return "goes home to share the next eruption" if last >= 0 and own[last][1] == "home" else None
+
+    return job
 
 SECTIONS = (
     ("phases", "pp.phase, 1 to 3", show_phases),

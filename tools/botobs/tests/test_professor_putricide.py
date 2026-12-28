@@ -13,6 +13,7 @@ import json
 import pathlib
 import sys
 import tempfile
+import types
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from unittest import mock
@@ -2057,6 +2058,20 @@ class Changes(unittest.TestCase):
         self.assertEqual(pp.place_counts(load(pull()[:6])), {})
         frozen = [rec for rec in pull() if rec["e"] != "snap"] + picks
         self.assertEqual(pp.place_counts(load(frozen)), {})
+
+    def test_only_the_walk_home_in_a_heroic_transition_is_a_job(self):
+        picks = [note(51000, ARCANE, "pp.place", "reach 8 #1"), note(95000, ARCANE, "pp.place", "home 20 #2")]
+        trace = load(pull() + picks)
+        parts = {name: (start, stop) for name, start, stop in pp.pull_parts(trace)}
+        self.assertTrue(parts["80%"][0] <= 95000 < parts["80%"][1])
+        job = pp.walk_job_of(trace)
+
+        def walk(when: int, rule: str = pp.STAND_WALK, guid: int = ARCANE) -> types.SimpleNamespace:
+            return types.SimpleNamespace(guid=guid, rule=rule, start=when)
+
+        self.assertTrue(job(walk(94800)))
+        for other in (walk(94000), walk(parts["P3"][0]), walk(95000, pp.DODGE_WALK), walk(95000, guid=MEND)):
+            self.assertIsNone(job(other))
 
     def test_melee_walks_slime_time_and_the_wait_for_the_ooze(self):
         def at(when: int, x: float, *others: tuple[int, float, float]) -> dict:

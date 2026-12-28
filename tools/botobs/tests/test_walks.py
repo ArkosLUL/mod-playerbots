@@ -200,6 +200,13 @@ class WalkingTest(unittest.TestCase):
         self.assertEqual(walking_of(reader, fight.trace(), fight.stop)["areas"], ["pool"])
         self.assertEqual({walk.verdict for walk in judge_of(reader, fight.trace(), fight.stop).run()}, {HIT, JOB})
 
+    def test_the_reader_names_a_single_walk_a_job(self):
+        reader = types.SimpleNamespace(walk_job_of=lambda trace: lambda walk: "home" if walk.guid == MAGE else None)
+        fight = Fight(20).walk(MAGE, 2, (-20.0, 12.0)).walk(WARRIOR, 2, (-3.0, 12.0))
+        verdicts = {walk.guid: walk.verdict for walk in judge_of(reader, fight.trace(), fight.stop).run()}
+        self.assertEqual(verdicts[MAGE], JOB)
+        self.assertNotEqual(verdicts[WARRIOR], JOB)
+
     def test_an_area_in_another_realm_hits_nobody_here(self):
         fight = Fight(20).walk(MAGE, 2, (-20.0, 12.0))
         for hits, verdict in ((None, HIT), (lambda guid, when: guid != MAGE, NOT)):
