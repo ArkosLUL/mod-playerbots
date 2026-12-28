@@ -29,12 +29,22 @@ struct DrakeFixate
     uint32 seen = 0;
 };
 
+struct Flyer
+{
+    ObjectGuid rider;
+    Unit* drake = nullptr;
+    bool heals = false;
+};
+
 struct DrakeInstanceState
 {
     uint32 stackAt = 0;
     float stackAngle = DRAKE_STACK_ANGLE;
     uint32 healersAt = 0;
     std::vector<ObjectGuid> healers;
+    uint32 flightTick = 0;
+    Group* flightGroup = nullptr;
+    std::vector<Flyer> flight;
     std::unordered_map<ObjectGuid, DrakeFixate> fixates;
 };
 
@@ -158,7 +168,7 @@ bool IsFixated(Player* bot)
     return elapsed && *elapsed < SURGE_BEAM_END_MS;
 }
 
-std::vector<ObjectGuid> DrakeHealers(Player* bot)
+std::vector<ObjectGuid> const& DrakeHealers(Player* bot)
 {
     DrakeInstanceState& state = StateFor(bot);
     uint32 const now = getMSTime();
@@ -178,7 +188,7 @@ std::vector<ObjectGuid> DrakeHealers(Player* bot)
 
     state.healersAt = now;
     state.healers = healers;
-    return healers;
+    return state.healers;
 }
 
 bool HealsDrakes(Player* bot, Player* member)
@@ -186,8 +196,24 @@ bool HealsDrakes(Player* bot, Player* member)
     if (!bot->GetGroup())
         return PlayerbotAI::IsHeal(member);
 
-    std::vector<ObjectGuid> const healers = DrakeHealers(bot);
+    std::vector<ObjectGuid> const& healers = DrakeHealers(bot);
     return std::find(healers.begin(), healers.end(), member->GetGUID()) != healers.end();
+}
+
+std::vector<Flyer> const& FlightOf(Player* bot)
+{
+    DrakeInstanceState& state = StateFor(bot);
+    Group* group = bot->GetGroup();
+    if (group && state.flightGroup == group && state.flightTick == WorldTick())
+        return state.flight;
+
+    state.flightTick = WorldTick();
+    state.flightGroup = group;
+    state.flight.clear();
+    for (Player* rider : group ? Raiders(bot) : std::vector<Player*>{bot})
+        if (Unit* drake = MountOf(rider, NPC_WYRMREST_SKYTALON))
+            state.flight.push_back({rider->GetGUID(), drake, HealsDrakes(bot, rider)});
+    return state.flight;
 }
 
 struct FlightNeeds
@@ -201,11 +227,9 @@ struct FlightNeeds
 FlightNeeds LookOverFlight(Player* bot, Unit* own)
 {
     FlightNeeds needs;
-    std::vector<Player*> const riders = bot->GetGroup() ? Raiders(bot) : std::vector<Player*>{bot};
-    for (Player* rider : riders)
+    for (auto const& [rider, drake, heals] : FlightOf(bot))
     {
-        Unit* drake = MountOf(rider, NPC_WYRMREST_SKYTALON);
-        if (!drake || !drake->IsAlive())
+        if (!drake->IsAlive())
             continue;
 
         uint32 const max = drake->GetMaxHealth();
@@ -223,8 +247,7 @@ FlightNeeds LookOverFlight(Player* bot, Unit* own)
 
         uint32 const energy = drake->GetPower(POWER_ENERGY);
         uint32 const ownEnergy = own->GetPower(POWER_ENERGY);
-        if ((energy > ownEnergy || (energy == ownEnergy && rider->GetGUID() < bot->GetGUID())) &&
-            HealsDrakes(bot, rider))
+        if (heals && (energy > ownEnergy || (energy == ownEnergy && rider < bot->GetGUID())))
             ++needs.healersAhead;
     }
     return needs;

@@ -102,6 +102,7 @@ MalygosMemory& MemoryOf(Player* bot);
 Unit* GetMalygos(Player* bot);
 MalygosPhase GetMalygosPhase(Player* bot);
 Unit* MountOf(Player* bot, uint32 entry);
+Player* MainTankOf(Player* bot);
 MalygosAggro const& AggroOf(Player* bot);
 uint32 SpellIdOf(Player* bot, char const* spell);
 Unit* AimOf(Player* bot, Action* action);

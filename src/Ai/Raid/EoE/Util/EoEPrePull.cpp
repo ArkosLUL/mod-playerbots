@@ -5,7 +5,6 @@
  */
 #include "EoEPrePull.h"
 #include "Creature.h"
-#include "EncounterHelpers.h"
 #include "EoEEncounter_Malygos.h"
 #include "EoEEncounter_SpeedKill.h"
 #include "ObjectAccessor.h"
@@ -65,7 +64,7 @@ RaidPrePullJob EoEPrePullJob(PlayerbotAI* botAI, uint32 /*arrival*/, ObjectGuid 
     if (!boss || !boss->IsInCombat())
         return {};
 
-    Player* tank = EncounterHelpers::GetGroupMainTank(bot);
+    Player* tank = MainTankOf(bot);
     Point const place = P1HoldOf(bot, true).at;
 
     RaidPrePullJob job;

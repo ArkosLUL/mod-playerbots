@@ -35,6 +35,14 @@ constexpr float MALYGOS_BEARING_DEADZONE = 1.0f;
 constexpr char const* P1_JOB_NAMES[] = {"tank",   "breath", "aggro", "flank",  "grip",
                                         "hunter", "pool",   "stack", "forward"};
 
+struct MainTankLook
+{
+    uint32 tick = 0;
+    Group* group = nullptr;
+    ObjectGuid guid;
+    Player* living = nullptr;
+};
+
 struct MalygosInstanceState
 {
     uint32 phaseAt = 0;
@@ -44,6 +52,7 @@ struct MalygosInstanceState
     bool layoutLatched = false;
     MalygosP1Layout layout;
     InstanceObjectList creatures;
+    MainTankLook mainTank;
     RaidObs::ObsGuidSet threatBrake{"malygos.brake"};
     std::unordered_map<ObjectGuid, MalygosMemory> memory;
 };
@@ -59,6 +68,15 @@ GuidVector SearchCreatures(Player* bot)
                                    EOE_CACHE_SWEEP_RADIUS,
                                    {NPC_POWER_SPARK, NPC_NEXUS_LORD, NPC_SCION_OF_ETERNITY, NPC_ARCANE_OVERLOAD,
                                     NPC_SURGE_OF_POWER, NPC_STATIC_FIELD, NPC_HOVER_DISK});
+}
+
+MainTankLook const& LookAtMainTank(Player* bot)
+{
+    MainTankLook& known = StateFor(bot).mainTank;
+    Group* group = bot->GetGroup();
+    if (known.tick != WorldTick() || known.group != group || (known.living && !known.living->IsAlive()))
+        known = {WorldTick(), group, PlayerbotAI::GetMainTankGuid(group), GetGroupMainTank(bot)};
+    return known;
 }
 
 MalygosView Look(Player* bot)
@@ -321,6 +339,8 @@ Unit* MountOf(Player* bot, uint32 entry)
     return mount && mount->GetEntry() == entry ? mount : nullptr;
 }
 
+Player* MainTankOf(Player* bot) { return LookAtMainTank(bot).living; }
+
 MalygosAggro const& AggroOf(Player* bot)
 {
     return Once(ViewOf(bot).aggro,
@@ -328,8 +348,9 @@ MalygosAggro const& AggroOf(Player* bot)
                 {
                     Unit* boss = ViewOf(bot).boss;
                     Player* holder = boss ? HeldBy(boss) : nullptr;
-                    return MalygosAggro{PlayerbotAI::IsMainTank(bot), holder == bot,
-                                        holder && PlayerbotAI::IsTank(holder)};
+                    bool const mainTank = bot->GetGroup() ? LookAtMainTank(bot).guid == bot->GetGUID()
+                                                          : PlayerbotAI::IsTank(bot);
+                    return MalygosAggro{mainTank, holder == bot, holder && PlayerbotAI::IsTank(holder)};
                 });
 }
 
@@ -548,7 +569,7 @@ void UpdateThreatBrake(Player* bot)
     view.braked = false;
     if (!bot->GetVehicle() && view.phase == MalygosPhase::P1 && IsRaidDpsBot(bot))
     {
-        Player* tank = GetGroupMainTank(bot);
+        Player* tank = MainTankOf(bot);
         if (view.boss && tank && tank != bot && view.boss->GetHealthPct() >= MALYGOS_PHASE_2_HEALTH_PCT &&
             !SpeedKillReleased(bot))
         {
@@ -593,7 +614,7 @@ bool TricksVetoes(Player* bot, Action* action, RaidSplashCache& /*splash*/)
     if (!InPhase<MalygosPhase::P1>(bot) && !InPhase<MalygosPhase::Transition>(bot))
         return false;
 
-    Player* tank = GetGroupMainTank(bot);
+    Player* tank = MainTankOf(bot);
     return !tank || action->GetTarget() != tank;
 }
 }
