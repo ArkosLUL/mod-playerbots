@@ -27,8 +27,10 @@ Scope: `src/Ai/Raid/EoE/` (31 files, 6,516 lines, 5,044 of them code without bla
 | Round 4, performance advice | brighton-chi's rules held against the code: [eoe-rebuild.PERF-ADVICE.md](eoe-rebuild.PERF-ADVICE.md). `e28da1b79` (tank hold timer moves once a tick, all raids) and `3b1f9700d` on `rr/eoe`, reviewed (`505cc7008`: a main tank without tank strategy never waits), merged as `c534348a3`. Taken: findings 1, 2, 4, 5, 7 (energy check in front, the full check stays, or a refused cast counts as done), 8, 11 to 15, and of 3 only "in combat" before the state lookup. Left: 6, 9, 10 (too small), 16 (would make timed stuns late), 17 (wrong: `CountPools` runs while the view is built, `CreaturesOf` would call itself without end). 18 to 20 belong to #2876, #2985 and the countdown PR. Window 274 runs 30 pulls at 25N with the speed kill on, window 275 30 with it off |
 | Round 4, result, speed kill on (window 274) | 30 of 30 clean, median 4:22 (round 3 4:28). Flip-flops a pull: targets 2.0, goal 17.7, turnbacks 30.3 (`eoe-refs/jitter-round4-speed.json`). |
 | Round 4, result, speed kill off (window 275) | 25N: 30 of 30 clean, median 6:00 (old code 6:06, limit 6:17); the build also holds the druids' form after Rebirth (`ec5f27c32`). Flip-flops a pull: targets 19.9 (old 25.8), of which 15.9 are the swap to a Power Spark and back, goal 23.1 (old 79.3), turnbacks 43.4 (old 71.5) (`eoe-refs/jitter-round4-25n.json`). |
-| Round 4, server time, speed kill off (before window 276) | 10 of 10 clean, dump in `eoe-after4/normal`. Raid code costs 7.7% less a bot pass than the old code, net of the server's own speed (round 2: 0.6% less): actions -23%, multipliers +1%, triggers +10%, nearly all of it `malygos tick`, which builds the view the other rows read. One run a build, and trace readers ran beside its first minute, so read it as "not dearer", not as an exact figure. The ten with the speed kill on (`eoe-after4/speed`) go into window 277 |
-| Round 4, 10N (window 276) | 28 of 30 clean (old code 23), median 8:00, 10 s over the limit of 7:50; by design 8:03, 8:14, 7:49. Both wipes come after 10:30 and are Arcane Storm deaths only, the old code's cause. Part of the gap is which pulls the median counts: the old one leaves out 7 wipes, the new one 2. With a wipe counted as the slowest pull the medians are 8:06 and 7:54. Drake phase over all pulls: 97 s from its start to 30% health against 100 s, and all 30 pulls reach 20% against 27. No verdict yet: 30 more pulls asked for window 278. Flip-flops a pull as in round 3: targets 10.9, goal 18.5, turnbacks 21.4 (`eoe-refs/jitter-round4-10n.json`) |
+| Round 4, server time, speed kill off (before window 276) | 10 of 10 clean, dump in `eoe-after4/normal`. Raid code costs 7.7% less a bot pass than the old code, net of the server's own speed (round 2: 0.6% less): actions -23%, multipliers +1%, triggers +10%, nearly all of it `malygos tick`, which builds the view the other rows read. One run a build, and trace readers ran beside its first minute, so read it as "not dearer", not as an exact figure. |
+| Round 4, server time, speed kill on (before window 277) | 10 of 10 killed, dump in `eoe-after4/speed`. Raid code costs 8.1% less a bot pass than the old code, net of the server's own speed: actions -17.5%, multipliers -6.1%, triggers -2.8%. The server-time limit is met with the speed kill on and off |
+| Round 4, 10N (window 276) | 28 of 30 clean (old code 23), median 8:00, 10 s over the limit of 7:50; by design 8:03, 8:14, 7:49. Both wipes come after 10:30 and are Arcane Storm deaths only, the old code's cause. Part of the gap is which pulls the median counts: the old one leaves out 7 wipes, the new one 2. With a wipe counted as the slowest pull the medians are 8:06 and 7:54. Drake phase over all pulls: 97 s from its start to 30% health against 100 s, and all 30 pulls reach 20% against 27. No verdict yet: 30 more pulls run with round 5. Flip-flops a pull as in round 3: targets 10.9, goal 18.5, turnbacks 21.4 (`eoe-refs/jitter-round4-10n.json`) |
+| Round 5, old mistakes | the user's yes, 2026-12-28: the five mistakes left under "Old mistakes found", reviewed by a fresh agent, no bug found. Goes into `Custom` with the tinker, ready check and healer commits of `rr/eoe`. Pulls: window 280 30 at 10N (they also decide round 4's 10N median) and 30 at 25N with the speed kill off, window 281 30 with it on |
 
 ## The loop
 
@@ -146,15 +148,20 @@ The big PRs stay drafts without `/self-review` for now; the tinker PR is the one
 
 ## Old mistakes found
 
-Copied by round 1. The first two are flip-flop causes, so round 2 fixes them (entries 8 and 9).
+Copied by round 1. Round 2 fixed the two that caused flip-flops (a raider without a drake read Phase 1 in Phase 3, `FightAdds`
+stopped the pet on every tick), round 5 the other five:
 
-- `GetMalygosPhase` answers Phase 1 for a raider who has no drake in Phase 3.
-- `FightAdds` stops the bot's pet again on every tick of Phase 2 while no Nexus Lord is up.
-- `GetMalygosPhase` answers Phase 1 for up to 500 ms after the speed kill's Phase 2 has begun; only the places at the adds are guarded against it.
-- `EndMalygosFight` resets the pet stuns through one bot only.
-- With nothing in reach, a ranged bot leaves a Scion just out of reach for a far Lord, then swaps back (`FightAdds`).
-- A melee bot that owes a disk ride and stands beside the beam can alternate between the dodge and the disk (`SurgeToDodge`).
-- A pet goes to the Lord nearest its owner on each tick, so it can swap between two (`SendPetToLord`).
+- `GetMalygosPhase` answered Phase 1 for up to 500 ms after the speed kill's Phase 2 had begun.
+- `EndMalygosFight` reset the pet stuns through one bot only.
+- With nothing in reach, a ranged bot left a Scion just out of reach for a far Lord, then swapped back (`FightAdds`).
+- A melee bot that owed a disk ride and stood beside the beam could alternate between the dodge and the disk (`SurgeToDodge`).
+- A pet went to the Lord nearest its owner on each tick, so it could swap between two (`SendPetToLord`).
+
+Seen by round 5's review and left, all rare:
+
+- A melee bot whose free disks are all behind the beam may alternate between `reach melee` and the dodge.
+- A pet holding a Lord in the air changes only when the Lord nearest its owner is on the ground.
+- A ranged bot swaps between Lord and Scion when a Lord steps in and out of reach while a Scion stays in reach.
 
 If a row stops running after round 1, look first at: `d3bc30f39` for the Phase 2 adds, `fdda45f1f` for Tricks, the brake and the
 drakes, `a90179d1d` for the speed kill's places and pet stuns, `bd21f99b4` for the cooldown and fire vetoes.
