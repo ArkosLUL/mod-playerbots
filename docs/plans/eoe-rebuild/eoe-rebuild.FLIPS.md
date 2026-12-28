@@ -24,6 +24,7 @@ every 0.1 to 0.5 s. The fix is to block the second mover while the first owns th
 | 6 | Phase 2 ranged: Scion, other Scion, back. Taking and keeping use the same reach, and the Scions circle on that line (31.5 to 33.5 yd) | normal 2.7 | under 0.5 | keep the living current one, take another only when it is at least 3 yd inside reach |
 | 7 | Phase 2 healers: Nexus Lord, other Lord, back, by the generic `dps assist` | normal 2.4 and 0.7 | under 0.5 | block `DpsAssist` for a healer whose target is a living Lord or Scion |
 | 8 | Phase 3: a raider whose drake died plays Phase 1 at height 0, since `GetMalygosPhase` answers P1 for anyone on foot | main tank, 6 of 30 pulls, up to 261 goal flips | none | answer P3 while drakes fly, so that he stands still. Check that no row, rule or note of Phase 3 then misreads a bot without a drake |
+| 9 | Phase 2 pets: while no Nexus Lord is up, the owner stops his pet again on every tick, which also resets its AI. Found by reading in round 1, not counted in a trace | not measured | one stop per change | stop the pet once, when the last Lord dies or the bot takes no Lord |
 
 ## Leave as it is
 

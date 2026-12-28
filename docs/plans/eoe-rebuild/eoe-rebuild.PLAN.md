@@ -15,9 +15,9 @@ Scope: `src/Ai/Raid/EoE/` (31 files, 6,516 lines, 5,044 of them code without bla
 |---|---|
 | Flip-flops of the old code | measured ("Limits" below), causes and fixes in [eoe-rebuild.FLIPS.md](eoe-rebuild.FLIPS.md) |
 | The user's go for "What the go covers" | given, 2026-12-28 |
-| Window 0, old code: results and timing | queued by the progression loop after its window 264, build `a3b22a94c`. Reports in its scratchpad under `window264b/normal`, timing in `build-toc-wt/perf/_pmon/eoe-before/{normal,speed}` |
-| Round 1, rewrite and hot paths | running since 2026-12-28, 13:40 |
-| Round 2, flip-flops | open |
+| Window 0, old code: results and timing | 60 result pulls done ("Limits" below), reports in `build-toc-wt/perf/_pmon/eoe-refs/`; timing runs into `build-toc-wt/perf/_pmon/eoe-before/{normal,speed}`: the first two made no pulls and are repeated, on `1831815cc` |
+| Round 1, rewrite and hot paths | done and reviewed 2026-12-28, `dff7bafb5` to `d3313bbd5` on `rr/eoe`: code lines 5,044 to 4,101. Merge `d3313bbd5` only once the loop's session writes that both timing runs are done |
+| Round 2, flip-flops | running since 2026-12-28, on top of `d3313bbd5` |
 
 ## The loop
 
@@ -54,10 +54,18 @@ Missed by a kill or two, or by under 5% of kill time: 30 more pulls before a ver
 
 ## Limits
 
-**Results**, against window 0 (speed kill: window 234, 30 clean kills of 30, median 4:23, average 4:28). Older normal pulls:
-57 clean of 60, no wipe, medians 6:04 to 6:21 (`3d49bc45e`); 10N 26 kills of 30 at 8:04 (`d0bdaba21`).
+**Results** of the old code:
 
-- Clean kills: no fewer than the old code's less one a design, and no design under 8 of 10.
+| | clean kills | kills | median | by design (A, B, C) |
+|---|---|---|---|---|
+| 25N, window 0 (`a3b22a94c`) | 30 of 30 | 30 | 6:06 | 6:04, 6:13, 6:20 |
+| 25N, older (`3d49bc45e`) | 57 of 60 | 60 | 6:04 to 6:21 | |
+| 10N, window 0 | 23 of 30 | 23 | 7:37 | 9, 6 and 8 kills; B's deaths are to Arcane Storm |
+| 10N, older (`d0bdaba21`) | 26 of 30 | 26 | 8:04 | |
+| speed kill, window 234 (`be4cc1a46`) | 30 of 30 | 30 | 4:23, average 4:28 | 4:26, 4:16, 4:24 |
+
+- Clean kills at 25: no design loses more than one. At 10 the old code itself swings from 23 to 26 of 30: under 22, or under 23 with
+  another cause than Arcane Storm, 30 more pulls decide.
 - Median kill time: at most 3% over the old code's. The goal is not slower at all.
 - Every row that ran before still runs (`coverage_compare.py`); in round 2 only the rows the fixes name may run less.
 - `malygos.py --guide`: no tactic fails in more pulls than before.
@@ -98,4 +106,12 @@ push, a revert, a tactic change.
 
 ## Old mistakes found
 
-None yet.
+Copied by round 1. The first two are flip-flop causes, so round 2 fixes them (entries 8 and 9).
+
+- `GetMalygosPhase` answers Phase 1 for a raider who has no drake in Phase 3.
+- `FightAdds` stops the bot's pet again on every tick of Phase 2 while no Nexus Lord is up.
+- `GetMalygosPhase` answers Phase 1 for up to 500 ms after the speed kill's Phase 2 has begun; only the places at the adds are guarded against it.
+- `EndMalygosFight` resets the pet stuns through one bot only.
+
+If a row stops running after round 1, look first at: `d3bc30f39` for the Phase 2 adds, `fdda45f1f` for Tricks, the brake and the
+drakes, `a90179d1d` for the speed kill's places and pet stuns, `bd21f99b4` for the cooldown and fire vetoes.
