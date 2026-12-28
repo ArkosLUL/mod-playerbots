@@ -268,10 +268,11 @@ a bubble below 35% of its size. **The model does not shrink**: the only honest s
 tick count of its aura 56432. It is never in `"possible targets"`: read it from the EoE creature
 cache.
 
-- `malygos seek bubble` outranks `avoid surge of power`, which is only the fallback for a bot that
-  cannot reach one. The bubble is **latched by GUID** and spread by group slot, or bots hop between
-  bubbles as they shrink. Melee and tanks skip it while a Nexus Lord is near or a free disk waits:
-  they owe the raid a dead Lord and then a ride.
+- `avoid surge of power` is only the fallback for a bot with no bubble to go to. It waits while
+  there is one (`OwesBubble`): outranked by `malygos seek bubble` alone, it still turned the bot
+  round every other tick. The bubble is **latched by GUID** and spread by group slot, or bots hop
+  between bubbles as they shrink. Melee and tanks skip it while a Nexus Lord is near or a free disk
+  waits: they owe the raid a dead Lord and then a ride.
 - **Targets**: a Nexus Lord or Scion only inside `spellDistance` by **`IsWithinCombatRange`**, as
   the Scions hover 20–30 yd up. A held add is kept **by GUID**: matching on entry welded bots to an
   add they could never reach, and re-picking flipped two equidistant Scions forever. Lords come

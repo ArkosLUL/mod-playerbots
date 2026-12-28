@@ -43,7 +43,7 @@ Unit* SurgeToDodge(Player* bot)
         return nullptr;
 
     Unit* surge = NearestCreature(bot, NPC_SURGE_OF_POWER, EOE_SURGE_SEARCH_RADIUS);
-    return surge && bot->GetExactDist2d(surge) < SURGE_BEAM_CLEAR_DISTANCE ? surge : nullptr;
+    return surge && bot->GetExactDist2d(surge) < SURGE_BEAM_CLEAR_DISTANCE && !OwesBubble(bot) ? surge : nullptr;
 }
 
 class AvoidSurgeAction : public MovementAction
