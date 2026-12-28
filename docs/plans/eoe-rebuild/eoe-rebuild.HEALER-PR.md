@@ -1,12 +1,16 @@
 # Healer PR: draft text, and what `Custom` has to take over
 
-Branch `raid-healer-combat-mode` (worktree `build-uldpr-wt/raid-healer-combat-mode`), local only, one commit on `upstream/test-staging`
+Branch `raid-healer-combat-mode` (worktree `build-uldpr-wt/raid-healer-combat-mode`), local only, tip `a69b9b21f` on `upstream/test-staging`
 `781fec99c`. Ordered by the user 2026-12-28, so that RaidObs stays the only difference from `Custom`. Stands alone, no other PR needed.
 
 It does what `Custom`'s `raid healer engine` does (`src/Ai/Raid/RaidHealerEngine.{h,cpp}`, 160 lines with a strategy, trigger, action,
-multiplier and three contexts) with 26 lines: `PlayerbotAI::DoNextAction` puts the healer into the combat engine, and `drop target` leaves
-it there. Two differences: it doesn't depend on `ApplyInstanceStrategies`, and a healer whose target dies stays in the combat engine
-instead of leaving it for one tick.
+multiplier and three contexts) with 44 lines: `PlayerbotAI::DoNextAction` puts the healer into the combat engine, and `drop target` leaves
+it there. Differences, both from the review of 2026-12-28:
+
+- The healer first gets 2 s in the non-combat engine. Upstream's older raids (Gruul, Hyjal, BT, TK, SWP, ZA, Karazhan, Naxxramas) block
+  `dps assist` only in the combat engine, so a switch at once would leave healers without a target for the whole fight.
+- It holds only while a living group member who isn't a healer is in sight and in heal range. The combat engine has no `follow`, so a
+  healer around a corner would stay there.
 
 `Custom` takes it over later and drops `RaidHealerEngine.{h,cpp}`, its three contexts, the two lines in `ApplyInstanceStrategies`, its
 name in `GetInstanceStrategies`, and the doc paragraph in `docs/raids/README.md`. `tools/botobs/bosses/anub_arak.py` reads the old nodes.
@@ -23,7 +27,9 @@ Title: `fix(Raid): Keep healers in combat mode when a boss leaves them no target
 
 A bot without a target goes back to its non-combat strategies. For healers that's a problem in raids, because some boss phases leave them with nothing to attack, like Malygos flying in or a wait between two waves of adds. The raid is still taking damage, but the non-combat strategies have no shields, mana cooldowns or potions, so they heal worse until there's something to attack again.
 
-Now a healer bot stays in combat mode while a raid boss fight is running and it's in combat itself. Outside boss fights, in dungeons, on vehicles and for everyone who isn't a healer nothing changes.
+Now a healer bot stays in combat mode while a raid boss fight is running and it's in combat itself. It first gets two seconds to pick a new target the old way, because some raids only allow that outside combat mode. And it only stays while it can see someone from the group who isn't a healer, otherwise it follows like before, so it doesn't get left behind around a corner.
+
+Outside boss fights, in dungeons, on vehicles and for everyone who isn't a healer nothing changes.
 
 ## How to Test
 
@@ -39,7 +45,7 @@ Now a healer bot stays in combat mode while a raid boss fight is running and it'
 - [x] Minimal (explain below)
 - [ ] Moderate or high (explain below)
 
-The new check first asks if the bot is in combat and in a raid, so for almost every bot it ends there. It only runs for bots that are in combat without a target.
+The new check first asks if the bot is in combat and in a raid, so for almost every bot it ends there. It only runs for bots that are in combat without a target, and it stops at the first group member it can see.
 
 **2. Does this change what bots do by default?**
 - [ ] No
