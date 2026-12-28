@@ -297,6 +297,12 @@ and at the tank's place the blast reaches nobody else.
   and a paladin gives none to a slowed carrier, else two rows pull it back and forth every second.
 - **A warrior tank keeps Demoralizing Shout on his dragon** (`rs halion demoralize`), above Shield Slam, Revenge
   and Devastate, unless Demoralizing Roar, Curse of Weakness or Vindication is on it.
+- **A warlock a realm keeps Curse of Weakness on the other dragons** (`rs halion curse`, `HalionCurse.cpp`), affliction first, else
+  demonology; whatever he is shooting at. His Agony and Doom are blocked meanwhile, for a warlock's curses replace each other on a target.
+  A destruction warlock keeps Curse of the Elements. Never under a warrior tank: of Shout (410 attack power), Roar (408), the curse (478) and
+  Vindication (574) the core keeps the strongest (spell group 1062), whichever came first, so the curse would lock out his shout.
+  Vindication throws the curse off and lasts 10 s: he casts again in each gap. Inside he renews it at 52%, so it runs up to 2 min on.
+  Halion is immune to neither, in no size.
 - Lay on Hands stays with the class nodes (the user).
 
 ## Holding back, cooldowns, movement
@@ -393,7 +399,7 @@ No cheat is left, not even a gated one.
 - **A heroic tank dies faster than a healer reacts**, two hits, 74k together, within 1.8 s (median).
   Predictive healing answers it, but could have reached at most 57 of 114 tank deaths on 25H: for the
   others no healer was alive in range.
-- The dragon of a death knight tank keeps its full attack power: nobody inside can lower it.
+- The dragon of a death knight tank has its full attack power again once the leaving warlock's curse runs out, 2 min after 50%.
 - Of 28 tanks who died with the raid up, 2 had an external of their realm ready. Saving those cast at 80% health or more
   gives 6 more one (replay); 20 die with none left.
 - A lead can sweep a breath over hunters 36-44 yd out (seen once).

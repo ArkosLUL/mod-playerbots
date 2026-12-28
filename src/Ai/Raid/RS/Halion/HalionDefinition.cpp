@@ -12,6 +12,7 @@
 #include "HalionBuffs.h"
 #include "HalionClump.h"
 #include "HalionCovers.h"
+#include "HalionCurse.h"
 #include "HalionLust.h"
 #include "HalionMana.h"
 #include "HalionMultipliers.h"
@@ -70,6 +71,7 @@ void DefineHalion(EncounterBuilder& e)
     e.Node<RsHalionStandTrigger, RsHalionStandAction>(ACTION_RAID + 2, EncounterRow::Mover);
     e.Node<RsHalionChainHealTrigger, RsHalionChainHealAction>(ACTION_RAID + 1.5f);
     e.Node<RsHalionRealmHealTrigger, RsHalionRealmHealAction>(ACTION_MEDIUM_HEAL + 7.5f);
+    e.Node<RsHalionCurseTrigger, RsHalionCurseAction>(ACTION_HIGH + 9.6f);
     e.Node<RsHalionDecayTrigger, RsHalionDecayAction>(ACTION_HIGH + 9.5f);
     e.Node<RsHalionPileWarriorTrigger>("whirlwind", ACTION_HIGH + 6.5f);
     e.Node<RsHalionPileCatTrigger>("swipe (cat)", ACTION_HIGH + 5);
@@ -100,6 +102,8 @@ void DefineHalion(EncounterBuilder& e)
     e.Block("rs halion tricks hold", Role::Any, &IsHalionTricksOwned, 0, {"tricks of the trade"});
     e.Block("rs halion expose saving", Role::Melee, &SavesPointsForExpose, 0, {"rupture", "eviscerate", "envenom"});
     e.Block("rs halion expose before dice", Role::Melee, &SavesPointsOverSliceAndDice, 0, {"slice and dice"});
+    e.Block("rs halion curse hold", Role::Ranged, &KeepsHalionWeak, 0,
+            {"curse of agony", "curse of agony on attacker", "curse of doom"});
     e.Block("rs halion aura hold", Role::Any, &IsHalionAuraHolder, 0,
             {"devotion aura", "retribution aura", "concentration aura", "crusader aura", "frost resistance aura"});
     e.Block("rs halion light judge", Role::Any, &JudgesHalionLight, 0, {"judgement of wisdom"});
