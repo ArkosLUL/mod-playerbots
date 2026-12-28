@@ -6,13 +6,15 @@ The user's ask (2026-12-28): "Let's do a new round of research for LK 25 heroic"
 
 ## Status
 
-2026-12-28: written, waiting for the user's picks. Nothing here is approved yet.
+2026-12-28: the user picked proposals 1 to 7, in this order: 1 (the core fix) first, then 2, 3 and 4 in one round, then 5 and 6 in one round, 7 only once 2
+holds. 8 is not picked. The bug of 1 also goes to AzerothCore, through the session for upstream contributions. His health stays at 1.3: the user was asked
+and gave no word. None is built yet.
 
 Data: 120 pulls at 25 heroic, windows 265, 267, 268 and 271 (newest build `8e31f5fac`, rounds 69 and 70 in, 71 not).
 Sheets: [the windows between two trips](facts/windows.md), [phase two](facts/phase-two.md).
 
-Round 72 of the raid progression loop (branch `rt/polish-the-lich-king-r72`, started 2026-12-28 20:25) looks for the causes of two failures of phase three:
-Spirit Burst deaths, and his tank dead with the raid up. Proposals 2 and 3 are those causes.
+Rounds 71 and 72 are not in this data. 71 is out again (`fa6d0178e`). 72 (`0ef28c485`) keeps the Defile at his return off the raid's way, which lets healers
+reach his tank sooner; it builds none of the proposals. So judge 2 to 4 against pulls with round 72 in, not against the figures here.
 
 ## Result
 
@@ -174,8 +176,8 @@ servers. Not on this server yet. Replayed over our grabs: 57 more over the edge 
 
 - **His health multiplier.** At 1.3 no set of proposals brings kills in the model, at 1.15 a few, at 1.0 about one pull in ten to one in five. The user has
   kept 1.3 so far; only they change it.
-- Why 35 of 120 pulls die in phase two: luck of the grabs first, deaths in the first waves second. Round 71 (warlocks, hunters and mages apart) is measured in
-  window 273 and speaks to it.
+- Why 35 of 120 pulls die in phase two: luck of the grabs first, deaths in the first waves second. Round 71 (warlocks, hunters and mages apart) did not
+  help: more of them died to Infest, for no more damage.
 - Under half health a strike kills whatever button runs (18 of 22). How the holder gets there is not traced.
 - The button plan is a replay on recorded strikes. A tank that lives longer meets more strikes, and Divine Sacrifice needs its own group, which the traces do
   not show.
