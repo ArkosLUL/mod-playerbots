@@ -316,6 +316,7 @@ void RefreshDuties(LkState& st, Player* bot, Creature* boss, uint32 now)
     AssignStuns(st, bot, boss, members, now);
     AssignSilence(st, members);
     AssignWinterSlots(st, members);
+    BreakForWinter(st, boss, members);
     AssignRedirects(st, bot, members, now);
     ApplyHeroicBuffs(st, bot, boss, members);
 }

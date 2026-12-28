@@ -21,7 +21,7 @@ Spell* LkStunnableCast(Unit* add);
 bool Shockwaving(Unit* shambling);
 void AssignStunKeeper(LkState& st, Player* bot, std::vector<Player*> const& members, uint32 now);
 void AssignStuns(LkState& st, Player* bot, Creature* boss, std::vector<Player*> const& members, uint32 now);
-void BreakForWinter(LkState const& st, Creature* boss, std::vector<Player*> const& members, uint32 now);
+void BreakForWinter(LkState const& st, Creature* boss, std::vector<Player*> const& members);
 bool IsLkEnrageAnswered(LkState const& st, Unit* add);
 bool IsLkStunKept(PlayerbotAI* botAI);
 bool IsLkFuryHeld(PlayerbotAI* botAI);
