@@ -98,7 +98,8 @@ bool BehindIsPastEdge(Player* bot)
     Point const from = At(target);
     float const facing = target->GetOrientation();
     float const side = std::remainder(Bearing(from, At(bot)) - facing, 2.0f * RAID_PI) < 0.0f ? -1.0f : 1.0f;
-    float const apart = std::max(Distance(from, At(bot)), bot->GetMeleeRange(target) / 2.0f);
+    float const apart =
+        std::max(bot->GetExactDist(target), bot->GetMeleeRange(target) / 2.0f) - bot->GetCombatReach();
     Point const behind = Ahead(from, facing + side * Radians(SET_BEHIND_DEGREES), apart);
     return Distance(behind, MALYGOS_CENTER_POSITION) > MALYGOS_ANTIFALL_RADIUS;
 }
