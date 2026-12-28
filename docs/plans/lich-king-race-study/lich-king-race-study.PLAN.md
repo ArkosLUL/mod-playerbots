@@ -8,7 +8,7 @@ The user's ask (2026-12-28): "Let's do a new round of research for LK 25 heroic"
 
 2026-12-28: the user picked proposals 1 to 7, in this order: 1 (the core fix) first, then 2, 3 and 4 in one round, then 5 and 6 in one round, 7 only once 2
 holds. 8 is not picked. AzerothCore has a fix for the bug of 1 in an open pull request (#29058), so none of our own goes there. His health stays at 1.3: the
-user was asked and gave no word. None is built yet.
+user was asked and gave no word. 1 is in the core's working tree and pulled from window 278 on, 2 to 4 are round 73 (`215921d2f`), not pulled yet.
 
 Data: 120 pulls at 25 heroic, windows 265, 267, 268 and 271 (newest build `8e31f5fac`, rounds 69 and 70 in, 71 not).
 Sheets: [the windows between two trips](facts/windows.md), [phase two](facts/phase-two.md).

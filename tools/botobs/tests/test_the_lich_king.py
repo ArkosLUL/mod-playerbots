@@ -3427,6 +3427,59 @@ class Still(unittest.TestCase):
         self.assertTrue(any(line.startswith("phase two: 0k damage a second on him") for line in told))
 
 
+class PhaseThreeMoments(unittest.TestCase):
+    def test_the_buttons_at_strikes_and_landings(self):
+        viles = {VILE + index: lk.VILE_SPIRIT for index in range(4)}
+        records = late_pull(
+            frame(70500, ((BULWARK, CENTRE, 0, 90.0), (BASTION, CENTRE, 0, 90.0))),
+            note(70900, BULWARK, "lk.save", "strike 871 by 7801"), aura(71000, BULWARK, 871),
+            cast(72000, LICH_KING, 73799, BULWARK), aura(72010, BULWARK, 73799), aura(74000, BULWARK, 871, 1),
+            aura(76000, BASTION, 6940),
+            dmg(76500, SHIV, 73808, VILE), dmg(77000, BASTION, 73808, VILE + 1),
+            *(dmg(78000, guid, 73808, VILE + 2) for guid in (BASTION, MEND)), blow(78050, MEND, VILE, 73808),
+            dmg(85000, BASTION, 73808, VILE + 3), frame(85500, ((BULWARK, CENTRE, 0, 30.0),)),
+            cast(86000, LICH_KING, 73799, BULWARK), blow(86020, BULWARK, LICH_KING, 73799))
+        trace = load(records)
+        trace.entries.update(viles)
+        row = lk.moment_row(trace)
+        self.assertEqual(row["strikes"], [{"died": False, "health": 90.0, "strong": True},
+                                          {"died": True, "health": 30.0, "strong": False}])
+        self.assertEqual(row["landings"], [{"t": 76500, "full": True, "strong": True, "only": [False, True, False],
+                                            "dead": 1, "free": False}])
+        self.assertEqual(row["booked"], {"strike": 1})
+        told = lk.moment_text([row])
+        self.assertEqual(told[0],
+                         "phase three buttons: a strong one on the tank at 1 of 2 Soul Reaper strike(s) and at 1 of 1"
+                         " landing(s) that hit the free tank; the strike killed 0 of 1 with one and 1 of 1 without, from"
+                         " 50% health up 0 of 1 and 0 of 0; booked strike 1")
+        self.assertIn("33% of 3 burst(s) hit tanks only, 1.00 killed each", told[1])
+
+    def test_a_landing_that_misses_the_free_tank_is_not_judged(self):
+        records = late_pull(*(dmg(76000 + index * 100, SHIV, 73808, VILE + index) for index in range(3)))
+        trace = load(records)
+        trace.entries.update({VILE + index: lk.VILE_SPIRIT for index in range(3)})
+        landing, = lk.moment_row(trace)["landings"]
+        self.assertIsNone(landing["strong"])
+        self.assertIn("at 0 of 0 landing(s)", lk.moment_text([{**lk.moment_row(trace)}])[0])
+
+    def test_shrieks_and_spirits_in_the_crossing(self):
+        def led(when: int, victim: int) -> dict:
+            return frame(when, ((RAGING, CENTRE, victim, 100.0), (victim, CENTRE, 0, 100.0)))
+
+        records = late_pull({"t": 1, "e": "spell", "sp": 73800, "n": "Soul Shriek"}, note(70000, BULWARK, "lk.side", "2"),
+                            led(71000, BASTION), cast(71000, LICH_KING, 70498), note(73000, BULWARK, "lk.side", "1"),
+                            *shriek(75000, (BASTION, SHIV, ARCANE)), blow(75900, SHIV, RAGING, 73800), led(84500, MEND))
+        crossed = lk.moment_row(load(records))["crossed"]
+        self.assertEqual(crossed, [{"hit": 2, "died": 1, "led": 1, "lost": 1}])
+        stayed = [rec for rec in records if rec.get("k") != "lk.side"]
+        self.assertEqual(lk.moment_row(load(stayed))["crossed"], [])
+
+    def test_the_aims_carry_them(self):
+        told = lk.aims_text([lk.aims_row(load(late_pull(cast(71000, LICH_KING, 70498))))])
+        for head in ("phase three buttons: ", "landings of Vile Spirits, 0", "crossings at a Vile Spirits cast, 0"):
+            self.assertTrue(any(line.startswith(head) for line in told), head)
+
+
 def shockwave_cast(when: int) -> dict:
     return {**cast(when, SHAMBLING, 73794), "ct": 1250}
 

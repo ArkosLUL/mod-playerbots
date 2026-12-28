@@ -174,14 +174,16 @@ bool IsDying(Player* member)
 }
 }
 
-bool PredictsHits(IccLichKingPhaseId phase)
-{
-    return PredictsSaves(phase) || phase == IccLichKingPhaseId::Three;
-}
+bool PredictsHits(IccLichKingPhaseId phase) { return BooksSaves(phase); }
 
 bool PredictsSaves(IccLichKingPhaseId phase)
 {
     return phase == IccLichKingPhaseId::One || phase == IccLichKingPhaseId::Two;
+}
+
+bool BooksSaves(IccLichKingPhaseId phase)
+{
+    return PredictsSaves(phase) || phase == IccLichKingPhaseId::Three;
 }
 
 bool HealsWithInstantsOnly(LkState const& st, Player* healer)

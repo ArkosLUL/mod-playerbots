@@ -13,7 +13,9 @@
 #include <vector>
 
 #include "Creature.h"
+#include "LichKingMoments.h"
 #include "LichKingPredict.h"
+#include "LichKingTanks.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -54,6 +56,12 @@ constexpr uint32 SAVE_MISSED_MS = 3000;
 constexpr int32 SAVE_REACT_MS = 150;
 constexpr uint8 EXTERNAL_CUT[] = {40, 30, 100, 30};
 constexpr uint8 STRONG_RANK[] = {0, 2, 1, 3};
+constexpr uint8 SOONEST_RANK[] = {1, 0, 2, 3};
+constexpr uint8 STRONG_PCT = 30;
+constexpr uint32 MOMENT_COVER_MS = 1500;
+constexpr uint32 MOMENT_ONCE_MS = 15000;
+constexpr uint32 SPELL_LAST_STAND = 12975;
+constexpr uint32 SPELL_LAST_STAND_HEALTH = 12976;
 constexpr size_t DRAIN_SAVES_MIN = 2;
 constexpr uint8 SHELL_CUT_PCT = 75;
 constexpr uint8 SHELL_CAP_PCT = 50;
@@ -66,8 +74,8 @@ struct ButtonWorth
 };
 
 constexpr ButtonWorth BUTTONS[] = {
-    {12975, 0, 30}, {871, 60, 0},   {498, 50, 0},   {22812, 20, 0},                              {22842, 0, 10},
-    {61336, 0, 30}, {55233, 0, 15}, {48792, 30, 0}, {SPELL_ANTI_MAGIC_SHELL, SHELL_CUT_PCT, 0}};
+    {SPELL_LAST_STAND, 0, 30}, {871, 60, 0},   {498, 50, 0},   {22812, 20, 0}, {22842, 0, 10},
+    {61336, 0, 30},            {55233, 0, 15}, {48792, 30, 0}, {SPELL_ANTI_MAGIC_SHELL, SHELL_CUT_PCT, 0}};
 
 struct SavePick
 {
@@ -139,24 +147,13 @@ bool ReaperExternalsHeld(LkState const& st)
 
 bool SacrificeOnly(LkState const& st, Player* victim, Creature* boss)
 {
-    return !HasReaper(victim, boss) && !StrikesHarder(victim, boss) && ReaperExternalsHeld(st);
+    return !HasReaper(victim, boss) && ReaperExternalsHeld(st);
 }
 
 bool CutRunning(Player* tank)
 {
     return std::any_of(std::begin(BUTTONS), std::end(BUTTONS), [tank](ButtonWorth const& button)
                        { return button.cutPct && button.spell != SPELL_ANTI_MAGIC_SHELL && tank->HasAura(button.spell); });
-}
-
-Player* StruckTank(Creature* boss)
-{
-    Unit* target = boss->GetVictim();
-    Player* tank = target ? target->ToPlayer() : nullptr;
-    if (!IsLkTankPlayer(tank) || !StrikesHarder(tank, boss) || CutRunning(tank))
-        return nullptr;
-
-    PlayerbotAI* ai = IsLkDutyBot(tank) ? GET_PLAYERBOT_AI(tank) : nullptr;
-    return ai && StrongSave(ai) ? nullptr : tank;
 }
 
 TankForecast const* ForecastOf(LkState const& st, Player* tank)
@@ -207,13 +204,13 @@ bool ButtonCovers(TankForecast const* forecast, uint32 spellId)
 }
 
 SavePick PickExternal(LkState const& st, std::vector<Player*> const& members, Player* tank,
-                      TankForecast const* forecast, uint32 now, bool strong)
+                      TankForecast const* forecast, uint32 now, uint8 const* order)
 {
     SavePick best;
-    auto const rank = [tank, strong](SavePick const& pick)
+    auto const rank = [tank, order](SavePick const& pick)
     {
-        size_t const order = strong && pick.rank < std::size(STRONG_RANK) ? STRONG_RANK[pick.rank] : pick.rank;
-        return std::make_tuple(order, IsLkTankPlayer(pick.by), pick.by->GetExactDist(tank));
+        size_t const place = order && pick.rank < std::size(EXTERNALS) ? order[pick.rank] : pick.rank;
+        return std::make_tuple(place, IsLkTankPlayer(pick.by), pick.by->GetExactDist(tank));
     };
     for (Player* member : members)
     {
@@ -244,20 +241,25 @@ SavePick PickExternal(LkState const& st, std::vector<Player*> const& members, Pl
     return best;
 }
 
+bool Presses(LkState const& st, Player* tank, uint32 now)
+{
+    auto const missed = st.saveMissedMs.find(tank->GetGUID());
+    return IsLkDutyBot(tank) && !UnableToAct(tank) &&
+           (missed == st.saveMissedMs.end() || getMSTimeDiff(missed->second, now) >= SAVE_MISSED_MS);
+}
+
 SavePick PickSave(LkState const& st, std::vector<Player*> const& members, Player* tank, Creature* boss, uint32 now)
 {
     bool const physical = !ReaperKills(st, tank, boss);
     TankForecast const* forecast = ForecastOf(st, tank);
-    auto const missed = st.saveMissedMs.find(tank->GetGUID());
-    bool const presses = IsLkDutyBot(tank) && !UnableToAct(tank) &&
-                         (missed == st.saveMissedMs.end() || getMSTimeDiff(missed->second, now) >= SAVE_MISSED_MS);
+    bool const presses = Presses(st, tank, now);
     if (StrikesHarder(tank, boss))
     {
         uint32 const own = presses ? StrongSave(GET_PLAYERBOT_AI(tank)) : 0;
         if (own && ButtonCovers(forecast, own))
             return {tank, own, 0};
 
-        SavePick const external = PickExternal(st, members, tank, forecast, now, true);
+        SavePick const external = PickExternal(st, members, tank, forecast, now, STRONG_RANK);
         if (external.by || own)
             return external.by ? external : SavePick{tank, own, 0};
     }
@@ -272,11 +274,113 @@ SavePick PickSave(LkState const& st, std::vector<Player*> const& members, Player
                 ButtonCovers(forecast, other))
                 return {tank, other.spell, 0};
 
-    SavePick const external = PickExternal(st, members, tank, forecast, now, false);
+    SavePick const external = PickExternal(st, members, tank, forecast, now, nullptr);
     if (external.by || !button)
         return external;
 
     return {tank, button, 0};
+}
+
+bool IsStrong(ButtonWorth const& button)
+{
+    return button.spell != SPELL_ANTI_MAGIC_SHELL && std::max(button.cutPct, button.healthPct) >= STRONG_PCT;
+}
+
+bool StrongRuns(Player* tank, uint32 forMs)
+{
+    auto const lasts = [tank, forMs](uint32 spellId)
+    {
+        Aura const* aura = tank->GetAura(spellId == SPELL_LAST_STAND ? SPELL_LAST_STAND_HEALTH : spellId);
+        return aura && (aura->GetDuration() < 0 || static_cast<uint32>(aura->GetDuration()) >= forMs);
+    };
+    return lasts(SPELL_PAIN_SUPPRESSION) || lasts(SPELL_HAND_OF_SACRIFICE) || lasts(SPELL_GUARDIAN_SPIRIT) ||
+           lasts(SPELL_DIVINE_SACRIFICE) ||
+           std::any_of(std::begin(BUTTONS), std::end(BUTTONS),
+                       [&lasts](ButtonWorth const& button) { return IsStrong(button) && lasts(button.spell); });
+}
+
+int32 CooldownOf(Player* tank, uint32 spellId)
+{
+    SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId);
+    int32 cooldown = info ? static_cast<int32>(std::max(info->RecoveryTime, info->CategoryRecoveryTime)) : 0;
+    tank->ApplySpellMod(spellId, SPELLMOD_COOLDOWN, cooldown);
+    return cooldown;
+}
+
+uint32 OwnMomentSave(Player* tank, bool strong, bool magic)
+{
+    PlayerbotAI* ai = GET_PLAYERBOT_AI(tank);
+    uint32 best = 0;
+    int32 soonest = 0;
+    for (ButtonWorth const& button : BUTTONS)
+    {
+        if (IsStrong(button) != strong || (!magic && IsMagicOnlyTankDefensive(button.spell)) ||
+            !KnownReady(tank, button.spell) || !ai->CanCastSpell(button.spell, tank))
+            continue;
+
+        int32 const cooldown = CooldownOf(tank, button.spell);
+        if (!best || cooldown < soonest)
+        {
+            best = button.spell;
+            soonest = cooldown;
+        }
+    }
+
+    return best;
+}
+
+SavePick PickMomentSave(LkState const& st, std::vector<Player*> const& members, TankMoment const& moment, uint32 now)
+{
+    bool const presses = Presses(st, moment.tank, now);
+    if (uint32 const own = presses ? OwnMomentSave(moment.tank, true, false) : 0)
+        return {moment.tank, own, 0};
+
+    SavePick const external = PickExternal(st, members, moment.tank, nullptr, now, SOONEST_RANK);
+    if (external.by || !presses)
+        return external;
+
+    uint32 const weak = OwnMomentSave(moment.tank, false, moment.magic);
+    return weak ? SavePick{moment.tank, weak, 0} : SavePick();
+}
+
+void BookSave(LkState& st, Player* tank, SavePick const& pick, LkMoment moment, std::string const& why, uint32 now)
+{
+    st.saves[tank->GetGUID()] = {pick.by->GetGUID(), pick.spell, now, moment};
+    if (RaidObs::Active())
+        RaidObs::Note(tank, "lk.save", why + " " + std::to_string(pick.spell) + " by " + Counter(pick.by->GetGUID()));
+}
+
+void CutCast(Player* by, uint32 inMs)
+{
+    Spell* cast = by->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+    if (cast && cast->getState() == SPELL_STATE_PREPARING &&
+        cast->GetCastTimeRemaining() + SAVE_REACT_MS >= static_cast<int32>(inMs))
+        by->InterruptSpell(CURRENT_GENERIC_SPELL);
+}
+
+void SweepSaves(LkState& st, Player* bot, uint32 now)
+{
+    for (auto itr = st.saves.begin(); itr != st.saves.end();)
+    {
+        TankSave const& save = itr->second;
+        Player* tank = PlayerOf(bot, itr->first);
+        Player* by = PlayerOf(bot, save.by);
+        bool const used = by && by->GetSpellHistory()->HasCooldown(save.spell);
+        bool const late = getMSTimeDiff(save.sinceMs, now) >= SAVE_WAIT_MS;
+        if (used)
+        {
+            st.momentSaves[static_cast<size_t>(save.moment)] = {itr->first, now};
+            if (save.moment != LkMoment::Weak)
+                st.savedMs[itr->first] = now;
+        }
+        else if (late)
+            st.saveMissedMs[save.by] = now;
+
+        if (used || late || !by || UnableToAct(by) || !tank || UnableToAct(tank))
+            itr = st.saves.erase(itr);
+        else
+            ++itr;
+    }
 }
 
 void MirrorExternals(LkState& st)
@@ -355,24 +459,7 @@ uint32 StrongSave(PlayerbotAI* botAI)
 
 void AssignSaves(LkState& st, Player* bot, std::vector<Player*> const& members, Creature* boss, uint32 now)
 {
-    for (auto itr = st.saves.begin(); itr != st.saves.end();)
-    {
-        TankSave const& save = itr->second;
-        Player* tank = PlayerOf(bot, itr->first);
-        Player* by = PlayerOf(bot, save.by);
-        bool const used = by && by->GetSpellHistory()->HasCooldown(save.spell);
-        bool const late = getMSTimeDiff(save.sinceMs, now) >= SAVE_WAIT_MS;
-        if (used)
-            st.savedMs[itr->first] = now;
-        else if (late)
-            st.saveMissedMs[save.by] = now;
-
-        if (used || late || !by || UnableToAct(by) || !tank || UnableToAct(tank))
-            itr = st.saves.erase(itr);
-        else
-            ++itr;
-    }
-
+    SweepSaves(st, bot, now);
     for (TankForecast const& forecast : st.prediction.forecast)
     {
         Player* tank = PlayerOf(bot, forecast.tank);
@@ -389,15 +476,60 @@ void AssignSaves(LkState& st, Player* bot, std::vector<Player*> const& members, 
         if (!pick.by)
             continue;
 
-        st.saves[forecast.tank] = {pick.by->GetGUID(), pick.spell, now};
-        Spell* cast = pick.by->GetCurrentSpell(CURRENT_GENERIC_SPELL);
-        if (forecast.shortBy && cast && cast->getState() == SPELL_STATE_PREPARING &&
-            cast->GetCastTimeRemaining() + SAVE_REACT_MS >= static_cast<int32>(forecast.killMs))
-            pick.by->InterruptSpell(CURRENT_GENERIC_SPELL);
+        BookSave(st, tank, pick, LkMoment::None, why, now);
+        if (forecast.shortBy)
+            CutCast(pick.by, forecast.killMs);
+    }
 
-        if (RaidObs::Active())
-            RaidObs::Note(tank, "lk.save",
-                          std::string(why) + " " + std::to_string(pick.spell) + " by " + Counter(pick.by->GetGUID()));
+    MirrorExternals(st);
+}
+
+void AssignMomentSaves(LkState& st, Player* bot, std::vector<Player*> const& members, Creature* boss, uint32 now)
+{
+    if (st.phase != IccLichKingPhaseId::Three)
+        return;
+
+    SweepSaves(st, bot, now);
+    for (TankMoment const& moment : LkTankMoments(st, members, boss, now, MOMENT_LEAD_MS))
+    {
+        ObjectGuid const guid = moment.tank->GetGUID();
+        MomentSave& done = st.momentSaves[static_cast<size_t>(moment.kind)];
+        bool const once = moment.kind != LkMoment::Low;
+        if (once && done.tank == guid && getMSTimeDiff(done.atMs, now) < MOMENT_ONCE_MS)
+            continue;
+
+        if (StrongRuns(moment.tank, moment.inMs + (once ? MOMENT_COVER_MS : 0)))
+        {
+            if (moment.kind != LkMoment::Strike)
+                done = {guid, now};
+
+            continue;
+        }
+
+        auto const booked = st.saves.find(guid);
+        auto const last = st.savedMs.find(guid);
+        if ((booked != st.saves.end() && booked->second.moment != LkMoment::Weak) ||
+            (last != st.savedMs.end() && getMSTimeDiff(last->second, now) < SAVE_GAP_MS))
+            continue;
+
+        SavePick const pick = PickMomentSave(st, members, moment, now);
+        if (!pick.by)
+            continue;
+
+        BookSave(st, moment.tank, pick, moment.kind, LkMomentName(moment.kind), now);
+        CutCast(pick.by, std::min(moment.inMs, SAVE_WAIT_MS));
+    }
+
+    for (Player* tank : members)
+    {
+        bool const reaper = HasReaper(tank, boss);
+        if (!IsLkTankPlayer(tank) || !tank->IsAlive() || st.saves.count(tank->GetGUID()) ||
+            (!reaper && tank->GetHealthPct() >= LkLowPct(st, tank)) || !Presses(st, tank, now) || IsSaved(tank) ||
+            RunningTankDefensive(tank, false, 0))
+            continue;
+
+        if (uint32 const weak = OwnMomentSave(tank, false, reaper))
+            BookSave(st, tank, {tank, weak, 0}, LkMoment::Weak, LkMomentName(LkMoment::Weak), now);
     }
 
     MirrorExternals(st);
@@ -405,16 +537,14 @@ void AssignSaves(LkState& st, Player* bot, std::vector<Player*> const& members, 
 
 void AssignReaperExternal(LkState& st, Player* bot, std::vector<Player*> const& members, Creature* boss)
 {
-    if (PredictsSaves(st.phase))
+    if (BooksSaves(st.phase))
         return;
 
     st.saves.clear();
     Player* victim = nullptr;
     if (boss->IsInCombat())
     {
-        victim = StruckTank(boss);
-        if (!victim)
-            victim = ReaperVictim(members, boss);
+        victim = ReaperVictim(members, boss);
         if (!victim)
             victim = LowHolder(st, bot);
     }
@@ -530,7 +660,7 @@ Unit* GetLkReaperExternal(PlayerbotAI* botAI, uint32& spellId)
     auto const itr = st->external.find(bot->GetGUID());
     Player* victim = itr != st->external.end() ? PlayerOf(bot, itr->second) : nullptr;
     bool self = false;
-    if (victim && PredictsSaves(st->phase))
+    if (victim && BooksSaves(st->phase))
     {
         auto const save = st->saves.find(victim->GetGUID());
         spellId = save != st->saves.end() && save->second.by == bot->GetGUID() ? save->second.spell : 0;
@@ -549,6 +679,13 @@ Unit* GetLkReaperExternal(PlayerbotAI* botAI, uint32& spellId)
     return target;
 }
 
+bool IsLkMomentExternalDue(PlayerbotAI* botAI)
+{
+    LkState const* st = LiveStateOf(botAI);
+    uint32 spellId = 0;
+    return st && st->phase == IccLichKingPhaseId::Three && GetLkReaperExternal(botAI, spellId);
+}
+
 bool IsLkExternalHeld(PlayerbotAI* botAI)
 {
     LkState const* st = LiveStateOf(botAI);
@@ -559,5 +696,11 @@ bool IsLkSaveHeld(PlayerbotAI* botAI)
 {
     LkState const* st = LiveStateOf(botAI);
     return st && PredictsSaves(st->phase);
+}
+
+bool IsLkSacrificeHeld(PlayerbotAI* botAI)
+{
+    LkState const* st = LiveStateOf(botAI);
+    return st && st->phase == IccLichKingPhaseId::Three;
 }
 }

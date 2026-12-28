@@ -164,7 +164,8 @@ What the generic views miss here:
   cast started before a hit: `cast <tank> by <attacker> size N left P`, P the health percent that hit would leave
   without it, then `through`, `let go` (nobody needed it 0.2 s before landing) or `broken`. `lk.spike` is a heal for a
   tank a next hit could kill: `<tank> with <spell> in <ms> short N`, N the health missing when it was asked. `lk.save`,
-  on the tank, is the one save it gets: `death`, `frenzy` or `siphon`, the spell and who gives it. The shares, deaths,
+  on the tank, is the one save it gets: `death`, `frenzy` or `siphon`, in phase three what it is for
+  (`strike`, `haste`, `landing`, `low`, `weak`), the spell and who gives it. The shares, deaths,
   mana and saves are read off records, so older builds give the before value. Decision 414 runs the same in phase two,
   told in lines of its own: his hits there with his Soul Reaper's apart, tank deaths while two thirds of the raid had
   not died, those within 10 s of a Soul Reaper (his haste lasts that long, whoever has him), and the Shamblings alive in
@@ -177,6 +178,9 @@ What the generic views miss here:
   well both phases' heals ahead were spent (`quality_lines`, `raidobs/healing.py`) and the discipline priests' Power
   Word: Shield casts a minute alive with their part of the heals ahead. A window that ran with
   `Playerbots.RaidPredictiveHealing` on and off gets each half apart.
+- **Phase three's tank buttons**, in `--aims` and `--window`: a strong one is an aura of `STRONG_AURAS` on the tank, so a Divine
+  Sacrifice dropped for its Divine Guardian counts as none. A landing is three or more Vile Spirit bursts with no gap over 6 s,
+  judged from the first that hits the free tank.
 - **`lk.trap` also carries melee reach** round a trap: `reach` walks to a clear spot by the pick,
   `hold` waits with none. `step` leaves the trap the raid steps on for towards the bot's next place. `--traps` names, per fresh dodge (one after a value other than a dodge), the
   bot's last accepted walk in the 1.5 s before it, the dodge walk left out: the walk that led it back in.
@@ -459,7 +463,7 @@ KEY_PHASES = {
     "lk.burst": frozenset({"two"}),
     "lk.ahead": frozenset({"one", "two"}),
     "lk.spike": frozenset({"one", "two"}),
-    "lk.save": frozenset({"one", "two"}),
+    "lk.save": frozenset({"one", "two", "three"}),
 }
 OFF = ("none", "0")
 LIST_LIMIT = 8
@@ -866,6 +870,13 @@ TANK_DEATH_WAKE_MS = 6000
 SHOCKWAVE_WIPE = 5
 PALADIN_MANA_PCT = 25.0
 SAVE_AURAS = frozenset({871, 498, 22812, 22842, 61336, 12976, 55233, 48792, 33206, 6940, 47788})
+STRONG_AURAS = frozenset({871, 498, 61336, 12976, 48792, 33206, 6940, 47788, 64205})
+STRIKE_HALF_PCT = 50
+LANDING_BURSTS = 3
+LANDING_GAP_MS = 6000
+LANDING_BUTTON_MS = 1500
+CROSS_SHRIEK_MS = 13000
+CROSS_KEPT_MS = 14000
 SAVE_OVERLAP_MS = 1000
 SAVE_RECENT_MS = 10000
 SPIKE_LOOK_MS = 3000
@@ -3245,6 +3256,115 @@ def strike_text(rows: list[dict]) -> str:
         told.append(f"phase {phase} {len(struck)}, {sum(row['died'] for row in struck)} killed by it,"
                     f" {sum(row['died'] and row['up'] for row in struck)} with the raid up")
     return f"Soul Reaper strikes on a tank: {'; '.join(told)}"
+
+
+def landing_rows(trace: Trace) -> list[dict]:
+    """Per landing of Vile Spirits in phase three, LANDING_BURSTS or more bursts with no gap over LANDING_GAP_MS: `strong`,
+    whether a strong button ran on the free tank within LANDING_BUTTON_MS of the first burst that hit it, None if none did,
+    `only`, whether each burst hit tanks only, `full` with HARVEST_UP of the raid alive, `dead`, the non-tanks a burst killed
+    in it, and `free`, the free tank dead in it, by anything."""
+    steps, roster = icc.phase_steps(trace), roster_guids(trace)
+    tanks = {guid for guid in roster if trace.role(guid) == "tank"}
+    roles, spans, alive = spans_of(trace, "lk.tank"), save_spans(trace, STRONG_AURAS), alive_check(trace, roster)
+    deaths = combat_deaths(trace)
+    groups: list[list[tuple[int, int, set[int]]]] = []
+    for burst in spirit_bursts(trace):
+        if phase_at(steps, burst[1]) != "three":
+            continue
+        if groups and burst[1] - groups[-1][-1][1] < LANDING_GAP_MS:
+            groups[-1].append(burst)
+        else:
+            groups.append([burst])
+    part, whole = HARVEST_UP
+    rows = []
+    for group in groups:
+        if len(group) < LANDING_BURSTS:
+            continue
+        start, stop = group[0][1], group[-1][1]
+        free = next((guid for guid in tanks if role_at(roles, guid, start) == "free"), None)
+        first = next((when for _, when, hit in group if free in hit), None)
+        rows.append({
+            "t": start, "full": sum(alive(guid, start) for guid in roster) * whole >= len(roster) * part,
+            "strong": None if first is None else any(at <= first + LANDING_BUTTON_MS and until > first
+                                                     for at, until, _ in spans.get(free, [])),
+            "only": [hit <= tanks for _, _, hit in group],
+            "dead": sum(rec["g"] not in tanks and last_blow(rec) in SPIRIT_BURST
+                        and start <= rec["t"] <= stop + DEATH_AFTER_HIT_MS for rec in deaths),
+            "free": any(rec["g"] == free and start <= rec["t"] <= stop + LANDING_BUTTON_MS for rec in deaths)})
+    return rows
+
+
+def crossing_shrieks(trace: Trace) -> list[dict]:
+    """Per Vile Spirits cast the raid changes sides at: `hit` and `died`, by Soul Shrieks past their victim in
+    CROSS_SHRIEK_MS, `led`, the Raging Spirits on a tank at the cast, and `lost`, those alive on nobody's tank
+    CROSS_KEPT_MS later."""
+    casts = vile_casts(trace)
+    if not casts:
+        return []
+    shrieks, samples = shriek_rows(trace), spirit_samples(trace)
+    tanks = {guid for guid in roster_guids(trace) if trace.role(guid) == "tank"}
+    sides = [when for _, when in side_steps(trace)]
+
+    def victim(rows: list, when: int) -> int | None:
+        return next((guid for at, guid, health in reversed(rows) if at <= when and when - at <= SNAP_GAP_MS and health > 0), None)
+
+    out = []
+    for start in casts:
+        if not any(start <= when <= start + CROSS_SHRIEK_MS for when in sides):
+            continue
+        mine = [row for row in shrieks if start <= row["cast"] <= start + CROSS_SHRIEK_MS]
+        led = [rows for rows in samples.values() if victim(rows, start) in tanks]
+        after = [victim(rows, start + CROSS_KEPT_MS) for rows in led]
+        out.append({"hit": sum(row["hit"] for row in mine), "died": sum(row["died"] for row in mine), "led": len(led),
+                    "lost": sum(guid is not None and guid not in tanks for guid in after)})
+    return out
+
+
+def moment_row(trace: Trace) -> dict:
+    """What round 73 is judged by, one pull. A strike's `strong` is a strong button running on its tank then, `health` the
+    tank's in the snapshot before it."""
+    spans = save_spans(trace, STRONG_AURAS)
+    seen = track(trace, tank_guids(trace), ("t", "hp"))
+    strikes = []
+    for row in strike_rows(trace):
+        if row["phase"] != "three":
+            continue
+        rows = seen.get(row["tank"], [])
+        index = bisect.bisect_left(rows, row["t"], key=lambda sample: sample[0])
+        strikes.append({"died": row["died"], "health": rows[index - 1][1] if index else None,
+                        "strong": any(at <= row["t"] < until + STRIKE_LEAD_MS for at, until, _ in spans.get(row["tank"], []))})
+    return {"strikes": strikes, "landings": landing_rows(trace), "crossed": crossing_shrieks(trace),
+            "booked": save_reasons(trace, "three")}
+
+
+def moment_text(rows: list[dict]) -> list[str]:
+    strikes = [strike for row in rows for strike in row["strikes"]]
+    landings = [landing for row in rows for landing in row["landings"]]
+    crossed = [cross for row in rows for cross in row["crossed"]]
+    booked = sum((row["booked"] for row in rows), collections.Counter())
+    fit = [strike for strike in strikes if strike["health"] is not None and strike["health"] >= STRIKE_HALF_PCT]
+    met = [landing for landing in landings if landing["strong"] is not None]
+    full = [landing for landing in landings if landing["full"]]
+    only = [on_tanks for landing in full for on_tanks in landing["only"]]
+
+    def killed(of: list[dict], strong: bool) -> str:
+        mine = [strike for strike in of if strike["strong"] == strong]
+        return f"{sum(strike['died'] for strike in mine)} of {len(mine)}"
+
+    part, whole = HARVEST_UP
+    return [
+        f"phase three buttons: a strong one on the tank at {sum(strike['strong'] for strike in strikes)} of {len(strikes)}"
+        f" Soul Reaper strike(s) and at {sum(landing['strong'] for landing in met)} of {len(met)} landing(s) that hit the"
+        f" free tank; the strike killed {killed(strikes, True)} with one and {killed(strikes, False)} without, from"
+        f" {STRIKE_HALF_PCT}% health up {killed(fit, True)} and {killed(fit, False)}; booked {counted(booked)}",
+        f"landings of Vile Spirits, {len(landings)}: {sum(landing['dead'] for landing in landings)} killed by a burst besides"
+        f" tanks, the free tank dead in {sum(landing['free'] for landing in landings)}; {len(full)} with {part} in {whole}"
+        f" of the raid alive: {share(sum(only), len(only))} of {len(only)} burst(s) hit tanks only,"
+        f" {sum(landing['dead'] for landing in full) / max(len(full), 1):.2f} killed each",
+        f"crossings at a Vile Spirits cast, {len(crossed)}: Soul Shrieks in the first {CROSS_SHRIEK_MS // 1000} s hit"
+        f" {sum(cross['hit'] for cross in crossed)} past their victim and killed {sum(cross['died'] for cross in crossed)};"
+        f" {sum(cross['lost'] for cross in crossed)} of {sum(cross['led'] for cross in crossed)} Raging Spirit(s) a tank had"
+        f" at the cast on somebody else {CROSS_KEPT_MS // 1000} s later"]
 
 
 def guide_reaper_deaths(trace: Trace) -> tuple[str, bool | None]:
@@ -6223,13 +6343,13 @@ def tank_blows(trace: Trace, phase: str = "one") -> list[dict]:
     return out
 
 
-def save_spans(trace: Trace) -> dict[int, list[tuple[int, int, int]]]:
-    """Per tank: `(start, stop, spell)` of each button or external on it, in order."""
+def save_spans(trace: Trace, auras: frozenset = SAVE_AURAS) -> dict[int, list[tuple[int, int, int]]]:
+    """Per tank: `(start, stop, spell)` of each button or external of `auras` on it, in order."""
     tanks = tank_guids(trace)
     began: dict[tuple[int, int], int] = {}
     out: dict[int, list[tuple[int, int, int]]] = {}
     for rec in trace.of("aura"):
-        if rec.get("sp") not in SAVE_AURAS or rec.get("d") not in tanks:
+        if rec.get("sp") not in auras or rec.get("d") not in tanks:
             continue
         key = (rec["d"], rec["sp"])
         if not rec.get("r"):
@@ -7386,7 +7506,7 @@ def aims_row(trace: Trace) -> dict:
             "storm": storm_row(trace),
             "prep": prep, "lift": lift_row(trace, prep["infests"]),
             "carry": carry_row(trace), "ready": wave_ready_row(trace), "still": still_row(trace),
-            "siphoners": siphoner_row(trace), "strikes": strike_rows(trace), "moves": move_shockwaves(trace),
+            "siphoners": siphoner_row(trace), "strikes": strike_rows(trace), "moments": moment_row(trace), "moves": move_shockwaves(trace),
             "area": area_row(trace),
             "wave": wave_row(trace), "returns": returns_row(trace), "apart": apart_row(trace),
             "lust": lust_row(trace), "cooldowns": cooldown_row(trace), "spent": spent_row(trace), "entrance": entrance_row(trace),
@@ -7496,6 +7616,7 @@ def aims_text(rows: list[dict]) -> list[str]:
     threes = [row["three"] for row in rows if row["three"]]
     if threes:
         lines += [f"phase three, {line}" for line in three_text(threes)]
+        lines += moment_text([row["moments"] for row in rows])
     return lines + spent_text([row["spent"] for row in rows])
 
 

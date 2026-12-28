@@ -5891,3 +5891,72 @@ stays out for the damage: 17.2k a second each again, 9.6k on the Val'kyrs; 25n b
 **Places to check** (z 840.857): (487.73, -2150.10), seats within 2 yd of it; the circle (488.12, -2152.65). (509.35, -2154.11) was checked in round 60.
 **Shared code:** none. No new probe; `lk.stack` has `p2 apart N` and a ` reach` at its end.
 **Question:** none.
+
+## Round 72 (the Defile after his sword, 25h phase three)
+
+**Read:** 30 pulls at 25h on `3877c84c9` (window 271, rounds 69 and 70 in, 71 not), 21 of them in phase three; 25n's 30 for the verdict only.
+
+**Verdict on round 69: stays.**
+
+| Figure | Before | Now | Aim | |
+|---|---|---|---|---|
+| 25h, dead in the storm's first 8 s | 17 | 5 | 5 | met |
+| 25h, hit by it three times or more | 66 | 13 | under 30 | met |
+| 25h, spheres burst in the second winter | 42 of 184 | 20 of 175 | under 12% | met |
+| of those, after the Quake | 37 of 66 | 8 of 48 | under 1 in 4 | met |
+| 25h, Ice Burst dead there | 41 | 18 | 15 | near |
+| 25h, puddle dead there | 4 | 1 | 4 | met |
+| 25h, into Raging Spirits by the Quake | 6.3M | 5.8M | 8M | missed, at its limit; the spheres it pays for are gone, so it stays |
+| 25h, dead to Soul Shriek within 40 s of the Quake | 17 | 17 | 17 | met |
+| 25h, second winter deaths each | 3.9 | 2.7 | 2.5 | near |
+| 25n, bursts on three or more | 344 | 161 | 175 | met |
+| 25n, Spirit Burst dead a wave | 1.24 | 1.08 | 1.03 | near |
+
+**Verdict on round 70: stays**, the lift before Infest too. Phase two's damage 115k → 127k a second (aim 130k), its Infest deaths 114 → 75 (aim 60, out over 87), second winters
+begun with 20 or more 13 → 16 (aim 19), a later Bloodlust in 29 of 30.
+
+**1. His tank dead with the raid up** (failure 7): 16 in 7 pulls, 10 before the Berserk. The other 6 are the Berserk's; the reader now splits them.
+
+- 7 of the 10 fall within 13 s of a return from his sword, at 6 returns. He casts Defile within a second of it onto the stacked raid, which at the second and later returns also starts over the middle to
+  its new camp. The target ran by the camp from before the crossing and towards the middle, so the puddle landed on the raid's way: whoever stood within 13 yd stepped off, waited out the
+  cast and then walked round it.
+- 13 such returns with 17 or more alive: half the healers were over at a median 6.8 s. His first swings land at 4-8 s, Soul Reaper's strike at 7-11 s. Later than 6 s his tank died in 5
+  of 7, sooner in 1 of 6. Good landings went outward, (245°, 35.7) in one; bad ones across, (143°, 19.6), (39°, 20.1).
+- The report's cause, healers walking, is true of every such return, so it does not tell the deaths apart. Its mend (a hold on `DueSpike`) can't work: `CanAnswer` gives a moving healer only
+  instants, which it casts on the walk anyway.
+- Two more (631_80, 11:22 and 11:52) had healers standing: a swing and Soul Reaper's strike 0.8 and 0.1 s apart, no save up. No heal answers that: the question below.
+
+**2. Spirit Bursts** (failure 3), no change. 80 of the 89 dead before the Berserk had another burst within 8 s before, a median 0.6 s, 49 with no heal between: ten spirits wake within
+5 s and one soaker catches few. He is named 1-2.7 s before the first descends and in place in time. Only 7 deaths fall within 13 s of a return, so the two failures do not share a cause.
+A looser stack replayed: 0-14% fewer hits.
+
+**The change** (phase three, every size and difficulty):
+
+1. **The target runs off everyone's way** when more than half of those with a place (of the players only a tank) have 10 yd or more to it: to the nearest spot within 18 yd that is 12 yd or more from every
+   raider's line to its place, away from the camp, 40 yd from the middle at most. None there: the old rule.
+2. **The crossing is known first:** the tick picks the camp before the run spot (phase two too), and picks the spot again when the camp moves within 1 s of the cast,
+   as well as the spread from a target that does not run.
+3. **Who is clear in time walks on:** a raider whose own walk takes it 14 yd off the landing before the cast ends no longer stops for it. Not the soaker nor whoever walks a trap off.
+
+**Why anybody walks:** nobody walks more; the target runs up to 18 yd, not 30. Replayed on those returns, raiders that go straight / wait / go round: 292 / 27 / 53 → 369 / 1 / 2; at first
+returns 258 / 21 / 67 → 303 / 17 / 26.
+
+**Next pulls must show** (30 at 25h, `--window`):
+
+| Figure | Now | Aim | Out |
+|---|---|---|---|
+| Half the healers over after a return that crosses | 6.8 s | 5.5 s | |
+| later than 6 s | 7 of 13 | 2 | over 40% |
+| His tank dead within 13 s of one | 6 of 13 | 2 | 6 of 13 or more |
+| His tank dead with the raid up, before the Berserk | 10 | 5 | |
+| Spirit Burst dead a clean window, before the Berserk | 2.8 | no more | over 3.4 |
+| Dead to a Defile in phase three | 0 | 0 | 3 |
+| Others hit as one lands at a return | 0 in 42 | 0 | over 0.1 each |
+| Puddle hits in the 32 s after a return's Defile | 37 in 42 | fewer | over 80 |
+
+**Reader:** `--aims` and `--window` have a line on the returns the raid crosses at, and say how many burst and tank deaths come after the Berserk.
+**Places to check:** none fixed; the run spots are picked live on accepted floor. Typical ones (z 840.857): (519.4, -2092.3), (488.8, -2092.9), (488.8, -2156.4), (521.6, -2157.0).
+**Shared code:** none. No new probe.
+**Verdict and the answer to the question:** in round 73.
+**Question:** may a save (his own button or another's) go up in phase three when the forecast says Soul Reaper's strike will kill him? Today they wait there until after the strike, and 12 of
+61 strikes killed him. Recommended, only for a strike forecast to kill; a yes changes the cooldown plan, a no leaves the deaths where a swing lands with the strike.
