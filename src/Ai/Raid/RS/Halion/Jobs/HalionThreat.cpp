@@ -33,6 +33,7 @@ constexpr uint32 RELEASE_AFTER_HIT_MS = 5000;
 constexpr uint32 RELEASE_LATEST_MS = 8000;
 constexpr uint32 REDIRECT_OPENER_MS = 10000;
 constexpr uint32 BRAKE_EARLY_MS = 20000;
+constexpr uint32 SPARE_TANK_HOLD_MS = 12000;
 constexpr HalionBrake EARLY_BRAKE{0.9f, 0.8f};
 constexpr HalionBrake LATER_BRAKE{1.0f, 0.95f};
 constexpr uint32 EASE_STEP = 2;
@@ -171,6 +172,12 @@ std::vector<char const*> PullsOf(Player* tank)
     }
 }
 
+bool HoldsAsSpareTank(HalionState const& state, Player* bot, HalionDragon const& dragon)
+{
+    return IsTankPlayer(bot) && getMSTimeDiff(dragon.activeMs, getMSTime()) < SPARE_TANK_HOLD_MS &&
+           DragonTank(state, bot);
+}
+
 HalionHold HoldFor(HalionState const& state, Player* bot, HalionHold before)
 {
     if (AimsNow(state, bot, AIM_AHEAD))
@@ -180,7 +187,7 @@ HalionHold HoldFor(HalionState const& state, Player* bot, HalionHold before)
     if (!dragon.active || !IsDutyBot(bot) || IsHealer(bot) || OwnsDragon(state, bot) || RedirectRuns(bot))
         return HalionHold::None;
 
-    if (!dragon.released)
+    if (!dragon.released || HoldsAsSpareTank(state, bot, dragon))
         return HalionHold::Opener;
 
     if (NearsTheTank(state, bot, dragon, before == HalionHold::Threat))

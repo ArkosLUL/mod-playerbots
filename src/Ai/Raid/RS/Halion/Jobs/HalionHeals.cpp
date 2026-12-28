@@ -26,6 +26,7 @@ namespace RsHalion
 namespace
 {
 constexpr uint32 HEAL_AFTER_TANK_MS = 1500;
+constexpr uint32 WAKE_QUIET_MS = 2500;
 constexpr float GROUP_HEAL_UNDER_PCT = 85.0f;
 constexpr std::size_t GROUP_HEAL_FROM = 3;
 constexpr float GROUP_HEAL_REACH = 15.0f;
@@ -219,10 +220,13 @@ bool IsHalionHealEarly(PlayerbotAI* botAI)
 {
     HalionState const* state = LiveState(botAI);
     Player* bot = botAI->GetBot();
-    if (!state || state->stage != HalionStage::Physical || !IsDutyBot(bot) || !IsHealer(bot))
+    if (!state || state->stage == HalionStage::Twilight || !IsDutyBot(bot) || !IsHealer(bot))
         return false;
 
     HalionDragon const& dragon = state->physical;
+    if (state->stage == HalionStage::Both)
+        return RealmOf(bot) == HalionRealm::Physical && getMSTimeDiff(dragon.activeMs, getMSTime()) < WAKE_QUIET_MS;
+
     bool const tanked = dragon.heldMs && getMSTimeDiff(dragon.heldMs, getMSTime()) >= HEAL_AFTER_TANK_MS;
     return !dragon.released && !tanked;
 }
