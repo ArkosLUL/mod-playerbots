@@ -199,6 +199,9 @@ bool RsHalionTauntAction::Execute(Event /*event*/)
     if (HalionAreaTauntDue(botAI))
         return EncounterHelpers::CastAreaShout(botAI);
 
+    if (Player* defended = GetHalionDefended(botAI))
+        return botAI->CastSpell("righteous defense", defended);
+
     Unit* target = GetHalionTauntTarget(botAI);
     if (!target || !EncounterHelpers::CastClassTaunt(botAI, target))
         return false;

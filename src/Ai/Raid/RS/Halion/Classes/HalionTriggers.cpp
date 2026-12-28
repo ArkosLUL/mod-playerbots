@@ -90,7 +90,10 @@ bool RsHalionTargetTrigger::IsActive()
            RaidPetOffPick(botAI, target);
 }
 
-bool RsHalionTauntTrigger::IsActive() { return HalionAreaTauntDue(botAI) || GetHalionTauntTarget(botAI); }
+bool RsHalionTauntTrigger::IsActive()
+{
+    return HalionAreaTauntDue(botAI) || GetHalionTauntTarget(botAI) || GetHalionDefended(botAI);
+}
 
 bool RsHalionGripTrigger::IsActive() { return GetHalionGripTarget(botAI) != nullptr; }
 
