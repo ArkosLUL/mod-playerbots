@@ -10,6 +10,8 @@
 #include "EoEEncounter_SpeedKill.h"
 #include "RaidPrePullSteps.h"
 #include "Strategy.h"
+#include <algorithm>
+#include <cmath>
 
 using namespace EyeOfEternity;
 
@@ -66,6 +68,20 @@ bool TargetSlides(Player* bot)
     Unit* target = InPhase<MalygosPhase::P2>(bot) ? CurrentTargetOf(bot) : nullptr;
     Unit* disk = target ? target->GetVehicleBase() : nullptr;
     return disk && disk->isMoving();
+}
+
+bool BehindIsPastEdge(Player* bot)
+{
+    Unit* target = OnFoot(bot) ? CurrentTargetOf(bot) : nullptr;
+    if (!target)
+        return false;
+
+    Point const from = At(target);
+    float const facing = target->GetOrientation();
+    float const side = std::remainder(Bearing(from, At(bot)) - facing, 2.0f * RAID_PI) < 0.0f ? -1.0f : 1.0f;
+    float const apart = std::max(Distance(from, At(bot)), bot->GetMeleeRange(target) / 2.0f);
+    Point const behind = Ahead(from, facing + side * Radians(SET_BEHIND_DEGREES), apart);
+    return Distance(behind, MALYGOS_CENTER_POSITION) > MALYGOS_ANTIFALL_RADIUS;
 }
 
 bool TargetsAdd(Player* bot)
@@ -158,6 +174,7 @@ void DefineMalygos(EncounterBuilder& e)
     e.Exclusive("malygos", Role::Any, Rule<&OnDisk>, 0, {"malygos ride disk", "malygos target", "leave vehicle"});
     e.Block("malygos", Role::Ranged | Role::Heal, Rule<&OnFoot>, Family::Reach | Family::Follow);
     e.Block("malygos", Role::Any, Rule<&TargetSlides>, Family::SetBehind | Family::TankFace);
+    e.Block("malygos", Role::Any, Rule<&BehindIsPastEdge>, Family::SetBehind);
     e.Block("malygos", Role::Any, Rule<&OwesDisk>, Family::Reach | Family::SetBehind);
     e.Block("malygos", Role::Heal, Rule<&TargetsAdd>, Family::DpsAssist);
     e.Multiplier<RaidVeto>(Family::TankAssist, "malygos", &AimsAtScion);

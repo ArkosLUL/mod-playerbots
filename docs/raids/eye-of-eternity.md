@@ -289,6 +289,8 @@ cache.
   `Flee` keeps bots off the edge.
 - **Nobody walks behind a Nexus Lord while his disk moves** (`TargetSlides`). He rides it, so his
   own `isMoving()` stays off and `set behind` ran to where he had been.
+- **Nor when the spot behind the target is past 30 yd** (`BehindIsPastEdge`): `malygos position` walks
+  everyone past that line back in, and the two took turns.
 - **Mages steal the Nexus Lords' Haste** (57060) with `malygos spellsteal`, off the nearest Lord in
   range, never touching the bot's target: the generic trigger only looks at the current one.
 
