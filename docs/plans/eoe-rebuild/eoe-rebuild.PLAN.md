@@ -35,7 +35,11 @@ Scope: `src/Ai/Raid/EoE/` (31 files, 6,516 lines, 5,044 of them code without bla
 
 ## Next steps (2026-12-29, 00:55)
 
-1. Find the cause of window 280's lost 25N pull (table above), then its flip-flops against `eoe-refs/jitter-round4-*.json`. Read the 30
+1. Find the cause of window 280's lost 25N pull. Known: he stood still at (717, 1265) facing the raid from 0:20.4 on, with the main
+   tank (721, 1269) and the raid (728, 1276) both in front of him, so the first breath took both. Before that `malygos position` sent
+   the main tank to (734, 1282) at 0:17.5 and to (721, 1269) at 0:19.9. Open: whether kills show the same first walk, and which rule
+   turns him there but not here (the countdown's pull, `cd44fb891`, or round 5). Trace copy in `eoe-refs/`, scripts `wipe2.py` and
+   `wipe3.py` in `build-toc-wt/eoe-ingame/eoe`. Then read the window's flip-flops against `eoe-refs/jitter-round4-*.json`. Read the 30
    pulls with the speed kill on, which come first in the next server session and from the same build. Until those have run, nothing goes
    into `src/` or `conf/` on `Custom`. Ask the user whether 8:02 at 10N is fine for 95% clean kills in place of 77%.
 2. In-game test of the countdown and Malygos PRs on the temporary server (user's yes, 2026-12-28). Everything lies in
