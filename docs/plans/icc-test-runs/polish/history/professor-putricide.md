@@ -3379,3 +3379,60 @@ holds before 80 and 35% last 52 s a pull.
 **Verdict** on `f7be4cbe4` (window 231, 30 pulls at 25H): stays. `422.4` 53 yd a bot-minute (A 55, B 53, C 51), short of
 the aim of 50 and under the 55 to back out; eruptions on 9 or fewer in P1 and P2 25% (A 20, B 22, C 31), under 30.
 Clean kills 28 of 30, 25 before it.
+
+## Round 42 (step `positions`, on window 231's 30 pulls at 25H)
+
+**Read:** [the plan](../plans/professor-putricide-r42-positions.md): what melee walks cost and why, with a replay of every melee
+stretch on him. Its two baselines, read again by the new reader lines: 0.08 and 0.01 casts a second, 143 s away from him.
+
+**Picked:** melee walking inside his reach, 5.8 s of kill at most, the one large walk nobody needs.
+
+- *A stand walk took every turn until it ended.* `IccPutricideStandAction` returned true with the walk already under way,
+  so nothing below it ran: in his reach melee cast 0.08 times a second in the middle of a walk, 0.67 standing.
+- *Only points at the rim of his reach, or at the bot's own distance, counted* (`MeleeSpot`): a bot coming from his
+  front ran round or past him. Walking turned away from him it deals 4.1k a second, facing him 14.7k, standing 16.0k.
+
+**Changes**, a commit each:
+
+1. `102ce2721`: once under way, a damage dealer's walk to a melee, round or place stand gives its turn back. Other movers
+   stay blocked, a spell with a cast time is refused on the move. Healers not: their hold keeps `ReachHeal`, a freed turn
+   could start a second walk. Tanks, dodges, stack, kite and plague as before.
+2. `92bc1215f`: melee points at 2, 4 and 6 yd from him too; arc, slime margins and shortest walk unchanged. Replay:
+   seconds turned away in his reach 125 to 64 a pull, yards 8% fewer, less damage missed in 30 of 30 pulls.
+
+Both run at every size and difficulty, with a player or without. Worth 4 to 6 s of a 6:57 kill, a guess: kill time cannot
+show it, the designs differ by 40 s.
+
+**Next pulls must show** (30 at 25H, `--window`):
+
+| Line | Now | Aim | Back out |
+|---|---|---|---|
+| `r42 casts on a stand walk`, melee (ranged) | 0.08 (0.01) | 0.30 (0.15) | 1: under 0.15 (0.05) |
+| `r42 melee steps away from him`, s a pull | 142 | 90 | 2: over 125 |
+| `422.5` melee yards a minute, P2 / P3 | 181 / 122 | 167 / 112 | 2: both at or over now |
+| `422.5` seconds a minute in a slime | 1.0 | same | 2: over 1.5 |
+| `422.6` his yards a minute, P2 / P3 | 84 / 88 | same | 2: either over 100 |
+| Unbound Plague deaths in 30 pulls | 1 | same | 2: 5 |
+
+**Risks:** melee nearer him bring a slime at their feet nearer him, about 0.1 more moves a pull (guess); a bot that has
+just cast may dodge later, as one that stands does.
+
+**Round 41's verdict:** stays, `422.4` 53 yd (A 55, B 53, C 51), aim 50, out at 55; details in history.
+
+**Places to check:** none, the new points hang on him and pass `StandFouled`'s floor test. **Shared code:** none.
+**Reader:** two `r42` lines in `--window`, tested. **Questions:** none.
+
+**Verdict** on `1831815cc` (30 pulls at 25H): stays, both aims met in every design, though one limit was broken.
+
+| Line | A / B / C | Aim |
+|---|---|---|
+| melee casts a second on a stand walk | 0.62 / 0.60 / 0.59 | 0.30 |
+| ranged | 0.26 / 0.35 / 0.33 | 0.15 |
+| melee steps away from him, s a pull | 88 / 73 / 92 | 90 |
+| `422.5` yards a minute, P2; P3 | 167, 184, 163; 120, 106, 105 | 167; 112 |
+| in a slime, s a minute; his yards, P2 / P3 | 0.8; 80 / 92 | 1.0; 84 / 88 |
+| Unbound Plague deaths | 3 / 2 / 4 | 1, out at 5 |
+
+The nine plague deaths are not its doing: no carrier in a pass over 5 s began a cast or was moved by another rule, no
+melee was a receiver in one, and `7a4835dc6`, before it, had nine too. Their cause is in round 43. Kills 27 (28), median
+6:17, 6:22, 6:16 (6:57, 6:57, 6:16): C did not move, so the gain cannot be called this round's.

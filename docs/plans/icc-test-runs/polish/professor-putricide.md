@@ -74,22 +74,24 @@ tanks, 5 healers; 10 2 tanks, 2 healers. Reader
 
 ### Status on the newest build
 
-25H on `f7be4cbe4` (window 231, round 41's code): 28 clean kills of 30, A 10, B 9, C 9 of 10, median 6:57, 6:57, 6:16.
-Every design is at its goal, so kill time is what is left. 25N in our gear: 4 of 5 on `24171ceaa`. 10-man unchecked.
+`1831815cc` (round 42's code), 30 pulls a size. 25H: 27 clean kills, A 10, B 7, C 10 of 10, median 6:17, 6:22, 6:16; B is
+one short. 25N: 30 clean kills, median 6:35, 6:37, 6:36. 10-man unchecked.
 
 ### Open failures, ranked
 
-25H on `f7be4cbe4`, 30 pulls; seconds are the damage lost as kill time.
+25H on `1831815cc`, 30 pulls.
 
-1. **Walking**, 14-15% of the raid's damage, up to 54-63 s of a kill. Melee on him, in his reach but on the way to a
-   stand, 5.8 s: round 42. Melee dodges 5.9 s, not studied. Ways to him from out of reach 10.4 s, to oozes 3.3, thrown
-   2.3: forced. 361 fails 23.
-2. **Holds before 80 and 35%**: melee without a target 4.9 s, ruled (316, 331, 341); 341 fails 13 of 26.
-3. **Expunged Gas**: 5 of the first 6 deaths in B's one failed pull; 378 kited 2, kiters' way 3, 414 5.
-4. **422.3** eruptions on 9 or fewer 14 (C 31% in P1 and P2), 422.6 he moves 18, 376 9.
-5. **Lines failing in nearly every pull, bots or reader's rule not settled:** 374 raid on the wall 29, ooze stack on the
-   table side 28, 364 first damage 27, 345 circle 24.
-6. 240 Blink 8, 422.5 7, 344 and 362 4 each, the rest 0-2. 25N: a tank lost to his swings in 8 of 35 P3s before round 40.
+1. **Expunged Gas**: 3 pulls, all B, 55 deaths: a hunter thrown by an eruption into an unslowed cloud, a healer casting
+   beside a gas bomb (round 43), a tank bloated 17 yd from the cloud. No cause of B's own: fatal catches 3 of 71 chases to
+   0 of 123, before 1 of 69 to 1 of 127. 414 fails 12, 378 way 8.
+2. **Ooze Eruption**: 11 deaths with the raid up, 9 from a melee victim (question below). 422.3 16, on 9 or fewer 105 of 365.
+3. **Unbound Plague**: 9 deaths: round 43.
+4. **Walking**, 12-13% of the raid's damage, up to 46-49 s of a kill, about half of it not needed by the reader: places of
+   ranged and healers cost most (118 and 77 s of casting a pull). 361 fails 17.
+5. **Holds before 80 and 35%**: ruled (316, 331, 341); 341 fails 12 of 28, 7 s of kill time between failing and holding.
+6. Choking Gas 3 deaths in one pull, thrown beside two bombs as they went off. 422.6 20, 344 and 362 10 each (no kill
+   time lost), 240 9 of 28, 364 8, 376 5, the rest 0-5.
+7. `reach melee` and `reach spell` take turns in every pull: cost not measured.
 
 ### Fixes
 
@@ -105,10 +107,13 @@ Every design is at its goal, so kill time is what is left. 25N in our gear: 4 of
 | 39 | 422: all seven changes of the video study | hold |
 | 40 | 421: heals timed before his P3 swings | holds |
 | 41 | ranged keep a place up to 36 yd from him, hunters 41 | holds, short of its aim |
-| 42 | damage dealers hit on a stand walk; melee stop 2, 4 or 6 yd behind him too | pending, Round 42 |
+| 42 | damage dealers hit on a stand walk; melee stop 2, 4 or 6 yd behind him too | holds, both aims met; its limit of 5 plague deaths broke (9), cause in round 43 |
+| 43 | the plague receiver drops its other duties and walks in from past 12 yd; kiters leave a due blast before a cast | pending |
 
 ### Rejected
 
+- Melee called to share an eruption: they come too late, 7 of 35 filled (43). A nearer receiver picked again as the
+  pass is due: past 25 yd the next one was seldom much nearer (43).
 - Waiting a booking out; spitting on any cloud once up; snares on the adds
   (set -362); Hand of Freedom on the kiter; stacking during the adhesive's
   cast (no victim until it ends).
@@ -191,46 +196,57 @@ Every design is at its goal, so kill time is what is left. 25N in our gear: 4 of
 
 ### Open questions
 
-None.
+- **An ooze that re-picks a melee bot erupts on few.** For 3 s it casts at nobody, then roots a bot often beside it and
+  erupts within 1-2 s: 9 of the 11 eruption deaths. Ranged can't arrive in that time. May the called sharers wait within
+  8 yd of the ooze while it casts? Recommended: not yet. It costs a walk at each of about 12 casts a pull, against the
+  wish for fewer walks, for a death in every third pull. Ask again if 422.3 or a wipe names it after round 43.
 
-## Round 42 (step `positions`, on window 231's 30 pulls at 25H)
+## Round 43 (step `fix`, on 30 pulls at 25H of `1831815cc`)
 
-**Read:** [the plan](plans/professor-putricide-r42-positions.md): what melee walks cost and why, with a replay of every melee
-stretch on him. Its two baselines, read again by the new reader lines: 0.08 and 0.01 casts a second, 143 s away from him.
+**Read:** both windows' pulls at 25H on `f7be4cbe4` and `1831815cc`, `--window` over each, every pass over 4 s second by second.
 
-**Picked:** melee walking inside his reach, 5.8 s of kill at most, the one large walk nobody needs.
+**Picked:** the late plague passes, then B's gas wipes, then eruptions on few.
 
-- *A stand walk took every turn until it ended.* `IccPutricideStandAction` returned true with the walk already under way,
-  so nothing below it ran: in his reach melee cast 0.08 times a second in the middle of a walk, 0.67 standing.
-- *Only points at the rim of his reach, or at the bot's own distance, counted* (`MeleeSpot`): a bot coming from his
-  front ran round or past him. Walking turned away from him it deals 4.1k a second, facing him 14.7k, standing 16.0k.
+1. *A receiver keeps its other duties during the pass.* Once elected it still took new places and ooze stack calls, and only
+   a carrier that can't walk was met. Both run 7 yd/s, so a carrier behind a walking receiver never arrives: `icch11`
+   Ichlaq trailed a hunter 50 yd at 4-5 yd for 8 s and died. Of 29 passes over 5 s in the two windows the receiver walked
+   away for 1.5 s or more or began over 25 yd off in 26. It was called to a stack in 10 of the 20 long passes on
+   `1831815cc`, in 22 of the 369 short ones. The rule is older than round 42.
+2. *A kiter started a cast it could not finish.* `icch5` 2:18: Ichfae stood 5.8 yd from a bomb with 1.9 s left. The planner
+   knows the blast and saw a clean way out after 1 s of standing, but she began a 1.65 s Chain Heal, and a bot does not act
+   while it casts. The blast threw her 8 yd toward the cloud: 11 dead. `icch14` on `f7be4cbe4` was hit the same way and
+   lived. Three kiters of 390 were hit by a blast, two of them so. The other two B wipes are a throw and a close bloat.
+3. *Eruptions on few: no fix.* On a melee victim 35 of 102 hit 9 or fewer; with every melee in running distance called 28
+   still would. The open question holds what is left.
+4. *`ooze stack on the table side` (26 of 30) was the reader's rule:* since `16fd02325` a sharer stops where it shares, so
+   most never reach the point it measured. Removed.
 
-**Changes**, a commit each:
+**Changes:**
 
-1. `102ce2721`: once under way, a damage dealer's walk to a melee, round or place stand gives its turn back. Other movers
-   stay blocked, a spell with a cast time is refused on the move. Healers not: their hold keeps `ReachHeal`, a freed turn
-   could start a second walk. Tanks, dodges, stack, kite and plague as before.
-2. `92bc1215f`: melee points at 2, 4 and 6 yd from him too; arc, slime margins and shortest walk unchanged. Replay:
-   seconds turned away in his reach 125 to 64 a pull, yards 8% fewer, less damage missed in 30 of 30 pulls.
+1. From the moment the pass is due the receiver holds no place and is called to no stack. It stands and casts while the
+   carrier is within 12 yd, else, or when already walking, it walks to the carrier. Dodges still come first, a cast is
+   finished first, and it never walks to a kiting carrier, his bloated tank included. The reason to walk: both
+   walking halve the way. 162 of 389 receivers would, 5 a pull.
+2. A kiter does not start to stand where a bomb or goo lands within 3 s plus its way out, and a cast that outlasts that is
+   cut. The reason to walk: the blast throws it.
 
-Both run at every size and difficulty, with a player or without. Worth 4 to 6 s of a 6:57 kill, a guess: kill time cannot
-show it, the designs differ by 40 s.
+Both run at every size and difficulty, with a player or without; normal has no Unbound Plague.
 
 **Next pulls must show** (30 at 25H, `--window`):
 
 | Line | Now | Aim | Back out |
 |---|---|---|---|
-| `r42 casts on a stand walk`, melee (ranged) | 0.08 (0.01) | 0.30 (0.15) | 1: under 0.15 (0.05) |
-| `r42 melee steps away from him`, s a pull | 142 | 90 | 2: over 125 |
-| `422.5` melee yards a minute, P2 / P3 | 181 / 122 | 167 / 112 | 2: both at or over now |
-| `422.5` seconds a minute in a slime | 1.0 | same | 2: over 1.5 |
-| `422.6` his yards a minute, P2 / P3 | 84 / 88 | same | 2: either over 100 |
-| Unbound Plague deaths in 30 pulls | 1 | same | 2: 5 |
+| `r43 plague passes` over 5 s | 20 of 389 | 6 | 1: 20 |
+| Unbound Plague deaths | 9 | 2 | 1: over 5 |
+| seconds a pass | 1.9 | 1.4 | - |
+| `422.3` eruptions on 9 or fewer | 105 of 365 (29%) | same | 1: over 34% |
+| `r43 kiters off the blasts` | 2 of 194 | 1 | - |
+| fatal catches | 3 of 194 | 2 | 2: over 6 |
+| `r42` casts on a stand walk; steps away | 0.60, 0.31; 85 s | same | - |
+| clean kills | 27 | 28 | - |
 
-**Risks:** melee nearer him bring a slime at their feet nearer him, about 0.1 more moves a pull (guess); a bot that has
-just cast may dodge later, as one that stands does.
+**Risks:** a receiving healer makes no heal ahead in P3 for the second or two of a pass. Deaths left to the plague: a
+carrier bloated, rooted or thrown.
 
-**Round 41's verdict:** stays, `422.4` 53 yd (A 55, B 53, C 51), aim 50, out at 55; details in history.
-
-**Places to check:** none, the new points hang on him and pass `StandFouled`'s floor test. **Shared code:** none.
-**Reader:** two `r42` lines in `--window`, tested. **Questions:** none.
+**Places to check:** none. **Shared code:** none. **Reader:** two `r43` lines, tested; the `r42` lines now name
+`1831815cc` as the build to compare with.

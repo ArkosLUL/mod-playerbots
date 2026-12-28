@@ -186,7 +186,9 @@ time.
 - **It keeps 15 yd off every other rooted ooze victim and never turns back toward its cloud**, in heroic transitions too
   (user call, 414): 13 of 15 slowed 25H catches came there, where the route ran to the stack.
 - **A slowed cloud's kiter stands to cast** while a clean way out remains; its healers' reach only breaks ties: they
-  matter, but one held near them from a 49 yd gap to 19 had no way out.
+  matter, but one held near them from a 49 yd gap to 19 had no way out. It never starts to stand where a gas bomb or goo
+  lands within a cast (3 s and the walk out): a bot does not act while it casts, and a blast throws it 8-10 yd. Bombs go
+  off 9.8-10.2 s after they appear.
 - **Him being near never bends a route**: clear of his melee range at the wall, kiters turned back into the cloud, 14 of
   24 caught (`f094c7a60`).
 - **Nitro Boosts, else Sprint or Dash, only once the cloud is within 12 yd** (user call, 343: "only when the orange ooze
@@ -202,8 +204,11 @@ time.
 
 - **12 share an eruption** (422): whoever stands there, then the nearest who can arrive in time. With everyone called,
   11 came each time, 4-5 of them after the hit, for 410-515 yd of walks and throws.
-- **Stackers stand 1.5 yd off the victim toward his table** (VG), so the eruption throws everyone the same way, toward
-  the ranged, and go at once, not when the ooze is close.
+- **Stackers go at once, not when the ooze is close, and stop where they share**: within 8 yd of the victim and of the
+  point the ooze erupts at. They head for the point 1.5 yd off the victim toward his table (VG), so few reach it.
+- **Melee are never called** to share. An ooze that re-picks a melee bot is already in reach and erupts within a second
+  or two: melee within running distance would have filled 7 of the 35 eruptions on a melee victim that hit 9 or fewer
+  (`1831815cc`, 25H).
 - **Out of bombs and goo** (318, amends 38), up to 4 yd off the victim: any point that close shares the eruption. They
   step out only when a blast or goo covers all of it: a blast costs each stacker 14-20k, one eruption share, but an
   eruption while they are out falls on the victim, melee and pets alone.
@@ -279,13 +284,18 @@ He crosses only with every experiment's add dead (`pp.gate`): from 37% at every 
   No bounce in P3, there being no pack (380).
 - **Soulstones only by `Playerbots.IccPutricideSoulstone`** (VG, Wowhead, WT, for a raid that struggles): a stone spends
   a warlock's 15 min cooldown.
-- **A carrier that can't walk** has its receiver walk to it, and stackers keep 6 yd off a plagued ooze victim: the jump
-  reaches 3 yd plus reach.
+- **The receiver is the carrier's from the moment the pass is due**: no new place, no ooze stack. It stands and casts
+  while the carrier is within 12 yd, else both walk. Left on its own duties it walked on ahead at the carrier's own
+  speed: of 29 passes over 5 s (`f7be4cbe4`, `1831815cc`) 26 had it walking away 1.5 s or more or over 25 yd off. In a
+  straight-line replay of 833 passes 12 yd costs 0.03 s a pass over always walking. Never toward a kiting carrier,
+  his tank included.
+- **A carrier that can't walk** has its receiver walk to it at any distance, and stackers keep 6 yd off a plagued ooze
+  victim: the jump reaches 3 yd plus reach.
 
 ### Casts, walks and pets
 
 - **Casts are cut** for kiters, rooted victims with a button due and dealt paladins: 13 of 64 caught kiters were
-  mid-cast as the bloat landed. A slowed cloud's kiter only out of one that outlasts its gap.
+  mid-cast as the bloat landed. A slowed cloud's kiter only out of one that outlasts its gap or the way out of a blast.
 - **Stack, plague and kite walks take over a booking of their own priority**, which refuses its own until it lapses
   ([pitfalls](../../engine/pitfalls.md)): the stand's walk back held 448 of 476 refused stack walks 1-3 s, the ooze
   reaching its victim in 1-4.
@@ -319,6 +329,7 @@ Removed: `pp.nitro` (Nitro Boosts are the bot's own), `pp.oozekill` and `pp.gasc
   crushing blows, heals or avoidance.
 - After a share the sharer stays braked until the tank's threat is 25% clear of it (`pp.brake`). A human holder is
   relieved on the bots' rotation but told only its buttons.
+- A bot thrown by an eruption or a blast can land next to a cloud, a bomb or far from its plague receiver.
 - A bloated carrier keeps the Unbound Plague: its cloud outruns any receiver, and the bloat ends within 20 s.
 - A plague landing in the melee cluster can jump before its carrier steps out (the searcher's second tick at 1 s);
   `--plague` carrier branches on 25H say how often.
@@ -422,6 +433,7 @@ Kills of 30 pulls a size, or the best health on a build without one; the window 
 | `18506d3c4` | the wall opening, one wall slime, planned kites | 26 | 10 |
 | `7a4835dc6` | home in the transitions, fewer walks (422), heals before P3 swings | - | 25 |
 | `f7be4cbe4` | places up to 36 yd from him, hunters 41 | - | 28 |
+| `1831815cc` | damage dealers hit on stand walks, melee stop close behind him | 30 | 27 |
 
 Roster design B trails A and C on its gear: he lost 0.198% a second in P1 against 0.232 and 0.224 with add lives alike,
 and its P3 tanks took 13.7-16.6k a second holding against 10.0-14.2k. Healers lack healing a second, not mana or heal
@@ -451,19 +463,25 @@ of 205 25H chases were caught above 2 stacks, 3 of them slowed ones in the trans
 `f7be4cbe4` killed 28 of 30 at 25H, all clean (A 10, B 9, C 9), median 6:57, 6:57 and 6:16; walking costs 14-15% of the
 raid's damage, up to 54-63 s of a kill.
 
-**Open**, by pulls missed of 30 on `f7be4cbe4` at 25H:
+`1831815cc` killed 30 of 30 at 25N, all clean, median 6:36, and 27 at 25H, all clean (A 10, B 7, C 10), median 6:17, 6:22
+and 6:16; walking costs 12-13%, up to 46-49 s of a kill. Damage dealers cast 0.60 (melee) and 0.31 (ranged) times a second
+on a stand walk, 0.08 and 0.01 before; melee stepped away from him 85 s a pull, 143 before. B's three 25H wipes start
+with an Expunged Gas, 55 deaths: a hunter thrown by an eruption into an unslowed cloud, a healer thrown toward its cloud
+by a gas bomb it stood casting beside, a tank bloated 17 yd from the cloud. Fatal catches were 3 of 71 chases in B and 0
+of 123 in A and C, on `f7be4cbe4` 1 of 69 and 1 of 127: too few to tell B apart. Unbound Plague killed 9 (1 on
+`f7be4cbe4`), mostly carriers trailing a receiver that walked on.
 
-1. Bots or the reader's rule, not settled: 374 raid stacked on the wall 29, ooze stack on the table side 28, 364 first
-   damage 27, 345 circle before the pull 24.
-2. 361 casters and healers still 23, 422.6 he stays until forced 18, 422.3 ooze hits well shared 14, 341 hit him to 83%
-   13 of 26, 376 held by the ooze's spawn 9, 240 Blink 8, 422.5 melee walk less 7, 414 kiter off the ooze group 5, 344
-   Rejuvenation and 362 ranged in reach of oozes 4 each, 378 kiters keep their way 3, the rest 0-2.
-3. 25N, on `24171ceaa`: phase 3 is a race, his tanks die (`--ahead`) or dry floor runs out from about 65 s in (no line).
+**Open**, by pulls missed of 30 on `1831815cc` at 25H:
 
-**Next pulls should show** (`--window`, 30 at 25H): melee 0.30 casts a second and ranged 0.15 on a stand walk (0.08 and
-0.01), melee stepping away from him 90 s a pull (142), walking 167 and 112 yd a minute in P2 and P3 (181, 122). Back out
-the casting walk under 0.15 or 0.05; the near points over 125 s, with both yards at or over the old ones, over 1.5 s a
-minute in a slime, over 100 yd a minute of his own, or at 5 Unbound Plague deaths.
+1. Expunged Gas, all 3 wipes; Unbound Plague 9 deaths; Ooze Eruption 11 with the raid up, most on a melee victim.
+2. 422.6 he stays until forced 20, 361 casters and healers still 17, 422.3 ooze hits well shared 16, 341 hit him to 83%
+   12 of 28, 414 kiter off the ooze group 12, 344 Rejuvenation and 362 ranged in reach of oozes 10 each, 240 Blink 9 of
+   28, 378 kiters keep their way and 364 first damage 8 each, the rest 0-5.
+
+**Next pulls should show** (`--window`, 30 at 25H): plague passes over 5 s at most 6 (20 of 389), Unbound Plague deaths at
+most 2 (9), a gas blast on a kiter at most 1 (2 of 194 chases), kills 28 or more. Back out the receiver's walk over 5
+plague deaths, at 20 slow passes, or with over 34% of eruptions on 9 or fewer (29%); the kiter's early leave over 6
+fatal catches (3).
 
 ## What a trace answers
 
@@ -493,7 +511,7 @@ minute in a slime, over 100 yd a minute of his own, or at 5 Unbound Plague death
 | `pp.sharedefensive` | sharer | The button it raises before taking him |
 | `pp.brake` | per bot | Held past 90% of the holder's or waiter's threat, or by the gate |
 | `pp.waiter` | raid | The tank waiting for him in P3, `0` none |
-| `pp.plague` | per bot | Carrier `hold`, `clear`, `pass`, `stoned`, `bounce` (heroic P3 through `910f38ce5`); receiver `receive`; `none` |
+| `pp.plague` | per bot | Carrier `hold`, `clear`, `pass`, `stoned`, `bounce` (heroic P3 through `910f38ce5`); receiver `receive` while walking in; `none` |
 | `pp.receiver` | carrier → bot | Heroic: the bot it walks onto, or that walks onto it; `0` released |
 | `pp.stoner` | carrier → bot | Heroic, under the setting: the warlock due to soulstone it; `0` released |
 | `pp.cover` | paladin | The cover dealt: `1` Aura Mastery, `2` Divine Sacrifice; `0` released |
@@ -509,5 +527,5 @@ minute in a slime, over 100 yd a minute of his own, or at 5 Unbound Plague death
 
 `tools/botobs/bosses/professor_putricide.py --help` says what each flag prints; its banner names declared keys the pull
 never wrote. `--guide` holds each tactic and plan decision against its threshold, and `--window <report>...` pools its
-fails over a window report's pulls, with two lines of its own on what dealers do on a stand walk. `--puddles` estimates
-sizes from the growth and the eats, as a trace carries none.
+fails over a window report's pulls, with lines of its own on what dealers do on a stand walk, the plague passes and
+blasts on kiters. `--puddles` estimates sizes from the growth and the eats, as a trace carries none.

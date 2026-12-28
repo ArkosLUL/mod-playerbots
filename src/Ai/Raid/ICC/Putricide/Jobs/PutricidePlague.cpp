@@ -39,13 +39,14 @@ constexpr float PASS_HEALTH_PCT = 50.0f;
 constexpr uint32 SEARCHER_TICKS = 2;
 constexpr int32 PASS_MIN_LEFT_MS = 3000;
 constexpr float PASS_TOUCH = 1.5f;
+constexpr float RECEIVER_WAIT = 12.0f;
 constexpr float SOULSTONE_REACH = 28.0f;
 constexpr uint32 SOULSTONE_ITEMS[] = {5232, 16892, 16893, 16895, 16896, 22116, 36895};
 constexpr uint32 SOULSTONE_AURAS[] = {20707, 20762, 20763, 20764, 20765, 27239, 47883};
 
-uint32 PlagueTick(Player* carrier, Creature* boss)
+uint32 PlagueTick(Player* carrier)
 {
-    Aura const* aura = carrier->GetAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_PP_UNBOUND_PLAGUE, boss));
+    Aura const* aura = carrier->GetAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_PP_UNBOUND_PLAGUE, carrier));
     AuraEffect const* effect = aura ? aura->GetEffect(EFFECT_0) : nullptr;
     return effect ? effect->GetTickNumber() : 0;
 }
@@ -191,8 +192,7 @@ void UpdateReceivers(PpState& st, Creature* boss, std::vector<Player*> const& me
             if (member->GetGUID() == guid)
                 carrier = member;
 
-        if (!carrier || !IsDutyBot(carrier) || PlagueTick(carrier, boss) < RECEIVER_ELECT_TICK ||
-            Stoned(st, carrier))
+        if (!carrier || !IsDutyBot(carrier) || PlagueTick(carrier) < RECEIVER_ELECT_TICK || Stoned(st, carrier))
         {
             st.receiver.erase(guid);
             continue;
@@ -229,22 +229,26 @@ void UpdateReceivers(PpState& st, Creature* boss, std::vector<Player*> const& me
     }
 }
 
-bool PassDue(Player* carrier, Creature* boss)
+bool PassDue(Player* carrier)
 {
-    Aura const* plague = carrier->GetAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_PP_UNBOUND_PLAGUE, boss));
+    Aura const* plague = carrier->GetAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_PP_UNBOUND_PLAGUE, carrier));
     AuraEffect const* searcher = carrier->GetAuraEffect(SPELL_PP_UNBOUND_SEARCHER, EFFECT_0);
-    bool const due = PlagueTick(carrier, boss) >= PASS_TICK || carrier->GetHealthPct() < PASS_HEALTH_PCT;
+    bool const due = PlagueTick(carrier) >= PASS_TICK || carrier->GetHealthPct() < PASS_HEALTH_PCT;
     return due && plague && plague->GetDuration() >= PASS_MIN_LEFT_MS && searcher &&
            searcher->GetTickNumber() >= SEARCHER_TICKS;
 }
 
-Player* ReceiveFrom(PpState const& st, Player* bot, Creature* boss)
+Player* ReceiveFrom(PpState const& st, Player* bot)
 {
     for (auto const& [carrierGuid, receiverGuid] : st.receiver)
         if (receiverGuid == bot->GetGUID())
             if (Player* carrier = MemberOf(bot, carrierGuid))
-                if (IsAnchoredCarrier(st, carrier) && PassDue(carrier, boss))
+            {
+                bool const kites = KiteCloud(st, carrier) && !IsVictimOf(st.oozes, carrierGuid) &&
+                                   !RiddenAbomination(carrier);
+                if (!kites && PassDue(carrier))
                     return carrier;
+            }
 
     return nullptr;
 }
@@ -259,9 +263,8 @@ bool IsPpPlagueCarrier(PlayerbotAI* botAI)
 
 bool IsPpPlagueReceiving(PlayerbotAI* botAI)
 {
-    Creature* boss = nullptr;
-    PpState const* st = LiveState(botAI, &boss);
-    return st && ReceiveFrom(*st, botAI->GetBot(), boss);
+    PpState const* st = LiveState(botAI);
+    return st && ReceiveFrom(*st, botAI->GetBot());
 }
 
 bool GetPpPlagueWalk(PlayerbotAI* botAI, Position& spot, char const*& branch)
@@ -274,8 +277,13 @@ bool GetPpPlagueWalk(PlayerbotAI* botAI, Position& spot, char const*& branch)
 
     if (!IsPpPlagueCarrier(botAI))
     {
-        Player* carrier = ReceiveFrom(*st, bot, boss);
-        if (!carrier || carrier->GetExactDist2d(bot) <= PASS_TOUCH)
+        Player* carrier = ReceiveFrom(*st, bot);
+        if (!carrier)
+            return false;
+
+        float const distance = carrier->GetExactDist2d(bot);
+        bool const waits = distance <= RECEIVER_WAIT && !bot->isMoving() && !IsAnchoredCarrier(*st, carrier);
+        if (distance <= PASS_TOUCH || waits)
             return false;
 
         branch = "receive";
@@ -292,7 +300,7 @@ bool GetPpPlagueWalk(PlayerbotAI* botAI, Position& spot, char const*& branch)
 
     auto const held = st->receiver.find(bot->GetGUID());
     Player* receiver = held != st->receiver.end() ? MemberOf(bot, held->second) : nullptr;
-    if (receiver && !stoned && PassDue(bot, boss))
+    if (receiver && !stoned && PassDue(bot))
     {
         float const distance = receiver->GetExactDist2d(bot);
         if (distance <= PASS_TOUCH)
