@@ -3660,6 +3660,23 @@ class Trips(unittest.TestCase):
             self.assertTrue(lk.pile_text([row]).startswith("second winter's one pile: a median 2.4M into Raging Spirits"))
         self.assertEqual(lk.pile_row(load(records)), {"into": None, "left": []})
 
+    def test_the_walks_between_two_trips(self):
+        records = short_pull(
+            cast(self.START, LICH_KING, 74297), note(self.START - 9000, BULWARK, "lk.phase", "three"),
+            note(self.START - 8000, BULWARK, "lk.side", "1"),
+            frame(self.START - 500, ((SHIV, spot(0, 5), 0, 90.0), (ARCANE, spot(0, 5), 0, 70.0))),
+            self.sword(37000, (SHIV, 0, 100.0, self.DEEP), (ARCANE, 5, 80.0, self.DEEP)),
+            note(self.BACK + 500, BULWARK, "lk.side", "2"),
+            {"t": self.BACK + 1000, "e": "snap", "u": [[SHIV, *spot(0, 5), 840.9, 0.0, 90.0, 0.0, 0, 1, 0, 0, 1, 0.0]]},
+            frame(self.BACK + 1500, ((SHIV, spot(0, 5), 0, 90.0), (ARCANE, spot(0, 5), 0, 70.0))),
+            blow(self.BACK + 3000, SHIV, VILE, 73808))
+        with mock.patch.object(lk, "TRIP_FULL", 2):
+            row, = lk.stretch_rows(load(records))
+        self.assertEqual({key: row[key] for key in ("first", "sides", "bursts")}, {"first": True, "sides": 1, "bursts": 1})
+        self.assertEqual(sum(count for name, count in row["aims"].items() if name.endswith("walk")), 1)
+        self.assertIn("1 killed by a Spirit Burst, 1.0 each", lk.stretch_text([row]))
+        self.assertEqual(lk.stretch_rows(load(records)), [])
+
     def test_the_first_wave_without_a_circle(self):
         rides = [{"wave": 1, "cls": "warlock", "call": "called circle"}, {"wave": 1, "cls": "warlock", "call": "teleport"},
                  {"wave": 2, "cls": "warlock", "call": "called circle"}, {"wave": 1, "cls": "mage", "call": "called circle"}]

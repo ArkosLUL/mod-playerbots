@@ -547,6 +547,8 @@ struct LateState
     uint8 homeFor = 0;
     Position home;
     Position camp;
+    Position campOut;
+    bool middle = false;
     uint8 frameFor = 0;
     float frame = 0.0f;
     Position anchor;
@@ -568,6 +570,9 @@ struct LateState
     uint8 oldSide = 0;
     bool vileCasting = false;
     bool crossDue = false;
+    bool crossBack = false;
+    bool crossed = false;
+    uint32 vileCastMs = 0;
 
     uint32 defileCastMs = 0;
     ObjectGuid defileTarget;

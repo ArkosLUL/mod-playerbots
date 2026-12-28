@@ -6749,10 +6749,50 @@ def pile_text(rows: list[dict]) -> str:
     held = [pair for pair in left if pair[0]]
     gone = [until / 1000 for _, until in held if until is not None]
     return (f"second winter's one pile: a median {median(into) if into else 0:.1f}M into Raging Spirits by the Quake's landing in"
-            f" {len(into)} winter(s) with {TRIP_FULL} or more up (5.9M before, aim 8M); {len(left)} clean return(s) with"
+            f" {len(into)} winter(s) with {TRIP_FULL} or more up (5.8M before, aim 8M); {len(left)} clean return(s) with"
             f" {sum(len(healths) for healths, _ in left)} spirit(s), over one under {PILE_WEAK_PCT:.0f}% in"
             f" {sum(count > 1 for count in weak)}; all dead in {len(gone)} of {len(held)} window(s),"
             f" {f'a median {median(gone):.0f} s' if gone else 'none'} after the return (aim 21 s)")
+
+
+def stretch_rows(trace: Trace) -> list[dict]:
+    """What the one crossing between two trips is judged by, per return of TRIP_FULL or more with nobody dead: `first`, the
+    fight's first return, `aims`, the living damage dealers' snapshots from it to the next Harvest Souls by role with those
+    on the move, `sides`, how often the raid changed sides in it, `bursts`, the deaths by a Vile Spirit's burst, and `ms`."""
+    trips = trip_rows(trace)
+    if not trips:
+        return []
+    dealers = {guid: trace.role(guid) for guid in roster_guids(trace) if trace.role(guid) in ("melee", "ranged")}
+    begun, end, deaths = harvest_casts(trace), icc.pull_end(trace), combat_deaths(trace)
+    steps = side_steps(trace)
+    out = []
+    for trip in trips:
+        if trip["alive"] < TRIP_FULL or trip["lost"] != 0:
+            continue
+        back = trip["t"] + TRIP_RETURN_MS
+        stop = next((when for when in begun if when > back), end)
+        aims: collections.Counter = collections.Counter()
+        for rec in trace.of("snap"):
+            if not back <= rec["t"] < stop:
+                continue
+            for row in rec.get("u", []):
+                if row[0] in dealers and len(row) > SNAP_MOVING and row[SNAP_HEALTH] > 0:
+                    aims.update([dealers[row[0]]] + ([f"{dealers[row[0]]} walk"] if row[SNAP_MOVING] else []))
+        out.append({"first": trip is trips[0], "aims": aims, "ms": stop - back,
+                    "sides": sum(before != after and back - SNAP_GAP_MS <= when < stop
+                                 for (before, _), (after, when) in zip(steps, steps[1:])),
+                    "bursts": sum(back <= rec["t"] < stop and last_blow(rec) in SPIRIT_BURST for rec in deaths)})
+    return out
+
+
+def stretch_text(rows: list[dict]) -> str:
+    aims = sum((row["aims"] for row in rows), collections.Counter())
+    walks = ", ".join(f"{role} {share(aims[f'{role} walk'], aims[role])}" for role in ("melee", "ranged"))
+    count = max(len(rows), 1)
+    return (f"between two trips, {len(rows)} clean return(s), {sum(row['ms'] for row in rows) / 1000 / count:.0f} s each:"
+            f" dealers walk {walks} of it (48% and 34% before, aim under 30%); {sum(row['sides'] for row in rows) / count:.1f}"
+            f" change(s) of side each; {sum(row['bursts'] for row in rows)} killed by a Spirit Burst,"
+            f" {sum(row['bursts'] for row in rows) / count:.1f} each (2.2 before, out above it)")
 
 
 def circle_text(rows: list[dict]) -> str:
@@ -6910,7 +6950,7 @@ def aims_row(trace: Trace) -> dict:
             "pets": winter_pets(trace), "tolls": winter_tolls(trace), "ahead": ahead_row(trace),
             "two": two_row(trace), "three": three_row(trace), "defiles": defile_starts(trace),
             "crowds": defile_crowds(trace), "fury": fury_row(trace), "bombs": bomb_rows(trace),
-            "trips": trip_rows(trace), "pile": pile_row(trace),
+            "trips": trip_rows(trace), "pile": pile_row(trace), "stretches": stretch_rows(trace),
             "prep": prep_row(trace),
             "carry": carry_row(trace), "ready": wave_ready_row(trace), "still": still_row(trace),
             "siphoners": siphoner_row(trace), "strikes": strike_rows(trace), "moves": move_shockwaves(trace),
@@ -6992,6 +7032,7 @@ def aims_text(rows: list[dict]) -> list[str]:
     if trips:
         lines.append(bomb_text(trips))
         lines += trip_text([trip for row in rows for trip in row["trips"]])
+        lines.append(stretch_text([stretch for row in rows for stretch in row["stretches"]]))
     if winters:
         lines.append(fury_text([row["fury"] for row in rows]))
         lines.append(cooldown_text([row["cooldowns"] for row in winters]))
