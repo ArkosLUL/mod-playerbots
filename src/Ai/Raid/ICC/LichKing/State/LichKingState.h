@@ -266,6 +266,7 @@ struct LkBotState
     bool quakeStop = false;
     Position quakeSpot;
     char const* quakeNote = "quake";
+    bool shockStop = false;
 
     ObjectGuid sphereFor;
     Position sphereSpot;
@@ -394,10 +395,17 @@ struct LkState
     uint32 coverFor = 0;
     uint32 coverLandMs = 0;
     bool coverInFm = false;
+    bool coverHeals = false;
     uint8 coverNext = 0;
     RaidObs::ObsGuidMap<uint8> cover{"lk.cover"};
     RaidObs::ObsGuidMap<uint8> healer{"lk.healer"};
     RaidObs::ObsGuidSet healsAhead{"lk.healsahead"};
+
+    std::unordered_set<ObjectGuid> wentIn;
+    std::unordered_set<ObjectGuid> swordDead;
+    std::unordered_map<ObjectGuid, uint32> risen;
+    RaidObs::ObsGuidMap<ObjectGuid> raise{"lk.raise"};
+    RaidObs::ObsValue<uint8> rebirths{"lk.rebirths"};
 
     std::unordered_map<ObjectGuid, LkBotState> bots;
 };

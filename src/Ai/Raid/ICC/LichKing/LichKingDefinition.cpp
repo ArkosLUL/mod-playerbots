@@ -23,6 +23,7 @@
 #include "ICCSeams.h"
 #include "LichKingSight.h"
 #include "LichKingState.h"
+#include "LichKingSword.h"
 #include "LichKingTanks.h"
 #include "LichKingTargets.h"
 #include "LichKingTraps.h"
@@ -73,6 +74,9 @@ void DefineLichKing(EncounterBuilder& e)
     e.Node<IccLichKingVileTauntTrigger, IccLichKingTauntAction>(ACTION_EMERGENCY + 3.5f);
     e.Node<IccLichKingVileSpiritsTrigger, IccLichKingVileSpiritsAction>(ACTION_EMERGENCY + 3, EncounterRow::Mover);
     e.Node<IccLichKingVileSacrificeTrigger, IccLichKingVileSacrificeAction>(ACTION_EMERGENCY + 2.5f);
+    e.Node<IccLichKingRaiseTrigger, IccLichKingRaiseAction>(ACTION_EMERGENCY + 2.4f);
+    e.Node<IccLichKingSwordCoverTrigger, IccLichKingInfestCoverAction>(ACTION_EMERGENCY + 2.3f);
+    e.Node<IccLichKingSwordHealTrigger, IccLichKingSwordHealAction>(ACTION_EMERGENCY + 2.2f);
     e.Node<IccLichKingFrostmourneTrigger, IccLichKingFrostmourneAction>(ACTION_EMERGENCY + 2, EncounterRow::Mover);
     e.Node<IccLichKingTotemTrigger, IccLichKingTotemAction>(ACTION_RAID + 15);
     e.BetweenPulls(&OnFrozenThrone,
@@ -162,6 +166,8 @@ void DefineLichKing(EncounterBuilder& e)
     e.Block("icc lich king channel hold", Role::Any, &IsLkChannelHeld, 0,
             {"blizzard", "hurricane", "volley", "mind sear", "rain of fire"});
     e.Block("icc lich king cover hold", Role::Any, &IsLkCoverHeld, 0, RaidCoverClassNodes());
+    e.Block("icc lich king rebirth hold", Role::Any, &IsLkRebirthHeld, 0, {"rebirth"});
+    e.Block("icc lich king sword channel hold", Role::Any, &IsLkSwordChannelHeld, 0, {"divine hymn", "tranquility"});
     e.Block("icc lich king hymn hold", Role::Any, &IsLkHymnHeld, 0, {"hymn of hope", "divine hymn"});
     e.Block("icc lich king group heal hold", Role::Any, &IsLkGroupHealHeld, 0,
             {"wild growth on party", "wild growth blanket", "circle of healing on party"});

@@ -125,6 +125,14 @@ What the generic views miss here:
   Shield up or an absorb on the hit), with a heal over time only or with neither, who died with it on and how long it
   stayed up; the healers' casts in the 8 s before it; the group heals that land within 2 s after it; and the living
   healers' mana, and the tank deaths in the first 6:15. The covers leave tanks and falls out.
+- **Round 66's lines in `--aims`** are per heroic trip into his sword, its return 48.5 s after the Harvest Souls cast:
+  who went in and is dead then (each gives him a Harvested Soul, whenever it died in there), the blasts that hit half of
+  the living, the health at the cast, the druids with a Rebirth ready and who was raised, a Divine Hymn or Tranquility
+  8 to 16 and 22 to 31 s after the cast, the casts of healers on the move, and snapshots under Z 1049 or past 28 yd from the room's
+  middle. `lk.raise` is the member a druid raises in there, `lk.rebirths` how many Rebirths are ready, `lk.stack`
+  `fm channel` a healer that stands for its raid heal. Then the warlocks the first Val'kyr wave grabs with no circle down
+  (`lk.alone` `called circle`), and the free tank's own Shockwaves into the raid on the way out, where `lk.stand`
+  `gap shock` is the stop for one.
 - **A Defile that lands on five or more** within 7 yd of its target, in `--aims`, is told with the target's own ability that
   moved it from 2.2 s before the cast on; one spot walked to or died at counts as `nothing`.
 - **`--round`'s first camp stand** for the first winter is mostly the free tank's own healer, who leaves with it, so it is no
@@ -540,6 +548,17 @@ SPIRIT_BURST = (70503, 73806, 73807, 73808)
 SPIRIT_BOMB = (73576, 73803, 73804, 73805)
 BOMB_KILL_MS = 1000
 BOMB_PAIR_MS = 2000
+TRIP_RETURN_MS = 48500
+TRIP_FULL = 15
+BLAST_MS = 300
+BLAST_SHARE = 0.5
+TRIP_HEALS = frozenset({"Divine Hymn", "Tranquility"})
+TRIP_HEALS_S = ((8, 16), (22, 31))
+TRIP_SPOT_YD = 28.0
+TRIP_SPOT_SLACK_YD = 1.0
+TRIP_SINK_Z = 1049.0
+REBIRTH = frozenset({"Rebirth"})
+REBIRTH_COOLDOWN_MS = 600000
 SHADOWFURY = (30283, 30413, 30414, 47846, 47847)
 SHADOWFURY_MS = 20000
 FURY_CALL_MS = 100
@@ -746,6 +765,7 @@ ALONE = "lk.alone"
 BACK = "lk.back"
 RETURNS = ("teleport", "disengage", "blink")
 RETURN_CLASSES = ("warlock", "hunter", "mage")
+NO_CIRCLE = "called circle"
 STEADY_SHOT = frozenset({"Steady Shot"})
 HUNTER_NEAR_YD = 10.0
 HELD_YD = 1.0
@@ -4865,7 +4885,8 @@ def caught_by(trace: Trace, unit: int, when: int) -> int:
 
 def move_shockwaves(trace: Trace) -> list[dict]:
     """Per Shockwave cast while the raid runs past the Shamblings: `t`, `way`, `stopped`, `raid` (it hit past its
-    victim, or would have at its landing when stopped), `died` and `kept`, somebody holding a stun for it."""
+    victim, or would have at its landing when stopped), `died`, `kept`, somebody holding a stun for it, and `own`, its
+    victim the free tank."""
     moves = raid_moves(trace)
     cut = cut_casts(trace, SHOCKWAVE, SHOCKWAVE_CAST_MS)
     keeps = latch_spans(trace, STUN_KEEP, icc.pull_end(trace))
@@ -4879,18 +4900,21 @@ def move_shockwaves(trace: Trace) -> list[dict]:
         stopped = cut[row["unit"], cast][0] and not hits
         rows.append({"t": cast, "way": way, "stopped": stopped, "died": row["died"],
                      "raid": bool(hits or stopped and caught_by(trace, row["unit"], cast + SHOCKWAVE_CAST_MS)),
-                     "kept": any(not off(value) for value, start, stop in keeps if start <= cast < stop)})
+                     "kept": any(not off(value) for value, start, stop in keeps if start <= cast < stop),
+                     "own": row["duty"] == TANK_ROLES["2"]})
     return rows
 
 
 def move_text(rows: list[dict]) -> str:
     raid = [row for row in rows if row["raid"]]
     rest = [row for row in rows if not row["raid"]]
+    own = [row for row in raid if row["own"] and row["way"] == "out" and not row["stopped"]]
     ways = collections.Counter(row["way"] for row in raid)
     return (f"Shockwaves into the raid on a move: {len(raid)} ({', '.join(f'{way} {ways[way]}' for way in MOVE_MS)}),"
             f" stopped {sum(row['stopped'] for row in raid)}, a stun kept at {sum(row['kept'] for row in raid)},"
             f" {sum(row['died'] for row in raid)} dead; {len(rest)} more on a move caught nobody,"
-            f" stopped {sum(row['stopped'] for row in rest)}")
+            f" stopped {sum(row['stopped'] for row in rest)}; the free tank's own on the way out"
+            f" {len(own)} into the raid, {sum(row['died'] for row in own)} dead")
 
 
 def guide_move_stuns(trace: Trace) -> tuple[str, bool | None]:
@@ -6592,6 +6616,96 @@ def bomb_text(trips: list[dict]) -> str:
             f" {share(walked, walked + sum(trip['stood'] for trip in trips))} of the time")
 
 
+def trip_rows(trace: Trace) -> list[dict]:
+    """Per heroic Harvest Souls that puts somebody into his sword: `t`, `alive`, who went in, `health`, their mean at the
+    cast, `lost`, those of them dead at the return, None with the pull over first, `fed`, his Harvested Souls then,
+    `blasts` that hit BLAST_SHARE of the living at once, `ready`, the living druids with a Rebirth, `raised` and `again`,
+    those raised inside and the ones of them dead at the return, `heals`, a raid heal in each of TRIP_HEALS_S, `casts`
+    and `minutes` of the healers on the move inside, `sunk` under TRIP_SINK_Z and `out`, those past TRIP_SPOT_YD."""
+    if not heroic(trace):
+        return []
+    roster = roster_guids(trace)
+    healers = {guid for guid in roster if trace.role(guid) == "heal"}
+    druids = {guid for guid in roster if class_of(trace, guid) == "druid"}
+    alive, end, steps = alive_check(trace, roster), icc.pull_end(trace), floor_rows(trace)
+    raises = [(when, guid) for when, guid, _ in casts_named(trace, REBIRTH)]
+    begun: list[int] = []
+    for when in harvest_casts(trace):
+        if not begun or when - begun[-1] > TRIP_RETURN_MS:
+            begun.append(when)
+
+    out = []
+    for when in begun:
+        land, back = when + HARVEST_LAND_MS, when + TRIP_RETURN_MS
+        inside = {guid: [(at, row) for at, row in rows if land - SNAP_GAP_MS <= at < back and in_frostmourne(row)]
+                  for guid, rows in steps.items()}
+        went = {guid for guid, rows in inside.items() if any(row[SNAP_HEALTH] > 0 for _, row in rows)}
+        if not went:
+            continue
+        before = [last[-1] for guid in went
+                  if (last := [row[SNAP_HEALTH] for at, row in steps[guid] if at <= when and row[SNAP_HEALTH] > 0])]
+        hits: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
+        for rec in trace.of("dmg"):
+            if rec.get("sp") in SPIRIT_BOMB and rec.get("d") in went and land <= rec["t"] < back:
+                hits[rec.get("s")].append((rec["t"], rec["d"]))
+        blasts = 0
+        for rows in hits.values():
+            first = min(at for at, _ in rows)
+            struck = {guid for at, guid in rows if at - first <= BLAST_MS}
+            blasts += len(struck) >= BLAST_SHARE * sum(alive(guid, first - 1) for guid in went)
+        risen = {guid for guid in went
+                 if any(earlier[1][SNAP_HEALTH] <= 0 < later[1][SNAP_HEALTH]
+                        for earlier, later in zip(inside[guid], inside[guid][1:]))}
+        over = end < back
+        heals = [at for at, _, _ in casts_named(trace, TRIP_HEALS)]
+        walks = {guid: [(at, after) for (at, row), (after, _) in zip(inside[guid], inside[guid][1:])
+                        if row[SNAP_HEALTH] > 0 and row[SNAP_MOVING] and after - at <= SNAP_GAP_MS]
+                 for guid in healers & went}
+        spots = [row for guid in went for at, row in inside[guid] if at >= land + SNAP_GAP_MS and row[SNAP_HEALTH] > 0]
+        out.append({
+            "t": when, "alive": len(went), "health": sum(before) / len(before) if before else 0.0,
+            "lost": None if over else sum(not alive(guid, back) for guid in went),
+            "fed": sum(rec.get("sp") in HARVESTED_SOUL and abs(rec["t"] - back) <= HARVESTED_MS
+                       for rec in trace.of("cast")),
+            "blasts": blasts,
+            "ready": sum(alive(guid, when) and not any(guid == who and 0 < when - at < REBIRTH_COOLDOWN_MS
+                                                       for at, who in raises) for guid in druids),
+            "raised": len(risen), "again": 0 if over else sum(not alive(guid, back) for guid in risen),
+            "heals": [any(when + start * 1000 <= at < when + stop * 1000 for at in heals) for start, stop in TRIP_HEALS_S],
+            "casts": sum(not rec.get("tr") and any(at <= rec["t"] < after for at, after in walks.get(rec.get("s"), []))
+                         for rec in trace.of("cast")),
+            "minutes": sum(after - at for spans in walks.values() for at, after in spans) / 60000,
+            "sunk": sum(row[3] < TRIP_SINK_Z for row in spots),
+            "out": sum(math.hypot(row[1] - FM_CENTRE[0], row[2] - FM_CENTRE[1]) > TRIP_SPOT_YD + TRIP_SPOT_SLACK_YD
+                       for row in spots)})
+    return out
+
+
+def trip_text(trips: list[dict]) -> list[str]:
+    full = [trip for trip in trips if trip["alive"] >= TRIP_FULL and trip["lost"] is not None]
+    clean = sum(not trip["lost"] for trip in full)
+    count = max(len(full), 1)
+    minutes = sum(trip["minutes"] for trip in trips)
+    early, late = (sum(trip["heals"][index] for trip in trips) for index in (0, 1))
+    return [f"trips into his sword with {TRIP_FULL} or more: {clean} of {len(full)} with nobody dead at the return"
+            f" (aim 8 in 10), {sum(trip['lost'] for trip in full) / count:.1f} dead a trip, {sum(trip['fed'] for trip in full)}"
+            f" Harvested Soul(s); blasts on half the raid {sum(trip['blasts'] for trip in full) / count:.2f} a trip;"
+            f" in at {sum(trip['health'] for trip in full) / count:.0f}% health",
+            f"in his sword, {len(trips)} trip(s): a Rebirth ready in {sum(trip['ready'] > 0 for trip in trips)},"
+            f" {sum(trip['raised'] for trip in trips)} raised, {sum(trip['again'] for trip in trips)} of them dead again; a raid"
+            f" heal at {TRIP_HEALS_S[0][0]} to {TRIP_HEALS_S[0][1]} s in {early}, at {TRIP_HEALS_S[1][0]} to"
+            f" {TRIP_HEALS_S[1][1]} s in {late}; {sum(trip['casts'] for trip in trips) / minutes if minutes else 0:.0f} casts a"
+            f" minute by a healer that walks; snapshots under Z {TRIP_SINK_Z:.0f} {sum(trip['sunk'] for trip in trips)}, past"
+            f" {TRIP_SPOT_YD:.0f} yd {sum(trip['out'] for trip in trips)} (back out over 0)"]
+
+
+def circle_text(rows: list[dict]) -> str:
+    """The warlocks grabbed in wave one, over `rows` of returns_row."""
+    rides = [ride for row in rows for ride in row["rides"] if ride["wave"] == 1 and ride["cls"] == "warlock"]
+    without = sum(ride["call"] == NO_CIRCLE for ride in rides)
+    return f"warlocks grabbed in wave one: {len(rides)}, {without} called for want of a circle (aim 2 in 30 pulls, out over 5)"
+
+
 def healer_kind(trace: Trace, guid: int) -> str:
     """Its class, a priest's with its spec."""
     cls = class_of(trace, guid)
@@ -6725,7 +6839,7 @@ def prep_text(rows: list[dict]) -> list[str]:
 
 
 def aims_row(trace: Trace) -> dict:
-    """What decisions 402, 403, 410, 413, 414, 416, 423, 433, 445, 447 and 463 and rounds 48 to 63 are judged by, one
+    """What decisions 402, 403, 410, 413, 414, 416, 423, 433, 445, 447 and 463 and rounds 48 to 66 are judged by, one
     pull."""
     first = first_winter(trace)
     end = icc.pull_end(trace)
@@ -6740,6 +6854,7 @@ def aims_row(trace: Trace) -> dict:
             "pets": winter_pets(trace), "tolls": winter_tolls(trace), "ahead": ahead_row(trace),
             "two": two_row(trace), "three": three_row(trace), "defiles": defile_starts(trace),
             "crowds": defile_crowds(trace), "fury": fury_row(trace), "bombs": bomb_rows(trace),
+            "trips": trip_rows(trace),
             "prep": prep_row(trace),
             "carry": carry_row(trace), "ready": wave_ready_row(trace), "still": still_row(trace),
             "siphoners": siphoner_row(trace), "strikes": strike_rows(trace), "moves": move_shockwaves(trace),
@@ -6819,6 +6934,7 @@ def aims_text(rows: list[dict]) -> list[str]:
     trips = [trip for row in rows for trip in row["bombs"]]
     if trips:
         lines.append(bomb_text(trips))
+        lines += trip_text([trip for row in rows for trip in row["trips"]])
     if winters:
         lines.append(fury_text([row["fury"] for row in rows]))
         lines.append(cooldown_text([row["cooldowns"] for row in winters]))
@@ -6836,6 +6952,7 @@ def aims_text(rows: list[dict]) -> list[str]:
             lines.append(siphoner_text([row["siphoners"] for row in rows if row["siphoners"]]))
         lines += wave_text([row["wave"] for row in rows if row["wave"]])
         lines += returns_text([row["returns"] for row in rows if row["returns"]])
+        lines.append(circle_text([row["returns"] for row in rows if row["returns"]]))
         lines.append(defile_start_text([row["defiles"] for row in rows]))
         lines.append(defile_crowd_text([crowd for row in rows for crowd in row["crowds"]]))
     threes = [row["three"] for row in rows if row["three"]]

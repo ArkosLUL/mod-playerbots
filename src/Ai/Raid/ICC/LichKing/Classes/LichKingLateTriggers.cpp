@@ -8,8 +8,10 @@
 
 #include "LichKingCooldowns.h"
 #include "LichKingFrostmourne.h"
+#include "LichKingInfest.h"
 #include "LichKingLust.h"
 #include "LichKingState.h"
+#include "LichKingSword.h"
 #include "LichKingValkyrs.h"
 #include "LichKingVile.h"
 #include "LichKingWalks.h"
@@ -67,5 +69,19 @@ bool IccLichKingEdgeCastTrigger::IsActive()
 bool IccLichKingWaveLustTrigger::IsActive() { return GetLkWaveLust(botAI) != nullptr; }
 
 bool IccLichKingValkyrBurstTrigger::IsActive() { return IsLkValkyrBurstOpen(botAI); }
+
+bool IccLichKingRaiseTrigger::IsActive() { return GetLkRaise(botAI) != nullptr; }
+
+bool IccLichKingSwordCoverTrigger::IsActive()
+{
+    LkState const* st = LiveStateOf(botAI);
+    return st && st->coverHeals && GetLkInfestCover(botAI) != RaidCover::None;
+}
+
+bool IccLichKingSwordHealTrigger::IsActive()
+{
+    uint32 spellId = 0;
+    return GetLkSwordHeal(botAI, spellId) != nullptr;
+}
 
 bool IccLichKingVileSacrificeTrigger::IsActive() { return GetLkVileSacrifice(botAI) != 0; }

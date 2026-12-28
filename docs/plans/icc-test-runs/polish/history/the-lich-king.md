@@ -5486,3 +5486,70 @@ leaves out the 36 who fell from a Val'kyr with Infest on, and counts 17 more at 
 
 **Reader:** `Infest covers`, `casts in the 8 s before an Infest` and `healer mana` in `--aims` and `--window`. **Places:** none. **Shared
 code:** none. **Question:** none.
+
+## Round 64 (463's round two; why pulls broke early; two root causes behind them)
+
+**Read:** 30 pulls a size on `3f392d3a3` (round 62) and on `2aad9b056` (round 63), `94687f26f`'s 30 at 25h as the baseline. All with the countdown but the baseline.
+
+**Verdict on round 62**, 25h (`3f392d3a3`; `2aad9b056`):
+
+| Figure | Aim, out | Read | A, B, C |
+|---|---|---|---|
+| Dead to Spirit Bombs, a trip (16.1) | under 4, over 10 | 4.5; 1.8 | 2.0, 8.7, 3.0 on the first |
+| Two blasts within 2 s | 15%, 40% | 3%; 6% | |
+| Shadowfury ready as the free tank leaves (1 of 30) | 24, under 15 | 23; 19 of 29 | 7, 10, 6; 7, 9, 3 |
+| Way-out Shockwaves not stopped (5), dead to them (19) | 2 and 5, over 5 and 15 | 3 and 11; 1 and 12 | |
+| Free tank dead before phase two (1) | 1, over 4 | **6; 4** | 2, 4, 0; 1, 3, 0 |
+
+The dodge and the hold stay in every design. The bar on Frenzies met its back-out and is out.
+
+**Why pulls broke early:** six dead before 5:00 in 5, 8 and 4 of 30 (`94687f26f`, `3f392d3a3`, `2aad9b056`): mostly chance, and not the countdown, on in the
+last two. What broke each on `3f392d3a3`:
+
+| Pull | First cause | Round 62? |
+|---|---|---|
+| 631_11 | a Frenzy at 2:23 no stun answered, the free tank dead 1.3 s later | in part, 27 of the 53 dead before the first winter |
+| 631_15 | Shamblings on the free tank, the warlock 43 yd off | no |
+| 631_16 | the free tank's way out, a Shockwave into the melee in spite of a Hammer of Justice 0.5 s before (why, unknown) | no |
+| 631_23 | the free tank at 67% dead to a Shockwave, the stuns just spent (not in the brief) | no |
+| 631_30 | melee turning to a Frenzied Shambling, then the free tank walking off | no |
+| 631_1, 631_2, 631_5 | Soul Shriek and spirit melee as phase two starts | no |
+| 631_25 | an Infest while the healers walk in | no |
+
+Shamblings swing at a tank 0.17 times a second on all three builds.
+
+**The change**, one code path for every size:
+
+1. **Siphoners** (463): `SIPHONERS_BEFORE_HIM` and `SIPHONER_LOW_PCT` are out, no `siphon` rule left in `lk.target`. Focus, stuns and pets were checked:
+   nothing else picks one but a player's skull. The free tank still taunts them.
+2. **Shadowfury** goes on a Frenzied Shambling again when nobody else can stun it, there is no Tranquilizing Shot and the raid isn't crossing its cone.
+3. **Second Quake:** nearly every spirit shrieks between 0.3 s before and 3.1 s after its cast (67 casts in 42 winters). The tanks stand outside with the spirits facing out, where
+   466 of 473 casts hit nobody; they walked in at once and turned the cones over the raid, about 30 of 50 hit. Now the free tank stays 1.5 s and
+   his holder 2.5 s, the first while a bot tank has a spirit, the second with one on it. Replayed over the recorded places: no group hit in the first 3.2 s (0.3 to
+   1.4 before), both within 44 yd 5.7 s after the cast at the latest, the ring breaks at 6.6. The free tank's gap in that winter now lies on the side it leaves to
+   (the two tanks swap gaps in a west winter), as its way crossed the raid in 7 of 37; a side changed in the winter's first second picks the gaps again.
+4. **Soul Reaper's strike** is in the forecast (`AddReaperStrike`), as heals ahead and saves only knew hits that announce themselves. 36 tanks in 90 pulls died on it in phase
+   two with the raid up, 30 of 70 with his swing in the last 0.6 s and no cut up, 27 of 704 else. A strike that kills leaves no aura, and
+   left the bots without a due time before: now his tank's death at the due time restarts the clock (another tank lived on in 26 of 44 such kills on the two
+   newer builds). 414's rule holds: a save only where the next hits would kill, none kept. Phase three gets the heals only.
+
+**Next pulls must show** (30 at 25h, `--window`; before: `94687f26f`; `3f392d3a3`; `2aad9b056`). 1 and 2-4 come out separately:
+
+| Figure | Before | Aim | Out |
+|---|---|---|---|
+| He loses between waves, 13 or more siphoners up | 65k; 54k; 72k | 130k | under 80k with the next line worse: 1 back to 18 |
+| Life Siphon kills (12 or more alive) | 49 (16); 67 (15); 48 (14) | 50 (15) | over 25 with 12 or more alive (461's limit): 1 back to 18. Over 60 in all: the user decides |
+| Free tank dead before phase two | 1; 6; 4 | 1 | over 4: not the bar, look again |
+| Shadowfury ready as it leaves | 1; 23; 19 | 18 | under 12: barred from Frenzies again |
+| Dead to Soul Shriek in the second Quake's first 4 s, a winter | 1.8; 2.6; 1.5 | 0.3 | over 1: 3 out |
+| A spirit tank fallen at the second Quake | not counted | 0 | 2: 3 out (`FREE_STAY_MS`, `HOLDER_STAY_MS`) |
+| Tanks killed by a Soul Reaper's strike, phase two, raid up | 11; 16; 9 | 5 | over 12, or over 6 paladins dead to Hand of Sacrifice (2-3): 4 out |
+
+463 names 25 Life Siphon kills, read since window 254 as those with 12 or more alive (14 there, 104 in all); the 60 in all is the session's figure, not the user's.
+`3f392d3a3` had 67 with the old rule, so the total alone can't tell.
+
+**Not built:** the first winter's lead-in and a lone tank's place (State, 4), too few casts or a new stand.
+
+**Reader:** in `--aims` and `--window` the siphoner line, the Soul Reaper strikes and the second Quake's first 4 s. `reaper deaths` and
+phase two's deaths within 10 s of a Soul Reaper now count strikes that kill: they leave no aura, so both missed them.
+**Places:** none. **Shared code:** none. **Question:** the running Shockwave (State).

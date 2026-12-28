@@ -29,7 +29,6 @@ namespace IccLichKing
 {
 namespace
 {
-constexpr float FM_SPOT_RANGE = 20.0f;
 constexpr float FOLLOW_UNPARK = 3.0f;
 constexpr float BOMB_KEEP = 12.0f;
 constexpr float BOMB_TIGHT = 10.8f;
@@ -39,6 +38,7 @@ constexpr int32 BOMB_ANY_MS = 60000;
 constexpr int32 BOMB_EARLY_MS = 300;
 constexpr int32 BOMB_TRAIL_MS = 500;
 constexpr int32 BOMB_GAIN_MS = 500;
+constexpr int32 BOMB_FLEE_MS = 3000;
 constexpr float LEADER_RELATCH = 2.0f;
 constexpr uint8 WARDEN_KICK_SCANS = 2;
 constexpr float TERENAS_HEAL_PCT = 60.0f;
@@ -157,13 +157,13 @@ BombToll FindBombWalk(LateState const& st, Player* leader, float keep, uint32 no
 {
     BombToll best = TollOf(st, leader, spot, keep, BOMB_ANY_MS, now);
     Position const from = leader->GetPosition();
-    for (float r = SWEEP_STEP; best.blasts && r <= 2.0f * FM_SPOT_RANGE; r += SWEEP_STEP)
+    for (float r = SWEEP_STEP; best.blasts && r <= 2.0f * FM_SPOT_RADIUS; r += SWEEP_STEP)
         for (int i = 0; best.blasts && i < BOMB_BEARINGS; ++i)
         {
             float const angle = 2.0f * static_cast<float>(M_PI) * static_cast<float>(i) / BOMB_BEARINGS;
             Position const to(from.GetPositionX() + r * std::cos(angle), from.GetPositionY() + r * std::sin(angle),
                               FmZ());
-            if (to.GetExactDist2d(LK_FROSTMOURNE) > FM_SPOT_RANGE)
+            if (to.GetExactDist2d(LK_FROSTMOURNE) > FM_SPOT_RADIUS)
                 continue;
 
             BombToll const toll = TollOf(st, leader, to, keep, BOMB_ANY_MS, now);
@@ -437,6 +437,27 @@ void FrostmourneWalk(LateState& st, Player* bot, LateWalkKind& kind, Position& s
     kind = LateWalkKind::FrostmourneFollow;
     spot = st.dodging ? st.dodgeSpot : st.leaderPos;
     unpark = FOLLOW_UNPARK;
+}
+
+bool CanStandInSword(LateState const& st, Player* bot, uint32 stayMs, uint32 now)
+{
+    Position const here = bot->GetPosition();
+    Position const to = st.dodging ? st.dodgeSpot : st.leaderLatched ? st.leaderPos : here;
+    float const yardsPerMs = bot->GetSpeed(MOVE_RUN) / 1000.0f;
+    int32 const stay = static_cast<int32>(stayMs);
+    return std::none_of(st.bombs.begin(), st.bombs.end(),
+                        [&](LateBombInfo const& bomb)
+                        {
+                            int32 const leftMs = static_cast<int32>(bomb.burstMs - now);
+                            if (leftMs < -BOMB_EARLY_MS)
+                                return false;
+
+                            if (leftMs <= stay + BOMB_EARLY_MS)
+                                return here.GetExactDist2d(bomb.pos) < BOMB_KEEP;
+
+                            return (st.dodging || leftMs < stay + BOMB_FLEE_MS) &&
+                                   BombCatches(here, to, yardsPerMs, bomb.pos, leftMs - stay, BOMB_TIGHT);
+                        });
 }
 
 void HarvestDuty(LateState const& st, LateBot& bs, PlayerbotAI* botAI, std::string& note)

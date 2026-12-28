@@ -52,6 +52,8 @@ constexpr int32 CIRCLE_OLD_MS = 60000;
 constexpr float CIRCLE_PLACED = 3.0f;
 constexpr int32 CIRCLE_LAY_MS = 2500;
 constexpr int32 CIRCLE_WALKING_MS = 1000;
+constexpr int32 CIRCLE_FIRST_MS = 1000;
+constexpr uint32 FIRST_GRAB_MS = 24000;
 constexpr Polar CIRCLE_SPOTS[] = {{281.0f, 30.0f}, {281.0f, 30.0f}, {125.0f, 30.0f}};
 
 Position DropPointOf(Position const& valkyr)
@@ -284,12 +286,17 @@ bool CircleWanted(LateState const& st, Player* bot, Position& spot)
 
 bool CircleDue(LateState const& st, LateBot const& bs, Player* bot, Position const& seat, uint32 now, Position& spot)
 {
+    int32 const grabMs = static_cast<int32>(st.quakeMs + FIRST_GRAB_MS - now);
+    bool const first = grabMs > 0 && !bot->GetGameObject(SPELL_DEMONIC_CIRCLE_SUMMON);
     if (bs.phase != IccLichKingPhaseId::Two || st.push || bs.edge || bs.edgeBackMs || !st.valkyrDueMs ||
-        ValkyrGrabDue(st, now) || (st.defileActive && st.defileTarget == bot->GetGUID()) ||
-        std::any_of(st.valkyrs.begin(), st.valkyrs.end(), [&st](ValkyrInfo const& info)
-                    { return info.carrier || (info.coming && !st.carriedMs.count(info.guid)); }) ||
+        (!first && ValkyrGrabDue(st, now)) || (st.defileActive && st.defileTarget == bot->GetGUID()) ||
+        std::any_of(st.valkyrs.begin(), st.valkyrs.end(), [&st, first](ValkyrInfo const& info)
+                    { return info.carrier || (!first && info.coming && !st.carriedMs.count(info.guid)); }) ||
         !CircleWanted(st, bot, spot))
         return false;
+
+    if (first)
+        return grabMs >= static_cast<int32>(RunMs(bot, bot->GetExactDist2d(spot))) + (bs.circle ? 0 : CIRCLE_FIRST_MS);
 
     float const way = bot->GetExactDist2d(spot) + spot.GetExactDist2d(seat);
     return static_cast<int32>(st.valkyrDueMs - now) >=

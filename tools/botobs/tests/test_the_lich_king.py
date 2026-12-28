@@ -3490,18 +3490,19 @@ class MoveShockwaves(unittest.TestCase):
         way_in = (cast(80000, LICH_KING, lk.QUAKE), fronted(82000, ARCANE), shockwave_cast(82000),
                   dmg(83250, ARCANE, 73794, SHAMBLING))
         self.assertEqual(self.rows(*hit, *way_in), [
-            {"t": 62000, "way": "out", "stopped": False, "died": 1, "raid": True, "kept": False},
-            {"t": 82000, "way": "in", "stopped": False, "died": 0, "raid": True, "kept": False}])
+            {"t": 62000, "way": "out", "stopped": False, "died": 1, "raid": True, "kept": False, "own": True},
+            {"t": 82000, "way": "in", "stopped": False, "died": 0, "raid": True, "kept": False, "own": True}])
         self.assertTrue(guide_line(winter_pull(*hit), "423 stuns").endswith("FAIL"))
 
     def test_a_stunned_one_counts_as_stopped_with_who_stood_in_front(self):
         kept = note(61000, 0, "lk.stunkeep", str(BASTION))
         rows = self.rows(kept, *self.STUN, shockwave_cast(62000), fronted(62500, SHIV, 73794), fronted(63200, SHIV),
                          fronted(64000, SHIV))
-        self.assertEqual(rows, [{"t": 62000, "way": "out", "stopped": True, "died": 0, "raid": True, "kept": True}])
+        self.assertEqual(rows, [{"t": 62000, "way": "out", "stopped": True, "died": 0, "raid": True, "kept": True, "own": True}])
         self.assertEqual(lk.move_text(rows),
                          "Shockwaves into the raid on a move: 1 (out 1, in 0, step 0), stopped 1, a stun kept at 1,"
-                         " 0 dead; 0 more on a move caught nobody, stopped 0")
+                         " 0 dead; 0 more on a move caught nobody, stopped 0; the free tank's own on the way out 0"
+                         " into the raid, 0 dead")
 
     def test_a_stunned_one_with_nobody_in_front_was_not_into_the_raid(self):
         rows = self.rows(*self.STUN, shockwave_cast(62000), snap(62500, SHAMBLING, BASTION),
@@ -3597,6 +3598,52 @@ class Bombs(unittest.TestCase):
 
     def test_normal_has_no_trips(self):
         self.assertEqual(lk.bomb_rows(load(pull(diff=1))), [])
+
+
+class Trips(unittest.TestCase):
+    START, BACK, DEEP = 30000, 78500, 1049.95
+    NAMES = ({"t": 1, "e": "spell", "sp": 48477, "n": "Rebirth"}, {"t": 1, "e": "spell", "sp": 64843, "n": "Divine Hymn"})
+
+    def sword(self, when: int, *rows: tuple) -> dict:
+        """A snapshot of `(guid, yards from the room's middle, health, z)` rows."""
+        return {"t": when, "e": "snap", "u": [[guid, lk.FM_CENTRE[0] + yards, lk.FM_CENTRE[1], z, 0.0, health, 0.0, 0, 0, 0,
+                                               0, 0, 1, 0.0] for guid, yards, health, z in rows]}
+
+    def trips(self, *records: dict) -> list[dict]:
+        both = ((SHIV, 0, 100.0, self.DEEP), (ARCANE, 5, 80.0, self.DEEP))
+        return lk.trip_rows(load(short_pull(
+            *self.NAMES, cast(self.START, LICH_KING, 74297),
+            frame(self.START - 500, ((SHIV, spot(0, 5), 0, 90.0), (ARCANE, spot(0, 5), 0, 70.0))),
+            self.sword(37000, *both), self.sword(40000, *both), *records)))
+
+    def test_one_dead_at_the_return_and_a_blast_on_both(self):
+        trip, = self.trips(dmg(45000, SHIV, 73805, BOMB), dmg(45100, ARCANE, 73805, BOMB),
+                           cast(40500, MEND, 64843), self.sword(46000, (SHIV, 0, 0.0, self.DEEP), (ARCANE, 30, 50.0, 1048.0)),
+                           cast(78600, SHIV, 74320), self.sword(80000, (ARCANE, 0, 50.0, self.DEEP)))
+        self.assertEqual({key: trip[key] for key in ("alive", "health", "lost", "fed", "blasts", "raised", "heals", "sunk", "out")},
+                         {"alive": 2, "health": 80.0, "lost": 1, "fed": 1, "blasts": 1, "raised": 0, "heals": [True, False],
+                          "sunk": 1, "out": 1})
+
+    def test_somebody_raised_inside_is_not_lost(self):
+        trip, = self.trips(self.sword(46000, (SHIV, 0, 0.0, self.DEEP), (ARCANE, 0, 50.0, self.DEEP)),
+                           self.sword(50000, (SHIV, 0, 30.0, self.DEEP), (ARCANE, 0, 50.0, self.DEEP)))
+        self.assertEqual((trip["lost"], trip["raised"], trip["again"]), (0, 1, 0))
+
+    def test_the_lines_count_full_trips_apart(self):
+        trip, = self.trips()
+        with mock.patch.object(lk, "TRIP_FULL", 2):
+            full, every = lk.trip_text([trip, {**trip, "alive": 1, "lost": 1}])
+        self.assertTrue(full.startswith("trips into his sword with 2 or more: 1 of 1 with nobody dead at the return"))
+        self.assertTrue(every.startswith("in his sword, 2 trip(s): a Rebirth ready in 0, 0 raised"))
+
+    def test_normal_has_none(self):
+        self.assertEqual(lk.trip_rows(load(pull(diff=1))), [])
+
+    def test_the_first_wave_without_a_circle(self):
+        rides = [{"wave": 1, "cls": "warlock", "call": "called circle"}, {"wave": 1, "cls": "warlock", "call": "teleport"},
+                 {"wave": 2, "cls": "warlock", "call": "called circle"}, {"wave": 1, "cls": "mage", "call": "called circle"}]
+        self.assertTrue(lk.circle_text([{"rides": rides}]).startswith(
+            "warlocks grabbed in wave one: 2, 1 called for want of a circle"))
 
 
 class WaveHold(unittest.TestCase):

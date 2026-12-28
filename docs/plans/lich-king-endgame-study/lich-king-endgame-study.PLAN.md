@@ -9,6 +9,9 @@ phase](../lich-king-valkyr-study/lich-king-valkyr-study.PLAN.md) (2026-12-27); w
 2026-12-28: all five proposals picked by the user ("Pass all five to the loop in that order") and sent to the raid progression loop: 1 and 2 in one round, 3
 and 4 in the next, then 5. The user was shown the kill rates at a lower health multiplier and gave no word, so it stays at 1.3.
 
+Built in round 66: 1. For 2 round 64's waits (1.5 s the free tank, 2.5 s the holder) stay: replayed over 51 shrieks they hit 8 raiders, 1.5 s for both 29. The
+outer ring goes 6.5 s after the cast begins, 5 s after the Quake lands. Its verdict: the [polish log](../icc-test-runs/polish/the-lich-king.md).
+
 Sheets: [our pulls after 40%](facts/ours-late.md), [real raids after 40%](facts/videos.md).
 
 ## Result
