@@ -31,12 +31,13 @@ Scope: `src/Ai/Raid/EoE/` (31 files, 6,516 lines, 5,044 of them code without bla
 | Round 4, server time, speed kill on (before window 277) | 10 of 10 killed, dump in `eoe-after4/speed`. Raid code costs 8.1% less a bot pass than the old code, net of the server's own speed: actions -17.5%, multipliers -6.1%, triggers -2.8%. The server-time limit is met with the speed kill on and off |
 | Round 4, 10N (window 276) | 28 of 30 clean (old code 23), median 8:00, 10 s over the limit of 7:50; by design 8:03, 8:14, 7:49. Both wipes come after 10:30 and are Arcane Storm deaths only, the old code's cause. Part of the gap is which pulls the median counts: the old one leaves out 7 wipes, the new one 2. With a wipe counted as the slowest pull the medians are 8:06 and 7:54. Drake phase over all pulls: 97 s from its start to 30% health against 100 s, and all 30 pulls reach 20% against 27. No verdict yet: 30 more pulls run with round 5. Flip-flops a pull as in round 3: targets 10.9, goal 18.5, turnbacks 21.4 (`eoe-refs/jitter-round4-10n.json`) |
 | Round 5, old mistakes | the user's yes, 2026-12-28: the five mistakes left under "Old mistakes found", reviewed by a fresh agent, no bug found. Merged as `ded1e7e6a` with the tinker, ready check and healer commits of `rr/eoe`. Pulls: window 280 30 at 10N (they also decide round 4's 10N median) and 30 at 25N with the speed kill off, window 281 30 with it on |
+| Round 5, speed kill off (window 280) | Reports in `eoe-refs/w280-malygos-*.md`. 25N: 29 of 30 clean, median 6:09 (limit 6:17). The lost pull is a new kind and its cause is open: `616_86_malygos_1798497706`, design A, an Arcane Breath at 0:28 caught 11 raiders standing with the main tank, 10 died, wipe at 1:48 with him at 92%. 10N: 29 of 30 clean, median 8:02. With window 276 that is 57 of 60 clean at 8:02 against 23 of 30 at 7:37: 12 s over the limit of 7:50. With wipes counted as the slowest pulls it is 8:04 against 7:54; that gap of 10 s has a 90% range of -7 to +35 s, so 60 pulls do not prove the new code slower, nor that it is not. All three wipes come after 10:30 and are Arcane Storm deaths, as in the old code |
 
-## Next steps (2026-12-29, 00:35)
+## Next steps (2026-12-29, 00:55)
 
-1. Read window 280 (speed kill off, 30 at 10N and 30 at 25N) and the 30 pulls with it on, which come first in the next server session
-   and from the same build. Until those have run, nothing goes into `src/` or `conf/` on `Custom`. Limits below; compare flip-flops with
-   `eoe-refs/jitter-round4-*.json`.
+1. Find the cause of window 280's lost 25N pull (table above), then its flip-flops against `eoe-refs/jitter-round4-*.json`. Read the 30
+   pulls with the speed kill on, which come first in the next server session and from the same build. Until those have run, nothing goes
+   into `src/` or `conf/` on `Custom`. Ask the user whether 8:02 at 10N is fine for 95% clean kills in place of 77%.
 2. In-game test of the countdown and Malygos PRs on the temporary server (user's yes, 2026-12-28). Everything lies in
    `build-toc-wt/eoe-ingame/ingame`: `tree-eoe` holds the merged sources (`eoe-malygos-port` + `raid-healer-combat-mode`, with the
    switch `EOETEST_HEALER_OFF`), `apply-eoe.sh` copies them into the volume `prtest-src` and builds (stopped after 49 of 739 files; run
