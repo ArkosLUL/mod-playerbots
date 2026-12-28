@@ -81,7 +81,6 @@ inline constexpr float MALYGOS_FLANK_LATERAL = 24.0f;
 inline constexpr float MALYGOS_FLANK_TOLERANCE = 3.0f;
 inline constexpr float MALYGOS_PLATFORM_SPOT_RADIUS = 47.0f;
 inline constexpr float NEXUS_LORD_GROUNDED_HEIGHT = 4.0f;
-inline constexpr float SCION_REACH_MARGIN = 3.0f;
 inline constexpr float HEALER_ADD_REACH_MARGIN = 8.0f;
 inline constexpr float SET_BEHIND_DEGREES = 108.0f;
 inline constexpr uint32 MALYGOS_SUMMON_RETRY_MS = 1000;
