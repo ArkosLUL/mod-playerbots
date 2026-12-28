@@ -999,6 +999,13 @@ bool YoggSaronBrainLinkAction::Execute(Event /*event*/)
         y = crusher->GetPositionY() + std::sin(heading) * ULDUAR_YOGG_SARON_CRUSH_RANGE;
     }
 
+    bool const blocked = YoggSaronWalkMeetsDeathRay(bot, x, y);
+    if (RaidObs::Active())
+        RaidObs::NoteDerived(bot, "yogg.raylink", blocked ? "held" : "clear");
+
+    if (blocked)
+        return false;
+
     return MoveNear(bot->GetMapId(), x, y, bot->GetPositionZ(), sPlayerbotAIConfig.ContactDistance,
                     MovementPriority::MOVEMENT_FORCED);
 }
