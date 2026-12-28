@@ -178,6 +178,10 @@ healer inside the sword (round 50).
    for -0.4k), so the plan's rule stays. When the target can't run, they spread round their own place.
 5. **The circle** at (241, 32), at the second place (281, 30). The walk in goes winter, circle, 3 yd to the seat. The third camp's (125, 30) is gone.
 
+6. **A leftover Shambling** in phases two and three is now shot by ranged within 30 yd plus both combat reaches (33.5), as spirits are, not within 30. From (238, 30) its tank's spot is
+   on the edge of 30: in phase two at 25h on `5149ee4bc` 37% of a Shambling's time was within 30 yd of that place and 94% within 33.5, but it lives only 1.6 s a pull there.
+   A leftover Raging Spirit (21.5 s a pull) was within 33.5 yd for 69%. Farther ones they leave to the pile and shoot him.
+
 **Why anybody walks:** out of a puddle on the place, after the called Val'kyr, in to him. Replayed: 21 s more a pull for the seven together at 25h.
 
 **Next pulls must show** (30 a size, `--window`; the first three rows are the new lines, 12 or more alive):

@@ -548,6 +548,7 @@ User call (405): no snap puts a bot back on the platform.
 - **Hunters, mages and warlocks stand apart from the pile** (user calls, 463, 471), healers in it, 22 to 32 yd off. Replayed on 26 pulls: +1.4k a
   second at 25H, -0.4k at 25N, 3 to 11 more dead to Infest in 30 pulls. The step in to him is what gains: without it -0.1k. A wider
   spread gains nothing, as a Defile's target runs; toward C or along the ring does as well.
+  They shoot a leftover only in reach of their seat: a spirit was for 69% of its time, a Shambling for 94% (25H, `5149ee4bc`).
   - Hunters out of his melee reach: a median 8.4 yd from him they cast 3.1 Steady Shots a minute under 10 yd and 7.1 beyond, 16.7 in phase
     one; on seats at the pile's far side, now only at the edge, 10.0 (`94687f26f`, 25H).
 - **Edge casters** 36 yd out, 10° apart, so no two share a spot at a Defile. One that spent its spell coming home is called when carried.
