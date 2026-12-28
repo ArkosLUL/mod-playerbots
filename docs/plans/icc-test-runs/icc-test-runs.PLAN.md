@@ -1483,14 +1483,28 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
       minute (181/122). *One limit broken:* 9 dead to Unbound Plague (1; out at 5). Seven are carriers who held it 13 to 21 s, five of them because the walk to the
       receiver took 5 to 9 s; median hold and walk are as before, walks over 6 s 14 of 389 (8 of 441). Six are ranged, so it need not be the melee's
       change. Round 43 finds the cause before anything goes back; with it the Expunged Gas wipes of B (13 of the first 18 dead in its 3 wipes).
-  - **Merged, in window 266:** Halion r14 `cc967baf5` (7 inside and 10 outside from 50%, other tanks 12 s and healers 2.5 s off a waking dragon, walks round his
-    mouth, out of a patch under beams), Sartharion stays on his tank on the way to the corner `c864ec60e` (countdown session, 30 pulls, its reading).
+  - **266**, 2026-12-28 15:10 to 15:31 on `cc967baf5`, 90 raids, no freeze, p95 gap 311 ms, 10 Malygos timing raids with the speed kill on before it (all valid):
+
+    | Boss | Kills (clean) | Median | Before |
+    |---|---|---|---|
+    | Halion 25H (r14) | 21 of 60 (21): A 8, B 6, C 7 of 20 | 7:14 | 22 of 60, 7:28 (263) |
+    | Halion 25N (r14) | 30 (29) | 4:28 | 30, 4:30 (263) |
+    | Sartharion 25N, countdown | 30 (30) | 3:56 | |
+
+    - *Halion r14, two limits broken.* Killed by his swings in the first 20 s after 50%: 16 (11; aim 3, out at 11). No other tank takes him there any more (22 pulls), but
+      a damage dealer has him in 30 pulls (18). A dragon at step 7 or higher 19.9% of phase three (9.3; out over 10), the first tank dead at such a step in 10
+      of 41 (6 of 37; out over 12).
+    - *The rest of r14 stays:* outside dealers stand still 9 s a pull (73; aim 55), inside 4 s (0; out over 20), no other tank takes him at the pull (8), Cleave dead
+      36 (43; aim 20) and 7 on a walk (24; aim 5), 4 long stays in the own patch with 5 dead (29, 17), outside tank dead within 25 s of 50% in 3 of 60. Raid deaths a
+      minute in phase three 2.54 (2.77). Every failed pull ends in the Berserk after tank and raid deaths, a raid that stays whole kills him by 7:48 at the latest.
+    - *Sartharion, read by its session:* a paladin tank keeps him 20 of 20, a warrior lost him to a frost mage's Deep Freeze in 2 of 10. Its next fix waits for the user there.
+  - **Merged, in window 267** (30 pulls each, LK at both sizes, Yogg-Saron without Keepers and with Freya): Yogg-Saron r6 `b1abac354` (fears and Death Rays dodged later, with
+    shorter walks), Lich King r67 `2ec4d1f28` (470's 3 and 4, the second storm left faster). Limits in the polish logs. Before its raids the 10 Malygos timing raids
+    with the speed kill off.
   - **Plans ready:** Lich King r65 (`polish/plans/the-lich-king-r65-positions.md`, 463's round three) advises against the move, the user keeps it (471).
-  - **Lanes:** Lich King r67 (470's 3 and 4, the second winter's first seconds) in `rt-polish-the-lich-king`; Yogg-Saron r6 `positions`, no Keeper, in
-    `rt-polish-val-kyr-twins`; briefs in the scratchpad's `window265/lanes/` and `window266/lanes/`. Then Putricide r43, Lich King r68 (470's 5, topping up hurt raiders
-    before an Infest), Rotface `positions`.
-  - **After 266, on its server:** the Malygos timing raids with the speed kill off, once more; the run with it on goes before 266's raids.
-  - **Later Halion lead (r14):** in design B the paladin outside and the warrior inside, on its own: outside warriors died 11 times in 52 min, inside paladins never.
+  - **Lanes:** Putricide r43 in `rt-polish-professor-putricide`, Lich King r68 (470's 5, topping up hurt raiders before an Infest) in `rt-polish-the-lich-king`; briefs in the
+    scratchpad's `window266/lanes/` and `window267/lanes/`. Then Halion r15 `fix` (the two broken limits; in design B the paladin outside and the warrior inside: outside
+    warriors died 11 times in 52 min, inside paladins never), Yogg-Saron `fix` (his shaman's mana before the Brain), Rotface `positions`.
   - **Questions to the user:** none open, all six answered (471).
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
