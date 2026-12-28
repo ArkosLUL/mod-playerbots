@@ -5,16 +5,16 @@
  */
 
 #include "LichKingLust.h"
-#include "Creature.h"
 #include "LichKingClock.h"
-#include "LichKingValkyrs.h"
-#include "Map.h"
-#include "ObjectMgr.h"
+#include "LichKingInfest.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
+#include "SpellAuras.h"
+#include "SpellHistory.h"
 #include "Timer.h"
 #include <algorithm>
+#include <cmath>
 #include <iterator>
 #include <vector>
 
@@ -24,99 +24,146 @@ namespace
 {
 enum LkLust : uint8
 {
+    LUST_HELD,
     LUST_AT_THE_PULL,
-    LUST_KEPT,
-    LUST_LET_GO
+    LUST_IN_PLACE,
+    LUST_LAST_CHANCE
 };
 
 constexpr uint32 LUST_SPELLS[] = {2825, 32182};
 constexpr uint32 LUST_SPENT[] = {57723, 57724};
-constexpr uint32 PACE_READ_MS = 90000;
-constexpr uint32 LUST_SHAMBLING = 4;
-constexpr float CARRY_SECONDS = 21.0f;
-constexpr size_t CARRIERS_25 = 3;
-constexpr size_t CARRIERS_10 = 1;
-constexpr uint8 LUST_WAVE = 2;
-constexpr int LATE_WAVE_DEALERS = 14;
+constexpr uint32 PULL_LUST_MS = 120000;
+constexpr uint32 SECOND_WINTER_MS = 70000;
+constexpr uint32 FIRST_TRIP_MS = 7000;
+constexpr uint32 TRIP_MS = 48500;
+constexpr uint32 AFTER_RETURN_MS = 15000;
+constexpr uint32 SPIRIT_WAIT_MS = 22000;
+constexpr uint32 CROSSING_MS = 12000;
+constexpr uint32 LUST_FITS_MS = 20000;
+constexpr float FREE_SHARE = 0.75f;
 
-bool IsDealer(Player* member) { return !IsLkTankPlayer(member) && !IsLkHealer(member); }
+uint32 LeftMs(uint32 at, uint32 now) { return static_cast<uint32>(std::max(0, static_cast<int32>(at - now))); }
 
-float BaseHealth(CreatureTemplate const* info)
+bool HasLust(Player* member)
 {
-    CreatureBaseStats const* stats = info ? sObjectMgr->GetCreatureBaseStats(info->maxlevel, info->unit_class) : nullptr;
-    return stats ? static_cast<float>(stats->GenerateHealth(info)) : 0.0f;
+    return std::any_of(std::begin(LUST_SPELLS), std::end(LUST_SPELLS),
+                       [member](uint32 spellId) { return member->HasAura(spellId); });
 }
 
-float ValkyrHealth(Creature* boss)
+uint32 SpentLeftMs(Player* member)
 {
-    CreatureTemplate const* info = sObjectMgr->GetCreatureTemplate(NPC_LK_VALKYR);
-    uint8 const mode = boss->GetMap()->GetSpawnMode();
-    if (info && mode && info->DifficultyEntry[mode - 1])
-        info = sObjectMgr->GetCreatureTemplate(info->DifficultyEntry[mode - 1]);
+    uint32 left = 0;
+    for (uint32 const spellId : LUST_SPENT)
+        if (Aura const* spent = member->GetAura(spellId))
+            left = std::max(left, static_cast<uint32>(std::max(0, spent->GetDuration())));
 
-    float const his = BaseHealth(boss->GetCreatureTemplate());
-    return his > 0.0f ? BaseHealth(info) * static_cast<float>(boss->GetMaxHealth()) / his : 0.0f;
+    return left;
 }
 
-bool WaveNeedsLust(LkState const& st, Creature* boss, std::vector<Player*> const& members)
+uint32 RaidSpentLeftMs(std::vector<Player*> const& members)
 {
-    float const carriers = static_cast<float>(boss->GetMap()->Is25ManRaid() ? CARRIERS_25 : CARRIERS_10);
-    float const share = st.heroic ? 1.0f - HEROIC_DROP_PCT / 100.0f : 1.0f;
-    float const dealers = static_cast<float>(std::count_if(members.begin(), members.end(), &IsDealer));
-    return carriers * share * ValkyrHealth(boss) > dealers * DEALER_DPS * CARRY_SECONDS;
+    std::vector<uint32> left;
+    for (Player* member : members)
+        if (member->IsAlive() && !IsLkTankPlayer(member) && !IsLkHealer(member))
+            left.push_back(SpentLeftMs(member));
+
+    if (left.empty())
+        return 0;
+
+    std::sort(left.begin(), left.end());
+    return left[static_cast<size_t>(std::ceil(static_cast<float>(left.size()) * FREE_SHARE)) - 1];
 }
 
-bool PaceNeedsLust(LkState const& st, Creature* boss, uint32 now)
+uint32 PlaceOpensInMs(LkState const& st, Player* bot, uint32 now)
 {
-    return getMSTimeDiff(st.pullMs, now) >= PACE_READ_MS &&
-           SeventyInMs(st, boss->GetHealthPct(), now) >= ShamblingSeenInMs(st, LUST_SHAMBLING, now);
+    uint32 const trip = st.heroic ? FIRST_TRIP_MS + TRIP_MS + AFTER_RETURN_MS : 0;
+    if (st.phase == IccLichKingPhaseId::Two)
+        return SECOND_WINTER_MS + trip;
+
+    if (st.phase == IccLichKingPhaseId::Winter2)
+        return LeftMs(st.winterMs + SECOND_WINTER_MS + trip, now);
+
+    if (st.phase == IccLichKingPhaseId::Frostmourne)
+        return LeftMs(st.harvestMs + TRIP_MS + AFTER_RETURN_MS, now);
+
+    bool const away = st.heroic && st.harvestMs && static_cast<int32>(st.returnMs - st.harvestMs) < 0;
+    if (away && getMSTimeDiff(st.harvestMs, now) < TRIP_MS)
+        return LeftMs(st.harvestMs + TRIP_MS + AFTER_RETURN_MS, now);
+
+    uint32 const harvestAtMs = st.heroic ? LkHarvestAtMs(st) : 0;
+    if (harvestAtMs && LeftMs(harvestAtMs, now) < LUST_FITS_MS)
+        return LeftMs(harvestAtMs, now) + TRIP_MS + AFTER_RETURN_MS;
+
+    uint32 wait = st.returnMs ? LeftMs(st.returnMs + AFTER_RETURN_MS, now) : 0;
+    LateState const* late = LateStateIn(bot->GetInstanceId());
+    if (late && late->vileCastMs)
+        wait = std::max(wait, LeftMs(late->vileCastMs + CROSSING_MS, now));
+
+    if (!st.spirits.empty())
+        wait = std::max(wait, LeftMs((st.returnMs ? st.returnMs : st.quakeMs) + SPIRIT_WAIT_MS, now));
+
+    return wait;
+}
+
+LkLust JudgeLust(LkState& st, Player* bot, std::vector<Player*> const& members, uint32 now)
+{
+    st.lustAtMs = 0;
+    uint32 const since = getMSTimeDiff(st.pullMs, now);
+    if (st.phase == IccLichKingPhaseId::One)
+        return !st.lustSpent && since <= PULL_LUST_MS ? LUST_AT_THE_PULL : LUST_HELD;
+
+    if (st.phase == IccLichKingPhaseId::Winter1 || st.phase == IccLichKingPhaseId::Outro)
+        return LUST_HELD;
+
+    uint32 const spent = RaidSpentLeftMs(members);
+    uint32 const opens = PlaceOpensInMs(st, bot, now);
+    if (!spent && !opens)
+        return LUST_IN_PLACE;
+
+    if (!spent && (st.phase == IccLichKingPhaseId::Two || st.phase == IccLichKingPhaseId::Three) &&
+        since + opens + LUST_FITS_MS > BERSERK_MS)
+        return LUST_LAST_CHANCE;
+
+    if (st.phase != IccLichKingPhaseId::Two)
+        st.lustAtMs = now + std::max(spent, opens);
+
+    return LUST_HELD;
+}
+
+bool WillLust(Player* member, uint32 inMs)
+{
+    return IsLkDutyBot(member) && member->getClass() == CLASS_SHAMAN && member->IsAlive() &&
+           std::any_of(std::begin(LUST_SPELLS), std::end(LUST_SPELLS),
+                       [member, inMs](uint32 spellId)
+                       {
+                           return member->HasSpell(spellId) &&
+                                  member->GetSpellHistory()->GetRemainingCooldown(spellId) <= inMs;
+                       });
 }
 
 bool CanLust(Player* member)
 {
     return IsLkDutyBot(member) && member->getClass() == CLASS_SHAMAN && !UnableToAct(member) &&
-           std::none_of(std::begin(LUST_SPENT), std::end(LUST_SPENT),
-                        [member](uint32 spellId) { return member->HasAura(spellId); }) &&
+           !SpentLeftMs(member) &&
            std::any_of(std::begin(LUST_SPELLS), std::end(LUST_SPELLS),
                        [member](uint32 spellId) { return KnownReady(member, spellId) != nullptr; });
 }
-
-bool WaveLustDue(LkState const& st, Player* bot, std::vector<Player*> const& members)
-{
-    LateState const* late = LateStateIn(bot->GetInstanceId());
-    if (st.lust.Get() == LUST_AT_THE_PULL || st.lustSpent || st.phase != IccLichKingPhaseId::Two || !late ||
-        !late->focus.Get() || late->push)
-        return false;
-
-    return late->valkyrWave == LUST_WAVE ||
-           (late->valkyrWave > LUST_WAVE &&
-            std::count_if(members.begin(), members.end(), &IsDealer) >= LATE_WAVE_DEALERS);
-}
 }
 
-void UpdateLust(LkState& st, Player* bot, Creature* boss, std::vector<Player*> const& members, uint32 now)
+void UpdateLust(LkState& st, Player* bot, std::vector<Player*> const& members, uint32 now)
 {
     if (!st.pullMs)
         return;
 
-    if (!st.lustJudged)
-    {
-        st.lustJudged = true;
-        st.lust = static_cast<uint8>(WaveNeedsLust(st, boss, members) ? LUST_KEPT : LUST_AT_THE_PULL);
-    }
-
-    st.lustSpent = st.lustSpent || std::any_of(members.begin(), members.end(),
-                                               [](Player* member)
-                                               {
-                                                   return std::any_of(std::begin(LUST_SPELLS), std::end(LUST_SPELLS),
-                                                                      [member](uint32 spellId)
-                                                                      { return member->HasAura(spellId); });
-                                               });
-    if (st.phase == IccLichKingPhaseId::One && st.lust.Get() == LUST_KEPT && PaceNeedsLust(st, boss, now))
-        st.lust = static_cast<uint8>(LUST_LET_GO);
+    st.lustSpent = st.lustSpent || std::any_of(members.begin(), members.end(), &HasLust);
+    LkLust const place = JudgeLust(st, bot, members, now);
+    st.lust = static_cast<uint8>(place);
+    if (st.lustAtMs && std::none_of(members.begin(), members.end(), [&st, now](Player* member)
+                                    { return WillLust(member, LeftMs(st.lustAtMs, now)); }))
+        st.lustAtMs = 0;
 
     Player* best = nullptr;
-    if (WaveLustDue(st, bot, members))
+    if (place == LUST_IN_PLACE || place == LUST_LAST_CHANCE)
         for (Player* member : members)
             if (CanLust(member) && (!best || member->GetGUID() < best->GetGUID()))
                 best = member;
@@ -124,9 +171,9 @@ void UpdateLust(LkState& st, Player* bot, Creature* boss, std::vector<Player*> c
     st.lustBy = best ? best->GetGUID() : ObjectGuid::Empty;
 }
 
-bool IsLkLustAtThePull(LkState const& st) { return st.lustJudged && st.lust.Get() != LUST_KEPT; }
+bool IsLkLustAtThePull(LkState const& st) { return st.lust.Get() == LUST_AT_THE_PULL; }
 
-char const* GetLkWaveLust(PlayerbotAI* botAI)
+char const* GetLkLateLust(PlayerbotAI* botAI)
 {
     LkState const* st = LiveStateOf(botAI);
     Player* bot = botAI->GetBot();

@@ -292,7 +292,7 @@ void RefreshDuties(LkState& st, Player* bot, Creature* boss, uint32 now)
     UpdateReaper(st, boss, members, now);
     UpdateRound(st, bot, boss, members, now);
     UpdatePace(st, boss->GetHealthPct(), now);
-    UpdateLust(st, bot, boss, members, now);
+    UpdateLust(st, bot, members, now);
     UpdateInfest(st, boss, members, now);
     AssignInfestCover(st, members, now);
     AssignRaises(st, bot, members, now);

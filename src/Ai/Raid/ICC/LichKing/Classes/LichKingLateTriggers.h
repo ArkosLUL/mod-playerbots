@@ -81,12 +81,12 @@ public:
     bool IsActive() override;
 };
 
-class IccLichKingWaveLustTrigger : public Trigger
+class IccLichKingLateLustTrigger : public Trigger
 {
 public:
-    static constexpr char const* Name = "icc lich king wave lust";
+    static constexpr char const* Name = "icc lich king late lust";
 
-    IccLichKingWaveLustTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    IccLichKingLateLustTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
     bool IsActive() override;
 };
 

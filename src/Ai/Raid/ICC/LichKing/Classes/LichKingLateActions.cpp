@@ -145,9 +145,9 @@ bool IccLichKingEdgeCastAction::Execute(Event /*event*/)
     return true;
 }
 
-bool IccLichKingWaveLustAction::Execute(Event /*event*/)
+bool IccLichKingLateLustAction::Execute(Event /*event*/)
 {
-    char const* name = GetLkWaveLust(botAI);
+    char const* name = GetLkLateLust(botAI);
     return name && botAI->CastSpell(name, bot);
 }
 

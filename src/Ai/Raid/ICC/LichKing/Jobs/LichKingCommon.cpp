@@ -552,8 +552,7 @@ RaidBurstWindow IccLichKingBurstWindow(PlayerbotAI* botAI)
     IccLichKingPhaseId const phase = PhaseOf(boss, false, false, st ? st->winters : WINTERS_UNKNOWN);
     LateState const* late = phase == IccLichKingPhaseId::Two ? LateStateOf(botAI) : nullptr;
     window.allowAll = phase != IccLichKingPhaseId::Two || (late && late->focus.Get());
-    window.allowLust = (phase == IccLichKingPhaseId::One && (!st || IsLkLustAtThePull(*st))) ||
-                       (phase == IccLichKingPhaseId::Three && st && st->spirits.empty());
+    window.allowLust = phase == IccLichKingPhaseId::One && (!st || IsLkLustAtThePull(*st));
     return window;
 }
 

@@ -19,6 +19,7 @@ constexpr uint32 HARVEST_TOP_UP_MS = 8000;
 void UpdateInfest(LkState& st, Creature* boss, std::vector<Player*> const& members, uint32 now);
 void AssignInfestCover(LkState& st, std::vector<Player*> const& members, uint32 now);
 
+uint32 LkHarvestAtMs(LkState const& st);
 bool IsLkHarvestDue(LkState const& st, uint32 now, uint32 leadMs);
 bool IsLkInfested(Unit* unit);
 Unit* GetLkInfestShieldTarget(PlayerbotAI* botAI, uint32& spellId);

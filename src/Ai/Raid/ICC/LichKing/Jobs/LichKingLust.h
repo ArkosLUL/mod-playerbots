@@ -11,9 +11,9 @@
 
 namespace IccLichKing
 {
-void UpdateLust(LkState& st, Player* bot, Creature* boss, std::vector<Player*> const& members, uint32 now);
+void UpdateLust(LkState& st, Player* bot, std::vector<Player*> const& members, uint32 now);
 bool IsLkLustAtThePull(LkState const& st);
-char const* GetLkWaveLust(PlayerbotAI* botAI);
+char const* GetLkLateLust(PlayerbotAI* botAI);
 }
 
 #endif

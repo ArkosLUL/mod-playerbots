@@ -291,17 +291,21 @@ void UpdateHarvestVictim(LkState& st, Creature* boss, std::vector<Player*> const
 }
 }
 
+uint32 LkHarvestAtMs(LkState const& st)
+{
+    if (st.harvestMs)
+        return st.harvestMs + (st.heroic ? HEROIC_HARVEST_EVERY_MS : HARVEST_EVERY_MS);
+
+    return st.quakeMs && st.quakeSecond ? st.quakeMs + QUAKE_HARVEST_MS : 0;
+}
+
 bool IsLkHarvestDue(LkState const& st, uint32 now, uint32 leadMs)
 {
     if (st.phase != IccLichKingPhaseId::Three || st.harvestCasting)
         return false;
 
-    uint32 due = 0;
-    if (st.harvestMs)
-        due = st.harvestMs + (st.heroic ? HEROIC_HARVEST_EVERY_MS : HARVEST_EVERY_MS);
-    else if (st.quakeMs && st.quakeSecond)
-        due = st.quakeMs + QUAKE_HARVEST_MS;
-    else
+    uint32 const due = LkHarvestAtMs(st);
+    if (!due)
         return false;
 
     int32 const fromDue = MsFrom(due, now);

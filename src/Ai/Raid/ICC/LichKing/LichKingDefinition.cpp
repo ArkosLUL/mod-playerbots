@@ -98,7 +98,7 @@ void DefineLichKing(EncounterBuilder& e)
     e.Node<IccLichKingPlagueWalkTrigger, IccLichKingPlagueWalkAction>(ACTION_RAID + 10, EncounterRow::Mover);
     e.Node<IccLichKingInfestWardTrigger, IccLichKingInfestWardAction>(ACTION_RAID + 9.75f);
     e.Node<IccLichKingInfestShieldTrigger, IccLichKingInfestShieldAction>(ACTION_RAID + 9.5f);
-    e.Node<IccLichKingWaveLustTrigger, IccLichKingWaveLustAction>(ACTION_RAID + 9.45f);
+    e.Node<IccLichKingLateLustTrigger, IccLichKingLateLustAction>(ACTION_RAID + 9.45f);
     e.Node<IccLichKingHealAheadTrigger, IccLichKingHealAheadAction>(ACTION_RAID + 9.4f);
     e.Node<IccLichKingSplashStopTrigger, IccLichKingSplashStopAction>(ACTION_RAID + 9.25f);
     e.Node<IccLichKingTranquilizeTrigger, IccLichKingTranquilizeAction>(ACTION_RAID + 9);

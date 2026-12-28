@@ -248,13 +248,13 @@ float IccLichKingWaveHoldMultiplier::GetValue(Action* action)
     if (now != _checkedMs)
     {
         _checkedMs = now;
-        _waveInMs = LkWaveWaitMs(botAI);
+        _wait = LkCooldownsWait(botAI);
     }
 
-    if (!_waveInMs)
+    if (!_wait.inMs)
         return 1.0f;
 
-    bool const misses = facts.trinket ? TrinketMissesLkWave(bot, _waveInMs)
-                                      : MissesLkWave(bot, facts.spellId.Get(botAI, facts.cast), _waveInMs);
+    bool const misses = facts.trinket ? TrinketMissesLkWait(bot, _wait)
+                                      : MissesLkWait(bot, facts.spellId.Get(botAI, facts.cast), _wait);
     return misses ? 0.0f : 1.0f;
 }

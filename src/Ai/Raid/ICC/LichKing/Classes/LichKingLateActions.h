@@ -84,12 +84,12 @@ public:
     bool Execute(Event event) override;
 };
 
-class IccLichKingWaveLustAction : public Action
+class IccLichKingLateLustAction : public Action
 {
 public:
-    static constexpr char const* Name = "icc lich king wave lust";
+    static constexpr char const* Name = "icc lich king late lust";
 
-    IccLichKingWaveLustAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    IccLichKingLateLustAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
     bool Execute(Event event) override;
 };
 
