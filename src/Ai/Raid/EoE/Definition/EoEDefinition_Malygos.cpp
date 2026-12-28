@@ -20,6 +20,25 @@ namespace Role = RaidEncounterRules::Role;
 
 namespace
 {
+template <class Row>
+class UsefulRow : public Row
+{
+public:
+    template <class... Args>
+    UsefulRow(PlayerbotAI* botAI, std::string const& name, bool (*useful)(Player*), Args... args)
+        : Row(botAI, name, args...), _useful(useful) {}
+    bool isUseful() override { return _useful(this->bot) && Row::isUseful(); }
+
+private:
+    bool (*_useful)(Player*);
+};
+
+template <class Row, class... Args>
+RowAction OnlyIf(bool (*useful)(Player*), Args... args)
+{
+    return MakeRow<UsefulRow<Row>>(useful, args...);
+}
+
 template <uint32 Entry>
 bool Rides(Player* bot)
 {
@@ -121,13 +140,14 @@ void DefineMalygos(EncounterBuilder& e)
     RaidRowBuilder rows(e);
     rows.Node("malygos", When(&OnPlatform), "malygos position", Walk(&HoldMalygosSpot), ACTION_MOVE);
     rows.Node("malygos", When(&OnPlatform), "malygos target", Tank(&FightOnPlatform), ACTION_RAID + 1);
-    rows.Node("malygos", When(&OnPlatform), "malygos spellsteal", Do(&StealHaste), ACTION_RAID + 2);
+    rows.Node("malygos", When(&OnPlatform), "malygos spellsteal", OnlyIf<RaidDoAction>(&OwesSteal, &StealHaste),
+              ACTION_RAID + 2);
     rows.Node("malygos flank", When(&OwesFlank), "malygos position", Walk(&HoldMalygosSpot), ACTION_EMERGENCY + 1);
 
-    rows.Node("malygos power spark", When(&AnyLiveSpark, 200), "malygos pull power spark", Do(&PullPowerSpark),
-              ACTION_RAID + 3);
-    rows.Node("malygos power spark", When(&AnyLiveSpark, 200), "malygos kill power spark", Tank(&KillPowerSpark),
-              ACTION_RAID + 2);
+    rows.Node("malygos power spark", When(&AnyLiveSpark, 200), "malygos pull power spark",
+              OnlyIf<RaidDoAction>(&OwesSparkPull, &PullPowerSpark), ACTION_RAID + 3);
+    rows.Node("malygos power spark", When(&AnyLiveSpark, 200), "malygos kill power spark",
+              OnlyIf<RaidTankAction>(&OwesSparkKill, &KillPowerSpark), ACTION_RAID + 2);
     rows.Node("malygos speed kill burst", When(&OwesBurst), "malygos speed kill burst", Do(&PressBurst),
               ACTION_EMERGENCY + 3);
 

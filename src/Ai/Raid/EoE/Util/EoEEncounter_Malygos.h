@@ -142,7 +142,9 @@ bool FightMalygos(RaidTankAction& act, Player* bot);
 bool IsLivePowerSpark(Unit* spark);
 bool SparkInReach(Player* bot, Unit* spark, Unit* current);
 bool AnyLiveSpark(Player* bot);
+bool OwesSparkPull(Player* bot);
 bool PullPowerSpark(Player* bot);
+bool OwesSparkKill(Player* bot);
 bool KillPowerSpark(RaidTankAction& act, Player* bot);
 
 void UpdateThreatBrake(Player* bot);

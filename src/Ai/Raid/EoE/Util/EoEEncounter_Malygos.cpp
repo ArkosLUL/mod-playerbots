@@ -626,6 +626,8 @@ bool SparkInReach(Player* bot, Unit* spark, Unit* current)
 
 bool AnyLiveSpark(Player* bot) { return InPhase<MalygosPhase::P1>(bot) && !LiveSparks(bot).empty(); }
 
+bool OwesSparkPull(Player* bot) { return SparkToGrip(bot) || SparkToSnare(bot); }
+
 bool PullPowerSpark(Player* bot)
 {
     PlayerbotAI* botAI = AiOf(bot);
@@ -641,11 +643,13 @@ bool PullPowerSpark(Player* bot)
     return snared && botAI->CanCastSpell("chains of ice", snared) && botAI->CastSpell("chains of ice", snared);
 }
 
-bool KillPowerSpark(RaidTankAction& act, Player* bot)
+bool OwesSparkKill(Player* bot)
 {
     Unit* spark = SparkToKill(bot);
-    return spark && CurrentTargetOf(bot) != spark && act.Attack(spark);
+    return spark && CurrentTargetOf(bot) != spark;
 }
+
+bool KillPowerSpark(RaidTankAction& act, Player* bot) { return OwesSparkKill(bot) && act.Attack(SparkToKill(bot)); }
 
 void UpdateThreatBrake(Player* bot)
 {
@@ -683,10 +687,10 @@ void ReleaseThreatBrake(Player* bot)
 
 bool BrakeVetoes(Player* bot, Action* action, RaidSplashCache& splash)
 {
-    if (splash.Of(action).heal)
+    if (!ViewOf(bot).braked || splash.Of(action).heal)
         return false;
 
-    Unit* boss = ViewOf(bot).braked ? BossOf(bot) : nullptr;
+    Unit* boss = BossOf(bot);
     if (!boss)
         return false;
 
