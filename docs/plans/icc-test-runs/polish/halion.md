@@ -10,7 +10,12 @@ table with its `(lane may tune)` marks: `docs/plans/rs-rebuild/tactics/halion.md
 
 ## State
 
-Newest pulls read: `cc967baf5`, round 14, 60 at 25H and 30 at 25N: 21 kills of 60 (22 in round 13), 30 of 30 at 25N. Round 15 is built, not yet pulled.
+Newest pulls read: `ec1f000a6`, round 15, 60 at 25H and 30 at 25N: 19 kills of 60 (21, 22 and 23 in rounds 14 to 12), 30 of 30 at 25N, 4:24.
+
+**Verdict on round 15: stays.** Killed by his swings in the 20 s after 50%: 5 (16; aim 6). A dealer had him in 10 pulls in the first 7 s (20) and 16 in the first 20 s (30); dealers leave at 4.9 s (3.6); ticks of 45k
+just after 13 (20; aim 4); Righteous Defense 19 casts. Step 7 or higher 12.8% (19.9; limit 10): missed, but going back brings the 19.9 again; first tank dead there 10 of 44. Embers 1.40, Infernos on
+three or more 40. Worse, with no cause looked for yet: Cleave under a tank 49 dead (36; round 13's limit was 43), 18 on a walk past his mouth (7); among each pull's first six deaths
+1.4 a pull in B, 0.4 in A and C.
 
 **Fight model.** Phase one outside to 75%, phase two in the twilight realm to 50%, then both realms at once; berserk
 after 8 min. Outside a meteor every 40 s with four arms of flame, on 25H with an Inferno and up to 12 Embers. Combustion
@@ -34,13 +39,13 @@ wipes had a tank among the first six dead after 50%. Halion's tanks die alike in
 
 **Open failures, ranked by cost (25H, 60 pulls of round 14)**
 
-1. A tank goes from 60% or more to dead within 4 s: 31 before 8:00 (26). Not one cause (round 13): 1.36 of his pool in hits (1.15 when he lives), an
+1. A tank goes from 60% or more to dead within 4 s: 38 before 8:00 on round 15 (31, 26). Not one cause (round 13): 1.36 of his pool in hits (1.15 when he lives), an
    external up in 6% (19%), healing between hits 0.31 of the pool (0.70), 43, 6.6, 2.1 and 0.5% dead with 1, 2, 3 and 4 healers in the realm. What
    thins the healers is 2 to 4.
-2. A dragon at step 7 or higher: 19.9% of phase three (9.3), first tank deaths there 10 of 41. Round 15.
+2. A dragon at step 7 or higher: 12.8% of phase three on round 15 (19.9), first tank deaths there 10 of 44.
 3. Waves killing three or more: 40 of 239, late Infernos no longer. It gets loose after about the seventh death.
-4. Cleave under a tank: 36 dead (43), 7 on a walk past his mouth. The rest die as he turns, no free spot.
-5. A dealer has Halion in the first 20 s after 50%: 30 pulls (18), 16 killed (11). Round 15.
+4. Cleave under a tank: 49 dead on round 15 (36), 18 on a walk past his mouth (7). The rest die as he turns, no free spot.
+5. A dealer has Halion in the first 20 s after 50%: 16 pulls on round 15 (30), 5 killed (16).
 6. The Ember tank who steps in for Halion's tank dies at 1.42 a minute in B (druid), 0.49 in C, against 0.16 to 0.36 for the first. Not looked into.
 7. A death knight standing in as the Ember tank dies to Embers. The heals ahead count no Ember.
 8. A healer has him right after 50%: 5 pulls (10), three of them the Discipline priest in A at 0.5 to 1.5 s.
