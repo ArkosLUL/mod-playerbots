@@ -164,6 +164,13 @@ Unit* DrakeToWatch(Player* bot)
 }
 }
 
+bool PullDragOpen(Player* bot)
+{
+    SartharionEncounterState const& state = SartharionStateOf(bot);
+    return ViewOf(bot).active && state.fightStartMs && !state.mainTankDragged &&
+           EncounterElapsedMs(bot) < PULL_FALLBACK_MS;
+}
+
 bool MainTankAwaitsBoss(Player* bot)
 {
     Unit* boss = ViewOf(bot).boss;
@@ -242,8 +249,8 @@ bool ShiftTankForm(Player* bot)
 Unit* DemoralizeTarget(Player* bot)
 {
     Unit* boss = ViewOf(bot).boss;
-    bool const due = bot->getClass() == CLASS_WARRIOR && MainTankHolds(bot) && boss->GetVictim() == bot &&
-                     bot->IsWithinMeleeRange(boss) &&
+    bool const due = bot->getClass() == CLASS_WARRIOR && MainTankHolds(bot) && !PullDragOpen(bot) &&
+                     boss->GetVictim() == bot && bot->IsWithinMeleeRange(boss) &&
                      boss->GetMaxNegativeAuraModifier(SPELL_AURA_MOD_ATTACK_POWER) >= 0;
     return due && GET_PLAYERBOT_AI(bot)->CanCastSpell("demoralizing shout", boss) ? boss : nullptr;
 }

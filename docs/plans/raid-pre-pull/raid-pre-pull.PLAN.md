@@ -602,6 +602,28 @@ columns are window 263's pulls. Kill time in seconds from the first hit, deaths 
 - Look at in the next pulls: aims at damage dealers up to 20 s, off-tank spells on him before `sartharion.dragdone`, and the raid's
   damage by 10 and 30 s (0.53M and 2.22M now).
 
+### Window 266
+
+2026-12-28, build `cc967baf5` (merge `c864ec60e`), Sartharion 25 normal, 30 pulls with the countdown, traces from epoch
+1798463412 on, all kills. Rosters with a paladin and with a warrior as main tank behave differently:
+
+| Main tank | Pulls | Kill time: 266 / 264 / without | On a damage dealer at 1.5 to 20 s: 266 / 264 / without |
+|---|---|---|---|
+| Paladin | 20 | 235.5 ± 1.2 / 234.1 ± 1.5 / 239.6 ± 1.6 (14 pulls) | 0 / 0 of 20 / 3 of 14 |
+| Warrior | 10 | 246.8 ± 4.3 / 245.4 ± 2.8 / 237.2 ± 2.8 (6 pulls) | 3 / 6 / 0 |
+
+- **The off-tanks leave him alone now:** no spell on him before the drag is done, no turn to another tank.
+- **The warrior still loses him.** In 89 and 99 he went for the frost mage at 6.7 s, and the breath killed 4 and 5 ranged. The
+  mage's Deep Freeze (71757, about 35k to 45k at once) took him from under 50% to over 130% in one hit. In 77 a warlock had him
+  for 0.3 s at 14.0 s, nobody died. Only the warrior's rosters have a frost mage.
+- **The warrior has too little threat:** about 30k during the walk, a paladin 40k to 100k (from the damage at which the 50% hold
+  starts). In his 3 s next to the dragon he casts Heroic Throw, then Demoralizing Shout and Thunder Clap, never Shield Slam. His
+  raids then sit on the brake: 1.83M damage by 30 s, 2.27M without the countdown.
+- **Fix, on `raid-waiting-places`, not run in game:** while the drag is open (`PullDragOpen`) the main tank casts neither
+  Demoralizing Shout nor Thunder Clap, so Shield Slam comes first, and frost mages keep Deep Freeze.
+- Look at in the next pulls: Shield Slam in the first 3 s, the warrior raids' damage by 30 s and their kill time. Heigan's one
+  lost mage in window 264 has the same cause (Thunder Clap first, Shield Slam at 3.8 s), not changed there.
+
 ## Verification
 
 - **Native test** `tools/nativetest/raid_prepull_schedule_test.cpp`: parsing (`pull`, `pull 10`, `pull 10 force`, `pull 0`,

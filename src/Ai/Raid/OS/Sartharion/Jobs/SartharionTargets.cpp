@@ -17,6 +17,7 @@
 #include "RaidObs.h"
 #include "SartharionRealm.h"
 #include "SartharionState.h"
+#include "SartharionTanks.h"
 #include "Spell.h"
 #include "Timer.h"
 
@@ -194,9 +195,9 @@ bool PullHoldsDealer(SartharionEncounterState const& state, Player* bot, Unit* b
            boss->GetThreatMgr().GetThreat(tank) < SartharionTacticsOf(state).pullThreatFloor;
 }
 
-bool DragHolds(SartharionEncounterState const& state, Player* bot, Unit* boss, Player* tank)
+bool DragHolds(Player* bot, Unit* boss, Player* tank)
 {
-    if (state.mainTankDragged || getMSTimeDiff(state.fightStartMs, getMSTime()) >= PULL_FALLBACK_MS)
+    if (!PullDragOpen(bot))
         return false;
 
     if (PlayerbotAI::IsAssistTank(bot))
@@ -375,7 +376,7 @@ void UpdateBossThreatBrake(SartharionEncounterState& state, Player* bot)
         float const own = boss->GetThreatMgr().GetThreat(bot);
         float const share = state.threatBrake.count(bot->GetGUID()) ? THREAT_RELEASE : THREAT_CAP;
         braked = top > 0.0f && own > 0.0f && own >= share * top;
-        pullHeld = PullHoldsDealer(state, bot, boss, tank) || DragHolds(state, bot, boss, tank);
+        pullHeld = PullHoldsDealer(state, bot, boss, tank) || DragHolds(bot, boss, tank);
     }
 
     Mark(state.threatBrake, bot, braked);
