@@ -88,6 +88,11 @@ of the state's work in `State/PutricideTick.cpp`, the vetoes in `PutricideDefini
   back but not staying in the Slime". One shared point opposite the tank made 47 of the 71 yd a minute they walked ways
   back from an add. Tried: him tanked at the edge of the puddle being eaten (`910f38ce5`: within 6 yd of it at 5-37% of
   eats).
+- **Those points lie at 2, 4 and 6 yd from him, at the rim of his reach or at the bot's own distance**, whichever is the
+  shortest walk: with the last two alone a bot from his front ran round or past him, turned away from him 142
+  bot-seconds a pull at a quarter of its damage. Near him melee deal as much as at the rim.
+- **Damage dealers use instants on the way** to a melee, round or caster's place: a walk under way gives its turn back.
+  Healers' walks don't, as the stand hold lets `reach party member to heal` through, which could start a second walk.
 - **On heroic, melee go straight to where the green ooze appears** as he crosses (user call).
 - **A bot tank off him in P3** walks back within 16 yd once 24 yd off, wading puddles: the swap's taunt reaches 30 yd,
   the braked off-tank stood still as he was dragged off, and dodging puddles on the way turned it back at 14 of 18
@@ -415,6 +420,8 @@ Kills of 30 pulls a size, or the best health on a build without one; the window 
 | `0da797d16` | 83% on heroic, boosts within 8 yd | 22 | 2 |
 | `910f38ce5` | places instead of slots, no waiting stack | 26 | 8 |
 | `18506d3c4` | the wall opening, one wall slime, planned kites | 26 | 10 |
+| `7a4835dc6` | home in the transitions, fewer walks (422), heals before P3 swings | - | 25 |
+| `f7be4cbe4` | places up to 36 yd from him, hunters 41 | - | 28 |
 
 Roster design B trails A and C on its gear: he lost 0.198% a second in P1 against 0.232 and 0.224 with add lives alike,
 and its P3 tanks took 13.7-16.6k a second holding against 10.0-14.2k. Healers lack healing a second, not mana or heal
@@ -441,23 +448,22 @@ crossed 7, a caught cloud 2, a tank dead as he returned at 35% 2, phase 3 too sl
 of 205 25H chases were caught above 2 stacks, 3 of them slowed ones in the transitions. Casters and healers moved 25%
 (25H) and 16% (25N) of P1-P2, 120 and 76 yd a minute.
 
-**Open**, ranked by pulls missed on `24171ceaa` (25N of 5, 25H of 23), slime sizes read as corrected; the 422 lines read
-changes built after it:
+`f7be4cbe4` killed 28 of 30 at 25H, all clean (A 10, B 9, C 9), median 6:57, 6:57 and 6:16; walking costs 14-15% of the
+raid's damage, up to 54-63 s of a kill.
 
-1. 422.2 to 422.6 in 22-23 of the 25H pulls each, 361 casters and healers still 26 (3, 23), 376 held by the ooze's spawn
-   22 (3, 19), 422.7 saved slime kept small 22 (5, 17), 378 kiters keep their way 21 (2, 19).
-2. 414 kiter off the ooze group 14 (25H), 422.1 no third add 11 (2, 9), 344 Rejuvenation 9 (25H), 240 Blink 9 of 19
-   (25H), plague holders healed 9 (2, 7), 378 gas clouds kited 8 (25H), 379 round a slime 8 (1, 7), 341 hit him to 83% 7
-   (25H), kiters healed 6 (25H).
-3. 25H: 237 melee off a picking cloud and 380 Unbound Plague deaths in phase 3 5 each, 364 first damage 4, 375 energy at
-   cloud picks, stack out of blasts and goo and Divine Sacrifice 3 each, 303, 239 by his table and off-tank in taunt
-   range 2 each; 25N: 242 slash 2, 374 on the wall 1; the rest 0-1.
-4. Phase 3 race: his tanks die (`--ahead`), or the raid runs out of dry floor from about 65 s in (no line).
+**Open**, by pulls missed of 30 on `f7be4cbe4` at 25H:
 
-**Next pulls should show** (`--ahead --window`, 25N in our gear): a tank dead from 60% or more in 3 of 30 pulls at most,
-a heal under way at half his swings of 8k or more; back out under 23 kills of 30 (25H under 6), under 65% healer mana 45
-and 90 s into P3 (25H 45% at 90 s) or over 2 raid deaths a pull before the first tank's (25H 13). At item level 245 and
-226 the replay loses tanks to his swings in 8 and 20 of 64 P3s, 17 and 37 without it.
+1. Bots or the reader's rule, not settled: 374 raid stacked on the wall 29, ooze stack on the table side 28, 364 first
+   damage 27, 345 circle before the pull 24.
+2. 361 casters and healers still 23, 422.6 he stays until forced 18, 422.3 ooze hits well shared 14, 341 hit him to 83%
+   13 of 26, 376 held by the ooze's spawn 9, 240 Blink 8, 422.5 melee walk less 7, 414 kiter off the ooze group 5, 344
+   Rejuvenation and 362 ranged in reach of oozes 4 each, 378 kiters keep their way 3, the rest 0-2.
+3. 25N, on `24171ceaa`: phase 3 is a race, his tanks die (`--ahead`) or dry floor runs out from about 65 s in (no line).
+
+**Next pulls should show** (`--window`, 30 at 25H): melee 0.30 casts a second and ranged 0.15 on a stand walk (0.08 and
+0.01), melee stepping away from him 90 s a pull (142), walking 167 and 112 yd a minute in P2 and P3 (181, 122). Back out
+the casting walk under 0.15 or 0.05; the near points over 125 s, with both yards at or over the old ones, over 1.5 s a
+minute in a slime, over 100 yd a minute of his own, or at 5 Unbound Plague deaths.
 
 ## What a trace answers
 
@@ -503,4 +509,5 @@ and 90 s into P3 (25H 45% at 90 s) or over 2 raid deaths a pull before the first
 
 `tools/botobs/bosses/professor_putricide.py --help` says what each flag prints; its banner names declared keys the pull
 never wrote. `--guide` holds each tactic and plan decision against its threshold, and `--window <report>...` pools its
-fails over a window report's pulls. `--puddles` estimates sizes from the growth and the eats, as a trace carries none.
+fails over a window report's pulls, with two lines of its own on what dealers do on a stand walk. `--puddles` estimates
+sizes from the growth and the eats, as a trace carries none.

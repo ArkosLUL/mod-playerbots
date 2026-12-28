@@ -3274,3 +3274,108 @@ floor (the plan's probe). New: `ICC_PP_OOZE_SPAWN` corrected to (4380.4,
 3206.6, 389.4), read from traces, between probed rings; it only aims melee and
 the hold point, whose points derive on `OnPpFloor`. **Shared code:** none.
 **Questions:** none.
+
+## Round 40 (build `24171ceaa`, round 38's code; user-ordered: 421)
+
+**Read:** `--ahead --window` over 35 pulls at 25N and 53 at 25H on `18506d3c4`
+and `24171ceaa`; a replay of all their phase 3s and those of `910f38ce5` at 25N
+(64 and 47).
+
+**The failure:** in P3 his swings land 25-28k, and at 25N 7 of 35 pulls lost a
+tank from 60% health or more within 4 s, at 25H 5 of 47, no heal under way at
+the first swing of any. A heal was under way at 35% of his swings.
+
+**Fix:** the shared predictive healing on his P3 swings (`PutricidePredict.cpp`,
+boss doc's Duties): two healers time their cast heal to land 0.3 s after a
+swing that would leave the tank under 40%, one where the raid has 2 or 3; every
+healer's instants go on a tank the next swing would kill. The tank taking him
+over counts from the moment he turns to it. A healer with a kite, a plague, an
+ooze walk or a dodge does neither, so round 39's changes keep their bots. One
+path at every size and difficulty, with a real player or without; players'
+heals count as under way.
+
+**Replay**, tanks killed in P3, without and with it (pulls in brackets):
+
+| | our gear | item level 245 | 226 |
+|---|---|---|---|
+| 25N, 64 P3s | 12 (10), 5 (4) | 21 (17), 10 (8) | 49 (37), 27 (20) |
+| 25H, 47 P3s | 3 (3), 0 | 9 (8), 2 (2) | 23 (20), 12 (11) |
+
+Scaled how: tank health x0.93 and x0.83, his swings through armor x0.97 and
+x0.92 (25,000 assumed), heals and shields x0.91 and x0.82. Swings with a heal
+under way go from 34 to 54% in our gear at 25N, 41 to 64, 44 to 81%. The cost:
+12-28 heals ahead a minute, a quarter of it overheal, 3-8 heals on the raid a
+minute not cast. The replay cannot heal the raid less and see it die: hence the
+raid death back-out.
+
+**Next window should show** (`--ahead --window`; was, 25N of 35 P3s, 25H of 21
+on `24171ceaa`):
+
+| Line | Was | Aim | Back out |
+|---|---|---|---|
+| tank dead within 4 s from 60%+ | 7 pulls, 3 | 3 of 30 at 25N | - |
+| tanks his swings killed | 17 in 8, 6 in 4 | 8 in 30 pulls | in 12 of 30 pulls |
+| heal under way at a swing | 35%, 35% | 50% | - |
+| health a swing left, lowest tenth | 39%, 34% | 45% | - |
+| kills of the pulls that reached P3 | 30 of 35, 9 of 21 | 27 of 30 | under 23, 6 of 30 |
+| healer mana 45, 90 s into P3 | 77, 77%; 51, 58% | same | under 65%; 45% at 90 s |
+| raid deaths to the first tank death | 1.23, 8.33 a pull | same | over 2, 13 |
+
+At item level 245 and 226 the replay loses tanks in 8 and 20 of 64 P3s with
+it, 17 and 37 without. Pulls of round 39's code without this round's, read with
+`--ahead --window`, make a better Was.
+
+**Apart from round 39's back-outs:** all of these read P3 alone, and 39's P3
+ones (5, 6 and Unbound Plague) count slimes and the plague by name. If the raid
+death line fires, take those out first. In doubt, half a window with
+`Playerbots.RaidPredictiveHealing = 0`: `--ahead --window` prints both halves.
+Backing out is a revert of this round's commit.
+
+**Result** at 25H (window 220, 27 P3s, read 2026-12-27): stays. No tank dead within 4 s from 60% or more and none killed by his swings (3 in 21
+and 6 in 4 pulls), 25 kills of 27 (9 of 21), the lowest tenth of a tank's health after a swing 48% (34%), a heal under way at 40% of his
+swings (35, aim 50). Healer mana 46 and 55% (51, 58), under the 65% line that 25H never met before it either; raid deaths 2.19 a pull (8.33).
+
+**Shared code**, a commit each before this one: a cast's top roll read in one
+place (`bd210f754`); an absorb soaks only its own damage types, Anti-Magic
+Shell and Zone by their percent (`cb627a433`); Power Word: Shield counted as an
+absorb, not a heal, one at a time (`437a187bc`). The last two move every boss
+with the prediction: replayed on the Lich King, Sindragosa and Thorim the share
+of big hits with a heal under way fell by at most 1.1 points (Sindragosa 25H
+2.5), inside the back-outs.
+
+**Reader:** `--ahead` and its window. Tested. **Navprobe:** no new place.
+**Questions:** none.
+
+### Round 39 (422), judged on window 220: all seven changes stay
+
+| Change | Aim | Now |
+|---|---|---|
+| 1 no crossing with an add | a third add at 2 of 60 | 2 of 57 |
+| 2 transition place | 60%+ of the time there; 82/86, 95/89 yd a minute | 72, 71%; 153/133, 151/118: walks more than wanted |
+| 3 twelve to an eruption | hits on 9 or fewer 24, 36%; under 20% of the called missing | 30, 29%; 11% |
+| 4 place where a dodge ends | 3 new places a minute | 3.0; 9 Unbound Plague deaths |
+| 5 melee nearest behind him | 180 yd a minute; 50%+ near the ooze | 184 in P2, 132 in P3; 97% |
+| 6 he moves when forced | 90 yd a minute | 73 in P2, 105 in P3, no slime deaths |
+| 7 bites within 13 yd | 90%+ reach, slime 9 yd | 96%, 6 yd |
+
+## Round 41 (step `positions` on window 220's 30 pulls at 25H)
+
+**Read:** [the plan](../plans/professor-putricide-r41-positions.md): where ranged and healers walk, why, and a replay of nine
+layouts. No layout wins more than about 2 s of a 7:05 kill.
+
+- *Half the walks back into his reach began in casting range:* our 30 yd ignored his combat reach. Now 36 yd, hunters 41;
+  a live ooze keeps 30 and 35, its combat reach is 2. Replay: ranged walk 9% less, 17% in P2 and P3.
+- *The ooze stack stays.* The walks reader called 88-92% of its steps not needed as it did not know that the eruption is
+  shared: with sharers counted 64-78%. Without its walkers 302 of 428 eruptions hit 9 or fewer, not 114. `WALK_JOBS` names it.
+- *Rejected in the replay:* home kept to 20 yd (3 s more, but hits on 9 or fewer at 80% go to 39%, past 34), 8 sharers
+  (under 1 s), 38 yd, healers to 37.5 yd.
+
+**Next pulls must show** (30 at 25H, `--window`): `422.4` yards a bot-minute in the phases, ranged and healers, 55 → 50, out at
+55 or more; eruptions on 9 or fewer in P1 and P2 23%, out over 30%.
+
+**Not studied yet:** melee walk 855 bot-seconds a pull in P2 and P3, 250 of them not needed by the reader (about 10 s of kill); the
+holds before 80 and 35% last 52 s a pull.
+
+**Verdict** on `f7be4cbe4` (window 231, 30 pulls at 25H): stays. `422.4` 53 yd a bot-minute (A 55, B 53, C 51), short of
+the aim of 50 and under the 55 to back out; eruptions on 9 or fewer in P1 and P2 25% (A 20, B 22, C 31), under 30.
+Clean kills 28 of 30, 25 before it.
