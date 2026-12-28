@@ -358,7 +358,7 @@ void UpdateStack(LateState& st, Player* bot, Creature* boss, std::vector<Player*
     Position const campWas = st.camp;
     st.camp = PointAt(st.home, homeFrame + STACK_OFFSET.deg, STACK_OFFSET.r);
     LkState const* lk = LkStateOf(bot);
-    st.middle = !two && (st.crossed || (lk && lk->returnMs));
+    st.middle = !two && lk && lk->returnMs;
     if (st.middle)
         PlaceMiddle(st, bot, campWas, centre, homeFrame);
 
