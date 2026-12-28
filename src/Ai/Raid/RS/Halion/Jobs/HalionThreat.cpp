@@ -476,7 +476,7 @@ Player* GetHalionDefended(PlayerbotAI* botAI)
     Creature* dragon = DragonUnit(*state, bot);
     Unit* victim = dragon ? dragon->GetVictim() : nullptr;
     Player* held = victim ? victim->ToPlayer() : nullptr;
-    if (!held || IsTankPlayer(held) || dragon->HasAuraType(SPELL_AURA_MOD_TAUNT))
+    if (!held || held == bot || IsTankPlayer(held) || dragon->HasAuraType(SPELL_AURA_MOD_TAUNT))
         return nullptr;
 
     return botAI->CanCastSpell("righteous defense", held) ? held : nullptr;
