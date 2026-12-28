@@ -230,6 +230,10 @@ What the generic views miss here:
   2 s of a living bot seen at both ends, straight between them, with no Gaseous Bloat on it, not riding and
   no eruption hit on it in the 2 s before; phases and transitions split at his crossings and his return.
   422.2 reads the healers against his snapshot target, a tank, over his first 10 s back.
+  The r42 lines, only in `--window`, take each snapshot gap up to 1 s in phases 1-3 that a damage dealer bot
+  crossed at 1-12 yd a second, its last walk that went through `icc putricide stand`, the melee with him as target
+  within 11.8 yd. The first counts casts it started itself in gaps with two such gaps on either side; the second,
+  the melee gaps whose direction lies over 60 degrees off him. A cast turns a bot, so its facing says nothing.
   The taunt range line reads each unit's own last snapshot row up to 5 s old, 1.5 s before each phase 3
   Mutated Plague application after the first, judging only those with him and another living tank bot
   seen: no swap comes before the first, and on normal it lands 0.1-1.5 s after Tear Gas lets the raid move.
@@ -511,6 +515,11 @@ MELEE_YD_MIN = 180
 MELEE_MEET_YD = 10.0
 MELEE_MET_PCT = 50
 PLACE_PICKS_MIN = 3
+STEP_GAP_MS = 1000
+STEP_PACE = (1.0, 12.0)
+STEP_REACH_YD = 11.8
+STEP_AWAY = math.pi / 3
+STEP_MIDDLE = (-2, -1, 1, 2)
 PARTS = ("P1", "80%", "P2", "35%", "P3")
 RAID_25 = (1, 3)
 FEW_SHARERS = (4, 9)
@@ -541,6 +550,14 @@ class Stretch(NamedTuple):
     ms: int
     yards: float
     row: list
+
+
+class StandStep(NamedTuple):
+    role: str
+    ms: int
+    casts: int
+    middle: bool
+    away: bool
 
 
 def mine(trace: Trace) -> bool:
@@ -2512,6 +2529,72 @@ def melee_good(counts: collections.Counter) -> bool:
     return walked * 60000 <= MELEE_YD_MIN * spent and 100 * counts["met"] >= MELEE_MET_PCT * counts["melee"]
 
 
+def stand_steps(trace: Trace) -> list[StandStep]:
+    """Each snapshot gap a damage dealer bot spent on a stand walk in phases 1-3, the melee only in his reach."""
+    spans = [(start, stop) for name, start, stop in pull_parts(trace) if name not in TRANSITIONS]
+    walks: dict[int, list[tuple[int, str]]] = collections.defaultdict(list)
+    for rec in trace.of("move"):
+        if rec.get("ok"):
+            walks[rec["g"]].append((rec["t"], str(rec.get("by") or "")))
+    casts: dict[int, list[int]] = collections.defaultdict(list)
+    for rec in trace.of("cast"):
+        if not rec.get("tr"):
+            casts[rec.get("s")].append(rec["t"])
+    snaps = [(rec["t"], {row[0]: row for row in rec.get("u", []) if len(row) > TARGET}) for rec in trace.of("snap")]
+
+    def walking(index: int, guid: int) -> bool:
+        if not 0 < index < len(snaps):
+            return False
+        (before, was), (when, now) = snaps[index - 1], snaps[index]
+        return guid in was and guid in now and 0 < when - before <= STEP_GAP_MS \
+            and STEP_PACE[0] <= math.dist(was[guid][1:3], now[guid][1:3]) * 1000 / (when - before) <= STEP_PACE[1]
+
+    out = []
+    for index, (when, rows) in enumerate(snaps):
+        him = boss_row(trace, rows.values())
+        if him is None or not any(start <= when < stop for start, stop in spans):
+            continue
+        for row in living_bots(trace, rows.values(), ("melee", "ranged")):
+            guid, role = row[0], trace.role(row[0])
+            last = bisect.bisect_right(walks[guid], when, key=lambda walk: walk[0]) - 1
+            if last < 0 or walks[guid][last][1] != STAND_WALK or not walking(index, guid) \
+                    or role == "melee" and (row[TARGET] != him[0] or math.dist(row[1:3], him[1:3]) > STEP_REACH_YD):
+                continue
+            before, was = snaps[index - 1][0], snaps[index - 1][1][guid]
+            turn = math.atan2(row[2] - was[2], row[1] - was[1]) - math.atan2(him[2] - row[2], him[1] - row[1])
+            started = bisect.bisect_right(casts[guid], when) - bisect.bisect_right(casts[guid], before)
+            out.append(StandStep(role, when - before, started,
+                                 all(walking(index + beside, guid) for beside in STEP_MIDDLE),
+                                 role == "melee" and abs(math.remainder(turn, 2 * math.pi)) > STEP_AWAY))
+    return out
+
+
+def stride_counts(trace: Trace) -> collections.Counter:
+    counts: collections.Counter = collections.Counter()
+    for step in stand_steps(trace):
+        if step.middle:
+            counts[step.role, "ms"] += step.ms
+            counts[step.role, "casts"] += step.casts
+    return counts
+
+
+def stride_text(counts: collections.Counter) -> str:
+    shown = [f"{role} {counts[role, 'casts'] * 1000 / counts[role, 'ms']:.2f} casts a second over "
+             f"{counts[role, 'ms'] / 1000:.0f} s" for role in ("melee", "ranged") if counts[role, "ms"]]
+    return ", ".join(shown) + "; was 0.08 and 0.01 at 25H, aim 0.30 and 0.15, back out change 1 under 0.15 and 0.05"
+
+
+def away_counts(trace: Trace) -> collections.Counter:
+    if not any(name not in TRANSITIONS and stop > start for name, start, stop in pull_parts(trace)):
+        return collections.Counter()
+    return collections.Counter(pulls=1, away=sum(step.ms for step in stand_steps(trace) if step.away))
+
+
+def away_text(counts: collections.Counter) -> str:
+    return (f"{counts['away'] / 1000 / counts['pulls']:.0f} bot-seconds a pull; was 142 at 25H, aim 90, back out "
+            f"change 2 over 125")
+
+
 def parked_counts(trace: Trace) -> collections.Counter:
     counts: collections.Counter = collections.Counter()
     spans = [(name, start, stop) for name, start, stop in pull_parts(trace) if name in ("P2", "P3")]
@@ -3752,6 +3835,8 @@ PLACES = Pool("422.4 casters keep places", place_counts, place_text)
 MELEE_WALKS = Pool("422.5 melee walk less", melee_counts, melee_text)
 PARKED = Pool("422.6 he stays until forced", parked_counts, parked_text)
 SAVED_SLIME = Pool("422.7 saved slime kept small", slime_counts, slime_text)
+STRIDE = Pool("r42 casts on a stand walk", stride_counts, stride_text)
+STEPS_AWAY = Pool("r42 melee steps away from him", away_counts, away_text)
 
 
 POOLS: tuple[Pool, ...] = (
@@ -3762,6 +3847,8 @@ POOLS: tuple[Pool, ...] = (
     MELEE_WALKS,
     PARKED,
     SAVED_SLIME,
+    STRIDE,
+    STEPS_AWAY,
 )
 
 

@@ -556,10 +556,11 @@ bool IccPutricideStandAction::Execute(Event /*event*/)
     }
 
     Position const* inFlight = WalkInFlight();
-    bool const walks = (inFlight && inFlight->GetExactDist2d(spot) <= WALK_SPOT_TOLERANCE) ||
-                       WalkTo(spot, MovementPriority::MOVEMENT_COMBAT, false, IsPpDragBackwards(botAI, spot));
+    bool const underway = inFlight && inFlight->GetExactDist2d(spot) <= WALK_SPOT_TOLERANCE;
+    bool const walks = underway || WalkTo(spot, MovementPriority::MOVEMENT_COMBAT, false,
+                                          IsPpDragBackwards(botAI, spot));
     NotePpWade(botAI, walks && round.wading);
-    return walks;
+    return walks && !(underway && IsPpDealerStride(botAI));
 }
 
 bool IccPutricideKiteBoostAction::Execute(Event /*event*/) { return UsePpKiteBoost(botAI); }

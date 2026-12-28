@@ -2079,6 +2079,28 @@ class Changes(unittest.TestCase):
         away = [rec if rec["t"] != 95000 else at(95000, 4360.0, (OOZE, 4380.4, 3206.6)) for rec in records[1:]]
         self.assertFalse(pp.melee_good(pp.melee_counts(load(records[:1] + away))))
 
+    def test_a_stand_walk_counts_its_own_casts_and_the_steps_away_from_him(self):
+        def at(when: int, melee_x: float, ranged_x: float) -> dict:
+            rec = snap(when, (PUTRICIDE, 4356.0, 3200.0), (SHIV, melee_x, 3200.0), (ARCANE, ranged_x, 3230.0))
+            rec["u"][1][pp.TARGET] = PUTRICIDE
+            return rec
+
+        def walked(*casts: dict, by: str = "icc putricide stand", yards: float = 3.0) -> list[dict]:
+            quiet = [rec for rec in pull() if rec["e"] not in ("snap", "move", "cast")]
+            steps = [at(50000 + 500 * step, 4356.0 - 11.0 + yards * step, 4340.0 + yards * step) for step in range(8)]
+            return quiet + [walk(49900, SHIV, by), walk(49900, ARCANE, by), *steps, *casts]
+
+        own = [cast(51200, SHIV, 1), cast(51700, SHIV, 1), cast(50100, SHIV, 1), cast(51600, ARCANE, 1)]
+        counts = pp.stride_counts(load(walked(*own, cast(51300, SHIV, 1) | {"tr": 1})))
+        self.assertEqual(counts, {("melee", "ms"): 1500, ("melee", "casts"): 2, ("ranged", "ms"): 1500,
+                                  ("ranged", "casts"): 1})
+        self.assertTrue(pp.stride_text(counts).startswith("melee 1.33 casts a second over 2 s, ranged 0.67 casts"))
+        self.assertEqual(pp.away_counts(load(walked())), {"pulls": 1, "away": 2000})
+        self.assertTrue(pp.away_text(pp.away_counts(load(walked()))).startswith("2 bot-seconds a pull"))
+        self.assertEqual(pp.stand_steps(load(walked(by="icc putricide dodge"))), [])
+        self.assertEqual(pp.stand_steps(load(walked(yards=0.2))), [])
+        self.assertEqual(pp.away_counts(load(pull("festergut")[:1])), {})
+
     def test_he_stays_until_forced(self):
         drowned = {"t": 250000, "e": "death", "g": BULWARK, "killer": PUDDLE,
                    "rewind": [[250000, PUDDLE, 72869, 9000]]}
