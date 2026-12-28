@@ -91,7 +91,6 @@ bool InRaiseReach(Player* druid, Player* dead)
     return druid->GetExactDist2d(dead) <= RAISE_RANGE && druid->IsWithinLOSInMap(dead);
 }
 
-// the shared pick puts a player master before the dead tanks and healers
 bool HidesTankOrHealer(PlayerbotAI* botAI, Player* pick)
 {
     Player* bot = botAI->GetBot();
@@ -313,7 +312,6 @@ bool IsLkRebirthHeld(PlayerbotAI* botAI)
     if (st->fmInside)
         return true;
 
-    // Frostmourne: he still reads as that phase for a second after the return
     if (st->phase != IccLichKingPhaseId::Two && st->phase != IccLichKingPhaseId::Winter2 &&
         st->phase != IccLichKingPhaseId::Three && st->phase != IccLichKingPhaseId::Frostmourne)
         return false;
