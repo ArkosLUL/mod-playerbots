@@ -495,7 +495,7 @@ Player* GetHalionPreHealTarget(PlayerbotAI* botAI, std::string& spell)
 {
     HalionState const* state = LiveState(botAI);
     Player* bot = botAI->GetBot();
-    if (!state || !IsDutyBot(bot) || !IsHealer(bot))
+    if (!state || !IsDutyBot(bot) || !IsHealer(bot) || IsHalionHealEarly(botAI))
         return nullptr;
 
     uint32 const now = getMSTime();

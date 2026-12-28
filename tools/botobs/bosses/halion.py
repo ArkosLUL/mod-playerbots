@@ -96,6 +96,7 @@ PHYSICAL = "physical"
 TWILIGHT = "twilight"
 PHASES = {"1": "phase 1", "2": "phase 2 (twilight)", "3": "phase 3 (both realms)"}
 SIDES = {"1": PHYSICAL, "2": TWILIGHT}
+PHYSICAL_TANK = "1"
 EMBER_TANK = "2"
 CHANGES = {"2": "75%", "3": "50%"}
 MARKS = {"1": "the ball", "2": "the tank", "3": "elsewhere"}
@@ -181,6 +182,13 @@ OPENING_MS = 9000
 OPENING_LOOSE_MS = 600
 HEALERS_WITHIN_MS = 6500
 WEAKENS = {"Demoralizing Shout": 30_000, "Demoralizing Roar": 30_000, "Curse of Weakness": 120_000, "Vindication": 10_000}
+PATCH_GAP_MS = 2500
+PATCH_SOON_MS = 5000
+PATCH_OWN_MS = 3500
+PATCH_LONG = 4
+INSIDE_AT_MS = 10_000
+RAISED_AGAIN_MS = 5000
+WALKED = ("stand", "portal", "carry")
 TANK_CLASSES = {1: "warrior", 2: "paladin", 6: "death knight", 11: "druid"}
 BIG_HIT = 8000
 FULL_ENOUGH = 80
@@ -248,7 +256,6 @@ LEFT_FROM_MS = 375_000
 LEFT_KEY = "hal.left"
 LEFT_ALONE_MS = 395_000
 PILE_CLEAR_YD = 15.0
-OUTSIDE_DAMAGE = "6"
 INSIDE_DAMAGE = "7"
 PACE_LEAST_MS = 15_000
 JUDGED_LIGHT = 20185
@@ -1762,6 +1769,7 @@ def raid_row(trace: Trace) -> dict:
         "guard": guard_row(trace, frames),
         "balance": balance_row(trace, frames),
         "stay": stay_row(trace, frames),
+        "taken": taken_row(trace, frames),
     }
 
 
@@ -1797,7 +1805,7 @@ def raid_lines(rows: list[dict]) -> list[str]:
     return (lines + entry_lines([row["entry"] for row in rows]) + last_phase_lines([row["last"] for row in rows])
             + race_lines([row["race"] for row in rows]) + guard_lines([row["guard"] for row in rows])
             + balance_lines([row["balance"] for row in rows])
-            + stay_lines([row["stay"] for row in rows]))
+            + stay_lines([row["stay"] for row in rows]) + taken_lines([row["taken"] for row in rows]))
 
 
 def share(count: int, total: int) -> str:
@@ -1973,7 +1981,9 @@ def guard_row(trace: Trace, frames: list) -> dict:
     given = [(rec["s"], rec["t"]) for rec in trace.of("cast")
              if rec.get("sp") == SACRIFICE and rec.get("s") in healers and rec["t"] < BERSERK_MS]
     return {
-        "bursts": [death["t"] < BERSERK_MS for death in burst_deaths(trace) if death["t"] >= second],
+        "bursts": [death["t"] < BERSERK_MS for death in burst_deaths(trace) if death["t"] >= second
+                   and not any(before.get("g") == death["tank"] and 0 < death["t"] - before["t"] < RAISED_AGAIN_MS
+                               for before in deaths)],
         "cleaved": sum(row["died"] for row in cone_rows(trace) if row["name"] == CONES[CLEAVE] and row["t"] < BERSERK_MS
                        and trace.role(row["on"]) == "tank"),
         "tanks": sum(trace.role(death.get("g")) == "tank" and third <= death["t"] < BERSERK_MS for death in deaths),
@@ -2269,8 +2279,6 @@ def stay_row(trace: Trace, frames: list) -> dict:
         "embertank": fell is not None and fell[2] >= RAID_UP,
         "reached": rs.pull_end(trace) >= LEFT_FROM_MS,
         "left": max((int(value) for value, _, _ in rs.steps(trace, LEFT_KEY) if value.isdigit()), default=0),
-        "sent": sum(before[0] == OUTSIDE_DAMAGE and value == INSIDE_DAMAGE and start >= LEFT_FROM_MS
-                    for held in duties.values() for before, (value, start, _) in zip(held, held[1:])),
         "light": judged_ms(trace, third[0], min(third[1], until)) if third and until > third[0] else [0, 0],
     }
 
@@ -2310,12 +2318,101 @@ def stay_lines(rows: list[dict]) -> list[str]:
             f"pull, over 2 s in {sum(span > 2000 for span in turned)} of {len(rows)}" + STAY_WAS["turned"],
             f"his health lost by 1000 s of a living dealer, {RAID_UP} or more up: {paces[0]:.1f}% from 6:00 to "
             f"6:40, {paces[1]:.1f}% from 7:20 on (n {len(both)}); "
-            f"Embers left alone in {sum(row['left'] > 0 for row in rows)} of {reached} pulls that got there, "
-            f"one sent inside for them in {total_of(rows, 'sent')}"
+            f"Embers left alone in {sum(row['left'] > 0 for row in rows)} of {reached} pulls that got there"
             + STAY_WAS["paces"],
             f"the Ember tank dead from 6:35 on, {RAID_UP} or more up: {total_of(rows, 'embertank')} of "
             f"{reached} pulls" + STAY_WAS["embertank"],
             f"the inside dragon judged with Light in phase three: {worn / max(watched, 1):.0%}" + STAY_WAS["light"]]
+
+
+def takers(trace: Trace, frames: list, duties: dict, start: int) -> set[str]:
+    """Who had Halion in the first 20 s after `start` though his tank had held him: "spare" for another tank, or the role."""
+    out, held = set(), False
+    for when, rows, up in frames:
+        halion = next((row for guid, row in rows.items() if trace.entries.get(guid) == HALION), None)
+        if not start <= when <= start + TURNS_MS or up < RAID_UP or halion is None or not is_player(halion[rs.SNAP_TARGET]):
+            continue
+        guid = halion[rs.SNAP_TARGET]
+        if rs.value_at(duties.get(guid, []), when) == PHYSICAL_TANK:
+            held = True
+        elif trace.role(guid) != "tank":
+            out.add("heal" if trace.role(guid) == "heal" else "dealer")
+        elif held:
+            out.add("spare")
+    return out
+
+
+def patch_stays(trace: Trace, frames: list) -> list[int]:
+    """Stays of a carrier in the patch he left inside, while beams fire or 5 s before: those of 4 ticks or more, those
+    he died in, and all."""
+    volleys = [(start, stop) for value, start, stop in rs.steps(trace, CUTTER_KEY) if value == "1"]
+    ended = {guid: [stop for _, stop in held] for guid, held in rs.aura_spans(trace, CONSUMPTION).items()}
+    ticks: dict[int, list[list[int]]] = collections.defaultdict(list)
+    for rec in trace.of("dmg"):
+        if rec.get("sp") in SNARES and rec.get("d") in ended:
+            runs = ticks[rec["d"]]
+            if runs and rec["t"] - runs[-1][-1] < PATCH_GAP_MS:
+                runs[-1].append(rec["t"])
+            else:
+                runs.append([rec["t"]])
+    out = [0, 0, 0]
+    for guid, runs in ticks.items():
+        for run in runs:
+            seen = frame_at(frames, run[0])
+            if (not seen or seen[2] < RAID_UP or not any(abs(run[0] - stop) < PATCH_OWN_MS for stop in ended[guid])
+                    or not any(start - PATCH_SOON_MS < run[0] < stop for start, stop in volleys)):
+                continue
+            out[0] += len(run) >= PATCH_LONG
+            out[1] += any(death.get("g") == guid and run[0] <= death["t"] <= run[-1] + RESTED_MS
+                          for death in combat_deaths(trace))
+            out[2] += 1
+    return out
+
+
+def taken_row(trace: Trace, frames: list) -> dict:
+    """What round 14 changed: who takes Halion off his tank, patches under beams, walks past a mouth, dealers inside."""
+    third, deaths = phase_spans(trace).get("3"), combat_deaths(trace)
+    duties, walks = rs.values_by_bot(trace, DUTY_KEY), rs.values_by_bot(trace, WALK_KEY)
+    woke = third[0] if third else None
+    tracks = dragon_tracks(trace)
+
+    def on_a_tank(death: dict) -> bool:
+        track = tracks.get(DRAGONS.get(trace.entries.get(death.get("killer"))), [])
+        index = bisect.bisect_left([when for when, _ in track], death["t"]) - 1
+        return index >= 0 and trace.role(track[index][1][rs.SNAP_TARGET]) == "tank"
+
+    cleaved = [death for death in deaths if (killing_blow(death) or [0, 0, 0])[2] == CLEAVE and death["t"] < BERSERK_MS
+               and trace.role(death.get("g")) != "tank" and on_a_tank(death)]
+    seen = frame_at(frames, woke + INSIDE_AT_MS) if third else None
+    return {
+        "opened": takers(trace, frames, duties, 0),
+        "woke": takers(trace, frames, duties, woke) if third else None,
+        "slain": sum(woke <= death["t"] <= woke + TURNS_MS and trace.role(death.get("g")) != "tank"
+                     and trace.entries.get(death.get("killer")) == HALION and (killing_blow(death) or [0, 0, 1])[2] == 0
+                     for death in deaths) if third else 0,
+        "stays": patch_stays(trace, frames),
+        "walked": sum(rs.value_at(walks.get(death["g"], []), death["t"] - 1) in WALKED for death in cleaved),
+        "inside": sum(rs.value_at(spans, seen[0]) == INSIDE_DAMAGE for spans in duties.values())
+        if seen and seen[2] >= RAID_UP else None,
+    }
+
+
+def taken_lines(rows: list[dict]) -> list[str]:
+    """`taken_row` over pulls, each figure with its aim and what it was before round 14."""
+    woke = [row["woke"] for row in rows if row["woke"] is not None]
+    long, died, stays = (sum(row["stays"][index] for row in rows) for index in range(3))
+    inside = [row["inside"] for row in rows if row["inside"] is not None]
+    return [f"another tank took Halion off his tank in the first {TURNS_MS // 1000} s: "
+            f"{sum('spare' in row['opened'] for row in rows)} of {len(rows)} pulls, after 50% "
+            f"{sum('spare' in took for took in woke)} of {len(woke)}; a healer had him there in "
+            f"{sum('heal' in took for took in woke)}, a dealer in {sum('dealer' in took for took in woke)}, "
+            f"{total_of(rows, 'slain')} killed by his swings" + TAKEN_WAS["took"],
+            f"carriers in their own patch under beams or {PATCH_SOON_MS // 1000} s before: {long} of {stays} stays of "
+            f"{PATCH_LONG} ticks or more, {died} dead" + TAKEN_WAS["stays"],
+            f"killed by a Cleave with a tank holding him, on a walk to a place: {total_of(rows, 'walked')}"
+            + TAKEN_WAS["walked"],
+            "damage dealers planned inside after 50%: " + (f"{statistics.median(inside):.0f}" if inside else "-")
+            + " (median)" + TAKEN_WAS["inside"]]
 
 
 def ahead_span(trace: Trace) -> tuple[int, int] | None:
@@ -2350,13 +2447,14 @@ RACE_WAS = {"held": "; was 0 s and 0 s, before that 109 s",
             "armor": "; aim 85%, was 81% and 73%, 80% and 72%, before that 79% and 69%",
             "embers": "; aim 1.45 in phase 3, back out over 1.50, was 1.54 and 1.39, 1.46 and 1.43",
             "left": "; aim all dead, was 0.2%, 0.6%, 0.9%, 1.0%, 2.7%, 4.7%"}
-GUARD_WAS = {"bursts": "; aim 7 before 8:00, was 15 and 80, 20 and 91, before that 10 and 80",
-             "cleaved": "; aim 6, was 19 and 18, before that 37",
+GUARD_WAS = {"bursts": "; aim 15 before 8:00 in 60 pulls, was 26 and 142, before that 15 and 80, 20 and 91 in 30",
+             "cleaved": "; aim 20 in 60 pulls, back out at 43, was 43, before that 37",
              "grown": "; aim 0.5%, was 1.8% and 1.9%",
              "externals": "; aim 25%, was 31% and 27%, before that 50%",
              "sacrificed": "; aim none, was 3 of 67 and 3 of 70"}
-BALANCE_WAS = {"far": "; aim 5% and 5 of 40, back out over 10%, or over 12 in 60 pulls, was 15.1% and 16 of 37",
-               "eased": "; limit 60 s, was 81 s and 0 s, before that 54 s",
+BALANCE_WAS = {"far": "; aim 7% and 5 of 40, back out over 10%, or over 12 in 60 pulls, was 9.3% and 6 of 37, "
+                      "before that 15.1% and 16 of 37",
+               "eased": "; aim 55 s and 0 s, back out over 81 s or over 20 s inside, was 73 s and 0 s, before that 81 s",
                "waves": "; aim 6% and 5 in 30 pulls, back out over 20%, was 20% (n 221), 215 of 285, 23 in 60 pulls",
                "shots": "; aim 75%, back out at 48% or less, was 48% and 17%; aim 80% for the pull, back out under 50%",
                "relief": "; aim 5.5 s, back out over 10 dead in 60 pulls, was 8.1 s (n 27) and 8",
@@ -2369,6 +2467,10 @@ STAY_WAS = {"aim": "; aim 80%, was 8%; back out under 1100k, was 1425k, before t
             "paces": "; aim a tenth more from 7:20 on, was 10.4% and 11.3%, before that 10.9% and 11.3%",
             "embertank": "; stand-ins not counted; back out over 1 in 10, was 1 of 59",
             "light": "; aim 90%, was 7%"}
+TAKEN_WAS = {"took": "; aim 2, 4, 2, 9 and 3 in 60 pulls, back out at 8, 22 and 11, was 8, 22, 10, 18 and 11",
+             "stays": "; aim 8 and 8 in 60 pulls, back out at 29 and 17, was 29 of 304 and 17",
+             "walked": "; aim 5 in 60 pulls, back out at 20, was 24",
+             "inside": "; aim 7, was 6"}
 AHEAD_WAS = {"bursts": "was 11 of 30 pulls, 16 deaths, 8 with one under way",
              "kills": "aim 24 of 30, was 8 of 30, before that 0 of 30",
              "under": "was 64%",

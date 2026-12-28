@@ -682,14 +682,49 @@ class HalionReader(unittest.TestCase):
         self.assertEqual((found["splash"], found["clear"]), (5000, [14, 14]))
         self.assertEqual((found["lives"], found["old"], found["at75"], found["second"]), ([20_000], False, 0, 60_000))
         self.assertEqual(found["health"], {20_000: 88.0, 60_000: 84.0, 105_000: 79.5, 240_000: 66.0})
-        self.assertEqual((found["turned"], found["embertank"], found["left"], found["sent"]), (3000, True, 1, 1))
+        self.assertEqual((found["turned"], found["embertank"], found["left"]), (3000, True, 1))
         self.assertEqual(found["light"][0], 30_000)
         self.assertAlmostEqual(found["paces"][0][0], 4.0)
         text = "\n".join(halion.stay_lines([found]))
         self.assertIn("Embers of phase one live: 64%", text)
         self.assertIn("75% at 1:00; his health at 0:20 88.0%, 1:00 84.0%, 1:45 79.5%, 4:00 66.0%", text)
         self.assertIn("over 2 s in 1 of 1", text)
-        self.assertIn("one sent inside for them in 1", text)
+        self.assertIn("left alone in 1 of 1 pulls that got there", text)
+
+    def test_who_takes_halion_patches_under_beams_and_walks_past_his_mouth_are_counted(self):
+        extras = [{"g": 9200 + index, "n": f"Extra{index}", "r": "ranged", "c": 8, "h": 0} for index in range(18)]
+        on = {2: TANK, 3: INNER, 4: TANK, 121: TANK, 122: INNER, 123: PRIEST, 124: MAGE}
+
+        def scene(when: int) -> dict:
+            return {"t": when * 1000, "e": "snap", "hz": [], "u": [
+                row(HALION, target=on.get(when, TANK)), row(TWILIGHT, target=INNER),
+                *(row(guid) for guid in (TANK, INNER, ROGUE, MAGE, PRIEST, PALADIN)),
+                *(row(9200 + index) for index in range(18))]}
+        records = [rec for rec in pull() if rec["e"] not in ("snap", "death", "end", "dmg", "note", "aura")]
+        records[0]["roster"] = records[0]["roster"] + extras
+        fallen = {"e": "death", "killer": HALION, "blow": [HALION, 40_000]}
+        trace = load([records[0], *sorted([
+            *records[1:], *(scene(when) for when in range(0, 200)),
+            note(0, "hal.phase", 1), note(60_000, "hal.phase", 2), note(120_000, "hal.phase", 3),
+            note(0, "hal.duty", 1, TANK), note(0, "hal.duty", 2, INNER), note(0, "hal.duty", 6, MAGE),
+            note(100_000, "hal.duty", 7, ROGUE),
+            {**fallen, "t": 124_500, "g": MAGE, "rewind": [[124_500, HALION, 0, 40_000]]},
+            note(149_000, "hal.cutter", 1), note(158_000, "hal.cutter", 0),
+            aura(140_000, ROGUE, halion.CONSUMPTION), aura(150_000, ROGUE, halion.CONSUMPTION, 1),
+            aura(160_000, PALADIN, halion.CONSUMPTION), aura(170_000, PALADIN, halion.CONSUMPTION, 1),
+            *(hit(150_500 + 1000 * tick, ROGUE, halion.SNARES[1]) for tick in range(4)),
+            *(hit(170_500 + 1000 * tick, PALADIN, halion.SNARES[1]) for tick in range(4)),
+            {**fallen, "t": 154_000, "g": ROGUE, "rewind": [[154_000, HALION, halion.SNARES[1], 9000]]},
+            note(180_000, "hal.walk", "stand", PRIEST), note(180_000, "hal.walk", "none", PALADIN),
+            {**fallen, "t": 181_500, "g": PRIEST, "rewind": [[181_500, HALION, halion.CLEAVE, 90_000]]},
+            {**fallen, "t": 182_500, "g": PALADIN, "rewind": [[182_500, HALION, halion.CLEAVE, 90_000]]},
+            ], key=lambda rec: rec.get("t", -1)), {"t": 200_000, "e": "end", "out": "wipe"}])
+        found = halion.taken_row(trace, halion.raid_frames(trace))
+        self.assertEqual((found["opened"], found["woke"], found["slain"]), ({"spare"}, {"spare", "heal", "dealer"}, 1))
+        self.assertEqual((found["stays"], found["walked"], found["inside"]), ([1, 1, 1], 1, 1))
+        text = "\n".join(halion.taken_lines([found]))
+        self.assertIn("first 20 s: 1 of 1 pulls, after 50% 1 of 1; a healer had him there in 1, a dealer in 1, 1 killed", text)
+        self.assertIn("1 of 1 stays of 4 ticks or more, 1 dead", text)
 
     def test_the_balance_counts_strong_dragons_late_waves_and_who_took_over(self):
         prompt, late = (1 << 32) + 6, (1 << 32) + 7
