@@ -27,11 +27,10 @@ bool VileWalk(LateState const& st, LateBot& bs, PlayerbotAI* botAI, LateWalkKind
 bool StandsLoose(LateState const& st, Player* bot);
 bool IsVileShieldDue(uint32 instanceId, uint32 now, uint32 windowMs);
 bool IsLkSoaking(LkState const& lk, Player* bot);
-bool IsLkVileOn(LkState const& lk, Player* soaker);
 std::vector<VileContact> VilesComing(LkState const& lk, Player* tank);
+bool LkLandingInMs(LkState const& lk, Player* tank, uint32& inMs);
 ObjectGuid PassingVile(LkState const& lk, Player* soaker);
 
-uint32 GetLkSoakGuard(PlayerbotAI* botAI);
 bool IsLkTrapDue(PlayerbotAI* botAI);
 bool IsLkVileStunHeld(PlayerbotAI* botAI);
 uint32 GetLkVileSacrifice(PlayerbotAI* botAI);

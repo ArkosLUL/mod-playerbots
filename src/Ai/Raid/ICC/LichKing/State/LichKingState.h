@@ -145,11 +145,30 @@ struct PickupDuty
     bool walk = false;
 };
 
+enum class LkMoment : uint8
+{
+    None,
+    Strike,
+    Haste,
+    Landing,
+    Low,
+    Weak
+};
+
+constexpr size_t LK_MOMENTS = static_cast<size_t>(LkMoment::Weak) + 1;
+
 struct TankSave
 {
     ObjectGuid by;
     uint32 spell = 0;
     uint32 sinceMs = 0;
+    LkMoment moment = LkMoment::None;
+};
+
+struct MomentSave
+{
+    ObjectGuid tank;
+    uint32 atMs = 0;
 };
 
 enum class RingLine : uint8
@@ -371,6 +390,7 @@ struct LkState
     std::unordered_map<ObjectGuid, TankSave> saves;
     std::unordered_map<ObjectGuid, uint32> savedMs;
     std::unordered_map<ObjectGuid, uint32> saveMissedMs;
+    MomentSave momentSaves[LK_MOMENTS];
 
     uint32 humanCallMs = 0;
     bool humanCallRan = false;
@@ -499,7 +519,6 @@ struct LateBot
     Position ledgeSpot;
     Position ledgeStep;
 
-    uint32 guard = 0;
     bool trapDue = false;
 
     bool follow = false;

@@ -110,6 +110,15 @@ public:
     bool IsActive() override;
 };
 
+class IccLichKingMomentSaveTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lich king moment save";
+
+    IccLichKingMomentSaveTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccLichKingPlagueCureTrigger : public Trigger
 {
 public:

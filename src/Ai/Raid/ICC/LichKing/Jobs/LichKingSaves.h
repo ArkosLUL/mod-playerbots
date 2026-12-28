@@ -23,6 +23,7 @@ bool StrikesHarder(Player* tank, Creature* boss);
 uint32 StrongSave(PlayerbotAI* botAI);
 
 void AssignSaves(LkState& st, Player* bot, std::vector<Player*> const& members, Creature* boss, uint32 now);
+void AssignMomentSaves(LkState& st, Player* bot, std::vector<Player*> const& members, Creature* boss, uint32 now);
 void AssignReaperExternal(LkState& st, Player* bot, std::vector<Player*> const& members, Creature* boss);
 void AssignDrainSave(LkState& st, Player* bot, std::vector<Player*> const& members);
 uint32 OwnSave(LkState const& st, Player* tank);
@@ -31,6 +32,7 @@ char const* HumanSaveCall(LkState const& st, Player* tank, Creature* boss, uint3
 Unit* GetLkReaperExternal(PlayerbotAI* botAI, uint32& spellId);
 bool IsLkExternalHeld(PlayerbotAI* botAI);
 bool IsLkSaveHeld(PlayerbotAI* botAI);
+bool IsLkSacrificeHeld(PlayerbotAI* botAI);
 }
 
 #endif

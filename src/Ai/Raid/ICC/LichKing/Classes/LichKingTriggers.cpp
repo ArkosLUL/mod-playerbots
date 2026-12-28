@@ -65,6 +65,8 @@ bool IccLichKingAsideDefensiveTrigger::IsActive()
     return IsLkQuakeAside(botAI) && GetLkTankDefensive(botAI, "lk.defensive");
 }
 
+bool IccLichKingMomentSaveTrigger::IsActive() { return IsLkMomentSaveDue(botAI); }
+
 bool IccLichKingGhoulPickupTrigger::IsActive()
 {
     PickupDuty duty;

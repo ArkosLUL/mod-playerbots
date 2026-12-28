@@ -18,7 +18,6 @@
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RaidDefensive.h"
-#include "RaidTankDefensive.h"
 #include "Timer.h"
 
 using namespace EncounterHelpers;
@@ -34,10 +33,9 @@ constexpr float SOAK_FAR = 27.0f;
 constexpr float SOAK_REACH = 25.0f;
 constexpr float SOAK_LOW = 8.0f;
 constexpr float SOAK_OFF_STACK = 10.0f;
-constexpr float SOAK_BUTTON_FROM = 10.0f;
 constexpr float BURST_FROM = 5.0f;
 constexpr float VILE_CLOSING_SPEED = 4.0f;
-constexpr uint32 SOAK_BUTTON_MS = 12000;
+constexpr size_t LANDING_MIN = 3;
 constexpr float TRAP_DROP = 2.0f;
 constexpr uint32 VILE_WAVE_MIN_MS = 5000;
 constexpr uint32 CROSS_WAIT_MS = 4000;
@@ -51,12 +49,6 @@ constexpr float SACRIFICE_MIN_PCT = 50.0f;
 Position SideSpot(uint8 side)
 {
     return PointAt(Position(LK_CENTER.GetPositionX(), LK_CENTER.GetPositionY(), FloorZ()), SideDeg(side), SIDE_R);
-}
-
-uint32 SoakButton(PlayerbotAI* botAI, Player* bot)
-{
-    uint32 const spellId = ReadyTankDefensiveSpell(bot, false, 0, SOAK_BUTTON_MS);
-    return spellId && botAI->CanCastSpell(spellId, bot) ? spellId : NextTankDefensive(botAI, bot, nullptr, false);
 }
 
 bool SoakStands(LateState const& st, Player* bot, Position const& p)
@@ -310,13 +302,6 @@ bool IsLkSoaking(LkState const& lk, Player* bot)
     return st && st->wave && st->soaker && st->soaker != lk.holder;
 }
 
-bool IsLkVileOn(LkState const& lk, Player* soaker)
-{
-    LateState const* st = IsLkSoaking(lk, soaker) ? LateStateIn(soaker->GetInstanceId()) : nullptr;
-    float distance = 0.0f;
-    return st && st->soaker == soaker->GetGUID() && LandingVile(*st, soaker, distance) && distance <= SOAK_BUTTON_FROM;
-}
-
 std::vector<VileContact> VilesComing(LkState const& lk, Player* tank)
 {
     std::vector<VileContact> coming;
@@ -334,6 +319,24 @@ std::vector<VileContact> VilesComing(LkState const& lk, Player* tank)
         }
 
     return coming;
+}
+
+bool LkLandingInMs(LkState const& lk, Player* tank, uint32& inMs)
+{
+    LateState const* st = IsLkSoaking(lk, tank) ? LateStateIn(tank->GetInstanceId()) : nullptr;
+    if (!st || st->soaker != tank->GetGUID())
+        return false;
+
+    auto const woken = std::count_if(st->viles.begin(), st->viles.end(),
+                                     [](LateSpiritInfo const& vile) { return vile.woken; });
+    std::vector<VileContact> const coming = VilesComing(lk, tank);
+    if (static_cast<size_t>(woken) < LANDING_MIN || coming.empty())
+        return false;
+
+    inMs = std::min_element(coming.begin(), coming.end(),
+                            [](VileContact const& a, VileContact const& b) { return a.inMs < b.inMs; })
+               ->inMs;
+    return true;
 }
 
 ObjectGuid PassingVile(LkState const& lk, Player* soaker)
@@ -368,9 +371,6 @@ bool VileWalk(LateState const& st, LateBot& bs, PlayerbotAI* botAI, LateWalkKind
     {
         float best = 0.0f;
         LateSpiritInfo const* into = LandingVile(st, bot, best);
-        if (into && best <= SOAK_BUTTON_FROM && !RunningTankDefensive(bot, false, 0))
-            bs.guard = SoakButton(botAI, bot);
-
         Position want;
         if (into)
             want = Position(into->pos.GetPositionX(), into->pos.GetPositionY(), FloorZ());
@@ -397,13 +397,6 @@ bool VileWalk(LateState const& st, LateBot& bs, PlayerbotAI* botAI, LateWalkKind
     kind = LateWalkKind::Trap;
     spot = st.trapSpot;
     return true;
-}
-
-uint32 GetLkSoakGuard(PlayerbotAI* botAI)
-{
-    LateState const* st = LiveLateStateOf(botAI);
-    LateBot const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
-    return bs ? bs->guard : 0;
 }
 
 bool IsLkTrapDue(PlayerbotAI* botAI)

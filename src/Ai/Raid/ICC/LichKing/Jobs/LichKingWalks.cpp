@@ -737,7 +737,6 @@ void UpdateBot(LateState& st, LateBot& bs, PlayerbotAI* botAI, Creature* boss, I
 {
     Player* bot = botAI->GetBot();
     bs.phase = phase;
-    bs.guard = 0;
     bs.trapDue = false;
     bs.controlTarget.Clear();
     bs.controlSpell = 0;

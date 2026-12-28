@@ -67,6 +67,7 @@ void DefineLichKing(EncounterBuilder& e)
     // above the Quake walk, which takes every tick until it arrives
     e.Node<IccLichKingAsideTauntTrigger, IccLichKingTauntAction>(ACTION_EMERGENCY + 6.5f);
     e.Node<IccLichKingAsideDefensiveTrigger, IccLichKingCastTankDefensiveAction>(ACTION_EMERGENCY + 6.25f);
+    e.Node<IccLichKingMomentSaveTrigger, IccLichKingCastTankDefensiveAction>(ACTION_EMERGENCY + 6.25f);
     e.Node<IccLichKingQuakeTrigger, IccLichKingQuakeAction>(ACTION_EMERGENCY + 6, EncounterRow::Mover);
     e.Node<IccLichKingShadowTrapTrigger, IccLichKingShadowTrapAction>(ACTION_EMERGENCY + 5, EncounterRow::Mover);
     e.Node<IccLichKingReaperTauntTrigger, IccLichKingTauntAction>(ACTION_EMERGENCY + 4.5f);
@@ -175,6 +176,7 @@ void DefineLichKing(EncounterBuilder& e)
     e.Block("icc lich king chain heal hold", Role::Any, &IsLkChainHealHeld, 0, {"chain heal on party"});
     e.Block("icc lich king external hold", Role::Any, &IsLkExternalHeld, 0,
             {"pain suppression", "pain suppression on party", "guardian spirit on party"});
+    e.Block("icc lich king sacrifice hold", Role::Any, &IsLkSacrificeHeld, 0, {"hand of sacrifice on party"});
     e.Block("icc lich king save hold", Role::Any, &IsLkSaveHeld, 0,
             {"pain suppression", "pain suppression on party", "guardian spirit on party", "hand of sacrifice on party",
              "lay on hands on party"});
