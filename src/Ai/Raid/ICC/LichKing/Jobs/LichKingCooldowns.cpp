@@ -75,9 +75,14 @@ std::vector<std::vector<char const*>> BuildCooldowns()
     return table;
 }
 
-bool Misses(int32 baseMs, int32 cooldownMs, uint32 waveInMs)
+bool Misses(int32 baseMs, int32 cooldownMs, LkCooldownWait const& wait)
 {
-    return baseMs >= HELD_FROM_MS && cooldownMs <= HELD_TO_MS && cooldownMs > static_cast<int32>(waveInMs);
+    if (baseMs < HELD_FROM_MS || cooldownMs > HELD_TO_MS || cooldownMs <= static_cast<int32>(wait.inMs))
+        return false;
+
+    uint32 const everyMs = static_cast<uint32>(cooldownMs);
+    return !wait.berserkMs ||
+           (wait.berserkMs > wait.inMs && wait.berserkMs / everyMs == (wait.berserkMs - wait.inMs) / everyMs);
 }
 }
 
@@ -104,24 +109,35 @@ bool IsLkValkyrCooldownHeld(PlayerbotAI* botAI, char const* cooldown)
     return cooldown == KILLING_SPREE && (IsLkTargetOffFloor(botAI) || IsLkFloorGone(botAI) || IsLkSpreeHeld(botAI));
 }
 
-uint32 LkWaveWaitMs(PlayerbotAI* botAI)
+LkCooldownWait LkCooldownsWait(PlayerbotAI* botAI)
 {
+    LkCooldownWait wait;
     Creature* boss = nullptr;
     LkState const* st = LiveStateOf(botAI, &boss);
-    return st && st->phase == IccLichKingPhaseId::Winter1 && boss->HealthAbovePct(PUSH_PCT)
-               ? FirstCarryInMs(*st, getMSTime())
-               : 0;
+    if (!st)
+        return wait;
+
+    uint32 const now = getMSTime();
+    if (st->phase == IccLichKingPhaseId::Winter1)
+        wait.inMs = boss->HealthAbovePct(PUSH_PCT) ? FirstCarryInMs(*st, now) : 0;
+    else if (st->lustAtMs && static_cast<int32>(st->lustAtMs - now) > 0)
+    {
+        wait.inMs = st->lustAtMs - now;
+        wait.berserkMs = st->pullMs + BERSERK_MS - now;
+    }
+
+    return wait;
 }
 
-bool MissesLkWave(Player* bot, uint32 spellId, uint32 waveInMs)
+bool MissesLkWait(Player* bot, uint32 spellId, LkCooldownWait const& wait)
 {
     SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
     return info && !bot->GetSpellHistory()->HasCooldown(spellId) &&
            Misses(static_cast<int32>(std::max(info->RecoveryTime, info->CategoryRecoveryTime)),
-                  EncounterHelpers::SpellCooldownMs(bot, spellId), waveInMs);
+                  EncounterHelpers::SpellCooldownMs(bot, spellId), wait);
 }
 
-bool TrinketMissesLkWave(Player* bot, uint32 waveInMs)
+bool TrinketMissesLkWait(Player* bot, LkCooldownWait const& wait)
 {
     for (uint8 const slot : {EQUIPMENT_SLOT_TRINKET1, EQUIPMENT_SLOT_TRINKET2})
     {
@@ -139,7 +155,7 @@ bool TrinketMissesLkWave(Player* bot, uint32 waveInMs)
 
             int32 cooldownMs = 0;
             SpellHistory::GetCooldownDurations(info, trinket->GetEntry(), &cooldownMs, nullptr, nullptr);
-            if (Misses(cooldownMs, cooldownMs, waveInMs))
+            if (Misses(cooldownMs, cooldownMs, wait))
                 return true;
         }
     }

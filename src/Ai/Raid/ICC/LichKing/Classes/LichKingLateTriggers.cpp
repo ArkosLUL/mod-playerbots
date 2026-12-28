@@ -66,7 +66,7 @@ bool IccLichKingEdgeCastTrigger::IsActive()
     return GetLkEdgeCast(botAI, home) != 0;
 }
 
-bool IccLichKingWaveLustTrigger::IsActive() { return GetLkWaveLust(botAI) != nullptr; }
+bool IccLichKingLateLustTrigger::IsActive() { return GetLkLateLust(botAI) != nullptr; }
 
 bool IccLichKingValkyrBurstTrigger::IsActive() { return IsLkValkyrBurstOpen(botAI); }
 

@@ -5610,3 +5610,71 @@ is from before `2aad9b056`, on which it is 9 of 12 and 0.9; "7 Shockwaves killed
 **Reader:** the trip, circle and own Shockwave lines in `--aims` and `--window`; new probes `lk.raise`, `lk.rebirths`, `fm channel` in `lk.stack`, `gap shock` in `lk.stand`.
 **Places to check:** the Frostmourne room between 20 and 28 yd round (495.71, -2523.76, 1049.95): navprobe has no floor there and nobody has stood past 20 yd.
 **Shared code:** none. **Question:** none.
+
+## Round 67 (the third study's proposals 3 and 4, the second winter's first seconds)
+
+**Read:** 30 pulls a size on `a3b22a94c` (window 264), and replays over 49 to 67 second winters and 16 to 19 clean returns of three builds at 25h.
+
+**Verdict on round 64: all of it stays** (30 pulls at 25h, the designs together):
+
+| Figure | Before (`2aad9b056`) | Aim, out | Read |
+|---|---|---|---|
+| He loses between waves, 13 or more siphoners up | 72k | 130k, under 80k | 134k |
+| Life Siphon kills (12 or more alive) | 48 (14) | 50 (15), over 25 | 33 (8) |
+| Free tank dead before phase two | 4 | 1, over 4 | 4 |
+| Shadowfury ready as it leaves | 19 | 18, under 12 | 21 |
+| Dead to Soul Shriek in the second Quake's first 4 s | 1.5 a winter | 0.3, over 1 | 1 in 21 winters |
+| Tanks killed by a Soul Reaper's strike, phase two, raid up | 9 | 5, over 12 | 2 |
+
+Round 66 runs in window 265 and is not judged here; nothing of it changed.
+
+**The change**, one commit an item, each goes back alone:
+
+1. **One pile in the second winter** (`bf414087d`). Both spirit tanks hold on one spot, 11.5° off the winter's side at r 57, the free tank's half; the group across
+   from it stands at 20.5°, not 25.5°, so its spells reach (30.7 yd, 34.2 at worst). Every cone passes 65° or more off each group and 98° off the melee
+   (52° is the cone), with two, three or four spirits. Nobody shoots him before the Quake.
+   - **Spheres, replayed over 336:** nobody on them, 99% burst; one hunter 52%; two in the middle group 7%, as with everybody now (12%). So two shooters, hunters first; a raid
+     without hunters takes two other ranged (16%). Everybody else helps only within 12 yd of a sphere's target.
+   - **The leftover** lost its melee at R+12 s (R: the return), as the free tank went off to soak at the cast, 15-20 s before a spirit was down. It goes once one wakes now.
+2. **One crossing** (`9d5cb5128`). A Vile Spirits cast 20 s or less before his next Harvest Souls (heroic only, nothing else takes the raid away) starts none: the raid crosses at its
+   return, or 25 s after the cast if no sword came. From the first return on ranged and healers stand beside the ring's middle, 5 yd to his side, and after a crossing 16 yd past it, 8 yd
+   aside, so they walk 32 yd, not 54; the melee stay with him. A Defile's target there runs outward, so the middle stays free.
+   - **Why 16 yd and not the middle itself** (181 spirits replayed): raiders hit a wave 2.4 in the one stack now, 5.0-5.9 at (14, 5), 2.7 at (8, 16). Soaking stays measured from the melee.
+   - In the later windows the first cast at R+20.5 still needs its own crossing: its spirits burst before the sword. So there it is two, the first while dealers hit little.
+   - From the review: the limit without a sword was 15 s, but the sword comes 13.7 to 19.7 s after that cast (10 first windows, up to 21.5 by the script), so at least 7
+     of 10 would have crossed twice. A Defile's spread for casters beside the middle is laid from their own camp, not from him.
+3. **The second winter's first seconds** (`241af11b5`). They start late for two reasons: a cast under way (56 of 76 late ranged), and Nitro Boosts on cooldown (135
+   of 940) or held for a run that costs 75% of the health. Now the raid breaks every cast in the second winter's first 2.5 s, and everybody but a tank
+   presses the boots for any storm tick there. The first winter is as before.
+   - **The brief's idea, everybody out from 41%, was replayed and not built:** 12.7% of the damage on him in that stretch, limit 3%.
+   - **Taken out in the review:** from 41% on, a caster whose boots aren't ready waiting 28 yd out on the winter's side. It moves a stand 18 yd against the boss doc's
+     "No move ahead at 41.5%" and isn't in the study, so it is a question.
+
+**Why anybody walks:** item 2's walks are the crossing itself; items 1 and 3 add none.
+
+**Next pulls must show** (30 at 25h, `--aims`, `--window`; before on `a3b22a94c`):
+
+| Figure | Before | Aim | Out |
+|---|---|---|---|
+| Into Raging Spirits by the second Quake's landing | 5.8M | 8M | |
+| Spirits under 60% back from the sword, clean returns | at most 1 | at most 1 | |
+| The leftover dead after a clean return | 0 of 7 windows | 21 s | |
+| Dead to Soul Shriek (28 pulls of the study) | 53 | fewer | over 53 in 28: 1 out |
+| Spheres burst in the second winter | 18 of 169 | 12% | over 25%: a third shooter |
+| Walking between two trips, melee; ranged | 47%; 33% | under 30% | |
+| Changes of side a window | 1.7 | 1 in the first | |
+| Spirit Burst dead a clean window | 1.6 (2.2 over three builds) | 1 | over 2.2: 2 out |
+| Spirit Burst dead a wave at 25n, where the casters stand beside the middle too | 1.11 | 1 | over 1.5: the middle camp out on normal |
+| Dead in the storm in the second winter's first 8 s | 20 (30 of all causes) | 3 | over 20: 3 out |
+
+**Where the plan and the brief were off:** 5.8M goes into spirits by the Quake, not 5M; "at most one spirit under 60%" holds already; one crossing is true of the first window only;
+the brief's 16 dead are 20 when a tick up to 2 s before the death counts.
+
+**Reader:** three lines in `--aims` and `--window` (pile, storm, between two trips); `lk.stack` has `p3 <side> middle <n>`. No new probe.
+**Places to check** (z 840.857): the camps (503.63 ± 8, -2129.66), (503.63 ± 8, -2119.66), (503.63 ± 8, -2140.66), (503.63 ± 8, -2108.66); the pile, for a winter at 0°, (559.49, -2113.30) or (559.49, -2136.02), its tank to (564.4, -2112.3), the far
+group (554.21, -2143.58) or (554.21, -2105.74), the same turned with the winter's side.
+**Shared code:** none. **Question:** may casters without ready Nitro Boosts wait 28 yd out on the winter's side from 41% on, while no Val'kyr is carried? It costs about 2% of the
+damage on him there and saves them the storm's 2 ticks. Recommended: only if the storm still kills over 3 in these pulls.
+
+**Ideas tried and rejected, moved here from the State in round 68:** a safe angle for the free tank leading a spirit into the first winter (r64): too few such casts to tell.
+A looser stand against Spirit Bursts (replayed, r59): 0-7% fewer hits.

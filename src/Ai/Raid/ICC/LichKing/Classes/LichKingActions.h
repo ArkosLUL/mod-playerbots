@@ -177,6 +177,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccLichKingInfestLiftAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc lich king infest lift";
+
+    IccLichKingInfestLiftAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccLichKingInfestHotAction : public Action
 {
 public:

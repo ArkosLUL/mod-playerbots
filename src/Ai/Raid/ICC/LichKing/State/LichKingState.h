@@ -281,9 +281,9 @@ struct LkState
     uint32 paceMs = 0;
     float pacePct = 100.0f;
 
-    bool lustJudged = false;
     bool lustSpent = false;
-    RaidObs::ObsValue<uint8> lust{"lk.lust"};
+    uint32 lustAtMs = 0;
+    RaidObs::ObsValue<uint8> lust{"lk.lustplace"};
     RaidObs::ObsValue<ObjectGuid> lustBy{"lk.lustby"};
 
     uint32 scanMs = 0;
@@ -378,6 +378,7 @@ struct LkState
     RaidObs::ObsValue<uint8> infest{"lk.infest"};
     uint32 infestLandMs = 0;
     RaidObs::ObsGuidMap<ObjectGuid> infestHot{"lk.hot"};
+    RaidObs::ObsGuidMap<ObjectGuid> infestLift{"lk.lift"};
     bool infested = false;
     RaidObs::ObsValue<uint8> infestStop{"lk.infeststop"};
     uint32 infestStopMs = 0;

@@ -7,6 +7,7 @@
 #include "LichKingSword.h"
 #include "Group.h"
 #include "GroupReference.h"
+#include "LichKingClock.h"
 #include "LichKingFall.h"
 #include "LichKingFrostmourne.h"
 #include "LichKingHealers.h"
@@ -38,7 +39,6 @@ constexpr uint32 RAISE_SPARE_MS = 250;
 constexpr float RAISE_RANGE = 30.0f;
 constexpr float RISEN_PCT = 70.0f;
 constexpr uint32 RISEN_MS = 10000;
-constexpr uint32 BERSERK_MS = 900000;
 constexpr uint32 TRIP_EVERY_MS = 107000;
 constexpr uint32 WINTER_TRIP_MS = 76500;
 constexpr uint32 QUAKE_TRIP_MS = 14000;

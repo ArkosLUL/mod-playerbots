@@ -19,6 +19,7 @@
 #include "ICCSharedHelpers.h"
 #include "Item.h"
 #include "LichKingInfest.h"
+#include "LichKingLift.h"
 #include "LichKingTanks.h"
 #include "LichKingVile.h"
 #include "Map.h"
@@ -356,7 +357,7 @@ Player* GetLkSplitHealTarget(PlayerbotAI* botAI)
     {
         float const health = member->GetHealthPct();
         if (IsLkTankPlayer(member) != tanks || health >= below || IsTakenAway(member) || InFrostmourne(member) ||
-            (lowest && health >= lowest->GetHealthPct()))
+            (lowest && health >= lowest->GetHealthPct()) || IsLkLiftedByOther(*st, bot, member))
             continue;
 
         if (InHealReach(bot, member))

@@ -20,9 +20,15 @@ bool IsLkValkyrBurstOpen(PlayerbotAI* botAI);
 std::vector<char const*> const& LkValkyrCooldowns(Player* bot);
 bool IsLkValkyrCooldownHeld(PlayerbotAI* botAI, char const* cooldown);
 
-uint32 LkWaveWaitMs(PlayerbotAI* botAI);
-bool MissesLkWave(Player* bot, uint32 spellId, uint32 waveInMs);
-bool TrinketMissesLkWave(Player* bot, uint32 waveInMs);
+struct LkCooldownWait
+{
+    uint32 inMs = 0;
+    uint32 berserkMs = 0;
+};
+
+LkCooldownWait LkCooldownsWait(PlayerbotAI* botAI);
+bool MissesLkWait(Player* bot, uint32 spellId, LkCooldownWait const& wait);
+bool TrinketMissesLkWait(Player* bot, LkCooldownWait const& wait);
 }
 
 #endif

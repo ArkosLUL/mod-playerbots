@@ -35,11 +35,6 @@ constexpr int32 GROUP_HEAL_WAIT_MS = 6000;
 constexpr int32 CHAIN_HEAL_WAIT_MS = 2000;
 constexpr int32 CHAIN_HEAL_AFTER_MS = 300;
 
-int32 LandsInMs(LkState const& st, uint32 now)
-{
-    return st.infest.Get() == INFEST_WINDOW ? static_cast<int32>(st.infestLandMs - now) : 0;
-}
-
 bool Lasts(Aura const* aura, int32 ms) { return aura->GetDuration() < 0 || aura->GetDuration() >= ms; }
 
 bool IsCovered(Player* member, int32 landInMs)
@@ -78,41 +73,25 @@ bool IsHurtInReach(Player* healer, std::vector<Player*> const& members)
                        });
 }
 
-bool AreTanksFull(Player* healer, std::vector<Player*> const& members)
-{
-    return std::none_of(members.begin(), members.end(),
-                        [healer](Player* member)
-                        {
-                            return IsLkTankPlayer(member) &&
-                                   member->GetHealthPct() <= sPlayerbotAIConfig.AlmostFullHealth &&
-                                   InHealReach(healer, member);
-                        });
-}
-
-bool HealsTanksOnly(LkState const& st, Player* healer)
-{
-    auto const role = st.healer.find(healer->GetGUID());
-    return role == st.healer.end() || static_cast<LkHealerRole>(role->second) == LkHealerRole::Tanks;
-}
-
 std::vector<Player*> HotHealers(LkState const& st, std::vector<Player*> const& members)
 {
     std::vector<Player*> healers = LkHealerOrder(members);
     healers.erase(std::remove_if(healers.begin(), healers.end(), [](Player* healer) { return !HotSpellOf(healer); }),
                   healers.end());
     bool const spare = std::any_of(healers.begin(), healers.end(),
-                                   [&st](Player* healer) { return !HealsTanksOnly(st, healer); });
+                                   [&st](Player* healer) { return !HealsLkTanksOnly(st, healer); });
     healers.erase(std::remove_if(healers.begin(), healers.end(),
                                  [&](Player* healer)
                                  {
                                      ObjectGuid const guid = healer->GetGUID();
-                                     bool const tanksOnly = HealsTanksOnly(st, healer);
+                                     bool const tanksOnly = HealsLkTanksOnly(st, healer);
                                      return (spare && tanksOnly) || UnableToAct(healer) || st.cover.count(guid) ||
                                             st.drainHealers.count(guid) || guid == st.harvestVictim ||
+                                            st.infestLift.count(guid) ||
                                             healer->GetPowerPct(POWER_MANA) < HOT_MIN_MANA_PCT ||
                                             !KnownReady(healer, HotSpellOf(healer)) ||
                                             ((tanksOnly || st.healsAhead.count(guid)) &&
-                                             !AreTanksFull(healer, members)) ||
+                                             !AreLkTanksFull(healer, members)) ||
                                             IsHurtInReach(healer, members);
                                  }),
                   healers.end());
@@ -137,12 +116,34 @@ std::vector<Player*> OpenMembers(std::vector<Player*> const& members, int32 land
 }
 }
 
+int32 LkInfestLandsInMs(LkState const& st, uint32 now)
+{
+    return st.infest.Get() == INFEST_WINDOW ? static_cast<int32>(st.infestLandMs - now) : 0;
+}
+
+bool AreLkTanksFull(Player* healer, std::vector<Player*> const& members)
+{
+    return std::none_of(members.begin(), members.end(),
+                        [healer](Player* member)
+                        {
+                            return IsLkTankPlayer(member) &&
+                                   member->GetHealthPct() <= sPlayerbotAIConfig.AlmostFullHealth &&
+                                   InHealReach(healer, member);
+                        });
+}
+
+bool HealsLkTanksOnly(LkState const& st, Player* healer)
+{
+    auto const role = st.healer.find(healer->GetGUID());
+    return role == st.healer.end() || static_cast<LkHealerRole>(role->second) == LkHealerRole::Tanks;
+}
+
 void AssignInfestHots(LkState& st, std::vector<Player*> const& members, uint32 now)
 {
     std::unordered_map<ObjectGuid, ObjectGuid> dealt;
     if (st.infest.Get() == INFEST_WINDOW)
     {
-        std::vector<Player*> open = OpenMembers(members, std::max(LandsInMs(st, now), 0));
+        std::vector<Player*> open = OpenMembers(members, std::max(LkInfestLandsInMs(st, now), 0));
         std::vector<Player*> const healers = open.empty() ? std::vector<Player*>() : HotHealers(st, members);
         for (Player* healer : healers)
         {
@@ -178,7 +179,7 @@ Player* GetLkInfestHotTarget(PlayerbotAI* botAI, uint32& spellId)
 
     auto const duty = st->infestHot.find(bot->GetGUID());
     Player* member = duty != st->infestHot.end() ? PlayerOf(bot, duty->second) : nullptr;
-    if (!member || !member->IsAlive() || IsCovered(member, std::max(LandsInMs(*st, getMSTime()), 0)))
+    if (!member || !member->IsAlive() || IsCovered(member, std::max(LkInfestLandsInMs(*st, getMSTime()), 0)))
         return nullptr;
 
     uint32 const hot = HotSpellOf(bot);
@@ -192,7 +193,7 @@ Player* GetLkInfestHotTarget(PlayerbotAI* botAI, uint32& spellId)
 bool IsLkGroupHealHeld(PlayerbotAI* botAI)
 {
     LkState const* st = LiveStateOf(botAI);
-    int32 const landInMs = st ? LandsInMs(*st, getMSTime()) : 0;
+    int32 const landInMs = st ? LkInfestLandsInMs(*st, getMSTime()) : 0;
     Player* bot = botAI->GetBot();
     return landInMs > 0 && landInMs <= GROUP_HEAL_WAIT_MS && !IsHurtInReach(bot, LkMembersOnMap(bot));
 }
@@ -200,7 +201,7 @@ bool IsLkGroupHealHeld(PlayerbotAI* botAI)
 bool IsLkChainHealHeld(PlayerbotAI* botAI)
 {
     LkState const* st = LiveStateOf(botAI);
-    int32 const landInMs = st ? LandsInMs(*st, getMSTime()) : 0;
+    int32 const landInMs = st ? LkInfestLandsInMs(*st, getMSTime()) : 0;
     SpellInfo const* chain = landInMs > 0 ? sSpellMgr->GetSpellInfo(SpellIdOf(botAI, "chain heal")) : nullptr;
     if (!chain)
         return false;

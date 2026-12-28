@@ -1556,7 +1556,7 @@ class Guide(unittest.TestCase):
             "    infest cover  1 of 2 Infests with a raid cooldown (Aura Mastery 1); 1 lk.cover note(s)  [half]  PASS\n"
             "    return cover  1 of 1 returns with a raid cooldown  [every one]  PASS\n"
             "    lust          phase one at 0:03.000; phase three none, not due before 10:03.000"
-            "  [phase one or a kept one in a wave, phase three once due]  PASS\n"
+            "  [at the pull, and once more when due]  PASS\n"
             "    tanks         first holder Bulwark (warrior), free tank Bastion (warrior)"
             "  [no paladin holder beside another tank]  PASS\n"
             "    healer split  raid healers 80% on the rest  [50% each]  PASS\n"
@@ -1807,7 +1807,7 @@ class Guide(unittest.TestCase):
         records = [rec for rec in guide_pull() if not (rec.get("e") == "cast" and rec.get("sp") == 32182)]
         out = printed(lk.show_guide, load(records))
         self.assertIn("    lust          phase one none; phase three none, due from 6:05.000"
-                      "  [phase one or a kept one in a wave, phase three once due]  FAIL\n", out)
+                      "  [at the pull, and once more when due]  FAIL\n", out)
 
     def test_not_in_summary(self):
         self.assertNotIn("guide", lk.SUMMARY)
@@ -3270,13 +3270,15 @@ class Waves(unittest.TestCase):
                                   dmg(44000, SHIV, 73800, RAGING))["opens"], [0, 0, 0])
         self.assertEqual(self.row(on, blow(60000, BASTION, RAGING))["free"], 0)
 
-    def test_a_kept_bloodlust_passes_in_a_wave(self):
-        kept = note(200, 0, "lk.lust", "1")
-        told = two_pull(*carried(VALKYR_A, MEND, 42000, 50000), frame(41000, ((VALKYR_A, CENTRE, 0, 100.0),)), kept, self.LUST)
-        self.assertTrue(guide_line(told, "lust").endswith("-"))
-        told.insert(-1, cast(43000, SHIV, 32182))
-        self.assertIn("kept, wave 1 at 0:43.000", guide_line(told, "lust"))
-        self.assertTrue(guide_line(told, "lust").endswith("PASS"))
+    def test_the_two_bloodlusts_of_a_pull(self):
+        opened = [cast(3000, SHIV, 32182), note(200, 0, "lk.lustplace", "1"), note(45000, 0, "lk.lustplace", "2")]
+        self.assertIn("at the pull 0:03.000; second none, due from 0:45.000", guide_line(two_pull(self.LUST, *opened), "lust"))
+        self.assertTrue(guide_line(two_pull(self.LUST, *opened), "lust").endswith("FAIL"))
+        self.assertTrue(guide_line(two_pull(self.LUST, *opened[:2]), "lust").endswith("PASS"))
+        with mock.patch.object(lk, "PULL_LUST_MS", 20000):
+            told = guide_line(two_pull(self.LUST, *opened, cast(50000, SHIV, 32182)), "lust")
+        self.assertIn("second 0:50.000, due from 0:45.000", told)
+        self.assertTrue(told.endswith("PASS"))
 
 
 def grabs(*starts: tuple[int, int, tuple[float, float], tuple[float, float], float]) -> list[dict]:
@@ -3547,15 +3549,18 @@ class InfestCovers(unittest.TestCase):
     REJUVENATION, WILD_GROWTH, INFEST = 48441, 53251, 73781
 
     def row(self, *records: dict) -> dict:
+        return lk.prep_row(self.load(*records))
+
+    def load(self, *records: dict):
         names = [{"t": 1, "e": "spell", "sp": spell, "n": name} for spell, name in (
             (self.REJUVENATION, "Rejuvenation"), (self.WILD_GROWTH, "Wild Growth"))]
-        return lk.prep_row(load(two_pull(
+        return load(two_pull(
             *names, mana(11000, MEND, 80.0), cast(18000, MEND, self.REJUVENATION, ARCANE),
             aura(18000, ARCANE, self.REJUVENATION), mana(19000, MEND, 70.0),
             {**dmg(20000, SHIV, self.INFEST), "ab": 5000}, dmg(20010, ARCANE, self.INFEST), dmg(20020, ARKOS, self.INFEST),
             dmg(20030, BULWARK, self.INFEST), cast(21000, MEND, self.WILD_GROWTH),
             aura(22010, ARCANE, self.INFEST, removed=1), aura(23000, ARKOS, self.INFEST, removed=1),
-            blow(23000, ARKOS, LICH_KING, self.INFEST), blow(25000, BASTION, LICH_KING), *records)))
+            blow(23000, ARKOS, LICH_KING, self.INFEST), blow(25000, BASTION, LICH_KING), *records))
 
     def test_each_member_is_told_by_its_cover_and_tanks_are_left_out(self):
         infest, = self.row()["infests"]
@@ -3566,6 +3571,22 @@ class InfestCovers(unittest.TestCase):
     def test_a_heal_over_time_run_out_covers_nobody(self):
         infest, = self.row(aura(19500, ARCANE, self.REJUVENATION, removed=1))["infests"]
         self.assertEqual([hit[0] for hit in infest["hits"]], ["shield", "neither", "neither"])
+
+    def test_a_long_infest_is_one_hit_until_the_next_lands(self):
+        casts = [{**cast(when, LICH_KING, self.INFEST), "ct": 2000} for when in (18000, 40000)]
+        ticks = [dmg(when, SHIV, self.INFEST) for when in range(21000, 42500, 1000)]
+        self.assertEqual([len(infest["hits"]) for infest in self.row(*casts, *ticks)["infests"]], [3, 1])
+        self.assertEqual([len(infest["hits"]) for infest in self.row(*ticks)["infests"]], [3, 1, 1])
+
+    def test_raiders_healed_up_before_it(self):
+        low = frame(19500, ((SHIV, spot(0, 5), 0, 40.0), (ARCANE, spot(0, 5), 0, 90.0), (ARKOS, spot(0, 5), 0, 50.0)))
+        trace = self.load(low, note(14000, MEND, "lk.lift", str(ARKOS)), note(16000, MEND, "lk.lift", "0"))
+        with mock.patch.object(lk, "COVER_ALIVE", 3):
+            seen = lk.lift_row(trace, lk.prep_row(trace)["infests"])
+        self.assertEqual(seen, {"weak": [(False, False), (True, True)], "named": 1})
+        told = lk.lift_text([seen], [{"infests": [[True, False, 2]]}])
+        self.assertIn("1 raider(s) given a healer; 2 still under 60% at the hit", told)
+        self.assertIn("1 of them died, 1 had a healer; phase two's Infests killed 2", told)
 
     def test_a_fall_with_it_on_is_no_death_of_infests(self):
         infest, = self.row(note(20500, ARKOS, "lk.drop", "fall"))["infests"]
@@ -3688,6 +3709,24 @@ class Trips(unittest.TestCase):
         self.assertEqual(sum(count for name, count in row["aims"].items() if name.endswith("walk")), 1)
         self.assertIn("1 killed by a Spirit Burst, 1.0 each", lk.stretch_text([row]))
         self.assertEqual(lk.stretch_rows(load(records)), [])
+
+    def test_the_two_bloodlusts_and_what_he_loses_after_a_return(self):
+        him = {"t": 1, "e": "unit", "g": LICH_KING, "en": 36597, "n": "The Lich King", "mhp": 1000000}
+        names = [{"t": 1, "e": "spell", "sp": spell, "n": name} for spell, name in ((32182, "Heroism"), (12472, "Icy Veins"))]
+        records = short_pull(
+            him, *names, cast(3000, SHIV, 32182), cast(3500, ARCANE, 32182), note(20000, BULWARK, "lk.phase", "winter2"),
+            frame(20000, ((SHIV, spot(0, 5), 0, 90.0), (ARCANE, spot(0, 5), 0, 70.0))),
+            cast(self.START, LICH_KING, 74297), self.sword(37000, (SHIV, 0, 100.0, self.DEEP), (ARCANE, 5, 80.0, self.DEEP)),
+            frame(self.BACK + 200, ((LICH_KING, CENTRE, 0, 30.0), (SHIV, spot(0, 5), 0, 90.0), (ARCANE, spot(0, 5), 0, 70.0))),
+            cast(80000, SHIV, 32182), cast(81000, ARCANE, 12472), frame(85000, ((LICH_KING, CENTRE, 0, 27.5),)),
+            cast(86000, LICH_KING, 74297))
+        with mock.patch.object(lk, "LUST_RAID", 2), mock.patch.object(lk, "PULL_LUST_MS", 20000):
+            row = lk.lust_row(load(records))
+            self.assertEqual(row, {"casts": [3000, 80000], "windows": [(True, 2.5, 1500, 1)], "second": None, "forty": True})
+            when, lost, forty = lk.lust_text([row])
+        self.assertIn("at the pull in 1 of 1; a later one in 1, a median 1:20.000, 2 s after the return with 1.0 long", when)
+        self.assertIn("first with one 2.5% in 1, first without one - in 0", lost)
+        self.assertIn("alive in 1 of 1", forty)
 
     def test_the_first_wave_without_a_circle(self):
         rides = [{"wave": 1, "cls": "warlock", "call": "called circle"}, {"wave": 1, "cls": "warlock", "call": "teleport"},

@@ -10,6 +10,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "LichKingCooldowns.h"
 #include "Multiplier.h"
 #include "Position.h"
 #include "RaidCombatHelpers.h"
@@ -107,7 +108,7 @@ private:
 
     RaidActionCache<Facts> _facts;
     uint32 _checkedMs = 0;
-    uint32 _waveInMs = 0;
+    IccLichKing::LkCooldownWait _wait;
 };
 
 #endif

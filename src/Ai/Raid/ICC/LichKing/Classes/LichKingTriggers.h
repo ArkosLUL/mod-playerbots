@@ -173,6 +173,15 @@ public:
     bool IsActive() override;
 };
 
+class IccLichKingInfestLiftTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lich king infest lift";
+
+    IccLichKingInfestLiftTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccLichKingInfestHotTrigger : public Trigger
 {
 public:

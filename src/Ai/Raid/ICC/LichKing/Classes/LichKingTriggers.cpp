@@ -14,6 +14,7 @@
 #include "LichKingHealers.h"
 #include "LichKingHots.h"
 #include "LichKingInfest.h"
+#include "LichKingLift.h"
 #include "LichKingPets.h"
 #include "LichKingPlague.h"
 #include "LichKingPredict.h"
@@ -103,6 +104,12 @@ bool IccLichKingInfestShieldTrigger::IsActive()
 {
     uint32 spellId = 0;
     return GetLkInfestShieldTarget(botAI, spellId) != nullptr;
+}
+
+bool IccLichKingInfestLiftTrigger::IsActive()
+{
+    uint32 spellId = 0;
+    return GetLkInfestLiftTarget(botAI, spellId) != nullptr;
 }
 
 bool IccLichKingInfestHotTrigger::IsActive()
