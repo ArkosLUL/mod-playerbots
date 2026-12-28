@@ -24,6 +24,7 @@
 #include "LichKingHelp.h"
 #include "LichKingHots.h"
 #include "LichKingInfest.h"
+#include "LichKingLift.h"
 #include "LichKingLust.h"
 #include "LichKingPlague.h"
 #include "LichKingPredict.h"
@@ -299,6 +300,7 @@ void RefreshDuties(LkState& st, Player* bot, Creature* boss, uint32 now)
     AssignTanks(st, bot, members, boss);
     UpdateHelp(st, boss, now);
     AssignHealers(st, members);
+    AssignInfestLift(st, members, now);
     AssignInfestHots(st, members, now);
     NoteShrieks(st, boss, members, now);
     UpdateWayOut(st, bot, boss, members, now);

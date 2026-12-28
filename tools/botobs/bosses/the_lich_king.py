@@ -125,7 +125,9 @@ What the generic views miss here:
   a heroic return with 20 or more to the next Harvest Souls, in a pull's first such window and in later ones, with a
   Bloodlust in it and without; the second winters begun with 20 or more alive; the deaths in the 45 s from the second
   full Val'kyr wave's grab. `lk.lustplace` is 0 held, 1 the pull, 2 a window open, 3 the last chance before his
-  Berserk, `lk.lustby` the shaman it is due from.
+  Berserk, `lk.lustby` the shaman it is due from. The raiders healed up before an Infest that 12 or more live to see:
+  those `lk.lift` (its text the raider, its bot the healer) gave a healer in the 8 s before, those still under 60% at
+  the hit, how many died and how many had a healer, and the Infest deaths of phase two.
 - **Round 63's lines in `--aims`** cover both phases with Infest: the members an Infest finds with a shield (Power Word:
   Shield up or an absorb on the hit), with a heal over time only or with neither, who died with it on and how long it
   stayed up; the healers' casts in the 8 s before it; the group heals that land within 2 s after it; and the living
@@ -401,6 +403,7 @@ KEY_PHASES = {
     "lk.boundary": frozenset({"one"}),
     "lk.infest": frozenset({"one", "two", "three"}),
     "lk.hot": frozenset({"one", "two"}),
+    "lk.lift": frozenset({"one", "two"}),
     "lk.stand": frozenset({"one", *WINTERS}),
     "lk.winterdeg": frozenset({"one", *WINTERS}),
     "lk.plague": frozenset({"one"}),
@@ -520,6 +523,7 @@ INFEST_PREPS = ("Rejuvenation", "Renew", "Riptide", "Power Word: Shield", "Wild 
 INFEST_PREP_MS = 8000
 INFEST_AGAIN_MS = 10000
 INFEST_APART_MS = 4000
+INFEST_LANDS_NEAR_MS = 1000
 GROUP_HEALS = ("Wild Growth", "Circle of Healing", "Chain Heal")
 GROUP_HEAL_LAND_MS = 2000
 PRIEST_DISCIPLINE = 0
@@ -619,6 +623,7 @@ COVER_LEAD_MS = 1500
 COVER_LATE_MS = 1500
 RETURN_LEAD_MS = 1000
 RETURN_LATE_MS = 2500
+LIFT_PCT = 60.0
 LUST_NAMES = frozenset({"Heroism", "Bloodlust"})
 LUST_DUE = frozenset({"2", "3"})
 LUST_RAID = 20
@@ -6938,7 +6943,7 @@ def mana_check(trace: Trace, guids: set[int]):
 
 def prep_row(trace: Trace) -> dict:
     """Round 63's figures, one pull. `infests`, per Infest that hit a member who is no tank: its first hit `t`, the
-    members `alive`, `hits`, `[cover, died, ms Infest was up or None]` per member with INFEST_COVERS' cover as it hit,
+    members `alive`, `hits`, `[cover, died, ms Infest was up or None]` per member of `who` with INFEST_COVERS' cover as it hit,
     `casts`, the healers' and priests' INFEST_PREPS in the INFEST_PREP_MS before, `after`, per GROUP_HEALS whose caster
     lives whether one landed within GROUP_HEAL_LAND_MS after, and `mana`, `(healer_kind, before, at the hit)` per living
     healer. `mana`, the living healers' mean mana at the first Quake, each Val'kyr wave and phase two's end, `ends` that
@@ -6951,6 +6956,7 @@ def prep_row(trace: Trace) -> dict:
     shields: set[int] = set()
     infests: list[dict] = []
     struck: dict[int, tuple[int, list]] = {}
+    lands = [row["land"] for row in infest_rows(trace)]
     for rec in trace.records:
         event, spell, guid = rec.get("e"), rec.get("sp"), rec.get("d")
         if event == "aura" and guid in roster:
@@ -6965,13 +6971,15 @@ def prep_row(trace: Trace) -> dict:
             if (hit[2] is None or rec["t"] - start - hit[2] <= STRIP_AT_DEATH_MS) and (rec["g"], rec["t"]) not in dropped:
                 hit[1:] = [True, None]
         elif event == "dmg" and spell in INFEST and guid in roster and trace.role(guid) != "tank":
-            if guid in struck and rec["t"] - struck[guid][0] <= INFEST_AGAIN_MS:
+            landed = not lands or any(abs(rec["t"] - land) <= INFEST_LANDS_NEAR_MS for land in lands)
+            if guid in struck and (rec["t"] - struck[guid][0] <= INFEST_AGAIN_MS or not landed):
                 continue
             if not infests or rec["t"] - infests[-1]["t"] > INFEST_APART_MS:
-                infests.append({"t": rec["t"], "alive": sum(alive(member, rec["t"]) for member in roster), "hits": []})
+                infests.append({"t": rec["t"], "alive": sum(alive(member, rec["t"]) for member in roster), "hits": [], "who": []})
             cover = "shield" if guid in shields or rec.get("ab") else "heal" if hots[guid] else "neither"
             hit = [cover, False, None]
             infests[-1]["hits"].append(hit)
+            infests[-1]["who"].append(guid)
             struck[guid] = (rec["t"], hit)
 
     casts = [(rec["t"], rec["s"], spell_name(trace, rec.get("sp"))) for rec in trace.of("cast")
@@ -6999,6 +7007,38 @@ def prep_row(trace: Trace) -> dict:
     ends = {healer_kind(trace, guid): mana(guid, end) for guid in sorted(healers) if end is not None}
     tanks = sum(trace.role(rec["g"]) == "tank" and rec["t"] <= TANK_DEATHS_UNTIL_MS for rec in combat_deaths(trace))
     return {"infests": infests, "tanks": tanks, "mana": told, "ends": {name: value for name, value in ends.items() if value is not None}}
+
+
+def lift_row(trace: Trace, infests: list[dict]) -> dict:
+    """The raiders healed up before the `infests` of prep_row, one pull: `weak`, `(died with it on, a healer named)` per member who is no
+    tank that it hit under LIFT_PCT with COVER_ALIVE or more alive, and `named`, the members an `lk.lift` named in the
+    INFEST_PREP_MS before such an Infest."""
+    roster = roster_guids(trace)
+    rows = track(trace, roster, ("t", "hp"))
+    stamps = {guid: [row[0] for row in samples] for guid, samples in rows.items()}
+    lifts = [(value, start, stop) for spans in spans_of(trace, "lk.lift").values() for value, start, stop in spans
+             if not off(value)]
+    weak, named = [], 0
+    for infest in infests:
+        if infest["alive"] < COVER_ALIVE:
+            continue
+        lifted = {value for value, start, stop in lifts if start < infest["t"] and stop > infest["t"] - INFEST_PREP_MS}
+        named += len(lifted)
+        for guid, hit in zip(infest["who"], infest["hits"]):
+            index = bisect.bisect_left(stamps.get(guid, []), infest["t"])
+            if index and 0 < rows[guid][index - 1][1] < LIFT_PCT:
+                weak.append((hit[1], str(guid) in lifted))
+    return {"weak": weak, "named": named}
+
+
+def lift_text(rows: list[dict], waves: list[dict]) -> str:
+    """The lifts over `rows` of lift_row, with the Infest deaths of `waves`, rows of wave_row."""
+    weak = [pair for row in rows for pair in row["weak"]]
+    dead = sum(infest[2] for row in waves for infest in row["infests"])
+    return (f"healed up before an Infest with {COVER_ALIVE} or more alive: {sum(row['named'] for row in rows)} raider(s) given"
+            f" a healer; {len(weak)} still under {LIFT_PCT:.0f}% at the hit (29 in 30 pulls before, aim 15),"
+            f" {sum(died for died, _ in weak)} of them died, {sum(lifted for _, lifted in weak)} had a healer; phase two's"
+            f" Infests killed {dead} (87 before, out over 110)")
 
 
 def prep_text(rows: list[dict]) -> list[str]:
@@ -7053,7 +7093,7 @@ def aims_row(trace: Trace) -> dict:
     """What decisions 402, 403, 410, 413, 414, 416, 423, 433, 445, 447 and 463 and rounds 48 to 68 are judged by, one
     pull."""
     first = first_winter(trace)
-    end = icc.pull_end(trace)
+    end, prep = icc.pull_end(trace), prep_row(trace)
     born = [row for row in life_rows(trace) if first is None or row["born"] <= first]
     return {"round": {"steps": collections.Counter(step["line"] for step in ring_steps(trace)), "first": first,
                       "left": left_at(trace), "side": side_row(trace)}, "leftover_tank": leftover_tank_row(trace),
@@ -7066,7 +7106,7 @@ def aims_row(trace: Trace) -> dict:
             "two": two_row(trace), "three": three_row(trace), "defiles": defile_starts(trace),
             "crowds": defile_crowds(trace), "fury": fury_row(trace), "bombs": bomb_rows(trace),
             "trips": trip_rows(trace), "pile": pile_row(trace), "stretches": stretch_rows(trace), "storm": storm_row(trace),
-            "prep": prep_row(trace),
+            "prep": prep, "lift": lift_row(trace, prep["infests"]),
             "carry": carry_row(trace), "ready": wave_ready_row(trace), "still": still_row(trace),
             "siphoners": siphoner_row(trace), "strikes": strike_rows(trace), "moves": move_shockwaves(trace),
             "wave": wave_row(trace), "returns": returns_row(trace),
@@ -7154,6 +7194,7 @@ def aims_text(rows: list[dict]) -> list[str]:
         lines.append(cooldown_text([row["cooldowns"] for row in winters]))
     lines += lust_text([row["lust"] for row in rows])
     lines += prep_text([row["prep"] for row in rows])
+    lines.append(lift_text([row["lift"] for row in rows], [row["wave"] for row in rows if row["wave"]]))
     lines += entrance_text(rows)
     lines += ahead_text([row["ahead"] for row in rows])
     lines += wave_ready_text([row["ready"] for row in rows])

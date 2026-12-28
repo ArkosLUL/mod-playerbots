@@ -3549,15 +3549,18 @@ class InfestCovers(unittest.TestCase):
     REJUVENATION, WILD_GROWTH, INFEST = 48441, 53251, 73781
 
     def row(self, *records: dict) -> dict:
+        return lk.prep_row(self.load(*records))
+
+    def load(self, *records: dict):
         names = [{"t": 1, "e": "spell", "sp": spell, "n": name} for spell, name in (
             (self.REJUVENATION, "Rejuvenation"), (self.WILD_GROWTH, "Wild Growth"))]
-        return lk.prep_row(load(two_pull(
+        return load(two_pull(
             *names, mana(11000, MEND, 80.0), cast(18000, MEND, self.REJUVENATION, ARCANE),
             aura(18000, ARCANE, self.REJUVENATION), mana(19000, MEND, 70.0),
             {**dmg(20000, SHIV, self.INFEST), "ab": 5000}, dmg(20010, ARCANE, self.INFEST), dmg(20020, ARKOS, self.INFEST),
             dmg(20030, BULWARK, self.INFEST), cast(21000, MEND, self.WILD_GROWTH),
             aura(22010, ARCANE, self.INFEST, removed=1), aura(23000, ARKOS, self.INFEST, removed=1),
-            blow(23000, ARKOS, LICH_KING, self.INFEST), blow(25000, BASTION, LICH_KING), *records)))
+            blow(23000, ARKOS, LICH_KING, self.INFEST), blow(25000, BASTION, LICH_KING), *records))
 
     def test_each_member_is_told_by_its_cover_and_tanks_are_left_out(self):
         infest, = self.row()["infests"]
@@ -3568,6 +3571,22 @@ class InfestCovers(unittest.TestCase):
     def test_a_heal_over_time_run_out_covers_nobody(self):
         infest, = self.row(aura(19500, ARCANE, self.REJUVENATION, removed=1))["infests"]
         self.assertEqual([hit[0] for hit in infest["hits"]], ["shield", "neither", "neither"])
+
+    def test_a_long_infest_is_one_hit_until_the_next_lands(self):
+        casts = [{**cast(when, LICH_KING, self.INFEST), "ct": 2000} for when in (18000, 40000)]
+        ticks = [dmg(when, SHIV, self.INFEST) for when in range(21000, 42500, 1000)]
+        self.assertEqual([len(infest["hits"]) for infest in self.row(*casts, *ticks)["infests"]], [3, 1])
+        self.assertEqual([len(infest["hits"]) for infest in self.row(*ticks)["infests"]], [3, 1, 1])
+
+    def test_raiders_healed_up_before_it(self):
+        low = frame(19500, ((SHIV, spot(0, 5), 0, 40.0), (ARCANE, spot(0, 5), 0, 90.0), (ARKOS, spot(0, 5), 0, 50.0)))
+        trace = self.load(low, note(14000, MEND, "lk.lift", str(ARKOS)), note(16000, MEND, "lk.lift", "0"))
+        with mock.patch.object(lk, "COVER_ALIVE", 3):
+            seen = lk.lift_row(trace, lk.prep_row(trace)["infests"])
+        self.assertEqual(seen, {"weak": [(False, False), (True, True)], "named": 1})
+        told = lk.lift_text([seen], [{"infests": [[True, False, 2]]}])
+        self.assertIn("1 raider(s) given a healer; 2 still under 60% at the hit", told)
+        self.assertIn("1 of them died, 1 had a healer; phase two's Infests killed 2", told)
 
     def test_a_fall_with_it_on_is_no_death_of_infests(self):
         infest, = self.row(note(20500, ARKOS, "lk.drop", "fall"))["infests"]

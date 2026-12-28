@@ -12,6 +12,9 @@
 
 namespace IccLichKing
 {
+int32 LkInfestLandsInMs(LkState const& st, uint32 now);
+bool AreLkTanksFull(Player* healer, std::vector<Player*> const& members);
+bool HealsLkTanksOnly(LkState const& st, Player* healer);
 void AssignInfestHots(LkState& st, std::vector<Player*> const& members, uint32 now);
 
 Player* GetLkInfestHotTarget(PlayerbotAI* botAI, uint32& spellId);
