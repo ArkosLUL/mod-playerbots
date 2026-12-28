@@ -1141,6 +1141,13 @@ bool IsPpReachingTank(PlayerbotAI* botAI)
     return stand && stand->id == STAND_REACH && !stand->parked;
 }
 
+bool IsPpDealerStride(PlayerbotAI* botAI)
+{
+    Stand const* stand = HeldStand(botAI);
+    return stand && IsRaidDpsBot(botAI->GetBot()) &&
+           (stand->id == STAND_MELEE || stand->id == STAND_ROUND || stand->id == STAND_PLACE);
+}
+
 bool GetPpStandWalk(PlayerbotAI* botAI, Position& spot)
 {
     PpState const* st = LiveState(botAI);
