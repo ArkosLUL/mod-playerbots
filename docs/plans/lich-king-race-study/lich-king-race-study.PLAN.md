@@ -8,7 +8,13 @@ The user's ask (2026-12-28): "Let's do a new round of research for LK 25 heroic"
 
 2026-12-28: the user picked proposals 1 to 7, in this order: 1 (the core fix) first, then 2, 3 and 4 in one round, then 5 and 6 in one round, 7 only once 2
 holds. 8 is not picked. AzerothCore has a fix for the bug of 1 in an open pull request (#29058), so none of our own goes there. His health stays at 1.3: the
-user was asked and gave no word. 1 is in the core's working tree and pulled from window 278 on, 2 to 4 are round 73 (`215921d2f`), not pulled yet.
+user was asked and gave no word.
+
+- **1 works** (window 278): the second winter's first spirit came 1.0 to 1.7 s after its cast in 52 of 52 pulls, on the platform; 47 of 49 were late without it.
+  The dead of the second windows are not counted yet. The line is uncommitted in the core's working tree, the user is asked whether to commit it.
+- **2 to 4 are round 73** (`215921d2f`, window 279) and stay: the first 25 heroic kill, a median 29% left, 39.5% before.
+- **5 and 6 are round 74** (`f1305a8f3`), not pulled yet (window 281).
+- **7 waits:** 2 just missed its "Works if": a button on 86% of strikes and 82% of landings, and a strike killed in 10%, not under 8%. Judge again on window 281.
 
 Data: 120 pulls at 25 heroic, windows 265, 267, 268 and 271 (newest build `8e31f5fac`, rounds 69 and 70 in, 71 not).
 Sheets: [the windows between two trips](facts/windows.md), [phase two](facts/phase-two.md).

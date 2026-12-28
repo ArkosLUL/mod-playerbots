@@ -24,8 +24,8 @@ and at 25h on one build, then the 10n and 10h checks. No done call yet.
 
 **Polishing** (decision 287): the stuck rule is waived (decision 177's form: rounds go on while each fix
 holds for its own cause) for `winter adds`, `308 plague`, `add tank` and `enrage`, and 323's per-difficulty
-back-out (332); 405 and 409g have none. Newest judged: round 72, 30 pulls a size on `fa6d0178e`: 25h no kill, best 14%; 25n 19 kills, 7 clean.
-Round 71 is out, 72 stays in as the base the next rounds are judged from (472); 73 has no pulls yet.
+back-out (332); 405 and 409g have none. Newest judged: round 73, 30 pulls a size on `215921d2f`: 25h 1 kill at 16:14, past the Berserk, else best 12%; 25n 19 kills, 13 clean.
+Round 71 is out, 72 and 73 stay; 74 has no pulls yet.
 
 **Fight model** (builds `71cd04ca2` to `aeb1f818d`):
 
@@ -217,6 +217,25 @@ replay counted it, hence its 28 of 54.
 meeting points are picked live on accepted floor.
 **Shared code:** none.
 **Question:** round 72 passed two of its limits. Recommended: keep it until these pulls. If his tank still dies within 13 s of a return in 6 of 13 or more with a button on, take it out.
+
+**Verdict (30 pulls a size, window 279): stays,** and round 72 with it. "Before" is window 278, the build without round 73.
+
+| Commit | Figure at 25h | Before | Now | Aim | |
+|---|---|---|---|---|---|
+| 1 | A strong button at strikes / landings | 42 / 23% | 86 / 82% | 85% | met / near |
+| 1 | The strike kills | 6 of 67 | 9 of 90 | under 8% | near |
+| 1 | from half health up with a button | 0 of 22 | 3 of 70 | 1 in 20 | met |
+| 1 | His tank dead with the raid up, before the Berserk | 6 | 11 | 5 | missed; 38 and 66 landings with the raid up, so as often as before |
+| 2 | Bursts on tanks only, 18 in 25 alive | 41% | 57% | 65% | near |
+| 2 | Burst dead a clean window / a landing | 3.2 / 2.13 | 1.7 / 1.02 | 1.5 / 1 | near |
+| 2 | The free tank dead in a landing | 3 of 65 | 3 of 81 | 3 | met |
+| 3 | Shriek hits / dead in a crossing | 47 / 2 | 9 / 5 | 20 / 3 | met / missed |
+| 3 | Led spirits on somebody else 14 s later | 3 of 20 | 0 of 26 | 1 | met |
+| all | Boss at the end, median; under 40% | 39.5%; - | 29%; 19 of 30 | | |
+
+- With 18 in 25 alive he takes 143k a second in phase three, 117k before.
+- Round 72: his tank dead within 13 s of a return in 7 of 29, 1 of 19 before; under its 6 of 13.
+- 25n: 21 kills before, 19 now, out under 15. Its other figures are not read yet: the reader over window 279's 25n report.
 
 ## Round 74 (area spells and the last wave in phase two, proposals 5 and 6 of the race study)
 
