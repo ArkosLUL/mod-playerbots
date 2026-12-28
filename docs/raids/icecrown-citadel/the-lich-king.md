@@ -350,8 +350,8 @@ living hunter 39-57 yd off. Anesthetic Poison needs weapon poisons bots don't ma
 - **The stop at 71%** (`lk.infeststop`, user call, 402): 26 of 77 phase one Infest deaths came in the 11 of
   261 casts within 6 s of his 70%, as the raid left for its winter places. It waits for Infest only, once a
   pull, 10 s at most, and never past the next summon.
-- **Everybody full before a heroic Harvest Souls:** in the 8 s before it the raid and free healers fill whoever is under 98%, those that walk with
-  instants. The raid went in at 86 to 94% health (25H).
+- **Everybody full before a heroic Harvest Souls:** in the 8 s before it the raid and free healers fill every non-tank under 98%, those that walk
+  anybody under 95%, with instants. The raid went in at 86 to 94% health (25H).
 - **Group heals stay with the engine**, but Wild Growth and Circle of Healing wait out their cooldown before the landing and Chain Heal
   the last 2 s in which it would land too early (467), so all three heal the hit; not with a member in reach under half health. Single-target split heals raised the deaths per Infest from 1.3% to
   25.5% of those hit.
@@ -599,7 +599,8 @@ User call (405): no snap puts a bot back on the platform.
   - **Druids raise inside** (`lk.raise`), each one in turn, bear first, then the dealers, restoration last: a healer's body first, then a tank's; within
     30 yd, where no blast lands during the cast, until 6 s before the return. The raised one is everybody's first heal for 10 s.
   - **A Rebirth is kept for each trip ahead** (user call, 470; `lk.rebirths`): from phase two on tanks and healers are raised at once, a dealer only with more ready
-    than trips left before the Berserk (one in phase two). That leaves 8 dealers dead in phase two in 90 pulls, 3 in the 30 on `2aad9b056`.
+    than trips left before the Berserk (one in phase two). The shared pick puts a player master first: one who deals damage is raised
+    with the kept one only while a tank or healer lies dead too, as the pick would never get to them otherwise. That leaves 8 dealers dead in phase two in 90 pulls, 3 in the 30 on `2aad9b056`.
   - **Healers on the move** cast one instant a global cooldown, so nobody waits for the group to stand.
   - **Raid heals at 9 and 24 s after the cast** by Divine Hymn and Tranquility, a healer's first, a tank's last (`fm channel`), as the drain and the first
     bombs leave the raid lowest there; the caster stands for it only where no blast lands.

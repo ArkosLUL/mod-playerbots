@@ -7,6 +7,7 @@
 #include "LichKingSword.h"
 #include "Group.h"
 #include "GroupReference.h"
+#include "LichKingFall.h"
 #include "LichKingFrostmourne.h"
 #include "LichKingHealers.h"
 #include "LichKingInfest.h"
@@ -88,6 +89,19 @@ bool IsRaisable(Player* bot, Player* dead)
 bool InRaiseReach(Player* druid, Player* dead)
 {
     return druid->GetExactDist2d(dead) <= RAISE_RANGE && druid->IsWithinLOSInMap(dead);
+}
+
+// the shared pick puts a player master before the dead tanks and healers
+bool HidesTankOrHealer(PlayerbotAI* botAI, Player* pick)
+{
+    Player* bot = botAI->GetBot();
+    Group* group = pick == botAI->GetMaster() ? bot->GetGroup() : nullptr;
+    for (GroupReference* ref = group ? group->GetFirstMember() : nullptr; ref; ref = ref->next())
+        if (Player* member = ref->GetSource();
+            (IsLkTankPlayer(member) || IsLkHealer(member)) && IsRaisable(bot, member) && !IsLkFallBody(bot, member))
+            return true;
+
+    return false;
 }
 
 std::vector<Player*> DeadInside(LkState const& st, Player* bot)
@@ -216,9 +230,9 @@ void AssignRaises(LkState& st, Player* bot, std::vector<Player*> const& members,
     for (auto const& [druid, dead] : st.raise)
     {
         Player* raiser = PlayerOf(bot, druid);
-        bool const due = std::any_of(bodies.begin(), bodies.end(),
-                                     [body = dead](Player* player) { return player->GetGUID() == body; });
-        if (raiser && due && CanRaise(raiser))
+        auto const body = std::find_if(bodies.begin(), bodies.end(),
+                                       [guid = dead](Player* player) { return player->GetGUID() == guid; });
+        if (raiser && body != bodies.end() && CanRaise(raiser) && InRaiseReach(raiser, *body))
             taken.insert(dead);
         else
             over.push_back(druid);
@@ -299,13 +313,15 @@ bool IsLkRebirthHeld(PlayerbotAI* botAI)
     if (st->fmInside)
         return true;
 
+    // Frostmourne: he still reads as that phase for a second after the return
     if (st->phase != IccLichKingPhaseId::Two && st->phase != IccLichKingPhaseId::Winter2 &&
-        st->phase != IccLichKingPhaseId::Three)
+        st->phase != IccLichKingPhaseId::Three && st->phase != IccLichKingPhaseId::Frostmourne)
         return false;
 
     Unit* dead = botAI->GetAiObjectContext()->GetValue<Unit*>("party member to battle resurrect")->Get();
     Player* member = dead ? dead->ToPlayer() : nullptr;
-    return member && !IsLkTankPlayer(member) && !IsLkHealer(member) && st->rebirths.Get() <= TripsAhead(*st);
+    return member && !IsLkTankPlayer(member) && !IsLkHealer(member) && st->rebirths.Get() <= TripsAhead(*st) &&
+           !HidesTankOrHealer(botAI, member);
 }
 
 Player* GetLkSwordHeal(PlayerbotAI* botAI, uint32& spellId)

@@ -161,6 +161,15 @@ void DealCover(LkState& st, std::vector<Player*> const& members)
     }
 }
 
+bool CanStandForCover(LkState const& st, Player* member, uint32 now)
+{
+    if (!st.coverHeals)
+        return true;
+
+    LateState const* late = LateStateIn(member->GetInstanceId());
+    return late && CanStandInSword(*late, member, SWORD_HEAL_STAND_MS, now);
+}
+
 void BreakForCover(LkState const& st, std::vector<Player*> const& members, uint32 now)
 {
     for (Player* member : members)
@@ -174,7 +183,8 @@ void BreakForCover(LkState const& st, std::vector<Player*> const& members, uint3
         uint32 const spellId = RaidCoverSpellId(ai, cover);
         Spell* spell = member->GetCurrentSpell(CURRENT_GENERIC_SPELL);
         if (spellId && InCoverWindow(st, cover, now) && CoverSpellReady(st, member, spellId) && spell &&
-            spell->getState() == SPELL_STATE_PREPARING && spell->m_spellInfo->Id != spellId)
+            spell->getState() == SPELL_STATE_PREPARING && spell->m_spellInfo->Id != spellId &&
+            CanStandForCover(st, member, now))
             ai->RequestSpellInterrupt();
     }
 }
@@ -404,8 +414,10 @@ RaidCover GetLkInfestCover(PlayerbotAI* botAI)
     if (!st->coverHeals)
         return cover;
 
-    LateState const* late = LiveLateStateOf(botAI);
-    return late && CanStandInSword(*late, bot, SWORD_HEAL_STAND_MS, now) ? cover : RaidCover::None;
+    return !bot->GetSpellHistory()->HasGlobalCooldown(sSpellMgr->GetSpellInfo(spellId)) &&
+                   CanStandForCover(*st, bot, now)
+               ? cover
+               : RaidCover::None;
 }
 
 bool IsLkInfested(Unit* unit)

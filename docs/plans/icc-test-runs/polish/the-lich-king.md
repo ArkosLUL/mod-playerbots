@@ -171,7 +171,9 @@ healer inside the sword (round 50).
      the caster stands only where no blast lands.
    - c. Every druid with a Rebirth raises inside, healers' bodies first, until 6 s before the return. The raised one is healed first for 10 s: 15 of
      38 raised so far died again.
-   - d. In the 8 s before the cast the raid and free healers fill everybody under 98%.
+   - d. In the 8 s before the cast the raid and free healers fill every non-tank under 98%; on the move anybody under 95%, tanks too.
+   - e. From the review: the Rebirth hold also covers the second after the return, when he still reads as phase Frostmourne; a druid out of a body's reach
+     gives it up for one in reach; the raid heal cuts the healer's cast only once it can stand; a dead player master no longer blocks the raise of a tank or healer.
 2. **Second Quake: nothing changed.** 51 shrieks replayed, raiders hit: tanks leaving at once 300, the study's 1.5 s for both 29, round 64's
    1.5 and 2.5 s 8. The study's worry, the ring, goes 6.5 s after the cast begins, not 5: a tank leaving at 2.5 s is within 44 yd at 5.3 s.
 3. **The first circle** goes down on the way into phase two. It asked for time to walk back too, and any grab "coming" barred it, so 8 of 250 warlocks had one. Replayed,
