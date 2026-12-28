@@ -98,7 +98,8 @@ creature engaging a raid member. It closes on kill, wipe, reset, map destruction
 and deletes its file if nobody fought.
 
 - **Boss state is observed, not requested**: `SetBossState` fires its hook before deciding, so the hook only queues the
-  id and the next map update reads the state that stuck.
+  id and the next map update reads the state that stuck. `NOT_STARTED` closes only its own
+  boss's trace: another boss can reset during a kill.
 - **A script without boss state** (Vault of Archavon) closes as `kill` on a DBC encounter credit once
   `IsEncounterInProgress` has fallen, or as `reset` when that falls alone. The credit hook fires inside `Unit::Kill`, so
   it only queues. Both reads test for an alive non-GM player first, since an override may write

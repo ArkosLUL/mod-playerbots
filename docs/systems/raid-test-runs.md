@@ -615,7 +615,9 @@ One orchestrator session owns the server; lanes do the code.
   cycle, never per lane. Durable conclusions go into the boss docs.
 - **Judging:** by the mechanic a fix targets (did those deaths stop), per
   design, never by kill rate. A regression needs the trend over several
-  builds: a one-window drop after an upstream merge vanished on 60 pulls.
+  builds: a one-window drop after an upstream merge vanished on 60 pulls. Run
+  the round's reader over the window before it too: a limit drawn from one
+  window can rest on luck.
 - **Back-outs:** a fix or retune ships with its back-out condition in
   numbers ("back out at 3% draggers killed in a design or kills under 41");
   the next round backs it out when the window meets it. A user's "yes for
