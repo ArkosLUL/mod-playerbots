@@ -737,7 +737,6 @@ void UpdateBot(LateState& st, LateBot& bs, PlayerbotAI* botAI, Creature* boss, I
 {
     Player* bot = botAI->GetBot();
     bs.phase = phase;
-    bs.guard = 0;
     bs.trapDue = false;
     bs.controlTarget.Clear();
     bs.controlSpell = 0;
@@ -801,6 +800,13 @@ void UpdateBot(LateState& st, LateBot& bs, PlayerbotAI* botAI, Creature* boss, I
         else if (assigned && bot->GetGUID() == st.freeTank && IsLkReaperTauntKept(botAI))
             KeepReaperReach(st, bot, boss, want, stackNote);
 
+        Position via;
+        if (assigned && phase == IccLichKingPhaseId::Three && CrossesAside(st, bs, bot, now, via))
+        {
+            want = via;
+            stackNote = std::string("p3 ") + SideName(st.side.Get()) + " cross aside";
+        }
+
         Position circle;
         bs.circle = assigned && CircleDue(st, bs, bot, want, now, circle);
         if (bs.circle)
@@ -820,7 +826,7 @@ void UpdateBot(LateState& st, LateBot& bs, PlayerbotAI* botAI, Creature* boss, I
             vileNote = "sacrifice";
 
         if (!DefileWalk(st, bs, bot, prefer, now, kind, spot, defileNote) &&
-            !(phase == IccLichKingPhaseId::Three && VileWalk(st, bs, botAI, kind, spot)))
+            !(phase == IccLichKingPhaseId::Three && VileWalk(st, bs, botAI, now, kind, spot)))
         {
             Position edgeStep;
             bool const edging = bs.edge && bs.edgeValid;

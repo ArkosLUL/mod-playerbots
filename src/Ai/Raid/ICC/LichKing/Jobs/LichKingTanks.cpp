@@ -19,6 +19,7 @@
 #include "ICCSharedHelpers.h"
 #include "LichKingClock.h"
 #include "LichKingControl.h"
+#include "LichKingMoments.h"
 #include "LichKingPredict.h"
 #include "LichKingRedirects.h"
 #include "LichKingSaves.h"
@@ -45,6 +46,7 @@ namespace IccLichKing
 namespace
 {
 constexpr uint32 HUMAN_CALL_CHECK_MS = 500;
+constexpr uint32 HUMAN_MOMENT_LEAD_MS = 2500;
 constexpr uint32 FORECAST_STALE_MS = 100;
 constexpr float BRAKE_CAP = 0.9f;
 constexpr float BRAKE_RELEASE = 0.8f;
@@ -77,7 +79,6 @@ constexpr int32 REAPER_RETURN_MS = 7000;
 constexpr int32 REAPER_LEAD_MS = 5000;
 constexpr int32 REAPER_EARLY_MS = 500;
 constexpr int32 REAPER_LATE_MS = 10000;
-constexpr int32 REAPER_SAVE_MS = 15000;
 constexpr int32 REAPER_TAUNT_KEEP_MS = static_cast<int32>(TAUNT_COOLDOWN_MS);
 constexpr uint32 PICKUP_WAVE_MS = 2500;
 constexpr float PICKUP_SELF_REACH = 7.0f;
@@ -158,11 +159,6 @@ uint32 AoeTauntSpell(Player* tank, Creature* boss)
                                 AOE_TAUNT_RADIUS + AOE_TAUNT_SLACK)
                ? 0
                : spellId;
-}
-
-float LowPct(LkState const& st, Player* tank)
-{
-    return tank->GetGUID() == st.holder ? HOLDER_LOW_PCT : TANK_LOW_PCT;
 }
 
 bool HoldsShambling(LkState const& st, ObjectGuid const& tank)
@@ -321,6 +317,11 @@ bool ReaperKept(LkState const& st, Player* tank, uint32 now, int32 leadMs)
 {
     return tank && LkReaperTaker(st, tank) == tank && !IsLkSoaking(st, tank) && ReaperWithin(st, now, leadMs);
 }
+}
+
+float LkLowPct(LkState const& st, Player* tank)
+{
+    return tank->GetGUID() == st.holder ? HOLDER_LOW_PCT : TANK_LOW_PCT;
 }
 
 bool LkReaperDueIn(LkState const& st, uint32 now, int32& dueInMs)
@@ -860,7 +861,11 @@ void CallHumanTank(LkState& st, Player* sender, Creature* boss, uint32 now)
         return;
 
     Player* taker = ReaperSwapDue(st, PlayerOf(sender, st.holder), boss) ? LkReaperTaker(st, sender) : nullptr;
-    for (Player* member : LkMembersOnMap(sender))
+    std::vector<Player*> const members = LkMembersOnMap(sender);
+    std::vector<TankMoment> const moments = st.phase == IccLichKingPhaseId::Three
+                                                ? LkTankMoments(st, members, boss, now, HUMAN_MOMENT_LEAD_MS)
+                                                : std::vector<TankMoment>();
+    for (Player* member : members)
     {
         if (IsLkDutyBot(member) || !IsLkTankPlayer(member))
             continue;
@@ -877,11 +882,18 @@ void CallHumanTank(LkState& st, Player* sender, Creature* boss, uint32 now)
 
         bool window = false;
         uint32 const hitInMs = HumanWindowHitMs(st, member, boss, window);
-        bool const low = member->GetHealthPct() < LowPct(st, member);
+        bool const low = member->GetHealthPct() < LkLowPct(st, member);
         bool const frenzy = FrenzyOn(st, member);
         bool const taking = member == taker;
-        bool const soaking = IsLkVileOn(st, member);
-        if (!low && !window && !frenzy && !taking && !soaking)
+        auto const due = [&](LkMoment kind)
+        {
+            return std::any_of(moments.begin(), moments.end(), [&](TankMoment const& moment)
+                               { return moment.kind == kind && moment.tank == member; });
+        };
+        bool const struck = due(LkMoment::Strike);
+        bool const soaking = due(LkMoment::Landing);
+        bool const hasted = due(LkMoment::Haste);
+        if (!low && !window && !frenzy && !taking && !struck && !soaking && !hasted)
             continue;
 
         bool const reaper = member->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_LK_SOUL_REAPER, boss));
@@ -889,9 +901,11 @@ void CallHumanTank(LkState& st, Player* sender, Creature* boss, uint32 now)
                           : hitInMs ? "Soul Reaper lands"
                           : window  ? "Plague Siphon is high"
                           : taking  ? "Soul Reaper swap"
+                          : struck  ? "Soul Reaper strikes"
                           : soaking ? "you take the Vile Spirits"
+                          : hasted  ? "he hits faster"
                                     : "a Frenzied Shambling is on you";
-        if (uint32 const spellId = ReadyTankDefensiveSpell(member, !reaper, 0, hitInMs))
+        if (uint32 const spellId = ReadyTankDefensiveSpell(member, !reaper && !struck && !soaking, 0, hitInMs))
             CallHumanTankDefensive(sender, member, spellId, hitInMs, why, "lk.humancall");
     }
 }
@@ -923,7 +937,7 @@ bool IsLkTankDefensiveHeld(PlayerbotAI* botAI)
     LkState const* st = LiveStateOf(botAI);
     Player* bot = botAI->GetBot();
     return IsLkLive(botAI) && (bot->GetHealthPct() >= TANK_LAST_RESORT_PCT ||
-                               (st && PredictsSaves(st->phase) && (IsSaved(bot) || st->saves.count(bot->GetGUID()))));
+                               (st && BooksSaves(st->phase) && (IsSaved(bot) || st->saves.count(bot->GetGUID()))));
 }
 
 uint32 GetLkTankDefensive(PlayerbotAI* botAI, char const* noteKind)
@@ -934,7 +948,7 @@ uint32 GetLkTankDefensive(PlayerbotAI* botAI, char const* noteKind)
     if (!st || !boss->IsInCombat() || !IsLkDutyBot(bot) || !IsLkTankPlayer(bot) || UnableToAct(bot))
         return 0;
 
-    if (PredictsSaves(st->phase))
+    if (BooksSaves(st->phase))
     {
         uint32 const button = OwnSave(*st, bot);
         if (noteKind)
@@ -943,16 +957,7 @@ uint32 GetLkTankDefensive(PlayerbotAI* botAI, char const* noteKind)
         return button && botAI->CanCastSpell(button, bot) ? button : 0;
     }
 
-    if (StrikesHarder(bot, boss))
-        if (uint32 const button = StrongSave(botAI))
-        {
-            if (noteKind)
-                NoteDerived(bot, noteKind, "strong " + std::to_string(button));
-
-            return button;
-        }
-
-    bool const low = bot->GetHealthPct() < LowPct(*st, bot);
+    bool const low = bot->GetHealthPct() < LkLowPct(*st, bot);
     bool const reaper = HasReaper(bot, boss);
     bool const siphon = SiphonHigh(*st, bot, boss);
     bool enrage = false;
@@ -966,14 +971,7 @@ uint32 GetLkTankDefensive(PlayerbotAI* botAI, char const* noteKind)
                        std::any_of(st->spirits.begin(), st->spirits.end(),
                                    [&](SpiritInfo const& spirit) { return spirit.victim == bot->GetGUID(); });
     bool const frenzy = FrenzyOn(*st, bot);
-    bool const taking = TakesReaper(*st, bot);
-    bool const soaked = IsLkSoaking(*st, bot);
-    bool const covers =
-        soaked && st->holder == bot->GetGUID() && !reaper && ReaperWithin(*st, getMSTime(), REAPER_SAVE_MS);
-    bool const saving = !low && !taking &&
-                        (ReaperKept(*st, bot, getMSTime(), REAPER_SAVE_MS) || covers ||
-                         (soaked && !reaper && st->freeTank == bot->GetGUID()));
-    if (saving || (!low && !reaper && !siphon && !enrage && !frenzy && !taking && !aside))
+    if (!low && !reaper && !siphon && !enrage && !frenzy && !aside)
     {
         if (noteKind)
             NoteDerived(bot, noteKind, "idle");
@@ -1155,6 +1153,12 @@ bool IsLkQuakeAside(PlayerbotAI* botAI)
 {
     LkState const* st = LiveStateOf(botAI);
     return st && st->quake && st->freeTank == botAI->GetBot()->GetGUID() && IsAside(*st, getMSTime());
+}
+
+bool IsLkMomentSaveDue(PlayerbotAI* botAI)
+{
+    LkState const* st = LiveStateOf(botAI);
+    return st && st->phase == IccLichKingPhaseId::Three && GetLkTankDefensive(botAI, "lk.defensive");
 }
 
 bool IsLkReaperTauntKept(PlayerbotAI* botAI)
