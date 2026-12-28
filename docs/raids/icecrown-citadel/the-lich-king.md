@@ -504,8 +504,10 @@ User call (405): no snap puts a bot back on the platform.
   kills her passenger anyway, one with a healer first. With none left inside they hit him.
   At 25H a wave takes 286k a second and the raid does 190k, so split over three it freed 33 of 142, none in 34
   of 59 pulls. The class rotations' own area spells go into three carriers within 8 yd: 29-70% of a class's casts.
-  From 41% a wave already carrying is finished first and a later one ignored (`push`): at the second winter's cast, a
-  median 5-6 s on, the living ones despawn where they are. Of those carried before 41% and dropped for the push 13 of 15
+  The last wave is ignored (`push`), one already carrying finished first: from 41%, or when the raid takes him to 40% within
+  20 s of the grab on heroic, 12 s on normal, at 0.8 of its own damage between this pull's waves. Replayed on 103 25H pulls that
+  adds 12 waves, 9 s sooner each, 10 dead for 11; at 25N 16 s would cost 2 lives in 2 waves. At the second winter's cast the
+  living ones despawn where they are. Of those carried before 41% and dropped for the push 13 of 15
   died, 50-67 yd out; of those grabbed after it 0 of 18, 12-41 yd out (25N). Stuns and slows go on.
 - **Ranged shoot a Val'kyr from the moment she appears** (`early` in `lk.target`), 2.9 s before the grab, from where they
   stand; melee only one in reach. One of the three until somebody is carried, then 416's rule picks. The cooldowns and his

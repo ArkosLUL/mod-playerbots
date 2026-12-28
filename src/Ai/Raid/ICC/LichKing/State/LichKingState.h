@@ -593,6 +593,10 @@ struct LateState
     ObjectGuid early;
     std::unordered_set<ObjectGuid> alone;
     bool push = false;
+    uint32 paceMs = 0;
+    float paceHealthPct = 0.0f;
+    float paceLostPct = 0.0f;
+    uint32 paceDealerMs = 0;
     std::unordered_map<ObjectGuid, uint32> carriedMs;
     std::unordered_map<ObjectGuid, ControlCast> stunCast;
     std::unordered_map<ObjectGuid, ControlCast> slowCast;
