@@ -32,6 +32,7 @@
 #include "Item.h"
 #include "LastMovementValue.h"
 #include "Map.h"
+#include "MoveSpline.h"
 #include "ObjectAccessor.h"
 #include "ObjectGuid.h"
 #include "Player.h"
@@ -355,18 +356,7 @@ namespace
 {
 float ClosestApproach(float fromX, float fromY, float toX, float toY, Position const& to)
 {
-    float const legX = toX - fromX;
-    float const legY = toY - fromY;
-    float const legSquared = legX * legX + legY * legY;
-
-    float along = 0.0f;
-    if (legSquared > 0.0f)
-    {
-        along = ((to.GetPositionX() - fromX) * legX + (to.GetPositionY() - fromY) * legY) / legSquared;
-        along = std::max(0.0f, std::min(1.0f, along));
-    }
-
-    return to.GetExactDist2d(fromX + legX * along, fromY + legY * along);
+    return YoggSaronRayLeg::Gap({fromX, fromY, toX, toY}, to.GetPositionX(), to.GetPositionY());
 }
 }
 
@@ -436,6 +426,77 @@ bool YoggSaronDeathRayNear(PlayerbotAI* botAI)
 
     return bot->GetPositionZ() > ULDUAR_YOGG_SARON_BOSS_ROOM_AXIS_Z_PATHING_ISSUE_DETECT &&
            bot->FindNearestCreature(NPC_DEATH_RAY, ULDUAR_YOGG_SARON_DEATH_RAY_CLEAR_RADIUS, true);
+}
+
+std::vector<YoggSaronRayLeg::Leg> YoggSaronDeathRayLegs(Player* bot, float radius)
+{
+    std::vector<YoggSaronRayLeg::Leg> legs;
+    if (bot->GetPositionZ() <= ULDUAR_YOGG_SARON_BOSS_ROOM_AXIS_Z_PATHING_ISSUE_DETECT)
+        return legs;
+
+    std::list<Creature*> found;
+    bot->GetCreatureListWithEntryInGrid(found, NPC_DEATH_RAY, radius);
+    for (Creature* ray : found)
+    {
+        if (!ray->IsAlive())
+            continue;
+
+        YoggSaronRayLeg::Leg leg{ray->GetPositionX(), ray->GetPositionY(), ray->GetPositionX(), ray->GetPositionY()};
+        if (!ray->movespline->Finalized())
+        {
+            G3D::Vector3 const end = ray->movespline->FinalDestination();
+            leg.toX = end.x;
+            leg.toY = end.y;
+        }
+
+        legs.push_back(leg);
+    }
+
+    return legs;
+}
+
+bool YoggSaronDeathRayComing(Player* bot)
+{
+    std::vector<YoggSaronRayLeg::Leg> const legs = YoggSaronDeathRayLegs(
+        bot, ULDUAR_YOGG_SARON_DEATH_RAY_LEG_LENGTH + ULDUAR_YOGG_SARON_DEATH_RAY_LEG_RADIUS);
+
+    return std::any_of(legs.begin(), legs.end(),
+                       [bot](YoggSaronRayLeg::Leg const& leg)
+                       {
+                           return YoggSaronRayLeg::Threatens(leg, bot->GetPositionX(), bot->GetPositionY(),
+                                                             ULDUAR_YOGG_SARON_DEATH_RAY_DODGE_RADIUS,
+                                                             ULDUAR_YOGG_SARON_DEATH_RAY_LEG_RADIUS);
+                       });
+}
+
+std::vector<Position> YoggSaronEndingMaladies(PlayerbotAI* botAI)
+{
+    std::vector<Position> holders;
+    Player* bot = botAI->GetBot();
+    Group* group = bot->GetGroup();
+    if (!group || bot->GetPositionZ() <= ULDUAR_YOGG_SARON_BOSS_ROOM_AXIS_Z_PATHING_ISSUE_DETECT ||
+        !YoggSaronInPhase2(botAI))
+        return holders;
+
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!member || member == bot || !member->IsAlive() || member->GetMap() != bot->GetMap() ||
+            member->GetPositionZ() <= ULDUAR_YOGG_SARON_BOSS_ROOM_AXIS_Z_PATHING_ISSUE_DETECT)
+            continue;
+
+        for (uint32 const spellId : {SPELL_MALADY_OF_THE_MIND, SPELL_MALADY_OF_THE_MIND_JUMP})
+        {
+            Aura const* fear = member->GetAura(spellId);
+            if (fear && fear->GetDuration() <= ULDUAR_YOGG_SARON_MALADY_DODGE_MS)
+            {
+                holders.push_back(member->GetPosition());
+                break;
+            }
+        }
+    }
+
+    return holders;
 }
 
 bool YoggSaronBodyDetour(Player* bot, Position const& destination, Position& waypoint)

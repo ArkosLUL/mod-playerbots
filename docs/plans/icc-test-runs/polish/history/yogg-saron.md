@@ -221,3 +221,70 @@ No new places on map 603. Shared code: none.
 | First tank deaths under 13% with Last Stand or a druid button up | 4 of 24 | 1 | 2: pulls losing a tank over 45% (42% now) |
 | Walks back to Sara in phase 1 | 234 / 214 | under 100 | - |
 | Phase 1's length; Shadow Nova deaths | 145 s; 0.6 | the same | 3: over 155 s, or over 0.9 |
+
+## Round 5 (HEAD `360f5758b`, judged on 30 pulls with no Keeper and 30 with Freya of `b41aa01fd`, changed)
+
+**Read.** The analyst's report and tables, `--survival` over the 60 pulls that count (the report also names 30 a server
+freeze voided), a timeline of each of the 46 raiders a Guardian killed before the first tank death.
+
+**Verdict on round 4**
+
+| | Aim, out | No Keeper: A / B / C | Freya | |
+|---|---|---|---|---|
+| Kills | 8 | 9 / 8 / 5 | 10 / 9 / 10 | C short |
+| Heroism in trip 3, pulls over 53% | 9 in 10 | 6 of 7, 2 of 5, 5 of 6 | 0 of 1 | 2 of 5 misses a bug (below) |
+| The Brain's loss with it | 27%, 25% | 25 / 24 / 25% | - | the user keeps it (440 b) |
+| A fourth trip, with it / without | half | 7 of 13 / 5 of 5 | - | works |
+| Yogg from 12%, all kills | 55 s, 65 | 52 / 53 / 57 | 41 | works |
+| Area taunts | 1.9 | 2.1 / 2.3 / 2.3 | 1.20 | works |
+| Pulls losing a tank | 45% out | 2, 6, 6: 47% | 1 | past it by one pull |
+| Walks back in phase 1; its length | 100; 155 s out | 7; 142 s | 4 | works |
+
+**The area taunt's new line stays though its back-out was met** (14 pulls of 30, 13 would not have): it was 24 of 57
+before, the first tank now dies at +204 s and not +177, and decision 440 a is the same rule for the raid's saves.
+
+**Picked, and why**
+
+1. **Righteous Defense goes out too early.** It is sent through the victim, so it works at any range: the paladin tank
+   took fresh Guardians 45-75 yd off, 3.0 a pull. A taunt lasts 3 s and a Guardian runs ~12 yd/s, so it ends ~25 yd short,
+   and the raider with the most threat gets it. Next onto a raider within 4 s: **41 of 90 from over 45 yd, 49 of 217
+   nearer**; with Freya 20 of 64 and 10 of 119. Of fresh ones taken from over 45 yd 11 of 88 killed a raider within 9 s, 2%
+   from nearer. The other tank spends his taunt chaining it, and it is on cooldown as the Guardian arrives. B has no
+   paladin tank and 4 of the 28 deaths to fresh Guardians, A 15, C 9. It explains C against B, not C against A.
+2. **Decision 440 a.** 0.3 of 2.5 saves a pull went on beside a health button.
+3. **The enhancement shaman out of mana** (337, 340: Heroism failed on the Brain). Call of the Elements is free and the
+   core skips each totem that can't be paid. He got the two cheap ones, still missed two, and pressed it again every 1.2 s,
+   108 and 103 times: under 5% mana for 43 and 38% of the pull. With Freya it was in 2 pulls too. The calls keep him dry
+   but don't get him there: in 340 he fell from 88% to 4% by 4:50 on normal casts, Tremor swaps and three calls.
+4. **The back line steps off its phase 1 spot and back.** `reach spell` starts on the spot (median 0 yd off it) for a
+   Guardian 46 yd away that walks to Sara anyway; the station fetches the bot 0.3 s later: 129 and 227 walks a pull.
+
+**The fix**
+
+1. `YoggSaronDefenseInTime` (`YoggSaronTanks.cpp`): only on a Guardian within 35 yd of the paladin, or within 15 of its
+   victim. Until then he does not count as ready either, not even with Hand of Reckoning (30 yd) up, so the other tank
+   may take it.
+2. `YoggSaronSaveTurn.h`, `YoggSaronTankSaves.cpp`: under 13% only cuts count as cover for the three saves, and they go at
+   once: his own next button waits for the health button to end. That order of his own buttons is unchanged.
+3. `YoggSaronTotemBarManaMultiplier`: Call of the Elements needs the mana for the whole totem bar. Else the single totem
+   nodes set them one by one. Window 230's build still has it in the shared `ShamanTriggers.cpp`; moved here since, as
+   what one boss needs stays out of the class code.
+4. `YoggSaronMultipliers.cpp`: no `reach spell` for ranged and healers in phase 1. The reason to walk stays with the
+   station, the cloud and nova dodges.
+5. Reader `--survival`: Righteous Defense by distance, raiders killed before the first tank, saves beside a health button,
+   the back line's walks, repeated totem calls; baselines are this window's.
+
+No new places on map 603.
+
+**Next window should show** (30 pulls each, `--survival --window <report>`)
+
+| No Keeper / Freya | Was | Aim | Back out |
+|---|---|---|---|
+| Kills | A 9, B 8, C 5 / 29 | 8 a design / 27+ | 1 first: Freya under 27 |
+| Guardians taken by Righteous Defense over 45 yd off | 3.0 / 2.1 | under 0.5 | a bug if over 1 |
+| Raiders killed by a Guardian before the first tank | 1.73 / 0.63 | 1.3 / 0.5 | 1: over 2.2 / 1.0 |
+| Saves beside a health button; first tank death | B 0.8 of 3.1; +204 s | B 1.5; the same | 440 a back to the user: before +185 s |
+| Pulls with over 10 repeated totem calls | 2 / 2 | 0 | 3: a shaman without totems half a pull |
+| Heroism in trip 3, shaman alive and not benched | 13 of 15 | all | if he is dry again: his totems wait for Heroism |
+| Back line's walks to a target; to their place | 129, 227 / 136, 208 | under 5; under 120 | - |
+| Phase 1's length; Shadow Nova deaths | 142 s; 0.5 | the same | 4: over 155 s, or over 0.9 |

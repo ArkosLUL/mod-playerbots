@@ -183,20 +183,20 @@ call**: positions move to them one navprobed change at a time, the melee core fi
 Each phase puts everything it dodges into **one** node, since two at one relevance trade ticks
 ([shapes](../../engine/raid-mechanics-lessons.md#movement-that-oscillates)). Yogg's own rules:
 
-- **Trigger and clear thresholds apart**: nova 17 → 20, ray 9 → 14, Crush arc ±8° → ±14°. **Every circle the action
-  clears must be read by the trigger too**, or a bot standing in it is never asked.
-- Phase 1's retry keeps the nova circles and gives up the clouds; phase 2's keeps the Crush wedge and gives up the rays
-  (Crush killed 4 over 19 hits, rays 1 over 11).
+- **Trigger and clear thresholds apart**: nova 17 → 20, ray 9 → 11 and its leg 6 → 8, Malady 14 → 15, Crush arc ±8° →
+  ±14°. **Every circle the action clears must be read by the trigger too**, or a bot standing in it is never asked.
+- Phase 1's retry keeps the nova circles and gives up the clouds; phase 2's keeps the Crush wedge and Malady and gives
+  up the rays (Crush killed 4 over 19 hits, rays 1 over 11).
 - **`preferNear` is `…_MIDDLE`, not the bot**: a bot bias is a no-op tie-break on a ring; a middle bias makes a
   sidestep.
 - **A melee move keeps the bot in its own swing range**, or `reach melee` hauls it back (252 times in one pull). Only
   toward a target on the stack: farther out the dodge *is* the chase, onto the innermost orbit.
 - `set.preferred` is dropped when nothing satisfies it, so a bot in a hazard still moves. Phase 2 prefers a spot in
   reach of the target: without it reach and spacing traded the bot 1565 times.
-- **A Death Ray dodge cuts into a walk in flight** (`OverridesWalkInFlight`), rays only: a wedge or the ring cutting in
-  too would trade every tick with the detour. **It never walks closer to a ray** (`YoggSaronRouteClearOfDeathRays`):
-  rays turn every 1.6 s. The generic `avoid aoe` is blocked within 14 yd of one ([its
-  defects](../../engine/pitfalls.md#things-the-bot-cannot-see)).
+- **A Death Ray or Malady dodge cuts into a walk in flight** (`OverridesWalkInFlight`), these only: a wedge or the ring
+  cutting in too would trade every tick with the detour. **It never walks closer to a ray**
+  (`YoggSaronRouteClearOfDeathRays`): rays turn every 1.6 s. The generic `avoid aoe` is blocked within 14 yd of one
+  ([its defects](../../engine/pitfalls.md#things-the-bot-cannot-see)).
 - Phase 2's cap from the middle is 55 yd: phase 1's 35 rejected every outward candidate at the tentacle ring (41-48 yd)
   and turned a sidestep into a walk along the wedge. It sweeps 35 yd, since a wedge is left sideways.
 
@@ -514,10 +514,16 @@ apart costs damage and 2 Sanity a second (63803), else 63804.
 - **A pair that goes below together keeps its link**: only 10 yd of height breaks it. So below, a bot takes its
   partner's tentacle (share `linked`); left to the room share it drained four raiders Insane in 60 pulls.
 
-**Malady of the Mind is the fight's only fear**; it is re-cast from the feared player on removal, so it can outlive
-phase
-2. Bots keep 15 yd from a holder, and the shared anti-fear node covers the fear (`YoggSaronFearWindowActive`). Deafening
-   Roar is a silence.
+**Malady of the Mind is the fight's only fear** (63830, 4 s). As it goes, its holder casts 63881, the same fear, onto
+somebody within 10 yd of where he stands **then**, so it can jump on and outlive phase 2; with nobody there it ends.
+Each costs 3 Sanity.
+
+- **Bots stand and cast until its last 3 s**, then leave from within 14 yd of the holder to the nearest spot 15 yd off
+  (`YoggSaronEndingMaladies`, phase 2). He runs ~15 yd meanwhile: 7 bots stand within 15 yd as it begins, and standing
+  still 2 would be in reach at the end.
+- **Read both spells**: 48% of the jumped fears jumped on while only 63830 was dodged.
+- **It belongs in the spacing node**: as one of its own, the ray dodge and the body detour walked bots back into reach.
+- The shared anti-fear node covers the fear (`YoggSaronFearWindowActive`). Deafening Roar is a silence.
 
 ### Sanity
 
@@ -726,9 +732,12 @@ below rebuilds the next wave's slots while this wave's holders wait.
 `NPC_DEATH_RAY` (33881): warns 5 s (63882), then 63883 → 63884 at **3 yd radius**, base 19999, walking eight 9 yd legs
 of 1625 ms on a re-rolled cardinal axis. Four an orb, one orb every 22 s.
 
+- **Dodged when near or coming** (`YoggSaronDeathRayComing`): within 9 yd centre to centre, or within 6 of the present
+  leg, read from its spline. The spot is 11 yd from the ray and 8 from the leg; 10 and 7.5 doubled the hits in a replay
+  with bots reacting in 0.5 s. `FindNearestCreature` adds both sizes: 9 fired at 11-12 yd, also for a ray moving away.
 - **A bot mid-cast cannot dodge one** ([pitfalls](../../engine/pitfalls.md#a-bot-mid-cast-cannot-be-moved-at-all)): a
   ray crosses the 9 yd trigger in ~1.3 s. The tick requests the interrupt for a bot with over 0.5 s of cast or channel
-  left and a live ray within 9 yd (`yogg.castcut`).
+  left that would dodge (`yogg.castcut`).
 - **No walk starts toward a ray**: 28 of 38 hits in one window came on a walk that took the bot in.
   `YoggSaronWalkMeetsDeathRay` refuses a straight walk passing a live ray closer than 9 yd or than the bot stands now,
   whichever is less, so walking away stays free. The body detour and a blocked portal walk claim the tick standing: a
@@ -736,8 +745,8 @@ of 1625 ms on a re-rolled cardinal axis. Four an orb, one orb every 22 s.
   reach.
 - **A portal walk goes round a ray, and its last run past it** (89% of entries over 2 s late had been held for one): a
   10 yd leg 30-90° off its line that meets no ray, body ring, Crush wedge or Crusher reach (`side`); with the portal
-  open, a run no ray can reach whichever way it turns goes ahead of both the dodge and the 9 yd test (`dash`,
-  `YoggSaronPortalRun::Outruns`). A bot with a portal to catch dodges to within 14 yd of its spot.
+  open, a run no ray can reach whichever way it turns goes ahead of both the ray dodge and the 9 yd test (`dash`,
+  `YoggSaronPortalRun::Outruns`), but not of a Malady dodge. A bot with a portal to catch dodges to within 14 yd of its spot.
 - A bot in a Constrictor's grip is beyond all of it.
 
 ## `64163 Lunatic Gaze` is an aura, not a channel
@@ -1095,18 +1104,18 @@ damage on Yogg is its roster's (no beast mastery hunter, no cat).
 comes back and nothing stands in for a Keeper's passive, so no rule here may need one. Baselines (`--survival` and
 `--ahead`, both `--window`):
 
-| A pull | Freya, 60 pulls to `9aed8c1b4` | Freya, 30 on `7a4835dc6` | Freya, 30 on `476b865af` | Freya, 30 on `b41aa01fd` | None, 30 on `9e5afc2f4` | None, 57 on `476b865af` | None, 30 on `b41aa01fd` |
-|---|---|---|---|---|---|---|---|
-| Kills | 46 | 24 | 29 | 29 | 13 | 40 | 22 |
-| Skull hits walking / standing | 142 / 41 | 63 / 40 | 51 / 35 | 51 / 33 | 67 / 39 | 64 / 35 | 65 / 38 |
-| Median Sanity at phase 3, the lowest raider's | 88, 40 | 88, 48 | 100, 52 | 96, 50 | 73, 34 | 74, 38 | 73, 37 |
-| Gaze hits a raider and gaze, ranged / melee | 1.18 / 0.87 | 0.59 / 0.97 | 0.67 / 0.97 | 0.64 / 0.92 | 0.43 / 0.84 | 0.51 / 0.88 | 0.53 / 0.86 |
-| Guardians off a tank onto the ranged, those dead in 4 s | 3.6, 0.26 (50 pulls) | 7.3, 1.10 | 1.9, 0.07 | 1.4, 0.07 | 7.0, 1.23 | 2.2, 0.18 | 2.2, 0.20 |
-| Area taunts | 0 | 0 | 0.97 | 1.20 | 0 | 1.70 | 2.23 |
-| First tank death | +181 s | +193 s, in 10 | none | +234 s, in 1 | +201 s, in 22 | +177 s, in 24 | +204 s, in 14 |
-| Yogg at 12%, dead after | +148, 44 s | +143, 47 s | +130, 41 s | +129, 41 s | +158, 48 s | +147, 46 s | +164, 53 s |
-| Pulls with a tank dead in 4 s from 60%+ | 28 | 5 | - | - | 12 | - | - |
-| Guardian hits of 8k+ with a cast heal under way | 37% | 48% | - | - | 50% | - | - |
+| A pull | Freya, 60 pulls to `9aed8c1b4` | Freya, 30 on `7a4835dc6` | Freya, 30 on `476b865af` | Freya, 30 on `b41aa01fd` | None, 30 on `9e5afc2f4` | None, 57 on `476b865af` | None, 30 on `b41aa01fd` | None, 30 on `3fdde6d96` | Freya, 30 on `177bcd0c2` |
+|---|---|---|---|---|---|---|---|---|---|
+| Kills | 46 | 24 | 29 | 29 | 13 | 40 | 22 | 28 | 28 |
+| Skull hits walking / standing | 142 / 41 | 63 / 40 | 51 / 35 | 51 / 33 | 67 / 39 | 64 / 35 | 65 / 38 | 60 / 28 | 60 / 34 |
+| Median Sanity at phase 3, the lowest raider's | 88, 40 | 88, 48 | 100, 52 | 96, 50 | 73, 34 | 74, 38 | 73, 37 | 76, 38 | 92, 48 |
+| Gaze hits a raider and gaze, ranged / melee | 1.18 / 0.87 | 0.59 / 0.97 | 0.67 / 0.97 | 0.64 / 0.92 | 0.43 / 0.84 | 0.51 / 0.88 | 0.53 / 0.86 | 0.63 / 0.90 | 0.61 / 0.93 |
+| Guardians off a tank onto the ranged, those dead in 4 s | 3.6, 0.26 (50 pulls) | 7.3, 1.10 | 1.9, 0.07 | 1.4, 0.07 | 7.0, 1.23 | 2.2, 0.18 | 2.2, 0.20 | 1.8, 0.10 | 1.5, 0.03 |
+| Area taunts | 0 | 0 | 0.97 | 1.20 | 0 | 1.70 | 2.23 | 1.83 | 1.20 |
+| First tank death | +181 s | +193 s, in 10 | none | +234 s, in 1 | +201 s, in 22 | +177 s, in 24 | +204 s, in 14 | +194 s, in 6 | +196 s, in 2 |
+| Yogg at 12%, dead after | +148, 44 s | +143, 47 s | +130, 41 s | +129, 41 s | +158, 48 s | +147, 46 s | +164, 53 s | +140, 46 s | +131, 42 s |
+| Pulls with a tank dead in 4 s from 60%+ | 28 | 5 | - | - | 12 | - | - | - | - |
+| Guardian hits of 8k+ with a cast heal under way | 37% | 48% | - | - | 50% | - | - | - | - |
 
 The first column is before the sideways walks, early turns, places beside Yogg, area taunts and heals ahead; the area
 taunts first fired on `476b865af`. Of its 57 pulls with no Keeper a server freeze voided 27 for the kill count.
@@ -1130,7 +1139,7 @@ open walk-latch growth in `YoggSaronBodyDetourAction`. Per-pass answers must sta
 - **Open, behaviour-neutral**: `YoggSaronPhase3PositioningTrigger` runs the whole Sanity trigger a second time;
   `YoggSaronRoomStateOf` and `YoggSaronBrainRoomApproachable` sweep the room twice; the three illusion doors' guids
   could be cached per instance (never a miss); objects built every tick to read a constant (`FollowMasterStrategy`,
-  `TankFaceStrategy`, `TooCloseToPlayerWithDebuffTrigger`, a `YoggSaronTrigger` per candidate).
+  `TankFaceStrategy`, a `YoggSaronTrigger` per candidate).
 - **Left alone on purpose**: gating the exclusion sweep on boss state (Guardians spawn from clouds before the pull); a
   cheap test before the Sanity trigger's well read (it is the pass's first read of that slot); one
   `StampYoggSaronNovaGates` sweep per tick (each bot's is anchored on itself); holding the `YoggSaronStateOf` pointer

@@ -140,15 +140,6 @@ public:
     bool IsActive() override;
 };
 
-class YoggSaronMaladyOfTheMindTrigger : public YoggSaronTrigger
-{
-public:
-    static constexpr char const* Name = "yogg-saron malady of the mind trigger";
-
-    YoggSaronMaladyOfTheMindTrigger(PlayerbotAI* botAI) : YoggSaronTrigger(botAI, Name) {}
-    bool IsActive() override;
-};
-
 class YoggSaronPhase3ControlTrigger : public YoggSaronTrigger
 {
 public:

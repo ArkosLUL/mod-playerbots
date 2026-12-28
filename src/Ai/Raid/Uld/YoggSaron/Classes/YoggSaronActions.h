@@ -39,18 +39,6 @@ public:
     bool Execute(Event event) override;
 };
 
-class YoggSaronMaladyOfTheMindAction : public MoveAwayFromPlayerWithDebuffAction
-{
-public:
-    static constexpr char const* Name = "yogg-saron malady of the mind action";
-
-    YoggSaronMaladyOfTheMindAction(PlayerbotAI* botAI)
-        : MoveAwayFromPlayerWithDebuffAction(botAI, Name, UldYoggSaron::SPELL_MALADY_OF_THE_MIND,
-                                             UldYoggSaron::ULDUAR_YOGG_SARON_MALADY_SPREAD_RADIUS)
-    {
-    }
-};
-
 class YoggSaronSpacingAction : public MovementAction
 {
 public:
@@ -127,11 +115,11 @@ protected:
     float SearchRadius() const override { return UldYoggSaron::ULDUAR_YOGG_SARON_P2_SPACING_SEARCH_RADIUS; }
     float MaxFromMiddle() const override { return UldYoggSaron::ULDUAR_YOGG_SARON_P2_SPACING_MAX_FROM_MIDDLE; }
     bool RouteAcceptable(float x, float y) const override;
-    bool OverridesWalkInFlight() const override { return inDeathRay; }
+    bool OverridesWalkInFlight() const override { return _cutsWalk; }
     bool HeldRouteAcceptable(float x, float y) const override;
 
 private:
-    bool inDeathRay = false;
+    bool _cutsWalk = false;
 
     std::vector<Position> rays;
 };

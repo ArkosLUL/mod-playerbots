@@ -11,6 +11,7 @@ import tempfile
 import unittest
 
 BOTOBS = pathlib.Path(__file__).resolve().parents[1]
+ACTIONS = BOTOBS.parents[1] / "src/Ai/Raid/Uld/YoggSaron/Classes/YoggSaronActions.h"
 sys.path.insert(0, str(BOTOBS))
 
 from bosses import yogg_saron as ys  # noqa: E402
@@ -196,6 +197,30 @@ class Survival(unittest.TestCase):
                 rec["u"][-1][8 - 1] = ghoul
         army, = self.read(sorted(records, key=lambda rec: rec.get("t", -1)))["phase3"]["armies"]
         self.assertEqual((army["t"], army["knight"], army["peak"], army["held"]), (77000, knight, 1, 5.0))
+
+    def test_the_dodges_on_the_platform(self):
+        runner, caught, feared = REST[3:6]
+        records = survival_pull() + [
+            {"t": 40000, "e": "move", "g": runner, "by": ys.PLATFORM_DODGES[0], "ok": 1},
+            {"t": 41000, "e": "aura", "sp": ys.SPELL_MALADY_JUMP, "d": feared, "s": caught},
+            {"t": 45000, "e": "aura", "sp": ys.SPELL_MALADY_JUMP, "d": feared, "s": caught, "r": 1},
+            *({"t": when, "e": "dmg", "s": YOGG, "d": caught, "sp": 63884, "a": 9000, "ok": 0}
+              for when in (42000, 43000, 48000))]
+        for rec in records:
+            if rec["e"] == "snap":
+                rec["u"] = [[*row, 0, 0, 0, 0][:12] for row in rec["u"]]
+                for row in rec["u"]:
+                    if row[0] == runner:
+                        row[1] = 5.0 * min(max(rec["t"] - 40000, 0), 3000) / 1000
+        row = self.read(sorted(records, key=lambda rec: rec.get("t", -1)))
+        self.assertEqual((row["dodged"], row["jumps"], row["rays"]), (3.0, 1, 2))
+        self.assertIn("a median 3 s (n 1) of walking, all bots; Malady of the Mind jumped 1.0 times; raiders hit by a"
+                      " Death Ray 2 in all pulls", "\n".join(ys.survival_lines([row])))
+
+    def test_the_rules_it_names_are_actions(self):
+        source = ACTIONS.read_text(encoding="utf-8")
+        for rule in (*ys.WALK_JOBS, ys.PLATFORM_DODGES[0]):
+            self.assertIn(f'"{rule}"', source)
 
     def test_a_pull_short_of_phase_three(self):
         row = self.read(yogg_pull(phase(0, 1), phase(30000, 2)))
