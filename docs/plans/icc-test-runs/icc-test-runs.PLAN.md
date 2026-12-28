@@ -1437,21 +1437,36 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     - *Lich King r63 covers the raid but saves nobody:* members with neither cover 2.0 an Infest (1.7 in 261, 4.8 without it), yet 152 Infest deaths in phase
       two with 12 or more alive (122 in 261; without it 185 in 260, 96 in 257; aim 60, out over 85). Healers' mana at
       its end 32% (35; 36 without it). Over its limit twice, but 467 is the user's: asked, with the advice to keep it until a round tops up hurt raiders.
-  - **Merged, in no build yet:** Lich King r64 `04fbfe99a` (463's round two; warlocks stun a Frenzied Shambling again if nobody else can; tanks with spirits wait 1.5 and
-    2.5 s at the second Quake; Soul Reaper's strike in the heal forecast). Its limits for 30 pulls at 25H, with r64's own figures in his polish log: out
-    under 80k/s on him with 13 or more siphoners up or over 25 Life Siphon deaths with 12 or more alive; free tank dead before phase two over 4;
-    Shadowfury ready under 12; Shriek dead in the second Quake's first 4 s over 1 a winter or 2 spirit tanks fallen; over 12 strike deaths or over
-    6 paladins dead to Hand of Sacrifice.
-  - **Plans ready:**
-    - Lich King r65 (`polish/plans/the-lich-king-r65-positions.md`, 463's round three) advises against the move: +1.4k/s of 111k at 25H, 3 to 11 more Infest
-      deaths in 30 pulls. Asked, below. It found a bug for r66: only 2 of 180 warlocks have their circle down before the first Val'kyr wave.
-    - Putricide r42 `positions`, on branch `rt/polish-professor-putricide-r42` (`062f442fa`): stand walks give the turn back for instant casts, melee may
-      also stop 2, 4 or 6 yd behind him. About 4 to 6 s of a 6:57 kill. Ready for step `build`.
-  - **Running since 2026-12-28 13:19** (the user: "let's continue", "let other sessions know as well"; peers told): window 264, built from `82ec7526b`, `3fec334`,
-    `d18ccc150`: Lich King 25H and 25N, 30 each (r64), one overhead recording at 25H, and 75 countdown pulls for the countdown session (Heigan 30,
-    Sartharion 30, Iron Assembly 15, 25N; reading them is theirs). Two lanes beside it: Lich King r66 (470's first round, the circle bug, 471's wait for a Shockwave,
-    the lost souls rule in the doc) in `rt-polish-the-lich-king`, Putricide r42 `build`; briefs in the scratchpad's `window264/lanes/`.
-    Then Halion r14 `fix` (his tank's deaths, Cleave, C's Berserk, 471's melee inside) in `rt-polish-vezax`, then Rotface `positions`.
+  - **264**, 2026-12-28 13:22 to 13:52 on `a3b22a94c`, `3fec334`, `d18ccc150` (the user: "let's continue", "let other sessions know as well"), 120 raids, no
+    freeze, p95 gap 319 ms, a recording of the Lich King at 25H:
+
+    | Boss | Kills (clean) | Median | Before |
+    |---|---|---|---|
+    | Lich King 25H (r64) | 0: 39% left, best 33%, 18 under 40% | | 41.5%, 23%, 11 (263); 40%, 31%, 14 (261) |
+    | Lich King 25N (r64) | 20 (9): A 6, B 6, C 8 | 11:59 to 13:01 | 15 (9) |
+    | Heigan, Sartharion 25N, countdown | 30 each | 2:01, 3:58 | 15 of 15 each |
+    | Iron Assembly 25N, countdown | 15 of 15 | 4:14 | 15 of 15 |
+
+    - *r64 stays whole, no limit broken:* 134k/s on him with 13 or more siphoners up (72; aim 130), Life Siphon dead with 12 or more alive 8 (out over 25),
+      Shadowfury ready 21 of 30 (aim 18), Shriek dead in the second Quake's first 4 s 1 in 21 pulls, strike deaths in phase two 3, the free tank dead before
+      phase two 4 of 30 (out over 4: the one to watch). Phase two: 126k/s on him (108, 114), Infest deaths with 12 or more alive 91 (152, 122).
+    - *What costs most now at 25H:* 172 of 493 die in 26 sword trips, 112 to Spirit Bombs (r66 is that); 50 deaths before the first Val'kyr wave, in 14 pulls;
+      drops 3.3 a pull.
+    - *New, for the round with 470's 3 and 4:* 16 die in the second winter's storm in its first 8 s, in 6 of 22 pulls, 13 of them casters or healers. They stand 7 to 10 yd from
+      C when he turns at 40%, start at 1 to 2.5 s and are still inside at the first ticks from 4.2 s on. Idea: from 41% on ranged and healers
+      already stand 28 to 30 yd out on their winter bearing, in reach of him. Script `window264/ana/w2.py`, `w2b.py`.
+    - *The recording's wipe* (a leftover Shambling's Shockwave, 169k a hit, 13 dead in the first Val'kyr wave) is rare: leftovers reach phase two in 2 of 30
+      pulls and killed 3. No fix of its own.
+    - *Countdown, read by its session:* Iron Assembly and Heigan fine; Sartharion turns on a dealer at 8 to 13 s in 7 of 10 pulls with a warrior tank and
+      the death knight took him in 2 of 20. Fix on `raid-waiting-places` (`18c9bb5a7`), its merge and new pulls wait for the user there.
+  - **After 264, on its server** (the user's yes in the Malygos session, "Raid strategy simplification", for its rounds, merges and pulls): 30 Malygos at 25N and 30 at 10N with
+    the speed kill off, then 10 raids with pmon with it off and, after a restart, 10 with it on. Its reading is theirs; it asks before it merges.
+  - **Merged, in no build yet:** Putricide r42 `5ef2693b8`: stand walks give the turn back for instant casts, melee may also stop 2, 4 or 6 yd behind him. Aims and
+    limits in his polish log; about 4 to 6 s of a 6:57 kill.
+  - **Plans ready:** Lich King r65 (`polish/plans/the-lich-king-r65-positions.md`, 463's round three) advises against the move, the user keeps it (471): built after 470's first round.
+  - **Lanes:** Lich King r66 (470's first round, the circle bug, 471's wait for a Shockwave, the lost souls rule in the doc) in `rt-polish-the-lich-king`; Halion r14 `fix` in
+    `rt-polish-vezax`; briefs in the scratchpad's `window264/lanes/`. Then Rotface `positions`.
+  - **Next:** window 265 (scripts ready): Lich King r66 and Putricide r42, 30 a size each, recordings of both at 25H.
   - **Questions to the user:** none open, all six answered (471).
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
