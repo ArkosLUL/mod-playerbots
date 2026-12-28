@@ -152,6 +152,10 @@ What the generic views miss here:
   living healers within 38.5 yd of each member as one lands; the seven's walking on foot, a passenger left out, and their
   time on an `apart` place; and what each of them deals a second alive, by its target in the snapshot before, theirs in a
   carry too. `lk.stack` `p2 apart N` is a place there and ` reach` at its end a step in to him.
+- **Round 74's lines in `--aims`** cover phase two: its length in the pulls the second winter ends; the damage dealers'
+  Blizzard, Hurricane, Volley, Mind Sear, Rain of Fire, Flamestrike, Fan of Knives and Swipe casts by class while no
+  Val'kyr that has to be freed comes or is carried, with the siphoners in their reach, as traces log no damage on a
+  creature; and each wave grabbed at 43.5% or less, `ignored` when `lk.focus` never names one of its Val'kyrs.
 - **A Defile that lands on five or more** within 7 yd of its target, in `--aims`, is told with the target's own ability that
   moved it from 2.2 s before the cast on; one spot walked to or died at counts as `nothing`.
 - **`--round`'s first camp stand** for the first winter is mostly the free tank's own healer, who leaves with it, so it is no
@@ -695,6 +699,11 @@ LINE_FLOWN_YD = 8.0
 SIPHON_Z = 850.0
 SIPHONERS_MANY = 6
 SIPHONER_BANDS = ((0, "up to 6"), (7, "7 to 12"), (13, "13 or more"))
+AREA_SPELLS = frozenset({"Blizzard", "Hurricane", "Volley", "Mind Sear", "Rain of Fire", "Flamestrike", "Fan of Knives",
+                         "Swipe (Cat)"})
+AREA_REACH_YD = 16.0
+VALKYR_COMES_MS = 2900
+LAST_WAVE_PCT = 43.5
 LIFE_SIPHON = (73488, 73782, 73783, 73784)
 COVER_ALIVE = 12
 CAMP_LEFTOVER = "p2 camp leftover"
@@ -4016,6 +4025,93 @@ def siphoner_text(rows: list[dict]) -> str:
             f" {sum(row['early'] for row in rows)} with {COVER_ALIVE} or more alive")
 
 
+def owed_carries(trace: Trace) -> list[dict]:
+    """`carry_rows` whose passenger the raid has to free, so not one left alone with its own way back."""
+    carries = carry_rows(trace)
+    calls = ride_calls(trace, carries)
+    return [carry for carry in carries if calls.get(carry["valkyr"]) not in RETURNS]
+
+
+def area_row(trace: Trace) -> dict | None:
+    """What round 74 is judged by, one pull that reached phase two: `ms`, its length, `won`, the second winter ended it,
+    `calm`, its ms with no Val'kyr to be freed coming or carried; `casts`, `(class, calm, siphoners within AREA_REACH_YD of
+    him, leftover adds alive)` per AREA_SPELLS cast of a damage dealer; and `waves`, per wave with somebody to free grabbed
+    at LAST_WAVE_PCT or less `pct`, his health then, `ignored`, never in lk.focus, `ms` from the grab to the phase's end and
+    `dead`, its passengers that did not live."""
+    steps = icc.phase_steps(trace)
+    twos = [(start, stop) for value, start, stop in steps if value == "two"]
+    if not twos:
+        return None
+
+    owed = owed_carries(trace)
+
+    def calm(when: int) -> bool:
+        return not any(carry["t"] - VALKYR_COMES_MS <= when < carry["stop"] for carry in owed)
+
+    dealers = {guid: class_of(trace, guid) for guid in roster_guids(trace) if trace.role(guid) in ("melee", "ranged")}
+    stamps, seen = [], []
+    for rec in trace.of("snap"):
+        if not any(start <= rec["t"] < stop for start, stop in twos):
+            continue
+        rows = [row for row in rec.get("u", []) if len(row) > SNAP_HEALTH and row[SNAP_HEALTH] > 0]
+        his = next((row for row in rows if trace.entries.get(row[0]) == THE_LICH_KING), None)
+        near = sum(trace.entries.get(row[0]) == VALKYR_SHADOWGUARD and row[3] >= SIPHON_Z
+                   and math.dist(row[1:4], his[1:4]) <= AREA_REACH_YD for row in rows) if his else 0
+        adds = sum(trace.entries.get(row[0]) in (SHAMBLING_HORROR, RAGING_SPIRIT, DRUDGE_GHOUL) for row in rows)
+        stamps.append(rec["t"])
+        seen.append((near, adds, his[SNAP_HEALTH] if his else None))
+
+    def seen_at(when: int) -> tuple[int, int, float | None]:
+        index = bisect.bisect_right(stamps, when)
+        return seen[index - 1] if index else (0, 0, None)
+
+    casts = [(dealers[rec["s"]], calm(rec["t"]), *seen_at(rec["t"])[:2]) for rec in trace.of("cast")
+             if rec.get("s") in dealers and not rec.get("tr") and trace.spells.get(rec.get("sp"), "") in AREA_SPELLS
+             and any(start <= rec["t"] < stop for start, stop in twos)]
+    end = twos[-1][1]
+    called = {unit_of(trace, value) for value, _, _ in latch_spans(trace, "lk.focus", icc.pull_end(trace))
+              if not off(value)}
+    waves = []
+    for number in sorted({carry["wave"] for carry in owed}):
+        own = [carry for carry in owed if carry["wave"] == number]
+        first = min(carry["t"] for carry in own)
+        pct = seen_at(first)[2]
+        if pct is not None and pct <= LAST_WAVE_PCT and first < end:
+            waves.append({"pct": pct, "ignored": not any(carry["valkyr"] in called for carry in own), "ms": end - first,
+                          "dead": sum(not carry["lived"] for carry in own)})
+    return {"ms": sum(stop - start for start, stop in twos), "won": any(value == "winter2" for value, _, _ in steps),
+            "calm": sum(min(after - when, SNAP_GAP_MS) for when, after in zip(stamps, stamps[1:]) if calm(when)),
+            "casts": casts, "waves": waves}
+
+
+def area_text(rows: list[dict]) -> list[str]:
+    """Round 74's figures over `rows`' pulls."""
+    count = max(len(rows), 1)
+    won = [row["ms"] / 1000 for row in rows if row["won"]]
+    casts = [cast for row in rows for cast in row["casts"]]
+    calm = [cast for cast in casts if cast[1]]
+    minutes = max(sum(row["calm"] for row in rows) / 60000, 1 / 60)
+    classes = collections.Counter(cast[0] for cast in calm)
+    told = ", ".join(f"{name} {seen / count:.1f}" for name, seen in classes.most_common())
+    lines = [f"phase two's length: {f'a median {median(won):.0f} s, {sum(won) / len(won):.0f} on average,' if won else '-'}"
+             f" in the {len(won)} of {len(rows)} pull(s) the second winter ends it in",
+             f"phase two area spells, nobody to be freed coming or carried: {len(calm) / count:.1f} a pull"
+             f" ({told or 'none'}), {len(calm) / minutes:.1f} a minute; {share(sum(cast[2] >= 2 for cast in calm), len(calm))}"
+             f" with two or more siphoners within {AREA_REACH_YD:.0f} yd of him, {sum(cast[3] > 0 for cast in calm)} with a"
+             f" leftover add alive; else {(len(casts) - len(calm)) / count:.1f} a pull"]
+    waves = [(wave, row["won"]) for row in rows for wave in row["waves"]]
+    parts = []
+    for name, held in ((f"ignored at {PUSH_PCT}% or less", [pair for pair in waves if pair[0]["ignored"]
+                                                             and pair[0]["pct"] <= PUSH_PCT]),
+                       ("ignored above it", [pair for pair in waves if pair[0]["ignored"] and pair[0]["pct"] > PUSH_PCT]),
+                       ("fought", [pair for pair in waves if not pair[0]["ignored"]])):
+        times = [wave["ms"] / 1000 for wave, over in held if over]
+        dead = sum(wave["dead"] for wave, _ in held)
+        parts.append(f"{name} {len(held)}" + (f", {f'a median {median(times):.0f} s to the winter, ' if times else ''}"
+                                              f"{dead} dead ({dead / len(held):.2f} each)" if held else ""))
+    return [*lines, f"Val'kyr waves grabbed at {LAST_WAVE_PCT}% or less with somebody to free: {'; '.join(parts)}"]
+
+
 def still_text(rows: list[dict]) -> list[str]:
     """Decision 433's second build over `rows`' pulls."""
     waves = [wave for row in rows for wave in row["waves"]]
@@ -7271,7 +7367,7 @@ def prep_text(rows: list[dict]) -> list[str]:
 
 
 def aims_row(trace: Trace) -> dict:
-    """What decisions 402, 403, 410, 413, 414, 416, 423, 433, 445, 447 and 463 and rounds 48 to 72 are judged by, one
+    """What decisions 402, 403, 410, 413, 414, 416, 423, 433, 445, 447 and 463 and rounds 48 to 74 are judged by, one
     pull."""
     first = first_winter(trace)
     end, prep = icc.pull_end(trace), prep_row(trace)
@@ -7291,6 +7387,7 @@ def aims_row(trace: Trace) -> dict:
             "prep": prep, "lift": lift_row(trace, prep["infests"]),
             "carry": carry_row(trace), "ready": wave_ready_row(trace), "still": still_row(trace),
             "siphoners": siphoner_row(trace), "strikes": strike_rows(trace), "moves": move_shockwaves(trace),
+            "area": area_row(trace),
             "wave": wave_row(trace), "returns": returns_row(trace), "apart": apart_row(trace),
             "lust": lust_row(trace), "cooldowns": cooldown_row(trace), "spent": spent_row(trace), "entrance": entrance_row(trace),
             "swings": first_swings(trace), "unhealed": unhealed_row(trace), "vile": vile_waves(trace),
@@ -7389,6 +7486,7 @@ def aims_text(rows: list[dict]) -> list[str]:
         lines.append(strike_text([strike for row in rows for strike in row["strikes"]]))
         if any(row["siphoners"] for row in rows):
             lines.append(siphoner_text([row["siphoners"] for row in rows if row["siphoners"]]))
+        lines += area_text([row["area"] for row in rows if row["area"]])
         lines += wave_text([row["wave"] for row in rows if row["wave"]])
         lines += returns_text([row["returns"] for row in rows if row["returns"]])
         lines.append(circle_text([row["returns"] for row in rows if row["returns"]]))
