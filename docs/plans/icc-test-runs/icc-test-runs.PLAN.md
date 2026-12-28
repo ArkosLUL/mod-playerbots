@@ -1516,16 +1516,40 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
       other 8 ran at once, most from the far side through the middle, without boots. Ice Bursts there 41 dead (13), 42 of 184 spheres burst (18 of 160), the two shooters are too few or badly
       placed. At 25N Spirit Bursts 321 dead, 1.24 a wave (248, 1.03; out over 1.5), hits on three or more at once 344 (174): the new camp beside the middle is the suspect. r69 looks into all three.
     - *Fewer Infest deaths at 25H,* phase one 3 (22), phase two 0.59 a minute (0.85); no change of r67 explains it yet.
-  - **Merged, in window 268** (30 pulls each at 25H and 25N, recordings of both at 25H): Putricide r43 `10514eb06` (the receiver waits for his carrier, kiters leave a bomb about to go off),
-    Lich King r68 `64c2345b6` (470's 5: Bloodlust at the pull and in the first window after the debuff; raiders under 60% healed up before an Infest). Limits in the polish logs. With it
-    Malygos round 1 `54c9858d5` (its session's rebuild, the user's yes there): 10 timing raids, then 30 at 25N and 30 at 10N with the speed kill off; the same with it on in 269.
-    `5149ee4bc` is the contributions session's shared raid fix, first time in game.
-  - **Putricide r43's question, not asked yet:** may the called sharers wait within 8 yd of the green ooze during its 3 s cast at nobody? About 12 more walks a pull for one death in three
-    pulls; its builder advises against it for now.
+  - **268**, 2026-12-28 17:20 to 18:01 on `5149ee4bc` (the contributions session's shared raid fix, no fault), 180 raids, no freeze, p95 gap 313 ms, 10 Malygos timing raids before it,
+    recordings of both ICC bosses at 25H:
+
+    | Boss | Kills (clean) | Median | Before |
+    |---|---|---|---|
+    | Malygos 25N, his rebuild's round 1, speed kill off | 30 (30) | 6:10 to 6:16 | |
+    | Malygos 10N, the same | 23: A 8, B 8, C 7 | 7:48 | 23, 7:37 |
+    | Professor Putricide 25H (r43) | 29: A 10, B 9, C 10 | 6:14 | 27 |
+    | Professor Putricide 25N (r43) | 29: A 10, B 10, C 9 | 6:34 | 30 |
+    | Lich King 25H (r68) | 0: 40% left, best 17%, 11 under 40% | | 39%, 16%, 18 (267) |
+    | Lich King 25N (r68) | 20 (1): A 7, B 5, C 8 | 12:45 to 12:58 | 20 (4) |
+
+    - *Putricide r43 stays:* plague passes over 5 s 4 of 436 (20 of 389; aim 6), 4 plague deaths (9; out over 5), no blast on a kiter (2), eruptions on nine or fewer 107 of 372 (same). One heroic
+      pull lost to gas at 4:48. What is left is walking, up to 44 s of a kill: r44 `positions`.
+    - *Lich King r68, two Bloodlusts: go back to one in the second Val'kyr wave (460).* The later one works, he loses 5.7% in a first window with it, 3.6% without in 267. But only 8 of 30 pulls
+      had one, the first at the pull brought phase two 2 s earlier, and phase two now deals 115k a second (130k): second winters begun with 20 or more alive 13 (19 in 267, 17 in 265; the study's
+      back-out is fewer), dead to phase two's Infests 114 (64, 87; out over 110), most from its twelfth on. Dead in the second full wave 0.88, over the limit of 0.75, but 267 with the old rule had
+      1.08, so that limit rested on a lucky base.
+    - *Its lift of weak raiders before Infest stays for one more judgement:* 142 given a healer, 18 still under 60% at the hit (aim 15; 29 in 265, 11 in 267 without it). Its limit (110) broke, but
+      longer phases two explain that. Judge it again with one Bloodlust.
+    - *25N:* Spirit Bursts 1.45 dead a wave (1.24 in 267, 1.03 before r67; out over 1.5): r69 has it.
+  - **269**, 18:04 to 18:42, a restart of 268's build with the speed kill on: 10 timing raids, then Malygos 25N 30 of 30, median 4:26 (A 4:22, B 4:37, C 4:44). Yogg-Saron r6 again: no Keeper
+    27 (9 each), 10:09; Freya 29 (A 10, B 9, C 10), 9:43. With 267 that is 52 and 57 of 60 (the run log has two of 267's Freya pulls as kills whose traces end in `reset`).
+  - **270**, from 18:41 on `ec1f000a6`, speed kill off: 10 timing raids, then Malygos' round 2 (`70e2e8723`) 30 at 25N and 30 at 10N, Halion r15 (`ec1f000a6`) 60 at 25H and 30 at 25N. Halion
+    r15: dealers stay inside until the outside tank holds him, Righteous Defense saves, dealers off Embers at step 5 and Infernos at 6. Its test with the paladin on Halion in design B was taken
+    out by the reviewer: the rates predict no gain (0.35 against 0.36 tanks lost a minute).
+  - **Merged, in window 271:** Yogg-Saron r7 `5b43255d2` (Thorim's mercenaries left alone, no Brain Link walk into a Death Ray, the Brain hold's pace, portal walks). The shaman's mana did not
+    show: all 10 third trips that wanted Heroism got it. 271 is Malygos' round 2 with the speed kill on, ten timing raids first; until it is over nothing goes into shared raid code.
+  - **Found by the lanes, for shared code after 271:** `RaidObsLifecycle.cpp:360` ends a trace as `reset` when any boss of the raid turns `NOT_STARTED`, so a Yogg-Saron kill can count as lost in a
+    reader; Auriaya's `BelowFloor` teleports everybody under z 410 once she fights, a raid in Yogg-Saron's room too.
   - **Plans ready:** Lich King r65 (`polish/plans/the-lich-king-r65-positions.md`, 463's round three) advises against the move, the user keeps it (471).
-  - **Lanes:** Halion r15 `fix` in `rt-polish-vezax` (the two broken limits; in design B the paladin outside and the warrior inside: outside warriors died 11 times in 52 min,
-    inside paladins never), Lich King r69 `fix` in `rt-polish-the-lich-king`; briefs in the scratchpad's `window267/lanes/` and `window268/lanes/`. Then Yogg-Saron `fix` (his
-    shaman's mana before the Brain), Rotface `positions`.
+  - **Lanes:** Lich King r69 `fix` in `rt-polish-the-lich-king` (the second storm, Ice Spheres, 25N's camp; its analyst found that r67's cast break never ran and that heroic never takes the
+    edge camp at 43%, as siphoners count as living Val'kyrs), Putricide r44 `positions` in `rt-polish-professor-putricide`; briefs in the scratchpad's `window268/lanes/` and
+    `window269/lanes/`. Then Lich King r70 (one Bloodlust again), 463's separate places, Rotface `positions`.
   - **Questions to the user:** none open, all six answered (471).
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
