@@ -150,6 +150,7 @@ void DefineMalygos(EncounterBuilder& e)
     e.Exclusive("malygos", Role::Any, Rule<&OnDisk>, 0, {"malygos ride disk", "malygos target", "leave vehicle"});
     e.Block("malygos", Role::Ranged | Role::Heal, Rule<&OnFoot>, Family::Reach | Family::Follow);
     e.Block("malygos", Role::Any, Rule<&TargetSlides>, Family::SetBehind | Family::TankFace);
+    e.Block("malygos", Role::Any, Rule<&OwesDisk>, Family::Reach | Family::SetBehind);
     e.Multiplier<RaidVeto>(Family::TankAssist, "malygos", &AimsAtScion);
 
     e.Exclusive("malygos", Role::Any, Rule<&InPhase<MalygosPhase::P3>>, 0, {"eoe fly drake"});

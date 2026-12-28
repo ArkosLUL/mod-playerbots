@@ -292,6 +292,8 @@ Boarding needs a Scion alive. A rider dismounts only once the disk is back at th
 off at Scion altitude is a 20–30 yd drop. Ending the ride is manual, as the core keeps the disks
 until both add kinds are gone.
 
+- **A bot that owes a ride (`OwesDisk`) has its Reach and `set behind` blocked**: they walked it
+  back to the Lord between two steps to the disk.
 - **Nothing but the EoE actions moves a disk rider** (`Exclusive`, plus `leave vehicle`): a rider's
   chase actions steer the *disk*, which dove ~25 yd each time. The two EoE actions must be named or
   riders board and sit there. **Open gap**: the dive's Z mechanism is unexplained.
