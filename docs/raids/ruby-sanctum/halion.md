@@ -299,7 +299,7 @@ and at the tank's place the blast reaches nobody else.
   and Devastate, unless Demoralizing Roar, Curse of Weakness or Vindication is on it.
 - **A warlock a realm keeps Curse of Weakness on the other dragons** (`rs halion curse`, `HalionCurse.cpp`), affliction first, else
   demonology; whatever he is shooting at. His Agony and Doom are blocked meanwhile, for a warlock's curses replace each other on a target.
-  A destruction warlock keeps Curse of the Elements. Never under a warrior tank: of Shout (410 attack power), Roar (408), the curse (478) and
+  A destruction warlock keeps Curse of the Elements. Never under a warrior tank: of Shout and Roar (411 attack power each), the curse (478) and
   Vindication (574) the core keeps the strongest (spell group 1062), whichever came first, so the curse would lock out his shout.
   Vindication throws the curse off and lasts 10 s: he casts again in each gap. Inside he renews it at 52%, so it runs up to 2 min on.
   Halion is immune to neither, in no size.
