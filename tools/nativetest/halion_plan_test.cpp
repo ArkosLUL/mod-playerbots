@@ -1147,6 +1147,22 @@ void FewerShootTheWeakerDragon()
     CHECK(DealersOnTheDragon(4, 0) == 1);
 }
 
+void TheInsideSlowsDownWhenTheOutsideDragonGrows()
+{
+    for (std::uint32_t step = 0; step <= 5; ++step)
+        CHECK(DealersToStopInside(step, 7) == 0);
+
+    CHECK(DealersToStopInside(6, 7) == 2);
+    CHECK(DealersToStopInside(7, 7) == 5);
+    CHECK(DealersToStopInside(10, 7) == 5);
+    CHECK(DealersToStopInside(6, 9) == 3);
+    CHECK(DealersToStopInside(8, 9) == 6);
+    CHECK(DealersToStopInside(6, 3) == 1);
+    CHECK(DealersToStopInside(7, 3) == 2);
+    for (std::size_t inside = 0; inside < 3; ++inside)
+        CHECK(DealersToStopInside(9, inside) == 0);
+}
+
 void ABurstWaitsOnlyWhenTheChangeWouldEatIt()
 {
     CHECK(!BurstWasted({14.0f, 12.0f}, false));
@@ -1227,6 +1243,7 @@ int main()
     TheTankStepsOffAFlame();
     AGripNeverFeedsTheInferno();
     FewerShootTheWeakerDragon();
+    TheInsideSlowsDownWhenTheOutsideDragonGrows();
     ABurstWaitsOnlyWhenTheChangeWouldEatIt();
     AHoldNeverCostsAUse();
     std::puts("halion plan: ok");

@@ -603,6 +603,15 @@ inline std::size_t DealersOnTheDragon(uint32_t step, std::size_t inside)
     return std::clamp<std::size_t>(inside, 1, step == STEP_BEHIND ? MOST_BEHIND : MOST_FAR_BEHIND);
 }
 
+inline std::size_t DealersToStopInside(uint32_t outsideStep, std::size_t inside)
+{
+    constexpr std::size_t FEWEST = 3;
+    if (outsideStep < STEP_FAR_AHEAD || inside < FEWEST)
+        return 0;
+
+    return outsideStep == STEP_FAR_AHEAD ? inside / 3 : (2 * inside + 1) / 3;
+}
+
 struct Chaser
 {
     Point at;

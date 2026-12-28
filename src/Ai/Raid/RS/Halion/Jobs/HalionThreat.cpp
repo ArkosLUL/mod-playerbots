@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <iterator>
 #include <limits>
 #include <vector>
 
@@ -37,7 +38,6 @@ constexpr uint32 BRAKE_EARLY_MS = 20000;
 constexpr uint32 SPARE_TANK_HOLD_MS = 12000;
 constexpr HalionBrake EARLY_BRAKE{0.9f, 0.8f};
 constexpr HalionBrake LATER_BRAKE{1.0f, 0.95f};
-constexpr uint32 EASE_STEP = 2;
 constexpr float TRICKS_RANGE = 20.0f;
 constexpr float TAUNT_RANGE = 30.0f;
 constexpr uint32 SPELL_MISDIRECTION_CAST = 34477;
@@ -136,15 +136,6 @@ bool NearsTheTank(HalionState const& state, Player* bot, HalionDragon const& dra
     return own > 0.0f && own >= (braked ? brake.until : brake.from) * unit->GetThreatMgr().GetThreat(tank);
 }
 
-bool EasesOff(HalionState const& state, Player* bot)
-{
-    if (RealmOf(bot) == HalionRealm::Physical)
-        return state.eased.count(bot->GetGUID()) != 0;
-
-    return !state.burn && state.twilightStep <= EASE_STEP && DutyOf(state, bot) == Duty::InsideDamage &&
-           IsSecondDealer(state, bot, false);
-}
-
 bool IsBraked(HalionState const& state, Player* player)
 {
     auto const mine = state.mine.find(player->GetGUID());
@@ -209,7 +200,52 @@ HalionHold HoldFor(HalionState const& state, Player* bot, HalionHold before)
     if (NearsTheTank(state, bot, dragon, before == HalionHold::Threat))
         return HalionHold::Threat;
 
-    return EasesOff(state, bot) ? HalionHold::Balance : HalionHold::None;
+    return state.eased.count(bot->GetGUID()) ? HalionHold::Balance : HalionHold::None;
+}
+
+bool KeepsADebuffUp(Player* player)
+{
+    return player->getClass() == CLASS_PALADIN || player->getClass() == CLASS_ROGUE;
+}
+
+void StopInside(HalionState& state, std::vector<Player*> const& dealers)
+{
+    std::vector<Player*> bots;
+    std::copy_if(dealers.begin(), dealers.end(), std::back_inserter(bots), &IsDutyBot);
+    std::sort(bots.begin(), bots.end(),
+              [](Player* a, Player* b)
+              {
+                  bool const first = KeepsADebuffUp(a);
+                  return first != KeepsADebuffUp(b) ? first : a->GetGUID() < b->GetGUID();
+              });
+
+    std::size_t const stopped = RsHalionPlan::DealersToStopInside(state.physicalStep, dealers.size());
+    for (std::size_t index = bots.size() - std::min(stopped, bots.size()); index < bots.size(); ++index)
+        state.eased.insert(bots[index]->GetGUID());
+}
+
+void StopOutside(HalionState& state, std::vector<Player*> const& members, std::size_t inside, uint32 now)
+{
+    std::size_t room = RsHalionPlan::DealersOnTheDragon(state.physicalStep, inside);
+    if (room > members.size())
+        return;
+
+    std::vector<Player*> dealers;
+    for (Player* member : LivingIn(members, HalionRealm::Physical))
+    {
+        if (DutyOf(state, member) != Duty::OutsideDamage || IsBraked(state, member))
+            continue;
+
+        bool const human = !IsDutyBot(member);
+        if (human && member->GetTarget() == state.physical.guid)
+            room -= std::min<std::size_t>(room, 1);
+        else if (!human && !PickAdd(state, member, now))
+            dealers.push_back(member);
+    }
+
+    std::sort(dealers.begin(), dealers.end(), [](Player* a, Player* b) { return a->GetGUID() < b->GetGUID(); });
+    for (std::size_t index = room; index < dealers.size(); ++index)
+        state.eased.insert(dealers[index]->GetGUID());
 }
 }
 
@@ -234,7 +270,7 @@ void UpdateHold(HalionState& state, Player* bot)
     NoteDerived(bot, "hal.hold", HOLD_NAMES[static_cast<std::size_t>(mine.hold)]);
 }
 
-bool IsSecondDealer(HalionState const& state, Player* bot, bool rangedOnly)
+bool IsSecondRanged(HalionState const& state, Player* bot)
 {
     Duty const job = DutyOf(state, bot);
     std::vector<Player*> const mates = LivingIn(MembersOf(bot), RealmOf(bot));
@@ -242,7 +278,7 @@ bool IsSecondDealer(HalionState const& state, Player* bot, bool rangedOnly)
                                       [&](Player* mate)
                                       {
                                           return DutyOf(state, mate) == job && mate->GetGUID() < bot->GetGUID() &&
-                                                 (!rangedOnly || PlayerbotAI::IsRanged(mate));
+                                                 PlayerbotAI::IsRanged(mate);
                                       });
     return before % 2 == 1;
 }
@@ -254,29 +290,11 @@ void UpdateBalance(HalionState& state, std::vector<Player*> const& members, uint
         return;
 
     std::vector<Player*> const twilight = LivingIn(members, HalionRealm::Twilight);
-    std::size_t const inside = static_cast<std::size_t>(
-        std::count_if(twilight.begin(), twilight.end(),
-                      [&state](Player* member) { return DutyOf(state, member) == Duty::InsideDamage; }));
-    std::size_t room = RsHalionPlan::DealersOnTheDragon(state.physicalStep, inside);
-    if (room > members.size())
-        return;
-
-    std::vector<Player*> dealers;
-    for (Player* member : LivingIn(members, HalionRealm::Physical))
-    {
-        if (DutyOf(state, member) != Duty::OutsideDamage || IsBraked(state, member))
-            continue;
-
-        bool const human = !IsDutyBot(member);
-        if (human && member->GetTarget() == state.physical.guid)
-            room -= std::min<std::size_t>(room, 1);
-        else if (!human && !PickAdd(state, member, now))
-            dealers.push_back(member);
-    }
-
-    std::sort(dealers.begin(), dealers.end(), [](Player* a, Player* b) { return a->GetGUID() < b->GetGUID(); });
-    for (std::size_t index = room; index < dealers.size(); ++index)
-        state.eased.insert(dealers[index]->GetGUID());
+    std::vector<Player*> inside;
+    std::copy_if(twilight.begin(), twilight.end(), std::back_inserter(inside),
+                 [&state](Player* member) { return DutyOf(state, member) == Duty::InsideDamage; });
+    StopInside(state, inside);
+    StopOutside(state, members, inside.size(), now);
 }
 
 bool RedirectRuns(Player* bot)

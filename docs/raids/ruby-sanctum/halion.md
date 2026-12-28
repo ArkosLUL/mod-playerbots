@@ -273,7 +273,9 @@ and at the tank's place the blast reaches nobody else.
   outside dealers balance it by what they shoot**: their dragon at 5 or higher, nobody of them takes an Ember; at 6 every second
   ranged leaves a held Inferno for him too. Each wave takes them off him for 20 to 30 s, two or three checks in a row, so an answer from 6 comes too late. At 4 or lower no more of them on Halion than dealers live inside, at most 6, at 3 or
   lower 4 (`DealersOnTheDragon`, `UpdateBalance`); the others take an Ember, or stop when there is none (`hal.hold` `balance`).
-  Inside, every second one stops at step 2 or lower. Tanks spend a cooldown at step 7.
+  **The inside slows down when the outside dragon grows** (`DealersToStopInside`, `StopInside`): with him at 6 one in three of its
+  dealers stops, at 7 or higher two in three, nobody where fewer than three live. Paladins and rogues stop last, for Judgement of Light and
+  Expose Armor. Tanks spend a cooldown at step 7.
 - **Burn** (`hal.burn`): below 4%, or in the last 40 s before the berserk, damage dealers ignore the
   Embers. Ranged still kill a living Inferno first: with one up half the raid was dead within 30 s.
 
@@ -357,7 +359,8 @@ and at the tank's place the blast reaches nobody else.
 | Paladin inside for phase two, Discipline out | the user, from the video study: with both inside, the outside tank lived through the first 25 s after 50% in 51% of replays, against 88% when they change places | The paladin inside to the end: the outside tank falls lower |
 | The bots' default talents stay | the user | Improved Demoralizing Shout and the like for a gain here |
 | Heroism at the pull | the user, once 75% came at 1:48: 10 s less brings it ahead of the third meteor's mark (1:44), as in three real kills | Phase three, as in most filmed kills. At the pull with 75% at 2:05 it fell on the third meteor and won nothing |
-| Outside dealers balance the dragons by their targets, inside every second one stops at step 2 or lower | guides: stay near balance, switching between Inferno, Halion and Embers. Replayed over 60 pulls: step 7 or higher 0.8% outside and 3.2% inside of phase three, from 7.0 and 8.4 | A stop for every second one at step 2 or 3 in both realms: a dragon stood at 7 or higher for 15% of phase three. No stop: worse |
+| Outside dealers balance the dragons by their targets | guides: stay near balance, switching between Inferno, Halion and Embers. Replayed over 60 pulls: step 7 or higher 0.8% outside and 3.2% inside of phase three, from 7.0 and 8.4 | A stop for every second one at step 2 or 3 in both realms: a dragon stood at 7 or higher for 15% of phase three. No stop: worse |
+| Inside dealers stop from outside step 6 on, every size | [guides](../../plans/icc-test-runs/polish/plans/halion-r16-tactics.md): stop in a realm until the other is back at 50%. Outside, tanks die 0.13, 0.29 and 0.69 times a minute at step 5, 6 and 7. Replayed: a fifth fewer tank deaths for 6 to 8% of phase three's damage | Every second one from inside step 2 or lower only: 3 s a pull, the outside dragon at 6 or higher half the time |
 | Outside dealers leave the Embers at step 5, an Inferno at 6 | replayed: step 7 or higher 5.7% of phase three, 20% with 6 and 7 | The cap at 4 one lower too: the same, with more damage on Embers. A melee out and a ranged in: 17% |
 | Seven dealers inside and ten outside in phase three, dealt at 50% | the user: with 11 against 6 outside dealers stood idle to keep the dragons level | One melee more from 6:15 |
 | Tricks and Misdirection inside always on the tank | the user's rule at [Festergut](../icecrown-citadel/festergut.md) | On a damage dealer: 31 stops began within 9 s of one |

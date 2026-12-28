@@ -192,7 +192,7 @@ bool LeavesInferno(HalionState const& state, Creature* inferno, Player* bot, uin
     auto const sighting = state.sightings.find(inferno->GetGUID());
     return !state.burn && state.physicalStep >= RsHalionPlan::STEP_FAR_AHEAD && !RedirectRuns(bot) &&
            sighting != state.sightings.end() && !RunsLoose(state, sighting->second, bot, now) &&
-           IsSecondDealer(state, bot, true);
+           IsSecondRanged(state, bot);
 }
 
 bool DragonNeedsTank(HalionState const& state, Player* tank, uint32 now)
