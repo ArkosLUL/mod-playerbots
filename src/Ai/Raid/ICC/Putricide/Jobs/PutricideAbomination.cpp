@@ -488,7 +488,7 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
 
     uint32 const slashId = context->GetValue<uint32>("vehicle spell id", "Mutated Slash")->Get();
     bool const slashReady = slashId && !abo->GetSpellHistory()->HasCooldown(slashId);
-    bool const passing = IsCarrier(*st, bot) && PassDue(bot, boss);
+    bool const passing = IsCarrier(*st, bot) && PassDue(bot);
     for (Puddle const& puddle : st->puddles)
     {
         if (passing || puddle.guid != st->eating)

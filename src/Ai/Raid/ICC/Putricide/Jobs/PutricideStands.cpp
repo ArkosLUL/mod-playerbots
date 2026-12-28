@@ -1089,7 +1089,7 @@ void UpdateStand(PpState& st, Player* bot, Creature* boss)
     stand.stacked = stacks;
     bool const free = bot->IsAlive() && IsDutyBot(bot) && !RiddenAbomination(bot) && !KiteCloud(st, bot) && !stacks &&
                       (!IsCarrier(st, bot) || IsTankHolder(bot, st)) && bot->GetGUID() != st.driver.Get() &&
-                      !ReceiveFrom(st, bot, boss);
+                      !ReceiveFrom(st, bot);
     if (free)
     {
         PlayerbotAI* botAI = GET_PLAYERBOT_AI(bot);

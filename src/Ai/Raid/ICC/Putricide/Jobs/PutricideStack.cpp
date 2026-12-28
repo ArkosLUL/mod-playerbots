@@ -21,6 +21,7 @@
 #include "PetAI.h"
 #include "Player.h"
 #include "PutricideDodge.h"
+#include "PutricidePlague.h"
 #include "TemporarySummon.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -76,7 +77,7 @@ bool BusyElsewhere(PpState const& st, Player* bot)
 
 bool StackRole(PpState const& st, Player* bot)
 {
-    if (BusyElsewhere(st, bot) || IsSlotHealer(st, bot))
+    if (BusyElsewhere(st, bot) || IsSlotHealer(st, bot) || ReceiveFrom(st, bot))
         return false;
 
     return PlayerbotAI::IsHeal(bot) || PlayerbotAI::IsRanged(bot) || IsTankPlayer(bot);
