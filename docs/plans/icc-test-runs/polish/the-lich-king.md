@@ -204,6 +204,7 @@ Leftovers first stays: all dead in 8 of 24 windows, at a median 45 s (aim 21). B
 | 25h, Ice Burst dead there | 41 | 15 | |
 | 25h, puddle dead there | 4 | 4 | over 8: 2 |
 | 25h, into Raging Spirits by the Quake | 6.3M | 8M | under 5.8M: 3 |
+| 25h, dead to Soul Shriek within 40 s of the second Quake (the stop for a sphere keeps raiders there longer) | 17 | 17 | over 22: 3 |
 | 25h, second winter deaths each | 3.9 | 2.5 | |
 | 25n, bursts on three or more | 344 | 175 | |
 | 25n, Spirit Burst dead a wave | 1.24 | 1.03 | over 1.24: 4 |
@@ -213,7 +214,7 @@ Item 1 has no limit: it only does what round 67 meant.
 
 **Reader:** `--aims` counts spheres burst before and after the second Quake and the members the storm hit three times or more.
 **Places to check** (z 840.857; used only by the second winter): pile (478.19, -2073.65), (465.85, -2081.97), (465.85, -2167.35), (478.19, -2175.67), its tank 5 yd further out: (475.96, -2069.17),
-(462.54, -2078.22), (462.54, -2171.10), (475.96, -2180.15); groups (489.64, -2072.50), (476.62, -2077.89), (476.62, -2171.43), (489.64, -2176.82) and, across from the pile, (508.80, -2070.91),
+(462.54, -2078.22), (462.54, -2171.10), (475.96, -2180.15); groups (489.64, -2072.50), (476.62, -2077.89), (476.62, -2171.43), (489.64, -2176.82), on the pile's side (468.56, -2083.60), (459.13, -2094.07), (459.13, -2155.25), (468.56, -2165.72) and, across from the pile, (508.80, -2070.91),
 (494.71, -2071.40), (494.71, -2177.92), (508.80, -2178.41); free tank aside (465.76, -2127.97), (467.91, -2137.66), (467.91, -2111.66), (465.76, -2121.35).
 **Shared code:** none. No new probe.
 **Question:** 440's edge stand from 43 to 40% needs no living Val'kyr, but siphoners aren't shot (463), so at 25h one lived in all 43 second winters and the raid starts 10 yd from the
