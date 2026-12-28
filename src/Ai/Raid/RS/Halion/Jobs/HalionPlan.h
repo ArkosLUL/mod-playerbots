@@ -590,8 +590,8 @@ inline float TankWaitBearing(Cutter const& cutter, Volley const& volley, Point d
 }
 
 constexpr uint32_t STEP_BEHIND = 4;
-constexpr uint32_t STEP_AHEAD = 6;
-constexpr uint32_t STEP_FAR_AHEAD = 7;
+constexpr uint32_t STEP_AHEAD = 5;
+constexpr uint32_t STEP_FAR_AHEAD = 6;
 
 inline std::size_t DealersOnTheDragon(uint32_t step, std::size_t inside)
 {
