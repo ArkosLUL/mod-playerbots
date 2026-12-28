@@ -88,6 +88,7 @@ bool YoggSaronWalkMakingProgress(PlayerbotAI* botAI, char const* node, Position 
 
     bool const fresh = getMSTimeDiff(latch->lastAskedMs, now) >= ULDUAR_YOGG_SARON_WALK_GIVE_UP_MS;
     bool const arrived = distance <= ULDUAR_YOGG_SARON_WALK_ARRIVED_RADIUS;
+    bool const pushedOff = !arrived && latch->bestDistance <= ULDUAR_YOGG_SARON_WALK_ARRIVED_RADIUS;
     latch->lastAskedMs = now;
 
     if (latch->gaveUpMs && getMSTimeDiff(latch->gaveUpMs, now) >= ULDUAR_YOGG_SARON_WALK_RETRY_MS)
@@ -102,7 +103,7 @@ bool YoggSaronWalkMakingProgress(PlayerbotAI* botAI, char const* node, Position 
         giveUp = true;
         branch = "gaveup";
     }
-    else if (fresh || arrived || distance < latch->bestDistance)
+    else if (fresh || arrived || pushedOff || distance < latch->bestDistance)
     {
         latch->bestDistance = distance;
         latch->lastProgressMs = now;
