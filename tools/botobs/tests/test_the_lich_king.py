@@ -1566,7 +1566,7 @@ class Guide(unittest.TestCase):
             "    infest cover  1 of 2 Infests with a raid cooldown (Aura Mastery 1); 1 lk.cover note(s)  [half]  PASS\n"
             "    return cover  1 of 1 returns with a raid cooldown  [every one]  PASS\n"
             "    lust          phase one at 0:03.000; phase three none, not due before 10:03.000"
-            "  [at the pull, and once more when due]  PASS\n"
+            "  [at the pull or in a wave, and once more when due]  PASS\n"
             "    tanks         first holder Bulwark (warrior), free tank Bastion (warrior)"
             "  [no paladin holder beside another tank]  PASS\n"
             "    healer split  raid healers 80% on the rest  [50% each]  PASS\n"
@@ -1817,7 +1817,7 @@ class Guide(unittest.TestCase):
         records = [rec for rec in guide_pull() if not (rec.get("e") == "cast" and rec.get("sp") == 32182)]
         out = printed(lk.show_guide, load(records))
         self.assertIn("    lust          phase one none; phase three none, due from 6:05.000"
-                      "  [at the pull, and once more when due]  FAIL\n", out)
+                      "  [at the pull or in a wave, and once more when due]  FAIL\n", out)
 
     def test_not_in_summary(self):
         self.assertNotIn("guide", lk.SUMMARY)
@@ -3289,6 +3289,18 @@ class Waves(unittest.TestCase):
             told = guide_line(two_pull(self.LUST, *opened, cast(50000, SHIV, 32182)), "lust")
         self.assertIn("second 0:50.000, due from 0:45.000", told)
         self.assertTrue(told.endswith("PASS"))
+
+    def test_a_kept_bloodlust_passes_in_a_wave(self):
+        kept = note(200, 0, "lk.lustplace", "4")
+        told = two_pull(*carried(VALKYR_A, MEND, 42000, 50000), frame(41000, ((VALKYR_A, CENTRE, 0, 100.0),)), kept, self.LUST)
+        self.assertIn("kept, not cast in 1 wave(s)", guide_line(told, "lust"))
+        self.assertTrue(guide_line(told, "lust").endswith("-"))
+        told.insert(-1, cast(43000, SHIV, 32182))
+        with mock.patch.object(lk, "PULL_LUST_MS", 20000):
+            self.assertIn("kept, wave 1 at 0:43.000; second none, not due", guide_line(told, "lust"))
+            self.assertTrue(guide_line(told, "lust").endswith("PASS"))
+        self.assertTrue(guide_line([*told, note(1000, 0, "lk.lustplace", "6")], "lust").startswith(
+            guide_line(told, "lust").split("kept")[0] + "at the pull none"))
 
 
 def grabs(*starts: tuple[int, int, tuple[float, float], tuple[float, float], float]) -> list[dict]:

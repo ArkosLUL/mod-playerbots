@@ -294,7 +294,7 @@ void RefreshDuties(LkState& st, Player* bot, Creature* boss, uint32 now)
     UpdateRound(st, bot, boss, members, now);
     UpdatePace(st, boss->GetHealthPct(), now);
     UpdateInfest(st, boss, members, now);
-    UpdateLust(st, bot, members, now);
+    UpdateLust(st, bot, boss, members, now);
     AssignInfestCover(st, members, now);
     AssignRaises(st, bot, members, now);
     AssignTanks(st, bot, members, boss);
