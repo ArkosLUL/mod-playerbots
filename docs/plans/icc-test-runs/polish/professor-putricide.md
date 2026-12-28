@@ -107,7 +107,7 @@ one short. 25N: 30 clean kills, median 6:35, 6:37, 6:36. 10-man unchecked.
 | 39 | 422: all seven changes of the video study | hold |
 | 40 | 421: heals timed before his P3 swings | holds |
 | 41 | ranged keep a place up to 36 yd from him, hunters 41 | holds, short of its aim |
-| 42 | damage dealers hit on a stand walk; melee stop 2, 4 or 6 yd behind him too | holds, both aims met |
+| 42 | damage dealers hit on a stand walk; melee stop 2, 4 or 6 yd behind him too | holds, both aims met; its limit of 5 plague deaths broke (9), cause in round 43 |
 | 43 | the plague receiver drops its other duties and walks in from past 12 yd; kiters leave a due blast before a cast | pending |
 
 ### Rejected
@@ -225,8 +225,8 @@ one short. 25N: 30 clean kills, median 6:35, 6:37, 6:36. 10-man unchecked.
 
 1. From the moment the pass is due the receiver holds no place and is called to no stack. It stands and casts while the
    carrier is within 12 yd, else, or when already walking, it walks to the carrier. Dodges still come first, a cast is
-   finished first, and it never walks to a kiting carrier. The reason to walk: both walking halve the way. 162 of 389
-   receivers would, 5 a pull.
+   finished first, and it never walks to a kiting carrier, his bloated tank included. The reason to walk: both
+   walking halve the way. 162 of 389 receivers would, 5 a pull.
 2. A kiter does not start to stand where a bomb or goo lands within 3 s plus its way out, and a cast that outlasts that is
    cut. The reason to walk: the blast throws it.
 

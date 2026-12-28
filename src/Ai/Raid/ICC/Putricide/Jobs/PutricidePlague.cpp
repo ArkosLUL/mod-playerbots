@@ -243,8 +243,12 @@ Player* ReceiveFrom(PpState const& st, Player* bot)
     for (auto const& [carrierGuid, receiverGuid] : st.receiver)
         if (receiverGuid == bot->GetGUID())
             if (Player* carrier = MemberOf(bot, carrierGuid))
-                if (PassDue(carrier) && (IsAnchoredCarrier(st, carrier) || !KiteCloud(st, carrier)))
+            {
+                bool const kites = KiteCloud(st, carrier) && !IsVictimOf(st.oozes, carrierGuid) &&
+                                   !RiddenAbomination(carrier);
+                if (!kites && PassDue(carrier))
                     return carrier;
+            }
 
     return nullptr;
 }

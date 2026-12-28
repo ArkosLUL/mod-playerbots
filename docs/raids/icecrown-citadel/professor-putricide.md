@@ -287,7 +287,8 @@ He crosses only with every experiment's add dead (`pp.gate`): from 37% at every 
 - **The receiver is the carrier's from the moment the pass is due**: no new place, no ooze stack. It stands and casts
   while the carrier is within 12 yd, else both walk. Left on its own duties it walked on ahead at the carrier's own
   speed: of 29 passes over 5 s (`f7be4cbe4`, `1831815cc`) 26 had it walking away 1.5 s or more or over 25 yd off. In a
-  straight-line replay of 833 passes 12 yd costs no time over always walking. Never toward a kiting carrier.
+  straight-line replay of 833 passes 12 yd costs 0.03 s a pass over always walking. Never toward a kiting carrier,
+  his tank included.
 - **A carrier that can't walk** has its receiver walk to it at any distance, and stackers keep 6 yd off a plagued ooze
   victim: the jump reaches 3 yd plus reach.
 
