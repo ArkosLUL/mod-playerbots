@@ -7,8 +7,8 @@ The user's ask (2026-12-28): "Let's do a new round of research for LK 25 heroic"
 ## Status
 
 2026-12-28: the user picked proposals 1 to 7, in this order: 1 (the core fix) first, then 2, 3 and 4 in one round, then 5 and 6 in one round, 7 only once 2
-holds. 8 is not picked. The bug of 1 also goes to AzerothCore, through the session for upstream contributions. His health stays at 1.3: the user was asked
-and gave no word. None is built yet.
+holds. 8 is not picked. AzerothCore has a fix for the bug of 1 in an open pull request (#29058), so none of our own goes there. His health stays at 1.3: the
+user was asked and gave no word. None is built yet.
 
 Data: 120 pulls at 25 heroic, windows 265, 267, 268 and 271 (newest build `8e31f5fac`, rounds 69 and 70 in, 71 not).
 Sheets: [the windows between two trips](facts/windows.md), [phase two](facts/phase-two.md).
@@ -71,12 +71,15 @@ It keeps today's share of pulls lost in phase two, so it is on the careful side:
   s after the winter lands, so the summon (69201, 5 yd/s) finds its landing point on the ground 841 yd below and flies 168.3 s. 37 of 37 late spirits came
   168.2 to 168.5 s after the cast. Upstream's `3617be43d` (#27195) only moves it back up once it has landed.
 - **Meanwhile the raid stands idle:** seconds 4 to 28 of the second winter have no target for 72 to 100% of dealers.
-- **Change:** the landing point stays on the platform while the floor is missing (`boss_the_lich_king.cpp`, a script on 69201 or at the cast in
-  `spell_the_lich_king_raging_spirit`). The spirit then comes at second 5, as in the first winter, where the raid shoots it from second 15 on and it is dead
-  by 36. Strategy: nothing new known, check that the tank pickup and the targets take a spirit that early on the way out.
+- **Change:** the floor stays while the platform is destroyed: `platform->EnableCollision(true);` right after
+  `SetDestructibleState(GO_DESTRUCTIBLE_DESTROYED)` in `instance_icecrown_citadel.cpp`, as in #29058. Only that line, not its new timings. Not tested here
+  yet. The spirit then comes at second 5, as in the first winter, where the raid shoots it from second 15 on and it is dead by 36. Strategy: nothing new
+  known, check that the tank pickup and the targets take a spirit that early on the way out.
 - **Worth:** the second window from 2.7M to about 6.9M off him and 9 fewer dead, 1.3M more leftover spirits in the first (**Estimate**). About 2% of him.
 - **Corrects the third study,** which advised to leave the bug alone because a fourth spirit in the winter would hurt. It hurts more in the second window.
-- **Upstream:** AzerothCore's current code has it too, and its open issue #24171 ("1st spirit only, 2nd transition") looks like the same fault.
+- **Upstream:** AzerothCore's current code has the bug too, and its open issue #24171 ("1st spirit only, 2nd transition") looks like the same fault. Its open
+  pull request #29058 (platform timings) holds the line since 2026-12-26 but does not name the spirit. It is approved, and on hold until its author has
+  heroic sniffs for the timings. Once it is merged, our own line goes.
 - **Works if** no spirit comes later than 10 s after its cast, and second windows begun with 15 or more alive lose 6 or fewer. **Back out if** the first
   window's dead rise by more than 2 a pull.
 
