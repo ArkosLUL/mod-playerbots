@@ -286,7 +286,7 @@ void RefreshDuties(LkState& st, Player* bot, Creature* boss, uint32 now)
     if (st.phase != was && IsWinter(st.phase))
         st.winterMs = now;
     if (st.phase == IccLichKingPhaseId::Winter2 && getMSTimeDiff(st.winterMs, now) < WINTER_SIDE_MS)
-        PickWinterSide(st, bot, boss, members, st.phase != was);
+        PickWinterSide(st, bot, members, st.phase != was);
     st.ringStandable = RingStandable(bot);
 
     UpdateQuake(st, boss, now);

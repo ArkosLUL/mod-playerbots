@@ -82,14 +82,16 @@ constexpr float GROUP_DEG[WINTER_GROUPS] = {0.0f, 25.5f, -25.5f};
 constexpr float FAR_GROUP_DEG = 20.5f;
 constexpr uint8 MIDDLE_GROUP = 0;
 constexpr float GROUP_RADIUS = 54.0f;
-constexpr float WINTER_SIDES[] = {0.0f,   15.0f,  345.0f, 30.0f, 330.0f, 45.0f, 315.0f,
-                                  60.0f, 300.0f, 75.0f,  285.0f, 90.0f, 270.0f};
-constexpr float FIRST_SIDES_ONLY[] = {105.0f, 120.0f, 240.0f, 255.0f};
+constexpr float WINTER_SIDES[] = {0.0f,   15.0f, 345.0f, 30.0f, 330.0f, 45.0f,  315.0f, 60.0f, 300.0f,
+                                  75.0f, 285.0f, 90.0f,  270.0f, 105.0f, 120.0f, 240.0f, 255.0f};
 constexpr float WINTER_HALF_DEG = 30.0f;
 constexpr float WINTER_ARC_STEP = 5.0f;
-constexpr float WINTER_QUAKE_R = 38.0f;
+constexpr float WINTER_STORM_R = 45.0f;
 constexpr float WINTER_PUDDLE_CLEAR = 5.0f;
-constexpr float HELD_BEARING_MIN = 5.0f;
+constexpr float RUN_STEP = 1.0f;
+constexpr float UNDERFOOT = 1.5f;
+constexpr float PUDDLE_YARD_COST = 2.0f;
+constexpr float SIDE_KEPT_YD = 5.0f;
 constexpr float GROUP_SPACING = 0.8f;
 constexpr size_t SPHERE_GUARDS = 4;
 constexpr size_t SPHERE_SHOOTERS = 2;
@@ -142,22 +144,44 @@ Position RaidMiddle(std::vector<Player*> const& members, Position const& otherwi
     return Position(middle(xs), middle(ys), FLOOR_Z);
 }
 
-uint32 SideFouls(std::vector<PuddleInfo> const& puddles, Position const& from, float side)
+uint32 SideFouls(std::vector<PuddleInfo> const& puddles, float side)
 {
     uint32 fouls = 0;
     for (float off = -WINTER_HALF_DEG; off <= WINTER_HALF_DEG; off += WINTER_ARC_STEP)
-    {
-        for (float const r : {WINTER_QUAKE_R, SPUR_HOLD, GROUP_RADIUS})
+        for (float const r : {SPUR_HOLD, GROUP_RADIUS})
         {
             Position const spot = PolarSpot({side + off, r});
             fouls += std::count_if(puddles.begin(), puddles.end(), [&](PuddleInfo const& puddle)
                                    { return puddle.pos.GetExactDist2d(spot) < puddle.radius + WINTER_PUDDLE_CLEAR; });
         }
 
-        fouls += SegmentClear(puddles, from, PolarSpot({side + off, SPUR_HOLD}), &from) ? 0 : 1;
+    return fouls;
+}
+
+float RunOutCost(std::vector<PuddleInfo> const& puddles, std::vector<Player*> const& members, float side)
+{
+    Position const to = PolarSpot({side, GROUP_RADIUS});
+    float cost = 0.0f;
+    size_t runners = 0;
+    for (Player* member : members)
+    {
+        if (IsLkTankPlayer(member) || member->GetVehicle())
+            continue;
+
+        ++runners;
+        Position const from = member->GetPosition();
+        float const length = from.GetExactDist2d(to);
+        for (float walked = 0.0f; walked < length; walked += RUN_STEP)
+        {
+            Position const spot = Toward(from, to, walked);
+            bool const wet = std::any_of(puddles.begin(), puddles.end(), [&spot](PuddleInfo const& puddle)
+                                         { return puddle.pos.GetExactDist2d(spot) < puddle.radius + UNDERFOOT; });
+            cost += (spot.GetExactDist2d(LK_CENTER) < WINTER_STORM_R ? RUN_STEP : 0.0f) +
+                    (wet ? PUDDLE_YARD_COST * RUN_STEP : 0.0f);
+        }
     }
 
-    return fouls;
+    return runners ? cost / static_cast<float>(runners) : 0.0f;
 }
 
 bool InCone(Position const& at, Position const& tank, Position const& member)
@@ -792,38 +816,28 @@ void PickFirstSide(LkState& st, Player* bot, Creature* boss, std::vector<Player*
         nearest = apart;
     };
     std::for_each(std::begin(WINTER_SIDES), std::end(WINTER_SIDES), consider);
-    std::for_each(std::begin(FIRST_SIDES_ONLY), std::end(FIRST_SIDES_ONLY), consider);
     st.winterDeg = static_cast<uint16>(best);
 }
 
-void PickWinterSide(LkState& st, Player* bot, Creature* boss, std::vector<Player*> const& members, bool first)
+void PickWinterSide(LkState& st, Player* bot, std::vector<Player*> const& members, bool first)
 {
-    Position const from = RaidMiddle(members, boss->GetPosition());
-    float const held = from.GetExactDist2d(LK_CENTER) >= HELD_BEARING_MIN
-                           ? LK_CENTER.GetAbsoluteAngle(from) * 180.0f / static_cast<float>(M_PI)
-                           : 0.0f;
     std::vector<PuddleInfo> const puddles = PuddlesSeen(bot);
-    float best = WINTER_SIDES[0];
-    std::pair<uint32, float> bestRank;
-    bool found = false;
+    auto const rankOf = [&](float side)
+    { return std::pair<uint32, float>(SideFouls(puddles, side), RunOutCost(puddles, members, side)); };
+    float best = first ? WINTER_SIDES[0] : static_cast<float>(st.winterDeg.Get());
+    std::pair<uint32, float> bestRank = rankOf(best);
     if (!first)
-    {
-        best = static_cast<float>(st.winterDeg.Get());
-        bestRank = {SideFouls(puddles, from, best), 0.0f};
-        found = true;
-    }
+        bestRank.second -= SIDE_KEPT_YD;
 
     for (float const side : WINTER_SIDES)
     {
         if (side != WINTER_SIDES[0] && !SideStands(bot, side))
             continue;
 
-        float const apart = std::fabs(side - held);
-        std::pair<uint32, float> const rank(SideFouls(puddles, from, side), std::min(apart, 360.0f - apart));
-        if (found && !(rank < bestRank))
+        std::pair<uint32, float> const rank = rankOf(side);
+        if (!(rank < bestRank))
             continue;
 
-        found = true;
         best = side;
         bestRank = rank;
     }

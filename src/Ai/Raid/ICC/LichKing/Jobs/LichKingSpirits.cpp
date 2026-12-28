@@ -355,11 +355,18 @@ uint8 SideAfterWinter(LkState const& st)
     return st.winterDeg.Get() > 0 && st.winterDeg.Get() < 180 ? SIDE_WEST : SIDE_EAST;
 }
 
-float PileTurn(LkState const& st) { return SideAfterWinter(st) == SIDE_WEST ? -1.0f : 1.0f; }
+float PileTurn(LkState const& st)
+{
+    float const deg = st.winterDeg.Get();
+    if (SideAfterWinter(st) == SIDE_WEST)
+        return deg > SideDeg(SIDE_WEST) ? 1.0f : -1.0f;
+
+    return deg > 0.0f && deg < SideDeg(SIDE_EAST) ? -1.0f : 1.0f;
+}
 
 Position AsideSpot(LkState const& st, Player* bot)
 {
-    bool const back = st.quakeSecond ? SideAfterWinter(st) == SIDE_WEST : st.out.gap != FREE_GAP;
+    bool const back = st.quakeSecond ? PileTurn(st) < 0.0f : st.out.gap != FREE_GAP;
     Position spot = PolarSpot({st.winterDeg.Get() + (back ? -ASIDE_TURN : ASIDE_TURN), ASIDE_R});
     if (!st.quakeSecond && spot.GetExactDist2d(FirstCamp()) > ASIDE_HEALED)
         spot = Toward(FirstCamp(), spot, ASIDE_HEALED);
