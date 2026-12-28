@@ -1004,7 +1004,10 @@ bool YoggSaronBrainLinkAction::Execute(Event /*event*/)
         RaidObs::NoteDerived(bot, "yogg.raylink", blocked ? "held" : "clear");
 
     if (blocked)
+    {
+        YoggSaronHoldWalkForDeathRay(botAI);
         return false;
+    }
 
     return MoveNear(bot->GetMapId(), x, y, bot->GetPositionZ(), sPlayerbotAIConfig.ContactDistance,
                     MovementPriority::MOVEMENT_FORCED);

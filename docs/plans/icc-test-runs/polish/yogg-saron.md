@@ -167,13 +167,16 @@ the Brain Link walks traced one by one.
    taken or kept.
 2. **Brain Link into a ray.** The walk to the partner had no ray test. The dodge ends, the link walks back: 10 of the 24
    hits on bots no Constrictor held, 4 deaths. Round 6's shorter dodge made it likelier. It now asks
-   `YoggSaronWalkMeetsDeathRay`. Replayed: 541 of 3366 walks held, among them the last walk of 9 of the 10.
+   `YoggSaronWalkMeetsDeathRay`. Replayed: 541 of 3366 walks held, among them the last walk of 9 of the 10. Review: a
+   refused walk left the one under way running, and rays move: 73 walks that began clear met one before the bot's next
+   order. A held link now stops that walk too, as the portal and detour walks do.
 3. **The Brain hold ended early.** In both fourth trips from 33% the first dealers took 0.3% in about 4 s, the pace read as
    0.05% a second, and `finish` came some 20 s early, before most had arrived. The Crusher went into phase 3 at 69 and 66%. A
    pace now needs 2% lost, else the default stands.
 4. **Portal walks given up.** A bot that had reached its spot and dodged away was measured against that arrival, so 6 s
    later its way back counted as stuck, for 4 s: 57 of 262 late entries, 49 after an arrival. Such a bot now starts over.
-   B 12's healer lost ~3 s to it after a fear. C 14's was held by a Constrictor for 6.7 s, not by this.
+   B 12's healer lost ~3 s to it after a fear. C 14's was held by a Constrictor for 6.7 s, not by this. All his walks
+   share this latch (phase 1 station, wells, exit, beacons), so they start over the same way.
 
 **Not built.** The shaman's totems (State): 0 of 10 dry. Dealers under 40% fighting on while their healer is late: two
 pulls, and a reflected hit kills.

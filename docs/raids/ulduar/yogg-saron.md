@@ -270,7 +270,7 @@ same read (`YoggSaronEncounterActive`, [why](../../engine/action-selection.md#mu
 still wins; `rti` is only a per-bot room tag. A direct `Attack()` has no distance cap, only line of sight, which is what
 makes the Brain reachable.
 
-- **Never a target above z 340** (`YoggSaronAbovePlatform`; nothing of the encounter stands over 334): Thorim's Captured
+- **Never a target above z 340** (`YoggSaronAbovePlatform`; nothing bots fight here stands over 334): Thorim's Captured
   Mercenary Soldiers can chase a healer and hang at z 380-420 over the platform. Through the `dps target` fallback 14
   raiders climbed to them and pulled Auriaya, whose own floor rule then teleports everyone below z 410 up to her. One that
   gets down is fought when nothing else is there.
@@ -516,7 +516,7 @@ apart costs damage and 2 Sanity a second (63803), else 63804.
   dodges and the fear counter.
 - **It never walks closer to a Death Ray** (`yogg.raylink` `held`), like every other walk here: it ranks under the dodge,
   so it took bots back the moment the dodge ended. 9 of the 10 it led to a hit would have stood still, for 16% of its
-  walks held.
+  walks held. A held link also stops a walk under way into the ray, as rays move, and leaves the tick to casts.
 - It stands down for a brain team bot with a portal walk pending (closing cost one wave its healer), and in phase 3
   stops at Crush range of a live unstunned Crusher.
 - **A pair that goes below together keeps its link**: only 10 yd of height breaks it. So below, a bot takes its

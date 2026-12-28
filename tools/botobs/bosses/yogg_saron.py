@@ -281,7 +281,7 @@ SPELL_PORTAL_CLICK_VISUAL = 51347
 SPENT_CLICK_WINDOW_MS = 300
 PORTAL_LATE_ENTRY_MS = 2000
 
-# Nothing of the encounter stands above it; a longer gap between two snapshots counts as this much.
+# Nothing bots fight here stands above it; a longer gap between two snapshots counts as this much.
 PLATFORM_MAX_Z = 340.0
 OFF_PLATFORM_GAP_MS = 600
 OFF_PLATFORM_MIN_S = 20
