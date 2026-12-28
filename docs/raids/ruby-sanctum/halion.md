@@ -79,6 +79,7 @@ back:
 - **Nobody makes threat before the tank**: until a tank has held Halion 1.5 s or the opener ends, healers
   heal only below 80% health and no resistance aura goes up. Both turned him on a healer in the first
   second. At 50% the healers outside hold back the same way for 2.5 s after he wakes, shields and Penance ahead included (`IsHalionHealEarly`).
+  Heals that answer or run ahead of a forecast hit still go: his first two swings can kill the tank.
 - **For 12 s after a dragon wakes no other tank hits him** (`SPARE_TANK_HOLD_MS`) while his own lives. Their Icy Touch took him, his tank
   spent the taunt to get him back, and the next dealer he turned on died: 9 of 13, against 0 of 10 with the taunt ready.
 
@@ -219,7 +220,7 @@ and at the tank's place the blast reaches nobody else.
   bot that can't reach its place holds its own gap.
 - **No path crosses a patch or his mouth** (`AroundFires`), except from 6 s before a volley: a carrier who dies near
   the ball leaves one where the clump will stand. The walks to a portal, in either realm, go round too. The mouth is a 13 yd circle
-  round the tank who holds him (`WithTheMouth`): Cleave jumps up to 11 yd from the tank to whoever is before the dragon.
+  round the tank, or the dealer standing in for one, who holds him (`WithTheMouth`): Cleave jumps up to 11 yd from the tank to whoever is before the dragon.
   A meteor's crossing goes straight.
 - **Whoever stands in a patch under beams leaves it** (`StepOutOfFire`) for the nearest clear spot no beam reaches on the way. Holding
   one's own gap alone kept carriers in the patch they had just left behind.

@@ -162,9 +162,10 @@ a mage crits:
 
 With one of the raid killed by a swing there 2 of 10 pulls were won, else 20 of 48. C lost two pulls (24 dead) in the opening this way. Now the other tanks hold
 off a dragon for 12 s after he wakes, while his tank lives, and the healers outside for 2.5 s at 50%, below 80% health excepted. Cost: 64k a spare tank, 0.2% of him at most.
+Not covered: heals on a forecast hit still go, and a Renew cast up to 3 s before 50% ticks on. In 3 of the 10 pulls the priest's shield was such an answer.
 
 **3. No walk past his mouth.** 24 of the 43 Cleave deaths under a tank were on a walk to a place. In two pulls 6 and 5 came out of the exit portal and went straight to the
-ball on the other flank, 8 to 10 yd from the tank. Walks to a place, a portal or a carrier's slot now go round a 13 yd circle about the tank who holds him. Replay of 60
+ball on the other flank, 8 to 10 yd from the tank. Walks to a place, a portal or a carrier's slot now go round a 13 yd circle about the tank, or his stand-in, who holds him. Replay of 60
 pulls: 4.3 s a pull in Cleave's reach before, none after, 0.9 s more walking a pull. A meteor's crossing stays straight, and inside nothing changes from 6 s before a volley.
 
 **4. Out of the patch under beams.** A carrier drops his patch, a volley is due, and the rule "hold your own gap" held him in the fire: 29 of 304 stays of 4 ticks or more, 17

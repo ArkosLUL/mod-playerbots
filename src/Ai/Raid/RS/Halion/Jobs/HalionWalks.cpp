@@ -82,7 +82,7 @@ std::vector<Circle> WithTheMouth(HalionState const& state, Player* bot, std::vec
 {
     HalionDragon const& dragon = DragonIn(state, RealmOf(bot));
     Player* tank = dragon.active ? PlayerOf(bot, dragon.victim) : nullptr;
-    if (tank && tank != bot && IsTankPlayer(tank))
+    if (tank && tank != bot && (IsTankPlayer(tank) || OwnsDragon(state, tank)))
         circles.push_back({At(tank), MOUTH_KEEP});
 
     return circles;
