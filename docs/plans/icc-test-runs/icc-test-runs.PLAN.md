@@ -1587,14 +1587,17 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     p95 gap 321 ms: Malygos 30 (30), 4:22; Halion 27 (24), 7:09, 19 and 7:15 before, so the later cooldowns cost nothing; the Lich King 25H 0 (best 16%, median 39%), 25N 15 (A 7, B 1, C 7).
   - **275**, 21:21 to 21:44 on `ec5f27c32` (the druid's Rebirth change of the contributions session), speed kill off, 120 raids, p95 gap 312 ms: Malygos' round 4 at 25N 30 (30), 6:00;
     Halion r16 25H 27 (23: A 11, B 6, C 6), 7:22, 25N 30 (30), 4:32. 32 times a druid left its form for Rebirth, 31 were back in it, a median 1.5 s later, the last died first.
-  - **276**, from 21:48 on `fa6d0178e`, speed kill off: 10 Malygos timing raids at 25N with pmon alone on the server, then the Lich King's r72 without r71 30 a size and Malygos' round 4
-    30 at 10N. The 10 timing raids with the speed kill on wait for a later window (dumps to `build-toc-wt/perf/_pmon/eoe-after4/speed`).
+  - **276**, 21:48 to 22:20 on `fa6d0178e`, speed kill off, 90 raids, p95 gap 312 ms: 10 Malygos timing raids at 25N with pmon alone on the server, then the Lich King's r72 without r71, 25H 0
+    (best 14%, median 39%), 25N 19 (A 6, B 5, C 8; 15 to 17 with r71); Malygos' round 4 at 10N 28, 8:00.
+  - **277**, 22:26 to 22:33 on the same build, speed kill on: only the other 10 Malygos timing raids, all kills (`build-toc-wt/perf/_pmon/eoe-after4/speed`).
+  - **278:** speed kill off. Malygos 10N 30 again (his session wants 7:50) with `rr/eoe` merged, which changes healers in every raid: those without a target stay in combat mode while the group
+    fights. The Lich King 30 a size with 472's core fix.
   - **The Lich King's r71 is out** (`fa6d0178e`, 471's own limit): Infest killed 45 and 36 of the seven at 25H, 27 before.
   - **Merged:** a pull's trace ends only when its own boss resets (`d6ac4f7ee`). Putricide's walks home count as needed (`bb5091a02`); his r44 `positions` found no layout that saves clear walking.
     Known, not built: Auriaya's `BelowFloor` teleports everybody under z 410 once she fights, a raid in Yogg-Saron's room too.
   - **Lanes merged:** Halion r16 (`36609c68a`, plan `polish/plans/halion-r16-tactics.md`: inside dealers ease off from outside step 6, Curse of Weakness), Lich King r72 (`0ef28c485`: the Defile
-    at the return from his sword lands off the raid's way). None runs. The fourth Lich King study ([lich-king-race-study](../lich-king-race-study/lich-king-race-study.PLAN.md)) waits for the
-    user's picks in its session.
+    at the return from his sword lands off the raid's way). **Run:** Halion r17 `fix` in `rt-polish-vezax` (why a lost tank ends the pull, and why warriors and druids outside die three times
+    as often as paladins), Lich King r73 `build` in `rt-polish-the-lich-king` (472's proposals 2 to 4); briefs in the scratchpad's `window276/lanes/` and `window278/lanes/`.
   - **Questions to the user:** each raid healer of the Lich King heals a different member after an Infest, nearest to 90% first (asked at 18:45, recommended); Halion's design B with the paladin
     outside and the warrior inside; closing the bosses that win every pull.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
@@ -5730,6 +5733,11 @@ proposal of the study is agreed.
        were an estimate: in window 261 as many died 14 to 30 yd out as at the pile (10; 9.3 at the pile's rate). Judged by the study's own limit, out if Infest deaths
        among the seven rise by more than 5 in 30 pulls.
      - r63's heals ahead of Infest stay. Next a round tops up raiders under 60% health before each Infest.
+472. **The fourth Lich King study's proposals 1 to 7 are picked** (2026-12-28, the user in the research session), 8 is not:
+     `docs/plans/lich-king-race-study/lich-king-race-study.PLAN.md` § Proposals, in this order:
+     - 1, the core's floor fix for the late Raging Spirit, first, alone. Then 2 to 4 in one round (r73), 5 and 6 in the next, 7 in a round of its own once 2 holds by its "Works if".
+     - The figures the rounds are judged against come from windows with r72 in and r71 out.
+     - 1 is one line in the core's `instance_icecrown_citadel.cpp`, the same as in AzerothCore's open #29058, so it goes once that is merged.
 
 ## Facts
 
