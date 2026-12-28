@@ -288,3 +288,71 @@ No new places on map 603.
 | Heroism in trip 3, shaman alive and not benched | 13 of 15 | all | if he is dry again: his totems wait for Heroism |
 | Back line's walks to a target; to their place | 129, 227 / 136, 208 | under 5; under 120 | - |
 | Phase 1's length; Shadow Nova deaths | 142 s; 0.5 | the same | 4: over 155 s, or over 0.9 |
+
+## Round 6 (HEAD `cc967baf5`, judged on 30 pulls with no Keeper of `3fdde6d96` and 30 with Freya of `177bcd0c2`, changed)
+
+Step `positions`, built from [its plan](../plans/yogg-saron-r6-positions.md). Both builds hold round 5 and the same
+Yogg-Saron code.
+
+**Read.** `--survival` and `walks.py` over the 60 pulls; the plan's replays run again, with the same figures; the
+shaman's third trip in 221 and 246.
+
+**Verdict on round 5: works, stays, one line met**
+
+| | Aim, out | No Keeper: A / B / C | Freya | |
+|---|---|---|---|---|
+| Kills | 8 | 9 / 9 / 10 | 9 / 9 / 10 | works |
+| Guardians taken by Righteous Defense over 45 yd off | under 0.5; 1 | 0.1 / none / 0.1 | 0.1 | works |
+| Raiders killed by a Guardian before the first tank | 1.3, 0.5; 2.2, 1.0 | 1.3 / 0.8 / 0.8 | 0.60 | works |
+| Saves beside a health button, B | 1.5 | 2.3 of 4.1 | 1.7 of 2.6 | works |
+| First tank death | +204; +185 s | +194 s, in 6 | +196 s, in 2 | in 6 pulls, was 14 |
+| Pulls with over 10 repeated totem calls | 0 | 0 | 0 | works |
+| Heroism in trip 3, shaman alive and not benched | all; dry again | 2 of 2, 2 of 3, 2 of 2 | - | **dry in 246** |
+| Back line's walks to a target; to their place | 5; 120 | 0; 75 / 99 / 84 | 0; 89 | works |
+| Phase 1's length; its deaths of any cause | 142 s, 0.5; 155 s, 0.9 | 143 s; 0.40 | 141 s; 0.63 | works |
+
+- **246 (B):** the shaman reached the Brain with 4% mana and sat under 4% until 44 s into the trip, `lustready` all
+  along. In the 60 s before the portals to 45 s after them he cast 8 Tremor, 5 Healing Stream and 4 Windfury Totems. The
+  pull needed a fourth trip and killed at 11:51. In 221 (A) he was benched. The line says his totems wait for Heroism:
+  not built, as a `positions` round builds only its plan.
+
+**Picked, and why.** Two dodges make the bots run when standing would do; seconds of walking a pull, all bots:
+
+1. **Malady of the Mind, 180 (Freya 158).** The jump picks somebody within 10 yd of the holder **as the fear ends**.
+   Bots ran a full 18 yd as it began: 7 stood within 15 yd then, 2 would have been in reach at the end. The rule read
+   63830 only, so nobody dodged a fear that had jumped (63881), and 48% of those jumped on. The phase 2 dodge and the
+   body detour did not know of it and gave the last walk of 76 of the 149 bots in reach as a first fear ended.
+2. **Death Rays, 153 (129).** `FindNearestCreature(9)` adds both sizes: the dodge began 11-12 yd off, also from a ray
+   moving away, and ended 14 off.
+
+Left alone: the walk to the portals, the illusion rooms and the phase 1 station (State, "Tried and rejected").
+
+**The fix.** Bots stand and cast until the fear is about to end or a ray comes.
+
+1. `YoggSaronPhase2SpacingAction`, its trigger: Malady joins this node. In the last 3 s of either fear, from within 14
+   yd of the holder to the nearest spot 15 yd off; kept in the retry that gives up rays; cuts into a walk in flight. The
+   Malady node is gone.
+2. Rays: from within 9 yd centre to centre, or within 6 of its present leg, to 11 and 8. `YoggSaronDeathRayComing`
+   answers trigger, cast cut and `yogg.deathray`; the test is `YoggSaronRayLeg.h` with a native test. The route tests
+   keep 9 and 14.
+3. Reader: `WALK_JOBS` for the portal, exit, illusion room and brain spot walks, so the melee's needless walks read 16 s
+   a bot, not 31: a correction, not a gain. The scoreboard skips a reader without a hook function, so it has an empty
+   `walk_areas`. `--survival` has a line for the table below.
+
+No new places on map 603: every spot comes from the same sweep, outside the body's ring and within 55 yd. Shared code:
+none; `MoveAwayFromPlayerWithDebuffAction` and `TooCloseToPlayerWithDebuffTrigger` have no user left.
+
+**Next window should show** (30 pulls each, `--survival --window <report>`)
+
+| No Keeper / Freya | Was | Aim | Back out |
+|---|---|---|---|
+| Dodges on the platform, median | 417 / 361 s | under 300 / 270 | both: over 370 / 330 |
+| Malady's jumps a pull | 3.8 / 3.8 | under 2.8 | 1: over 4.5 |
+| Raiders hit by a Death Ray, all pulls | 11 / 13 | the same | 2: over 22 |
+| Bots into a portal over 2 s late, a pull (`--portals`) | 4.7 / 3.9 | the same | over 7: 1 off for a bot's last run to an open portal |
+| Kills | 28 / 28 | 8 a design | a design under 8 with a line above crossed |
+
+Replayed: Malady 197 to 94 s (177 to 87) and 2.7 to 1.7 jumps (2.9 to 1.3); rays 147 to 74 s (130 to 66), hits 18 to 16
+(19 to 16), with bots half a second late 18 to 19 (24 to 21). It plays each dodge alone. The kill should come under 5 s
+sooner (a guess), as phase 2 runs on the portal clock. Not in the plan: a bot on its last run to an open portal now dodges
+a fear too. In these traces about 0.6 such bots a pull stood within 14 yd of its holder.

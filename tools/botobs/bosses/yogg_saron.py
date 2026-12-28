@@ -280,6 +280,11 @@ PORTAL_DESPAWN_MS = 25000
 SPELL_PORTAL_CLICK_VISUAL = 51347
 SPENT_CLICK_WINDOW_MS = 300
 PORTAL_LATE_ENTRY_MS = 2000
+
+# Nothing of the encounter stands above it; a longer gap between two snapshots counts as this much.
+PLATFORM_MAX_Z = 340.0
+OFF_PLATFORM_GAP_MS = 600
+OFF_PLATFORM_MIN_S = 20
 PLAN_ROUND_MS = 50
 PORTAL_NEAR_SPOT_YD = 8.0
 BODY_DETOUR_NODE = "yogg-saron body detour action"
@@ -438,6 +443,7 @@ SPELL_LUSTS = {32182: "Heroism", 2825: "Bloodlust"}
 LUST_AURA_LAG_MS = 1000
 BRAIN_LUST_TRIP = 3
 BRAIN_LUST_OVER_PCT = 53.0
+BRAIN_EARLY_FINISH_MS = 20000
 LUST_BURN_LEAD_MS = 2000
 # An Immortal Guardian's 5 s channel, 10 and 25. A kick that lands inside the first 1.5 s keeps most of
 # its 166,650 heal off.
@@ -584,7 +590,9 @@ DEATH_RAY_CAST_LOOK_MS = 1500
 NPC_DEATH_RAY = 33881
 DEATH_RAY_WALK_IN_MS = 4000
 DEATH_RAY_WALK_PROBES = {"yogg.rayportal": "portal walk", "yogg.raydetour": "body detour",
-                         "yogg.raymelee": "reach melee", "yogg.rayspell": "reach spell", "yogg.rayheal": "heal reach"}
+                         "yogg.raymelee": "reach melee", "yogg.rayspell": "reach spell", "yogg.rayheal": "heal reach",
+                         "yogg.raylink": "brain link"}
+BRAIN_LINK_WALK = "yogg-saron brain link action"
 DEATH_RAY_CHANNELS = frozenset({
     "Mind Flay", "Mind Sear", "Penance", "Divine Hymn", "Hymn of Hope", "Arcane Missiles", "Blizzard", "Evocation",
     "Drain Life", "Drain Soul", "Drain Mana", "Health Funnel", "Rain of Fire", "Hellfire", "Hurricane",
@@ -8681,14 +8689,75 @@ def brain_lust(waves: list[int], brain: list[list], casts: list[int], stop: int)
             "fourth": len(waves) > BRAIN_LUST_TRIP}
 
 
-def ray_hits(trace: Trace) -> int:
-    """How often a Death Ray caught a raider, ticks within DEATH_RAY_LOOK_MS of the last counted once."""
-    roster, last, caught = roster_guids(trace), {}, 0
+def ray_catches(trace: Trace) -> list[tuple[int, int]]:
+    """(when, whom) a Death Ray caught, ticks within DEATH_RAY_LOOK_MS of the last counted once."""
+    roster, last, caught = roster_guids(trace), {}, []
     for rec in trace.of("dmg"):
         if rec.get("sp") in SPELL_DEATH_RAY_DAMAGE and rec.get("d") in roster:
-            caught += rec["t"] - last.get(rec["d"], -DEATH_RAY_LOOK_MS - 1) > DEATH_RAY_LOOK_MS
+            if rec["t"] - last.get(rec["d"], -DEATH_RAY_LOOK_MS - 1) > DEATH_RAY_LOOK_MS:
+                caught.append((rec["t"], rec["d"]))
             last[rec["d"]] = rec["t"]
     return caught
+
+
+def ray_hits(trace: Trace) -> int:
+    return len(ray_catches(trace))
+
+
+def link_ray_hits(trace: Trace) -> int:
+    """How many of `ray_hits` caught a raider no Constrictor held, within DEATH_RAY_LOOK_MS of a Brain Link walk."""
+    walks: dict[int, list[int]] = collections.defaultdict(list)
+    for rec in trace.of("move"):
+        if rec.get("ok") and rec.get("by") == BRAIN_LINK_WALK:
+            walks[rec["g"]].append(rec["t"])
+    grabs = aura_windows(trace, SPELL_SQUEEZE)
+    return sum(any(0 <= when - walk <= DEATH_RAY_LOOK_MS for walk in walks[guid])
+               and not any(guid == held and first <= when <= last for held, first, last in grabs)
+               for when, guid in ray_catches(trace))
+
+
+def off_platform(trace: Trace) -> tuple[float, int]:
+    """Dealer-seconds with a target above PLATFORM_MAX_Z, and the raiders who went up there themselves."""
+    dealers = {guid for guid in roster_guids(trace) if trace.role(guid) in ("melee", "ranged")}
+    raiders, up, spent, last = set(roster_guids(trace)), set(), 0, None
+    for snap in trace.of("snap"):
+        units = {unit[0]: unit for unit in snap.get("u", [])}
+        high = {guid for guid, unit in units.items() if unit[3] > PLATFORM_MAX_Z}
+        if snap["t"] >= 0:
+            up |= high & raiders
+            if last is not None:
+                spent += min(snap["t"] - last, OFF_PLATFORM_GAP_MS) * sum(
+                    units[guid][5] > 0 and units[guid][7] in high for guid in dealers & units.keys())
+        last = snap["t"]
+    return spent / 1000, len(up)
+
+
+def late_entries(trace: Trace, waves: list[int]) -> tuple[int, int]:
+    """Bots into a portal over PORTAL_LATE_ENTRY_MS late, and those whose walk there stood given up meanwhile."""
+    walks: dict[int, list[tuple[int, bool]]] = collections.defaultdict(list)
+    for rec in notes(trace, "yogg.walk"):
+        node, _, state = str(rec.get("txt", "")).partition(" ")
+        if node == "enter":
+            walks[rec["g"]].append((rec["t"], state == "gaveup"))
+    late = given = 0
+    for rec in trace.of("cast"):
+        if rec.get("sp") != SPELL_ILLUSION_ROOM:
+            continue
+        start = next((wave for wave in reversed(waves) if wave <= rec["t"] <= wave + PORTAL_DESPAWN_MS), None)
+        if start is None or rec["t"] - start <= PORTAL_LATE_ENTRY_MS:
+            continue
+        late += 1
+        own = [walk for walk in walks[rec["s"]] if walk[0] <= rec["t"]]
+        ends = [walk[0] for walk in own[1:]] + [rec["t"]]
+        given += any(gave and end > start for (_, gave), end in zip(own, ends))
+    return late, given
+
+
+def early_finishes(trace: Trace, waves: list[int]) -> int:
+    """Trips whose hold on the Brain was let go with over BRAIN_EARLY_FINISH_MS of Induce Madness left."""
+    starts = [rec["t"] for rec in notes(trace, "yogg.brainhold") if rec.get("txt") == "finish"]
+    return sum(any(wave <= when < wave + INDUCE_MADNESS_CAST_MS - BRAIN_EARLY_FINISH_MS for when in starts)
+               for wave in waves)
 
 
 def survival_row(trace: Trace) -> dict:
@@ -8728,7 +8797,8 @@ def survival_row(trace: Trace) -> dict:
            "charms": [(when, guid, next((phase for phase, start, stop in spans if start <= when <= stop), 0),
                        guid in teleported) for guid, when in sorted(charmed.items(), key=lambda item: item[1])],
            "walking": states["walking"], "standing": states["still with a target"] + states["still without"],
-           "walks": walks, "phase3": None, "rays": ray_hits(trace),
+           "walks": walks, "phase3": None, "rays": ray_hits(trace), "link_rays": link_ray_hits(trace),
+           "strays": off_platform(trace), "late": late_entries(trace, waves), "early": early_finishes(trace, waves),
            "dodged": sum(walk.ms for bot in bots_of(trace, end).values() for walk in bot.walks
                          if walk.rule in PLATFORM_DODGES) / 1000,
            "jumps": sum(rec.get("sp") == SPELL_MALADY_JUMP and not rec.get("r") for rec in trace.of("aura")),
@@ -8834,7 +8904,8 @@ SURVIVAL_WAS = {
                   "beside": "was 90% and 0.63", "area": "was 2.23 of 3.00, 89% back", "tank": "was 204 s in 14 of 30",
                   "burn": "was 164 s and 53 s", "mauled": "was 1.73",
                   "defenses": "was 10.2, 3.0 over it, 49 of 217 and 41 of 90", "saves": "was 2.5 and 0.3",
-                  "dodges": "was 417 s, 3.8 and 11 on 3fdde6d96",
+                  "dodges": "was 283 s, 2.6 and 17 on 2ec4d1f28", "link": "was 2",
+                  "strays": "was 1003, 3 and 1", "late": "was 4.4, 1.13", "early": "was 2",
                   "flips": "was melee 10.1 (0.07), ranged 2.2 (0.20), hunter 2.6 (0.10), heal 2.5 (0.03)",
                   "full": "was 23%"},
     "Freya": {"kills": "was 29 of 30, three waves in 30", "trips": "was 29, 26 and 15%",
@@ -8845,7 +8916,8 @@ SURVIVAL_WAS = {
               "beside": "was 98% and 0.37", "area": "was 1.20 of 1.40, 91% back", "tank": "was 234 s in 1 of 30",
               "burn": "was 129 s and 41 s", "mauled": "was 0.63",
               "defenses": "was 6.1, 2.1 over it, 10 of 119 and 20 of 64", "saves": "was 1.5 and 0.2",
-              "dodges": "was 361 s, 3.8 and 13 on 177bcd0c2",
+              "dodges": "was 229 s, 2.7 and 21 on 2ec4d1f28", "link": "was 8",
+              "strays": "was 1624, 5 and 1", "late": "was 4.0, 0.77", "early": "was 0",
               "flips": "was melee 8.6 (0.07), ranged 1.4 (0.07), hunter 1.2 (0), heal 1.5 (0.03)",
               "full": "was 26%"}}
 
@@ -8903,6 +8975,14 @@ def survival_lines(rows: list[dict]) -> list[str]:
         f"dodges on the platform: a median {middle([row['dodged'] for row in rows])} of walking, all bots;"
         f" Malady of the Mind jumped {sum(row['jumps'] for row in rows) / pulls:.1f} times;"
         f" raiders hit by a Death Ray {sum(row['rays'] for row in rows)} in all pulls{was('dodges')}",
+        f"  of them on a Brain Link walk, no Constrictor holding them: {sum(row['link_rays'] for row in rows)}{was('link')}",
+        f"dealer-seconds on a target above the platform: {sum(row['strays'][0] for row in rows):.0f}, over"
+        f" {OFF_PLATFORM_MIN_S} in {sum(row['strays'][0] > OFF_PLATFORM_MIN_S for row in rows)} pulls; raiders up there"
+        f" in {sum(row['strays'][1] > 0 for row in rows)}{was('strays')}",
+        f"into a portal over {PORTAL_LATE_ENTRY_MS // 1000} s late: {sum(row['late'][0] for row in rows) / pulls:.1f},"
+        f" {sum(row['late'][1] for row in rows) / pulls:.2f} of them with their walk given up{was('late')}",
+        f"trips that let the held Brain go with over {BRAIN_EARLY_FINISH_MS // 1000} s left:"
+        f" {sum(row['early'] for row in rows)}{was('early')}",
     ]
     if not late:
         return lines

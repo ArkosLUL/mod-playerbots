@@ -217,6 +217,50 @@ class Survival(unittest.TestCase):
         self.assertIn("a median 3 s (n 1) of walking, all bots; Malady of the Mind jumped 1.0 times; raiders hit by a"
                       " Death Ray 2 in all pulls", "\n".join(ys.survival_lines([row])))
 
+    def test_a_death_ray_on_a_brain_link_walk(self):
+        linked, held, early = REST[3:6]
+        records = survival_pull() + [
+            *({"t": 40000 if guid != early else 36000, "e": "move", "g": guid, "by": ys.BRAIN_LINK_WALK, "ok": 1}
+              for guid in (linked, held, early)),
+            {"t": 41000, "e": "aura", "sp": ys.SPELL_SQUEEZE, "d": held, "s": YOGG},
+            *({"t": 42000, "e": "dmg", "s": YOGG, "d": guid, "sp": 63884, "a": 9000, "ok": 0}
+              for guid in (linked, held, early))]
+        row = self.read(sorted(records, key=lambda rec: rec.get("t", -1)))
+        self.assertEqual((row["rays"], row["link_rays"]), (3, 1))
+
+    def test_a_target_above_the_platform(self):
+        stray, soldier = REST[3], (1 << 32) | 9
+        records = survival_pull()
+        for rec in records:
+            if rec["e"] == "snap" and 40000 <= rec["t"] < 44000:
+                rec["u"].append([soldier, 0.0, 0.0, 411.0, 0.0, 100.0, 0.0, stray, 0])
+                for row in rec["u"]:
+                    if row[0] == stray:
+                        row[7] = soldier
+        gaps = [after["t"] - before["t"] for before, after in zip(*(lambda s: (s, s[1:]))(
+            [rec for rec in records if rec["e"] == "snap"])) if 40000 <= after["t"] < 44000]
+        row = self.read(records)
+        self.assertAlmostEqual(row["strays"][0], sum(min(gap, ys.OFF_PLATFORM_GAP_MS) for gap in gaps) / 1000)
+        self.assertEqual(row["strays"][1], 0)
+
+    def test_a_late_entry_whose_walk_was_given_up(self):
+        given, slow, prompt = REST[3:6]
+        records = survival_pull() + [
+            note(24000, given, "yogg.walk", "enter gaveup"), note(27500, given, "yogg.walk", "enter walking"),
+            note(20000, slow, "yogg.walk", "enter gaveup"), note(24500, slow, "yogg.walk", "enter walking"),
+            *({"t": when, "e": "cast", "s": guid, "sp": ys.SPELL_ILLUSION_ROOM, "ct": 0, "tr": 1}
+              for guid, when in ((given, 29000), (slow, 28000), (prompt, 26000)))]
+        self.assertEqual(self.read(sorted(records, key=lambda rec: rec.get("t", -1)))["late"], (2, 1))
+
+    def test_a_brain_let_go_early(self):
+        trace = [note(30000, HEALER, "yogg.brainhold", "dots"), note(39000, HEALER, "yogg.brainhold", "finish"),
+                 note(140000, HEALER, "yogg.brainhold", "finish")]
+        records = sorted(survival_pull() + trace, key=lambda rec: rec.get("t", -1))
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "603_7_yogg-saron_1789800000.ndjson"
+            path.write_text("".join(json.dumps(rec) + "\n" for rec in records), encoding="utf-8")
+            self.assertEqual(ys.early_finishes(Trace(path), [10000, 90000]), 1)
+
     def test_the_rules_it_names_are_actions(self):
         source = ACTIONS.read_text(encoding="utf-8")
         for rule in (*ys.WALK_JOBS, ys.PLATFORM_DODGES[0]):
