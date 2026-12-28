@@ -774,3 +774,75 @@ the counted column at 0:20, before the first Embers), 4 last, it costs one judge
 | all | dealers stopped for corporeality | 54 s | 60 s | 78/102/64 s, **missed** |
 
 All four proposals stay. The stops came with them, but step 7 or higher stands at 8.2%, so the stop itself can't be loosened.
+
+## Round 13 (build `a008c11cb`, judged in round 14)
+
+**Verdict** (60 pulls at 25H, 30 at 25N): everything stays.
+
+| Figure | Must show | Measured (A/B/C) |
+|---|---|---|
+| 75% before the third meteor | 48 of 60 | 57 (20/19/18) |
+| 75% | 1:39 | 1:39 |
+| his health at 0:20, 1:00, 1:45, 4:00 | 94, 84, 73.5, 47% | 93.9, 83.3, 73.7, 41.3% |
+| Halion loose, first 10 s | 0.2 s | 0.0 s |
+| Infernos late; waves killing three | 6%; 10 | 2% (1/0/4); 17, **missed** |
+| both hunters 10k or more | 75% | 72% |
+| tank's ranged pull within 3 s | 80% | 78% (91/50/97): B, a warrior, stands on its limit |
+| dealers stopped for corporeality | 60 s | 73 s (103/57/58), **missed**, decision 471 answers it |
+| real Ember tank dead from 6:35 | 1 in 10 | 0 of 57 |
+| kills | | 22 of 60 (8/8/6), clean 6/8/5; 25N 30 of 30 |
+
+**Read.** The 60 pulls of round 12 at 25H (221 waves in phase three), its three reader reports, the brief and the analyst's report. The verdict on round 12 is with it
+in the history: all stays, only the dealers' stops missed.
+
+**1. Heroism at the pull** (`3e3fda1a8`, the user's, 464). One shaman, once a tank has held Halion for 5 s, every size. The shaman who changed realms for
+it stays where his job is. By round 12's times, 10 s sooner puts 75% ahead of the third mark in 46 of 60 pulls, just under the 48 asked for,
+and a meteor still falls at 75% in 11 (21). So the late way in is not mended apart.
+
+**2. Late Infernos** (`e98b91fe0`). Threat summed from the recorded hits names the holder at 6 s in 213 of 221 waves, so a late wave is one where Halion's
+tank gets no lead: 0 at 4 s, 22k in a prompt one, the best other raider 10k in both. Two causes:
+
+- *Misdirection runs out on the wrong target.* Its 4 s start with the first hostile hit of any kind.
+
+  | Started by | Brings | Under 10k |
+  |---|---|---|
+  | a hit on the Inferno | 22k | 7% |
+  | a shot in flight at Halion | 13k | 30% |
+  | an Explosive Shot's tick on Halion | 10k | 50% |
+  | a Combustion mark | 0.6k | |
+
+  Hunter's Mark was cast in 206 of 384 windows.
+- *The tank does nothing until it stands beside him.* In 99 of 149 paladin waves Avenger's Shield flew within seconds of the landing, at Halion.
+
+Now hunters with Misdirection ready stop shooting 3 s before a landing in phase three and cast it 0.7 s before; while it runs they do only what brings the
+Inferno threat. The tank pulls from afar, a death knight with Death Coil when Icy Touch is out of reach or its rune is spent. Replay, held by 5 s: 84% as it was, 88% with the pull, 94% with the hunters, 96% with both; never by 6 s 13.6
+to 3.2%. Cost: about 3.7k damage a hunter a wave. Nobody walks for it, and hunters mostly stood still then (7 to 11% moving).
+
+**Not mended**
+
+- *Stops for corporeality*: the cause is the head count, see the open question.
+- *Ember tank dead from 6:35* (9 of 59): the reader's rule. One was the real Ember tank, five melee death knights standing in, three
+  dealers inside. The reader counts real tanks only now (`bf38be2b5`), with rows for Misdirection's delivery and the tank's pull.
+- *`--guide`'s bars.* A first healer 6.5 s behind the tank passes now (5 s): 14 of 60 pulls missed it and 7 of them won. Embers left to their
+  tank no longer count as a living wave.
+
+**The analyst's report, checked.** "Cast Misdirection only when the Inferno is the next target": waiting after the landing is worse, the pause must lie before it. "Stand-in
+Ember tanks lack heals because prediction and externals ask for a tank": externals go to whoever holds the dragon, and the prediction counts no
+Ember for any tank.
+
+**Places:** none new. **Shared code:** none.
+
+**Next 60 pulls at 25H must show** (`--ahead --window`; 25N where named)
+
+| Change | Figure | Round 12 | Must show | Back if |
+|---|---|---|---|---|
+| 1 | 75% before the third meteor's mark | 17 of 60 | 48 of 60 | under 36: back to phase three |
+| 1 | Halion loose, first 10 s | 0.1 s | 0.2 s | over 0.4 s |
+| 1 | 75% | 1:49 | 1:39 | the health limits |
+| 1 | his health at 0:20, 1:00, 1:45, 4:00 | 94.8, 85.4, 74.9, 47.6% | 94, 84, 73.5, 47% | over 86, 76 or 48.5% at the last three |
+| 2 | Infernos late; waves killing three | 20%; 23 | 6%; 10 | over 20% |
+| 2 | both hunters 10k or more on it | 48% | 75% | 48% or less: the pause goes, the pull stays |
+| 2 | tank's ranged pull within 3 s | hardly any | 80% | under 50%: he stops saving his throw, the pull stays |
+| none | dealers stopped for corporeality | 81 s | 60 s, only with the question's yes | over 81 s: Heroism or the pause made it worse |
+| none | real Ember tank dead from 6:35 | 1 of 59 | 1 in 10 | over it: round 12's last waves |
+| all | 25N | 29 of 30, 4:34 | the same | under 28, or after 4:40 |
