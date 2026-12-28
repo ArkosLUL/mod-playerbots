@@ -51,6 +51,13 @@ bool HasMalygos(Player* bot) { return InPhase<MalygosPhase::P1>(bot) && AggroOf(
 bool OnDisk(Player* bot) { return InPhase<MalygosPhase::P2>(bot) && bot->GetVehicle(); }
 bool OnFoot(Player* bot) { return InPhase<MalygosPhase::P2>(bot) && !bot->GetVehicle(); }
 
+bool TargetSlides(Player* bot)
+{
+    Unit* target = InPhase<MalygosPhase::P2>(bot) ? CurrentTargetOf(bot) : nullptr;
+    Unit* disk = target ? target->GetVehicleBase() : nullptr;
+    return disk && disk->isMoving();
+}
+
 void TickMalygos(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
@@ -131,6 +138,7 @@ void DefineMalygos(EncounterBuilder& e)
     e.Block("malygos", Role::Any, Rule<&InPhase<MalygosPhase::P2>>, Family::Flee);
     e.Exclusive("malygos", Role::Any, Rule<&OnDisk>, 0, {"malygos ride disk", "malygos target", "leave vehicle"});
     e.Block("malygos", Role::Ranged | Role::Heal, Rule<&OnFoot>, Family::Reach | Family::Follow);
+    e.Block("malygos", Role::Any, Rule<&TargetSlides>, Family::SetBehind | Family::TankFace);
     e.Multiplier<RaidVeto>(Family::TankAssist, "malygos", &AimsAtScion);
 
     e.Exclusive("malygos", Role::Any, Rule<&InPhase<MalygosPhase::P3>>, 0, {"eoe fly drake"});

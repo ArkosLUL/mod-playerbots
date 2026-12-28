@@ -272,6 +272,8 @@ cache.
   burn](#after-the-burn-the-adds-from-the-pools).
 - `AimsAtScion` zeroes `tank assist` onto a Scion: that tank ends up standing under it. A `Block` on
   `Flee` keeps bots off the edge.
+- **Nobody walks behind a Nexus Lord while his disk moves** (`TargetSlides`). He rides it, so his
+  own `isMoving()` stays off and `set behind` ran to where he had been.
 - **Mages steal the Nexus Lords' Haste** (57060) with `malygos spellsteal`, off the nearest Lord in
   range, never touching the bot's target: the generic trigger only looks at the current one.
 
