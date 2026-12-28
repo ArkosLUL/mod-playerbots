@@ -1447,10 +1447,11 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
       deaths in 30 pulls. Asked, below. It found a bug for r66: only 2 of 180 warlocks have their circle down before the first Val'kyr wave.
     - Putricide r42 `positions`, on branch `rt/polish-professor-putricide-r42` (`062f442fa`): stand walks give the turn back for instant casts, melee may
       also stop 2, 4 or 6 yd behind him. About 4 to 6 s of a 6:57 kill. Ready for step `build`.
-  - **Next, once the PC is on:** no lane, window or server runs. Start window 264's build at once (Lich King 25H and 25N, 30 each, r64, with a recording at
-    25H; 75 countdown pulls for the countdown session's `a3b22a94c`, which says the user approved them there: Heigan 30, Sartharion 30, Iron Assembly 15, 25N;
-    it wants the start time and the build), and two lanes beside it: Lich King r66 (470's first round and the circle bug) in `rt-polish-the-lich-king`, Putricide r42 `build`.
-    Then Halion r14 `fix` (his tank's deaths, Cleave, C's Berserk) in `rt-polish-vezax`, then Rotface `positions`.
+  - **Running since 2026-12-28 13:19** (the user: "let's continue", "let other sessions know as well"; peers told): window 264, built from `82ec7526b`, `3fec334`,
+    `d18ccc150`: Lich King 25H and 25N, 30 each (r64), one overhead recording at 25H, and 75 countdown pulls for the countdown session (Heigan 30,
+    Sartharion 30, Iron Assembly 15, 25N; reading them is theirs). Two lanes beside it: Lich King r66 (470's first round, the circle bug, 471's wait for a Shockwave,
+    the lost souls rule in the doc) in `rt-polish-the-lich-king`, Putricide r42 `build`; briefs in the scratchpad's `window264/lanes/`.
+    Then Halion r14 `fix` (his tank's deaths, Cleave, C's Berserk, 471's melee inside) in `rt-polish-vezax`, then Rotface `positions`.
   - **Questions to the user:** none open, all six answered (471).
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
