@@ -625,7 +625,8 @@ void AssignStuns(LkState& st, Player* bot, Creature* boss, std::vector<Player*> 
 
 void BreakForWinter(LkState const& st, Creature* boss, std::vector<Player*> const& members, uint32 now)
 {
-    if (!IsWinter(st.phase) || st.quake || getMSTimeDiff(st.winterMs, now) > WINTER_BREAK_MS || !WinterLandsInMs(boss))
+    if (st.phase != IccLichKingPhaseId::Winter2 || st.quake || getMSTimeDiff(st.winterMs, now) > WINTER_BREAK_MS ||
+        !WinterLandsInMs(boss))
         return;
 
     for (Player* member : members)

@@ -214,7 +214,7 @@ void LatchSpread(LateState& st, Player* bot)
 
     st.spreadSpots.clear();
     DealSpread(st, bot, melee, st.stackCentre, st.anchor);
-    DealSpread(st, bot, others, st.camp, st.home);
+    DealSpread(st, bot, others, st.camp, st.middle ? st.camp : st.home);
 }
 
 bool FindPuddleExit(LateState const& st, Player* bot, Position const* prefer, Position& out)

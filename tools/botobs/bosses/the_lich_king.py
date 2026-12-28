@@ -134,9 +134,8 @@ What the generic views miss here:
   (`lk.alone` `called circle`), and the free tank's own Shockwaves into the raid on the way out, where `lk.stand`
   `gap shock` is the stop for one.
 - **Round 67's lines in `--aims`:** the second winter's one pile (what Raging Spirits lost by the Quake's landing, those
-  left after a clean return); its first 8 s (the dead, those with a storm tick, and what a damage dealer deals from 41%,
-  where `lk.stack` `p2 winter` is one without Nitro Boosts that waits outside); and between two trips, after a return of 15
-  or more with nobody dead, the walking, the changes of side and the Spirit Burst deaths. `lk.stack` `p3 <side> middle` is
+  left after a clean return); its first 8 s (the dead, those with a storm tick, and what a damage dealer deals from 41%);
+  and between two trips, after a return of 15 or more with nobody dead, the walking, the changes of side and the Spirit Burst deaths. `lk.stack` `p3 <side> middle` is
   a caster's place beside the ring's middle, `lk.stand` `winter guard` a sphere shooter.
 - **A Defile that lands on five or more** within 7 yd of its target, in `--aims`, is told with the target's own ability that
   moved it from 2.2 s before the cast on; one spot walked to or died at counts as `nothing`.
@@ -2288,7 +2287,7 @@ def storm_text(rows: list[dict]) -> str:
     return (f"second winter's first {STORM_FIRST_MS // 1000} s, {len(rows)} pull(s): {sum(row['dead'] for row in rows)} dead,"
             f" {sum(row['storm'] for row in rows)} in the storm (20 in 30 pulls before, aim 3); from {AHEAD_PCT:.0f}% to it a"
             f" median {median([row['ms'] / 1000 for row in rows]):.1f} s, {median(rates) / 1000 if rates else 0:.1f}k a second"
-            f" a damage dealer (10.5k before, out under 10.2k)")
+            f" a damage dealer (10.5k before)")
 
 
 def late_shrieks(trace: Trace) -> dict | None:

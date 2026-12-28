@@ -159,7 +159,7 @@ second (nobody shoots a siphoner, replaces 461) round 64.
 471: the free tank stands for his own running Shockwave on the way out (r66); r63's heals stay. 467: heals over time before each Infest, group heals kept for right after it (r63).
 Every mechanic is polished until bots do it in every pull.
 
-**Open questions:** (150, 8) as the first camp (round 48); the test harness waiting during his outro (round 49); a video of a
+**Open questions:** 28 yd out from 41% (r67); (150, 8) as the first camp (round 48); the test harness waiting during his outro (round 49); a video of a
 healer inside the sword (round 50).
 
 ## Round 67 (the third study's proposals 3 and 4, the second winter's first seconds)
@@ -188,16 +188,20 @@ Round 66 runs in window 265 and is not judged here; nothing of it changed.
      without hunters takes two other ranged (16%). Everybody else helps only within 12 yd of a sphere's target.
    - **The leftover** lost its melee at R+12 s (R: the return), as the free tank went off to soak at the cast, 15-20 s before a spirit was down. It goes once one wakes now.
 2. **One crossing** (`9d5cb5128`). A Vile Spirits cast 20 s or less before his next Harvest Souls (heroic only, nothing else takes the raid away) starts none: the raid crosses at its
-   return, or 15 s after the cast if no sword came. From the first return on ranged and healers stand beside the ring's middle, 5 yd to his side, and after a crossing 16 yd past it, 8 yd
+   return, or 25 s after the cast if no sword came. From the first return on ranged and healers stand beside the ring's middle, 5 yd to his side, and after a crossing 16 yd past it, 8 yd
    aside, so they walk 32 yd, not 54; the melee stay with him. A Defile's target there runs outward, so the middle stays free.
    - **Why 16 yd and not the middle itself** (181 spirits replayed): raiders hit a wave 2.4 in the one stack now, 5.0-5.9 at (14, 5), 2.7 at (8, 16). Soaking stays measured from the melee.
    - In the later windows the first cast at R+20.5 still needs its own crossing: its spirits burst before the sword. So there it is two, the first while dealers hit little.
+   - From the review: the limit without a sword was 15 s, but the sword comes 13.7 to 19.7 s after that cast (10 first windows, up to 21.5 by the script), so at least 7
+     of 10 would have crossed twice. A Defile's spread for casters beside the middle is laid from their own camp, not from him.
 3. **The second winter's first seconds** (`241af11b5`). They start late for two reasons: a cast under way (56 of 76 late ranged), and Nitro Boosts on cooldown (135
-   of 940) or held for a run that costs 75% of the health. Now the raid breaks every cast in the winter's first 2.5 s, everybody but a tank presses the
-   boots for any storm tick, and from 41% on a caster whose boots aren't ready waits 28 yd out on the winter's side.
-   - **The brief's idea, everybody out from 41%, was replayed and not built:** 12.7% of the damage on him in that stretch, limit 3%. This costs about 2%.
+   of 940) or held for a run that costs 75% of the health. Now the raid breaks every cast in the second winter's first 2.5 s, and everybody but a tank
+   presses the boots for any storm tick there. The first winter is as before.
+   - **The brief's idea, everybody out from 41%, was replayed and not built:** 12.7% of the damage on him in that stretch, limit 3%.
+   - **Taken out in the review:** from 41% on, a caster whose boots aren't ready waiting 28 yd out on the winter's side. It moves a stand 18 yd against the boss doc's
+     "No move ahead at 41.5%" and isn't in the study, so it is a question.
 
-**Why anybody walks:** item 2's walks are the crossing itself; item 3's one walk is for those who can't leave the storm in time.
+**Why anybody walks:** item 2's walks are the crossing itself; items 1 and 3 add none.
 
 **Next pulls must show** (30 at 25h, `--aims`, `--window`; before on `a3b22a94c`):
 
@@ -211,14 +215,14 @@ Round 66 runs in window 265 and is not judged here; nothing of it changed.
 | Walking between two trips, melee; ranged | 47%; 33% | under 30% | |
 | Changes of side a window | 1.7 | 1 in the first | |
 | Spirit Burst dead a clean window | 1.6 (2.2 over three builds) | 1 | over 2.2: 2 out |
-| Dead in the storm in the second winter's first 8 s | 20 (30 of all causes) | 3 | |
-| A damage dealer's damage on him from 41% to the winter | 10.5k a second | the same | under 10.2k: the wait at 28 yd out |
+| Spirit Burst dead a wave at 25n, where the casters stand beside the middle too | 1.11 | 1 | over 1.5: the middle camp out on normal |
+| Dead in the storm in the second winter's first 8 s | 20 (30 of all causes) | 3 | over 20: 3 out |
 
 **Where the plan and the brief were off:** 5.8M goes into spirits by the Quake, not 5M; "at most one spirit under 60%" holds already; one crossing is true of the first window only;
 the brief's 16 dead are 20 when a tick up to 2 s before the death counts.
 
-**Reader:** three lines in `--aims` and `--window` (pile, storm, between two trips); `lk.stack` has `p3 <side> middle <n>` and `p2 winter`. No new probe.
-**Places to check** (z 840.857): the camps (503.63 ± 8, -2129.66), (503.63 ± 8, -2119.66), (503.63 ± 8, -2140.66), (503.63 ± 8, -2108.66); the wait, 28 yd out on the winter's side, at 0°
-(531.63, -2124.66), 270° (503.63, -2152.66), 90° (503.63, -2096.66); the pile, for a winter at 0°, (559.49, -2113.30) or (559.49, -2136.02), its tank to (564.4, -2112.3), the far
+**Reader:** three lines in `--aims` and `--window` (pile, storm, between two trips); `lk.stack` has `p3 <side> middle <n>`. No new probe.
+**Places to check** (z 840.857): the camps (503.63 ± 8, -2129.66), (503.63 ± 8, -2119.66), (503.63 ± 8, -2140.66), (503.63 ± 8, -2108.66); the pile, for a winter at 0°, (559.49, -2113.30) or (559.49, -2136.02), its tank to (564.4, -2112.3), the far
 group (554.21, -2143.58) or (554.21, -2105.74), the same turned with the winter's side.
-**Shared code:** none. **Question:** none.
+**Shared code:** none. **Question:** may casters without ready Nitro Boosts wait 28 yd out on the winter's side from 41% on, while no Val'kyr is carried? It costs about 2% of the
+damage on him there and saves them the storm's 2 ticks. Recommended: only if the storm still kills over 3 in these pulls.

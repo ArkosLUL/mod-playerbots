@@ -7,7 +7,6 @@
 #ifndef PLAYERBOTS_ICCLICHKINGSTATE_H
 #define PLAYERBOTS_ICCLICHKINGSTATE_H
 
-#include <optional>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -509,7 +508,6 @@ struct LateBot
     uint32 edgeBackMs = 0;
     uint32 edgeCast = 0;
     bool circle = false;
-    bool winterOut = false;
 
     ObjectGuid controlTarget;
     uint32 controlSpell = 0;
@@ -550,7 +548,6 @@ struct LateState
     Position home;
     Position camp;
     Position campOut;
-    std::optional<float> aheadDeg;
     bool middle = false;
     uint8 frameFor = 0;
     float frame = 0.0f;

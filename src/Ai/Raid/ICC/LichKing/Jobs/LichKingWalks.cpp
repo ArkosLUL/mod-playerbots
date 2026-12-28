@@ -809,10 +809,6 @@ void UpdateBot(LateState& st, LateBot& bs, PlayerbotAI* botAI, Creature* boss, I
             stackNote = "p2 circle";
         }
 
-        bs.winterOut = assigned && !bs.circle && WinterAheadSpot(st, bot, boss, bs.winterOut, want);
-        if (bs.winterOut)
-            stackNote = "p2 winter";
-
         Position const* prefer = assigned ? &want : nullptr;
         EdgeDuty(st, bs, bot, prefer, phase, now);
 
@@ -1067,7 +1063,7 @@ bool IsLkWinterRunTight(PlayerbotAI* botAI, Position const& spot)
     if (outMs <= landMs)
         return false;
 
-    if (!IsLkTankPlayer(bot))
+    if (st->phase == IccLichKingPhaseId::Winter2 && !IsLkTankPlayer(bot))
         return true;
 
     size_t const difficulty = std::min(static_cast<size_t>(GetRaidMapDifficulty(bot)), std::size(WINTER_TICK) - 1);
