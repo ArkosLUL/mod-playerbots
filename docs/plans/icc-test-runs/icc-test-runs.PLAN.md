@@ -1552,17 +1552,45 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
       the first 20 s (30); dealers leave at 4.9 s (3.6); 13 ticks of 45k just after (20; aim 4); Righteous Defense 19 times. Step 7 or higher 12.8% of phase three (19.9; aim 7, limit 10):
       the limit is missed, but going back would bring the 19.9 again; first tank dead there 10 of 44 (10 of 41). Embers 1.40 (1.37), Infernos on three or more 40 (40).
     - *Worse:* Cleave under a tank 49 dead (36), 18 of them on a walk past his mouth (7), and a tank gone from 60% or more within 4 s 38 times before 8:00 (31). The scoreboard asks for `tactics`.
-  - **271**, from 19:15 on `3877c84c9`, speed kill on: 10 timing raids, then Malygos' round 3 (`8e31f5fac`, merged by his session just before the build) 30 at 25N, Yogg-Saron r7 (`5b43255d2`:
-    Thorim's mercenaries left alone, no Brain Link walk into a Death Ray, the Brain hold's pace, portal walks) 30 without a Keeper and 30 with Freya, the Lich King's r69 (`1219911d2`) and
-    r70 (`e9d9aac10`, one Bloodlust in the second Val'kyr wave again, 470's proposal 5 out) 30 a size. The shaman's mana on Yogg-Saron did not show: all 10 third trips that wanted Heroism got it.
-    Until 271 is over nothing goes into shared raid code.
-  - **272:** Malygos' round 3 with the speed kill off, 30 at 25N and 30 at 10N, no timing raids; whatever lanes have merged by then.
-  - **Found by the lanes, for shared code after 271:** `RaidObsLifecycle.cpp:360` ends a trace as `reset` when any boss of the raid turns `NOT_STARTED`, so a Yogg-Saron kill can count as lost in a
-    reader; Auriaya's `BelowFloor` teleports everybody under z 410 once she fights, a raid in Yogg-Saron's room too.
-  - **Plans ready:** Lich King r65 (`polish/plans/the-lich-king-r65-positions.md`, 463's round three) advises against the move, the user keeps it (471).
-  - **Lanes:** Lich King r71 `build` in `rt-polish-the-lich-king` (463's round three: warlocks, hunters and mages in a place of their own in phase two), Putricide r44 `positions` in
-    `rt-polish-professor-putricide`; briefs in the scratchpad's `window271/lanes/` and `window269/lanes/`. Then Halion `tactics`, Rotface `positions`.
-  - **Questions to the user:** one, asked at 18:45: each raid healer of the Lich King heals a different member after an Infest, nearest to 90% first (recommended).
+  - **271**, 19:26 to 19:56 on `3877c84c9`, speed kill on, 150 raids, no freeze, p95 gap 318 ms, 10 Malygos timing raids before it:
+
+    | Boss | Kills (clean) | Median | Before |
+    |---|---|---|---|
+    | Malygos 25N, speed kill, his rebuild's round 3 (`8e31f5fac`) | 30 (30) | 4:28 and 4:25 | 30, 4:26 |
+    | Yogg-Saron, no Keeper (r7, `5b43255d2`) | 26: A 10, B 8, C 8 | 10:02 | 25 and 27 |
+    | Yogg-Saron, Freya (r7) | 30 (30) | 9:48 | 28 and 29 |
+    | Lich King 25H (r69 `1219911d2`, r70 `e9d9aac10`) | 0; under 40% in 19, best 12% | his health at the end 39% | 0; 11, best 17%; 40% |
+    | Lich King 25N (the same) | 19 (11): A 7, B 4, C 8 | 13:17, 12:40, 12:36 (A, B, C) | 20 (1); 12:58, 12:45, 12:58 |
+
+    - *Yogg-Saron r7 stays,* every aim met with and without Freya: nobody hits a mercenary, no ray on a link walk, 15 and 3 raiders hit by a ray (17, 21), 3.6 and 3.1 late into a portal
+      (4.4, 4.0), the first tank dead before him in 5 pulls (8). The four lost pulls ended at 3.9 to 5.9%.
+    - *Lich King r69 stays.* 25H, second winter: 5 dead in the storm's first 8 s (17), 13 hit three times or more (66), 20 of 175 spheres burst (42 of 184), 18 dead to Ice Burst (41; aim 15), 1 in a
+      puddle (4), 2.7 dead each (3.9), Soul Shriek 17 (17). Into Raging Spirits 5.8M (6.3; out under 5.8): at the limit. 25N, Vile Spirits: 161 bursts on three or more (344), 1.08 dead a wave
+      (1.24), 76% of the bursts on a tank (54). With 5 dead in the storm, r69's question about 440's edge stand is not asked.
+    - *Lich King r70 stays, and r68's lift with it.* Bloodlust in the second wave in 25 of the 28 that reach it, dead to Infest in phase two 75 (114; out over 87), 127k a second there (115k), second
+      winters begun with 20 or more alive 16 (13; aim 19).
+    - *Dearest left at 25H:* 102 dead to Spirit Bursts between two trips, his tank dead with the raid up 16 times in 7 of 21 pulls: r72.
+  - **272**, 19:56 to 20:24 on `d6ac4f7ee`, speed kill off, 240 raids, no freeze, p95 gap 371 ms (two capped builds of other sessions beside it):
+
+    | Boss | Kills (clean) | Median | Before |
+    |---|---|---|---|
+    | Malygos 25N, round 3 | 30 (30) | 6:10 | 30, 5:56 and 6:09 |
+    | Malygos 10N, round 3 | 29: A 10, B 10, C 9 | 7:49 | 28, 7:51 |
+    | Yogg-Saron, no Keeper (r7 again) | 25: A 9, B 7, C 9 | 10:15 | 26, 10:02 |
+    | Thorim (r78 again) | 28 (28): A 10, B 8, C 10 | 6:13 | 27 |
+    | Blood-Queen 25H, 25N | 30 (30), 30 (30) | 4:40, 5:12 | 30, 30 |
+    | Rotface 25H, 25N | 30 (30), 30 (30) | 3:34, 3:55 | 30, 30 |
+  - **273**, from 20:25 on `bdce08680`, speed kill off: the Lich King's r71 30 a size, and 30 Sartharion pulls (os2, 5, 8 ... 29, a warrior as main tank, 3 each) for the countdown session's
+    warrior fix (`5011a0c7c`).
+  - **274:** speed kill on, Malygos' round 4 (`c534348a3`) 30 at 25N. It changes shared raid code: the "a tank has held him for 3 or 5 s" timer behind the hold on cooldowns runs once a tick, so a
+    cooldown can wait up to 5 s longer after a boss leaves its tank. Beside it the Lich King's r71 30 a size and Halion's r15 60 at 25H again, to compare with 273 and 270. **275:** the same with the
+    speed kill off, Halion r16, the druid's Rebirth change of the contributions session.
+  - **Merged:** a pull's trace ends only when its own boss resets (`d6ac4f7ee`). Putricide's walks home count as needed (`bb5091a02`); his r44 `positions` found no layout that saves clear walking.
+    Known, not built: Auriaya's `BelowFloor` teleports everybody under z 410 once she fights, a raid in Yogg-Saron's room too.
+  - **Lanes:** Halion r16 `build` in `rt-polish-vezax` (plan `polish/plans/halion-r16-tactics.md`: inside dealers ease off from outside step 6, Curse of Weakness), Lich King r72 `fix` in
+    `rt-polish-the-lich-king` (phase three); briefs in the scratchpad's `window272/lanes/` and `window274/lanes/`.
+  - **Questions to the user:** each raid healer of the Lich King heals a different member after an Infest, nearest to 90% first (asked at 18:45, recommended); Halion's design B with the paladin
+    outside and the warrior inside; closing the bosses that win every pull.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
   constellation kite at (1602, -279), Halion's note `hal.burstlet` flipping every tick.
