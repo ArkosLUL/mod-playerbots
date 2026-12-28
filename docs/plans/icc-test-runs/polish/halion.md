@@ -164,7 +164,8 @@ They arrived 2.6 s before the impact, so there is time for one after the other.
 
 **1. One healer stands while the others cross** (`DealCrossing`, `CrossTo`). At the mark the outside healer whose way is clear soonest is dealt the last crossing. He keeps casting until the seconds he needs to leave 13.5 yd and the
 last arm line on his way, plus 1 s, are all that is left. The arms need this: they are 46 yd long 2.5 s after the impact and would cut off who is still on the wrong side. One healer alone goes at once. On the recorded
-places of 254 meteors the time both walk falls from 1041 to 203 s.
+places of 254 meteors the time both walk falls from 1041 to 203 s. He goes earlier when a Combustion patch reaches his place (none of the 254). A real player who heals counts as one who crosses, so
+the bot beside him is the one who stands (review).
 
 **2. A crossing healer answers a spike with an instant** (`HealsWithInstantsOnly`). The forecast counted him as busy.
 

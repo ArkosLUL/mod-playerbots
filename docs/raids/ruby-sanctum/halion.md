@@ -103,6 +103,7 @@ and at the tank's place the blast reaches nobody else.
   and 4 yd off live flames. Whoever can't get through before the impact walks round the mark.
 - **The outside healers cross one after the other**: the one whose way is clear soonest casts on until 1 s more is left
   than he needs to be out of the blast and past the last arm line on his way. Later the arms cut him off.
+  In a patch he goes at once. Beside a real player who heals, the bot crosses last.
 - **Meteor on the tank**: 14 yd onto the diagonal away from the ball, 7 yd from the marker after the
   impact. His tail may point at the ball for 4 s, his mouth never does. A marker within 13.5 yd of the ball too, under
   a tank who has just taken over beside it, sends the ball across as well.

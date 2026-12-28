@@ -39,6 +39,7 @@ constexpr float ESCAPE_FROM = 1.0f;
 constexpr float HURRY_NOW = 0.3f;
 constexpr float HURRY_PORTAL = 1.0f;
 constexpr float CROSS_SPARE = 1.0f;
+constexpr float SAME_SPOT = 0.5f;
 constexpr float NO_HURRY = 60.0f;
 constexpr float DETOUR_BEFORE = 6.0f;
 constexpr float MOUTH_KEEP = 13.0f;
@@ -96,12 +97,20 @@ Walk Lure(HalionMine& mine, Point from, Point to)
     return {Settled(mine, from, to, BEAM_START_OFF) ? HalionStep::None : HalionStep::Lure, to};
 }
 
+bool StandsInPatch(HalionState const& state, Player* bot, uint32 now)
+{
+    std::vector<Circle> fires = FiresIn(state, HalionRealm::Physical, now);
+    Point const mark = state.meteor.arms.at;
+    std::erase_if(fires, [mark](Circle const& fire) { return Distance(fire.at, mark) < SAME_SPOT; });
+    return !Clear(At(bot), fires);
+}
+
 Walk CrossTo(HalionState& state, Player* bot, Point to, uint32 now)
 {
     float const left = MeteorLandsIn(state, now) - CROSS_SPARE;
     if (state.meteor.lastHealer == bot->GetGUID())
     {
-        if (ClearOfArmsIn(state, bot, to) < left)
+        if (ClearOfArmsIn(state, bot, to) < left && !StandsInPatch(state, bot, now))
             return Still(bot);
 
         state.meteor.lastHealer.Clear();
@@ -233,7 +242,7 @@ void DealCrossing(HalionState& state, std::vector<Player*> const& members, uint3
     float least = std::numeric_limits<float>::max();
     for (Player* member : LivingIn(members, HalionRealm::Physical))
     {
-        if (!IsDutyBot(member) || !IsHealer(member) || CarrierOf(state, member))
+        if (!IsHealer(member) || CarrierOf(state, member))
             continue;
 
         Point const to = BallSlotOf(state, member, now);
@@ -242,7 +251,7 @@ void DealCrossing(HalionState& state, std::vector<Player*> const& members, uint3
 
         ++crossing;
         float const clearIn = ClearOfArmsIn(state, member, to);
-        if (clearIn < least)
+        if (IsDutyBot(member) && clearIn < least)
         {
             least = clearIn;
             meteor.lastHealer = member->GetGUID();
