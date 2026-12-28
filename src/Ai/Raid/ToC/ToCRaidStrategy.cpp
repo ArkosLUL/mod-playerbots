@@ -1,4 +1,5 @@
 #include "ToCRaidStrategy.h"
+#include "EncounterHelpers.h"
 #include "RaidBurstWindow.h"
 #include "RaidDirectTargeting.h"
 #include "ToCData.h"
@@ -9,6 +10,7 @@
 
 void RaidTrialOfTheCrusaderStrategy::OnTick()
 {
+    EncounterHelpers::TrackTankHold(botAI);
     for (EncounterDefinition const* encounter : ToCEncounterDefinitions())
         encounter->OnTick(botAI);
 

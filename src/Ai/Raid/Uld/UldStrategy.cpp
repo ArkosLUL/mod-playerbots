@@ -7,6 +7,7 @@
 #include "UldStrategy.h"
 
 #include "Algalon.h"
+#include "EncounterHelpers.h"
 #include "Mimiron.h"
 #include "Playerbots.h"
 #include "RaidBurstWindow.h"
@@ -32,6 +33,7 @@ void RaidUlduarStrategy::AppendTargetExclusionsFor(GuidSet& exclusions, TargetVa
 
 void RaidUlduarStrategy::OnTick()
 {
+    EncounterHelpers::TrackTankHold(botAI);
     for (EncounterDefinition const* encounter : UldEncounterDefinitions())
         encounter->OnTick(botAI);
 }

@@ -6,10 +6,12 @@
 
 #include "RSStrategy.h"
 
+#include "EncounterHelpers.h"
 #include "RSDefinitions.h"
 
 void RaidRsStrategy::OnTick()
 {
+    EncounterHelpers::TrackTankHold(botAI);
     for (EncounterDefinition const* encounter : RsEncounterDefinitions())
         encounter->OnTick(botAI);
 }

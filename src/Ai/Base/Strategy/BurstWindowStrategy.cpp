@@ -90,11 +90,8 @@ float HoldBurstUntilTankEngagedMultiplier::GetValue(Action* action)
     bool const isLust = name == "bloodlust" || name == "heroism";
     bool const forOthers = isLust || name == "hysteria";
     Unit* target = EncounterHelpers::GetBurstTarget(botAI, forOthers);
-
-    // keep this above the returns below, off a boss it clears the timer
-    bool const released = EncounterHelpers::TankHoldReleasesBurst(botAI, target, isLust, forOthers);
     if (EncounterHelpers::IsBossCreature(target))
-        return released ? 1.0f : 0.0f;
+        return EncounterHelpers::TankHoldReleasesBurst(botAI, target, isLust, forOthers) ? 1.0f : 0.0f;
 
     if (!sPlayerbotAIConfig.BurstOnBossOnly || !bot->GetGroup() || name == "shadowfiend")
         return 1.0f;
@@ -108,6 +105,8 @@ float HoldBurstUntilTankEngagedMultiplier::GetValue(Action* action)
     // never for lust or hysteria, they read the main tank's target and he holds the gunship boarders
     return !forOthers && personalBurstAdds.count(target->GetEntry()) ? 1.0f : 0.0f;
 }
+
+void BurstWindowStrategy::OnTick() { EncounterHelpers::TrackTankHold(botAI); }
 
 void BurstWindowStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)
 {

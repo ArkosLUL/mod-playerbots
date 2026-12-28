@@ -72,10 +72,9 @@ tank upstream too. Upstream's own raids wait for `BOSS_ENGAGED_HEALTH_PCT` (95% 
 a WotLK raid boss is too long a wait (user's call). On Custom the raid multiplier only adds what the
 gate's list lacks, Bladestorm or Feral Spirit for one.
 
-- **One timer per bot, the `boss tank hold` value.** The engine stops at the first multiplier that zeroes
-  an action, so a second timer would start only once the first is done, doubling the wait. For the same
-  reason a raid pushes `RaidTankHoldMultiplier` first: behind a closed phase window its wait would start
-  only when the window opens.
+- **One timer per bot, the `boss tank hold` value, moved only by `TrackTankHold`** in the `OnTick` of
+  each strategy that pushes a hold; without that call the hold never releases. The multipliers only read
+  it: the engine stops at the first one that zeroes an action, so a timer moved in `GetValue` starts late.
 - **Both multipliers clear the timer when built**, which is every combat start. The boss keeps its GUID
   over a wipe, so a timer left running would open the next pull at once.
 - **`GetBurstTarget` picks the boss**: the bot's own target, or for lust and `hysteria` the main tank's
@@ -120,7 +119,7 @@ DBC stops a Sated or Exhausted shaman (no `ExcludeCasterAuraSpell`), so `CanCast
 cast is wasted: check 57723/57724 on the caster.
 
 **A `BurstHoldState` must be `Reset()` on every path that skips `TankHasHeldBoss`**, or its old timer
-satisfies the dwell instantly on the next pull. `TankHoldReleasesBurst` does it for the shared one;
+satisfies the dwell instantly on the next pull. `TrackTankHold` does it for the shared one;
 `OffensivePotionTrigger` and Vezax's Animus keep their own.
 
 Because every bot's gate opens on the same tick, bursts stack with no cross-bot coordination.

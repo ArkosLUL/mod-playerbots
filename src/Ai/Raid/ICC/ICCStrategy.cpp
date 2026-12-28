@@ -6,12 +6,14 @@
 
 #include "ICCStrategy.h"
 
+#include "EncounterHelpers.h"
 #include "ICCDefinitions.h"
 #include "ICCSeams.h"
 #include "RaidBurstWindow.h"
 
 void RaidIccStrategy::OnTick()
 {
+    EncounterHelpers::TrackTankHold(botAI);
     for (EncounterDefinition const* encounter : IccEncounterDefinitions())
         encounter->OnTick(botAI);
 }
