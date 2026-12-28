@@ -46,17 +46,31 @@ And now:
 - Phase 1: the tank holds Malygos facing away from the raid. A death knight grips each Power Spark next to the melee and chains it, and the damage dealers in range kill it there, so the buff it leaves behind lands on the raid. Damage dealers who get close to the main tank's threat stop for a moment.
 - Phase 2: everyone on foot stands in an Arcane Overload bubble. Melee kill the Nexus Lords, then ride the free hover disks up to the Scions. Pets stay on the Nexus Lords, and mages steal the Lords' Haste.
 - Phase 3: the drakes stay together, fly around Static Fields and use Flame Shield right before Surge of Power hits them. Two drakes heal in 10 man and five in 25.
-- The pull: Malygos takes a while to land after someone uses the Focusing Iris, so the bots take their places and use Misdirection and buffs in that time. He needs no `/rw pull 10`.
 
-There's also an optional speed kill for 25 players, off by default (`Playerbots.MalygosSpeedKill`). Warlocks banish the Power Sparks behind Malygos, the raid stops at 55% health, then it kills four sparks on one spot and burns him in their buff. The ranged stay in that buff for the first Phase 2 adds. It needs a death knight bot who isn't the main tank and two warlock bots. If one is missing or dies, the bots play the normal Phase 1 and say why in raid chat.
+**Pull countdown**
+
+On Malygos the countdown from the countdown PR starts by itself. When someone uses the Focusing Iris he takes a while to fly in, so the bots count down to the moment he lands. They walk to their places right away. In the last seconds they use Misdirection, Tricks of the Trade, Mirror Image, totems and their own buffs, and put shields and heals on the main tank. Once he lands the main tank takes him.
+
+Nobody has to type `/rw pull 10`. If someone does, the bots answer that they only need the iris. Army of the Dead and potions aren't part of this countdown. `Playerbots.RaidPrePull = 0` turns it off.
+
+**Speed kill**
+
+There's also an optional speed kill for 25 players, off by default (`Playerbots.MalygosSpeedKill`). Warlocks banish the Power Sparks behind Malygos, the raid stops at 55% health, then it kills four sparks on one spot and burns him in their buff. The ranged stay in that buff for the first Phase 2 adds.
+
+It needs these bots, alive:
+
+- two warlocks who know Banish
+- a death knight who knows Death Grip and isn't the main tank
+
+Mages and paladins help with Frost Nova and Hammer of Justice, but it also works without them. If a warlock or the death knight is missing, the bots say in raid chat who's missing and play the normal Phase 1. They also switch to it when one of them dies before the burn and nobody can take over.
 
 ## How to Test
 
-1. Take a raid of bots into The Eye of Eternity, 10 or 25 man, and use the Focusing Iris.
+1. Take a raid of bots into The Eye of Eternity, 10 or 25 man, and use the Focusing Iris. While Malygos flies in, the bots walk to their places, and they use their buffs just before he lands.
 2. Phase 1: the tank turns Malygos away from the raid, and the sparks die next to the melee before they reach him.
 3. Phase 2: bots on foot stand in the bubbles, melee take the disks to the Scions.
 4. Phase 3: the drakes stay together, move off Static Fields and use Flame Shield before Surge of Power. After the kill they follow your drake and don't fall.
-5. For the speed kill set `Playerbots.MalygosSpeedKill = 1` and take 25 players with the bots named above. Banish has to work on Power Sparks, so the core needs azerothcore/azerothcore-wotlk#29158 with its SQL. Without it the bots say so in raid chat and play the normal Phase 1.
+5. For the speed kill set `Playerbots.MalygosSpeedKill = 1` and take 25 players, with two warlock bots and a death knight bot who isn't the main tank. Leave one of them out to see the message in raid chat. Banish has to work on Power Sparks, so the core needs azerothcore/azerothcore-wotlk#29158 with its SQL. Without it the bots say so in raid chat and play the normal Phase 1.
 
 ## Impact Assessment
 
