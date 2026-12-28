@@ -182,9 +182,10 @@ none; `MoveAwayFromPlayerWithDebuffAction` and `TooCloseToPlayerWithDebuffTrigge
 | Dodges on the platform, median | 417 / 361 s | under 300 / 270 | both: over 370 / 330 |
 | Malady's jumps a pull | 3.8 / 3.8 | under 2.8 | 1: over 4.5 |
 | Raiders hit by a Death Ray, all pulls | 11 / 13 | the same | 2: over 22 |
+| Bots into a portal over 2 s late, a pull (`--portals`) | 4.7 / 3.9 | the same | over 7: 1 off for a bot's last run to an open portal |
 | Kills | 28 / 28 | 8 a design | a design under 8 with a line above crossed |
 
 Replayed: Malady 197 to 94 s (177 to 87) and 2.7 to 1.7 jumps (2.9 to 1.3); rays 147 to 74 s (130 to 66), hits 18 to 16
 (19 to 16), with bots half a second late 18 to 19 (24 to 21). It plays each dodge alone. The kill should come under 5 s
-sooner (a guess), as phase 2 runs on the portal clock. Watch: a bot on its last run to an open portal now dodges a fear
-too.
+sooner (a guess), as phase 2 runs on the portal clock. Not in the plan: a bot on its last run to an open portal now dodges
+a fear too. In these traces about 0.6 such bots a pull stood within 14 yd of its holder.

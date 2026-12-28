@@ -745,8 +745,8 @@ of 1625 ms on a re-rolled cardinal axis. Four an orb, one orb every 22 s.
   reach.
 - **A portal walk goes round a ray, and its last run past it** (89% of entries over 2 s late had been held for one): a
   10 yd leg 30-90° off its line that meets no ray, body ring, Crush wedge or Crusher reach (`side`); with the portal
-  open, a run no ray can reach whichever way it turns goes ahead of both the dodge and the 9 yd test (`dash`,
-  `YoggSaronPortalRun::Outruns`). A bot with a portal to catch dodges to within 14 yd of its spot.
+  open, a run no ray can reach whichever way it turns goes ahead of both the ray dodge and the 9 yd test (`dash`,
+  `YoggSaronPortalRun::Outruns`), but not of a Malady dodge. A bot with a portal to catch dodges to within 14 yd of its spot.
 - A bot in a Constrictor's grip is beyond all of it.
 
 ## `64163 Lunatic Gaze` is an aura, not a channel
