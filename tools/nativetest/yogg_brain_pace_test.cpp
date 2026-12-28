@@ -41,6 +41,14 @@ void TheDefaultStandsUntilThereIsAMeasure()
     CHECK(std::fabs(PctPerMs(18.0f, 20000) - 0.0009f) < 0.00001f);
 }
 
+void AWalkInIsNoMeasure()
+{
+    CHECK(PctPerMs(0.3f, 5000) == DEFAULT_PCT_PER_MS);
+    CHECK(std::fabs(PctPerMs(2.0f, 5000) - 0.0004f) < 0.00001f);
+    CHECK(!FinishDue(32.7f, PctPerMs(0.3f, 5000), 31000, LEAD_MS, FLOOR_MS));
+    CHECK(FinishDue(32.7f, PctPerMs(0.3f, 5000), 10900, LEAD_MS, FLOOR_MS));
+}
+
 void NothingIsLeftAtTheGoal()
 {
     CHECK(FinishMs(30.0f, MEASURED) == 0);
@@ -93,6 +101,7 @@ void ALateTripKeepsHeroism()
 int main()
 {
     TheDefaultStandsUntilThereIsAMeasure();
+    AWalkInIsNoMeasure();
     NothingIsLeftAtTheGoal();
     ALateRaidNeverHolds();
     AnEarlyRaidHolds();

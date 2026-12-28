@@ -14,6 +14,7 @@ namespace YoggSaronBrainPace
 inline constexpr float GOAL_PCT = 30.0f;
 inline constexpr float DEFAULT_PCT_PER_MS = 0.0006f;
 inline constexpr unsigned MEASURE_MS = 3000;
+inline constexpr float MEASURE_PCT = 2.0f;
 inline constexpr unsigned RESTART_MS = 1000;
 inline constexpr unsigned LUST_TRIP = 3;
 inline constexpr float LUST_OVER_PCT = 53.0f;
@@ -21,7 +22,8 @@ inline constexpr unsigned LUST_MIN_LEFT_MS = 15000;
 
 inline float PctPerMs(float lostPct, unsigned elapsedMs)
 {
-    return elapsedMs >= MEASURE_MS && lostPct > 0.0f ? lostPct / static_cast<float>(elapsedMs) : DEFAULT_PCT_PER_MS;
+    return elapsedMs >= MEASURE_MS && lostPct >= MEASURE_PCT ? lostPct / static_cast<float>(elapsedMs)
+                                                             : DEFAULT_PCT_PER_MS;
 }
 
 inline unsigned FinishMs(float healthPct, float pctPerMs)
