@@ -30,7 +30,25 @@ Scope: `src/Ai/Raid/EoE/` (31 files, 6,516 lines, 5,044 of them code without bla
 | Round 4, server time, speed kill off (before window 276) | 10 of 10 clean, dump in `eoe-after4/normal`. Raid code costs 7.7% less a bot pass than the old code, net of the server's own speed (round 2: 0.6% less): actions -23%, multipliers +1%, triggers +10%, nearly all of it `malygos tick`, which builds the view the other rows read. One run a build, and trace readers ran beside its first minute, so read it as "not dearer", not as an exact figure. |
 | Round 4, server time, speed kill on (before window 277) | 10 of 10 killed, dump in `eoe-after4/speed`. Raid code costs 8.1% less a bot pass than the old code, net of the server's own speed: actions -17.5%, multipliers -6.1%, triggers -2.8%. The server-time limit is met with the speed kill on and off |
 | Round 4, 10N (window 276) | 28 of 30 clean (old code 23), median 8:00, 10 s over the limit of 7:50; by design 8:03, 8:14, 7:49. Both wipes come after 10:30 and are Arcane Storm deaths only, the old code's cause. Part of the gap is which pulls the median counts: the old one leaves out 7 wipes, the new one 2. With a wipe counted as the slowest pull the medians are 8:06 and 7:54. Drake phase over all pulls: 97 s from its start to 30% health against 100 s, and all 30 pulls reach 20% against 27. No verdict yet: 30 more pulls run with round 5. Flip-flops a pull as in round 3: targets 10.9, goal 18.5, turnbacks 21.4 (`eoe-refs/jitter-round4-10n.json`) |
-| Round 5, old mistakes | the user's yes, 2026-12-28: the five mistakes left under "Old mistakes found", reviewed by a fresh agent, no bug found. Goes into `Custom` with the tinker, ready check and healer commits of `rr/eoe`. Pulls: window 280 30 at 10N (they also decide round 4's 10N median) and 30 at 25N with the speed kill off, window 281 30 with it on |
+| Round 5, old mistakes | the user's yes, 2026-12-28: the five mistakes left under "Old mistakes found", reviewed by a fresh agent, no bug found. Merged as `ded1e7e6a` with the tinker, ready check and healer commits of `rr/eoe`. Pulls: window 280 30 at 10N (they also decide round 4's 10N median) and 30 at 25N with the speed kill off, window 281 30 with it on |
+
+## Next steps (2026-12-29, 00:35)
+
+1. Read window 280 (speed kill off, 30 at 10N and 30 at 25N) and the 30 pulls with it on, which come first in the next server session
+   and from the same build. Until those have run, nothing goes into `src/` or `conf/` on `Custom`. Limits below; compare flip-flops with
+   `eoe-refs/jitter-round4-*.json`.
+2. In-game test of the countdown and Malygos PRs on the temporary server (user's yes, 2026-12-28). Everything lies in
+   `build-toc-wt/eoe-ingame/ingame`: `tree-eoe` holds the merged sources (`eoe-malygos-port` + `raid-healer-combat-mode`, with the
+   switch `EOETEST_HEALER_OFF`), `apply-eoe.sh` copies them into the volume `prtest-src` and builds (stopped after 49 of 739 files; run
+   it again, it goes on), `up.sh <run> [-e NAME=VALUE]`, `down.sh`, `pair.sh <run> "<tests>" [-e ...]`. Start `prtest-db` first
+   (`docker start prtest-db`), and apply `banish.sql` to `a_world` for the speed kill. Tests in `ghost/`: `TestCountdown`,
+   `TestCountdownGluth`, `TestCountdownMarrowgar`, `TestReadyCheckOff` (with `AC_PLAYERBOTS_APPLY_INSTANCE_STRATEGIES=0`),
+   `TestMalygosTen`, `TestMalygosSpeed` (with `AC_PLAYERBOTS_MALYGOS_SPEED_KILL=1`). Not written yet: a human main tank, Kel'Thuzad.
+   Tell the session "Raid progression loop" before a build. None of these new tests has run yet.
+3. Fill the TODOs in the two PR texts, then ask the user for the go on texts, push and opening as drafts.
+4. Tell the session "Playerbots, individual-progression, and AzerothCore contributions" when `prtest-*` can go.
+5. Bring the rest of "What `Custom` takes over" in [eoe-rebuild.COUNTDOWN-PR.md](eoe-rebuild.COUNTDOWN-PR.md) to `Custom`.
+6. Close the loop: lasting facts to `docs/raids/eye-of-eternity.md`, delete this folder.
 
 ## The loop
 

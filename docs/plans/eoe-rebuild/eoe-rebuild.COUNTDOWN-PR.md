@@ -18,8 +18,8 @@ Decided here, tell the user with the text:
 
 1. The registration: no raid includes and tables in `RaidPrePull.cpp` and `RaidWaitingPlaces.cpp`; each raid calls `RegisterRaidPrePull`
    or `RegisterRaidWaitingBosses` from its `AddSC_` function. Obsidian Sanctum, Onyxia, Eye of Eternity and ToC need such a function.
-2. Two bugs that `Custom` has too (`d7a8486ea`): with `ApplyInstanceStrategies = 0` or `nc -raid prepull` bots never answer a ready
-   check near a selected boss, and `TickRaidWaiting` uses the boss without checking that he still exists.
+2. Done, `25f6bc810`: the two bugs that `d7a8486ea` fixed here (no answer to a ready check with the countdown off, a boss used without
+   checking that he still exists).
 3. The ready check reply: one state byte, no bot id before it.
 4. The SQL file with the translations, the config text, the changed "no boss is waiting" whisper.
 5. Stays local: the RaidObs notes, `NoteDerived` and `NoteDerivedUnit`, `RaidPrePullAlternate`, the soulwell names until #3007 is merged.

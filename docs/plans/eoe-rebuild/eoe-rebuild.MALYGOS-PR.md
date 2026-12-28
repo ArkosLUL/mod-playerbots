@@ -6,8 +6,8 @@ Branch `eoe-malygos-port` (worktree `build-uldpr-wt/malygos-port`), local only, 
 What differs from `Custom` on purpose: no RaidObs, the tinker branch of `CooldownMs` is gone (60 s is under the 90 s limit anyway), the
 Tricks veto names upstream's only Tricks action, the countdown is registered through `AddEoEPrePull()`.
 
-Reviewed 2026-12-28 by a fresh agent against `Custom`: no missing trigger, rule, multiplier or constant. Tip `b26bec987`, with round 4 of
-the loop (`Custom` branch `rr/eoe`) already in; if its pulls change anything, carry that over.
+Reviewed 2026-12-28 by a fresh agent against `Custom`: no missing trigger, rule, multiplier or constant. Tip `7382b8b6c`, with rounds 4
+and 5 of the loop in; if round 5's pulls change anything, carry that over.
 
 Open:
 

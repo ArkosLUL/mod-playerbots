@@ -3,7 +3,7 @@
 Branch `raid-healer-combat-mode` (worktree `build-uldpr-wt/raid-healer-combat-mode`), local only, tip `a69b9b21f` on `upstream/test-staging`
 `781fec99c`. Ordered by the user 2026-12-28, so that RaidObs stays the only difference from `Custom`. Stands alone, no other PR needed.
 
-It does what `Custom`'s `raid healer engine` does (`src/Ai/Raid/RaidHealerEngine.{h,cpp}`, 160 lines with a strategy, trigger, action,
+It does what `Custom`'s old `raid healer engine` did (`src/Ai/Raid/RaidHealerEngine.{h,cpp}`, 160 lines with a strategy, trigger, action,
 multiplier and three contexts) with 44 lines: `PlayerbotAI::DoNextAction` puts the healer into the combat engine, and `drop target` leaves
 it there. Differences, both from the review of 2026-12-28:
 
@@ -12,8 +12,7 @@ it there. Differences, both from the review of 2026-12-28:
 - It holds only while a living group member who isn't a healer is in sight and in heal range. The combat engine has no `follow`, so a
   healer around a corner would stay there.
 
-`Custom` takes it over later and drops `RaidHealerEngine.{h,cpp}`, its three contexts, the two lines in `ApplyInstanceStrategies`, its
-name in `GetInstanceStrategies`, and the doc paragraph in `docs/raids/README.md`. `tools/botobs/bosses/anub_arak.py` reads the old nodes.
+`Custom` has the same code since `e10e97fdd`, merged with `ded1e7e6a`; the old strategy is gone there.
 
 Tested 2026-12-28 on the temporary server (upstream's strategies, fix on and off through a test-only switch), Gruul made unattackable
 for 34 to 38 s while he kept fighting and the raid took 25% of its health every 4 s:
