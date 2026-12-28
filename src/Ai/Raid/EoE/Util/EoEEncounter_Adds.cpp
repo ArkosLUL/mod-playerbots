@@ -43,7 +43,20 @@ Unit* SurgeToDodge(Player* bot)
         return nullptr;
 
     Unit* surge = NearestCreature(bot, NPC_SURGE_OF_POWER, EOE_SURGE_SEARCH_RADIUS);
-    return surge && bot->GetExactDist2d(surge) < SURGE_BEAM_CLEAR_DISTANCE && !OwesBubble(bot) ? surge : nullptr;
+    bool const inBeam = surge && bot->GetExactDist2d(surge) < SURGE_BEAM_CLEAR_DISTANCE;
+    return inBeam && !OwesBubble(bot) && !OwesDisk(bot) ? surge : nullptr;
+}
+
+bool WalksThroughBeam(Player* bot, Unit* disk, Point beam)
+{
+    float const walk = bot->GetDistance2d(disk) - INTERACTION_DISTANCE;
+    if (walk <= 0.0f)
+        return false;
+
+    Point const from = At(bot);
+    float const bearing = Bearing(from, At(disk));
+    float const abreast = Distance(from, beam) * std::cos(Bearing(from, beam) - bearing);
+    return Distance(Ahead(from, bearing, std::clamp(abreast, 0.0f, walk)), beam) < SURGE_BEAM_CLEAR_DISTANCE;
 }
 
 class AvoidSurgeAction : public MovementAction
@@ -62,12 +75,14 @@ public:
 Unit* FreeDisk(Player* bot)
 {
     auto const apart = [bot](Unit* disk) { return bot->GetExactDist2d(disk); };
+    Unit* surge = NearestCreature(bot, NPC_SURGE_OF_POWER, EOE_SURGE_SEARCH_RADIUS);
     return Lowest(
         CreaturesOf(bot, NPC_HOVER_DISK),
         [&](Unit* disk)
         {
             Vehicle* kit = Selectable(disk) ? disk->GetVehicleKit() : nullptr;
-            return kit && kit->GetAvailableSeatCount() && apart(disk) < DISK_MAX_WALK_DISTANCE;
+            return kit && kit->GetAvailableSeatCount() && apart(disk) < DISK_MAX_WALK_DISTANCE &&
+                   !(surge && WalksThroughBeam(bot, disk, At(surge)));
         },
         apart);
 }
