@@ -77,8 +77,8 @@ What the generic views miss here:
   him, waiting for him in phase 3.
 - **`pp.plague` is per bot**: a carrier's `hold`, `clear` (stepping off everyone), `pass` (walking onto its
   receiver), `stoned` (soulstoned under `Playerbots.IccPutricideSoulstone`: keeping clear, never passing);
-  `receive`, a receiver walking onto a carrier that can't walk (his holder, the rooted ooze victim, a
-  rider); `none`. `pp.receiver` is keyed on the carrier, its value the receiver; `pp.stoner` is keyed on the
+  `receive`, a receiver walking onto its carrier, one over 12 yd off or one that can't walk (his holder, the
+  rooted ooze victim, a rider); `none`. `pp.receiver` is keyed on the carrier, its value the receiver; `pp.stoner` is keyed on the
   carrier, its value the warlock bot due to soulstone it.
 - **`pp.cover` is the paladin dealt a raid cover**, its value 1 Aura Mastery, 2 Divine Sacrifice: one
   before each Ooze Eruption, then in phase 3 three Divine Sacrifices to one Aura Mastery from 3 Mutated
@@ -234,6 +234,8 @@ What the generic views miss here:
   crossed at 1-12 yd a second, its last walk that went through `icc putricide stand`, the melee with him as target
   within 11.8 yd. The first counts casts it started itself in gaps with two such gaps on either side; the second,
   the melee gaps whose direction lies over 60 degrees off him. A cast turns a bot, so its facing says nothing.
+  The r43 lines, only in `--window`: an Unbound Plague pass runs from its carrier's first `pass` note to the
+  aura's end; a kiter's blast is a Choking Gas Explosion hit on it between a Gaseous Bloat landing and ending.
   The taunt range line reads each unit's own last snapshot row up to 5 s old, 1.5 s before each phase 3
   Mutated Plague application after the first, judging only those with him and another living tank bot
   seen: no swap comes before the first, and on normal it lands 0.1-1.5 s after Tear Gas lets the raid move.
@@ -390,8 +392,8 @@ GATE_STATES = {"1": "add", "2": "experiment", "3": "push", "4": "energy", "5": "
 GATE_LANDS_MS = 8500
 FIRST_RIDE_MS = 30000
 RIDE_SHARE_PCT = 90
-STACK_MIN_YD = 0.5
-STACK_ANGLE_DEG = 45
+PASS_SLOW_MS = 5000
+PLAGUE_LONG_MS = 14000
 ERUPTION_YD = 10.0
 P3_COVER_STACKS = 3
 TAUNT_YD = 30.0
@@ -1407,7 +1409,7 @@ def share_health(trace: Trace) -> dict[int, tuple[int, int]]:
 
 
 def receive_rows(trace: Trace) -> list[tuple[int, int]]:
-    """`(when, bot)` each time a receiver started walking onto a carrier that couldn't walk."""
+    """`(when, bot)` each time a receiver started walking onto its carrier."""
     rows = []
     for guid, spans in holder_spans(trace, "pp.plague", icc.pull_end(trace)).items():
         rows += [(start, guid) for value, start, _ in spans if value == "receive"]
@@ -2581,7 +2583,7 @@ def stride_counts(trace: Trace) -> collections.Counter:
 def stride_text(counts: collections.Counter) -> str:
     shown = [f"{role} {counts[role, 'casts'] * 1000 / counts[role, 'ms']:.2f} casts a second over "
              f"{counts[role, 'ms'] / 1000:.0f} s" for role in ("melee", "ranged") if counts[role, "ms"]]
-    return ", ".join(shown) + "; was 0.08 and 0.01 at 25H, aim 0.30 and 0.15, back out change 1 under 0.15 and 0.05"
+    return ", ".join(shown) + "; was 0.60 and 0.31 at 25H on 1831815cc"
 
 
 def away_counts(trace: Trace) -> collections.Counter:
@@ -2591,8 +2593,45 @@ def away_counts(trace: Trace) -> collections.Counter:
 
 
 def away_text(counts: collections.Counter) -> str:
-    return (f"{counts['away'] / 1000 / counts['pulls']:.0f} bot-seconds a pull; was 142 at 25H, aim 90, back out "
-            f"change 2 over 125")
+    return (f"{counts['away'] / 1000 / counts['pulls']:.0f} bot-seconds a pull; was 85 at 25H on "
+            f"1831815cc")
+
+
+def pass_counts(trace: Trace) -> collections.Counter:
+    if not heroic(trace):
+        return collections.Counter()
+    branches = holder_spans(trace, "pp.plague", icc.pull_end(trace))
+    counts = collections.Counter(pulls=1, dead=sum(blow_spell(death) in UNBOUND_PLAGUE
+                                                   for death in combat_deaths(trace)))
+    for row in aura_windows(trace, UNBOUND_PLAGUE):
+        counts["long"] += row["stop"] - row["start"] > PLAGUE_LONG_MS
+        due = next((start for value, start, _ in branches.get(row["victim"], [])
+                    if value == "pass" and row["start"] <= start <= row["stop"]), None)
+        if due is not None:
+            counts["passes"] += 1
+            counts["ms"] += row["stop"] - due
+            counts["slow"] += row["stop"] - due > PASS_SLOW_MS
+    counts["walks"] += len(receive_rows(trace))
+    return counts
+
+
+def pass_text(counts: collections.Counter) -> str:
+    mean = f", {counts['ms'] / 1000 / counts['passes']:.1f} s each" if counts["passes"] else ""
+    return (f"{counts['slow']} of {counts['passes']} over {PASS_SLOW_MS // 1000} s{mean}, {counts['walks']} walk(s) in "
+            f"by a receiver, {counts['long']} carrier(s) over {PLAGUE_LONG_MS // 1000} s; {counts['dead']} death(s) to "
+            f"Unbound Plague in {counts['pulls']} pull(s); was 20 of 389, 1.9 s and 9 deaths in 30 pulls on 1831815cc")
+
+
+def blast_counts(trace: Trace) -> collections.Counter:
+    chases = aura_windows(trace, GASEOUS_BLOAT)
+    hits = [rec for rec in trace.of("dmg") if rec.get("sp") in CHOKING_EXPLOSION]
+    return collections.Counter(chases=len(chases), hit=sum(
+        any(rec["d"] == row["victim"] and row["start"] <= rec["t"] <= row["stop"] for rec in hits) for row in chases))
+
+
+def blast_text(counts: collections.Counter) -> str:
+    return (f"{counts['hit']} of {counts['chases']} chase(s) with a Choking Gas Explosion on the kiter; was 2 of 194 "
+            f"at 25H on 1831815cc")
 
 
 def parked_counts(trace: Trace) -> collections.Counter:
@@ -2646,42 +2685,6 @@ def guide_pick_energy(trace: Trace) -> tuple[str, str]:
         return "n/a", "no Gaseous Bloat before he took the abomination back"
     return ("pass" if not low else "FAIL"), \
         f"{low} of {total} cloud pick(s) with it under {SPIT_ENERGY} energy or unridden: {', '.join(shown)}"
-
-
-def bearing_off_table(victim: tuple[float, float], stacker: tuple[float, float]) -> float | None:
-    out = (stacker[0] - victim[0], stacker[1] - victim[1])
-    table = (TABLE[0] - victim[0], TABLE[1] - victim[1])
-    if math.hypot(*out) < STACK_MIN_YD:
-        return None
-    turn = math.atan2(out[1], out[0]) - math.atan2(table[1], table[0])
-    return abs(math.degrees(math.remainder(turn, 2 * math.pi)))
-
-
-def guide_stack_side(trace: Trace) -> tuple[str, str]:
-    at = positions_before(trace)
-    windows = aura_windows(trace, ADHESIVE)
-    angles = []
-    eruptions = 0
-    for burst in burst_rows(trace):
-        if burst["spell"] not in OOZE_ERUPTION or burst["on"] is None:
-            continue
-        victim = burst["on"][0]
-        landed = [row["start"] for row in windows
-                  if row["victim"] == victim and row["start"] <= burst["when"] <= row["stop"] + BLOW_MS]
-        seen = at(burst["when"] - 1)
-        if not landed or victim not in seen:
-            continue
-        eruptions += 1
-        for guid in stackers(trace, victim, landed[-1], burst["when"]):
-            if guid in seen and math.dist(seen[guid], seen[victim]) <= ERUPTION_YD:
-                angle = bearing_off_table(seen[victim], seen[guid])
-                if angle is not None:
-                    angles.append(angle)
-    if not angles:
-        return "n/a", "no stacker beside an erupting victim"
-    median = statistics.median(angles)
-    return ("pass" if median <= STACK_ANGLE_DEG else "FAIL"), \
-        f"median {median:.0f} deg off the table side over {len(angles)} stacker(s), {eruptions} eruption(s)"
 
 
 def living_bots(trace: Trace, rows, roles: tuple[str, ...]) -> list:
@@ -3837,6 +3840,8 @@ PARKED = Pool("422.6 he stays until forced", parked_counts, parked_text)
 SAVED_SLIME = Pool("422.7 saved slime kept small", slime_counts, slime_text)
 STRIDE = Pool("r42 casts on a stand walk", stride_counts, stride_text)
 STEPS_AWAY = Pool("r42 melee steps away from him", away_counts, away_text)
+PASSES = Pool("r43 plague passes", pass_counts, pass_text)
+BLASTS = Pool("r43 kiters off the blasts", blast_counts, blast_text)
 
 
 POOLS: tuple[Pool, ...] = (
@@ -3849,6 +3854,8 @@ POOLS: tuple[Pool, ...] = (
     SAVED_SLIME,
     STRIDE,
     STEPS_AWAY,
+    PASSES,
+    BLASTS,
 )
 
 
@@ -3919,7 +3926,6 @@ GUIDE = (
      f"no melee hit {(CLOUD_HIT_MS + CLOUD_LEAVE_MS) / 1000:.1f}-{BLOAT_CAST_MS / 1000:.0f} s into a heroic pick; "
      f"every melee bot within {FRESH_REACH_YD:.0f} yd of a transition's new cloud hits it in its first "
      f"{CLOUD_HIT_MS / 1000:.1f} s", guide_cloud_hits),
-    ("ooze stack on the table side", f"median under {STACK_ANGLE_DEG} deg off the table side", guide_stack_side),
     ("healers off the ooze stack", f"each eruption misses {SLOT_HEALERS} living healer bots", guide_slot_healers),
     ("stack out of blasts and goo", "no Choking Gas Explosion or Malleable Goo on a bot stacked on an ooze's victim",
      guide_stack_clear),

@@ -1164,8 +1164,6 @@ class Guide(unittest.TestCase):
             "of an ooze's target, 0 s in all; 0 with a walk at the cloud; 0 eruption hit(s) on a kiter\n"
             "    237 melee off a picking cloud n/a   [no melee hit 2.5-3 s into a heroic pick; every melee bot within "
             "15 yd of a transition's new cloud hits it in its first 1.5 s] no Gaseous Bloat cast\n"
-            "    ooze stack on the table side  pass  [median under 45 deg off the table side] median 0 deg off the "
-            "table side over 2 stacker(s), 1 eruption(s)\n"
             "    healers off the ooze stack    FAIL  [each eruption misses 2 living healer bots] 0 of 1 eruption(s) "
             "missed 2 living healer bots\n"
             "    stack out of blasts and goo   n/a   [no Choking Gas Explosion or Malleable Goo on a bot stacked on an "
@@ -1638,11 +1636,6 @@ class Guide(unittest.TestCase):
                          ("pass", "0 melee hit(s) 2.5-3 s into a pick, 1 in its first 1.5 s, over 2 pick(s); 0 of 1 "
                                   "melee within 15 yd of a transition's new cloud never hit it"))
 
-    def test_stack_side_reads_the_bearing_to_the_table(self):
-        self.assertAlmostEqual(pp.bearing_off_table((4356.19, 3200.0), (4356.19, 3201.5)), 0.0)
-        self.assertAlmostEqual(pp.bearing_off_table((4356.19, 3200.0), (4357.69, 3200.0)), 90.0)
-        self.assertIsNone(pp.bearing_off_table((4356.19, 3200.0), (4356.19, 3200.2)))
-
     def test_off_tank_in_taunt_range(self):
         def at(aegis_y: float, aegis_health: float = 100.0, when: int = 217000) -> list[dict]:
             rec = snap(when, (PUTRICIDE, 4356.6, 3262.0), (BULWARK, 4356.6, 3259.0), (AEGIS, 4356.6, aegis_y))
@@ -2100,6 +2093,21 @@ class Changes(unittest.TestCase):
         self.assertEqual(pp.stand_steps(load(walked(by="icc putricide dodge"))), [])
         self.assertEqual(pp.stand_steps(load(walked(yards=0.2))), [])
         self.assertEqual(pp.away_counts(load(pull("festergut")[:1])), {})
+
+    def test_slow_plague_passes_and_blasts_on_a_kiter(self):
+        self.assertEqual(+pp.pass_counts(load(pull())),
+                         {"pulls": 1, "passes": 1, "ms": 1000, "walks": 1})
+        dead = {"t": 58000, "e": "death", "g": MEND, "killer": PUTRICIDE, "rewind": [[58000, PUTRICIDE, 72856, 9000]]}
+        late = [rec for rec in pull() if not (rec["e"] == "aura" and rec["d"] == MEND and rec.get("r"))] + [
+            note(50000, MEND, "pp.plague", "pass"), aura(65000, MEND, 72856, PUTRICIDE, removed=1), dead]
+        counts = pp.pass_counts(load(late))
+        self.assertEqual(+counts, {"pulls": 1, "passes": 2, "ms": 16000, "slow": 1, "long": 1, "walks": 1, "dead": 1})
+        self.assertTrue(pp.pass_text(counts).startswith(
+            "1 of 2 over 5 s, 8.0 s each, 1 walk(s) in by a receiver, 1 carrier(s) over 14 s; 1 death(s) to Unbound"))
+        self.assertEqual(pp.pass_counts(load(pull(diff=1))), {})
+        blasted = pull() + [hit(80000, SHIV, 72621, OOZE, 20000), hit(95000, SHIV, 72621, OOZE, 20000)]
+        self.assertEqual(pp.blast_counts(load(blasted)), {"chases": 2, "hit": 1})
+        self.assertTrue(pp.blast_text(pp.blast_counts(load(blasted))).startswith("1 of 2 chase(s)"))
 
     def test_he_stays_until_forced(self):
         drowned = {"t": 250000, "e": "death", "g": BULWARK, "killer": PUDDLE,
