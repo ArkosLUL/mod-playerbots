@@ -526,6 +526,10 @@ User call (405): no snap puts a bot back on the platform.
   second, and she is over the edge at 21. Freed a wave with 14 or more dealers alive 1.65, 10 to 13 0.48, fewer none
   (`94dc0dac7`). At 2.99M, without the modifier, 15 would free all three. Area spells are not the leak: their
   casters give the called one as much as the others do. Nor is the start: 93-97% are on her 1-2 s after the grab.
+- **No area spells between waves** (`area hold`): all they add there goes into the siphoners round him, so casters use their
+  single-target spells, and one still running at the last let-go is cut off. Allowed while a wave to be freed comes or is
+  carried, an ignored one too, and while a Shambling, ghoul or spirit is left. Replayed on `fa6d0178e`, phase two gets
+  6.0 s shorter at 25H, in all 20 finished pulls; 0.4 s at 25N, which has no siphoners.
 - **Ranged and healers stand while one is carried** (user call, 433), a ranged until she is 38 yd off; out of its
   reach it shoots him. Healers and shields count a carried member like any other.
 - **Damage cooldowns wait for a carrier** (`wave hold`, user calls, 416 and 423): 55 and 59 of the 2-3 min ones

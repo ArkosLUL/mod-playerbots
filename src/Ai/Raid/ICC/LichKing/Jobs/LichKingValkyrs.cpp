@@ -418,6 +418,12 @@ Creature* EarlyFor(LateState const& st, Player* bot)
     return IsRaidDpsBot(bot) && !st.early.IsEmpty() ? CreatureOf(bot, st.early) : nullptr;
 }
 
+bool IsWaveToFree(LateState const& st)
+{
+    return std::any_of(st.valkyrs.begin(), st.valkyrs.end(),
+                       [&st](ValkyrInfo const& info) { return InWave(st, info) && !st.alone.count(info.guid); });
+}
+
 void UpdateValkyrs(LateState& st, Player* bot, Creature* boss, std::vector<Player*> const& members,
                    IccLichKingPhaseId phase, uint32 now)
 {

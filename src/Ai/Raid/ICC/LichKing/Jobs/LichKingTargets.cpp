@@ -665,6 +665,14 @@ bool IsLkChannelHeld(PlayerbotAI* botAI)
     return st && st->phase == IccLichKingPhaseId::One;
 }
 
+bool IsLkAreaHeld(PlayerbotAI* botAI)
+{
+    LkState const* st = LiveStateOf(botAI);
+    LateState const* late = LiveLateStateOf(botAI);
+    return st && late && st->phase == IccLichKingPhaseId::Two && st->adds.empty() && st->spirits.empty() &&
+           !IsWaveToFree(*late);
+}
+
 Unit* GetLkLateTarget(PlayerbotAI* botAI, char const*& rule)
 {
     rule = nullptr;

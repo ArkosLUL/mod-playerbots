@@ -166,6 +166,9 @@ void DefineLichKing(EncounterBuilder& e)
             {"force of nature", "feral spirit", "summon water elemental", "summon gargoyle", "shadowfiend"});
     e.Block("icc lich king channel hold", Role::Any, &IsLkChannelHeld, 0,
             {"blizzard", "hurricane", "volley", "mind sear", "rain of fire"});
+    e.Block("icc lich king area hold", Role::Any, &IsLkAreaHeld, 0,
+            {"blizzard", "hurricane", "volley", "mind sear", "rain of fire", "flamestrike", "fan of knives",
+             "swipe (cat)"});
     e.Block("icc lich king cover hold", Role::Any, &IsLkCoverHeld, 0, RaidCoverClassNodes());
     e.Block("icc lich king rebirth hold", Role::Any, &IsLkRebirthHeld, 0, {"rebirth"});
     e.Block("icc lich king sword channel hold", Role::Any, &IsLkSwordChannelHeld, 0, {"divine hymn", "tranquility"});
