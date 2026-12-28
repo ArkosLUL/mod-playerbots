@@ -21,6 +21,9 @@ Point BallCentre(HalionState const& state);
 bool MeteorPending(HalionState const& state, uint32 now);
 bool WaveFalls(HalionState const& state, uint32 now);
 float MeteorLandsIn(HalionState const& state, uint32 now);
+Circle MeteorBlast(HalionState const& state);
+float ClearOfBlastIn(HalionState const& state, Player* bot, Point to);
+float ClearOfArmsIn(HalionState const& state, Player* bot, Point to);
 
 void UpdateMeteor(HalionState& state, Player* bot, uint32 now);
 void UpdateBall(HalionState& state, Player* bot, std::vector<Player*> const& members, uint32 now);

@@ -234,6 +234,22 @@ inline float PathGap(Point from, Point to, Point p)
     return Distance({from.x + along * x, from.y + along * y}, p);
 }
 
+inline float YardsToClear(Point from, Point to, Circle const& blast, Arms const* arms, float armKeep)
+{
+    constexpr float STRIDE = 0.5f;
+    float const whole = Distance(from, to);
+    float const bearing = Bearing(from, to);
+    float clear = 0.0f;
+    for (float walked = 0.0f; walked < whole; walked += STRIDE)
+    {
+        Point const at = Polar(from, bearing, walked);
+        if (Distance(at, blast.at) < blast.radius || (arms && ArmOffset(*arms, at) < armKeep))
+            clear = std::min(walked + STRIDE, whole);
+    }
+
+    return clear;
+}
+
 inline Point AroundFires(Point from, Point to, std::vector<Circle> const& fires)
 {
     constexpr float KEEP = 1.0f;

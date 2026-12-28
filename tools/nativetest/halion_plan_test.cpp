@@ -770,6 +770,92 @@ void NobodyWalksThroughAFire()
     CHECK(Distance(AroundFires({0.0f, 0.0f}, inside, fire), inside) < 0.01f);
 }
 
+constexpr float BLAST_KEEP = 13.5f;
+constexpr float BLAST_HITS = 12.0f;
+constexpr float FALLS = 6.5f;
+constexpr float SPARE = 1.0f;
+constexpr float SPEED = 7.0f;
+constexpr float TICK = 0.1f;
+constexpr float REACT = 0.3f;
+
+struct Crossing
+{
+    float starts = 0.0f;
+    float ends = 0.0f;
+};
+
+Crossing Cross(Point from, Point to, Arms const& mark, bool last)
+{
+    Circle const blast{mark.at, BLAST_KEEP};
+    Crossing run;
+    while (last && YardsToClear(from, to, blast, &mark, 3.5f) / SPEED < FALLS - run.starts - SPARE)
+        run.starts += TICK;
+
+    run.starts += REACT;
+    run.ends = run.starts + Distance(from, to) / SPEED;
+    for (float when = FALLS; when < run.ends; when += TICK)
+    {
+        Point const at = Polar(from, Bearing(from, to), SPEED * (when - run.starts));
+        CHECK(Distance(at, mark.at) > BLAST_HITS);
+        CHECK(!last || run.starts <= REACT + TICK || ArmOffset(mark, at) > 1.4f);
+    }
+
+    return run;
+}
+
+void OneHealerStandsWhileTheOtherCrosses()
+{
+    constexpr uint32_t COUNT = 11;
+    float together = 0.0f;
+    float apart = 0.0f;
+    for (float const side : {1.0f, -1.0f})
+        for (uint32_t marked = 0; marked < COUNT; ++marked)
+            for (float facing = 0.0f; facing < 90.0f; facing += 15.0f)
+                for (uint32_t healer = 0; healer + 1 < COUNT; ++healer)
+                {
+                    BallPlace const here{Polar(DRAGON, PI + side * 112.0f * DEG, 15.0f), DRAGON, 9.5f, 20.0f};
+                    BallPlace const there{Polar(DRAGON, PI - side * 112.0f * DEG, 15.0f), DRAGON, 9.5f, 20.0f};
+                    Arms const mark{BallSlot(here, marked, COUNT, false, 5.0f, {}, nullptr, 3.5f), facing * DEG};
+                    Circle const blast{mark.at, BLAST_KEEP};
+                    Point from[2];
+                    Point to[2];
+                    float clear[2];
+                    for (uint32_t i = 0; i < 2; ++i)
+                    {
+                        from[i] = BallSlot(here, healer + i, COUNT, false, 5.0f, {}, nullptr, 3.5f);
+                        to[i] = BallSlot(there, healer + i, COUNT, false, 5.0f, {blast}, &mark, 3.5f);
+                        clear[i] = YardsToClear(from[i], to[i], blast, &mark, 3.5f);
+                    }
+
+                    int const last = clear[1] < clear[0] ? 1 : 0;
+                    Crossing const first = Cross(from[1 - last], to[1 - last], mark, false);
+                    Crossing const second = Cross(from[last], to[last], mark, true);
+                    together += first.ends - first.starts;
+                    apart += std::max(0.0f, first.ends - second.starts);
+                }
+
+    CHECK(apart < 0.3f * together);
+}
+
+void ALateArrivalGoesRoundTheMeteor()
+{
+    Circle const blast{{0.0f, 0.0f}, BLAST_KEEP};
+    for (float left = FALLS; left > 0.5f; left -= 0.5f)
+        for (float side = -12.0f; side <= 12.0f; side += 3.0f)
+        {
+            Point at{-16.0f, side};
+            Point const to{16.0f, 0.0f};
+            for (float when = 0.0f; when < left; when += TICK)
+            {
+                bool const inTime = YardsToClear(at, to, blast, nullptr, 0.0f) / SPEED < left - when - SPARE;
+                Point const next = inTime ? to : AroundFires(at, to, {blast});
+                at = Polar(at, Bearing(at, next), std::min(SPEED * TICK, Distance(at, next)));
+            }
+
+            CHECK(Distance(at, blast.at) > BLAST_HITS);
+        }
+}
+
 void ABotInTheWrongGapStaysInIt()
 {
     constexpr float STEP = 0.1f;
@@ -1229,6 +1315,8 @@ int main()
     NobodyWalksBackAfterAVolley();
     MeleeStandBesideHisMouth();
     NobodyWalksThroughAFire();
+    OneHealerStandsWhileTheOtherCrosses();
+    ALateArrivalGoesRoundTheMeteor();
     ABotInTheWrongGapStaysInIt();
     ABotLeavesItsPatchUnderTheBeams();
     TheClumpLeavesAPatch();

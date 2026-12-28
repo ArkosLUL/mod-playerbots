@@ -10,12 +10,10 @@ table with its `(lane may tune)` marks: `docs/plans/rs-rebuild/tactics/halion.md
 
 ## State
 
-Newest pulls read: `ec1f000a6`, round 15, 60 at 25H and 30 at 25N: 19 kills of 60 (21, 22 and 23 in rounds 14 to 12), 30 of 30 at 25N, 4:24.
-Round 16 is built on them and not pulled yet.
+Newest pulls read: `ec5f27c32`, round 16, 60 at 25H and 30 at 25N: 27 kills of 60, 30 of 30 at 25N, 4:32. Round 15 with the same shared code
+(`c534348a3`) also gave 27 of 60. Round 17 is built on them and not pulled yet.
 
-**Verdict on round 15: stays.** Killed by his swings in the 20 s after 50%: 5 (16; aim 6). A dealer had him in the first 7 s in 10 pulls (20), in the
-first 20 s in 16 (30). Righteous Defense 19 casts. Step 7 or higher 12.8% (19.9; limit 10): missed, answered in round 16. Its joint exit did not raise the Cleave
-deaths: none in the first 15 s after 50%.
+**Verdict on round 16: stays.** Its figures were met, kills did not rise; table in round 17.
 
 **Fight model.** Phase one outside to 75%, phase two in the twilight realm to 50%, then both realms at once; berserk
 after 8 min. Outside a meteor every 40 s with four arms of flame, on 25H with an Inferno and up to 12 Embers. Combustion
@@ -30,26 +28,26 @@ Every heroic swing, Cleave and breath is 22-39k, and two or three come within 2-
 
 | | Newest build pulled | Valid pulls | Result |
 |---|---|---|---|
-| 25N A, B, C | `ec1f000a6` | 10, 10, 10 | 30 kills |
-| 25H A, B, C | `ec1f000a6` | 20, 20, 20 | 10, 4 and 5 kills |
+| 25N A, B, C | `ec5f27c32` | 10, 10, 10 | 30 kills |
+| 25H A, B, C | `ec5f27c32` | 20, 20, 20 | 13, 7 and 7 kills |
 | 10N, 10H | none | 0 | never pulled |
 
-**The race at 25H.** 75% at 1:39, 50% at 3:20, kills at a median 7:15, none after 7:42. Every design is fast enough until its sixth death: a tank death by 5:30 is what
-wipes have (30 of 41) and kills have not (2 of 19). One dead raider hardly matters. Kills over 240 pulls: A 37, B 25, C 23 of 80 each.
+**The race at 25H.** 75% at 1:39, 50% at 3:19, kills at a median 7:22. Every design is fast enough until its sixth death (5:36 to 5:58, him at 20 to 25%): 30 of
+33 wipes had 12 or fewer alive at 7:59, 11 of B's 13 had 6 or 7. Kills over 360 pulls: A 58, B 41, C 40 of 120 each.
 
-**Open failures, ranked by cost (25H, 60 pulls of round 15)**
+**Open failures, ranked by cost (25H, 60 pulls of round 16)**
 
-1. A tank dies in phase three before 8:00 in 47 of 60 pulls: outside 0.28 a minute held, inside 0.08. By the outside step 4 to 8: 0.02, 0.13, 0.29, 0.69, 2.59. By design outside: A
-   0.11, C 0.23, B 0.37, its warrior. Answered in round 16. 38 of them went from 60% or more to dead within 4 s: 1.36 of his pool in hits (1.15 when he lives), an
-   external up in 6% (19%), healing between hits 0.31 of the pool (0.70).
-2. A dragon at step 7 or higher: 12.8% of phase three on round 15 (19.9), first tank deaths there 10 of 44.
-3. Waves killing three or more: 40 of 239, late Infernos no longer. It gets loose after about the seventh death.
-4. Cleave under a tank: 49 dead (36). 42 fell within 12 s after a tank died: he turns about 100° and strikes 0.1 to 2 s after the taunt. Only a living tank mends it.
-5. A dealer has Halion in the first 20 s after 50%: 16 pulls on round 15 (30), 5 killed (16).
-6. The Ember tank who steps in for Halion's tank dies at 1.42 a minute in B (druid), 0.49 in C, against 0.16 to 0.36 for the first. Not looked into.
+1. A tank dies in phase three before 8:00 in 40 of 60 pulls, outside 0.20 a minute held, inside 0.05. First event the 33 wipes do not recover from: outside tank with both outside healers crossing
+   under a meteor 7 (answered in round 17), with a healer standing 7, with a healer already dead 4, inside tank 5, no dragon's tank first 10 (Ember swings 3, a meteor 2).
+2. Outside a warrior dies 0.37 times a minute, a paladin 0.12. Hits are alike (7.7 and 7.5k a second); Ardent Defender caught the paladin 31 times, all alive 10 s
+   later. Without it he would be at 0.37. That is what holds B back (Open questions). No mend within the rulings.
+3. Ember swings: 59 dead with 20 up, in 31 pulls. 51 were that Ember's target 1.5 s before; why it left its tank needs a threat probe. No area taunt was cast in 60 pulls: not allowed within 30
+   yd of Halion.
+4. Flame Breath 38 and Cleave outside 30, nearly all after a tank died: he turns about 100° and strikes 0.1 to 2 s after the taunt. Only a living tank mends it.
+5. Meteors 36 dead, 16 in two events, both answered in round 17.
+6. A dealer has Halion in the first 20 s after 50%: 17 pulls (8 on `c534348a3`, 16 in round 15), 6 killed (2, 5). Watched.
 7. A death knight standing in as the Ember tank dies to Embers. The heals ahead count no Ember.
-8. A healer has him right after 50%: 5 pulls (10), three of them the Discipline priest in A at 0.5 to 1.5 s.
-9. `rs halion stand` costs the ranged 83 s of casting a pull. For `raid-positions`.
+8. `rs halion stand` costs the ranged 87 s of casting a pull. For `raid-positions`.
 
 **Measured, not worth a change.** Howling Blast and Pestilence on the Embers' pile: 3% of the melee's damage to them.
 
@@ -74,7 +72,7 @@ wipes have (30 of 41) and kills have not (2 of 19). One dead raider hardly matte
 | 10 | externals not on a tank at 80% or more | stays, neither cost nor saved a tank (replay) |
 | 10 | every second dealer stops at step 2 or lower | outside replaced in 11, inside in 16 |
 | 11 | outside dealers balance; next tank at the portal; healer heals himself; hunters step aside | stay: step 7 or higher 8.7% (15.1), 5.9 s (8.1), 11% dead (15) |
-| 11 | area spells held off a fresh Inferno; first tank stands | out in 12: 1.4M less damage by 1:45, Infernos late as often |
+| 11 | area spells held off a fresh Inferno; first tank stands | out in 12: he had 2% more health at 1:45, Infernos late as often |
 | 12 | melee stay on Halion, area damage on the pile; last waves left to the Ember tank; Light inside | work, all stay |
 | 12 | one melee more inside from 6:15 | replaced in 14: from 50% on (471) |
 | 13 | Heroism at the pull | stays: 75% before the third meteor in 57 of 60 pulls (17), kills 22 of 60 (23) |
@@ -82,8 +80,10 @@ wipes have (30 of 41) and kills have not (2 of 19). One dead raider hardly matte
 | 14 | other tanks and healers off a waking dragon; walks round his mouth; out of a patch under beams | work, all stay: 0 of 60 (22), 7 Cleave deaths on a walk (24), 5 dead in their patch (17) |
 | 14 | a melee more inside from 50% on | stays: dealers stop 9 s (73); the steps it raised are answered in 15 |
 | 15 | dealers leave once the outside tank holds, mages after their Ignite; Righteous Defense; Embers left at step 5, Infernos at 6 | stay: 5 killed after 50% (16), step 7 or higher 12.8% (19.9) |
-| 16 | inside dealers stop from outside step 6 on, in place of every second one at inside step 2 | not pulled |
-| 16 | a warlock keeps Curse of Weakness on Halion | not pulled |
+| 16 | inside dealers stop from outside step 6 on, in place of every second one at inside step 2 | stays: step 7 or higher 4.3% (11.4) |
+| 16 | a warlock keeps Curse of Weakness on Halion | stays: outside 90 and 85% weakened (59, 81), 9.1 casts |
+| 17 | the last outside healer stands until he must cross; crossing healers answer spikes with instants | not pulled |
+| 17 | late arrivals walk round a falling meteor; the ball crosses too when its tank is marked beside it | not pulled |
 
 **Tried and rejected** (native simulation, `halion_plan_test.cpp`, unless said)
 
@@ -103,7 +103,6 @@ wipes have (30 of 41) and kills have not (2 of 19). One dead raider hardly matte
 - Expose Armor outside too (A and C, a hunter's worm keeps 41-46%): about 0.15% of him, below what 30 pulls show (round 10).
 - Another order of the tanks' cooldowns, or saving them for a burst: 23-29 deaths either way (replay finds 23 of 40, round 11).
 - One healer fewer in either realm: 4-8 times the tank deaths (round 11).
-- No area spell near a fresh Inferno: 20% late (17%), he had 2% more health at 1:45 (round 11, 60 pulls).
 - The first tank stands from his taunt until Halion rests: 0 of 60 off home past 12 s, 1 of 90 without it, for 0.06 to 0.09M of damage.
 - Hunters who wait after the landing until their shots at Halion have hit: 11.6% of waves never held by 6 s, 7.9% as it was (replay, round 13).
 - The tank turning Halion to reach the Inferno: it lands 20 to 34 yd off, at most 51° from Halion, so his ranged pull does it (round 13).
@@ -123,60 +122,70 @@ now, all in raids already below 20: not met). **464**, the second study's five p
 **Open questions**
 
 - B: the paladin outside and the warrior inside, as a test? Built in round 15 (`a30d48ac9`) and taken out in its review: another tank on Halion is the user's
-  choice. Warrior outside and paladin inside lose 0.39 tanks a minute. Other designs' rates for the swap add up to 0.28 over 240 pulls; round 14 alone said 0.35 for 0.36.
+  choice. Outside a warrior loses 0.37 a minute and a paladin 0.12, inside a warrior 0.07 and a paladin 0.00 (round 16): 0.37 as it is, about 0.19 swapped. Recommended: yes.
 
 Answered: **471**, one melee more inside from 50% on, yes. **Decision 30**: round 16's two changes run in every size and difficulty. Heroism later in the fight is not built: death takes the debuff off.
 
-**Ideas, no source or not tested.** Power Word: Shield saved for the meteor crossing, where the outside tank dies 0.5 times a minute and not 0.2: 27 saved for 14 lost earlier in 240 pulls (replay, round 16). A potion before the pull through `Playerbots.RaidPrePull`: about 2 s (guess).
+**Ideas, no source or not tested.** Power Word: Shield saved for the meteor crossing: 27 tanks saved for 14 lost earlier in 240 pulls (replay, round 16); only if round 17 falls short. A potion before the pull through `Playerbots.RaidPrePull`: about 2 s (guess).
 
 **Figures still open.** The marker's facing against its arms, how far Combustion throws, what a health gate for the
 externals at an Inferno would save. What an Ember's health costs a real raid: a 25H log or video from an add tank.
 
-## Round 16
+## Round 17
 
-**Read.** The 60 pulls of round 15 at 25H with the reader's new lines, and the plan `plans/halion-r16-tactics.md` from the 240 pulls of rounds 12 to 15.
+**Read.** The 60 pulls of round 16 (`ec5f27c32`) against 60 of round 15 with the same shared code (`c534348a3`), and an analyst's report on them, its crossing, wipe and meteor counts run again.
 
-**Picked.** Tanks die in phase three, outside most, because the outside dragon stands at step 6 or higher for half of it since 471, and because he is weakened only by what the
-tanks do themselves.
+**Verdict on round 16: stays.**
 
-**1. The inside slows down when the outside dragon grows.** At outside step 6 one in three inside dealers stops, at 7 or higher two in three (2 and 5 of 7), nobody where fewer than three live
-there. The burn ends it. It replaces the stop at inside step 2. Paladins and rogues stop last, or Judgement of Light and Expose Armor would end with every stop (this order is not
-in the plan). Replayed with these numbers over round 15: tank deaths a minute 0.329 to 0.268, step 7 or higher 11.9 to 3.8%, damage in phase three 7% less; over round 14 0.377 to
-0.315 and 20.3 to 12.5%.
+| Figure | `c534348a3` | Round 16 | Limit |
+|---|---|---|---|
+| a dragon at step 7 or higher | 11.4% | 4.3% | 6%, met |
+| dealers stopped inside | 3 s | 175 s | 150 s, out over 280 |
+| median kill; at the Berserk with 20 up | 7:09; 1 | 7:22; 2 | 7:35, out at 3 |
+| Light, armor debuff inside, phase three | 94%, 73% | 97%, 75% | met |
+| outside dragon weakened, phase three, paladin and warrior | 59%, 81% | 90%, 85% | 85%, 79%, met |
+| inside dragon weakened, phase two, death knight | 0% | 93% | 80%, met |
+| curses a pull | none | 9.1 | 7, met |
+| pulls losing a tank in phase three | 41 | 40 | 40, met |
+| outside tanks lost a minute held | 0.23 | 0.20 | 0.21, met |
+| Cleave under a tank, dead | 50 | 22 | 38, met |
+| kills A, B, C | 8, 9, 10 | 13, 7, 7 | none |
+| 25N | not pulled | 30 of 30, 4:32 | met |
 
-**2. A warlock keeps Curse of Weakness on Halion**, one a realm, in every phase, not under a warrior tank; inside once more at 52%. It is an own action in Halion's folder: the class
-action casts only at the current target, and he shoots Infernos and Embers for 20 to 30 s a wave. Three things the plan left out:
+**Picked: the outside tank dies while both his healers walk.** A meteor marks the ball every 40 s, and paladin and priest both cross to the other flank at once, 24 yd in 3.8 s. Phase three, 20 up, a tank holding Halion:
 
-- "curse of agony on attacker" is blocked too: it picks any attacker without his Agony, the dragon included, and would throw the curse off.
-- A destruction warlock is never picked. He keeps Curse of the Elements, 13% for all casters.
-- The dragon counts as weakened by any aura that lowers his attack power, so the list needs no names.
+| Outside healers | minutes | tanks dead | a minute | healing on him a second | damage |
+|---|---|---|---|---|---|
+| both stand | 153 | 11 | 0.07 | 10.2k | 7.9k |
+| both crossing | 12.3 | 13 | 1.06 | 3.6k | 6.5k |
+| one walks | 17.4 | 3 | 0.17 | 7.5k | 5.3k |
 
-*Checked first.* Spell group 1062 (Demoralizing Shout and Roar, Vindication, Curse of Weakness) has stack rule 4, the strongest stays: `Unit::IsHighestExclusiveAuraEffect` takes a weaker one off
-when the stronger lands and refuses the weaker when it comes second. Shout 411, Roar 411, the curse 478, Vindication 574 at level 80. The curse's 5% armor shares a group with Faerie Fire under rule
-3, so both auras stay and the larger counts. Halion's mechanics mask 1301708542 is on all eight entries, both dragons in four sizes; the curse has no mechanic, so nothing refuses it.
+They arrived 2.6 s before the impact, so there is time for one after the other.
 
-By round 15's gaps he casts six to nine times a pull, about five of them in phase three, each time Vindication has run out. Gaps of a median 7 to 9 s shrink to the first 1 to 2 s, which
-leaves the dragon weakened about 93% of the time; aim 85% for his walks and casts.
+**1. One healer stands while the others cross** (`DealCrossing`, `CrossTo`). At the mark the outside healer whose way is clear soonest is dealt the last crossing. He keeps casting until the seconds he needs to leave 13.5 yd and the
+last arm line on his way, plus 1 s, are all that is left. The arms need this: they are 46 yd long 2.5 s after the impact and would cut off who is still on the wrong side. One healer alone goes at once. On the recorded
+places of 254 meteors the time both walk falls from 1041 to 203 s.
 
-**The plan, checked.** Its "now" figures come out of the reader (step 7 or higher 12.8%, stopped 3 s, weakened 61, 0 and 79%, outside 0.28 a minute), but 47 pulls lose a tank, not 46. Its replay
-stops dealers for about 150 s a pull, not 190. It also wanted change 1 at 25H only. Decision 30 allows that only for a mechanic that exists nowhere else, and corporeality
-exists in every size, so the stop runs everywhere: with 9 dealers inside at 25N three or six stop, with 3 at 10N one or two, with 2 at 10H none. Only 25H was replayed.
+**2. A crossing healer answers a spike with an instant** (`HealsWithInstantsOnly`). The forecast counted him as busy.
 
-**Places:** none new. **Shared code:** none. **New node:** `rs halion curse`.
+**3. Whoever cannot get through in time walks round.** 7 died at 3:42 in `724_43_halion_1798486414`: just out of the twilight realm, clear of the mark, their straight way led through it as it fell.
+
+**4. The ball crosses too when the marked tank stands beside it.** 9 died at 6:20 in `724_54_halion_1798485871`: a new tank had just taken over there, the mark counted as his alone, and no place within the ball was clear.
+
+**Scoreboard.** "Too slow" counted every wipe that lasted past 8:00. Now only one whose sixth death came later (`score.py`): for B 2 of 14, not 13.
+
+**The analyst's report, checked.** Run again and the same: crossing, wipe causes, meteors, Ardent Defender, Embers, survivors at 7:59. Of its 5 tank deaths with "both moving, other rule" two came as a crossing ended, three in the flames of one pull (`724_55_halion_1798485906`).
+
+**Places:** none new, healers stand and walk where they did. **Shared code:** none under `src/`; `tools/raidtest/score.py`.
 
 **Next pulls must show** (`--ahead --window`, 60 at 25H)
 
-| Change | Figure | Round 15 | Must show | Back if |
+| Change | Figure | Round 16 | Must show | Back if |
 |---|---|---|---|---|
-| 1 | a dragon at step 7 or higher | 12.8% | 6% | 12% or more |
-| 1 | dealers stopped inside | 3 s | 150 s | over 280 s |
-| 1 | median kill | 7:15 | 7:35 | over 7:45, or 3 pulls at the Berserk with 20 up |
-| 1 | Light and an armor debuff inside, phase three | 94%, 76% | the same | under 80%, 60%: another order of who stops |
-| 2 | outside dragon weakened, phase three, paladin tank | 61% | 85% | under 70% |
-| 2 | inside dragon weakened, phase two, death knight tank | 0% | 80% | under 50% |
-| 2 | outside dragon weakened, phase three, warrior tank | 79% | 79% | under 72% |
-| 2 | Curse of Weakness casts a pull | none | 7 | none: the node does not fire |
-| both | pulls losing a tank in phase three before 8:00 | 47 | 40 | over 48 |
-| both | outside tanks lost a minute held | 0.28 | 0.21 | over 0.30 |
-| none | Cleave under a tank, dead | 49 | 38 | none, it follows the tank |
-| all | 25N | 30 of 30, 4:24 | 30 of 30 | under 30, or a median over 4:44 |
+| 1 | both outside healers crossing at once | 6.3% | under 2% | 5% or more |
+| 1, 2 | tanks dead then | 13 of 40 | 5 | 10 or more |
+| 1, 2 | outside tanks lost a minute held | 0.20 | 0.17 | over 0.22 |
+| 1, 3, 4 | dead by a meteor or its flames, 20 up | 36 | 25 | over 45 |
+| 1 | outside healers among them | 3 | 3 | 7 or more: 1 goes |
+| all | pulls losing a tank in phase three before 8:00 | 40 | 34 | over 44 |
+| all | 25N | 30 of 30, 4:32 | the same | under 30, or a median over 4:52 |

@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <limits>
 
 #include "HalionBall.h"
 #include "HalionCarriers.h"
@@ -95,6 +96,21 @@ Walk Lure(HalionMine& mine, Point from, Point to)
     return {Settled(mine, from, to, BEAM_START_OFF) ? HalionStep::None : HalionStep::Lure, to};
 }
 
+Walk CrossTo(HalionState& state, Player* bot, Point to, uint32 now)
+{
+    float const left = MeteorLandsIn(state, now) - CROSS_SPARE;
+    if (state.meteor.lastHealer == bot->GetGUID())
+    {
+        if (ClearOfArmsIn(state, bot, to) < left)
+            return Still(bot);
+
+        state.meteor.lastHealer.Clear();
+    }
+
+    bool const inTime = ClearOfBlastIn(state, bot, to) < left;
+    return {HalionStep::Cross, inTime ? to : RsHalionPlan::AroundFires(At(bot), to, {MeteorBlast(state)})};
+}
+
 Walk PlanOutside(HalionState& state, Player* bot, uint32 now)
 {
     HalionMine& mine = state.mine[bot->GetGUID()];
@@ -123,8 +139,8 @@ Walk PlanOutside(HalionState& state, Player* bot, uint32 now)
         return {settled ? HalionStep::None : HalionStep::Cross, to};
 
     float const off = Distance(from, to);
-    if (!tank && state.meteorOn == HalionMark::Ball && MeteorPending(state, now) && off > CROSS_FROM)
-        return {HalionStep::Cross, to};
+    if (!tank && state.meteor.ballCrosses && MeteorPending(state, now) && off > CROSS_FROM)
+        return CrossTo(state, bot, to, now);
 
     if (off > ESCAPE_FROM && !Clear(from, FiresIn(state, HalionRealm::Physical, now)))
         return {HalionStep::Escape, to};
@@ -204,6 +220,37 @@ float SecondsToSpare(HalionState const& state, Player* bot, HalionMine const& mi
             return NO_HURRY;
     }
 }
+}
+
+void DealCrossing(HalionState& state, std::vector<Player*> const& members, uint32 now)
+{
+    HalionMeteor& meteor = state.meteor;
+    if (meteor.healersDealt || !meteor.ballCrosses || !MeteorPending(state, now))
+        return;
+
+    meteor.healersDealt = true;
+    std::size_t crossing = 0;
+    float least = std::numeric_limits<float>::max();
+    for (Player* member : LivingIn(members, HalionRealm::Physical))
+    {
+        if (!IsDutyBot(member) || !IsHealer(member) || CarrierOf(state, member))
+            continue;
+
+        Point const to = BallSlotOf(state, member, now);
+        if (Distance(At(member), to) <= CROSS_FROM)
+            continue;
+
+        ++crossing;
+        float const clearIn = ClearOfArmsIn(state, member, to);
+        if (clearIn < least)
+        {
+            least = clearIn;
+            meteor.lastHealer = member->GetGUID();
+        }
+    }
+
+    if (crossing < 2)
+        meteor.lastHealer.Clear();
 }
 
 void PlanWalk(HalionState& state, Player* bot, uint32 now)

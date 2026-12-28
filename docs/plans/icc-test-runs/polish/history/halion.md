@@ -976,3 +976,52 @@ come out again.
 | 2 | Infernos that killed three or more | 40 | 40 | over 50 |
 | all | 25N | 30 of 30 | the same | under 28 |
 | none | tank dead in one burst before 8:00 | 31 | 15 | no limit, watched |
+
+## Round 16 (build `ec5f27c32`, judged in round 17)
+
+**Read.** The 60 pulls of round 15 at 25H with the reader's new lines, and the plan `plans/halion-r16-tactics.md` from the 240 pulls of rounds 12 to 15.
+
+**Picked.** Tanks die in phase three, outside most, because the outside dragon stands at step 6 or higher for half of it since 471, and because he is weakened only by what the
+tanks do themselves.
+
+**1. The inside slows down when the outside dragon grows.** At outside step 6 one in three inside dealers stops, at 7 or higher two in three (2 and 5 of 7), nobody where fewer than three live
+there. The burn ends it. It replaces the stop at inside step 2. Paladins and rogues stop last, or Judgement of Light and Expose Armor would end with every stop (this order is not
+in the plan). Replayed with these numbers over round 15: tank deaths a minute 0.329 to 0.268, step 7 or higher 11.9 to 3.8%, damage in phase three 7% less; over round 14 0.377 to
+0.315 and 20.3 to 12.5%.
+
+**2. A warlock keeps Curse of Weakness on Halion**, one a realm, in every phase, not under a warrior tank; inside once more at 52%. It is an own action in Halion's folder: the class
+action casts only at the current target, and he shoots Infernos and Embers for 20 to 30 s a wave. Three things the plan left out:
+
+- "curse of agony on attacker" is blocked too: it picks any attacker without his Agony, the dragon included, and would throw the curse off.
+- A destruction warlock is never picked. He keeps Curse of the Elements, 13% for all casters.
+- The dragon counts as weakened by any aura that lowers his attack power, so the list needs no names.
+
+*Checked first.* Spell group 1062 (Demoralizing Shout and Roar, Vindication, Curse of Weakness) has stack rule 4, the strongest stays: `Unit::IsHighestExclusiveAuraEffect` takes a weaker one off
+when the stronger lands and refuses the weaker when it comes second. Shout 411, Roar 411, the curse 478, Vindication 574 at level 80. The curse's 5% armor shares a group with Faerie Fire under rule
+3, so both auras stay and the larger counts. Halion's mechanics mask 1301708542 is on all eight entries, both dragons in four sizes; the curse has no mechanic, so nothing refuses it.
+
+By round 15's gaps he casts six to nine times a pull, about five of them in phase three, each time Vindication has run out. Gaps of a median 7 to 9 s shrink to the first 1 to 2 s, which
+leaves the dragon weakened about 93% of the time; aim 85% for his walks and casts.
+
+**The plan, checked.** Its "now" figures come out of the reader (step 7 or higher 12.8%, stopped 3 s, weakened 61, 0 and 79%, outside 0.28 a minute), but 47 pulls lose a tank, not 46. Its replay
+stops dealers for about 150 s a pull, not 190. It also wanted change 1 at 25H only. Decision 30 allows that only for a mechanic that exists nowhere else, and corporeality
+exists in every size, so the stop runs everywhere: with 9 dealers inside at 25N three or six stop, with 3 at 10N one or two, with 2 at 10H none. Only 25H was replayed.
+
+**Places:** none new. **Shared code:** none. **New node:** `rs halion curse`.
+
+**Next pulls must show** (`--ahead --window`, 60 at 25H)
+
+| Change | Figure | Round 15 | Must show | Back if |
+|---|---|---|---|---|
+| 1 | a dragon at step 7 or higher | 12.8% | 6% | 12% or more |
+| 1 | dealers stopped inside | 3 s | 150 s | over 280 s |
+| 1 | median kill | 7:15 | 7:35 | over 7:45, or 3 pulls at the Berserk with 20 up |
+| 1 | Light and an armor debuff inside, phase three | 94%, 76% | the same | under 80%, 60%: another order of who stops |
+| 2 | outside dragon weakened, phase three, paladin tank | 61% | 85% | under 70% |
+| 2 | inside dragon weakened, phase two, death knight tank | 0% | 80% | under 50% |
+| 2 | outside dragon weakened, phase three, warrior tank | 79% | 79% | under 72% |
+| 2 | Curse of Weakness casts a pull | none | 7 | none: the node does not fire |
+| both | pulls losing a tank in phase three before 8:00 | 47 | 40 | over 48 |
+| both | outside tanks lost a minute held | 0.28 | 0.21 | over 0.30 |
+| none | Cleave under a tank, dead | 49 | 38 | none, it follows the tank |
+| all | 25N | 30 of 30, 4:24 | 30 of 30 | under 30, or a median over 4:44 |

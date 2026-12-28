@@ -232,7 +232,8 @@ def main_problem(design: Design, designs: list[Design], boss: str, diff: str) ->
     plural = "" if len(failed) == 1 else "s"
     berserk = target_ms("berserk_s", boss, diff)
     races = [race for race in map(race_of, failed) if race]
-    late = [facts for facts in failed if berserk and (facts.duration_ms or 0) >= berserk]
+    late = [facts for facts in failed if berserk and (facts.duration_ms or 0) >= berserk
+            and (collapse(facts) or berserk) >= berserk]
     pace = middle(race.whole_pace_ms for race in races)
     if late:
         parts.append(f"too slow, {len(late)} of its {len(failed)} failed pull{plural} ran into the Berserk at "
