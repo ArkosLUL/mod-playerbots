@@ -877,6 +877,50 @@ inline Point ClumpStep(Cutter const& cutter, Volley const& volley, Point from, P
                : place;
 }
 
+inline Point StepOutOfFire(Cutter const& cutter, Volley const& volley, Point dragon, float facing, Point from,
+                           Point to, float speed, std::vector<Circle> const& fires)
+{
+    constexpr float WALK_KEEP = 3.4f;
+    constexpr float STAY = 0.8f;
+    constexpr float NEAREST = 10.0f;
+    constexpr float FARTHEST = 38.0f;
+    constexpr float ROW = 2.0f;
+    constexpr int COLUMNS = 72;
+    constexpr float REACH = 20.0f;
+    constexpr float FACE_KEEP = 45.0f * DEG;
+    constexpr float TAIL_KEEP = 130.0f * DEG;
+    if (Clear(from, fires) || Clear(to, fires))
+        return to;
+
+    float const beamsFor = std::max(volley.endsIn, 0.0f);
+    float const off = OffAngle(Bearing(dragon, from), facing);
+    auto const flanks = [&](Point p)
+    {
+        float const there = OffAngle(Bearing(dragon, p), facing);
+        return there >= std::min(FACE_KEEP, off) && there <= std::max(TAIL_KEEP, off);
+    };
+    Point best = to;
+    float bestCost = std::numeric_limits<float>::max();
+    for (float out = NEAREST; out <= FARTHEST; out += ROW)
+        for (int column = 0; column < COLUMNS; ++column)
+        {
+            Point const p = Polar(cutter.pivot, static_cast<float>(column) * 2.0f * PI / COLUMNS, out);
+            float const way = Distance(from, p);
+            if (way > REACH || way >= bestCost || !Clear(p, fires) || !flanks(p) ||
+                WalkMeetsBeam(cutter, volley, from, p, speed, WALK_KEEP, STAY))
+                continue;
+
+            float const cost = way + beamsFor - GapLasts(cutter, volley, p, WALK_KEEP, beamsFor);
+            if (cost < bestCost)
+            {
+                best = p;
+                bestCost = cost;
+            }
+        }
+
+    return best;
+}
+
 struct Lull
 {
     float startsIn = 0.0f;

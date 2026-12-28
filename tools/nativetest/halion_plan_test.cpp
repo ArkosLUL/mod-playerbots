@@ -795,6 +795,62 @@ void ABotInTheWrongGapStaysInIt()
             }
 }
 
+void ABotLeavesItsPatchUnderTheBeams()
+{
+    constexpr float STEP = 0.1f;
+    constexpr float SPEED = 7.0f;
+    constexpr float RADIUS = 9.0f;
+    int runs = 0;
+    int slow = 0;
+    int held = 0;
+    for (uint32_t const arms : {2u, 4u})
+        for (float const start : {2.0f, 0.0f, -4.0f})
+            for (float const out : {14.0f, 22.0f, 28.0f})
+                for (int turn = 0; turn < 36; ++turn)
+                {
+                    Volley volley{start, start + 9.0f};
+                    Cutter cutter = Beams(static_cast<float>(turn) * 10.0f * DEG, arms);
+                    Point at = Polar(PIVOT, QUARTER, out);
+                    if (BeamGap(cutter, at, std::max(start, 0.0f)) < 4.5f)
+                        continue;
+
+                    std::vector<Circle> const fires{{at, RADIUS}};
+                    Point const spot = at;
+                    float worst = 100.0f;
+                    float inFire = 0.0f;
+                    float inFireHeld = 0.0f;
+                    Point holds = at;
+                    while (volley.endsIn > 0.0f)
+                    {
+                        auto const step = [&](Point from, Point to)
+                        {
+                            float const left = Distance(from, to);
+                            return left <= SPEED * STEP ? to : Polar(from, Bearing(from, to), SPEED * STEP);
+                        };
+                        Point const place = ClumpShift(cutter, volley, DRAGON, PI, spot, ClumpRules{}, fires);
+                        Point const to = StepOutOfFire(cutter, volley, DRAGON, PI, at,
+                                                       ClumpStep(cutter, volley, at, place, SPEED), SPEED, fires);
+                        at = step(at, to);
+                        holds = step(holds, ClumpStep(cutter, volley, holds, place, SPEED));
+                        inFire += Clear(at, fires) ? 0.0f : STEP;
+                        inFireHeld += Clear(holds, fires) ? 0.0f : STEP;
+                        cutter.bearing += RATE * STEP;
+                        volley.startsIn -= STEP;
+                        volley.endsIn -= STEP;
+                        if (Fires(volley, 0.0f))
+                            worst = std::min(worst, BeamGap(cutter, at, 0.0f));
+                    }
+
+                    CHECK(worst > 2.9f);
+                    ++runs;
+                    slow += inFire > 3.0f ? 1 : 0;
+                    held += inFireHeld > 3.0f ? 1 : 0;
+                }
+
+    CHECK(slow * 5 < runs);
+    CHECK(held * 5 > runs * 4);
+}
+
 void TheClumpLeavesAPatch()
 {
     ClumpRules const rules;
@@ -1158,6 +1214,7 @@ int main()
     MeleeStandBesideHisMouth();
     NobodyWalksThroughAFire();
     ABotInTheWrongGapStaysInIt();
+    ABotLeavesItsPatchUnderTheBeams();
     TheClumpLeavesAPatch();
     APatchNeverSendsTheClumpIntoTheTanksGap();
     ACarrierGetsAloneInTime();

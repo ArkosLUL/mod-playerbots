@@ -165,15 +165,19 @@ Walk PlanInside(HalionState& state, Player* bot, uint32 now)
         return Still(bot);
 
     bool urgent = false;
-    Point const to = DutyOf(state, bot) == Duty::TwilightTank ? TwilightTankPlaceOf(state, bot, now, urgent)
-                                                              : ClumpPlaceOf(state, bot, now, urgent);
+    std::vector<Circle> const fires = FiresIn(state, HalionRealm::Twilight, now);
+    Point const to =
+        DutyOf(state, bot) == Duty::TwilightTank
+            ? TwilightTankPlaceOf(state, bot, now, urgent)
+            : RsHalionPlan::StepOutOfFire(CutterNow(state, now), VolleyOf(state, now), state.clump.dragon,
+                                          state.clump.facing, from, ClumpPlaceOf(state, bot, now, urgent),
+                                          RunSpeed(bot), fires);
     if (Settled(mine, from, to, VolleyRuns(state, now) ? BEAM_START_OFF : START_OFF))
         return {HalionStep::None, to};
 
     if (urgent)
         return {HalionStep::Beam, to};
 
-    std::vector<Circle> const fires = FiresIn(state, HalionRealm::Twilight, now);
     if (Distance(from, to) > ESCAPE_FROM && !Clear(from, fires))
         return {HalionStep::Escape, to};
 
