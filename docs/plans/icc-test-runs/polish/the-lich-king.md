@@ -186,13 +186,15 @@ nothing of it changed.
    - **Replayed over the 30 pulls:** 14 of the 20 that see phase three get it, all in the first window at 10:32 to 11:52, with 20 s or more of it left in 13; the other six end first. At 25n 28 of 30, at 10:04 in most.
    - **Due inside his sword:** the shaman waits for the return. **In a Quake, or under 20 s before a trip:** it waits for the next window, as most of its 40 s would be lost. **Debuff gone in
      mid-window:** at once, if 20 s are left. **12 s after a Vile Spirits cast** it waits too: 60 to 90% walk.
+     So a window with a cast at 10 s opens at 22 s, spirit or not.
    - **No window left before the Berserk:** it goes at once, in phase two (from about 12:20) or three.
    - **One shaman** casts both. Dead, it is waited for; two or more, the lowest living one that is ready. A raised shaman no longer wastes one on a raid that can't take it (4 pulls).
    - **Nobody casts in the first 2 minutes:** the first one waits for the window too.
    - **Normal:** the same rule without trips: as the debuff ends in phase three, not in a crossing, spirits dead or 22 s after the Quake.
    - **Long cooldowns** (2 to 3 min) wait for it from the second winter on, if that costs no use before the Berserk; trinkets too.
 2. **Weak raiders healed up before Infest** (`9d7caa5ef`, 471). In the 8 s before it lands each raider under 60% gets one free healer (`lk.lift`): the one already on it, one standing, no
-   tank healer, the nearest. Power Word: Shield without Weakened Soul, else the class's big heal that still lands in time. Tank healers and the healer ahead only with every tank
+   tank healer, the nearest, and only one that has the mana and can cast now (on the walk: an instant). Power Word: Shield without Weakened Soul, else the class's big heal that
+   still lands in time, a late one if none does. Tank healers and the healer ahead only with every tank
    in reach above 85% and nothing planned (413, 424). The other raid healers pick somebody else, and that healer gives no heal over time.
    - **Who the dead were** (12 or more alive, no tanks): the brief's 87 are phase two's alone, about 120 in all. **Most could not have been lifted:** only 29 raiders were under 60% as an Infest
      landed, 12 of them died. The other nine in ten stood mostly full and died 6 to 15 s after it, as its ticks outgrew the heals.

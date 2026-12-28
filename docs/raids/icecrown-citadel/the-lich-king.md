@@ -345,7 +345,7 @@ living hunter 39-57 yd off. Anesthetic Poison needs weapon poisons bots don't ma
   only while every tank in reach is above 85%; nobody under 25% mana or with a member in reach under half health. The holy priest
   alone can't pay for them: he ends phase two at 19% mana, the druid at 61%.
 - **Raiders under 60% before the hit** (`lk.lift`, user call, 471): in the same window each, lowest first, gets one free healer: the one already on it, then one that
-  stands, no tank healer, the nearest. Power Word: Shield without Weakened Soul, else the class's heals that still land in time. Tank healers and `lk.healsahead` only with
+  stands, no tank healer, the nearest, never one that has no lift spell to cast right now. Power Word: Shield without Weakened Soul, else the class's heals that still land in time, a late one if none does. Tank healers and `lk.healsahead` only with
   every tank in reach above 85% and nothing planned. The other raid healers leave that member alone. It helps few: 29 in 30 pulls were under 60% as an Infest
   landed and 12 of them died (25H), of about 120 dead; the others stood mostly full and died to its ticks 6 to 15 s later.
 - **One raid cooldown an Infest**, in turn (VG); the sheet's three paladins are one holy paladin here, so

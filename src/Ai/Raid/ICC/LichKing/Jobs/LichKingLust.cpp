@@ -117,7 +117,7 @@ LkLust JudgeLust(LkState& st, Player* bot, std::vector<Player*> const& members, 
 
     uint32 const spent = RaidSpentLeftMs(members);
     uint32 const opens = PlaceOpensInMs(st, bot, now);
-    if (!spent && !opens)
+    if (!spent && !opens && st.phase == IccLichKingPhaseId::Three)
         return LUST_IN_PLACE;
 
     if (!spent && (st.phase == IccLichKingPhaseId::Two || st.phase == IccLichKingPhaseId::Three) &&

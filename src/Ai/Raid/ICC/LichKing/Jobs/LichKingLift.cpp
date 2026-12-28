@@ -55,6 +55,28 @@ bool IsFreeToLift(LkState const& st, Player* healer, std::vector<Player*> const&
 
     return (!HealsLkTanksOnly(st, healer) && !st.healsAhead.count(guid)) || AreLkTanksFull(healer, members);
 }
+
+SpellInfo const* ReadyLift(LkState const& st, Player* healer, LiftSpell const& lift, Player* member)
+{
+    PlayerbotAI* ai = lift.cls == healer->getClass() ? GET_PLAYERBOT_AI(healer) : nullptr;
+    if (!ai || (!std::strcmp(lift.name, SHIELD) && member->HasAura(SPELL_WEAKENED_SOUL)))
+        return nullptr;
+
+    SpellInfo const* info = KnownReady(healer, SpellIdOf(ai, lift.name));
+    if (!info || (info->TargetAuraState &&
+                  !member->HasAuraState(static_cast<AuraStateType>(info->TargetAuraState), info, healer)))
+        return nullptr;
+
+    bool const stands = info->CalcCastTime(healer) || info->IsChanneled();
+    return stands && (healer->isMoving() || HealsWithInstantsOnly(st, healer)) ? nullptr : info;
+}
+
+bool CanLift(LkState const& st, Player* healer, Player* member)
+{
+    return InHealReach(healer, member) &&
+           std::any_of(std::begin(LIFT_SPELLS), std::end(LIFT_SPELLS), [&](LiftSpell const& lift)
+                       { return ReadyLift(st, healer, lift, member) != nullptr; });
+}
 }
 
 void AssignInfestLift(LkState& st, std::vector<Player*> const& members, uint32 now)
@@ -80,14 +102,14 @@ void AssignInfestLift(LkState& st, std::vector<Player*> const& members, uint32 n
             auto const rank = [&st, member](Player* healer)
             {
                 auto const kept = st.infestLift.find(healer->GetGUID());
-                return std::make_tuple(!InHealReach(healer, member),
+                return std::make_tuple(!CanLift(st, healer, member),
                                        kept == st.infestLift.end() || kept->second != member->GetGUID(),
                                        healer->isMoving(), HealsLkTanksOnly(st, healer),
                                        healer->GetExactDist2d(member));
             };
             auto const best = std::min_element(healers.begin(), healers.end(),
                                                [&rank](Player* a, Player* b) { return rank(a) < rank(b); });
-            if (best == healers.end() || !InHealReach(*best, member))
+            if (best == healers.end() || !CanLift(st, *best, member))
                 continue;
 
             dealt[(*best)->GetGUID()] = member->GetGUID();
@@ -121,23 +143,15 @@ Player* GetLkInfestLiftTarget(PlayerbotAI* botAI, uint32& spellId)
     if (!member || !IsWeak(member) || landInMs <= 0)
         return nullptr;
 
-    bool const instantsOnly = HealsWithInstantsOnly(*st, bot);
     for (bool const inTime : {true, false})
         for (LiftSpell const& lift : LIFT_SPELLS)
         {
-            if (lift.cls != bot->getClass() || (!std::strcmp(lift.name, SHIELD) && member->HasAura(SPELL_WEAKENED_SOUL)))
+            SpellInfo const* info = ReadyLift(*st, bot, lift, member);
+            if (!info || (inTime && static_cast<int32>(info->CalcCastTime(bot)) >= landInMs) ||
+                !botAI->CanCastSpell(info->Id, member))
                 continue;
 
-            uint32 const known = SpellIdOf(botAI, lift.name);
-            SpellInfo const* info = KnownReady(bot, known);
-            if (!info)
-                continue;
-
-            int32 const castMs = static_cast<int32>(info->CalcCastTime(bot));
-            if ((castMs && instantsOnly) || (inTime && castMs >= landInMs) || !botAI->CanCastSpell(known, member))
-                continue;
-
-            spellId = known;
+            spellId = info->Id;
             return member;
         }
 
