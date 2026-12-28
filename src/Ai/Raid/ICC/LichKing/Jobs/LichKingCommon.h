@@ -93,6 +93,7 @@ constexpr uint32 SWEEP_RETRY_MS = 1000;
 
 constexpr float FLOOR_Z = 840.857f;
 constexpr float FM_FLOOR_Z = 1049.95f;
+constexpr float FM_SPOT_RADIUS = 28.0f;
 constexpr float RING_INNER = 49.0f;
 constexpr float RING_OUTER = 62.0f;
 

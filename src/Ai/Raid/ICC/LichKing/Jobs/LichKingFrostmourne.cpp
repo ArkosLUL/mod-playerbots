@@ -29,7 +29,6 @@ namespace IccLichKing
 {
 namespace
 {
-constexpr float FM_SPOT_RANGE = 20.0f;
 constexpr float FOLLOW_UNPARK = 3.0f;
 constexpr float BOMB_KEEP = 12.0f;
 constexpr float BOMB_TIGHT = 10.8f;
@@ -157,13 +156,13 @@ BombToll FindBombWalk(LateState const& st, Player* leader, float keep, uint32 no
 {
     BombToll best = TollOf(st, leader, spot, keep, BOMB_ANY_MS, now);
     Position const from = leader->GetPosition();
-    for (float r = SWEEP_STEP; best.blasts && r <= 2.0f * FM_SPOT_RANGE; r += SWEEP_STEP)
+    for (float r = SWEEP_STEP; best.blasts && r <= 2.0f * FM_SPOT_RADIUS; r += SWEEP_STEP)
         for (int i = 0; best.blasts && i < BOMB_BEARINGS; ++i)
         {
             float const angle = 2.0f * static_cast<float>(M_PI) * static_cast<float>(i) / BOMB_BEARINGS;
             Position const to(from.GetPositionX() + r * std::cos(angle), from.GetPositionY() + r * std::sin(angle),
                               FmZ());
-            if (to.GetExactDist2d(LK_FROSTMOURNE) > FM_SPOT_RANGE)
+            if (to.GetExactDist2d(LK_FROSTMOURNE) > FM_SPOT_RADIUS)
                 continue;
 
             BombToll const toll = TollOf(st, leader, to, keep, BOMB_ANY_MS, now);

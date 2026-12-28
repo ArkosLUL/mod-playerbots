@@ -44,7 +44,6 @@ namespace
 constexpr float FM_GATE_RANGE = 50.0f;
 constexpr float FLOOR_Z_TOLERANCE = 2.0f;
 constexpr float SOLID_RADIUS = 44.0f;
-constexpr float FM_SPOT_RADIUS = 20.0f;
 constexpr float FLOOR_MAX_R = 44.0f;
 constexpr float REACH_LEAD = 3.0f;
 constexpr float STAIRS_FROM_DEG = 155.0f;
