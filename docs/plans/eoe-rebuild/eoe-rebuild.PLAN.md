@@ -15,8 +15,8 @@ Scope: `src/Ai/Raid/EoE/` (31 files, 6,516 lines, 5,044 of them code without bla
 |---|---|
 | Flip-flops of the old code | measured ("Limits" below), causes and fixes in [eoe-rebuild.FLIPS.md](eoe-rebuild.FLIPS.md) |
 | The user's go for "What the go covers" | given, 2026-12-28 |
-| Window 0, old code: results and timing | 60 result pulls done ("Limits" below), reports in `build-toc-wt/perf/_pmon/eoe-refs/`; timing runs into `build-toc-wt/perf/_pmon/eoe-before/{normal,speed}`: the first two made no pulls and are repeated, on `1831815cc` |
-| Round 1, rewrite and hot paths | done and reviewed 2026-12-28, `dff7bafb5` to `d3313bbd5` on `rr/eoe`: code lines 5,044 to 4,101. Merge `d3313bbd5` only once the loop's session writes that both timing runs are done |
+| Window 0, old code: results and timing | 60 result pulls done ("Limits" below), reports in `build-toc-wt/perf/_pmon/eoe-refs/`; timing runs done, `build-toc-wt/perf/_pmon/eoe-before/{normal,speed}` (`2ec4d1f28`, `cc967baf5`) |
+| Round 1, rewrite and hot paths | done and reviewed 2026-12-28, `dff7bafb5` to `d3313bbd5` on `rr/eoe`: code lines 5,044 to 4,101. Merged as `54c9858d5`; its pulls are ordered, timing goes to `build-toc-wt/perf/_pmon/eoe-after1/{normal,speed}` |
 | Round 2, flip-flops | done and reviewed 2026-12-28, `2b219997a` to `9020e2206` on `rr/eoe`; merged only after the verdict on round 1 |
 
 ## The loop
@@ -63,6 +63,9 @@ Missed by a kill or two, or by under 5% of kill time: 30 more pulls before a ver
 | 10N, window 0 | 23 of 30 | 23 | 7:37 | 9, 6 and 8 kills; B's deaths are to Arcane Storm |
 | 10N, older (`d0bdaba21`) | 26 of 30 | 26 | 8:04 | |
 | speed kill, window 234 (`be4cc1a46`) | 30 of 30 | 30 | 4:23, average 4:28 | 4:26, 4:16, 4:24 |
+
+The old code's ten timing raids with the speed kill off: 10 of 10 clean, median 6:40, from 5:29 to 7:32. Over both windows one
+kill varies by about 30 s, so the median of ten raids says little and that of 30 is good to about 7 s.
 
 - Clean kills at 25: no design loses more than one. At 10 the old code itself swings from 23 to 26 of 30: under 22, or under 23 with
   another cause than Arcane Storm, 30 more pulls decide.
