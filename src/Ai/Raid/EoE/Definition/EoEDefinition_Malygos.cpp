@@ -72,7 +72,8 @@ bool TargetsAdd(Player* bot)
 {
     Unit* target = InPhase<MalygosPhase::P2>(bot) ? CurrentTargetOf(bot) : nullptr;
     return target && target->IsAlive() &&
-           (target->GetEntry() == NPC_NEXUS_LORD || target->GetEntry() == NPC_SCION_OF_ETERNITY);
+           (target->GetEntry() == NPC_NEXUS_LORD || target->GetEntry() == NPC_SCION_OF_ETERNITY) &&
+           bot->IsWithinCombatRange(target, sPlayerbotAIConfig.SpellDistance + HEALER_ADD_REACH_MARGIN);
 }
 
 void TickMalygos(PlayerbotAI* botAI)
