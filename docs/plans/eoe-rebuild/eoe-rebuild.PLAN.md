@@ -122,8 +122,11 @@ push, PR and text needs its own go.
 Order, each PR on the one before: #2876 framework, #2985 helpers, new countdown PR, #2877 Malygos (mirrors `Custom` `5a52d91ea` now).
 The countdown branch also merges the potion PRs #3175 and #3176 (`offensive-potions`), the user's idea of 2026-12-28: the countdown's
 potion step and the speed kill need them. #2877 also needs the tinker PR (branch `tinker-usage`).
-State and texts of the two new PRs, both built and local: [eoe-rebuild.COUNTDOWN-PR.md](eoe-rebuild.COUNTDOWN-PR.md) (also lists what `Custom`
-takes over from it) and [eoe-rebuild.TINKER-PR.md](eoe-rebuild.TINKER-PR.md).
+State and texts, all built and local: [eoe-rebuild.COUNTDOWN-PR.md](eoe-rebuild.COUNTDOWN-PR.md) (also lists what `Custom`
+takes over from it), [eoe-rebuild.TINKER-PR.md](eoe-rebuild.TINKER-PR.md) and
+[eoe-rebuild.MALYGOS-PR.md](eoe-rebuild.MALYGOS-PR.md) (#2877, branch `eoe-malygos-port`). A fourth small one keeps healers in combat mode:
+[eoe-rebuild.HEALER-PR.md](eoe-rebuild.HEALER-PR.md) (branch `raid-healer-combat-mode`, no other PR needed).
+The big PRs stay drafts without `/self-review` for now; the tinker PR is the one the user reviews (user, 2026-12-28).
 
 - **#2985** lacks `RaidRows`, `RaidFight` and `RaidGeometry`, and is behind `Custom` in `RaidCombatHelpers`, `RaidBurstWindow`,
   `RaidSplash`, `RaidRedirectThreat`, `RaidDifficulty` and `EncounterHelpers`.

@@ -1,0 +1,76 @@
+# Healer PR: draft text, and what `Custom` has to take over
+
+Branch `raid-healer-combat-mode` (worktree `build-uldpr-wt/raid-healer-combat-mode`), local only, one commit on `upstream/test-staging`
+`781fec99c`. Ordered by the user 2026-12-28, so that RaidObs stays the only difference from `Custom`. Stands alone, no other PR needed.
+
+It does what `Custom`'s `raid healer engine` does (`src/Ai/Raid/RaidHealerEngine.{h,cpp}`, 160 lines with a strategy, trigger, action,
+multiplier and three contexts) with 26 lines: `PlayerbotAI::DoNextAction` puts the healer into the combat engine, and `drop target` leaves
+it there. Two differences: it doesn't depend on `ApplyInstanceStrategies`, and a healer whose target dies stays in the combat engine
+instead of leaving it for one tick.
+
+`Custom` takes it over later and drops `RaidHealerEngine.{h,cpp}`, its three contexts, the two lines in `ApplyInstanceStrategies`, its
+name in `GetInstanceStrategies`, and the doc paragraph in `docs/raids/README.md`. `tools/botobs/bosses/anub_arak.py` reads the old nodes.
+
+Open: the test on a temporary server, `/self-review` (only the user can start it), the user's go on the text, push, opening.
+
+## Text
+
+Title: `fix(Raid): Keep healers in combat mode when a boss leaves them no target`
+
+---
+
+## Pull Request Description
+
+A bot without a target goes back to its non-combat strategies. For healers that's a problem in raids, because some boss phases leave them with nothing to attack, like Malygos flying in or a wait between two waves of adds. The raid is still taking damage, but the non-combat strategies have no shields, mana cooldowns or potions, so they heal worse until there's something to attack again.
+
+Now a healer bot stays in combat mode while a raid boss fight is running and it's in combat itself. Outside boss fights, in dungeons, on vehicles and for everyone who isn't a healer nothing changes.
+
+## How to Test
+
+1. Take a raid of bots with a discipline priest to a boss with a phase where nobody can be attacked. TODO: name the boss from the test.
+2. Before: in that phase the priest only uses heals from its non-combat strategies and no Power Word: Shield.
+3. After: it keeps shielding, and healers use their mana cooldowns and potions.
+4. After the kill or a wipe the healers go back to normal, so they drink, buff and follow.
+
+## Impact Assessment
+
+**1. Performance cost at scale**
+- [ ] None
+- [x] Minimal (explain below)
+- [ ] Moderate or high (explain below)
+
+The new check first asks if the bot is in combat and in a raid, so for almost every bot it ends there. It only runs for bots that are in combat without a target.
+
+**2. Does this change what bots do by default?**
+- [ ] No
+- [x] Yes (explain why the new default is better)
+
+Healers in a raid boss fight keep using all of their heals and cooldowns when they have no target.
+
+## AI Use and Self-Review
+
+**Did you use AI while writing this change?**
+- [ ] No
+- [x] Yes (say what you used it for and which parts it wrote)
+
+Yes. I used Claude Code to find out why healers stopped shielding on Malygos and to write the change. It wrote all of the code. TODO: name the in-game test once it is done.
+
+- [ ] I have read and understood the [AC guidelines for AI Agentic Engineering](https://www.azerothcore.org/wiki/agentic-engineering) (required if you ticked Yes)
+
+**Review before submitting**
+- [ ] I ran a self-review. Tool and model: ______
+
+## Code Provenance
+
+Was any code copied or adapted from another project (CMaNGOS playerbots, MaNGOS, another module)?
+- [x] No, all code is original
+- [ ] Yes (name the project and original authors below)
+
+## Checklist
+
+- [x] New bot chat lines are translated (see comment above), or there are none.
+- [x] New source files use the GPLv2 header.
+
+## Notes for Reviewers
+
+- Some raid strategies already block `drop target` for this reason, like Lady Vashj's. I left those rules alone, since they cover more than healers.

@@ -78,7 +78,7 @@ documented in [docs/raids/README.md](../../raids/README.md).
 | Helper | What it gives a strategy | Before it can go |
 |---|---|---|
 | `RaidPredictiveHealing` | Healers start a heal before a known hit lands on the tank, and do not cancel an early one | The user wants this PR. Remove the test setting (`51aca15d6`) and the every-second-raid switch (`a2aea4f09`). Its hooks in `PlayerbotAI.{h,cpp}`: `03f5a8817`, `5c132ed5d` |
-| `RaidHealerEngine` | Healers stay in combat mode while a boss leaves them without a target | Hooks in `6cf7aa701`. The ToC and OS PRs name it as a candidate |
+| `RaidHealerEngine` | Healers stay in combat mode while a boss leaves them without a target | Built 2026-12-28 as a shorter version on local branch `raid-healer-combat-mode`, text in [eoe-rebuild](../eoe-rebuild/eoe-rebuild.HEALER-PR.md) |
 | `RaidRows`, `RaidFight`, `RaidGeometry` | Short rows for triggers, stands and actions, what a bot reads built once a tick, geometry with native tests | `74b46ed13`, `55e60d7c7`, `6bc47adb8`. Only with a raid that uses it (OS, the rebuilt Ulduar bosses) |
 | `RaidPrePull*`, `RaidWaiting*` | A pull countdown and waiting places | Has its own plan, [raid-pre-pull](../raid-pre-pull/), and its PR waits for the user |
 | `BurstWindowStrategy` | Cooldowns together in one window, held on trash | `9db489627`, `ec2b7b79e`, `e6b766901`. Upstream may not want the trash hold, see "Turned down" |
