@@ -133,6 +133,9 @@ void DefineSartharion(EncounterBuilder& e)
     e.Block("sartharion main tank defensives hold", Role::MainTank, Rule<&Active>, 0, HeldTankDefensiveNames());
     e.Block("sartharion off-tank defensives hold", Role::Tank, Rule<&OffTankInFight>, 0, HeldTankDefensiveNames());
     e.Block("sartharion main tank wrath hold", Role::MainTank, Rule<&Active>, 0, {"avenging wrath"});
+    e.Block("sartharion main tank threat first", Role::MainTank, Rule<&PullDragOpen>, 0,
+            {"thunder clap", "demoralizing shout"});
+    e.Block("sartharion deep freeze hold", Role::Dps, Rule<&PullDragOpen>, 0, {"deep freeze"});
     e.Block("sartharion main tank bubble hold", Role::MainTank, Rule<&Active>, 0, {"divine shield"});
     e.LiveMultiplier<RaidVeto>(Family::Spell, "sartharion main tank forbearance", &VetoForbearance);
 
