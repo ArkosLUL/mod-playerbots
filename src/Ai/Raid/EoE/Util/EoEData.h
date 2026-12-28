@@ -90,7 +90,10 @@ inline constexpr float MALYGOS_AREA_THREAT_REACH = 30.0f;
 inline constexpr float MALYGOS_BREATH_RANGE = 40.0f;
 inline constexpr float MALYGOS_BREATH_HALF_ANGLE = static_cast<float>(M_PI) / 6.0f;
 
+inline constexpr float MALYGOS_NEAREST_STAND = 11.0f;
+
 inline constexpr float POWER_SPARK_POOL_SHIFT = 5.0f;
+inline constexpr float POWER_SPARK_POOL_TAKE_MARGIN = 0.5f;
 inline constexpr float POWER_SPARK_POOL_TOLERANCE = 2.0f;
 inline constexpr float POWER_SPARK_POOL_MELEE_MARGIN = 0.5f;
 inline constexpr float POWER_SPARK_POOL_CLEARANCE = 15.0f;

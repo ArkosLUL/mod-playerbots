@@ -132,35 +132,87 @@ bool OutsideBreathCone(Point spot, Point boss, Point tank)
     return off > MALYGOS_BREATH_HALF_ANGLE + spread;
 }
 
-std::optional<Point> FindPool(Player* bot, Unit* boss, MalygosP1Layout const& layout, Point stack)
+Point StackSpot(Point boss, MalygosP1Layout const& layout)
 {
-    bool const melee = !PlayerbotAI::IsRanged(bot);
-    float const meleeLimit = bot->GetMeleeRange(boss) - POWER_SPARK_POOL_TOLERANCE - POWER_SPARK_POOL_MELEE_MARGIN;
+    return Distance(boss, layout.stack) > MALYGOS_MELEE_HOLD_DISTANCE
+               ? Toward(boss, layout.stack, MALYGOS_MELEE_HOLD_DISTANCE)
+               : layout.stack;
+}
 
-    std::vector<Point> pools;
-    for (Unit* corpse : CreaturesOf(bot, NPC_POWER_SPARK))
-    {
-        Aura const* pool = IsLivePowerSpark(corpse) ? nullptr : corpse->GetAura(SPELL_POWER_SPARK_GROUND_BUFF);
-        if (!pool || pool->GetDuration() < static_cast<int32>(POWER_SPARK_POOL_MIN_MS))
-            continue;
+std::optional<Point> PoolSpot(Point corpse, Point boss, MalygosP1Layout const& layout, float reach, float furthestShift)
+{
+    float const shift = std::max(0.0f, Distance(corpse, boss) - reach);
+    if (shift > furthestShift)
+        return std::nullopt;
 
-        float const toBoss = Distance(At(corpse), At(boss));
-        float const shift = melee ? std::max(0.0f, toBoss - meleeLimit) : 0.0f;
-        if (shift <= POWER_SPARK_POOL_SHIFT)
-            pools.push_back(shift > 0.0f && toBoss > EOE_DIRECTION_EPSILON ? Toward(At(corpse), At(boss), shift)
-                                                                           : At(corpse));
-    }
+    Point const spot = shift > 0.0f ? Toward(corpse, boss, shift) : corpse;
+    bool const usable = Distance(spot, StackSpot(boss, layout)) <= POWER_SPARK_POOL_STACK_REACH &&
+                        Distance(spot, MALYGOS_CENTER_POSITION) <= MALYGOS_PLATFORM_SPOT_RADIUS &&
+                        Distance(spot, layout.tank) >= POWER_SPARK_POOL_CLEARANCE &&
+                        Distance(spot, layout.flank) >= POWER_SPARK_POOL_CLEARANCE &&
+                        OutsideBreathCone(spot, boss, layout.tank);
+    return usable ? std::optional<Point>(spot) : std::nullopt;
+}
 
-    return CheapestStand(
-        pools, [&](Point pool) { return Distance(pool, stack); },
-        [&](Point pool)
-        {
-            return Distance(pool, stack) <= POWER_SPARK_POOL_STACK_REACH &&
-                   Distance(pool, MALYGOS_CENTER_POSITION) <= MALYGOS_PLATFORM_SPOT_RADIUS &&
-                   Distance(pool, layout.tank) >= POWER_SPARK_POOL_CLEARANCE &&
-                   Distance(pool, layout.flank) >= POWER_SPARK_POOL_CLEARANCE &&
-                   OutsideBreathCone(pool, At(boss), layout.tank);
-        });
+std::optional<Point> NextStand(Player* bot, Unit* boss, MalygosP1Layout const& layout)
+{
+    bool const flies = boss->HasUnitFlag(UNIT_FLAG_PACIFIED);
+    if (flies && boss->GetHealthPct() >= MALYGOS_PHASE_2_HEALTH_PCT)
+        return std::nullopt;
+
+    Point const here = At(boss);
+    if (!boss->isMoving())
+        return here;
+
+    Player* tank = MainTankOf(bot);
+    if (flies || !tank || HeldBy(boss) != tank)
+        return std::nullopt;
+
+    return Distance(here, layout.tank) > MALYGOS_NEAREST_STAND ? Toward(layout.tank, here, MALYGOS_NEAREST_STAND)
+                                                               : here;
+}
+
+std::optional<Point> FindPool(Player* bot, Unit* boss, MalygosP1Layout const& layout)
+{
+    float const reach = PlayerbotAI::IsRanged(bot) ? std::numeric_limits<float>::max()
+                                                   : bot->GetMeleeRange(boss) - POWER_SPARK_POOL_TOLERANCE -
+                                                         POWER_SPARK_POOL_MELEE_MARGIN;
+    auto const spotFrom = [&](Unit* corpse, Point at, float furthestShift)
+    { return PoolSpot(At(corpse), at, layout, reach, furthestShift); };
+
+    std::vector<Unit*> corpses = CreaturesOf(bot, NPC_POWER_SPARK);
+    std::erase_if(corpses,
+                  [](Unit* corpse)
+                  {
+                      Aura const* aura =
+                          IsLivePowerSpark(corpse) ? nullptr : corpse->GetAura(SPELL_POWER_SPARK_GROUND_BUFF);
+                      return !aura || aura->GetDuration() < static_cast<int32>(POWER_SPARK_POOL_MIN_MS);
+                  });
+    if (corpses.empty())
+        return std::nullopt;
+
+    Point const here = At(boss);
+    ObjectGuid& held = MemoryOf(bot).pool;
+    auto const kept = std::ranges::find(corpses, held, [](Unit* corpse) { return corpse->GetGUID(); });
+    if (kept != corpses.end())
+        if (std::optional<Point> const spot = spotFrom(*kept, here, POWER_SPARK_POOL_SHIFT))
+            return spot;
+
+    held.Clear();
+    std::optional<Point> const next = NextStand(bot, boss, layout);
+    if (!next)
+        return std::nullopt;
+
+    float const furthestShift = POWER_SPARK_POOL_SHIFT - POWER_SPARK_POOL_TAKE_MARGIN;
+    Unit* taken = Lowest(
+        corpses,
+        [&](Unit* corpse) { return spotFrom(corpse, here, furthestShift) && spotFrom(corpse, *next, furthestShift); },
+        [&](Unit* corpse) { return Distance(*spotFrom(corpse, here, furthestShift), StackSpot(here, layout)); });
+    if (!taken)
+        return std::nullopt;
+
+    held = taken->GetGUID();
+    return spotFrom(taken, here, furthestShift);
 }
 
 std::vector<Unit*> const& LiveSparks(Player* bot)
@@ -261,12 +313,9 @@ MalygosP1Hold NormalHold(Player* bot, bool intro)
     if (intro || !boss)
         return {layout.stack, MALYGOS_P1_POSITION_TOLERANCE, MalygosP1Job::Stack};
 
-    Point stack = layout.stack;
-    if (Distance(At(boss), stack) > MALYGOS_MELEE_HOLD_DISTANCE)
-        stack = Toward(At(boss), stack, MALYGOS_MELEE_HOLD_DISTANCE);
-    if (std::optional<Point> const pool = IsRaidDpsBot(bot) ? FindPool(bot, boss, layout, stack) : std::nullopt)
+    if (std::optional<Point> const pool = IsRaidDpsBot(bot) ? FindPool(bot, boss, layout) : std::nullopt)
         return {*pool, POWER_SPARK_POOL_TOLERANCE, MalygosP1Job::Pool};
-    return {stack, MALYGOS_P1_POSITION_TOLERANCE, MalygosP1Job::Stack};
+    return {StackSpot(At(boss), layout), MALYGOS_P1_POSITION_TOLERANCE, MalygosP1Job::Stack};
 }
 
 bool TakeAddsHold(RaidWalkAction& act, Player* bot, AddsHold const& hold)

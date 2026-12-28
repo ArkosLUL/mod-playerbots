@@ -93,6 +93,7 @@ struct PetStuns
 struct MalygosMemory
 {
     std::optional<Point> follow;
+    ObjectGuid pool;
     ObjectGuid bubble;
     bool diskDescends = false;
     uint32 summonTriedMs = 0;

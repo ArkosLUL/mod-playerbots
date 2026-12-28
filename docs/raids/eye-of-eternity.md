@@ -72,6 +72,11 @@ its buff at 12 yd, centre to centre.
   dealers shift into a pool near him**: melee at most 5 yd and only in reach of him, casters any;
   never tanks, healers, hunters or the grip DK. A spot counts only on the platform, clear of the
   tank and flank spots and the breath cone, and in the healers' reach.
+- **A pool is kept, by GUID, while its spot counts**, and left at once when it stops counting. A new
+  one must fit with 0.5 yd of the 5 to spare. While he walks to the main tank it must also fit from
+  11 yd short of the tank spot, the nearest he comes to rest (`NextStand`), and none is taken in a
+  Vortex, on his way to anyone else or as he rises at 50%. Judged afresh every tick, 9 pools a pull
+  were left again within 3 s; waiting until he stands costs more time in them.
 - **The DK walks out to grip, then back.** Death Grip lands the spark *on the caster*, so where he
   stands decides who gets the corpse's buff and whether it lands inside the 12 yd handover.
   `POWER_SPARK_GRIP_OFFSET` is **+4.5 yd**; the window is 1.5 yd wide and both bounds are hard:
