@@ -520,6 +520,9 @@ struct LateBot
     Position ledgeStep;
 
     bool trapDue = false;
+    bool meets = false;
+    uint32 meetMs = 0;
+    Position meetSpot;
 
     bool follow = false;
     ObjectGuid edgeFor;

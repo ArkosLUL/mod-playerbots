@@ -819,7 +819,7 @@ void UpdateBot(LateState& st, LateBot& bs, PlayerbotAI* botAI, Creature* boss, I
             vileNote = "sacrifice";
 
         if (!DefileWalk(st, bs, bot, prefer, now, kind, spot, defileNote) &&
-            !(phase == IccLichKingPhaseId::Three && VileWalk(st, bs, botAI, kind, spot)))
+            !(phase == IccLichKingPhaseId::Three && VileWalk(st, bs, botAI, now, kind, spot)))
         {
             Position edgeStep;
             bool const edging = bs.edge && bs.edgeValid;
