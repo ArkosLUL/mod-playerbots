@@ -550,6 +550,7 @@ struct LateState
     uint8 homeFor = 0;
     Position home;
     Position camp;
+    Position apart;
     Position campOut;
     bool middle = false;
     uint8 frameFor = 0;

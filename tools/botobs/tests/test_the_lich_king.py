@@ -3760,6 +3760,48 @@ class Trips(unittest.TestCase):
             "warlocks grabbed in wave one: 2, 1 called for want of a circle"))
 
 
+class Apart(unittest.TestCase):
+    INFEST = 73781
+
+    def snaps(self) -> list[dict]:
+        def at(when: int, target: int, moving: int, dealt: int, yards: float) -> dict:
+            rows = ((ARCANE, spot(180, yards), target, moving, dealt), (MEND, CENTRE, 0, 0, 0), (SHIV, CENTRE, LICH_KING, 1, 900000))
+            return {"t": when, "e": "snap", "u": [[guid, *where, 840.86, 0.0, 100.0, 0.0, aim, walks, 0, 0, dealt, 1, 0.0]
+                                                  for guid, where, aim, walks, dealt in rows]}
+        return [at(40000, LICH_KING, 0, 0, 30), at(40500, VALKYR_A, 1, 10000, 30), at(41000, LICH_KING, 0, 16000, 45),
+                at(41500, SPHERE, 0, 20000, 45), at(42000, LICH_KING, 0, 21000, 45)]
+
+    def row(self, *records: dict) -> dict:
+        base = two_pull(*self.snaps(), *records)
+        for member in base[0]["roster"]:
+            member["c"] = "mage" if member["g"] == ARCANE else "shaman"
+        with mock.patch.object(lk, "COVER_ALIVE", 3):
+            return lk.apart_row(load(sorted(base, key=lambda rec: rec.get("t", -1))))
+
+    def test_what_they_walk_and_deal(self):
+        row = self.row(note(40000, ARCANE, "lk.stack", "p2 apart 1"), note(41000, ARCANE, "lk.stack", "p2 circle"))
+        self.assertEqual([row[key] for key in ("ms", "alive", "foot", "walk", "seat")], [2000, 2000, 2000, 500, 1000])
+        self.assertEqual([row[key] for key in ("him", "valkyr", "else")], [14000, 6000, 1000])
+        told = lk.apart_text([row])
+        self.assertIn("walk 25% of their time on foot, 0 s a pull together of 2; 50% of it on a place apart", told[1])
+        self.assertIn("deals 10.5k a second alive: 7.0k on him, 3.0k on the Val'kyrs, 0.5k on the rest; together 10k", told[2])
+
+    def test_a_carried_one_does_not_walk(self):
+        self.assertEqual([self.row(*carried(VALKYR_A, ARCANE, 40400, 41400), frame(40400, ((VALKYR_A, CENTRE, 0, 100.0),)))[key]
+                          for key in ("foot", "walk")], [500, 0])
+
+    def test_infest_deaths_and_healers_in_reach_by_group(self):
+        dead = [rec for guid in (ARCANE, SHIV) for rec in (
+            aura(42000, guid, self.INFEST), {"t": 45000, "e": "death", "g": guid, "killer": LICH_KING})]
+        row = self.row(cast(40000, LICH_KING, self.INFEST), *dead)
+        self.assertEqual((row["dead"], row["hits"], row["healers"], row["few"]), ([1, 1], [1, 2], [0, 1], [1, 2]))
+        self.assertIn("killed 1 hunters, mages and warlocks and 1 others in 1 pull(s)", lk.apart_text([row])[0])
+
+    def test_no_phase_two(self):
+        self.assertIsNone(lk.apart_row(load(short_pull())))
+        self.assertIn("deals - a second alive", lk.apart_text([])[2])
+
+
 class WaveHold(unittest.TestCase):
     def pull(self, *records: dict) -> list[dict]:
         held = [{"t": when, "e": "veto", "g": guid, "m": lk.WAVE_HOLD, "a": name} for when, guid, name in (

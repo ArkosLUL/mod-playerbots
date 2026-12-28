@@ -147,6 +147,11 @@ What the generic views miss here:
   a caster's place beside the ring's middle, `lk.stand` `winter guard` a sphere shooter.
 - **Round 69's lines in `--aims`:** the second winter's Ice Spheres burst before its Quake's cast and after it, and the
   members its storm hit three times or more in its first 8 s.
+- **Round 71's lines in `--aims`** take phase two's snapshots with 12 or more alive. The seven are the hunter, mage and
+  warlock damage dealers, however many a raid has. Who died with an Infest on, of them and of everybody else, with the
+  living healers within 38.5 yd of each member as one lands; the seven's walking on foot, a passenger left out, and their
+  time on an `apart` place; and what each of them deals a second alive, by its target in the snapshot before, theirs in a
+  carry too. `lk.stack` `p2 apart N` is a place there and ` reach` at its end a step in to him.
 - **A Defile that lands on five or more** within 7 yd of its target, in `--aims`, is told with the target's own ability that
   moved it from 2.2 s before the cast on; one spot walked to or died at counts as `nothing`.
 - **`--round`'s first camp stand** for the first winter is mostly the free tank's own healer, who leaves with it, so it is no
@@ -208,7 +213,8 @@ What the generic views miss here:
   name counted once, and one went on the first wave when that bot cast it, or noted it in `lk.burst`, from its first
   grip to its last let-go; the 2-3 minute ones cast in the winter are the figure older builds have too.
 - **Phase two's `lk.stack` reads `p2 drag N`** for the tanks and melee while they follow a carrying Val'kyr,
-  `p2 far N` for a hunter, whose seat is on the far side of the pile from him, `p2 circle` for a warlock walking to the
+  `p2 apart N` for a hunter, mage or warlock on the places apart from the pile (up to round 70 `p2 far N` for a hunter on
+  the pile's far side, as `p2 edge far N` still is), `p2 circle` for a warlock walking to the
   place of its Demonic Circle, and `p2 edge N` from 43% to 40%. `lk.target` `walkback` is him walking back to C before a winter.
 - **`lk.defile` is the Defile listener's**, one note per cast on its target; `lk.defilerun` is what
   each bot did about it, `clear` a step off its landing spot, `spread` a bot leaving the stack for a target
@@ -600,6 +606,7 @@ REDIRECT_LEAD_MS = 500
 REDIRECT_TAIL_MS = 1500
 TURNERS = (THE_LICH_KING, SHAMBLING_HORROR, RAGING_SPIRIT)
 SNAP_CASTING = 10
+SNAP_DEALT = 11
 LK_CENTRE = (503.63, -2124.66)
 CLASS_NAMES = {1: "warrior", 2: "paladin", 3: "hunter", 4: "rogue", 5: "priest", 6: "death knight", 7: "shaman",
                8: "mage", 9: "warlock", 11: "druid"}
@@ -685,6 +692,7 @@ SIPHONER_BANDS = ((0, "up to 6"), (7, "7 to 12"), (13, "13 or more"))
 LIFE_SIPHON = (73488, 73782, 73783, 73784)
 COVER_ALIVE = 12
 CAMP_LEFTOVER = "p2 camp leftover"
+APART_SEAT = "p2 apart"
 LEFTOVER_LEAD_MS = 1000
 LEFTOVER_TAIL_MS = 2000
 WAVE_DEALERS = (14, 10, 0)
@@ -794,6 +802,8 @@ BACK = "lk.back"
 RETURNS = ("teleport", "disengage", "blink")
 RETURN_CLASSES = ("warlock", "hunter", "mage")
 NO_CIRCLE = "called circle"
+HEAL_CAST_YD = 38.5
+HEALERS_FEW = 3
 STEADY_SHOT = frozenset({"Steady Shot"})
 HUNTER_NEAR_YD = 10.0
 HELD_YD = 1.0
@@ -1961,7 +1971,7 @@ def show_redirects(trace: Trace) -> None:
 def infest_rows(trace: Trace) -> list[dict]:
     roster = roster_guids(trace)
     rows = [{"cast": rec["t"], "land": rec["t"] + (rec.get("ct") or INFEST_CAST_MS), "hit": 0, "shielded": 0,
-             "warded": 0, "cleared": [], "died": 0, "held": 0, "mana": []}
+             "warded": 0, "cleared": [], "died": 0, "dead": [], "held": 0, "mana": []}
             for rec in trace.of("cast") if rec.get("sp") in INFEST]
     if not rows:
         return rows
@@ -2023,10 +2033,12 @@ def infest_rows(trace: Trace) -> list[dict]:
                              if abs(when - rec["t"]) <= STRIP_AT_DEATH_MS), None)
                 if died is None:
                     owner["cleared"].append(rec["t"] - start)
-                else:
-                    owner["died"] += (guid, died) not in dropped
+                elif (guid, died) not in dropped:
+                    owner["dead"].append(guid)
         elif event == "death" and rec.get("g") in infested:
-            infested.pop(rec["g"])[1]["died"] += (rec["g"], rec["t"]) not in dropped
+            owner = infested.pop(rec["g"])[1]
+            if (rec["g"], rec["t"]) not in dropped:
+                owner["dead"].append(rec["g"])
     while waiting:
         waiting["mana"] = sorted(mana.values())
         waiting = next(pending, None)
@@ -2035,6 +2047,8 @@ def infest_rows(trace: Trace) -> list[dict]:
         landing = next(landings, None)
     for _, owner in infested.values():
         owner["held"] += 1
+    for row in rows:
+        row["died"] = len(row["dead"])
     return rows
 
 
@@ -6949,6 +6963,97 @@ def circle_text(rows: list[dict]) -> str:
     return f"warlocks grabbed in wave one: {len(rides)}, {without} called for want of a circle (aim 2 in 30 pulls, out over 5)"
 
 
+def apart_row(trace: Trace) -> dict | None:
+    """What decision 463's third round is judged by, one pull that reached phase two, over its snapshots with COVER_ALIVE or
+    more alive: `ms`, and of the hunter, mage and warlock damage dealers `alive`, `foot` and `walk`, the ms they lived,
+    did so on foot and moved then, `seat`, those on a `p2 apart` place, and `him`, `valkyr` and `else`, the damage they
+    dealt by what they aimed at. `dead`, `hits`, `healers` and `few` are `[theirs, the others']` of the Infests landing
+    then: who died with it on, the members it hit, the living healers within HEAL_CAST_YD of those, a healer not
+    counting itself, and the hits with fewer than HEALERS_FEW; a tank's hits are left out."""
+    twos = [(start, stop) for value, start, stop in icc.phase_steps(trace) if value == "two"]
+    if not twos:
+        return None
+
+    roster = roster_guids(trace)
+    seven = {guid for guid in roster if trace.role(guid) == "ranged" and class_of(trace, guid) in RETURN_CLASSES}
+    healers = {guid for guid in roster if trace.role(guid) == "heal"}
+    rides = [(row["g"], row["t"], row["stop"]) for row in carry_rows(trace)]
+    out = {"ms": 0, "alive": 0, "foot": 0, "walk": 0, "seat": 0, "him": 0, "valkyr": 0, "else": 0,
+           "dead": [0, 0], "hits": [0, 0], "healers": [0, 0], "few": [0, 0]}
+    before: tuple[int, dict[int, list]] | None = None
+    for rec in trace.of("snap"):
+        rows = {row[0]: row for row in rec.get("u", []) if row[0] in roster and len(row) > SNAP_DEALT}
+        up = sum(row[SNAP_HEALTH] > 0 for row in rows.values()) >= COVER_ALIVE
+        if not up or not any(start <= rec["t"] < stop for start, stop in twos):
+            before = None
+            continue
+        if before and rec["t"] - before[0] <= SNAP_GAP_MS:
+            ms = rec["t"] - before[0]
+            out["ms"] += ms
+            aboard = {guid for guid, start, stop in rides if start <= before[0] < stop}
+            for guid in seven & rows.keys() & before[1].keys():
+                was = before[1][guid]
+                if was[SNAP_HEALTH] <= 0:
+                    continue
+                out["alive"] += ms
+                if guid not in aboard:
+                    out["foot"] += ms
+                    out["walk"] += ms if was[SNAP_MOVING] else 0
+                aim = {THE_LICH_KING: "him", VALKYR_SHADOWGUARD: "valkyr"}.get(trace.entries.get(was[SNAP_VICTIM]), "else")
+                out[aim] += max(rows[guid][SNAP_DEALT] - was[SNAP_DEALT], 0)
+        before = (rec["t"], rows)
+
+    for guid, spans in spans_of(trace, "lk.stack").items():
+        if guid in seven:
+            out["seat"] += sum(min(stop, until) - max(start, since) for value, start, stop in spans
+                               if value.startswith(APART_SEAT) for since, until in twos if start < until and stop > since)
+
+    alive = alive_check(trace, roster)
+    spots = track(trace, roster, ("t", "x", "y"))
+    stamps = {guid: [row[0] for row in samples] for guid, samples in spots.items()}
+
+    def spot(guid: int, when: int) -> tuple | None:
+        index = bisect.bisect_right(stamps.get(guid, []), when)
+        return spots[guid][index - 1][1:] if index and alive(guid, when) else None
+
+    for infest in infest_rows(trace):
+        when = infest["land"]
+        if not any(start <= when < stop for start, stop in twos) or sum(alive(guid, when) for guid in roster) < COVER_ALIVE:
+            continue
+        for guid in infest["dead"]:
+            out["dead"][guid not in seven] += 1
+        able = {guid: spot(guid, when) for guid in healers}
+        for guid in roster:
+            here = spot(guid, when) if trace.role(guid) != "tank" else None
+            if here is None or any(rider == guid and start <= when < stop for rider, start, stop in rides):
+                continue
+            near = sum(dist2(here, there) <= HEAL_CAST_YD for healer, there in able.items() if there and healer != guid)
+            for key, value in (("hits", 1), ("healers", near), ("few", near < HEALERS_FEW)):
+                out[key][guid not in seven] += value
+    return out
+
+
+def apart_text(rows: list[dict]) -> list[str]:
+    """The figures of `rows` of apart_row."""
+    total = {key: sum(row[key] for row in rows) for key in ("ms", "alive", "foot", "walk", "seat", "him", "valkyr", "else")}
+    dead, hits, healers, few = ([sum(row[key][index] for row in rows) for index in (0, 1)]
+                                for key in ("dead", "hits", "healers", "few"))
+    reach = [f"{healers[index] / hits[index]:.1f}, fewer than {HEALERS_FEW} for {share(few[index], hits[index])}" if hits[index]
+             else "-" for index in (0, 1)]
+    count, dealt = max(len(rows), 1), total["him"] + total["valkyr"] + total["else"]
+    each = {key: f"{total[key] / total['alive']:.1f}k" if total["alive"] else "-" for key in ("him", "valkyr", "else")}
+    return [f"phase two Infests with {COVER_ALIVE} or more alive killed {dead[0]} hunters, mages and warlocks and {dead[1]}"
+            f" others in {len(rows)} pull(s) (out over 5 more of the first in 30); healers within {HEAL_CAST_YD} yd of one as it"
+            f" lands: {reach[0]}; of the others: {reach[1]}",
+            f"phase two, hunters, mages and warlocks walk {share(total['walk'], total['foot'])} of their time on foot,"
+            f" {total['walk'] / 1000 / count:.0f} s a pull together of {total['foot'] / 1000 / count:.0f};"
+            f" {share(total['seat'], total['alive'])} of it on a place apart",
+            f"phase two, a hunter, mage or warlock deals {f'{dealt / total["alive"]:.1f}k' if total['alive'] else '-'} a second"
+            f" alive: {each['him']} on him, {each['valkyr']} on the Val'kyrs, {each['else']} on the rest;"
+            f" together {f'{dealt / total["ms"]:.0f}k' if total['ms'] else '-'} a second over"
+            f" {total['ms'] / 1000 / count:.0f} s a pull"]
+
+
 def healer_kind(trace: Trace, guid: int) -> str:
     """Its class, a priest's with its spec."""
     cls = class_of(trace, guid)
@@ -7117,7 +7222,7 @@ def prep_text(rows: list[dict]) -> list[str]:
 
 
 def aims_row(trace: Trace) -> dict:
-    """What decisions 402, 403, 410, 413, 414, 416, 423, 433, 445, 447 and 463 and rounds 48 to 68 are judged by, one
+    """What decisions 402, 403, 410, 413, 414, 416, 423, 433, 445, 447 and 463 and rounds 48 to 71 are judged by, one
     pull."""
     first = first_winter(trace)
     end, prep = icc.pull_end(trace), prep_row(trace)
@@ -7136,7 +7241,7 @@ def aims_row(trace: Trace) -> dict:
             "prep": prep, "lift": lift_row(trace, prep["infests"]),
             "carry": carry_row(trace), "ready": wave_ready_row(trace), "still": still_row(trace),
             "siphoners": siphoner_row(trace), "strikes": strike_rows(trace), "moves": move_shockwaves(trace),
-            "wave": wave_row(trace), "returns": returns_row(trace),
+            "wave": wave_row(trace), "returns": returns_row(trace), "apart": apart_row(trace),
             "lust": lust_row(trace), "cooldowns": cooldown_row(trace), "spent": spent_row(trace), "entrance": entrance_row(trace),
             "swings": first_swings(trace), "unhealed": unhealed_row(trace), "vile": vile_waves(trace),
             "crossings": vile_crossings(trace),
@@ -7236,6 +7341,7 @@ def aims_text(rows: list[dict]) -> list[str]:
         lines += wave_text([row["wave"] for row in rows if row["wave"]])
         lines += returns_text([row["returns"] for row in rows if row["returns"]])
         lines.append(circle_text([row["returns"] for row in rows if row["returns"]]))
+        lines += apart_text([row["apart"] for row in rows if row["apart"]])
         lines.append(defile_start_text([row["defiles"] for row in rows]))
         lines.append(defile_crowd_text([crowd for row in rows for crowd in row["crowds"]]))
     threes = [row["three"] for row in rows if row["three"]]

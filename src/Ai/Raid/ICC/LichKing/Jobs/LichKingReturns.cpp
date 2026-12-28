@@ -54,7 +54,7 @@ constexpr int32 CIRCLE_LAY_MS = 2500;
 constexpr int32 CIRCLE_WALKING_MS = 1000;
 constexpr int32 CIRCLE_FIRST_MS = 1000;
 constexpr uint32 FIRST_GRAB_MS = 24000;
-constexpr Polar CIRCLE_SPOTS[] = {{281.0f, 30.0f}, {281.0f, 30.0f}, {125.0f, 30.0f}};
+constexpr Polar CIRCLE_SPOTS[] = {{241.0f, 32.0f}, {281.0f, 30.0f}};
 
 Position DropPointOf(Position const& valkyr)
 {
@@ -276,7 +276,7 @@ bool CircleWanted(LateState const& st, Player* bot, Position& spot)
         !KnownReady(bot, SPELL_DEMONIC_CIRCLE_SUMMON) || CampOnEdge(st))
         return false;
 
-    spot = PolarSpot(CIRCLE_SPOTS[CampOf(st)]);
+    spot = PolarSpot(CIRCLE_SPOTS[ApartOf(st)]);
     if (!PlatformAccepts(bot, spot) || PuddleFouls(st, spot))
         return false;
 
