@@ -74,8 +74,8 @@ tanks, 5 healers; 10 2 tanks, 2 healers. Reader
 
 ### Status on the newest build
 
-`1831815cc` (round 42's code), 30 pulls a size. 25H: 27 clean kills, A 10, B 7, C 10 of 10, median 6:17, 6:22, 6:16; B is
-one short. 25N: 30 clean kills, median 6:35, 6:37, 6:36. 10-man unchecked.
+`5149ee4bc` (round 43's code), 30 pulls a size, window 268. 25H: 29 kills, A 10, B 9, C 10 of 10, median 6:14, 6:10, 6:18.
+25N: 29 kills, A 10, B 10, C 9, median 6:31, 6:41, 6:33. 10-man unchecked.
 
 ### Open failures, ranked
 
@@ -108,7 +108,7 @@ one short. 25N: 30 clean kills, median 6:35, 6:37, 6:36. 10-man unchecked.
 | 40 | 421: heals timed before his P3 swings | holds |
 | 41 | ranged keep a place up to 36 yd from him, hunters 41 | holds, short of its aim |
 | 42 | damage dealers hit on a stand walk; melee stop 2, 4 or 6 yd behind him too | holds, both aims met; its limit of 5 plague deaths broke (9), cause in round 43 |
-| 43 | the plague receiver drops its other duties and walks in from past 12 yd; kiters leave a due blast before a cast | pending |
+| 43 | the plague receiver drops its other duties and walks in from past 12 yd; kiters leave a due blast before a cast | holds: passes over 5 s 4 of 436 (20 of 389), 1.4 s each (1.9), 4 plague deaths (9), no blast on a kiter (2), eruptions on 9 or fewer 107 of 372 (same) |
 
 ### Rejected
 
@@ -142,6 +142,8 @@ one short. 25N: 30 clean kills, median 6:35, 6:37, 6:36. 10-man unchecked.
   to each add, his table all fight, clockwise in P3, a home in P1-P2.
 - In replays: home kept to 20 yd, 8 sharers, places at 38 yd, healers to 37.5 (41); melee aiming at where he is being
   dragged (longer out of reach, worse in 25 of 30 pulls), near points at 4 and 6 or 3, 5 and 7 yd (less saved) (42).
+- 27 changes to the place rules of ranged and healers in phases 1 to 3, replayed on 30 pulls: none saves a clear amount
+  ([plan](plans/professor-putricide-r44-positions.md), 44).
 
 ### The user's answers in force
 
@@ -200,6 +202,8 @@ one short. 25N: 30 clean kills, median 6:35, 6:37, 6:36. 10-man unchecked.
   erupts within 1-2 s: 9 of the 11 eruption deaths. Ranged can't arrive in that time. May the called sharers wait within
   8 yd of the ooze while it casts? Recommended: not yet. It costs a walk at each of about 12 casts a pull, against the
   wish for fewer walks, for a death in every third pull. Ask again if 422.3 or a wipe names it after round 43.
+- **May ranged stop walking home in a heroic transition once the ooze is dead, or at 10% with nobody rooted (422)?** Saves
+  about 17 bot-seconds a pull, 3% of all walking. Recommended: no. 3 of 52 such oozes erupted again, and it moves no kill time.
 
 ## Round 43 (step `fix`, on 30 pulls at 25H of `1831815cc`)
 
@@ -250,3 +254,13 @@ carrier bloated, rooted or thrown.
 
 **Places to check:** none. **Shared code:** none. **Reader:** two `r43` lines, tested; the `r42` lines now name
 `1831815cc` as the build to compare with.
+
+## Round 44 (step `positions`, planned on window 268's 30 pulls at 25H of `5149ee4bc`, not built)
+
+**Answer:** no layout saves a clear amount of walking in phases 1 to 3 (the plan's replays). The scoreboard asked for this
+step because it counted the walks home in the heroic transitions, which decision 422 orders, as not needed. The reader now
+names them a job (`walk_job_of`): without them the healers lose 4.6% of their time, under the limit of 5%.
+
+**Can ride along with another build, no night of its own:** the home place picked within 12 yd instead of 9 (8 to 9% less
+walking in the transitions), and healers casting instants on a stand walk (0.10 casts a second, ranged 0.31). Places, lines
+and limits are in the plan.

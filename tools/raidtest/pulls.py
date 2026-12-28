@@ -179,7 +179,7 @@ def boss_reader(boss: str) -> pathlib.Path | None:
     return None
 
 
-READER_HOOKS = ("pull_outcome", "pull_progress", "death_mechanics", "walk_areas", "WALK_JOBS")
+READER_HOOKS = ("pull_outcome", "pull_progress", "death_mechanics", "walk_areas", "WALK_JOBS", "walk_job_of")
 
 
 @functools.lru_cache(maxsize=None)

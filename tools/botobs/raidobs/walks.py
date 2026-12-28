@@ -7,7 +7,7 @@ bot stayed where the walk began, would it have been hit, or out of reach of what
     hit     inside an enemy area within LOOK_MS, and the walk's end was not; or caught by an enemy that chases the bot;
             or about to bring an area down on more of the others than where the walk ended
     reach   out of reach within REACH_SOON_MS, for longer than the walk took, and the walk brought it nearer
-    job     the rule is one of the reader's WALK_JOBS
+    job     the rule is one of the reader's WALK_JOBS, or its walk_job_of(trace) names a reason for this walk
     early   hit or out of reach only later, before its next walk
     not     none of these
 
@@ -21,6 +21,7 @@ import bisect
 import statistics
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
+from typing import Callable
 
 from .areas import Area, circle
 from .damage import CASTING, DEALT, HEALTH, STEP_LIMIT_MS, TARGET, VEHICLE_TAG
@@ -215,12 +216,14 @@ class Reach:
 
 
 class Judge:
-    def __init__(self, trace: Trace, stop_ms: int, areas: list[Area] = (), jobs: dict[str, str] | None = None):
+    def __init__(self, trace: Trace, stop_ms: int, areas: list[Area] = (), jobs: dict[str, str] | None = None,
+                 job_of: Callable[[Walk], str | None] | None = None):
         self.trace = trace
         self.stop_ms = stop_ms
         self.bots = bots_of(trace, stop_ms)
         self.areas = sorted([*areas, *swept_areas(trace)], key=lambda area: area.start)
         self.jobs = jobs or {}
+        self.job_of = job_of
         self.reach = Reach(trace)
         self.hunters = hunters_of(trace)
         self.heals = defaultdict(list)
@@ -322,8 +325,9 @@ class Judge:
     def judge(self, walk: Walk, following: int) -> tuple[str, str]:
         if self.bots[walk.guid].role not in ("melee", "ranged", "heal"):
             return UNJUDGED, ""
-        if walk.rule in self.jobs:
-            return JOB, self.jobs[walk.rule]
+        job = self.jobs.get(walk.rule) or (self.job_of(walk) if self.job_of else None)
+        if job:
+            return JOB, job
         stop = min(max(walk.start + LOOK_MS, following), walk.start + FAR_LOOK_MS, self.stop_ms)
         found = []
         for threat in (self.carried(walk), self.chased(walk)):
@@ -386,7 +390,8 @@ def swept_areas(trace: Trace) -> list[Area]:
 
 def judge_of(reader, trace: Trace, stop_ms: int) -> Judge:
     areas = areas_of(trace) + (reader.walk_areas(trace) if hasattr(reader, "walk_areas") else [])
-    return Judge(trace, stop_ms, areas, getattr(reader, "WALK_JOBS", {}))
+    job_of = reader.walk_job_of(trace) if hasattr(reader, "walk_job_of") else None
+    return Judge(trace, stop_ms, areas, getattr(reader, "WALK_JOBS", {}), job_of)
 
 
 def share(part: float, whole: float) -> float:
