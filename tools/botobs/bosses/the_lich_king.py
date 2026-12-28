@@ -125,7 +125,8 @@ What the generic views miss here:
   a heroic return with 20 or more to the next Harvest Souls, in a pull's first such window and in later ones, with a
   Bloodlust in it and without; the second winters begun with 20 or more alive; the deaths in the 45 s from the second
   full Val'kyr wave's grab. `lk.lustplace` is 0 held, 1 the pull, 2 a window open, 3 the last chance before his
-  Berserk, `lk.lustby` the shaman it is due from. The raiders healed up before an Infest that 12 or more live to see:
+  Berserk, 4 kept in phase one for a wave, 5 a wave open, 6 kept and let go in phase one for a slow pace, `lk.lustby`
+  the shaman it is due from. The raiders healed up before an Infest that 12 or more live to see:
   those `lk.lift` (its text the raider, its bot the healer) gave a healer in the 8 s before, those still under 60% at
   the hit, how many died and how many had a healer, and the Infest deaths of phase two.
 - **Round 63's lines in `--aims`** cover both phases with Infest: the members an Infest finds with a shield (Power Word:
@@ -275,8 +276,8 @@ What the generic views miss here:
   walk to C makes the swap moot); tank deaths within 10 s of a Soul Reaper while two thirds of the raid had not
   died; each phase
   one or two Infest with a raid cooldown cast within 1.5 s of its landing, each heroic return from
-  Frostmourne with one from 1 s before to 2.5 s after; Heroism or Bloodlust in phase one and once more within
-  30 s of `lk.lustplace` 2 or 3 (a trace without that key: again in phase three once Sated, the phase's start and
+  Frostmourne with one from 1 s before to 2.5 s after; Heroism or Bloodlust in phase one, or while a Val'kyr carries
+  somebody where `lk.lustplace` 4 kept it, and once more within 30 s of `lk.lustplace` 2 or 3 (a trace without that key: again in phase three once Sated, the phase's start and
   every Raging Spirit seen by then are past); the first holder's
   class; deaths in phase two whose last snapshot
   sat under Z 835 or past 60 yd from C; how many DPS kept a Val'kyr bucket 0.5 s past his first
@@ -628,6 +629,9 @@ RETURN_LATE_MS = 2500
 LIFT_PCT = 60.0
 LUST_NAMES = frozenset({"Heroism", "Bloodlust"})
 LUST_DUE = frozenset({"2", "3"})
+LUST_KEPT = "4"
+LUST_LET_GO = "6"
+LUST_WAVE = 2
 LUST_RAID = 20
 LUST_LATE_MS = 30000
 LUST_LASTS_MS = 40000
@@ -3267,8 +3271,18 @@ def guide_lust(trace: Trace) -> tuple[str, bool | None]:
     if places:
         due = next((when for when, place in places if place in LUST_DUE), None)
         later = [when for when in lusts if when > PULL_LUST_MS]
-        ok = bool(first) if due is None else bool(first) and any(when <= due + LUST_LATE_MS for when in later)
-        return (f"at the pull {clock(first[0]) if first else 'none'}; second {clock(later[0]) if later else 'none'},"
+        said, opened = f"at the pull {clock(first[0]) if first else 'none'}", bool(first)
+        values = {place for _, place in places}
+        if LUST_KEPT in values and LUST_LET_GO not in values:
+            carries = carry_rows(trace)
+            rides = [when for when in lusts if any(row["t"] <= when < row["stop"] for row in carries)]
+            waves = max((row["wave"] for row in carries), default=0)
+            said = (f"kept, wave {wave_at(carries, rides[0])} at {clock(rides[0])}" if rides
+                    else f"kept, not cast in {waves} wave(s)")
+            opened = bool(rides) if rides or waves >= LUST_WAVE else None
+            later = [when for when in later if not rides or when > rides[0] + LUST_LASTS_MS]
+        ok = opened if due is None else opened is not False and any(when <= due + LUST_LATE_MS for when in later)
+        return (f"{said}; second {clock(later[0]) if later else 'none'},"
                 f" {'not due' if due is None else 'due from ' + clock(due)}"), ok
     threes = [(start, stop) for value, start, stop in steps if value == "three"]
     said = f"phase one {'at ' + clock(first[0]) if first else 'none'}"
@@ -6910,7 +6924,7 @@ def lust_text(rows: list[dict]) -> list[str]:
     return [f"Bloodlust: at the pull in {len(pull)} of {len(rows)}; a later one in {len(cast)},"
             f" {f'a median {clock(median(cast))}' if cast else 'none'}"
             f"{f', {median(after):.0f} s after the return with {statistics.fmean(helds):.1f} long cooldowns' if after else ''}"
-            f"; two or more later in {sum(sum(when > PULL_LUST_MS for when in row['casts']) > 1 for row in rows)} (aim 0)",
+            f"; two or more later in {sum(sum(when > PULL_LUST_MS for when in row['casts']) > 1 for row in rows)}",
             f"what he loses from a return with {LUST_RAID} or more to the next Harvest Souls, median: {', '.join(told)}"
             " (first without one 4.2% before, aim 5.5% with one)",
             f"the second winter begun with {LUST_RAID} or more alive in {forty} of {len(rows)} (17 of 30 before, out under"
@@ -7291,7 +7305,7 @@ GUIDE = (
     ("reaper deaths", "0", guide_reaper_deaths),
     ("infest cover", "half", guide_infest_cover),
     ("return cover", "every one", guide_return_cover),
-    ("lust", "at the pull, and once more when due", guide_lust),
+    ("lust", "at the pull or in a wave, and once more when due", guide_lust),
     ("tanks", "no paladin holder beside another tank", guide_tanks),
     ("healer split", f"{HEAL_SHARE:.0%} each", guide_healers),
     ("soulstones", "tanks and healers only", guide_soulstones),

@@ -579,10 +579,13 @@ User call (405): no snap puts a bot back on the platform.
   other tank does the same job, told to press a button once one is within 10 yd.
   Without a living second tank the raid stands 6 yd apart. Divine Sacrifice once a spirit reaches
   the stack (VG), Divine Guardian first since it covers the whole raid.
-- **Two Lusts** (`lk.lustplace`, user call, 470): one on the pull, one in the first window after a return once three in four living
+- **Lust** (`lk.lustplace`): at 25H in the second Val'kyr wave, else on the pull; again in the first window after a return once three in four living
   dealers are free of its debuff, which death takes off: 15 s after the return, or 22 s after it with a Raging Spirit still alive. Damage on him over the next
   40 s is best from 18 s after a first return (3.36M; 2.86M at the return, 2.54M from 30 s on). His elected shaman casts it itself (`late lust`, over its heals
-  ahead), as the class row needs a tank holding the target; the class row only has the pull, its first 2 min.
+  ahead), as the class row needs a tank holding the target; the class row only has phase one, its first 2 min.
+  - **The second wave** (user call, 460) gets it where the carriers' health to the let-go is over dealers x 10k x 21 s: 25H, 5.84M against 3.8M, not
+    25N (2.7M) nor 10-man. Missed, any later wave with 14 dealers takes it. Phase one gets it after all from 90 s on if the pace puts 70% past the
+    fourth Shambling. On the pull at 25H (470) it lost: phase two at 115k a second against 130k, and 13 of 30 second winters begun with 20 alive against 17 to 19.
   - It waits for the next window during a trip, a Quake, the 12 s of a crossing and the last 20 s before a heroic Harvest Souls. One that comes due with
     20 s left goes at once.
   - With no window left before the Berserk it goes at once, in phase two or three.
@@ -776,7 +779,7 @@ in the second Quake's first 4 s, no tank killed by a Soul Reaper's strike in pha
 phase two under 3 deaths and 3 Soul Shriek hits on non-tanks a pull, an Ice Burst in 1 pull of 3, no
 healer-less second for the free tank; `--valkyrs` chained stuns, `inferno` in waves 1-3, no drop, `round` only
 beside a puddle, and in `--aims` 70% of full waves on one line, one freed in the first wave (every one at 25N)
-and no 2-3 min damage cooldown cast in the first winter, at 25H Bloodlust at the pull and once more in the first window after his sword (`--guide` `lust`), 70% of the warlocks', hunters' and mages' drops back on the floor, under 6 dead by a drop in waves one to six and 12 Steady Shots a minute on him between waves; `--defile` runs with no puddle hits, a
+and no 2-3 min damage cooldown cast in the first winter, at 25H Bloodlust in the second wave and once more in the first window after his sword (`--guide` `lust`), 70% of the warlocks', hunters' and mages' drops back on the floor, under 6 dead by a drop in waves one to six and 12 Steady Shots a minute on him between waves; `--defile` runs with no puddle hits, a
 target caught casting off within 0.3 s, none carried back onto five or more (`--aims`), nobody else walking but a step off it; `--vile` one soaker, still there 5 s in and
 alive, 85% of bursts on a tank before the next cast, none on the stack, and in `--aims` under 1.33 of the raid dead to a wave's
 bursts at 25N and no ranged aiming at a spirit;
@@ -921,7 +924,7 @@ raid), Raging Spirit melee at both, the Val'kyr drag and drops.
 | `lk.outerstep`, `lk.middlestep`, `lk.innerstep`, `lk.stepfor` | traced value | how many ring steps each group took; the Shadow Trap the newest one was for |
 | `lk.outer`, `lk.middle`, `lk.inner` | traced value | the three groups' places in force; the inner one following its Shamblings is no step |
 | `lk.healer` | traced map, healer bot | `1` on the tanks, `2` free, `3` on the raid |
-| `lk.lustplace`, `lk.lustby` | traced value | `0` held, `1` the pull, `2` a window open, `3` the last chance before the Berserk; the shaman it is due from |
+| `lk.lustplace`, `lk.lustby` | traced value | `0` held, `1` the pull, `2` a window open, `3` the last chance before the Berserk, `4` kept in phase one for a wave, `5` a wave open, `6` kept, then let go in phase one; the shaman it is due from |
 | `lk.brake`, `lk.addbrake`, `lk.spiritbrake`, `lk.spiritwait` | traced set | `1` braked on him by threat; on a Shambling; on a Raging Spirit; on one not yet settled; `0` free |
 | `lk.infest` | traced value | the shield window before `1` a phase one or two Infest, `2` a Harvest Soul or Harvest Souls, `3` a landing of the Vile Spirits; `0` |
 | `lk.hot` | traced map, healer bot | the member its heal over time goes on before an Infest |

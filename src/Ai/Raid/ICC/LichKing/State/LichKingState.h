@@ -281,6 +281,8 @@ struct LkState
     uint32 paceMs = 0;
     float pacePct = 100.0f;
 
+    bool lustJudged = false;
+    bool lustForWave = false;
     bool lustSpent = false;
     uint32 lustAtMs = 0;
     RaidObs::ObsValue<uint8> lust{"lk.lustplace"};

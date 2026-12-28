@@ -11,7 +11,7 @@ Reader `tools/botobs/bosses/the_lich_king.py` (sections in its docstring;
 `--summary` prints `--shamblings`, `--shockwave`, `--spirits`, `--shriek`
 and `--infest`; `--guide` judges the guides' tactics and the user's by plan
 decision number; `--ahead` lists 413's and 414's casts, spikes and saves; `--aims`
-measures 402, 403, 410, 413, 414, 416, 423, 433, 445, 447, 463, 465, 470, 471 and rounds 48 to 69, then what the heals ahead cost (424); `--window
+measures 402, 403, 410, 413, 414, 416, 423, 433, 445, 447, 463, 465, 470, 471 and rounds 48 to 70, then what the heals ahead cost (424); `--window
 <report>` sums both over a window),
 tests in `tools/botobs/tests/test_the_lich_king.py`.
 Mechanics and decisions: `docs/raids/icecrown-citadel/the-lich-king.md`.
@@ -24,8 +24,8 @@ and at 25h on one build, then the 10n and 10h checks. No done call yet.
 
 **Polishing** (decision 287): the stuck rule is waived (decision 177's form: rounds go on while each fix
 holds for its own cause) for `winter adds`, `308 plague`, `add tank` and `enrage`, and 323's per-difficulty
-back-out (332); 405 and 409g have none. Newest judged: round 67, 30 pulls a size on `2ec4d1f28`: 25h no kill, best 16%; 25n 20 kills, 4 clean.
-68 and 69 have no verdict yet.
+back-out (332); 405 and 409g have none. Newest judged: round 68, 30 pulls a size on `5149ee4bc`: 25h no kill, best 17%; 25n 20 kills.
+69 and 70 have no pulls yet.
 
 **Fight model** (builds `71cd04ca2` to `aeb1f818d`):
 
@@ -87,12 +87,13 @@ At 25h A loses most to Val'kyr drops (4.5 a pull, 3.0 in B, C): no warrior or be
 
 **Open failures** by cost (on `2ec4d1f28` unless said):
 
-1. 25h, too slow even with nobody dead (Berserk 15:00): 130k a second in phase two (r68).
+1. 25h, too slow even with nobody dead (Berserk 15:00): 130k a second in phase two, 115k without Bloodlust there (r68; back by r70).
 2. 25h, Val'kyr drops: 9.1 a pull, 3.6 dead of them in waves one to six. Her health stays (443).
 3. 25h, Spirit Bursts between two trips: 97 dead in 28 clean windows. No cause proven yet.
 4. 25h, the second winter: 3.9 dead each in 23: 41 to Ice Burst, 17 in its storm's first 8 s, 11 to Raging Spirits (r69).
 5. Vile Spirits, 25n: Spirit Burst 1.24 dead a wave (r69; 1.03 to 1.11 before).
-6. 25h, Infest in phase two: 64 dead with 12 or more alive, 37 of them in a carry, most from its twelfth cast on (r68's question).
+6. 25h, Infest in phase two: 64 dead with 12 or more alive, 37 of them in a carry, most from its twelfth cast on (r68's question);
+   114 on `5149ee4bc`, without Bloodlust in a wave.
 7. 25h, his tank dead in phase three with the raid up: 15 in 8 pulls, cause unknown.
 8. 25h, phase one Shockwave: 16 dead in 2 pulls, the raid walking past with no stun kept.
 9. 25h, Soul Shriek within 40 s of the second Quake (22 dead on `1831815cc`); in phase two and the first winter about 25 (`2aad9b056`): a lone tank at the plain holder spot,
@@ -106,7 +107,7 @@ At 25h A loses most to Val'kyr drops (4.5 a pull, 3.0 in B, C): no warrior or be
 - r1-r48 work, but for the phase two heal hold, loose adds, ghouls on the death knight, `405 valkyr`, 25h's spheres, one line at 25n
   (47%), bursts on three or more and first swings.
 - r49 to r57 (Harvest Soul, Defile, heals ahead, area stuns, 447, Soul Rip): work. Missed: lost Harvests, bursts.
-- r58 to r61 (no fire on a Val'kyr past 50 yd, Bloodlust in wave two (replaced by r68), a Defile's target kept off the raid, three classes back alone from a drop, nobody shoots
+- r58 to r61 (no fire on a Val'kyr past 50 yd, Bloodlust in wave two (replaced by r68, back by r70), a Defile's target kept off the raid, three classes back alone from a drop, nobody shoots
   a Vile Spirit): work.
 - r62, the sword's bombs dodged by their landing times, a Shadowfury kept for the way out: work; barred from Frenzies: out (r64).
 - r63, heals over time before each Infest, group heals right after it: cover up, deaths not down (122, 152; 185 and 96 without it). It stays (471).
@@ -116,13 +117,15 @@ At 25h A loses most to Val'kyr drops (4.5 a pull, 3.0 in B, C): no warrior or be
   first wave; the free tank stands for his own Shockwave: work.
 - r67, the second winter's one pile, leftovers first, one crossing between two trips, boots pressed as the storm starts: stay. Two sphere shooters: work until the Quake.
   Its broken casts never ran, its casters beside the middle cost lives at 25n: both mended by r69.
-- r68, Bloodlust at the pull and in the first window after his sword; weak raiders healed up before Infest: no verdict yet.
+- r68, Bloodlust at the pull and in the first window after his sword: out (r70). Weak raiders healed up before Infest: stays for one more judgement.
 - r69, casts broken as the second winter starts, its side picked by the shortest way out, spheres first before the walk in, casters beside the middle only after his
   sword: no pulls yet.
+- r70, Bloodlust in the second Val'kyr wave again: no pulls yet.
 
 **Ideas tried and rejected** (more in the boss doc's Duties and at the end of `history/the-lich-king.md`):
 
 - Everybody 28 yd out from 41% (r67): 12.7% of the damage on him. One shooter on the second winter's spheres: 52% burst.
+- Bloodlust at the pull and after his sword at 25h (r68): the verdict in round 70.
 - A third sphere shooter (r69): with two, 4% burst until the Quake. Standing 3 s at the second Quake: raiders in the Soul Shrieks.
 - Both tanks leaving 1.5 s after the second Quake's cast (r66): 29 hit in 51 shrieks, r64's waits 8.
 
@@ -152,7 +155,7 @@ all three (r54). 447: phase one's groups step each for itself (r55).
 455: the free tank keeps leftover adds at the camp while he is dragged, with healers in reach, never his holder (r58).
 463: the four Val'kyr study proposals, one round each in its order: the first is round 60, the
 second (nobody shoots a siphoner, replaces 461) round 64.
-465: ranged stay on him through the Vile Spirits (r61). 470: the third study's proposals, 1 and 2 r66, 3 (replaces 410's gaps in the second winter) and 4 r67, 5 (replaces 460) r68.
+465: ranged stay on him through the Vile Spirits (r61). 470: the third study's proposals, 1 and 2 r66, 3 (replaces 410's gaps in the second winter) and 4 r67, 5 r68, judged out, so 460 holds again (r70).
 471: the free tank stands for his own running Shockwave on the way out (r66); r63's heals stay; raiders under 60% healed up before each Infest (r68). 467: heals over time before each Infest, group heals kept for right after it (r63).
 Every mechanic is polished until bots do it in every pull.
 
@@ -220,3 +223,35 @@ Item 1 has no limit: it only does what round 67 meant.
 **Question:** 440's edge stand from 43 to 40% needs no living Val'kyr, but siphoners aren't shot (463), so at 25h one lived in all 43 second winters and the raid starts 10 yd from the
 middle. At 25n 46 of 60 start from the edge, 29 yd out, and nobody dies in the storm. May the raid go there with only siphoners alive? Recommended only if
 the storm still kills over 5; it replaces round 67's question about waiting 28 yd out.
+
+## Round 70 (Bloodlust back in the second Val'kyr wave)
+
+**Read:** 30 pulls a size on `5149ee4bc` (window 268) against `2ec4d1f28` (window 267), both with round 68's reader. A small build of its own, no lane.
+
+**Verdict on round 68** (25h):
+
+| Figure | Before | Now | Limit | |
+|---|---|---|---|---|
+| He loses in a first window after the sword, with / without one | 4.2% | 5.7 / 3.6% | aim 5.5 | met, but only 8 of 30 pulls had it |
+| 70% reached | 3:05 | 2 s earlier | | the pull's Bloodlust buys nothing |
+| Damage a second in phase two | 130k | 115k | | out |
+| Second winters begun with 20 or more alive | 19 (17 on `1831815cc`) | 13 | out under 13 | at the limit |
+| Dead to Infest in phase two | 64 (87) | 114 | out over 110 | out |
+| Dead in the second full wave | 1.08 | 0.88 | out over 0.75 | no worse: the 0.13 the limit rests on was luck |
+
+**The change:**
+
+1. **Bloodlust in the second wave** where the carriers' health asks for it (25h), by the rule of r58, inside r68's structure: one shaman, the next one in the first window
+   after a return or before the Berserk, long damage cooldowns kept for that. 25n and 10-man keep the pull's.
+2. **The lift before Infest stays.** 142 raiders under 60% got a healer, 18 were still under it at the hit. Infest deaths rose with the slower waves, so it is judged again with Bloodlust back.
+
+**Next pulls must show** (30 at 25h, `--window`, with round 69's):
+
+| Figure | Now | Aim | Out |
+|---|---|---|---|
+| Bloodlust in the second wave, of the pulls that reach it | 0 | 90% | |
+| Dead to Infest in phase two | 114 | 60 | over 87: the lift |
+| Damage a second in phase two | 115k | 130k | |
+| Second winters begun with 20 or more alive | 13 | 19 | |
+
+**Places, shared code, probes:** none new; `lk.lustplace` has 4 to 6 more.
