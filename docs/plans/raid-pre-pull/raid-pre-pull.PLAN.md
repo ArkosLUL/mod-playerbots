@@ -619,10 +619,35 @@ columns are window 263's pulls. Kill time in seconds from the first hit, deaths 
 - **The warrior has too little threat:** about 30k during the walk, a paladin 40k to 100k (from the damage at which the 50% hold
   starts). In his 3 s next to the dragon he casts Heroic Throw, then Demoralizing Shout and Thunder Clap, never Shield Slam. His
   raids then sit on the brake: 1.83M damage by 30 s, 2.27M without the countdown.
-- **Fix, on `raid-waiting-places`, not run in game:** while the drag is open (`PullDragOpen`) the main tank casts neither
+- **Fix, in `Custom` (`5011a0c7c`), run in window 273:** while the drag is open (`PullDragOpen`) the main tank casts neither
   Demoralizing Shout nor Thunder Clap, so Shield Slam comes first, and frost mages keep Deep Freeze.
 - Look at in the next pulls: Shield Slam in the first 3 s, the warrior raids' damage by 30 s and their kill time. Heigan's one
   lost mage in window 264 has the same cause (Thunder Clap first, Shield Slam at 3.8 s), not changed there.
+
+### Window 273
+
+2026-12-28, build `bdce08680` (merge `5011a0c7c`), Sartharion 25 normal, 30 pulls with the countdown and a warrior main tank (os2,
+5, 8, 11, 14, 17, 20, 23, 26, 29), traces from epoch 1798482322 on, all kills. Warrior main tanks only, also in the older columns:
+
+| | 273 | 266 | 264 | without |
+|---|---|---|---|---|
+| Pulls | 30 | 10 | 10 | 6 |
+| Kill time, s | 239.6 ± 1.1 | 246.8 ± 4.3 | 245.4 ± 2.8 | 237.2 ± 2.8 |
+| Deaths in the first 25 s | 0 | 9 | 3 | 0 |
+| Pulls where his breath hit another than the tank by 25 s | 0 | 2 | 0 | 0 |
+| Pulls with him on a damage dealer at 1.5 to 20 s | 5 | 3 | 6 | 0 |
+| Raid damage by 30 s | 1.94M | 1.83M | 1.97M | 2.27M |
+
+- **The harm is gone.** Nobody died early, and the kill time is the same as without the countdown within the error. The three
+  deaths of the round (30, 70 and 77 s) are melee hits of Tenebron and Shadron.
+- **Deep Freeze waits:** first cast at 15.5 s or later in all 30, the drag is done at 15.4 s.
+- **He still turns to a dealer in 5 of 30:** four for 0.2 to 0.5 s at a time (warlocks at 3.0 and 9.5 to 11.8 s, a mage at
+  14.4 s), one for 1.7 s at 14.8 s (warlock, 65). No breath came in those moments.
+- **Shield Slam did not come first as expected:** by 3.2 s in 2 of 30. The warrior now casts Heroic Throw and Devastate there,
+  before it was Heroic Throw and Demoralizing Shout.
+- **Open, not a failure: the first Tail Lash (about 11 s) hits 18 to 20 bots since window 264, 5 without the countdown**, with
+  either tank class: about 2,500 damage and a 2 s stun. He is still on the way to the corner then, since the tank stands 3 s
+  first (window 263, without that wait: 3 hits, but he left the tank). No deaths from it in 90 pulls.
 
 ## Verification
 
