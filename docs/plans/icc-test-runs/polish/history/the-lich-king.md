@@ -5867,20 +5867,23 @@ the storm still kills over 5; it replaces round 67's question about waiting 28 y
 
 **Next pulls must show** (30 a size, `--window`; the first three rows are the new lines, 12 or more alive):
 
-| Figure | `5149ee4bc` | Now (`3877c84c9`) | Aim | Out |
-|---|---|---|---|---|
-| 25h, dead to Infest in phase two: the seven / the others | 40 / 74 | 27 / 48 | no more | the seven over 5 more than Now |
-| 25h, healers within 38.5 yd of one of the seven as it lands; fewer than 3 | 4.7; 2% | 4.7; 2% | 4.3; 6% | under 3.8 |
-| 25h / 25n, they walk, of their time on foot | 11 / 12% | 10 / 12% | 12 / 13% | |
-| the same, seconds a pull together | 204 / 147 | 191 / 146 | 225 / 161 | over 300 at 25h |
-| 25h, one of them deals a second: on him / Val'kyrs / the rest | 6.7k / 9.6k / 0.4k | 6.9k / 9.9k / 0.4k | +0.2k together | under Now by 1k |
-| 25n, the same | 4.9k / 3.3k / 0.3k | 4.9k / 3.3k / 0.3k | no less | |
-| their time on a place apart (`p2 apart`) | 0% | 0% | over 50% | |
-| 25h, warlocks carried and called for `reach` | 16 of 75 | 10 of 69 | 25 | |
-| 25h, others hit as a Defile lands | 0.03 | 0.03 | 0.1 | over 0.3 |
+| Figure | `5149ee4bc` | Before (`3877c84c9`) | With it (`bdce08680`; `c534348a3`) | Aim | Out |
+|---|---|---|---|---|---|
+| 25h, dead to Infest in phase two: the seven / the others | 40 / 74 | 27 / 48 | **45** / 92; **36** / 66 | no more | the seven over 5 more than Now |
+| 25h, healers within 38.5 yd of one of the seven as it lands; fewer than 3 | 4.7; 2% | 4.7; 2% | 4.7; 3%, both | 4.3; 6% | under 3.8 |
+| 25h / 25n, they walk, of their time on foot | 11 / 12% | 10 / 12% | 11 / 11%; 10% | 12 / 13% | |
+| the same, seconds a pull together | 204 / 147 | 191 / 146 | 180 / 140; 180 | 225 / 161 | over 300 at 25h |
+| 25h, one of them deals a second: on him / Val'kyrs / the rest | 6.7k / 9.6k / 0.4k | 6.9k / 9.9k / 0.4k | 7.1k / 8.7k / 0.6k; 7.1k / 8.9k / 0.6k | +0.2k together | under Now by 1k |
+| 25n, the same | 4.9k / 3.3k / 0.3k | 4.9k / 3.3k / 0.3k | 5.5k / 2.9k / 0.3k | no less | |
+| their time on a place apart (`p2 apart`) | 0% | 0% | 98%; 99% | over 50% | |
+| 25h, warlocks carried and called for `reach` | 16 of 75 | 10 of 69 | 5 of 64; 2 of 70 | 25 | |
+| 25h, others hit as a Defile lands | 0.03 | 0.03 | 0.06; 0.04 | 0.1 | over 0.3 |
 
 Read the seven's damage against Now, not against `5149ee4bc`: that build had no Bloodlust in a wave. Infest deaths at 25n are 0 on `5149ee4bc`, so only 25h judges them.
 The round goes back out as one commit; the reader lines stay.
+
+**Verdict: out** (`840ead958`, merged as `fa6d0178e`), by its first limit (471) in both windows, 273 and 274. Standing apart they deal 0.6k to 0.8k a second less at 25h, all of it on the
+Val'kyrs, and Infest kills more in the pile too, though as many healers reach both. 25n: 17 and 15 kills, 19 before.
 
 **Reader:** `--aims` and `--window` have three lines, on older traces too: Infest deaths of the seven and the others with the healers in reach, their walking, their damage by target.
 **Places to check** (z 840.857): (487.73, -2150.10), seats within 2 yd of it; the circle (488.12, -2152.65). (509.35, -2154.11) was checked in round 60.

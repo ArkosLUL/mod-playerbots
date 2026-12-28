@@ -25,7 +25,7 @@ and at 25h on one build, then the 10n and 10h checks. No done call yet.
 **Polishing** (decision 287): the stuck rule is waived (decision 177's form: rounds go on while each fix
 holds for its own cause) for `winter adds`, `308 plague`, `add tank` and `enrage`, and 323's per-difficulty
 back-out (332); 405 and 409g have none. Newest judged: rounds 69 and 70, 30 pulls a size on `3877c84c9`: 25h no kill, best 12%; 25n 19 kills.
-Round 71 is on test, not judged: what it must show is the last round of `history/`.
+Round 71 is out (windows 273 and 274, the verdict is in the last round of `history/`); round 72 is on test without it.
 
 **Fight model** (builds `71cd04ca2` to `aeb1f818d`):
 

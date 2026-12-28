@@ -546,6 +546,8 @@ User call (405): no snap puts a bot back on the platform.
     Quake cast. 8 of 250 had one by then, 249 would when sent from the phase's start (25H).
 - **Hunters stand out of his melee reach** (user call, 463), on the pile's far side: a median 8.4 yd from him they cast 3.1 Steady Shots a minute
   under 10 yd and 7.1 beyond, 16.7 in phase one. On the seats 10.0 (`94687f26f`, 25H).
+  Not off the pile: with hunters, mages and warlocks at (238, 30) Infest killed 45 and 36 of them in 30 pulls each, 27 in it, for no more damage
+  (`bdce08680`, 25H).
 - **Edge casters** 36 yd out, 10° apart, so no two share a spot at a Defile. One that spent its spell coming home is called when carried.
 - **Him dragged toward the carrier** to cleave her (VG), at most 32 yd out, so the stack behind him stays on the
   floor. From 43% with the wave dead 34 yd out at 345°, so his walk back to C is damage.

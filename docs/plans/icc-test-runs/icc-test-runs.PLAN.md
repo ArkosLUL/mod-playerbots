@@ -1580,15 +1580,21 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     | Thorim (r78 again) | 28 (28): A 10, B 8, C 10 | 6:13 | 27 |
     | Blood-Queen 25H, 25N | 30 (30), 30 (30) | 4:40, 5:12 | 30, 30 |
     | Rotface 25H, 25N | 30 (30), 30 (30) | 3:34, 3:55 | 30, 30 |
-  - **273**, from 20:25 on `bdce08680`, speed kill off: the Lich King's r71 30 a size, and 30 Sartharion pulls (os2, 5, 8 ... 29, a warrior as main tank, 3 each) for the countdown session's
-    warrior fix (`5011a0c7c`).
+  - **273**, 20:25 to 20:47 on `bdce08680`, speed kill off, 90 raids, no freeze, p95 gap 318 ms: the Lich King's r71, 25H 0 kills (best 15%, median 37.5%), 25N 17 (A 6, B 5, C 6);
+    30 Sartharion pulls (os2, 5, 8 ... 29, a warrior as main tank, 3 each) for the countdown session's warrior fix (`5011a0c7c`): 30 (30), 3:58, judged fine by it.
   - **274:** speed kill on, Malygos' round 4 (`c534348a3`) 30 at 25N. It changes shared raid code: the "a tank has held him for 3 or 5 s" timer behind the hold on cooldowns runs once a tick, so a
-    cooldown can wait up to 5 s longer after a boss leaves its tank. Beside it the Lich King's r71 30 a size and Halion's r15 60 at 25H again, to compare with 273 and 270. **275:** the same with the
-    speed kill off, Halion r16, the druid's Rebirth change of the contributions session.
+    cooldown can wait up to 5 s longer after a boss leaves its tank. Beside it the Lich King's r71 30 a size and Halion's r15 60 at 25H again, to compare with 273 and 270. 20:54 to 21:17,
+    p95 gap 321 ms: Malygos 30 (30), 4:22; Halion 27 (24), 7:09, 19 and 7:15 before, so the later cooldowns cost nothing; the Lich King 25H 0 (best 16%, median 39%), 25N 15 (A 7, B 1, C 7).
+  - **275**, 21:21 to 21:44 on `ec5f27c32` (the druid's Rebirth change of the contributions session), speed kill off, 120 raids, p95 gap 312 ms: Malygos' round 4 at 25N 30 (30), 6:00;
+    Halion r16 25H 27 (23: A 11, B 6, C 6), 7:22, 25N 30 (30), 4:32. 32 times a druid left its form for Rebirth, 31 were back in it, a median 1.5 s later, the last died first.
+  - **276**, from 21:48 on `fa6d0178e`, speed kill off: 10 Malygos timing raids at 25N with pmon alone on the server, then the Lich King's r72 without r71 30 a size and Malygos' round 4
+    30 at 10N. The 10 timing raids with the speed kill on wait for a later window (dumps to `build-toc-wt/perf/_pmon/eoe-after4/speed`).
+  - **The Lich King's r71 is out** (`fa6d0178e`, 471's own limit): Infest killed 45 and 36 of the seven at 25H, 27 before.
   - **Merged:** a pull's trace ends only when its own boss resets (`d6ac4f7ee`). Putricide's walks home count as needed (`bb5091a02`); his r44 `positions` found no layout that saves clear walking.
     Known, not built: Auriaya's `BelowFloor` teleports everybody under z 410 once she fights, a raid in Yogg-Saron's room too.
-  - **Lanes:** Halion r16 `build` in `rt-polish-vezax` (plan `polish/plans/halion-r16-tactics.md`: inside dealers ease off from outside step 6, Curse of Weakness), Lich King r72 `fix` in
-    `rt-polish-the-lich-king` (phase three); briefs in the scratchpad's `window272/lanes/` and `window274/lanes/`.
+  - **Lanes merged:** Halion r16 (`36609c68a`, plan `polish/plans/halion-r16-tactics.md`: inside dealers ease off from outside step 6, Curse of Weakness), Lich King r72 (`0ef28c485`: the Defile
+    at the return from his sword lands off the raid's way). None runs. The fourth Lich King study ([lich-king-race-study](../lich-king-race-study/lich-king-race-study.PLAN.md)) waits for the
+    user's picks in its session.
   - **Questions to the user:** each raid healer of the Lich King heals a different member after an Infest, nearest to 90% first (asked at 18:45, recommended); Halion's design B with the paladin
     outside and the warrior inside; closing the bosses that win every pull.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
