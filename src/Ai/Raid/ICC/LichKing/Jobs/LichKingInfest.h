@@ -14,6 +14,8 @@
 
 namespace IccLichKing
 {
+constexpr uint32 HARVEST_TOP_UP_MS = 8000;
+
 void UpdateInfest(LkState& st, Creature* boss, std::vector<Player*> const& members, uint32 now);
 void AssignInfestCover(LkState& st, std::vector<Player*> const& members, uint32 now);
 

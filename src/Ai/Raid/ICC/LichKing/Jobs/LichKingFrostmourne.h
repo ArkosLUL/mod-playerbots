@@ -18,6 +18,7 @@ constexpr uint32 LATE_SPELL_SOUL_RIP = 69397;
 
 void FrostmourneWalk(LateState& st, Player* bot, LateWalkKind& kind, Position& spot, float& unpark,
                      std::string& bombNote);
+bool CanStandInSword(LateState const& st, Player* bot, uint32 stayMs, uint32 now);
 void HarvestDuty(LateState const& st, LateBot& bs, PlayerbotAI* botAI, std::string& note);
 
 void WardenWalk(LateState const& st, Player* bot, LateWalkKind& kind, Position& spot);

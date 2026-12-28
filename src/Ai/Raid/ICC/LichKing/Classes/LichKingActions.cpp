@@ -32,6 +32,8 @@
 #include "RaidCombatHelpers.h"
 #include "RaidDefensive.h"
 #include "Spell.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
 #include "Timer.h"
 
 using namespace IccLichKing;
@@ -222,6 +224,10 @@ bool IccLichKingInfestCoverAction::Execute(Event /*event*/)
 
     if (IsRaidCoverChannel(cover) && bot->isMoving())
         bot->StopMoving();
+
+    SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId);
+    if (bot->getClass() == CLASS_DRUID && info && info->CheckShapeshift(bot->GetShapeshiftForm()) != SPELL_CAST_OK)
+        botAI->RemoveShapeshift();
 
     if (!botAI->CastSpell(spellId, bot))
         return false;

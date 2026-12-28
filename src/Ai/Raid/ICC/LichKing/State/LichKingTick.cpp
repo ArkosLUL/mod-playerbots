@@ -35,6 +35,7 @@
 #include "LichKingStack.h"
 #include "LichKingStands.h"
 #include "LichKingStateWrite.h"
+#include "LichKingSword.h"
 #include "LichKingTanks.h"
 #include "LichKingTargets.h"
 #include "LichKingValkyrs.h"
@@ -294,6 +295,7 @@ void RefreshDuties(LkState& st, Player* bot, Creature* boss, uint32 now)
     UpdateLust(st, bot, boss, members, now);
     UpdateInfest(st, boss, members, now);
     AssignInfestCover(st, members, now);
+    AssignRaises(st, bot, members, now);
     AssignTanks(st, bot, members, boss);
     UpdateHelp(st, boss, now);
     AssignHealers(st, members);

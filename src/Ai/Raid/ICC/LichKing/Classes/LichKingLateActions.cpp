@@ -13,6 +13,7 @@
 #include "LichKingFrostmourne.h"
 #include "LichKingLust.h"
 #include "LichKingState.h"
+#include "LichKingSword.h"
 #include "LichKingValkyrs.h"
 #include "LichKingVile.h"
 #include "LichKingWalks.h"
@@ -190,6 +191,32 @@ bool IccLichKingVileSacrificeAction::Execute(Event /*event*/)
     NoteLkSacrificed(botAI);
     FinishRaidCover(botAI, RaidCover::DivineSacrifice);
     return true;
+}
+
+bool IccLichKingRaiseAction::Execute(Event /*event*/)
+{
+    Player* dead = GetLkRaise(botAI);
+    if (!dead)
+        return false;
+
+    if (bot->IsNonMeleeSpellCast(false, false, true))
+        bot->InterruptNonMeleeSpells(false);
+
+    bot->StopMoving();
+    AI_VALUE(LastMovement&, "last movement").clear();
+    bot->RemoveAurasDueToSpell(SPELL_LK_TREE_OF_LIFE);
+    botAI->RemoveShapeshift();
+    return botAI->CastSpell("rebirth", dead);
+}
+
+bool IccLichKingSwordHealAction::Execute(Event /*event*/)
+{
+    uint32 spellId = 0;
+    Player* target = GetLkSwordHeal(botAI, spellId);
+    if (!target)
+        return false;
+
+    return spellId ? botAI->CastSpell(spellId, target) : CastRaidThroughputHeal(botAI, target);
 }
 
 bool IccLichKingStackAction::Execute(Event /*event*/)

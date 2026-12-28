@@ -99,6 +99,33 @@ public:
     bool IsActive() override;
 };
 
+class IccLichKingRaiseTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lich king raise";
+
+    IccLichKingRaiseTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccLichKingSwordCoverTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lich king sword cover";
+
+    IccLichKingSwordCoverTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccLichKingSwordHealTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lich king sword heal";
+
+    IccLichKingSwordHealTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccLichKingVileSacrificeTrigger : public Trigger
 {
 public:

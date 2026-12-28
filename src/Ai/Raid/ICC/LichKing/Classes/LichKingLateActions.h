@@ -105,6 +105,24 @@ private:
     std::unordered_map<char const*, uint32> _usedMs;
 };
 
+class IccLichKingRaiseAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc lich king raise";
+
+    IccLichKingRaiseAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccLichKingSwordHealAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc lich king sword heal";
+
+    IccLichKingSwordHealAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccLichKingVileSacrificeAction : public Action
 {
 public:

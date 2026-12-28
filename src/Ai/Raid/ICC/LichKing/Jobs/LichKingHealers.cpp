@@ -44,6 +44,7 @@ constexpr char const* GROUP_HEAL_TRIGGER = "group heal setting";
 constexpr size_t INFEST_GROUP = 6;
 constexpr uint32 SPELL_BEACON_OF_LIGHT = 53563;
 constexpr int32 BEACON_REFRESH_MS = 5000;
+constexpr float TOP_UP_PCT = 98.0f;
 
 bool IsBeaconPaladin(Player* bot)
 {
@@ -323,7 +324,8 @@ Player* GetLkSplitHealTarget(PlayerbotAI* botAI)
         if (Player* infested = InfestedFirst(botAI, *st))
             return infested;
 
-    if (!tanks && (role != LkHealerRole::Raid || IsGroupHealDue(botAI)))
+    bool const topUp = !tanks && st->heroic && IsLkHarvestDue(*st, getMSTime(), HARVEST_TOP_UP_MS);
+    if (!tanks && ((role != LkHealerRole::Raid && !topUp) || IsGroupHealDue(botAI)))
         return nullptr;
 
     if (tanks)
@@ -346,7 +348,9 @@ Player* GetLkSplitHealTarget(PlayerbotAI* botAI)
                 return feed;
     }
 
-    float const below = tanks ? sPlayerbotAIConfig.AlmostFullHealth : sPlayerbotAIConfig.MediumHealth;
+    float const below = tanks   ? sPlayerbotAIConfig.AlmostFullHealth
+                        : topUp ? TOP_UP_PCT
+                                : sPlayerbotAIConfig.MediumHealth;
     Player* lowest = nullptr;
     for (Player* member : LkMembersOnMap(bot))
     {

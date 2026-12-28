@@ -9,11 +9,12 @@
 #include <algorithm>
 #include <cstdlib>
 #include <iterator>
-#include <utility>
+#include <tuple>
 #include <vector>
 
 #include "Creature.h"
 #include "LichKingClock.h"
+#include "LichKingFrostmourne.h"
 #include "LichKingHealers.h"
 #include "LichKingVile.h"
 #include "Player.h"
@@ -51,6 +52,9 @@ constexpr uint32 STOP_MAX_MS = 10000;
 constexpr uint32 STOP_SPARE_MS = 4000;
 constexpr int32 COVER_LEAD_MS = 1000;
 constexpr int32 COVER_LATE_MS = 1500;
+constexpr uint32 SWORD_HEALS_MS[] = {2750, 17750};
+constexpr int32 SWORD_HEAL_FOR_MS = 6000;
+constexpr uint32 SWORD_HEAL_STAND_MS = 1000;
 constexpr int32 SAME_HIT_MS = 1000;
 constexpr float SACRIFICE_MIN_PCT = 50.0f;
 constexpr uint32 SPELL_ANTI_MAGIC_ZONE_AURA = 50461;
@@ -66,7 +70,17 @@ bool InCoverWindow(LkState const& st, RaidCover cover, uint32 now)
 {
     int32 const fromLand = MsFrom(st.coverLandMs, now);
     int32 const lead = IsRaidCoverChannel(cover) ? 0 : COVER_LEAD_MS;
-    return fromLand >= -lead && fromLand <= COVER_LATE_MS;
+    return fromLand >= -lead && fromLand <= (st.coverHeals ? SWORD_HEAL_FOR_MS : COVER_LATE_MS);
+}
+
+bool CoverSpellReady(LkState const& st, Player* member, uint32 spellId)
+{
+    if (!st.coverHeals || member->getClass() != CLASS_DRUID)
+        return KnownReady(member, spellId) != nullptr;
+
+    SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId);
+    return info && member->HasSpell(spellId) && !member->GetSpellHistory()->HasCooldown(spellId) &&
+           CanPayFor(member, info);
 }
 
 bool CoverCanAct(LkState const& st, Player* member)
@@ -82,7 +96,7 @@ bool CoverReady(LkState const& st, Player* member, RaidCover cover, std::vector<
 {
     PlayerbotAI* ai = CoverCanAct(st, member) ? GET_PLAYERBOT_AI(member) : nullptr;
     uint32 const spellId = ai ? RaidCoverSpellId(ai, cover) : 0;
-    if (!spellId || !KnownReady(member, spellId))
+    if (!spellId || !CoverSpellReady(st, member, spellId) || (st.coverHeals && st.raise.count(member->GetGUID())))
         return false;
 
     switch (cover)
@@ -124,9 +138,15 @@ void DealCover(LkState& st, std::vector<Player*> const& members)
             continue;
 
         bool const channel = IsRaidCoverChannel(COVERS[i]);
+        if (st.coverInFm && channel != st.coverHeals)
+            continue;
+
         Player* best = nullptr;
         auto const rank = [channel](Player* member)
-        { return std::make_pair(channel && !PlayerbotAI::IsHeal(member), member->GetGUID()); };
+        {
+            return std::make_tuple(channel && !PlayerbotAI::IsHeal(member), channel && IsLkTankPlayer(member),
+                                   member->GetGUID());
+        };
         for (Player* member : members)
             if (IsLkDutyBot(member) && CoverReady(st, member, COVERS[i], members) &&
                 (!best || rank(member) < rank(best)))
@@ -153,7 +173,7 @@ void BreakForCover(LkState const& st, std::vector<Player*> const& members, uint3
         RaidCover const cover = static_cast<RaidCover>(itr->second);
         uint32 const spellId = RaidCoverSpellId(ai, cover);
         Spell* spell = member->GetCurrentSpell(CURRENT_GENERIC_SPELL);
-        if (spellId && InCoverWindow(st, cover, now) && KnownReady(member, spellId) && spell &&
+        if (spellId && InCoverWindow(st, cover, now) && CoverSpellReady(st, member, spellId) && spell &&
             spell->getState() == SPELL_STATE_PREPARING && spell->m_spellInfo->Id != spellId)
             ai->RequestSpellInterrupt();
     }
@@ -312,6 +332,7 @@ void AssignInfestCover(LkState& st, std::vector<Player*> const& members, uint32 
     uint32 hitFor = 0;
     uint32 landMs = 0;
     bool inFm = false;
+    bool heals = false;
     bool const infestPhase = st.phase == IccLichKingPhaseId::One || st.phase == IccLichKingPhaseId::Two;
     if (infestPhase && st.infestMs && MsFrom(st.infestMs, now) <= static_cast<int32>(INFEST_CAST_MS) + COVER_LATE_MS)
     {
@@ -329,8 +350,18 @@ void AssignInfestCover(LkState& st, std::vector<Player*> const& members, uint32 
         landMs = st.fmLandMs;
         inFm = true;
     }
+    else if (inside)
+        for (uint32 const after : SWORD_HEALS_MS)
+            if (int32 const since = MsFrom(st.fmLandMs + after, now); since >= 0 && since <= SWORD_HEAL_FOR_MS)
+            {
+                hitFor = st.fmLandMs + after;
+                landMs = hitFor;
+                inFm = true;
+                heals = true;
+            }
 
     st.coverInFm = inFm;
+    st.coverHeals = heals;
     if (!hitFor)
     {
         st.coverFor = 0;
@@ -338,7 +369,9 @@ void AssignInfestCover(LkState& st, std::vector<Player*> const& members, uint32 
         return;
     }
 
-    if (!st.coverFor || std::abs(MsFrom(st.coverFor, hitFor)) >= SAME_HIT_MS)
+    bool const lost = heals && std::none_of(members.begin(), members.end(), [&st](Player* member)
+                                            { return st.cover.count(member->GetGUID()) != 0; });
+    if (!st.coverFor || lost || std::abs(MsFrom(st.coverFor, hitFor)) >= SAME_HIT_MS)
     {
         st.coverFor = hitFor;
         st.coverLandMs = landMs;
@@ -363,11 +396,16 @@ RaidCover GetLkInfestCover(PlayerbotAI* botAI)
     RaidCover const cover = static_cast<RaidCover>(itr->second);
     uint32 const spellId = RaidCoverSpellId(botAI, cover);
     Spell const* channel = bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL);
-    if (!InCoverWindow(*st, cover, getMSTime()) || !spellId || !KnownReady(bot, spellId) ||
+    uint32 const now = getMSTime();
+    if (!InCoverWindow(*st, cover, now) || !spellId || !CoverSpellReady(*st, bot, spellId) ||
         (channel && channel->m_spellInfo->Id == spellId))
         return RaidCover::None;
 
-    return cover;
+    if (!st->coverHeals)
+        return cover;
+
+    LateState const* late = LiveLateStateOf(botAI);
+    return late && CanStandInSword(*late, bot, SWORD_HEAL_STAND_MS, now) ? cover : RaidCover::None;
 }
 
 bool IsLkInfested(Unit* unit)

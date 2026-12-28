@@ -26,6 +26,7 @@
 #include "LichKingSpirits.h"
 #include "LichKingStack.h"
 #include "LichKingStands.h"
+#include "LichKingSword.h"
 #include "LichKingTanks.h"
 #include "LichKingTargets.h"
 #include "LichKingTraps.h"
@@ -770,6 +771,11 @@ void UpdateBot(LateState& st, LateBot& bs, PlayerbotAI* botAI, Creature* boss, I
         {
             stackNote = "fm";
             FrostmourneWalk(st, bot, kind, spot, unpark, bombNote);
+            if (kind != LateWalkKind::None && StandsToChannel(st, botAI, now))
+            {
+                kind = LateWalkKind::None;
+                stackNote = "fm channel";
+            }
         }
         else
         {
