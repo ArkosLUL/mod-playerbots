@@ -54,6 +54,11 @@ constexpr float LEFTOVER_SLIDE_MAX = 4.0f;
 constexpr float LEFTOVER_SIDES[] = {90.0f, -90.0f};
 constexpr float LEFTOVER_HEALED = 38.0f;
 constexpr size_t LEFTOVER_HEALERS = 2;
+constexpr float MIDDLE_WAIT = 5.0f;
+constexpr float MIDDLE_PAST = 16.0f;
+constexpr float MIDDLE_ASIDE = 8.0f;
+constexpr float MIDDLE_OUT = 32.0f;
+constexpr float MIDDLE_SWEEP = 12.0f;
 constexpr float DRAG_MIN = 0.5f;
 constexpr float DRAG_MAX_R = 32.0f;
 constexpr float DRAG_FROM_CAMP = 34.0f;
@@ -274,6 +279,37 @@ std::vector<Position> Lattice(LateState const& st, Player* bot, Position const& 
     return nodes;
 }
 
+void PlaceMiddle(LateState& st, Player* bot, Position const& was, Position const& centre, float frame)
+{
+    Position const along = PointAt(centre, frame, st.crossed ? MIDDLE_PAST : MIDDLE_WAIT);
+    float sides[] = {LEFTOVER_SIDES[0], LEFTOVER_SIDES[1]};
+    auto const nearer = [&](float a, float b)
+    {
+        return was.GetExactDist2d(PointAt(along, frame + a, MIDDLE_ASIDE)) + 1.0f <
+               was.GetExactDist2d(PointAt(along, frame + b, MIDDLE_ASIDE));
+    };
+    if (nearer(sides[1], sides[0]))
+        std::swap(sides[0], sides[1]);
+
+    st.camp = PointAt(along, frame + sides[0], MIDDLE_ASIDE);
+    st.campOut = PointAt(along, frame + sides[0], MIDDLE_OUT);
+    if (!PointFouled(st, bot, st.camp))
+        return;
+
+    Position const across = PointAt(along, frame + sides[1], MIDDLE_ASIDE);
+    if (!PointFouled(st, bot, across))
+    {
+        st.camp = across;
+        st.campOut = PointAt(along, frame + sides[1], MIDDLE_OUT);
+        return;
+    }
+
+    Accept const accept = [&](Position const& p) { return !PointFouled(st, bot, p); };
+    Position clear;
+    if (Sweep(st.camp, std::vector<HazardCircle>(), MIDDLE_SWEEP, ANCHOR_SLIDE_STEP, accept, &along, FloorZ(), clear))
+        st.camp = clear;
+}
+
 bool StandsInCamp(Player* member) { return PlayerbotAI::IsRanged(member) || IsLkHealer(member); }
 
 bool StandsFar(LateState const& st, Player* member)
@@ -291,6 +327,7 @@ void UpdateStack(LateState& st, Player* bot, Creature* boss, std::vector<Player*
         st.leftover = false;
         st.campLeftover = false;
         st.loose = false;
+        st.middle = false;
         st.frameFor = 0;
         st.homeFor = 0;
         st.nodes.clear();
@@ -318,7 +355,12 @@ void UpdateStack(LateState& st, Player* bot, Creature* boss, std::vector<Player*
 
     st.homeFor = homeFor;
     st.home = ClearAnchor(st, bot, homeFrame, homes, st.home);
+    Position const campWas = st.camp;
     st.camp = PointAt(st.home, homeFrame + STACK_OFFSET.deg, STACK_OFFSET.r);
+    LkState const* lk = LkStateOf(bot);
+    st.middle = !two && (st.crossed || (lk && lk->returnMs));
+    if (st.middle)
+        PlaceMiddle(st, bot, campWas, centre, homeFrame);
 
     float frame = homeFrame;
     Position anchor = st.home;
@@ -359,7 +401,9 @@ void UpdateStack(LateState& st, Player* bot, Creature* boss, std::vector<Player*
     float const step = two ? CAMP_STEP : st.loose ? LOOSE_STEP : LATTICE_STEP;
     int const rings = st.loose ? LOOSE_RINGS : LATTICE_RINGS;
     st.nodes = Lattice(st, bot, st.stackCentre, st.anchor, step, rings);
-    st.campNodes = drag ? Lattice(st, bot, st.camp, st.home, step, rings) : st.nodes;
+    st.campNodes = drag        ? Lattice(st, bot, st.camp, st.home, step, rings)
+                   : st.middle ? Lattice(st, bot, st.camp, st.camp, step, rings)
+                               : st.nodes;
     Position const farSeat = PointAt(st.home, homeFrame + FAR_OFFSET.deg, FAR_OFFSET.r);
     st.farNodes = two ? Lattice(st, bot, farSeat, farSeat, CAMP_STEP, FAR_RINGS) : std::vector<Position>();
 
@@ -379,10 +423,13 @@ void UpdateStack(LateState& st, Player* bot, Creature* boss, std::vector<Player*
     std::sort(melee.begin(), melee.end(), IccGuidLess());
     std::sort(others.begin(), others.end(), IccGuidLess());
     std::sort(hunters.begin(), hunters.end(), IccGuidLess());
-    melee.insert(melee.end(), others.begin(), others.end());
     st.node.clear();
     size_t rank = 0;
     for (Player* member : melee)
+        st.node[member->GetGUID()] = rank++;
+
+    rank = st.middle ? 0 : rank;
+    for (Player* member : others)
         st.node[member->GetGUID()] = rank++;
 
     rank = 0;
@@ -420,7 +467,7 @@ bool StackSpotOf(LateState const& st, Player* bot, IccLichKingPhaseId phase, Pos
 
         size_t const node = itr->second % nodes.size();
         want = nodes[node];
-        tag = (seatFar ? "far " : st.loose ? "loose " : "") + std::to_string(node + 1);
+        tag = (seatFar ? "far " : st.loose ? "loose " : inCamp && st.middle ? "middle " : "") + std::to_string(node + 1);
     }
 
     char const* mode = st.frameFor == FRAME_DRAG ? (inCamp ? "" : "drag ") : st.frameFor == FRAME_EDGE ? "edge " : "";

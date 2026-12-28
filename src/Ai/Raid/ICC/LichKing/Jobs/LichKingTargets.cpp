@@ -42,6 +42,7 @@ constexpr float GHOUL_BY_HIM = 15.0f;
 constexpr float SPHERE_DUE = 18.0f;
 constexpr float SPHERE_DUE_25H = 28.0f;
 constexpr float SPHERE_ANY = 1000.0f;
+constexpr float SPHERE_LAST = 12.0f;
 
 struct TargetMemo
 {
@@ -163,7 +164,8 @@ Unit* WinterPick(Player* bot, LkState const& st, Creature* boss, char const*& ru
     if (!IsRaidDpsBot(bot))
         return nullptr;
 
-    if (!st.quake && boss->HasReactState(REACT_PASSIVE) && !IccBossHasRemorselessWinter(boss) &&
+    bool const second = st.phase == IccLichKingPhaseId::Winter2;
+    if (!second && !st.quake && boss->HasReactState(REACT_PASSIVE) && !IccBossHasRemorselessWinter(boss) &&
         boss->GetExactDist2d(LK_CENTER) > WALKBACK_MIN && InReach(bot, boss))
     {
         rule = "walkback";
@@ -203,7 +205,12 @@ Unit* WinterPick(Player* bot, LkState const& st, Creature* boss, char const*& ru
     auto const spirit = [&]() -> Unit*
     {
         SpiritInfo const* info = Lowest<SpiritInfo>(
-            st.spirits, [&](SpiritInfo const& s) { return s.inCombat && inReach(s.pos) && !braked(s.guid); });
+            st.spirits,
+            [&](SpiritInfo const& s)
+            {
+                Unit* unit = s.inCombat && !braked(s.guid) ? FoeOf(bot, s.guid) : nullptr;
+                return unit && (!ranged || InReach(bot, unit));
+            });
         return info ? take(info->guid, "spirit") : nullptr;
     };
     auto const ghoul = [&]() -> Unit*
@@ -233,9 +240,12 @@ Unit* WinterPick(Player* bot, LkState const& st, Creature* boss, char const*& ru
 
     bool const walkIn = st.quake && !st.quakeSecond;
     bool const shamblingFirst = ranged && st.phase == IccLichKingPhaseId::Winter1 && !IsSphereGuard(st, bot);
+    bool const spiritFirst = ranged && second && !st.quake && !IsSphereGuard(st, bot);
     float const sphereDue = st.heroic && boss->GetMap()->Is25ManRaid() ? SPHERE_DUE_25H : SPHERE_DUE;
     if (ranged)
-        if (Unit* unit = sphere(shamblingFirst && !walkIn ? sphereDue : SPHERE_ANY))
+        if (Unit* unit = sphere(spiritFirst                  ? SPHERE_LAST
+                                : shamblingFirst && !walkIn ? sphereDue
+                                                            : SPHERE_ANY))
             return unit;
 
     if (shamblingFirst)
@@ -251,9 +261,15 @@ Unit* WinterPick(Player* bot, LkState const& st, Creature* boss, char const*& ru
     if (Unit* unit = ghoul())
         return unit;
 
-    if (shamblingFirst)
+    if (shamblingFirst || spiritFirst)
         if (Unit* unit = sphere(SPHERE_ANY))
             return unit;
+
+    if (second && st.quake)
+    {
+        rule = "boss";
+        return boss;
+    }
 
     if (bs && !bs->brakedAdds.empty())
         rule = "spiritbrake";
@@ -420,9 +436,11 @@ Unit* LatePhasePick(Player* bot, LkState const& st, Creature* boss, char const*&
     if (SpiritInfo const* spirit = Lowest<SpiritInfo>(
             st.spirits, [&](SpiritInfo const& s)
             {
-                return s.inCombat && !(bs && bs->brakedAdds.count(s.guid)) &&
-                       !(away && s.victim == away->GetGUID()) &&
-                       (!ranged || bot->GetExactDist2d(s.pos) <= RANGED_REACH);
+                if (!s.inCombat || (bs && bs->brakedAdds.count(s.guid)) || (away && s.victim == away->GetGUID()))
+                    return false;
+
+                Unit* unit = ranged ? FoeOf(bot, s.guid) : nullptr;
+                return !ranged || (unit && InReach(bot, unit));
             }))
         if (Unit* unit = FoeOf(bot, spirit->guid))
         {

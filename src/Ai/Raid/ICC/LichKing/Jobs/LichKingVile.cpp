@@ -41,6 +41,8 @@ constexpr uint32 SOAK_BUTTON_MS = 12000;
 constexpr float TRAP_DROP = 2.0f;
 constexpr uint32 VILE_WAVE_MIN_MS = 5000;
 constexpr uint32 CROSS_WAIT_MS = 4000;
+constexpr uint32 CROSS_BACK_BEFORE_MS = 20000;
+constexpr uint32 CROSS_BACK_LATEST_MS = 25000;
 constexpr uint32 CROSS_BEFORE_HARVEST_MS = 12000;
 constexpr uint32 LATE_SPELL_VILE_SPIRITS = 70498;
 constexpr float SACRIFICE_REACH = 12.0f;
@@ -80,6 +82,11 @@ bool FindSoakSpot(LateState const& st, Player* bot, Position& out)
     return false;
 }
 
+float ApartFromRaid(LateState const& st, Position const& p)
+{
+    return std::min(p.GetExactDist2d(st.stackCentre), p.GetExactDist2d(st.camp));
+}
+
 bool FrostTrapReady(Player* member)
 {
     PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
@@ -103,7 +110,7 @@ LateSpiritInfo const* LandingVile(LateState const& st, Player* soaker, float& di
     for (LateSpiritInfo const& vile : st.viles)
     {
         if (!vile.woken || vile.pos.GetPositionZ() - FloorZ() > SOAK_LOW ||
-            vile.pos.GetExactDist2d(st.stackCentre) < SOAK_OFF_STACK)
+            ApartFromRaid(st, vile.pos) < SOAK_OFF_STACK)
             continue;
 
         float const apart = soaker->GetExactDist2d(vile.pos);
@@ -124,10 +131,15 @@ uint32 SacrificeReady(Player* member)
     return spellId && KnownReady(member, spellId) && member->GetHealthPct() >= SACRIFICE_MIN_PCT ? spellId : 0;
 }
 
+bool VilesWoken(LateState const& st)
+{
+    return std::any_of(st.viles.begin(), st.viles.end(), [](LateSpiritInfo const& vile) { return vile.woken; });
+}
+
 bool SpiritAtRaid(LateState const& st)
 {
     return std::any_of(st.viles.begin(), st.viles.end(), [&](LateSpiritInfo const& vile)
-                       { return vile.woken && vile.pos.GetExactDist2d(st.stackCentre) <= SACRIFICE_REACH; });
+                       { return vile.woken && ApartFromRaid(st, vile.pos) <= SACRIFICE_REACH; });
 }
 
 ObjectGuid ElectSacrificer(LateState const& st, std::vector<Player*> const& members)
@@ -171,15 +183,31 @@ bool CrossWaits(LateState const& st, Player* bot, uint32 now)
     if (lk && !lk->heroic && IsLkHarvestDue(*lk, now, CROSS_BEFORE_HARVEST_MS))
         return false;
 
-    bool const flying =
-        std::any_of(st.viles.begin(), st.viles.end(), [](LateSpiritInfo const& vile) { return vile.woken; });
-    return flying && std::none_of(st.nodes.begin(), st.nodes.end(),
-                                  [&st](Position const& node) { return PuddleFouls(st, node); });
+    return VilesWoken(st) &&
+           std::none_of(st.nodes.begin(), st.nodes.end(), [&st](Position const& node) { return PuddleFouls(st, node); });
+}
+
+void StartWave(LateState& st, uint32 now)
+{
+    st.wave = true;
+    st.waveMs = now;
+}
+
+bool CrossBackDue(LateState const& st, LkState const& lk, uint32 now)
+{
+    if (!st.crossBack || lk.harvestCasting)
+        return false;
+
+    auto const sinceCast = [&st](uint32 when) { return when && static_cast<int32>(when - st.vileCastMs) > 0; };
+    return sinceCast(lk.returnMs) ||
+           (!sinceCast(lk.harvestMs) && getMSTimeDiff(st.vileCastMs, now) >= CROSS_BACK_LATEST_MS);
 }
 
 void Cross(LateState& st)
 {
     st.crossDue = false;
+    st.crossBack = false;
+    st.crossed = true;
     st.oldSide = st.side.Get();
     st.side = st.side.Get() == SIDE_EAST ? SIDE_WEST : SIDE_EAST;
     st.soaker.Clear();
@@ -221,7 +249,7 @@ void UpdateVileWave(LateState& st, Player* bot, std::vector<Player*> const& memb
         st.trapSpot = Position((st.stackCentre.GetPositionX() + st.soakSpot.GetPositionX()) / 2.0f,
                                (st.stackCentre.GetPositionY() + st.soakSpot.GetPositionY()) / 2.0f, FloorZ());
 
-    Player* soaker = VileSoaker(st, bot);
+    Player* soaker = VilesWoken(st) ? VileSoaker(st, bot) : nullptr;
     st.soaker = soaker ? soaker->GetGUID() : ObjectGuid::Empty;
 
     Player* trapper = PlayerOf(bot, st.trapper);
@@ -246,15 +274,25 @@ uint32 GetLkVileSacrifice(PlayerbotAI* botAI)
 void DetectVileCast(LateState& st, Player* bot, Creature* boss, IccLichKingPhaseId phase, uint32 now)
 {
     bool const casting = boss->FindCurrentSpellBySpellId(LATE_SPELL_VILE_SPIRITS) != nullptr;
+    LkState const* lk = LkStateOf(bot);
     if (casting && !st.vileCasting && phase == IccLichKingPhaseId::Three && st.side.Get())
     {
-        st.wave = true;
-        st.waveMs = now;
-        st.crossDue = true;
+        st.vileCastMs = now;
+        st.crossBack = lk && lk->heroic && IsLkHarvestDue(*lk, now, CROSS_BACK_BEFORE_MS);
+        if (!st.crossBack)
+        {
+            StartWave(st, now);
+            st.crossDue = true;
+        }
     }
 
     st.vileCasting = casting;
-    if (st.crossDue && !CrossWaits(st, bot, now))
+    if (phase == IccLichKingPhaseId::Three && lk && CrossBackDue(st, *lk, now))
+    {
+        StartWave(st, now);
+        Cross(st);
+    }
+    else if (st.crossDue && !CrossWaits(st, bot, now))
         Cross(st);
 }
 
@@ -308,7 +346,7 @@ ObjectGuid PassingVile(LkState const& lk, Player* soaker)
     float nearest = 0.0f;
     for (LateSpiritInfo const& vile : st->viles)
     {
-        float const apart = vile.pos.GetExactDist2d(st->stackCentre);
+        float const apart = ApartFromRaid(*st, vile.pos);
         if (!vile.woken || vile.victim == st->soaker || apart < SOAK_OFF_STACK ||
             soaker->GetExactDist(vile.pos) > TAUNT_RANGE || (passing && apart >= nearest))
             continue;
@@ -350,8 +388,7 @@ bool VileWalk(LateState const& st, LateBot& bs, PlayerbotAI* botAI, LateWalkKind
         return true;
     }
 
-    if (bot->GetGUID() != st.trapper || st.trapDropped || !st.soakValid ||
-        std::none_of(st.viles.begin(), st.viles.end(), [](LateSpiritInfo const& vile) { return vile.woken; }))
+    if (bot->GetGUID() != st.trapper || st.trapDropped || !st.soakValid || !VilesWoken(st))
         return false;
 
     if (bot->GetExactDist2d(st.trapSpot) <= TRAP_DROP)

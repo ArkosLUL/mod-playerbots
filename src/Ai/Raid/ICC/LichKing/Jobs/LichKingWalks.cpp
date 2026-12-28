@@ -1063,6 +1063,9 @@ bool IsLkWinterRunTight(PlayerbotAI* botAI, Position const& spot)
     if (outMs <= landMs)
         return false;
 
+    if (st->phase == IccLichKingPhaseId::Winter2 && !IsLkTankPlayer(bot))
+        return true;
+
     size_t const difficulty = std::min(static_cast<size_t>(GetRaidMapDifficulty(bot)), std::size(WINTER_TICK) - 1);
     float const taken = static_cast<float>(outMs - landMs) / 1000.0f * WINTER_TICK[difficulty];
     return taken >= WINTER_NITRO_SHARE * static_cast<float>(bot->GetHealth());

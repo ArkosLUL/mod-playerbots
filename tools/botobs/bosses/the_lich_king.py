@@ -133,6 +133,10 @@ What the generic views miss here:
   `fm channel` a healer that stands for its raid heal. Then the warlocks the first Val'kyr wave grabs with no circle down
   (`lk.alone` `called circle`), and the free tank's own Shockwaves into the raid on the way out, where `lk.stand`
   `gap shock` is the stop for one.
+- **Round 67's lines in `--aims`:** the second winter's one pile (what Raging Spirits lost by the Quake's landing, those
+  left after a clean return); its first 8 s (the dead, those with a storm tick, and what a damage dealer deals from 41%);
+  and between two trips, after a return of 15 or more with nobody dead, the walking, the changes of side and the Spirit Burst deaths. `lk.stack` `p3 <side> middle` is
+  a caster's place beside the ring's middle, `lk.stand` `winter guard` a sphere shooter.
 - **A Defile that lands on five or more** within 7 yd of its target, in `--aims`, is told with the target's own ability that
   moved it from 2.2 s before the cast on; one spot walked to or died at counts as `nothing`.
 - **`--round`'s first camp stand** for the first winter is mostly the free tank's own healer, who leaves with it, so it is no
@@ -539,8 +543,9 @@ VILE_SPIRITS = (70498,)
 VILE_WAVE_MS = 45000
 BURST_TOGETHER_MS = 300
 BURST_MANY = 3
-SOAK_LOST_MS = 5000
 SPIRIT_WAKE_MS = 15000
+SOAK_LOST_MS = SPIRIT_WAKE_MS + 3000
+SOAK_NEW_MS = 5000
 BURST_KILLS_MS = 100
 CROSSING_SHARE = 0.25
 # Vile and Wicked Spirits both burst with it, so hits are told apart by their source
@@ -2249,6 +2254,42 @@ def second_winter_text(rows: list[dict]) -> str:
             f" Soul Shriek; groups at {told or 'no lk.winterdeg'}")
 
 
+WINTER_STORM = frozenset({68983, 73791, 73792, 73793})
+STORM_FIRST_MS = 8000
+STORM_KILLS_MS = 2000
+AHEAD_PCT = 41.0
+
+
+def storm_row(trace: Trace) -> dict | None:
+    """The second winter's first seconds: `dead`, the deaths in its first STORM_FIRST_MS, `storm`, those with a tick of it
+    in the STORM_KILLS_MS before, and from his AHEAD_PCT to it `ms` and `rate`, the damage he lost a second for each
+    damage dealer alive as it starts, None without a drop; None without that winter."""
+    start = next((start for value, start, _ in icc.phase_steps(trace) if value == "winter2"), None)
+    if start is None:
+        return None
+    ticks: dict[int, list[int]] = collections.defaultdict(list)
+    for rec in trace.of("dmg"):
+        if rec.get("sp") in WINTER_STORM and start <= rec["t"] <= start + STORM_FIRST_MS:
+            ticks[rec.get("d")].append(rec["t"])
+    dead = [rec for rec in combat_deaths(trace) if start <= rec["t"] <= start + STORM_FIRST_MS]
+    alive = alive_check(trace, roster_guids(trace))
+    dealers = sum(alive(guid, start) for guid in roster_guids(trace) if trace.role(guid) in ("melee", "ranged"))
+    him = next((row[0] for _, row in samples_of(trace, THE_LICH_KING)), None)
+    band = [(when, pct) for when, pct in zip(*his_health(trace)) if when <= start and pct <= AHEAD_PCT]
+    ms = start - band[0][0] if band else 0
+    lost = (band[0][1] - band[-1][1]) / 100 * trace.maxhp.get(him, 0) if band else 0.0
+    return {"dead": len(dead), "ms": ms, "rate": lost / ms * 1000 / dealers if lost > 0 and ms and dealers else None,
+            "storm": sum(any(0 <= rec["t"] - at <= STORM_KILLS_MS for at in ticks[rec["g"]]) for rec in dead)}
+
+
+def storm_text(rows: list[dict]) -> str:
+    rates = [row["rate"] for row in rows if row["rate"]]
+    return (f"second winter's first {STORM_FIRST_MS // 1000} s, {len(rows)} pull(s): {sum(row['dead'] for row in rows)} dead,"
+            f" {sum(row['storm'] for row in rows)} in the storm (20 in 30 pulls before, aim 3); from {AHEAD_PCT:.0f}% to it a"
+            f" median {median([row['ms'] / 1000 for row in rows]):.1f} s, {median(rates) / 1000 if rates else 0:.1f}k a second"
+            f" a damage dealer (10.5k before)")
+
+
 def late_shrieks(trace: Trace) -> dict | None:
     """Soul Shrieks from the second Quake's cast to SHRIEK_AFTER_QUAKE_MS later: `casts`, `hit` and `died` past the
     victim, `opens` the same three to SHRIEK_AT_QUAKE_MS after it; None without that Quake."""
@@ -2640,8 +2681,8 @@ def spirit_bursts(trace: Trace) -> list[tuple[int, int, set[int]]]:
 
 
 def vile_crossings(trace: Trace) -> list[dict]:
-    """Per Vile Spirits cast in phase three with HARVEST_UP of the raid alive: `soaked`, a tank on `soak` SOAK_LOST_MS
-    in, `lost`, nobody though two tanks live, `early`, whether each burst of its spirits before the next cast hit a tank,
+    """Per Vile Spirits cast in phase three with HARVEST_UP of the raid alive: `soaked`, a tank on `soak` from SOAK_NEW_MS
+    to SOAK_LOST_MS in, `lost`, nobody though two tanks live and neither his Harvest Souls nor the pull's end came first, `early`, whether each burst of its spirits before the next cast hit a tank,
     `late`, the non-tanks hit by each after it, `died`, the members those killed, `taunts`, a tank's on its spirits,
     `free`, the free tank killed by a burst before the next cast, and `crossing`, the share of the non-tanks still on the old side as its
     spirits wake, None for a pull over by then."""
@@ -2660,6 +2701,7 @@ def vile_crossings(trace: Trace) -> list[dict]:
     for when, row in samples_of(trace, VILE_SPIRIT):
         born.setdefault(row[0], when)
     bursts = spirit_bursts(trace)
+    harvests, over = harvest_casts(trace), icc.pull_end(trace)
     places = track(trace, roster - tanks, ("t", "x", "y"))
     part, whole = HARVEST_UP
     out = []
@@ -2668,7 +2710,9 @@ def vile_crossings(trace: Trace) -> list[dict]:
         if sum(alive(guid, when) for guid in roster) * whole < len(roster) * part:
             continue
         up = {guid for guid in tanks if alive(guid, when)}
-        soaked = any((held := span_at(duties_of.get(guid, []), when)) and rule_of(held[0]) == "soak" for guid in up)
+        soaked = any(rule_of(value) == "soak" and at <= when and until > start + SOAK_NEW_MS
+                     for guid in up for value, at, until in duties_of.get(guid, []))
+        cut = when >= over or any(start < at < when for at in harvests)
         early = [bool(hit & tanks) for spirit, at, hit in bursts if start <= born.get(spirit, -1) <= at < after]
         late = [(at, hit - tanks) for spirit, at, hit in bursts if start <= born.get(spirit, -1) < after <= at]
         wake = start + SPIRIT_WAKE_MS
@@ -2677,7 +2721,7 @@ def vile_crossings(trace: Trace) -> list[dict]:
                 if alive(guid, wake) and (index := bisect.bisect_right(rows, wake, key=lambda row: row[0]))]
         seen = [row for row in seen if math.hypot(row[1] - LK_CENTRE[0], row[2] - LK_CENTRE[1]) <= PLATFORM_YD]
         out.append({
-            "soaked": soaked, "lost": len(up) > 1 and not soaked, "early": early,
+            "soaked": soaked, "lost": len(up) > 1 and not soaked and not cut, "early": early,
             "taunts": sum(start <= born.get(rec.get("tgt"), -1) < after for rec in taunts),
             "free": any(start <= rec["t"] < after and last_blow(rec) in SPIRIT_BURST
                         and role_at(roles, rec["g"], rec["t"] - 1) == "free" for rec in deaths),
@@ -6699,6 +6743,98 @@ def trip_text(trips: list[dict]) -> list[str]:
             f" {TRIP_SPOT_YD:.0f} yd {sum(trip['out'] for trip in trips)} (back out over 0)"]
 
 
+PILE_WEAK_PCT = 60.0
+
+
+def pile_row(trace: Trace) -> dict:
+    """What the second winter's one pile is judged by, one pull. `into`, the damage Raging Spirits lost from that winter's
+    start to the Quake's landing, None without that Quake or with fewer than TRIP_FULL alive at the start; `left`, per
+    return of TRIP_FULL or more with nobody dead, `(health of each Raging Spirit alive then, ms until the last of those
+    is dead or None)`."""
+    roster = roster_guids(trace)
+    alive, end = alive_check(trace, roster), icc.pull_end(trace)
+    lives: dict[int, list[tuple[int, float]]] = {}
+    for when, row in samples_of(trace, RAGING_SPIRIT):
+        lives.setdefault(row[0], []).append((when, row[SNAP_HEALTH]))
+
+    into = None
+    for value, start, stop in icc.phase_steps(trace):
+        quake = next((rec["t"] for rec in trace.of("cast") if rec.get("sp") == QUAKE and start <= rec["t"] <= stop), None)
+        if value != "winter2" or quake is None or sum(alive(guid, start) for guid in roster) < TRIP_FULL:
+            continue
+        into = 0.0
+        for guid, samples in lives.items():
+            seen = [health for when, health in samples if start <= when <= quake + EDGE_FALLS_MS]
+            into += (100.0 - min(seen)) / 100 * trace.maxhp.get(guid, 0) if seen else 0.0
+
+    left = []
+    for trip in trip_rows(trace):
+        back = trip["t"] + TRIP_RETURN_MS
+        if trip["alive"] < TRIP_FULL or trip["lost"] != 0:
+            continue
+        up = {guid: samples for guid, samples in lives.items()
+              if any(back - SNAP_GAP_MS <= when <= back + SNAP_GAP_MS and health > 0 for when, health in samples)}
+        healths = [next(health for when, health in reversed(samples) if when <= back + SNAP_GAP_MS) for samples in up.values()]
+        ends = [next((when for when, health in samples if when > back and health <= 0), samples[-1][0]) for samples in up.values()]
+        last = max(ends, default=None)
+        window = next((when for when in harvest_casts(trace) if when > back), end)
+        left.append((healths, None if last is None or last >= window - SNAP_GAP_MS else last - back))
+    return {"into": into, "left": left}
+
+
+def pile_text(rows: list[dict]) -> str:
+    into = [row["into"] / 1e6 for row in rows if row["into"] is not None]
+    left = [pair for row in rows for pair in row["left"]]
+    weak = [sum(health < PILE_WEAK_PCT for health in healths) for healths, _ in left]
+    held = [pair for pair in left if pair[0]]
+    gone = [until / 1000 for _, until in held if until is not None]
+    return (f"second winter's one pile: a median {median(into) if into else 0:.1f}M into Raging Spirits by the Quake's landing in"
+            f" {len(into)} winter(s) with {TRIP_FULL} or more up (5.8M before, aim 8M); {len(left)} clean return(s) with"
+            f" {sum(len(healths) for healths, _ in left)} spirit(s), over one under {PILE_WEAK_PCT:.0f}% in"
+            f" {sum(count > 1 for count in weak)}; all dead in {len(gone)} of {len(held)} window(s),"
+            f" {f'a median {median(gone):.0f} s' if gone else 'none'} after the return (aim 21 s)")
+
+
+def stretch_rows(trace: Trace) -> list[dict]:
+    """What the one crossing between two trips is judged by, per return of TRIP_FULL or more with nobody dead: `first`, the
+    fight's first return, `aims`, the living damage dealers' snapshots from it to the next Harvest Souls by role with those
+    on the move, `sides`, how often the raid changed sides in it, `bursts`, the deaths by a Vile Spirit's burst, and `ms`."""
+    trips = trip_rows(trace)
+    if not trips:
+        return []
+    dealers = {guid: trace.role(guid) for guid in roster_guids(trace) if trace.role(guid) in ("melee", "ranged")}
+    begun, end, deaths = harvest_casts(trace), icc.pull_end(trace), combat_deaths(trace)
+    steps = side_steps(trace)
+    out = []
+    for trip in trips:
+        if trip["alive"] < TRIP_FULL or trip["lost"] != 0:
+            continue
+        back = trip["t"] + TRIP_RETURN_MS
+        stop = next((when for when in begun if when > back), end)
+        aims: collections.Counter = collections.Counter()
+        for rec in trace.of("snap"):
+            if not back <= rec["t"] < stop:
+                continue
+            for row in rec.get("u", []):
+                if row[0] in dealers and len(row) > SNAP_MOVING and row[SNAP_HEALTH] > 0:
+                    aims.update([dealers[row[0]]] + ([f"{dealers[row[0]]} walk"] if row[SNAP_MOVING] else []))
+        out.append({"first": trip is trips[0], "aims": aims, "ms": stop - back,
+                    "sides": sum(before != after and back - SNAP_GAP_MS <= when < stop
+                                 for (before, _), (after, when) in zip(steps, steps[1:])),
+                    "bursts": sum(back <= rec["t"] < stop and last_blow(rec) in SPIRIT_BURST for rec in deaths)})
+    return out
+
+
+def stretch_text(rows: list[dict]) -> str:
+    aims = sum((row["aims"] for row in rows), collections.Counter())
+    walks = ", ".join(f"{role} {share(aims[f'{role} walk'], aims[role])}" for role in ("melee", "ranged"))
+    count = max(len(rows), 1)
+    return (f"between two trips, {len(rows)} clean return(s), {sum(row['ms'] for row in rows) / 1000 / count:.0f} s each:"
+            f" dealers walk {walks} of it (47% and 33% before, aim under 30%); {sum(row['sides'] for row in rows) / count:.1f}"
+            f" change(s) of side each; {sum(row['bursts'] for row in rows)} killed by a Spirit Burst,"
+            f" {sum(row['bursts'] for row in rows) / count:.1f} each (1.6 before, out above 2.2)")
+
+
 def circle_text(rows: list[dict]) -> str:
     """The warlocks grabbed in wave one, over `rows` of returns_row."""
     rides = [ride for row in rows for ride in row["rides"] if ride["wave"] == 1 and ride["cls"] == "warlock"]
@@ -6854,7 +6990,7 @@ def aims_row(trace: Trace) -> dict:
             "pets": winter_pets(trace), "tolls": winter_tolls(trace), "ahead": ahead_row(trace),
             "two": two_row(trace), "three": three_row(trace), "defiles": defile_starts(trace),
             "crowds": defile_crowds(trace), "fury": fury_row(trace), "bombs": bomb_rows(trace),
-            "trips": trip_rows(trace),
+            "trips": trip_rows(trace), "pile": pile_row(trace), "stretches": stretch_rows(trace), "storm": storm_row(trace),
             "prep": prep_row(trace),
             "carry": carry_row(trace), "ready": wave_ready_row(trace), "still": still_row(trace),
             "siphoners": siphoner_row(trace), "strikes": strike_rows(trace), "moves": move_shockwaves(trace),
@@ -6913,6 +7049,8 @@ def aims_text(rows: list[dict]) -> list[str]:
             lines.append(f"{phase}, {len(tolls)} pull(s): {toll_text(tolls)}")
         if tolls and phase == "winter2":
             lines.append(second_winter_text(tolls))
+            lines.append(pile_text([row["pile"] for row in rows]))
+            lines.append(storm_text([row["storm"] for row in rows if row["storm"]]))
     lines.append(f"sixth death after the second winter in {sum(row['sixth'] is True for row in rows)} of {len(rows)} pull(s)")
     shrieks = [row["shrieks"] for row in rows if row["shrieks"]]
     if shrieks:
@@ -6935,6 +7073,7 @@ def aims_text(rows: list[dict]) -> list[str]:
     if trips:
         lines.append(bomb_text(trips))
         lines += trip_text([trip for row in rows for trip in row["trips"]])
+        lines.append(stretch_text([stretch for row in rows for stretch in row["stretches"]]))
     if winters:
         lines.append(fury_text([row["fury"] for row in rows]))
         lines.append(cooldown_text([row["cooldowns"] for row in winters]))

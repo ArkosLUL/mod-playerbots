@@ -79,6 +79,7 @@ constexpr float COVER_CONE_DEG = 70.0f;
 constexpr float COVER_BOUNDARY = 3.5f;
 
 constexpr float GROUP_DEG[WINTER_GROUPS] = {0.0f, 25.5f, -25.5f};
+constexpr float FAR_GROUP_DEG = 20.5f;
 constexpr uint8 MIDDLE_GROUP = 0;
 constexpr float GROUP_RADIUS = 54.0f;
 constexpr float WINTER_SIDES[] = {0.0f,   15.0f,  345.0f, 30.0f, 330.0f, 45.0f, 315.0f,
@@ -91,6 +92,7 @@ constexpr float WINTER_PUDDLE_CLEAR = 5.0f;
 constexpr float HELD_BEARING_MIN = 5.0f;
 constexpr float GROUP_SPACING = 0.8f;
 constexpr size_t SPHERE_GUARDS = 4;
+constexpr size_t SPHERE_SHOOTERS = 2;
 constexpr float SPHERE_NEAR = 10.0f;
 constexpr float SPHERE_CLEAR = 11.0f;
 constexpr float SPHERE_RING_MIN = 50.0f;
@@ -751,7 +753,9 @@ bool InShockwave(Position const& add, Position const& victim, Position const& sp
 
 Position WinterSlotSpot(LkState const& st, WinterSlot const& slot)
 {
-    float const deg = st.winterDeg.Get() + GROUP_DEG[slot.group];
+    float const turn = GROUP_DEG[slot.group];
+    bool const across = st.phase == IccLichKingPhaseId::Winter2 && turn * PileTurn(st) < 0.0f;
+    float const deg = st.winterDeg.Get() + (across ? -PileTurn(st) * FAR_GROUP_DEG : turn);
     Position const spot = SpiralSpot(PolarSpot({deg, GROUP_RADIUS}), slot.seat, GROUP_SPACING);
     return st.ringStandable ? spot : AtRadius(spot, SPUR_HOLD);
 }
@@ -823,9 +827,6 @@ void PickWinterSide(LkState& st, Player* bot, Creature* boss, std::vector<Player
         best = side;
         bestRank = rank;
     }
-
-    if (st.winterDeg.Get() != static_cast<uint16>(best))
-        st.winterGap.clear();
 
     st.winterDeg = static_cast<uint16>(best);
 }
@@ -913,9 +914,11 @@ void AssignWinterSlots(LkState& st, std::vector<Player*> const& members)
         place(member, group < WINTER_GROUPS ? group : fewest(healers));
     }
 
-    for (Player* member : ranged)
-        if (!st.winterSlots.count(member->GetGUID()))
-            place(member, fewest(ranged));
+    bool const second = winter == IccLichKingPhaseId::Winter2;
+    size_t const shooters = std::min(SPHERE_SHOOTERS, (ranged.size() + 1) / 2);
+    for (size_t i = 0; i < ranged.size(); ++i)
+        if (!st.winterSlots.count(ranged[i]->GetGUID()))
+            place(ranged[i], second && i < shooters ? MIDDLE_GROUP : fewest(ranged));
 
     for (Player* member : melee)
         if (!st.winterSlots.count(member->GetGUID()))
@@ -927,6 +930,14 @@ void AssignWinterSlots(LkState& st, std::vector<Player*> const& members)
         WinterSlot& slot = st.winterSlots[member->GetGUID()];
         slot.guard = false;
         pools[slot.group].push_back(&slot);
+    }
+
+    if (second)
+    {
+        for (size_t i = 0; i < shooters; ++i)
+            st.winterSlots[ranged[i]->GetGUID()].guard = true;
+
+        return;
     }
 
     size_t left = std::min(ranged.size(), std::max(WINTER_GROUPS, std::min(SPHERE_GUARDS, (ranged.size() + 1) / 2)));

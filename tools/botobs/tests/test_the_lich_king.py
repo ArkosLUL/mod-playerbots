@@ -1256,12 +1256,18 @@ class VileWaves(unittest.TestCase):
         first, second = lk.vile_crossings(load(records))
         self.assertEqual(first, {"soaked": True, "lost": False, "early": [], "taunts": 0, "free": False, "late": [1],
                                  "died": 1, "crossing": 1.0})
-        self.assertEqual(second, {"soaked": False, "lost": True, "early": [], "taunts": 0, "free": False, "late": [],
+        self.assertEqual(second, {"soaked": False, "lost": False, "early": [], "taunts": 0, "free": False, "late": [],
                                   "died": 0, "crossing": None})
         self.assertEqual(lk.crossing_text([[first, second], []]),
-                         "Vile Spirits waves with 18 in 25 of the raid alive: 1 of 2 without a soaker 5 s in though two"
+                         "Vile Spirits waves with 18 in 25 of the raid alive: 0 of 2 without a soaker 18 s in though two"
                          " tanks live; 1 soaked: 1 burst(s) after the next cast hit 1.00 of the raid each and killed 1;"
                          " a quarter of it still crossing as the spirits wake in 1 of 1")
+
+    def test_nobody_soaks_as_the_spirits_wake(self):
+        wave, = lk.vile_crossings(load(late_pull(cast(71000, LICH_KING, 70498))))
+        self.assertTrue(wave["lost"])
+        wave, = lk.vile_crossings(load(late_pull(cast(71000, LICH_KING, 70498), cast(85000, LICH_KING, 74297))))
+        self.assertFalse(wave["lost"])
 
     def test_bursts_on_the_soaker_his_taunts_and_his_death(self):
         records = late_pull(
@@ -1353,7 +1359,7 @@ class Vile(unittest.TestCase):
             "  Vile Spirit bursts taken: Shiv 1\n"
             "  Vile Spirits, 1 wave(s) in 1 pull(s): soaked by tank 1; 1 burst(s), 0 on 3 or more at once, 0 killed"
             " (0.0 a pull, 0.00 a wave); the free tank dead in 0, his tank in 0 of 0 Soul Reaper(s) it kept him for\n"
-            "  Vile Spirits waves with 18 in 25 of the raid alive: 0 of 1 without a soaker 5 s in though two tanks live;"
+            "  Vile Spirits waves with 18 in 25 of the raid alive: 0 of 1 without a soaker 18 s in though two tanks live;"
             " 1 soaked: 0 burst(s) after the next cast hit 0.00 of the raid each and killed 0; a quarter of it still"
             " crossing as the spirits wake in 0 of 0\n"
             "  their 0 burst(s) before the next cast: - on a tank; 0 taunt(s) on a Vile Spirit; the free tank killed by a"
@@ -3638,6 +3644,50 @@ class Trips(unittest.TestCase):
 
     def test_normal_has_none(self):
         self.assertEqual(lk.trip_rows(load(pull(diff=1))), [])
+
+    def test_what_the_one_pile_took_and_the_leftovers_after_a_clean_return(self):
+        spirit = {"t": 1, "e": "unit", "g": RAGING, "en": 36701, "n": "Raging Spirit", "mhp": 4000000}
+        records = short_pull(
+            spirit, note(5000, BULWARK, "lk.phase", "winter2"), frame(6000, ((RAGING, spot(11, 57), 0, 100.0),)),
+            cast(10000, LICH_KING, 72262), frame(16000, ((RAGING, spot(11, 57), 0, 40.0),)),
+            note(20000, BULWARK, "lk.phase", "three"), cast(self.START, LICH_KING, 74297),
+            frame(self.START - 500, ((SHIV, spot(0, 5), 0, 90.0), (ARCANE, spot(0, 5), 0, 70.0))),
+            self.sword(37000, (SHIV, 0, 100.0, self.DEEP), (ARCANE, 5, 80.0, self.DEEP)),
+            frame(self.BACK, ((RAGING, spot(11, 32), 0, 40.0),)), frame(82500, ((RAGING, spot(11, 32), 0, 0.0),)))
+        with mock.patch.object(lk, "TRIP_FULL", 2):
+            row = lk.pile_row(load(records))
+            self.assertEqual(row, {"into": 2400000.0, "left": [([40.0], 4000)]})
+            self.assertTrue(lk.pile_text([row]).startswith("second winter's one pile: a median 2.4M into Raging Spirits"))
+        self.assertEqual(lk.pile_row(load(records)), {"into": None, "left": []})
+
+    def test_the_second_winters_first_seconds(self):
+        him = {"t": 1, "e": "unit", "g": LICH_KING, "en": 36597, "n": "The Lich King", "mhp": 1000000}
+        row = lk.storm_row(load(short_pull(
+            him, frame(8000, ((LICH_KING, CENTRE, 0, 41.0), (SHIV, spot(0, 8), 0, 90.0))),
+            frame(12000, ((LICH_KING, CENTRE, 0, 40.0), (SHIV, spot(0, 8), 0, 90.0))),
+            note(12000, BULWARK, "lk.phase", "winter2"), dmg(16000, SHIV, 73793, LICH_KING),
+            blow(16500, SHIV, LICH_KING, 73793), blow(19000, ARCANE, LICH_KING, 72754))))
+        self.assertEqual((row["dead"], row["storm"], row["ms"]), (2, 1, 4000))
+        self.assertGreater(row["rate"], 0)
+        self.assertTrue(lk.storm_text([row]).startswith("second winter's first 8 s, 1 pull(s): 2 dead, 1 in the storm"))
+        self.assertIsNone(lk.storm_row(load(short_pull())))
+
+    def test_the_walks_between_two_trips(self):
+        records = short_pull(
+            cast(self.START, LICH_KING, 74297), note(self.START - 9000, BULWARK, "lk.phase", "three"),
+            note(self.START - 8000, BULWARK, "lk.side", "1"),
+            frame(self.START - 500, ((SHIV, spot(0, 5), 0, 90.0), (ARCANE, spot(0, 5), 0, 70.0))),
+            self.sword(37000, (SHIV, 0, 100.0, self.DEEP), (ARCANE, 5, 80.0, self.DEEP)),
+            note(self.BACK + 500, BULWARK, "lk.side", "2"),
+            {"t": self.BACK + 1000, "e": "snap", "u": [[SHIV, *spot(0, 5), 840.9, 0.0, 90.0, 0.0, 0, 1, 0, 0, 1, 0.0]]},
+            frame(self.BACK + 1500, ((SHIV, spot(0, 5), 0, 90.0), (ARCANE, spot(0, 5), 0, 70.0))),
+            blow(self.BACK + 3000, SHIV, VILE, 73808))
+        with mock.patch.object(lk, "TRIP_FULL", 2):
+            row, = lk.stretch_rows(load(records))
+        self.assertEqual({key: row[key] for key in ("first", "sides", "bursts")}, {"first": True, "sides": 1, "bursts": 1})
+        self.assertEqual(sum(count for name, count in row["aims"].items() if name.endswith("walk")), 1)
+        self.assertIn("1 killed by a Spirit Burst, 1.0 each", lk.stretch_text([row]))
+        self.assertEqual(lk.stretch_rows(load(records)), [])
 
     def test_the_first_wave_without_a_circle(self):
         rides = [{"wave": 1, "cls": "warlock", "call": "called circle"}, {"wave": 1, "cls": "warlock", "call": "teleport"},

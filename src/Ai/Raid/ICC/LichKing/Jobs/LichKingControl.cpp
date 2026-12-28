@@ -19,6 +19,7 @@
 #include "ICCSharedHelpers.h"
 #include "LichKingClock.h"
 #include "LichKingStands.h"
+#include "LichKingWalks.h"
 #include "Pet.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -55,6 +56,8 @@ constexpr uint32 SHOT_FLIGHT_MS = 1500;
 constexpr uint32 SPELL_INFERNO_STUN = 22703;
 constexpr uint32 ITEM_INFERNAL_STONE = 5565;
 constexpr float INFERNO_LEAD_MAX = 5.0f;
+constexpr uint32 WINTER_BREAK_MS = 2500;
+constexpr float WINTER_BREAK_R = 45.0f;
 
 Position InfernoSpot(Unit* target)
 {
@@ -618,6 +621,18 @@ void AssignStuns(LkState& st, Player* bot, Creature* boss, std::vector<Player*> 
                 BreakCast(member);
         }
     }
+}
+
+void BreakForWinter(LkState const& st, Creature* boss, std::vector<Player*> const& members, uint32 now)
+{
+    if (st.phase != IccLichKingPhaseId::Winter2 || st.quake || getMSTimeDiff(st.winterMs, now) > WINTER_BREAK_MS ||
+        !WinterLandsInMs(boss))
+        return;
+
+    for (Player* member : members)
+        if (IsLkDutyBot(member) && !IsLkTankPlayer(member) && !UnableToAct(member) && !member->isMoving() &&
+            st.winterSlots.count(member->GetGUID()) && member->GetExactDist2d(LK_CENTER) < WINTER_BREAK_R)
+            BreakCast(member);
 }
 
 bool IsLkEnrageAnswered(LkState const& st, Unit* add)
