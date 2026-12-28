@@ -846,3 +846,57 @@ Ember for any tank.
 | none | dealers stopped for corporeality | 81 s | 60 s, only with the question's yes | over 81 s: Heroism or the pause made it worse |
 | none | real Ember tank dead from 6:35 | 1 of 59 | 1 in 10 | over it: round 12's last waves |
 | all | 25N | 29 of 30, 4:34 | the same | under 28, or after 4:40 |
+
+## Round 14 (build `cc967baf5`, judged in round 15)
+
+**Read.** The 60 pulls of round 13 at 25H, the brief and the analyst's report. Round 13 stays whole, its table is in the history.
+
+**1. One melee more inside from 50% on** (471). `DamageInside` 0.41 for 25H: 7 inside, 10 outside, dealt at 50%. The next by rank is a melee in every design (A,
+B a rogue; C its cat or a rogue). The single melee sent in at 6:15 is gone with it.
+
+**2. Other tanks and healers leave a waking dragon to his tank.** In the first 20 s another tank took Halion off his tank in 8 pulls at the pull (Icy Touch as the opener
+ends, 2.4 s) and in 22 of 58 at 50%, a healer in 10 at 50% (the Discipline priest's shield, Renew and Penance ahead). His tank taunts him back, and is then without a taunt when
+a mage crits:
+
+| A dealer pulled him at 50% | Cases | Killed |
+|---|---|---|
+| taunt ready | 10 | 0 |
+| taunt spent in the 8 s before | 13 | 9 |
+
+With one of the raid killed by a swing there 2 of 10 pulls were won, else 20 of 48. C lost two pulls (24 dead) in the opening this way. Now the other tanks hold
+off a dragon for 12 s after he wakes, while his tank lives, and the healers outside for 2.5 s at 50%, below 80% health excepted. Cost: 64k a spare tank, 0.2% of him at most.
+Not covered: heals on a forecast hit still go, and a Renew cast up to 3 s before 50% ticks on. In 3 of the 10 pulls the priest's shield was such an answer.
+
+**3. No walk past his mouth.** 24 of the 43 Cleave deaths under a tank were on a walk to a place. In two pulls 6 and 5 came out of the exit portal and went straight to the
+ball on the other flank, 8 to 10 yd from the tank. Walks to a place, a portal or a carrier's slot now go round a 13 yd circle about the tank, or his stand-in, who holds him. Replay of 60
+pulls: 4.3 s a pull in Cleave's reach before, none after, 0.9 s more walking a pull. A meteor's crossing stays straight, and inside nothing changes from 6 s before a volley.
+
+**4. Out of the patch under beams.** A carrier drops his patch, a volley is due, and the rule "hold your own gap" held him in the fire: 29 of 304 stays of 4 ticks or more, 17
+dead. Now he takes the nearest clear spot that no beam reaches on the way, not nearer the mouth. Simulated from 516 starts in a patch of 9 yd: over 3 s in the fire
+in 82, 468 before, no beam within 2.9 yd. The reason to walk: 9k a tick, once a second.
+
+**The reader.** Rows for all four. A tank dead again within 5 s of his last death counts once (28 bursts, 34 before).
+
+**Not mended.** His tank's burst: no one thing found, see State. The rest of the Cleave deaths come as he turns.
+
+**The analyst's report, checked.** Wrong: "he is free to others 2 s after a tank holds him" as the cause of the deaths at 50% and of C's opening (the other tanks
+and the spent taunt are); "C's death knight inside is likely its shortfall" (deaths 10, 11 and 10). Right: C is not too slow.
+
+**Places:** none new. **Shared code:** none.
+
+**Next 60 pulls at 25H must show** (`--ahead --window`)
+
+| Change | Figure | Round 13 | Must show | Back if |
+|---|---|---|---|---|
+| 1 | dealers stopped for corporeality | 73 s | 55 s | over 81 s, or over 20 s inside |
+| 1 | step 7 or higher in phase three | 9.3% | 7% | over 10% |
+| 1 | Tail Lash inside | 0.35 a minute | the same | over 0.6 |
+| 2 | another tank took him, first 20 s: pull, 50% | 8; 22 of 58 | 2; 4 | 8 or 22 |
+| 2 | killed by his swings in the 20 s after 50% | 11 | 3 | 11 |
+| 2 | outside tank dead within 25 s after 50% | 2 of 58 | the same | over 1 in 10: the healers' 2.5 s go, the tanks' 12 s stay |
+| 3 | Cleave deaths under a tank; on a walk | 43; 24 | 20; 5 | 43 or 20 |
+| 3 | ranged casting lost to `rs halion stand` | 83 s | the same | over 95 s |
+| 4 | stays of 4 ticks or more; dead there | 29; 17 | 8; 8 | 29 or 17 |
+| 4 | beams hit | 0.03 a minute | the same | over 0.07 |
+| all | 25N | 30 of 30 | the same | under 28 |
+| none | tank dead in one burst before 8:00 | 26 | 15 | no limit, watched |
