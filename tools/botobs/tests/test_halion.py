@@ -726,6 +726,31 @@ class HalionReader(unittest.TestCase):
         self.assertIn("first 20 s: 1 of 1 pulls, after 50% 1 of 1; a healer had him there in 1, a dealer in 1, 1 killed", text)
         self.assertIn("1 of 1 stays of 4 ticks or more, 1 dead", text)
 
+    def test_what_lands_after_a_dealer_left_and_how_long_a_tank_lasts_are_counted(self):
+        extras = [{"g": 9200 + index, "n": f"Extra{index}", "r": "ranged", "c": 8, "h": 0} for index in range(20)]
+
+        def scene(when: int) -> dict:
+            holder = ROGUE if when == 124 else TANK if when <= 140 else INNER
+            return {"t": when * 1000, "e": "snap", "hz": [], "u": [
+                row(HALION, target=holder), row(TWILIGHT, target=INNER),
+                *(row(guid) for guid in (TANK, INNER, ROGUE, PRIEST)),
+                row(MAGE, dealt=10_000 if when < 130 else 70_000 if when < 140 else 200_000),
+                *(row(9200 + index) for index in range(20))]}
+        records = [rec for rec in pull() if rec["e"] not in ("snap", "death", "end")]
+        records[0]["roster"] = records[0]["roster"] + extras
+        trace = load([records[0], *sorted([
+            *records[1:], *(scene(when) for when in range(100, 181)),
+            {"t": 125_000, "e": "cast", "s": INNER, "sp": halion.RIGHTEOUS_DEFENSE, "tgt": ROGUE},
+            {"t": 140_500, "e": "death", "g": TANK, "killer": HALION, "rewind": []},
+            ], key=lambda rec: rec.get("t", -1)), {"t": 200_000, "e": "end", "out": "wipe"}])
+        found = halion.left_row(trace, halion.raid_frames(trace))
+        self.assertEqual((found["soon"], found["left"], found["jumps"], found["saved"]), (True, [8000], 1, 1))
+        self.assertEqual(found["held"], {(halion.PHYSICAL, 1): [1, 20_000], (halion.PHYSICAL, 2): [0, 39_000],
+                                         (halion.TWILIGHT, 2): [0, 60_000]})
+        text = "\n".join(halion.left_lines([found]))
+        self.assertIn("first 7 s in 1 of 1 pulls; the dealers who left did so at 8.0 s (median, n 1), and 1 dealt 45k", text)
+        self.assertIn("physical warrior 3.00 (n 1), physical paladin 0.00 (n 0)", text)
+
     def test_the_balance_counts_strong_dragons_late_waves_and_who_took_over(self):
         prompt, late = (1 << 32) + 6, (1 << 32) + 7
         other = 9110
