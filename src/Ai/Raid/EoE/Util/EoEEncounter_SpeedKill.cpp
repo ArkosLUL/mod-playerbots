@@ -33,6 +33,7 @@ namespace
 {
 struct NoticeState
 {
+    uint32 lookedAt = 0;
     bool seen = false;
     uint8 answer = 0;
     uint32 since = 0;
@@ -60,6 +61,7 @@ struct BurstCooldown
 {
     char const* name;
     bool needsMalygos = false;
+    bool fromItem = false;
 };
 
 RaidInstanceState<SpeedKill> speedKills;
@@ -88,10 +90,10 @@ uint8 MissingRaid(std::size_t knights, std::size_t warlocks)
     return missing | (warlocks + 1 == SPEED_KILL_MIN_WARLOCKS ? MISSING_ONE_WARLOCK : MISSING_TWO_WARLOCKS);
 }
 
-bool IsSpeedKillKnight(Player* member)
+bool IsSpeedKillKnight(Player* member, ObjectGuid mainTank)
 {
     return member->IsClass(CLASS_DEATH_KNIGHT) && member->HasSpell(SPELL_DEATH_GRIP) &&
-           !PlayerbotAI::IsMainTank(member);
+           member->GetGUID() != mainTank;
 }
 
 bool IsSpeedKillWarlock(Player* member) { return member->IsClass(CLASS_WARLOCK) && BanishSpell(member); }
@@ -107,12 +109,13 @@ void UpdateRoster(Player* bot, SpeedKill& kill, uint32 now)
     kill.helpers.clear();
 
     std::vector<ObjectGuid> tankKnights;
+    ObjectGuid const mainTank = PlayerbotAI::GetMainTankGuid(bot->GetGroup());
     for (Player* member : LivingRaiders(bot))
     {
         if (!GET_PLAYERBOT_AI(member))
             continue;
 
-        if (IsSpeedKillKnight(member))
+        if (IsSpeedKillKnight(member, mainTank))
             (PlayerbotAI::IsTank(member) ? tankKnights : kill.knights).push_back(member->GetGUID());
         else if (IsSpeedKillWarlock(member))
             kill.warlocks.push_back(member->GetGUID());
@@ -341,8 +344,8 @@ std::vector<BurstCooldown> const& BurstCooldowns(Player* bot)
         lists[CLASS_WARLOCK] = {{"metamorphosis"}};
         lists[CLASS_DRUID] = {{"berserk"}, {"starfall", true}};
         for (std::vector<BurstCooldown>& list : lists)
-            list.insert(list.end(), {{"berserking"}, {"blood fury"}, {"use trinket"}, {"use tinker"},
-                                     {"offensive potion"}});
+            list.insert(list.end(), {{"berserking"}, {"blood fury"}, {"use trinket", false, true},
+                                     {"use tinker", false, true}, {"offensive potion", false, true}});
         return lists;
     }();
     return table[bot->getClass()];
@@ -419,8 +422,8 @@ bool OwesDuty(Player* bot, SpeedKill const& kill, SpellInfo const* info)
     auto const found = kill.orders.find(bot->GetGUID());
     bool const ordered = found != kill.orders.end();
     int32 const left = ordered ? std::max(0, Until(found->second.at, getMSTime())) : 0;
-    uint32 const busyMs = std::max(info->CalcCastTime(bot), info->StartRecoveryTime);
-    if (ordered && busyMs && left < static_cast<int32>(busyMs + SPEED_KILL_CAST_MARGIN_MS))
+    uint32 const busyMs = ordered ? std::max(info->CalcCastTime(bot), info->StartRecoveryTime) : 0;
+    if (busyMs && left < static_cast<int32>(busyMs + SPEED_KILL_CAST_MARGIN_MS))
         return true;
 
     if (!bot->IsClass(CLASS_DEATH_KNIGHT) || info->PowerType != POWER_RUNE || !info->RuneCostID)
@@ -464,14 +467,15 @@ uint8 MissingOnRoster(Player* bot)
 {
     std::size_t knights = 0;
     std::size_t warlocks = 0;
+    ObjectGuid const mainTank = PlayerbotAI::GetMainTankGuid(bot->GetGroup());
     for (Player* member : Raiders(bot))
     {
         if (!GET_PLAYERBOT_AI(member))
             continue;
 
         bool const here = member->IsInMap(bot);
-        if (here ? IsSpeedKillKnight(member)
-                 : member->IsClass(CLASS_DEATH_KNIGHT) && !PlayerbotAI::IsMainTank(member))
+        if (here ? IsSpeedKillKnight(member, mainTank)
+                 : member->IsClass(CLASS_DEATH_KNIGHT) && member->GetGUID() != mainTank)
             ++knights;
         else if (here ? IsSpeedKillWarlock(member) : member->IsClass(CLASS_WARLOCK))
             ++warlocks;
@@ -530,7 +534,14 @@ void AllowPetStuns(Player* bot, bool allow)
     if (IsSelfBot(bot))
         return;
 
-    std::unordered_map<ObjectGuid, PetStuns>& stuns = MemoryOf(bot).petStuns;
+    MalygosMemory& memory = MemoryOf(bot);
+    std::unordered_map<ObjectGuid, PetStuns>& stuns = memory.petStuns;
+    if (stuns.size() == bot->m_Controlled.size() && memory.petStunsAllowed == allow && memory.petStunsAtMs &&
+        GetMSTimeDiffToNow(memory.petStunsAtMs) < SPEED_KILL_PET_STUNS_MS)
+        return;
+
+    memory.petStunsAllowed = allow;
+    memory.petStunsAtMs = getMSTime();
     if (stuns.size() > bot->m_Controlled.size())
         stuns.clear();
 
@@ -571,6 +582,10 @@ void TellRealPlayers(Player* bot, uint32 now)
         return;
 
     NoticeState& notice = speedKillNotices.For(bot->GetInstanceId());
+    if (notice.lookedAt && getMSTimeDiff(notice.lookedAt, now) < SPEED_KILL_NOTICE_LOOK_MS)
+        return;
+
+    notice.lookedAt = now;
     if (kill.engaged && (kill.missing & MISSING_BANISH))
         notice.banishRefused = true;
     uint8 const answer =
@@ -596,8 +611,8 @@ void TellRealPlayers(Player* bot, uint32 now)
 
 char const* LustToCast(Player* bot)
 {
-    if (!bot->IsClass(CLASS_SHAMAN) || !bot->IsAlive() || bot->GetVehicle() || bot->HasAura(SPELL_LUST_SATED) ||
-        bot->HasAura(SPELL_LUST_EXHAUSTION) || !SpeedKillReleased(bot))
+    if (!bot->IsClass(CLASS_SHAMAN) || !SpeedKillReleased(bot) || !bot->IsAlive() || bot->GetVehicle() ||
+        bot->HasAura(SPELL_LUST_SATED) || bot->HasAura(SPELL_LUST_EXHAUSTION))
         return nullptr;
 
     for (char const* lust : {"heroism", "bloodlust"})
@@ -938,6 +953,10 @@ bool PressBurst(Player* bot)
             continue;
 
         tried = now;
+        uint32 const spellId = cooldown.fromItem ? 0 : SpellIdOf(bot, cooldown.name);
+        if (!cooldown.fromItem && (!spellId || bot->GetSpellHistory()->HasCooldown(spellId)))
+            continue;
+
         if (botAI->DoSpecificAction(cooldown.name, Event(), true))
             Note(bot, "malygos.sk.cd", cooldown.name);
     }
@@ -949,7 +968,7 @@ bool HoldsCooldown(Player* bot, Action* action, RaidActionCache<ActionFacts>& kn
     if (!sPlayerbotAIConfig.MalygosSpeedKill)
         return false;
 
-    ActionFacts const& facts = known.Get(action, [&] { return ReadFacts(bot, action); });
+    ActionFacts& facts = known.Get(action, [&] { return ReadFacts(bot, action); });
     SpeedKill const* kill = facts.summon || facts.cooldown ? ViewOf(bot).speedKill : nullptr;
     if (!kill || facts.summon)
         return kill;
@@ -958,7 +977,7 @@ bool HoldsCooldown(Player* bot, Action* action, RaidActionCache<ActionFacts>& kn
 
     bool const late =
         kill->landedAt && getMSTimeDiff(kill->landedAt, getMSTime()) >= SPEED_KILL_SHORT_COOLDOWN_UNTIL_MS;
-    return late || CooldownMs(bot, facts.name) > SPEED_KILL_SHORT_COOLDOWN_MS;
+    return late || Once(facts.cooldownMs, [&] { return CooldownMs(bot, facts.name); }) > SPEED_KILL_SHORT_COOLDOWN_MS;
 }
 
 bool KeepsForDuty(Player* bot, Action* action, RaidActionCache<ActionFacts>& known)

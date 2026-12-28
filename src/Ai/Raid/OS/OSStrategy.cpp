@@ -6,6 +6,7 @@
 
 #include "OSStrategy.h"
 
+#include "EncounterHelpers.h"
 #include "OSDefinitions.h"
 #include "OSSeams.h"
 #include "RaidBurstWindow.h"
@@ -19,6 +20,7 @@ void RaidOsStrategy::AppendTargetExclusions(GuidSet& exclusions, TargetValueExcl
 
 void RaidOsStrategy::OnTick()
 {
+    EncounterHelpers::TrackTankHold(botAI);
     for (EncounterDefinition const* encounter : OsEncounterDefinitions())
         encounter->OnTick(botAI);
 }
