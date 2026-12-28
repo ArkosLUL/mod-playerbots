@@ -715,7 +715,7 @@ void TickSpeedKill(Player* bot)
 
     KeepPulsing(bot, *kill, now);
 
-    Unit* boss = ViewOf(bot).boss;
+    Unit* boss = BossOf(bot);
     if (SpeedKillHoldsFire(bot))
     {
         if (std::ranges::any_of(bot->m_Controlled,
@@ -805,7 +805,7 @@ MalygosP1Hold SpeedKillHold(Player* bot, SpeedKill const& kill, bool intro)
         return duty;
 
     Point pool = burning ? kill.burnSpot : places.pool;
-    Unit* boss = ViewOf(bot).boss;
+    Unit* boss = BossOf(bot);
     float const bossDist = boss ? boss->GetExactDist2d(pool.x, pool.y) : 0.0f;
     bool const swings = !intro && !PlayerbotAI::IsRanged(bot) && (burning ? !kill.halfAt : !kill.holdAt);
     if (swings && bossDist > SPEED_KILL_MELEE_DISTANCE)
@@ -904,8 +904,8 @@ bool SpeedKillTakesScionFirst(Player* bot)
 bool SpeedKillFinishes(Player* bot)
 {
     SpeedKill* kill = ViewOf(bot).burned;
-    Unit* boss = ViewOf(bot).boss;
-    if (!kill || !boss)
+    Unit* boss = kill ? BossOf(bot) : nullptr;
+    if (!boss)
         return false;
 
     if (!kill->finishes && !boss->HasUnitFlag(UNIT_FLAG_NON_ATTACKABLE))
@@ -926,7 +926,7 @@ bool PressBurst(Player* bot)
         return false;
 
     uint32 const now = getMSTime();
-    bool const onMalygos = CurrentTargetOf(bot) == ViewOf(bot).boss;
+    bool const onMalygos = CurrentTargetOf(bot) == BossOf(bot);
     std::map<std::string, uint32>& triedMs = MemoryOf(bot).burstTriedMs;
     for (BurstCooldown const& cooldown : BurstCooldowns(bot))
     {
@@ -981,8 +981,8 @@ bool FireVetoes(Player* bot, Action* action, RaidSplashCache& splash)
         return false;
 
     SpeedKill const* kill = ViewOf(bot).speedKill;
-    Unit* boss = ViewOf(bot).boss;
-    if (!kill || !boss)
+    Unit* boss = kill ? BossOf(bot) : nullptr;
+    if (!boss)
         return false;
 
     bool const holdsFire = SpeedKillHoldsFire(bot);

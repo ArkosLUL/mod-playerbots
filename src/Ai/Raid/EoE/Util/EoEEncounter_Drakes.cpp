@@ -54,7 +54,7 @@ DrakeInstanceState& StateFor(Player* bot) { return drakeStates.For(bot->GetInsta
 
 std::optional<Point> FindDrakeStack(Player* bot, Unit* drake)
 {
-    Unit* boss = ViewOf(bot).boss;
+    Unit* boss = BossOf(bot);
     if (!boss)
         return std::nullopt;
 
@@ -333,7 +333,7 @@ bool FlyDrake(RaidWalkAction& /*act*/, Player* bot)
     if (!memory.drakeStack)
         return FormUpOnMaster(bot, drake);
 
-    Unit* boss = ViewOf(bot).boss;
+    Unit* boss = BossOf(bot);
     MotionMaster* mm = drake->GetMotionMaster();
     Point const stack = *memory.drakeStack;
     std::optional<Point>& sentTo = memory.drakeSentTo;
@@ -369,7 +369,7 @@ bool FlyDrake(RaidWalkAction& /*act*/, Player* bot)
 
 bool FightFromDrake(Player* bot)
 {
-    Unit* boss = ViewOf(bot).boss;
+    Unit* boss = BossOf(bot);
     Unit* drake = MountOf(bot, NPC_WYRMREST_SKYTALON);
     if (!boss || !drake)
         return false;
@@ -380,7 +380,7 @@ bool FightFromDrake(Player* bot)
 bool IsSurgeTarget(Player* bot)
 {
     Unit* drake = MountOf(bot, NPC_WYRMREST_SKYTALON);
-    Creature* boss = drake && ViewOf(bot).boss ? ViewOf(bot).boss->ToCreature() : nullptr;
+    Creature* boss = drake && BossOf(bot) ? BossOf(bot)->ToCreature() : nullptr;
     if (!boss || !boss->AI())
         return false;
 

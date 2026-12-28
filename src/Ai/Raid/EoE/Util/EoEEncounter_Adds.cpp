@@ -237,7 +237,7 @@ bool SurgeUp(Player* bot)
     if (NearestCreature(bot, NPC_SURGE_OF_POWER, EOE_SURGE_SEARCH_RADIUS))
         return true;
 
-    Unit* boss = ViewOf(bot).boss;
+    Unit* boss = BossOf(bot);
     return boss && boss->FindCurrentSpellBySpellId(SPELL_SURGE_OF_POWER_P2);
 }
 

@@ -92,7 +92,6 @@ MainTankLook const& LookAtMainTank(Player* bot)
 MalygosView Look(Player* bot)
 {
     MalygosView view;
-    view.boss = GetMalygos(bot);
     view.phase = GetMalygosPhase(bot);
     view.speedKill = RunningSpeedKill(bot);
     view.burned = BurnedSpeedKill(bot);
@@ -194,7 +193,7 @@ bool IsGripKnight(Player* bot)
 
 Unit* SparkToGrip(Player* bot)
 {
-    Unit* boss = ViewOf(bot).boss;
+    Unit* boss = BossOf(bot);
     if (!IsGripKnight(bot) || PlayerbotAI::IsTank(bot) || !SpellReady(bot, SpellIdOf(bot, "death grip")) || !boss)
         return nullptr;
 
@@ -229,15 +228,15 @@ Unit* SparkToKill(Player* bot)
                     if (!PlayerbotAI::IsDps(bot) || AggroOf(bot).mainTank || AggroOf(bot).victim)
                         return nullptr;
 
-                    MalygosView const& view = ViewOf(bot);
                     Unit* current = CurrentTargetOf(bot);
-                    if (view.speedKill)
-                        return SpeedKillSpark(bot, *view.speedKill, current);
+                    if (SpeedKill* speedKill = ViewOf(bot).speedKill)
+                        return SpeedKillSpark(bot, *speedKill, current);
 
+                    Unit* boss = BossOf(bot);
                     return Lowest(
                         LiveSparks(bot), [&](Unit* spark) { return SparkInReach(bot, spark, current); },
                         [&](Unit* spark)
-                        { return view.boss ? view.boss->GetExactDist2d(spark) : bot->GetExactDist2d(spark); });
+                        { return boss ? boss->GetExactDist2d(spark) : bot->GetExactDist2d(spark); });
                 });
 }
 
@@ -258,7 +257,7 @@ MalygosP1Hold NormalHold(Player* bot, bool intro)
     if (PlayerbotAI::IsRangedDps(bot) && bot->IsClass(CLASS_HUNTER))
         return {layout.hunter, MALYGOS_P1_POSITION_TOLERANCE, MalygosP1Job::Hunter};
 
-    Unit* boss = ViewOf(bot).boss;
+    Unit* boss = BossOf(bot);
     if (intro || !boss)
         return {layout.stack, MALYGOS_P1_POSITION_TOLERANCE, MalygosP1Job::Stack};
 
@@ -331,6 +330,11 @@ Unit* GetMalygos(Player* bot)
     return boss;
 }
 
+Unit* BossOf(Player* bot)
+{
+    return Once(ViewOf(bot).boss, [bot] { return GetMalygos(bot); });
+}
+
 MalygosPhase GetMalygosPhase(Player* bot)
 {
     if (bot->GetMapId() != EOE_MAP_ID)
@@ -367,7 +371,7 @@ MalygosAggro const& AggroOf(Player* bot)
     return Once(ViewOf(bot).aggro,
                 [bot]
                 {
-                    Unit* boss = ViewOf(bot).boss;
+                    Unit* boss = BossOf(bot);
                     Player* holder = boss ? HeldBy(boss) : nullptr;
                     bool const mainTank = bot->GetGroup() ? LookAtMainTank(bot).guid == bot->GetGUID()
                                                           : PlayerbotAI::IsTank(bot);
@@ -500,7 +504,7 @@ bool HoldMalygosSpot(RaidWalkAction& act, Player* bot)
         return TakeAddsHold(act, bot, *adds);
     follow.reset();
 
-    bool const intro = view.phase == MalygosPhase::Transition && view.boss && view.boss->IsFullHealth();
+    bool const intro = view.phase == MalygosPhase::Transition && BossOf(bot) && BossOf(bot)->IsFullHealth();
     if (view.phase != MalygosPhase::P1 && !intro)
     {
         Point const& center = MALYGOS_CENTER_POSITION;
@@ -524,28 +528,28 @@ bool HoldMalygosSpot(RaidWalkAction& act, Player* bot)
 
     bool const faces = hold.job == MalygosP1Job::Tank || hold.job == MalygosP1Job::Flank ||
                        hold.job == MalygosP1Job::Aggro;
-    if (faces && view.boss)
-        ServerFacade::instance().SetFacingTo(bot, view.boss);
+    if (faces && BossOf(bot))
+        ServerFacade::instance().SetFacingTo(bot, BossOf(bot));
     return false;
 }
 
 bool FightMalygos(RaidTankAction& act, Player* bot)
 {
-    MalygosView const& view = ViewOf(bot);
-    if (!view.boss || PlayerbotAI::IsHeal(bot))
+    Unit* boss = BossOf(bot);
+    if (!boss || PlayerbotAI::IsHeal(bot))
         return false;
 
     Unit* spark = SparkToKill(bot);
     if (!spark && SpeedKillHoldsFire(bot))
     {
-        StopAttackingTarget(bot, view.boss);
+        StopAttackingTarget(bot, boss);
         return false;
     }
 
-    Unit* target = spark ? spark : view.boss;
+    Unit* target = spark ? spark : boss;
     if (CurrentTargetOf(bot) != target)
         return act.Attack(target);
-    if (view.speedKill && bot->GetVictim() != target)
+    if (ViewOf(bot).speedKill && bot->GetVictim() != target)
         act.Attack(target);
     return false;
 }
@@ -567,11 +571,13 @@ bool AnyLiveSpark(Player* bot) { return InPhase<MalygosPhase::P1>(bot) && !LiveS
 bool PullPowerSpark(Player* bot)
 {
     PlayerbotAI* botAI = AiOf(bot);
-    Unit* gripped = SparkToGrip(bot);
-    Point const grip = P1LayoutOf(bot).grip;
-    if (gripped && bot->GetDistance2d(grip.x, grip.y) <= POWER_SPARK_GRIP_TOLERANCE &&
-        botAI->CanCastSpell("death grip", gripped))
-        return botAI->CastSpell("death grip", gripped);
+    if (Unit* gripped = SparkToGrip(bot))
+    {
+        Point const grip = P1LayoutOf(bot).grip;
+        if (bot->GetDistance2d(grip.x, grip.y) <= POWER_SPARK_GRIP_TOLERANCE &&
+            botAI->CanCastSpell("death grip", gripped))
+            return botAI->CastSpell("death grip", gripped);
+    }
 
     Unit* snared = SparkToSnare(bot);
     return snared && botAI->CanCastSpell("chains of ice", snared) && botAI->CastSpell("chains of ice", snared);
@@ -590,12 +596,13 @@ void UpdateThreatBrake(Player* bot)
     view.braked = false;
     if (!bot->GetVehicle() && view.phase == MalygosPhase::P1 && IsRaidDpsBot(bot))
     {
+        Unit* boss = BossOf(bot);
         Player* tank = MainTankOf(bot);
-        if (view.boss && tank && tank != bot && view.boss->GetHealthPct() >= MALYGOS_PHASE_2_HEALTH_PCT &&
+        if (boss && tank && tank != bot && boss->GetHealthPct() >= MALYGOS_PHASE_2_HEALTH_PCT &&
             !SpeedKillReleased(bot))
         {
-            float const top = view.boss->GetThreatMgr().GetThreat(tank);
-            float const own = view.boss->GetThreatMgr().GetThreat(bot);
+            float const top = boss->GetThreatMgr().GetThreat(tank);
+            float const own = boss->GetThreatMgr().GetThreat(bot);
             float const share = SpeedKillOpens(bot)
                                     ? (held ? SPEED_KILL_OPENING_THREAT_RELEASE : SPEED_KILL_OPENING_THREAT_CAP)
                                     : (held ? MALYGOS_THREAT_RELEASE : MALYGOS_THREAT_CAP);
@@ -621,13 +628,13 @@ bool BrakeVetoes(Player* bot, Action* action, RaidSplashCache& splash)
     if (splash.Of(action).heal)
         return false;
 
-    MalygosView const& view = ViewOf(bot);
-    if (!view.braked || !view.boss)
+    Unit* boss = ViewOf(bot).braked ? BossOf(bot) : nullptr;
+    if (!boss)
         return false;
 
     Unit* aimed = AimOf(bot, action);
-    return aimed == view.boss ||
-           (IsRaidAreaDamage(AiOf(bot), action, splash) && InAreaThreatReach(bot, view.boss, aimed));
+    return aimed == boss ||
+           (IsRaidAreaDamage(AiOf(bot), action, splash) && InAreaThreatReach(bot, boss, aimed));
 }
 
 bool TricksVetoes(Player* bot, Action* action, RaidSplashCache& /*splash*/)

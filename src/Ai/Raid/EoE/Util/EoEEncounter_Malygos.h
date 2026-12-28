@@ -70,7 +70,7 @@ struct MalygosAggro
 
 struct MalygosView
 {
-    Unit* boss = nullptr;
+    std::optional<Unit*> boss;
     MalygosPhase phase = MalygosPhase::None;
     SpeedKill* speedKill = nullptr;
     SpeedKill* burned = nullptr;
@@ -108,6 +108,7 @@ void ForgetView(Player* bot);
 MalygosMemory& MemoryOf(Player* bot);
 
 Unit* GetMalygos(Player* bot);
+Unit* BossOf(Player* bot);
 MalygosPhase GetMalygosPhase(Player* bot);
 Unit* MountOf(Player* bot, uint32 entry);
 Player* MainTankOf(Player* bot);
