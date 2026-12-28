@@ -1,6 +1,6 @@
 # Countdown PR: draft text, and what `Custom` has to take over
 
-Branch `raid-pull-countdown` (worktree `build-uldpr-wt/raid-pull-countdown`), local only, tip `a3a209ff9`. On `raid-shared-helpers`
+Branch `raid-pull-countdown` (worktree `build-uldpr-wt/raid-pull-countdown`), local only, tip `b751fce73`. On `raid-shared-helpers`
 `44ff96aed` plus `offensive-potions` `25cd4b8f9`. Reviewed 2026-12-28. Compiled in parts, never linked or run in game.
 `aa94fa36e` (`RaidRows`, `RaidFight`, `RaidGeometry`) moves to #2985.
 

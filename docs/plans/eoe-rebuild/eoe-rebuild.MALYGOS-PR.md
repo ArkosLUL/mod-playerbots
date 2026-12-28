@@ -6,8 +6,15 @@ Branch `eoe-malygos-port` (worktree `build-uldpr-wt/malygos-port`), local only, 
 What differs from `Custom` on purpose: no RaidObs, the tinker branch of `CooldownMs` is gone (60 s is under the 90 s limit anyway), the
 Tricks veto names upstream's only Tricks action, the countdown is registered through `AddEoEPrePull()`.
 
+Reviewed 2026-12-28 by a fresh agent against `Custom`: no missing trigger, rule, multiplier or constant. Tip `b26bec987`, with round 4 of
+the loop (`Custom` branch `rr/eoe`) already in; if its pulls change anything, carry that over.
+
 Open:
 
+- Draft #3191 (no pause after a teleport in combat) should go in first: without it every bot stands still for 1 to 2 s after each
+  Vortex. `Custom` has it.
+- Upstream has no `burst` strategy, so trinkets, racials, potions and Bloodlust are not kept off the Phase 2 adds. Left as it is, Phase 3
+  is fought on drakes.
 - The test on a temporary server, then the TODOs in the text. Each needs the user's go, as do the push and the text.
 - The tank hold (`RaidTankHoldMultiplier`, `boss tank hold`, `Custom` `9481747bb` + `262fc32ad`) is its own commit here. The other raid
   PRs need it too, so it moves to #2985 when that one is updated.
@@ -94,3 +101,5 @@ Was any code copied or adapted from another project (CMaNGOS playerbots, MaNGOS,
 
 - `Definition/EoEDefinition_Malygos.cpp` lists every trigger, action and rule of the fight. The functions it names are in `Util/`, one file per phase.
 - `RaidTankHoldMultiplier` is new and shared: bots keep their long cooldowns until a tank has held the boss for a few seconds. The other raid PRs will use it too.
+- `IsDpsCooldownAction` counts Hysteria now, so the older raids that hold cooldowns with it hold Hysteria too.
+- After each Vortex the bots stand still for a second or two until #3191 is merged.
