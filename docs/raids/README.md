@@ -32,7 +32,8 @@ EoE, OS, RS, Onyxia and Naxx. One file per boss, `<Boss>Definition.cpp` in its b
 - **rows**: trigger class, action class, priority, `EncounterRow::Mover`. Each name is typed once, as
   the class's `Name` constant; a class built under several names (`BossNatureAspectHoldMultiplier`)
   takes them from the row. Back-to-back rows on one trigger share its node, and a row on an action a
-  shared context registers (`Node<T>("rear flank", …)`) registers only its trigger;
+  shared context registers (`Node<T>("rear flank", …)`) registers only its trigger. Two bosses of a
+  raid registering one trigger or action name stop the server at start;
 - its [encounter rules](#encounter-rules) and hand-written multipliers;
 - a **tick**, run by `Strategy::OnTick` once per engine tick, inside the `RaidObs::BotContext` and
   before the triggers, while the gate is open. Housekeeping (trace notes, latch writes), and in a
@@ -46,7 +47,7 @@ EoE, OS, RS, Onyxia and Naxx. One file per boss, `<Boss>Definition.cpp` in its b
 
 The raid lists its definitions once (`<Raid>Definitions.h`); its contexts and strategy build from
 the list. All of it sits behind the boss's **encounter gate**: `BossStateGate` is open only while the
-boss is `IN_PROGRESS` (and outside an instance), so trash and the time between pulls run none of it.
+boss is `IN_PROGRESS`, so trash and the time between pulls run none of it.
 "Live" means `IN_PROGRESS`. Items declared inside `e.BetweenPulls(where, define)` also run while the
 boss isn't `DONE` and no other encounter is `IN_PROGRESS`, if `where(bot)` holds: pre-pull staging, a
 resistance aura raised once the boss is in range, trash its code handles, undoing what a fight left
@@ -263,7 +264,7 @@ credit a veto by its name), and its checks run action, gate, role, then the boss
 | `OwnMovement` | every `MovementAction` | the boss's `Mover` rows (or a named subset) and its `keep` families, default `Attack` + `Reach` |
 | `OwnTargeting` | named picker families, default `DpsAssist` + `TankAssist` | everything else |
 | `Block` | named families and/or action names | everything else |
-| `Exclusive` | every `MovementAction`, attacks included | only what it names |
+| `Exclusive` | every `MovementAction`, attacks and `Mover` rows included | its `keep` families and `keepNames` |
 
 Families come from `ClassifyAction`, the only `dynamic_cast` site, cached per `Action*`;
 `RaidEncounterRules.h` lists them, std-only so `tools/nativetest/raid_encounter_rules_test.cpp` covers

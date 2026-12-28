@@ -101,6 +101,33 @@ class RowTest(unittest.TestCase):
                 rows = pblint.registry(pblint.collect([root / "src"])).rows
         self.assertEqual([(r.trigger, r.action) for r in rows], [("x resistance", "x resistance action")])
 
+    def two_bosses(self, second: str, folder: str = "X") -> list:
+        files = self.tree('e.Node("x stack", When(&A), "x move to stack", Walk(&B), 1.0f);')
+        files[f"Raid/{folder}/YDefinition.cpp"] = definition(second)
+        return sorted((f.check, f.rel.rsplit("/", 1)[1], f.message.split(" registers ")[1].split(" too")[0])
+                      for f in self.run_check(pblint.check_definition_rows, files))
+
+    def test_one_name_in_two_bosses_of_a_raid_is_reported_in_both_files(self):
+        self.assertEqual(self.two_bosses('e.Node("y stack", When(&A), "x move to stack", Walk(&B), 1.0f);'),
+                         [("row-two-bosses", "XDefinition.cpp", 'the action "x move to stack"'),
+                          ("row-two-bosses", "YDefinition.cpp", 'the action "x move to stack"')])
+        self.assertEqual(len(self.two_bosses('e.Node("x stack", When(&A), "y move to stack", Walk(&B), 1.0f);')), 2)
+
+    def test_a_name_given_as_a_constant_counts_too(self):
+        files = self.tree("e.Node<XDodgeTrigger, XDodgeAction>(ACTION_RAID);")
+        files["Raid/X/YDefinition.cpp"] = definition(
+            'e.Node(XDodgeTrigger::Name, When(&A), "y dodge", Walk(&B), 1.0f);')
+        found = self.run_check(pblint.check_definition_rows, files)
+        self.assertEqual({f.rel.rsplit("/", 1)[1] for f in found}, {"XDefinition.cpp", "YDefinition.cpp"})
+
+    def test_two_raids_and_a_shared_action_may_repeat_a_name(self):
+        same = 'e.Node("x stack", When(&A), "x move to stack", Walk(&B), 1.0f);'
+        self.assertEqual(self.two_bosses(same, folder="Z"), [])
+        files = self.tree('e.Node<XDodgeTrigger>("heroism", 1.0f);')
+        files["Raid/X/YDefinition.cpp"] = CLASSES.replace("XDodge", "YDodge").replace("x dodge", "y dodge") + definition(
+            'e.Node<YDodgeTrigger>("heroism", 1.0f);')
+        self.assertEqual(self.run_check(pblint.check_definition_rows, files), [])
+
     def test_an_inherited_name_is_the_base_name(self):
         files = self.tree("e.Node<XDodgeTrigger, XLateDodgeAction>(ACTION_RAID);", Raid__X__XLate="""
             class XLateDodgeAction : public XDodgeAction

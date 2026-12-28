@@ -136,7 +136,7 @@ bool VetoDrakeTank(Player* bot, Action* action, SoloDrake const& drake)
         return !onDrake;
 
     return onDrake && PlayerbotAI::IsAssistTank(bot) &&
-           (ClassifyAction(action) & RaidEncounterRules::Family::Taunt);
+           (ClassifyAction(bot, action) & RaidEncounterRules::Family::Taunt);
 }
 
 GameObject* DrakeEntryPortal(Player* bot, SoloDrake const& drake)

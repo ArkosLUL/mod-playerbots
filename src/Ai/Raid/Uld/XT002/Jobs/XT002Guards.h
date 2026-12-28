@@ -38,7 +38,7 @@ private:
         bool hits = false;
     };
 
-    static Facts Sort(Action* action);
+    static Facts Sort(Player* bot, Action* action);
 
     RaidActionCache<Facts> _facts;
 };

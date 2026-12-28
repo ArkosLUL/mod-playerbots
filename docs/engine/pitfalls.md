@@ -276,9 +276,9 @@ acore/ac-wotlk-build:master --map 649 --data /d ring X Y Z RADIUS 16`
 - **`DisperseDistanceValue` defaults to -1**, so `CombatFormationMoveAction` is inert unless a strategy sets it. Set, it
   moves the bot and still **returns false**, so it never shows as a verdict
   ([Mimiron](../raids/ulduar/mimiron.md#disperse-distance)).
-- **`CommandPetAttack(botAI, …)` reaches one guardian** (`GetGuardianPet()`, never a shaman's wolves) and dereferences
-  `GetCharmInfo()` unchecked. For all of them walk `m_Controlled`, or use the `CommandPetAttack(Creature*, …)` overload
-  and `CallBackPets`; one without `CharmInfo` (Army of the Dead, Mirror Image) takes a `MotionMaster` order.
+- **`CommandPetAttack(botAI, …)` reaches one guardian** (`GetGuardianPet()`, never a shaman's wolves). For all of them
+  walk `m_Controlled`, or use the `CommandPetAttack(Creature*, …)` overload and `CallBackPets`; one without `CharmInfo`
+  (Army of the Dead, Mirror Image) takes a `MotionMaster` order.
 - **A drunk potion bars every other potion until combat ends, with no cooldown to see**: test
   `Player::GetLastPotionId()` before picking one.
 

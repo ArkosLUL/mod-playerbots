@@ -8,14 +8,14 @@
 class NorthrendBeastsVeto : public Multiplier
 {
 public:
-    using Covers = bool (*)(Action*);
+    using Covers = bool (*)(Player*, Action*);
     using Holds = bool (*)(Player*);
 
     NorthrendBeastsVeto(PlayerbotAI* botAI, char const* name, Covers covers, Holds holds)
         : Multiplier(botAI, name), _covers(covers), _holds(holds) {}
     float GetValue(Action* action) override
     {
-        return _covered.Get(action, [this, action] { return _covers(action); }) && _holds(bot) ? 0.0f : 1.0f;
+        return _covered.Get(action, [this, action] { return _covers(bot, action); }) && _holds(bot) ? 0.0f : 1.0f;
     }
 
 private:
@@ -26,12 +26,12 @@ private:
 
 namespace ToCNorthrendBeasts
 {
-bool LeavesCarrierWalk(Action* action);
-bool LeavesWormWalk(Action* action);
-bool LeavesChargeDodge(Action* action);
-bool MovesInFormation(Action* action);
-bool RunsIntoMelee(Action* action);
-bool RedirectsByClass(Action* action);
+bool LeavesCarrierWalk(Player* bot, Action* action);
+bool LeavesWormWalk(Player* bot, Action* action);
+bool LeavesChargeDodge(Player* bot, Action* action);
+bool MovesInFormation(Player* bot, Action* action);
+bool RunsIntoMelee(Player* bot, Action* action);
+bool RedirectsByClass(Player* bot, Action* action);
 }
 
 RaidBurstWindow ToCNorthrendBeastsBurstWindow(PlayerbotAI* botAI);

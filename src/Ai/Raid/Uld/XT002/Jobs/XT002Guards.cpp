@@ -49,7 +49,7 @@ float XT002BurstWindow::GetValue(Action* action)
     return bursts && HoldsBurst(bot) ? 0.0f : 1.0f;
 }
 
-XT002TargetGuard::Facts XT002TargetGuard::Sort(Action* action)
+XT002TargetGuard::Facts XT002TargetGuard::Sort(Player* bot, Action* action)
 {
     static std::set<std::string> const encounterMovers = {"xt002 raid position action", "xt002 debuff carrier action",
                                                           "xt002 avoid hazard action", "xt002 bomb heal action"};
@@ -57,7 +57,7 @@ XT002TargetGuard::Facts XT002TargetGuard::Sort(Action* action)
                                                      "xt002 redirect threat action", "xt002 bomb carrier heal action"};
 
     std::string const name = action->getName();
-    RaidEncounterRules::FamilyMask const family = ClassifyAction(action);
+    RaidEncounterRules::FamilyMask const family = ClassifyAction(bot, action);
     bool const moves = family & Family::AnyMovement;
 
     Facts facts;
@@ -77,7 +77,7 @@ float XT002TargetGuard::GetValue(Action* action)
     if (!action)
         return 1.0f;
 
-    Facts const& facts = _facts.Get(action, [action] { return Sort(action); });
+    Facts const& facts = _facts.Get(action, [this, action] { return Sort(bot, action); });
     XT002View const& view = ViewOf(bot);
     bool const standDown = facts.always || (facts.carrying && view.Carrying()) ||
                            (facts.dpsPicker && !view.tank && !view.heal) || (facts.tankPicker && view.tank) ||

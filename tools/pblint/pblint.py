@@ -171,6 +171,12 @@ def name_constants(sources: list[Source]) -> dict[str, tuple[str, str, int]]:
     return found
 
 
+def row_name(arg: str, names: dict[str, tuple[str, str, int]]) -> str | None:
+    """A name a row spells out, as a string or as `SomeTrigger::Name`."""
+    constant = re.fullmatch(r"(?:\w+::)*(\w+)::Name", arg.strip())
+    return names.get(constant.group(1), (None,))[0] if constant else literal(arg)
+
+
 def registry(sources: list[Source]) -> Registry:
     names = name_constants(sources)
     rows: list[Row] = []
@@ -192,8 +198,9 @@ def registry(sources: list[Source]) -> Registry:
                 rows.append(Row(trigger[0], literal(args[0]), src.rel, line_of(match.start()), shared=True))
         for match in RE_ROW_EXPLICIT.finditer(text):
             args = call_arguments(text, match.end() - 1)
-            if len(args) >= 3 and literal(args[0]) is not None and literal(args[2]) is not None:
-                rows.append(Row(literal(args[0]), literal(args[2]), src.rel, line_of(match.start())))
+            trigger, action = (row_name(arg, names) for arg in args[:3:2]) if len(args) >= 3 else (None, None)
+            if trigger is not None and action is not None:
+                rows.append(Row(trigger, action, src.rel, line_of(match.start())))
         for match in RE_RULE_CALL.finditer(text):
             # The first argument is the rule's own name; only a brace list holds action names.
             for arg in call_arguments(text, match.end() - 1)[1:]:
@@ -318,7 +325,23 @@ def check_definition_rows(sources, reg: Registry) -> list[Finding]:
                 out.append(Finding("row-duplicate", rel, number,
                                    f'creators["{name}"] duplicates the definition row at '
                                    f"{row.rel}:{row.line}; delete this entry"))
-    return out
+    return out + two_boss_rows(reg)
+
+
+def two_boss_rows(reg: Registry) -> list[Finding]:
+    """One name in the definitions of two bosses of a raid: an ASSERT stops the server at start. Told apart by
+    file, so two bosses in one file and a name built at runtime get past this."""
+    files: dict[tuple[str, str, str], dict[str, Row]] = defaultdict(dict)
+    for row in reg.rows:
+        raid = row.rel.partition("/Raid/")[2].partition("/")[0]
+        files[raid, "trigger", row.trigger].setdefault(row.rel, row)
+        if not row.shared:
+            files[raid, "action", row.action].setdefault(row.rel, row)
+    return [Finding("row-two-bosses", row.rel, row.line,
+                    f'{other.rel}:{other.line} registers the {kind} "{name}" too; two bosses of a raid with one name '
+                    "stop the server at start")
+            for (_, kind, name), found in files.items() for row in found.values() for other in found.values()
+            if other is not row]
 
 
 def check_ctor_name(sources, reg: Registry) -> list[Finding]:

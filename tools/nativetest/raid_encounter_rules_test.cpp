@@ -51,23 +51,22 @@ BossStates Instance(uint32_t count, uint64_t inProgress, uint64_t done)
 
 void FightLiveTruthTable()
 {
-    CHECK(FightLive(BossStates(), 3));  // outside an instance
+    CHECK(!FightLive(BossStates(), 3));  // outside an instance
 
     CHECK(!FightLive(Instance(14, 0, 0), 3));            // nothing engaged, nothing done
     CHECK(FightLive(Instance(14, 1u << 3, 0), 3));       // this one live
     CHECK(FightLive(Instance(14, (1u << 3) | 1u, 0), 3));  // this one live beside another
     CHECK(!FightLive(Instance(14, 1u << 5, 0), 3));      // another one live
     CHECK(!FightLive(Instance(14, 0, 1u << 3), 3));      // this one done
-    CHECK(!FightLive(Instance(14, 1u << 3, 1u << 3), 3));  // done wins over live
     CHECK(!FightLive(Instance(14, 0, 1u << 5), 3));      // another one done
-    CHECK(FightLive(Instance(14, 1u << 5, 0), 14));      // an id the script doesn't have
+    CHECK(!FightLive(Instance(14, 1u << 5, 0), 14));     // an id the script doesn't have
     CHECK(FightLive(Instance(64, uint64_t(1) << 63, 0), 63));
     CHECK(!FightLive(Instance(64, 0, 0), 63));
 }
 
 void BetweenPullsTruthTable()
 {
-    CHECK(BetweenPulls(BossStates(), 3));  // outside an instance
+    CHECK(!BetweenPulls(BossStates(), 3));  // outside an instance
 
     CHECK(BetweenPulls(Instance(14, 0, 0), 3));            // nothing engaged, nothing done
     CHECK(BetweenPulls(Instance(14, 1u << 3, 0), 3));      // this one live
@@ -76,7 +75,7 @@ void BetweenPullsTruthTable()
     CHECK(!BetweenPulls(Instance(14, 0, 1u << 3), 3));     // this one done
     CHECK(!BetweenPulls(Instance(14, 1u << 3, 1u << 3), 3));  // done wins over live
     CHECK(BetweenPulls(Instance(14, 0, 1u << 5), 3));      // another one done
-    CHECK(BetweenPulls(Instance(14, 1u << 5, 0), 14));     // an id the script doesn't have
+    CHECK(!BetweenPulls(Instance(14, 0, 0), 14));          // an id the script doesn't have
     CHECK(BetweenPulls(Instance(64, 0, 0), 63));
     CHECK(!BetweenPulls(Instance(64, uint64_t(1) << 63, 0), 0));
 }

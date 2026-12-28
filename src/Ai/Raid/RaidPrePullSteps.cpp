@@ -461,14 +461,14 @@ float RaidPrePullGuardMultiplier::GetValue(Action* action)
                                                              "join ritual of souls", "use soulwell"};
 
     Guard const guard = _guards.Get(action,
-                                    [action]
+                                    [this, action]
                                     {
                                         std::string const name = action->getName();
                                         return rest.count(name)         ? Guard::Rest
                                                : everyone.count(name)   ? Guard::Everyone
                                                : name == "battle shout" ? Guard::Tanks
                                                : name == "caster form"  ? Guard::Form
-                                               : ClassifyAction(action) & RaidEncounterRules::Family::AnyMovement
+                                               : ClassifyAction(bot, action) & RaidEncounterRules::Family::AnyMovement
                                                    ? Guard::Walk
                                                    : Guard::None;
                                     });
@@ -526,13 +526,14 @@ float RaidWaitingHoldMultiplier::GetValue(Action* action)
                                                     Family::TankAssist | Family::DpsAssist;
 
     Hold const hold = _holds.Get(action,
-                                 [action]
+                                 [this, action]
                                  {
                                      std::string const name = action->getName();
-                                     return walking.count(name)                                    ? Hold::Walking
-                                            : name == "caster form"                                ? Hold::Tanks
-                                            : everyone.count(name) || ClassifyAction(action) & HELD ? Hold::Everyone
-                                                                                                    : Hold::None;
+                                     return walking.count(name)     ? Hold::Walking
+                                            : name == "caster form" ? Hold::Tanks
+                                            : everyone.count(name) || ClassifyAction(bot, action) & HELD
+                                                ? Hold::Everyone
+                                                : Hold::None;
                                  });
     if (hold == Hold::None || (hold == Hold::Tanks && !PlayerbotAI::IsTank(bot)))
         return 1.0f;

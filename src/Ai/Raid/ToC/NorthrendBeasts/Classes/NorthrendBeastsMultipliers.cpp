@@ -18,9 +18,10 @@ namespace
 constexpr float ICEHOWL_LUST_HEALTH_PCT = 50.0f;
 constexpr float ICEHOWL_BURST_HEALTH_PCT = 30.0f;
 
-bool IsLooseMove(Action* action, RaidEncounterRules::FamilyMask spells, bool (*spared)(std::string const&))
+bool IsLooseMove(Player* bot, Action* action, RaidEncounterRules::FamilyMask spells,
+                 bool (*spared)(std::string const&))
 {
-    RaidEncounterRules::FamilyMask const family = ClassifyAction(action);
+    RaidEncounterRules::FamilyMask const family = ClassifyAction(bot, action);
     return (family & spells) ||
            ((family & Family::AnyMovement) && !dynamic_cast<AttackAction*>(action) && !spared(action->getName()));
 }
@@ -40,29 +41,32 @@ bool IsRunForLife(std::string const& name)
 
 namespace ToCNorthrendBeasts
 {
-bool LeavesCarrierWalk(Action* action)
+bool LeavesCarrierWalk(Player* bot, Action* action)
 {
-    return IsLooseMove(action, Family::Blink | Family::Disengage, &IsBeastsOrAoeMove);
+    return IsLooseMove(bot, action, Family::Blink | Family::Disengage, &IsBeastsOrAoeMove);
 }
 
-bool LeavesWormWalk(Action* action)
+bool LeavesWormWalk(Player* bot, Action* action)
 {
-    return IsLooseMove(action, Family::Charge | Family::Blink | Family::Disengage, &IsBeastsOrAoeMove);
+    return IsLooseMove(bot, action, Family::Charge | Family::Blink | Family::Disengage, &IsBeastsOrAoeMove);
 }
 
-bool LeavesChargeDodge(Action* action)
+bool LeavesChargeDodge(Player* bot, Action* action)
 {
-    return IsLooseMove(action, Family::Charge | Family::Blink | Family::Disengage, &IsRunForLife);
+    return IsLooseMove(bot, action, Family::Charge | Family::Blink | Family::Disengage, &IsRunForLife);
 }
 
-bool MovesInFormation(Action* action) { return dynamic_cast<CombatFormationMoveAction*>(action); }
+bool MovesInFormation(Player* /*bot*/, Action* action)
+{
+    return dynamic_cast<CombatFormationMoveAction*>(action);
+}
 
-bool RunsIntoMelee(Action* action)
+bool RunsIntoMelee(Player* /*bot*/, Action* action)
 {
     return dynamic_cast<ReachMeleeAction*>(action) || dynamic_cast<CastReachTargetSpellAction*>(action);
 }
 
-bool RedirectsByClass(Action* action)
+bool RedirectsByClass(Player* /*bot*/, Action* action)
 {
     return dynamic_cast<CastMisdirectionOnMainTankAction*>(action) ||
            dynamic_cast<CastTricksOfTheTradeOnMainTankAction*>(action) ||
