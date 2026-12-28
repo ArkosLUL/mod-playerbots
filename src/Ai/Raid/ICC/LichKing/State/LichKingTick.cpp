@@ -439,7 +439,8 @@ void ScanPlatform(LateState& st, Player* bot, uint32 now)
         info.pos = unit->GetPosition();
         info.healthPct = unit->GetHealthPct();
         bool const full = !heroic || unit->GetHealthPct() > HEROIC_DROP_PCT;
-        info.coming = !carrying && full && unit->IsInCombat() && !unit->HasUnitFlag(UNIT_FLAG_NON_ATTACKABLE);
+        info.free = !carrying && full;
+        info.coming = info.free && unit->IsInCombat() && !unit->HasUnitFlag(UNIT_FLAG_NON_ATTACKABLE);
         info.carrier = carrying && full;
         info.siphoner = heroic && !carrying && !unit->HasUnitFlag(UNIT_FLAG_NON_ATTACKABLE) &&
                         unit->GetPositionZ() > SIPHON_Z && unit->GetExactDist2d(LK_CENTER) <= SIPHON_RANGE;

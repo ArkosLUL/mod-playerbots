@@ -51,8 +51,6 @@ constexpr float FREE_SHARE = 0.75f;
 constexpr uint32 PACE_READ_MS = 90000;
 constexpr uint32 LUST_SHAMBLING = 4;
 constexpr float CARRY_SECONDS = 21.0f;
-constexpr size_t CARRIERS_25 = 3;
-constexpr size_t CARRIERS_10 = 1;
 constexpr uint8 LUST_WAVE = 2;
 constexpr int LATE_WAVE_DEALERS = 14;
 

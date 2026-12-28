@@ -348,17 +348,18 @@ void MeasurePace(LateState& st, Creature* boss, std::vector<Player*> const& memb
     st.paceMs = now;
 }
 
-bool IsLastWave(LateState const& st, Creature* boss, std::vector<Player*> const& members, uint32 coming, uint32 now)
+bool IsLastWave(LateState const& st, Creature* boss, std::vector<Player*> const& members, uint32 now)
 {
     uint32 const dealers = DealersOnFoot(members);
-    if (!coming || dealers <= coming || st.paceDealerMs < PACE_MIN_DEALER_MS)
+    uint32 const carriers = boss->GetMap()->Is25ManRaid() ? CARRIERS_25 : CARRIERS_10;
+    if (dealers <= carriers || st.paceDealerMs < PACE_MIN_DEALER_MS)
         return false;
 
     uint32 const shownMs = getMSTimeDiff(st.valkyrWaveMs, now);
     uint32 const limitMs = boss->GetMap()->IsHeroic() ? LAST_WAVE_HEROIC_MS : LAST_WAVE_NORMAL_MS;
     float const leftMs = static_cast<float>(limitMs + (shownMs < GRAB_MS ? GRAB_MS - shownMs : 0));
     float const lossPerMs =
-        PACE_SHARE * static_cast<float>(dealers - coming) * st.paceLostPct / static_cast<float>(st.paceDealerMs);
+        PACE_SHARE * static_cast<float>(dealers - carriers) * st.paceLostPct / static_cast<float>(st.paceDealerMs);
     return boss->GetHealthPct() - PHASE_END_PCT <= lossPerMs * leftMs;
 }
 
@@ -501,14 +502,14 @@ void UpdateValkyrs(LateState& st, Player* bot, Creature* boss, std::vector<Playe
                 carriers.push_back(&info);
 
     bool const two = phase == IccLichKingPhaseId::Two;
-    uint32 const coming = static_cast<uint32>(
-        std::count_if(st.valkyrs.begin(), st.valkyrs.end(), [&st](ValkyrInfo const& info)
-                      { return !info.carrier && InWave(st, info); }));
-    bool const waveUp = coming || !carriers.empty();
-    MeasurePace(st, boss, members, two && !waveUp, now);
-    bool const starts =
-        carriers.empty() && (!boss->HealthAbovePct(PUSH_PCT) || IsLastWave(st, boss, members, coming, now));
-    st.push = two && ((st.push && waveUp) || starts);
+    bool const shown = std::any_of(st.valkyrs.begin(), st.valkyrs.end(), [&st](ValkyrInfo const& info)
+                                   { return info.free && !st.carriedMs.count(info.guid); });
+    bool const carried =
+        std::any_of(st.valkyrs.begin(), st.valkyrs.end(), [](ValkyrInfo const& info) { return info.carrier; });
+    MeasurePace(st, boss, members, two && !shown && carriers.empty(), now);
+    bool const starts = carriers.empty() && (!boss->HealthAbovePct(PUSH_PCT) ||
+                                             (shown && IsLastWave(st, boss, members, now)));
+    st.push = two && ((st.push && (shown || carried)) || starts);
     if (carriers.empty() || st.push)
         st.focus = ObjectGuid::Empty;
 

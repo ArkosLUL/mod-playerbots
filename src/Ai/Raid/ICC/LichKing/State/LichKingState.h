@@ -434,6 +434,7 @@ struct ValkyrInfo
 {
     ObjectGuid guid;
     Position pos;
+    bool free = false;
     bool coming = false;
     bool carrier = false;
     bool siphoner = false;
