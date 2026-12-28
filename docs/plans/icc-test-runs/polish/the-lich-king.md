@@ -94,7 +94,7 @@ At 25h A loses most to Val'kyr drops (3.6 of a pull's first six deaths, 2.5 in B
 4. 25h, the second winter: 2.7 dead each.
 5. 25h, Infest in phase two: 75 dead with 12 or more alive, 45 in a carry, nearly all from its tenth cast on (r68's question).
 6. Vile Spirits, 25n: Spirit Burst 1.08 dead a wave.
-7. 25h, his tank dead in phase three with the raid up: 10 before the Berserk, 6 after it, in 7 of 21 pulls. Six within 13 s of a return that crosses (r72's
+7. 25h, his tank dead in phase three with the raid up: 10 before the Berserk, 6 after it, in 7 of 21 pulls. Seven within 13 s of a return that crosses (r72's
    change), two to a swing and Soul Reaper's strike within a second (r72's question).
 8. 25h, phase one Shockwave: 16 dead in 2 pulls (`2ec4d1f28`), the raid walking past with no stun kept.
 9. 25h, Soul Shriek within 40 s of the second Quake: 17 dead; in phase two and the first winter about 25 (`2aad9b056`): the doc's Known gaps,
@@ -181,7 +181,7 @@ begun with 20 or more 13 → 16 (aim 19), a later Bloodlust in 29 of 30.
 
 **1. His tank dead with the raid up** (failure 7): 16 in 7 pulls, 10 before the Berserk. The other 6 are the Berserk's; the reader now splits them.
 
-- 6 of the 10 fall within 13 s of a return from his sword. He casts Defile within a second of it onto the stacked raid, which at the second and later returns also starts over the middle to
+- 7 of the 10 fall within 13 s of a return from his sword, at 6 returns. He casts Defile within a second of it onto the stacked raid, which at the second and later returns also starts over the middle to
   its new camp. The target ran by the camp from before the crossing and towards the middle, so the puddle landed on the raid's way: whoever stood within 13 yd stepped off, waited out the
   cast and then walked round it.
 - 13 such returns with 17 or more alive: half the healers were over at a median 6.8 s. His first swings land at 4-8 s, Soul Reaper's strike at 7-11 s. Later than 6 s his tank died in 5
@@ -196,9 +196,10 @@ A looser stack replayed: 0-14% fewer hits.
 
 **The change** (phase three, every size and difficulty):
 
-1. **The target runs off everyone's way** when more than half the raid has 10 yd or more to its place: to the nearest spot within 18 yd that is 12 yd or more from every
+1. **The target runs off everyone's way** when more than half of those with a place (of the players only a tank) have 10 yd or more to it: to the nearest spot within 18 yd that is 12 yd or more from every
    raider's line to its place, away from the camp, 40 yd from the middle at most. None there: the old rule.
-2. **The crossing is known first:** the tick picks the camp before the run spot, and picks the spot again when the camp moves within 1 s of the cast.
+2. **The crossing is known first:** the tick picks the camp before the run spot (phase two too), and picks the spot again when the camp moves within 1 s of the cast,
+   as well as the spread from a target that does not run.
 3. **Who is clear in time walks on:** a raider whose own walk takes it 14 yd off the landing before the cast ends no longer stops for it. Not the soaker nor whoever walks a trap off.
 
 **Why anybody walks:** nobody walks more; the target runs up to 18 yd, not 30. Replayed on those returns, raiders that go straight / wait / go round: 292 / 27 / 53 → 369 / 1 / 2; at first

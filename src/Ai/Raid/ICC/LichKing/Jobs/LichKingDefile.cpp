@@ -74,6 +74,7 @@ bool FindRunOffWay(LateState const& st, Player* finder, Player* target, Position
         return false;
 
     std::vector<std::pair<Position, Position>> ways;
+    size_t placed = 0;
     size_t walking = 0;
     for (Player* member : LkMembersOnMap(finder))
     {
@@ -82,12 +83,12 @@ bool FindRunOffWay(LateState const& st, Player* finder, Player* target, Position
 
         Position want = member->GetPosition();
         std::string note;
-        StackSpotOf(st, member, IccLichKingPhaseId::Three, want, note);
+        placed += StackSpotOf(st, member, IccLichKingPhaseId::Three, want, note) ? 1 : 0;
         ways.emplace_back(member->GetPosition(), want);
         walking += member->GetExactDist2d(want) >= DEFILE_WALKS_FROM ? 1 : 0;
     }
 
-    if (walking * 2 <= ways.size())
+    if (walking * 2 <= placed)
         return false;
 
     std::vector<HazardCircle> circles;
@@ -409,8 +410,11 @@ void DetectDefileCast(LateState& st, Player* bot, uint32 now)
     bool const campMoved = !fresh && st.side.Get() && since <= DEFILE_RETHINK_MS &&
                            st.camp.GetExactDist2d(st.defileCamp) > DEFILE_CAMP_MOVED;
     if (campMoved)
+    {
+        st.spreading = false;
         for (auto& entry : st.bots)
             entry.second.defileFor = 0;
+    }
 
     if (cast.targetGuid && (fresh || campMoved) && since <= window)
     {
