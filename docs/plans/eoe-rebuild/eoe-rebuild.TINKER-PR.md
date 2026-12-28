@@ -1,8 +1,10 @@
 # Tinker PR: draft text
 
 Branch `tinker-usage`, `b0529810d`, local only, base `upstream/test-staging` `57707acec`. Checks passed.
-Open: the in-game test on a temporary server (with the countdown and Malygos PRs, on the user's go), `/self-review` (only the user
-can start it), the user's go on this text, push, opening as a draft.
+Tested 2026-12-28 on the temporary server, twice with the same result: warrior, mage and priest with engineering got the enchant from
+`maintenance` and used it about once a minute on a boss dummy (0 to 3 s, 61 to 65 s, 121 to 130 s), never out of combat. A rogue
+without engineering kept its enchant and used nothing.
+Open: `/self-review` (only the user can start it), the user's go on this text, push, opening.
 
 Title: `feat(Ai/Base): Let engineers use Hyperspeed Accelerators in combat`
 
@@ -46,7 +48,7 @@ Bots with engineering do a bit more damage or healing, like a player with that p
 - [ ] No
 - [x] Yes (say what you used it for and which parts it wrote)
 
-Yes. I used Claude Code, and it wrote all of the code. TODO: name the in-game test once it is done.
+Yes. I used Claude Code, and it wrote all of the code. The steps above were run in game with AzerothGhost, on a warrior, a mage and a priest with engineering and a rogue without it.
 
 - [ ] I have read and understood the [AC guidelines for AI Agentic Engineering](https://www.azerothcore.org/wiki/agentic-engineering) (required if you ticked Yes)
 
