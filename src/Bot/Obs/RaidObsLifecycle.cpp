@@ -345,10 +345,16 @@ void ProcessPendingBossState(Map* map, uint32 instanceId)
                     if (open->marked)
                         CloseSession(instanceId, "idle");
                     else
+                    {
                         open->Rename(SlugOf(registered));
+                        open->bossId = bossId;
+                    }
                 }
 
                 OpenSession(map, FindEngagedBoss(map), "bossstate", registered);
+                if (ObsSession* live = FindSession(instanceId);
+                    live && (!live->bossId || script->GetBossState(*live->bossId) != IN_PROGRESS))
+                    live->bossId = bossId;
                 break;
             }
             case DONE:
@@ -358,7 +364,9 @@ void ProcessPendingBossState(Map* map, uint32 instanceId)
                 CloseSession(instanceId, "wipe");
                 break;
             case NOT_STARTED:
-                CloseSession(instanceId, "reset");
+                if (ObsSession const* live = FindSession(instanceId);
+                    !live || !live->bossId || *live->bossId == bossId)
+                    CloseSession(instanceId, "reset");
                 break;
             default:
                 break;

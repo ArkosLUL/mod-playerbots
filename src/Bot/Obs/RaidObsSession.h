@@ -16,6 +16,7 @@
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -255,6 +256,7 @@ public:
     uint32 instanceId = 0;
     Map* map = nullptr;
     std::string bossSlug;
+    std::optional<uint32> bossId;
     std::string path;
 
     uint32 startMs = 0;
