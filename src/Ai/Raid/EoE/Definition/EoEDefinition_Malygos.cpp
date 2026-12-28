@@ -169,16 +169,13 @@ void DefineMalygos(EncounterBuilder& e)
 
     e.Block("malygos", Role::Any, Rule<&OffHeldBoss>, Family::Taunt);
     e.Block("malygos", Role::Any, Rule<&InPhase<MalygosPhase::P1>>,
-            Family::Flee | Family::RunAway | Family::Blink | Family::Disengage);
-    e.Block("malygos", Role::Any, Rule<&InPhase<MalygosPhase::P1>>, Family::Follow);
-    e.Block("malygos", Role::Dps, Rule<&InPhase<MalygosPhase::P1>>, Family::DropTarget);
+            Family::Flee | Family::RunAway | Family::Blink | Family::Disengage | Family::Follow);
+    e.Block("malygos", Role::Dps, Rule<&InPhase<MalygosPhase::P1>>, Family::DropTarget | Family::DpsAssist);
     e.Block("malygos", Role::Any, Rule<&HasMalygos>, Family::Reach | Family::ReachHeal);
     e.Block("malygos", Role::Any, Rule<&MainTankWaits>, Family::Reach | Family::Charge);
-    e.OwnTargeting("malygos", Role::Dps, Rule<&InPhase<MalygosPhase::P1>>, Family::DpsAssist);
     e.OwnMovement("malygos", Role::Any, Rule<&OffMainTank>, Family::ReachHeal,
                   {"malygos position", "malygos target", "malygos kill power spark"});
-    e.Block("malygos", Role::Any, Rule<&OffMainTank>, Family::Charge);
-    e.Block("malygos", Role::Any, Rule<&OffMainTank>, Family::TankAssist);
+    e.Block("malygos", Role::Any, Rule<&OffMainTank>, Family::Charge | Family::TankAssist);
 
     e.Block("malygos", Role::Any, Rule<&HoldsSummons>, 0, {"force of nature", "army of the dead", "shadowfiend"});
     e.Block("malygos", Role::Any, Rule<&SpeedKillHoldsPetStuns>, 0, {"toggle pet spell"});

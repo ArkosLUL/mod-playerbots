@@ -131,10 +131,7 @@ std::vector<Unit*> const& AttackableAdds(Player* bot)
                 });
 }
 
-bool InSpellReach(Player* bot, Unit* unit, float margin = 0.0f)
-{
-    return bot->IsWithinCombatRange(unit, sPlayerbotAIConfig.SpellDistance + margin);
-}
+bool InSpellReach(Player* bot, Unit* unit) { return bot->IsWithinCombatRange(unit, sPlayerbotAIConfig.SpellDistance); }
 
 Unit* HastedLord(Player* bot)
 {
@@ -172,13 +169,8 @@ void SendPetToLord(Player* bot)
 
 bool KeepsAdd(Player* bot, Unit* current, Unit* other)
 {
-    if (!current || !current->IsAlive() || current->GetEntry() != other->GetEntry())
-        return false;
-    if (!PlayerbotAI::IsRanged(bot) || InSpellReach(bot, current))
-        return true;
-
-    return current->GetEntry() == NPC_SCION_OF_ETERNITY && InSpellReach(bot, current, SCION_REACH_MARGIN) &&
-           !InSpellReach(bot, other, -SCION_REACH_MARGIN);
+    return current && current->IsAlive() && current->GetEntry() == other->GetEntry() &&
+           (!PlayerbotAI::IsRanged(bot) || InSpellReach(bot, current) || !InSpellReach(bot, other));
 }
 
 char const* LordSummon(Player* bot)

@@ -275,14 +275,15 @@ cache.
   round every other tick. The bubble is **latched by GUID** and spread by group slot, or bots hop
   between bubbles as they shrink. Melee and tanks skip it while a Nexus Lord is near or a free disk
   waits: they owe the raid a dead Lord and then a ride.
-- **Targets**: a Nexus Lord or Scion only inside `spellDistance` by **`IsWithinCombatRange`**, as
-  the Scions hover 20–30 yd up. A held add is kept **by GUID**: matching on entry welded bots to an
-  add they could never reach, and re-picking flipped two equidistant Scions forever. Lords come
-  first for everyone, except for half the ranged [after a speed kill's
+- **Targets**: ranged take a Nexus Lord or Scion inside `spellDistance` by
+  **`IsWithinCombatRange`**, as the Scions hover 20–30 yd up, and one further out only while neither
+  kind is in reach. A held add is kept **by GUID**: matching on entry welded bots to an add they
+  could never reach, and re-picking flipped two equidistant Scions forever. Lords come first for
+  everyone, except for half the ranged [after a speed kill's
   burn](#after-the-burn-the-adds-from-the-pools).
-- **A ranged bot keeps its Scion up to 3 yd past its reach** (`SCION_REACH_MARGIN`) unless another
-  is 3 yd inside it: their circle runs along that line, and with one limit for taking and keeping,
-  bots swapped back and forth.
+- **A ranged bot swaps its add for one of the same kind only from out of reach to in reach**
+  (`KeepsAdd`): taking the nearest while none was in reach swapped Scions back and forth. A margin
+  past the reach instead leaves the target out of reach for longer.
 - **A healer keeps the add it targets until that dies or is 8 yd past its reach** (`TargetsAdd`
   blocks `dps assist`): the generic pick takes one up to 5 yd past, and swapped between two Lords.
 - `AimsAtScion` zeroes `tank assist` onto a Scion: that tank ends up standing under it. A `Block` on
