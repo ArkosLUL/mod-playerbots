@@ -764,6 +764,35 @@ class HalionReader(unittest.TestCase):
         self.assertIn("physical warrior 3.00 (n 1), physical paladin 0.00 (n 0)", text)
         self.assertIn("the same over all tanks: physical 1.02 (n 1), twilight 0.00 (n 0)", text)
 
+    def test_both_outside_healers_crossing_at_once_and_the_tank_who_fell_then_are_counted(self):
+        extras = [{"g": 9200 + index, "n": f"Extra{index}", "r": "ranged", "c": 8, "h": 0} for index in range(20)]
+
+        def moving(guid: int, moves: bool) -> list:
+            found = row(guid)
+            found[halion.SNAP_MOVING] = int(moves)
+            return found
+
+        def scene(when: int) -> dict:
+            return {"t": when * 1000, "e": "snap", "hz": [], "u": [
+                row(HALION, target=TANK if when <= 144 else INNER), row(TWILIGHT, target=INNER),
+                *(row(guid) for guid in (TANK, INNER)), moving(PRIEST, 140 <= when < 146), moving(PALADIN, 142 <= when < 148),
+                *(row(9200 + index) for index in range(20))]}
+        records = [rec for rec in pull() if rec["e"] not in ("snap", "death", "end")]
+        records[0]["roster"] = records[0]["roster"] + extras
+        trace = load([records[0], *sorted([
+            *records[1:], *(scene(when) for when in range(130, 161)),
+            note(140_000, "hal.walk", "cross", PRIEST), note(146_000, "hal.walk", "none", PRIEST),
+            note(142_000, "hal.walk", "cross", PALADIN), note(148_000, "hal.walk", "none", PALADIN),
+            {"t": 144_500, "e": "death", "g": TANK, "killer": HALION, "rewind": []},
+            {"t": 150_500, "e": "death", "g": INNER, "killer": HALION, "rewind": []},
+            {"t": 151_000, "e": "death", "g": 9200, "killer": HALION,
+             "rewind": [[151_000, HALION, halion.METEOR_HITS[0], 80_000]]},
+            ], key=lambda rec: rec.get("t", -1)), {"t": 200_000, "e": "end", "out": "wipe"}])
+        found = halion.cross_row(trace, halion.raid_frames(trace))
+        self.assertEqual(found, {"crossing": 4000, "held": 30_000, "fell": 1, "falls": 2, "burnt": 1, "healers": 0})
+        text = "\n".join(halion.cross_lines([found]))
+        self.assertIn("20 or more up: 13.3% of the time a tank held Halion; 1 of his 2 dead tanks fell then", text)
+
     def test_the_balance_counts_strong_dragons_late_waves_and_who_took_over(self):
         prompt, late = (1 << 32) + 6, (1 << 32) + 7
         other = 9110

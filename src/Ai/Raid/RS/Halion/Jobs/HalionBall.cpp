@@ -86,6 +86,12 @@ void FlipFlank(HalionState& state)
     Restamp(state);
 }
 
+void CrossUnder(HalionState& state)
+{
+    state.meteor.ballCrosses = true;
+    FlipFlank(state);
+}
+
 Point ShooterSlotOf(HalionState const& state, Player* bot, float side, Point from, std::vector<Circle> const& fires,
                     std::vector<Circle> const& crowders, Arms const* arms)
 {
@@ -251,6 +257,18 @@ float MeteorLandsIn(HalionState const& state, uint32 now)
     return MeteorPending(state, now) ? static_cast<float>(METEOR_FALLS_MS - since) / 1000.0f : 0.0f;
 }
 
+Circle MeteorBlast(HalionState const& state) { return {state.meteor.arms.at, METEOR_BLAST}; }
+
+float ClearOfBlastIn(HalionState const& state, Player* bot, Point to)
+{
+    return RsHalionPlan::YardsToClear(At(bot), to, MeteorBlast(state), nullptr, 0.0f) / RunSpeed(bot);
+}
+
+float ClearOfArmsIn(HalionState const& state, Player* bot, Point to)
+{
+    return RsHalionPlan::YardsToClear(At(bot), to, MeteorBlast(state), &state.meteor.arms, ARM_KEEP) / RunSpeed(bot);
+}
+
 void UpdateMeteor(HalionState& state, Player* bot, uint32 now)
 {
     ObjectGuid newest;
@@ -281,6 +299,9 @@ void UpdateMeteor(HalionState& state, Player* bot, uint32 now)
     Player* tank = HolderOf(state, bot, Duty::PhysicalTank);
     if (tank && state.physical.active && Distance(mark->at, At(tank)) <= ON_TANK_WITHIN)
     {
+        if (Distance(mark->at, BallCentre(state)) < METEOR_BLAST)
+            CrossUnder(state);
+
         Point const ball = BallCentre(state);
         state.meteor.onTank = true;
         state.meteor.tankFar =
@@ -298,7 +319,7 @@ void UpdateMeteor(HalionState& state, Player* bot, uint32 now)
     }
 
     state.meteorOn = HalionMark::Ball;
-    FlipFlank(state);
+    CrossUnder(state);
 }
 
 void UpdateBall(HalionState& state, Player* bot, std::vector<Player*> const& members, uint32 now)

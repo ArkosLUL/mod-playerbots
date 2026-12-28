@@ -214,6 +214,7 @@ void Refresh(HalionState& state, InstanceScript* instance, Player* bot, Creature
     UpdateCarriers(state, bot, members, now);
     UpdateFreedom(state, bot, members, now);
     UpdateBall(state, bot, members, now);
+    DealCrossing(state, members, now);
     UpdateGrips(state, bot, members, now);
     UpdateClump(state, bot, members, now);
     state.led = LedIn(state);

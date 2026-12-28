@@ -153,6 +153,9 @@ struct HalionMeteor
     RsHalionPlan::Arms arms;
     uint32 seenMs = 0;
     bool onTank = false;
+    bool ballCrosses = false;
+    bool healersDealt = false;
+    ObjectGuid lastHealer;
     Point tankFar;
     Point tankNear;
 };

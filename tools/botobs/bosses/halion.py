@@ -217,7 +217,9 @@ BURN_UP = 18
 BURN_JUDGED_MS = 30_000
 DUSK_SHROUD = (75476, 75483, 75484, 75485, 75486)
 SNAP_MANA = 6
+SNAP_MOVING = 8
 SNAP_DEALT = 11
+CROSS_LOOK_MS = 2500
 LEFT_SOON_MS = 7000
 LEFT_TICKS_MS = 4000
 LEFT_JUMP = 45_000
@@ -1782,6 +1784,7 @@ def raid_row(trace: Trace) -> dict:
         "stay": stay_row(trace, frames),
         "taken": taken_row(trace, frames),
         "left": left_row(trace, frames),
+        "cross": cross_row(trace, frames),
     }
 
 
@@ -1818,7 +1821,7 @@ def raid_lines(rows: list[dict]) -> list[str]:
             + race_lines([row["race"] for row in rows]) + guard_lines([row["guard"] for row in rows])
             + balance_lines([row["balance"] for row in rows])
             + stay_lines([row["stay"] for row in rows]) + taken_lines([row["taken"] for row in rows])
-            + left_lines([row["left"] for row in rows]))
+            + left_lines([row["left"] for row in rows]) + cross_lines([row["cross"] for row in rows]))
 
 
 def share(count: int, total: int) -> str:
@@ -2446,6 +2449,50 @@ def left_row(trace: Trace, frames: list) -> dict:
     return out
 
 
+def cross_row(trace: Trace, frames: list) -> dict:
+    """What round 17 changed: how long both outside healers crossed at once under a meteor in phase three, the tanks of
+    Halion who died in that state and in all, and whom meteors and their flames killed with the raid up."""
+    burnt = [death for death in strong_deaths(trace, frames)
+             if (killing_blow(death) or [0, 0, 0])[2] in (*METEOR_HITS, *FLAME_HITS)]
+    out = {"crossing": 0, "held": 0, "fell": 0, "falls": 0, "burnt": len(burnt),
+           "healers": sum(trace.role(death.get("g")) == "heal" for death in burnt)}
+    third = phase_spans(trace).get("3")
+    if not third:
+        return out
+    realms, walks = Realms(trace), rs.values_by_bot(trace, WALK_KEY)
+    healers = [guid for guid in roster_guids(trace) if trace.role(guid) == "heal"]
+    seen_as: list[tuple[int, int, bool]] = []
+    for (when, seen, up), after in zip(frames, frames[1:]):
+        if not third[0] <= when < BERSERK_MS or up < RAID_UP:
+            continue
+        holder = next((row[rs.SNAP_TARGET] for guid, row in seen.items() if trace.entries.get(guid) == HALION), 0)
+        if trace.role(holder) != "tank":
+            continue
+        outside = [guid for guid in healers if guid in seen and seen[guid][rs.SNAP_HEALTH] > 0
+                   and realms.at(guid, when) == PHYSICAL]
+        both = len(outside) > 1 and all(rs.value_at(walks.get(guid, []), when) == "cross" and seen[guid][SNAP_MOVING]
+                                        for guid in outside)
+        span = min(after[0] - when, rs.SNAP_GAP_MS)
+        out["held"] += span
+        out["crossing"] += both * span
+        seen_as.append((when, holder, both))
+    for death in strong_deaths(trace, frames):
+        last = [both for when, holder, both in seen_as if holder == death.get("g")
+                and death["t"] - CROSS_LOOK_MS <= when < death["t"]]
+        out["falls"] += bool(last)
+        out["fell"] += bool(last) and 2 * sum(last) >= len(last)
+    return out
+
+
+def cross_lines(rows: list[dict]) -> list[str]:
+    """`cross_row` over pulls, each figure with its aim and what it was before round 17."""
+    return [f"both outside healers crossing at once after 50%, {RAID_UP} or more up: "
+            f"{total_of(rows, 'crossing') / max(total_of(rows, 'held'), 1):.1%} of the time a tank held Halion; "
+            f"{total_of(rows, 'fell')} of his {total_of(rows, 'falls')} dead tanks fell then" + CROSS_WAS["crossing"],
+            f"killed by a meteor or its flames, {RAID_UP} or more up: {total_of(rows, 'burnt')}, "
+            f"{total_of(rows, 'healers')} of them healers" + CROSS_WAS["burnt"]]
+
+
 def left_lines(rows: list[dict]) -> list[str]:
     """`left_row` over pulls, each figure with its aim and what it was before round 15."""
     left = [when for row in rows for when in row["left"]]
@@ -2550,8 +2597,10 @@ WEAK_WAS = {("1", PHYSICAL): "; no aim, was 82% on a paladin and 94% on a warrio
 LEFT_WAS = {"left": "; aim 8 in 60 pulls, 5 s and 4, back out at 20 pulls or over 7 s, was 20, 3.6 s and 20, before that 13, 3.3 s "
                     "and 8",
             "saved": "; aim 10 in 60 pulls, was none",
-            "either": "; aim 0.21 outside, back out over 0.30, was 0.28 and 0.08",
+            "either": "; aim 0.17 outside, back out over 0.22, was 0.20 and 0.05, before that 0.28 and 0.08",
             "held": "; no aim, was 0.23 for a paladin and 0.36 for a warrior outside, 0.00 and 0.12 inside"}
+CROSS_WAS = {"crossing": "; aim under 2% and 5 in 60 pulls, back out at 5% or 10, was 6.3% and 13 of 40",
+             "burnt": "; aim 25 and 3 in 60 pulls, back out over 45 or at 7, was 36 and 3"}
 AHEAD_WAS = {"bursts": "was 11 of 30 pulls, 16 deaths, 8 with one under way",
              "kills": "aim 24 of 30, was 8 of 30, before that 0 of 30",
              "under": "was 64%",

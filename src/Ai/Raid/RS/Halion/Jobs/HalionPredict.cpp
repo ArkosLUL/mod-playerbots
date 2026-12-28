@@ -55,15 +55,15 @@ HalionStep StepOf(HalionState const& state, Player* player)
     return mine != state.mine.end() ? mine->second.step : HalionStep::None;
 }
 
-bool OnlyShifts(HalionState const& state, Player* healer)
+bool HealsWithInstantsOnly(HalionState const& state, Player* healer)
 {
     HalionStep const step = StepOf(state, healer);
-    return step == HalionStep::Stand || step == HalionStep::Halt;
+    return step == HalionStep::Stand || step == HalionStep::Halt || step == HalionStep::Cross;
 }
 
 bool WalksForItsLife(HalionState const& state, Player* healer)
 {
-    return StepOf(state, healer) != HalionStep::None && !OnlyShifts(state, healer);
+    return StepOf(state, healer) != HalionStep::None && !HealsWithInstantsOnly(state, healer);
 }
 
 std::vector<PredictiveHealing::Healer> HealersIn(HalionState const& state, std::vector<Player*> const& members)
@@ -170,7 +170,7 @@ void PredictIn(HalionState& state, Player* bot, HalionRealm realm, uint32 now)
 
     fight.healers = HealersIn(state, fight.members);
     fight.busy = [&state](Player* healer) { return WalksForItsLife(state, healer) || HealsHimself(state, healer); };
-    fight.instantsOnly = [&state](Player* healer) { return OnlyShifts(state, healer); };
+    fight.instantsOnly = [&state](Player* healer) { return HealsWithInstantsOnly(state, healer); };
     fight.beaconFeed = [&fight, held](Player* healer) { return LowestHurt(fight.members, healer, held); };
     fight.dying = &IsDying;
     PredictiveHealing::Run(prediction, bot, fight, now);
@@ -234,6 +234,6 @@ Player* GetHalionSpikeHeal(PlayerbotAI* botAI, PredictiveHealing::SpikeAnswer& a
 bool CastHalionSpikeHeal(PlayerbotAI* botAI, PredictiveHealing::SpikeAnswer const& answer, Player* tank)
 {
     HalionState const* state = LiveState(botAI);
-    return state && PredictiveHealing::CastSpike(botAI, answer, tank, OnlyShifts(*state, botAI->GetBot()));
+    return state && PredictiveHealing::CastSpike(botAI, answer, tank, HealsWithInstantsOnly(*state, botAI->GetBot()));
 }
 }

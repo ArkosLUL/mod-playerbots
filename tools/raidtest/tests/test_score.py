@@ -108,6 +108,10 @@ class Weakest(unittest.TestCase):
         self.assertIn("too slow, 1 of its 1 failed pull ran into the Berserk at 10:00",
                       score.main_problem(designs[0], designs, "sindragosa", "25h"))
 
+    def test_a_raid_already_down_at_the_berserk_was_not_too_slow(self):
+        designs = score.designs_of("sindragosa", raid([pull("wipe", 620, fell(400))], [pull()], [pull()]))
+        self.assertNotIn("too slow", score.main_problem(designs[0], designs, "sindragosa", "25h"))
+
     def test_a_pace_past_the_berserk_is_too_slow_before_anyone_reaches_it(self):
         slow = [100.0 - step for step in range(31)]
         designs = score.designs_of("sindragosa", raid([pull("wipe", 300, fell(300), curve=slow)], [pull()], [pull()]))
