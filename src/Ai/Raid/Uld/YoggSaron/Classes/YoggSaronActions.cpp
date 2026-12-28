@@ -350,7 +350,7 @@ bool YoggSaronPhase1StationAction::Execute(Event /*event*/)
 
 bool YoggSaronPhase2SpacingAction::Collect(HazardSet& set)
 {
-    inDeathRay = false;
+    _cutsWalk = false;
     rays.clear();
 
     for (Unit* guardian :
@@ -360,17 +360,23 @@ bool YoggSaronPhase2SpacingAction::Collect(HazardSet& set)
         set.fallback.emplace_back(guardian->GetPosition(), ULDUAR_YOGG_SARON_SHADOW_NOVA_CLEAR_RADIUS);
     }
 
-    std::list<Creature*> found;
-    bot->GetCreatureListWithEntryInGrid(found, NPC_DEATH_RAY,
-                                        SearchRadius() + ULDUAR_YOGG_SARON_DEATH_RAY_CLEAR_RADIUS);
-    for (Creature* ray : found)
+    std::vector<YoggSaronRayLeg::Leg> const legs =
+        YoggSaronDeathRayLegs(bot, SearchRadius() + ULDUAR_YOGG_SARON_DEATH_RAY_CLEAR_RADIUS);
+    for (YoggSaronRayLeg::Leg const& leg : legs)
     {
-        if (!ray->IsAlive())
-            continue;
+        Position const ray(leg.fromX, leg.fromY, bot->GetPositionZ());
+        rays.push_back(ray);
+        set.hazards.emplace_back(ray, ULDUAR_YOGG_SARON_DEATH_RAY_DODGE_CLEAR_RADIUS);
+        _cutsWalk = _cutsWalk || YoggSaronRayLeg::Threatens(leg, bot->GetPositionX(), bot->GetPositionY(),
+                                                            ULDUAR_YOGG_SARON_DEATH_RAY_DODGE_CLEAR_RADIUS,
+                                                            ULDUAR_YOGG_SARON_DEATH_RAY_LEG_CLEAR_RADIUS);
+    }
 
-        rays.push_back(ray->GetPosition());
-        set.hazards.emplace_back(ray->GetPosition(), ULDUAR_YOGG_SARON_DEATH_RAY_CLEAR_RADIUS);
-        inDeathRay = inDeathRay || bot->GetExactDist2d(ray) < ULDUAR_YOGG_SARON_DEATH_RAY_CLEAR_RADIUS;
+    for (Position const& holder : YoggSaronEndingMaladies(botAI))
+    {
+        set.hazards.emplace_back(holder, ULDUAR_YOGG_SARON_MALADY_CLEAR_RADIUS);
+        set.fallback.emplace_back(holder, ULDUAR_YOGG_SARON_MALADY_CLEAR_RADIUS);
+        _cutsWalk = _cutsWalk || bot->GetExactDist2d(holder) < ULDUAR_YOGG_SARON_MALADY_CLEAR_RADIUS;
     }
 
     set.hazards.emplace_back(ULDUAR_YOGG_SARON_MIDDLE, ULDUAR_YOGG_SARON_BODY_KNOCKBACK_CLEAR_RADIUS);
@@ -378,10 +384,22 @@ bool YoggSaronPhase2SpacingAction::Collect(HazardSet& set)
     std::vector<Position> wedges = GetYoggSaronCrushWedges(botAI, SearchRadius() + ULDUAR_YOGG_SARON_CRUSH_RANGE);
     if (!wedges.empty())
     {
-        set.clear = [wedges](float x, float y)
+        set.fallbackClear = [wedges](float x, float y)
         { return !InYoggSaronCrushWedge(wedges, x, y, ULDUAR_YOGG_SARON_CRUSH_CLEAR_ARC); };
+    }
 
-        set.fallbackClear = set.clear;
+    if (!wedges.empty() || !legs.empty())
+    {
+        set.clear = [legs, offWedges = set.fallbackClear](float x, float y)
+        {
+            if (offWedges && !offWedges(x, y))
+                return false;
+
+            auto const passes = [x, y](YoggSaronRayLeg::Leg const& leg)
+            { return YoggSaronRayLeg::Gap(leg, x, y) < ULDUAR_YOGG_SARON_DEATH_RAY_LEG_CLEAR_RADIUS; };
+
+            return std::none_of(legs.begin(), legs.end(), passes);
+        };
     }
 
     set.fallback.emplace_back(ULDUAR_YOGG_SARON_MIDDLE, ULDUAR_YOGG_SARON_BODY_KNOCKBACK_CLEAR_RADIUS);

@@ -15,6 +15,7 @@
 #include "ObjectGuid.h"
 #include "Position.h"
 #include "UldData.h"
+#include "YoggSaronRayLeg.h"
 
 class PlayerbotAI;
 class Creature;
@@ -70,6 +71,7 @@ enum UlduarYoggSaronIds
     SPELL_BRAIN_LINK_DAMAGE = 63803,
     SPELL_BRAIN_LINK_OK = 63804,
     SPELL_MALADY_OF_THE_MIND = 63830,
+    SPELL_MALADY_OF_THE_MIND_JUMP = 63881,
     SPELL_SHADOW_BARRIER = 63894,
     SPELL_TELEPORT_TO_CHAMBER = 63997,
     SPELL_TELEPORT_TO_ICECROWN = 63998,
@@ -260,6 +262,11 @@ inline constexpr float ULDUAR_YOGG_SARON_BRAIN_PHASE_3_SHARE = 0.3f;
 
 inline constexpr float ULDUAR_YOGG_SARON_DEATH_RAY_TRIGGER_RADIUS = 9.0f;
 inline constexpr float ULDUAR_YOGG_SARON_DEATH_RAY_CLEAR_RADIUS = 14.0f;
+inline constexpr float ULDUAR_YOGG_SARON_DEATH_RAY_DODGE_RADIUS = 9.0f;
+inline constexpr float ULDUAR_YOGG_SARON_DEATH_RAY_DODGE_CLEAR_RADIUS = 11.0f;
+inline constexpr float ULDUAR_YOGG_SARON_DEATH_RAY_LEG_LENGTH = 9.0f;
+inline constexpr float ULDUAR_YOGG_SARON_DEATH_RAY_LEG_RADIUS = 6.0f;
+inline constexpr float ULDUAR_YOGG_SARON_DEATH_RAY_LEG_CLEAR_RADIUS = 8.0f;
 inline constexpr int32 ULDUAR_YOGG_SARON_DEATH_RAY_CAST_FINISH_MS = 500;
 inline constexpr uint32 ULDUAR_YOGG_SARON_DEATH_RAY_CAST_CUT_SCAN_MS = 250;
 
@@ -278,7 +285,9 @@ inline constexpr float ULDUAR_YOGG_SARON_BRAIN_LINK_RANGE = 20.0f;
 inline constexpr float ULDUAR_YOGG_SARON_BRAIN_LINK_CLOSE = 15.0f;
 inline constexpr uint32 ULDUAR_YOGG_SARON_BRAIN_LINK_PAIR_TTL_MS = 3000;
 
-inline constexpr float ULDUAR_YOGG_SARON_MALADY_SPREAD_RADIUS = 15.0f;
+inline constexpr float ULDUAR_YOGG_SARON_MALADY_DODGE_RADIUS = 14.0f;
+inline constexpr float ULDUAR_YOGG_SARON_MALADY_CLEAR_RADIUS = 15.0f;
+inline constexpr int32 ULDUAR_YOGG_SARON_MALADY_DODGE_MS = 3000;
 
 inline constexpr float ULDUAR_YOGG_SARON_HAND_OF_PROTECTION_RANGE = 30.0f;
 inline constexpr uint32 ULDUAR_YOGG_SARON_SQUEEZE_CLAIM_MS = 3000;
@@ -611,6 +620,12 @@ bool YoggSaronWalkMeetsDeathRay(Player* bot, float x, float y);
 bool YoggSaronHoldWalkForDeathRay(PlayerbotAI* botAI);
 
 bool YoggSaronDeathRayNear(PlayerbotAI* botAI);
+
+std::vector<YoggSaronRayLeg::Leg> YoggSaronDeathRayLegs(Player* bot, float radius);
+
+bool YoggSaronDeathRayComing(Player* bot);
+
+std::vector<Position> YoggSaronEndingMaladies(PlayerbotAI* botAI);
 
 bool YoggSaronBodyDetour(Player* bot, Position const& destination, Position& waypoint);
 

@@ -29,6 +29,7 @@ from raidobs.probes import emitted_keys, holder_spans, latch_spans, silent_keys 
 from raidobs.space import show_share, threat_share  # noqa: E402
 from raidobs.stuck import IDLE_MS, idle_windows, veto_counts  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, death_records, is_player, notes, roster_guids  # noqa: E402
+from raidobs.walks import bots_of  # noqa: E402
 
 NPC_GUARDIAN = 33136
 NPC_YOGG_SARON = 33288
@@ -366,6 +367,12 @@ SPELL_BLESSINGS = {20217: "Kings", 25898: "Kings", 48932: "Might", 48934: "Might
 BRAIN_REACH_SLACK = 1.0
 ROOM_RADIUS = 60.0
 SPELL_MALADY = (63830, 63881)
+SPELL_MALADY_JUMP = 63881
+PLATFORM_DODGES = ("yogg-saron phase 2 spacing action", "yogg-saron malady of the mind action")
+WALK_JOBS = {"yogg-saron move to enter portal action": "takes its portal",
+             "yogg-saron move to exit portal action": "leaves before Induce Madness",
+             "yogg-saron illusion room action": "opens the brain room",
+             "yogg-saron brain spot action": "reaches the Brain"}
 # Phase 3 starts when the Brain drops under this, and the exit leaves from anywhere then.
 BRAIN_PHASE_3_PCT = 30.0
 
@@ -8674,6 +8681,22 @@ def brain_lust(waves: list[int], brain: list[list], casts: list[int], stop: int)
             "fourth": len(waves) > BRAIN_LUST_TRIP}
 
 
+def walk_areas(trace: Trace) -> list:
+    """None beyond the learned ones. raidtest's `hook_reader` skips a reader without such a function, and WALK_JOBS
+    with it."""
+    return []
+
+
+def ray_hits(trace: Trace) -> int:
+    """How often a Death Ray caught a raider, ticks within DEATH_RAY_LOOK_MS of the last counted once."""
+    roster, last, caught = roster_guids(trace), {}, 0
+    for rec in trace.of("dmg"):
+        if rec.get("sp") in SPELL_DEATH_RAY_DAMAGE and rec.get("d") in roster:
+            caught += rec["t"] - last.get(rec["d"], -DEATH_RAY_LOOK_MS - 1) > DEATH_RAY_LOOK_MS
+            last[rec["d"]] = rec["t"]
+    return caught
+
+
 def survival_row(trace: Trace) -> dict:
     """What a pull's fight for Sanity and for the tanks came to, whichever Keepers helped and however far it got."""
     roster = roster_guids(trace)
@@ -8711,7 +8734,10 @@ def survival_row(trace: Trace) -> dict:
            "charms": [(when, guid, next((phase for phase, start, stop in spans if start <= when <= stop), 0),
                        guid in teleported) for guid, when in sorted(charmed.items(), key=lambda item: item[1])],
            "walking": states["walking"], "standing": states["still with a target"] + states["still without"],
-           "walks": walks, "phase3": None,
+           "walks": walks, "phase3": None, "rays": ray_hits(trace),
+           "dodged": sum(walk.ms for bot in bots_of(trace, end).values() for walk in bot.walks
+                         if walk.rule in PLATFORM_DODGES) / 1000,
+           "jumps": sum(rec.get("sp") == SPELL_MALADY_JUMP and not rec.get("r") for rec in trace.of("aura")),
            "low": min((rec.get("st", 0) for rec in sanity if not rec.get("r")), default=None)}
     if span is None:
         return row
@@ -8814,6 +8840,7 @@ SURVIVAL_WAS = {
                   "beside": "was 90% and 0.63", "area": "was 2.23 of 3.00, 89% back", "tank": "was 204 s in 14 of 30",
                   "burn": "was 164 s and 53 s", "mauled": "was 1.73",
                   "defenses": "was 10.2, 3.0 over it, 49 of 217 and 41 of 90", "saves": "was 2.5 and 0.3",
+                  "dodges": "was 417 s, 3.8 and 11 on 3fdde6d96",
                   "flips": "was melee 10.1 (0.07), ranged 2.2 (0.20), hunter 2.6 (0.10), heal 2.5 (0.03)",
                   "full": "was 23%"},
     "Freya": {"kills": "was 29 of 30, three waves in 30", "trips": "was 29, 26 and 15%",
@@ -8824,6 +8851,7 @@ SURVIVAL_WAS = {
               "beside": "was 98% and 0.37", "area": "was 1.20 of 1.40, 91% back", "tank": "was 234 s in 1 of 30",
               "burn": "was 129 s and 41 s", "mauled": "was 0.63",
               "defenses": "was 6.1, 2.1 over it, 10 of 119 and 20 of 64", "saves": "was 1.5 and 0.2",
+              "dodges": "was 361 s, 3.8 and 13 on 177bcd0c2",
               "flips": "was melee 8.6 (0.07), ranged 1.4 (0.07), hunter 1.2 (0), heal 1.5 (0.03)",
               "full": "was 26%"}}
 
@@ -8878,6 +8906,9 @@ def survival_lines(rows: list[dict]) -> list[str]:
         f" {sum(row['standing'] for row in rows) / pulls:.0f} standing{was('skulls')}",
         f"sideways walks: {len(walks) / pulls:.0f}, skull seconds in front of them"
         f" {sum(walk[0] for walk in walks) / pulls:.0f} before the turn, {sum(walk[1] for walk in walks) / pulls:.0f} after",
+        f"dodges on the platform: a median {middle([row['dodged'] for row in rows])} of walking, all bots;"
+        f" Malady of the Mind jumped {sum(row['jumps'] for row in rows) / pulls:.1f} times;"
+        f" raiders hit by a Death Ray {sum(row['rays'] for row in rows)} in all pulls{was('dodges')}",
     ]
     if not late:
         return lines
@@ -9059,7 +9090,8 @@ SECTIONS = (
     ("survival", "whichever Keepers helped: the insane, skull hits taken walking and standing, sideways walks, Sanity"
      " when phase 3 opens, gaze hits by role, early turns, the ranged beside Yogg, area taunts and the hits they"
      " avoided, Guardians off a tank onto a raider and the threat there, Army of the Dead's ghouls, portal waves,"
-     " Heroism in the third trip, the walks back in phase 1, repeated totem calls, Righteous Defense by distance, the"
+     " Heroism in the third trip, the walks back in phase 1, the dodges on the platform with the jumps of Malady of the"
+     " Mind and the raiders a Death Ray hit, repeated totem calls, Righteous Defense by distance, the"
      " raid's saves beside a button that only adds health, the first tank death, 12%% to the kill; with"
      " --window <reports or traces> the same over a set of pulls",
      show_survival),

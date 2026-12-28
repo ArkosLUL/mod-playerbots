@@ -227,10 +227,7 @@ void TickYoggSaronObs(YoggSaronEncounterState& state, PlayerbotAI* botAI)
                 RaidObs::NoteDerived(bot, "yogg.stunned", engaged ? "engage" : "clear");
             }
 
-            RaidObs::NoteDerived(
-                bot, "yogg.deathray",
-                bot->FindNearestCreature(NPC_DEATH_RAY, ULDUAR_YOGG_SARON_DEATH_RAY_TRIGGER_RADIUS, true) ? "inside"
-                                                                                                          : "clear");
+            RaidObs::NoteDerived(bot, "yogg.deathray", YoggSaronDeathRayComing(bot) ? "inside" : "clear");
         }
 
         if (noteHazards)
@@ -441,8 +438,7 @@ void YoggSaronCutCastsInDeathRays(YoggSaronEncounterState& state, PlayerbotAI* b
             continue;
 
         PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
-        if (!memberAI || !memberAI->CanMove() ||
-            !member->FindNearestCreature(NPC_DEATH_RAY, ULDUAR_YOGG_SARON_DEATH_RAY_TRIGGER_RADIUS, true))
+        if (!memberAI || !memberAI->CanMove() || !YoggSaronDeathRayComing(member))
             continue;
 
         memberAI->RequestSpellInterrupt();

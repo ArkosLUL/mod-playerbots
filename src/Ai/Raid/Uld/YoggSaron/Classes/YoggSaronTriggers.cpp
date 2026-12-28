@@ -287,8 +287,14 @@ bool YoggSaronPhase2SpacingTrigger::IsActive()
     if (phase != 2 && phase != 3)
         return false;
 
-    bool hazardNear = bot->FindNearestCreature(NPC_DEATH_RAY, ULDUAR_YOGG_SARON_DEATH_RAY_TRIGGER_RADIUS, true) &&
-                      !YoggSaronPortalDash(botAI);
+    bool hazardNear = YoggSaronDeathRayComing(bot) && !YoggSaronPortalDash(botAI);
+
+    if (!hazardNear)
+    {
+        std::vector<Position> const holders = YoggSaronEndingMaladies(botAI);
+        hazardNear = std::any_of(holders.begin(), holders.end(), [this](Position const& holder)
+                                 { return bot->GetExactDist2d(holder) < ULDUAR_YOGG_SARON_MALADY_DODGE_RADIUS; });
+    }
 
     if (!hazardNear)
     {
@@ -406,17 +412,6 @@ bool YoggSaronPetAutocastTrigger::IsActive()
 }
 
 bool YoggSaronTankRebirthTrigger::IsActive() { return IsYoggSaronFight() && YoggSaronTankRebirthCorpse(botAI); }
-
-bool YoggSaronMaladyOfTheMindTrigger::IsActive()
-{
-    if (!IsPhase2())
-        return false;
-
-    TooCloseToPlayerWithDebuffTrigger tooCloseToPlayerWithDebuffTrigger(botAI);
-    return tooCloseToPlayerWithDebuffTrigger.TooCloseToPlayerWithDebuff(SPELL_MALADY_OF_THE_MIND,
-                                                                        ULDUAR_YOGG_SARON_MALADY_SPREAD_RADIUS) &&
-           botAI->CanMove();
-}
 
 bool YoggSaronPhase3ControlTrigger::IsActive()
 {
