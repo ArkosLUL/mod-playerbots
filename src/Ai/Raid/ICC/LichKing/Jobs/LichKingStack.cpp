@@ -45,8 +45,6 @@ constexpr float CAMP_STEP = 1.0f;
 constexpr int LATTICE_RINGS = 2;
 constexpr int FAR_RINGS = 1;
 constexpr Polar CAMPS[] = {{240.0f, 8.0f}, {300.0f, 12.0f}, {150.0f, 12.0f}};
-constexpr Polar APART[] = {{238.0f, 30.0f}, {281.0f, 30.0f}};
-constexpr float APART_HEALED = 34.0f;
 constexpr float ANCHOR_SLIDE_MAX = 20.0f;
 constexpr float ANCHOR_SLIDE_STEP = 1.0f;
 constexpr float LEFTOVER_BESIDE = 5.0f;
@@ -316,30 +314,7 @@ bool StandsInCamp(Player* member) { return PlayerbotAI::IsRanged(member) || IsLk
 
 bool StandsFar(LateState const& st, Player* member)
 {
-    if (st.farNodes.empty() || !StandsInCamp(member))
-        return false;
-
-    return CampOnEdge(st) ? member->getClass() == CLASS_HUNTER : ReturnSpellOf(member) != 0;
-}
-
-bool PlaceApart(LateState& st, Player* bot)
-{
-    Accept const clear = [&](Position const& p)
-    { return p.GetExactDist2d(st.camp) <= APART_HEALED && !PointFouled(st, bot, p); };
-    Position const first = PolarSpot(APART[0]);
-    if (!clear(first) && clear(st.apart))
-        return true;
-
-    for (Polar const& place : APART)
-        if (Position const spot = PolarSpot(place); clear(spot))
-        {
-            st.apart = spot;
-            return true;
-        }
-
-    Accept const accept = [&](Position const& p) { return p.GetExactDist2d(LK_CENTER) <= ANCHOR_MAX_R && clear(p); };
-    return Sweep(first, std::vector<HazardCircle>(), ANCHOR_SLIDE_MAX, ANCHOR_SLIDE_STEP, accept, &first, FloorZ(),
-                 st.apart);
+    return !st.farNodes.empty() && member->getClass() == CLASS_HUNTER && StandsInCamp(member);
 }
 }
 
@@ -429,31 +404,25 @@ void UpdateStack(LateState& st, Player* bot, Creature* boss, std::vector<Player*
     st.campNodes = drag        ? Lattice(st, bot, st.camp, st.home, step, rings)
                    : st.middle ? Lattice(st, bot, st.camp, st.camp, step, rings)
                                : st.nodes;
-    st.farNodes.clear();
-    if (edge)
-    {
-        Position const farSeat = PointAt(st.home, homeFrame + FAR_OFFSET.deg, FAR_OFFSET.r);
-        st.farNodes = Lattice(st, bot, farSeat, farSeat, CAMP_STEP, FAR_RINGS);
-    }
-    else if (two && PlaceApart(st, bot))
-        st.farNodes = Lattice(st, bot, st.apart, st.apart, CAMP_STEP, LATTICE_RINGS);
+    Position const farSeat = PointAt(st.home, homeFrame + FAR_OFFSET.deg, FAR_OFFSET.r);
+    st.farNodes = two ? Lattice(st, bot, farSeat, farSeat, CAMP_STEP, FAR_RINGS) : std::vector<Position>();
 
     std::vector<Player*> melee;
     std::vector<Player*> others;
-    std::vector<Player*> away;
+    std::vector<Player*> hunters;
     for (Player* member : members)
     {
         if (!IsLkDutyBot(member) || !member->IsAlive() || member->GetGUID() == st.holder ||
             member->GetGUID() == st.freeTank)
             continue;
 
-        std::vector<Player*>& group = StandsFar(st, member) ? away : StandsInCamp(member) ? others : melee;
+        std::vector<Player*>& group = StandsFar(st, member) ? hunters : StandsInCamp(member) ? others : melee;
         group.push_back(member);
     }
 
     std::sort(melee.begin(), melee.end(), IccGuidLess());
     std::sort(others.begin(), others.end(), IccGuidLess());
-    std::sort(away.begin(), away.end(), IccGuidLess());
+    std::sort(hunters.begin(), hunters.end(), IccGuidLess());
     st.node.clear();
     size_t rank = 0;
     for (Player* member : melee)
@@ -464,7 +433,7 @@ void UpdateStack(LateState& st, Player* bot, Creature* boss, std::vector<Player*
         st.node[member->GetGUID()] = rank++;
 
     rank = 0;
-    for (Player* member : away)
+    for (Player* member : hunters)
         st.node[member->GetGUID()] = rank++;
 }
 
@@ -498,11 +467,7 @@ bool StackSpotOf(LateState const& st, Player* bot, IccLichKingPhaseId phase, Pos
 
         size_t const node = itr->second % nodes.size();
         want = nodes[node];
-        char const* place = seatFar               ? (CampOnEdge(st) ? "far " : "apart ")
-                            : st.loose            ? "loose "
-                            : inCamp && st.middle ? "middle "
-                                                  : "";
-        tag = place + std::to_string(node + 1);
+        tag = (seatFar ? "far " : st.loose ? "loose " : inCamp && st.middle ? "middle " : "") + std::to_string(node + 1);
     }
 
     char const* mode = st.frameFor == FRAME_DRAG ? (inCamp ? "" : "drag ") : st.frameFor == FRAME_EDGE ? "edge " : "";
@@ -515,16 +480,14 @@ bool StackOnEdge(LateState const& st) { return st.frameFor == FRAME_EDGE; }
 
 bool CampOnEdge(LateState const& st) { return st.homeFor == FRAME_EDGE; }
 
-bool StandsApart(LateState const& st, Player* member) { return !CampOnEdge(st) && StandsFar(st, member); }
-
-size_t ApartOf(LateState const& st)
+size_t CampOf(LateState const& st)
 {
-    auto const nearest = std::min_element(std::begin(APART), std::end(APART),
+    auto const nearest = std::min_element(std::begin(CAMPS), std::end(CAMPS),
                                           [&st](Polar const& a, Polar const& b) {
-                                              return st.apart.GetExactDist2d(PolarSpot(a)) <
-                                                     st.apart.GetExactDist2d(PolarSpot(b));
+                                              return st.camp.GetExactDist2d(PolarSpot(a)) <
+                                                     st.camp.GetExactDist2d(PolarSpot(b));
                                           });
-    return static_cast<size_t>(nearest - std::begin(APART));
+    return static_cast<size_t>(nearest - std::begin(CAMPS));
 }
 
 Position FirstCamp() { return PolarSpot(CAMPS[0]); }

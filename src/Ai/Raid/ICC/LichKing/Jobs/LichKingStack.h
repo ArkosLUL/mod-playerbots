@@ -20,8 +20,7 @@ bool StackSpotOf(LateState const& st, Player* bot, IccLichKingPhaseId phase, Pos
                  std::string& note);
 bool StackOnEdge(LateState const& st);
 bool CampOnEdge(LateState const& st);
-bool StandsApart(LateState const& st, Player* member);
-size_t ApartOf(LateState const& st);
+size_t CampOf(LateState const& st);
 Position FirstCamp();
 Position WalkInSpot(LkState const& st, Player* bot, Creature* boss);
 }
