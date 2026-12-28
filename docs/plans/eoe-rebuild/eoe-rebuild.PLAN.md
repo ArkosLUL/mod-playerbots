@@ -13,10 +13,10 @@ Scope: `src/Ai/Raid/EoE/` (31 files, 6,516 lines, 5,044 of them code without bla
 
 | Step | State |
 |---|---|
-| Flip-flop figures of the old code | done, "Limits" below; causes in [eoe-rebuild.FLIPS.md](eoe-rebuild.FLIPS.md) once the analyst answers |
+| Flip-flops of the old code | measured ("Limits" below), causes and fixes in [eoe-rebuild.FLIPS.md](eoe-rebuild.FLIPS.md) |
 | The user's go for "What the go covers" | given, 2026-12-28 |
-| Window 0, old code: results and timing | open |
-| Round 1, rewrite and hot paths | open |
+| Window 0, old code: results and timing | queued by the progression loop after its window 264, build `a3b22a94c`. Reports in its scratchpad under `window264b/normal`, timing in `build-toc-wt/perf/_pmon/eoe-before/{normal,speed}` |
+| Round 1, rewrite and hot paths | running since 2026-12-28, 13:40 |
 | Round 2, flip-flops | open |
 
 ## The loop
@@ -68,14 +68,13 @@ Missed by a kill or two, or by under 5% of kill time: 30 more pulls before a ver
 
 | | normal 25 (30 pulls) | speed kill (30 pulls) | after round 2 |
 |---|---|---|---|
-| goal flips: sent to B and back to A within 3 s | 79 | 31 | a quarter |
-| turnbacks: walked one way, then back, within 1 s | 72 | 39 | half |
-| target flips A, B, A within 3 s | 26 | 3 | only targets that died or left reach |
-| pulls with two movers pacing a bot (`suspects.py`) | 30 of 30 | 24 of 30 | none in Phase 1 and 3, under 5 of 30 in Phase 2 |
+| goal flips: sent to B and back to A within 3 s | 79 | 31 | 27 and 20 |
+| turnbacks: walked one way, then back, within 1 s | 72 | 39 | 45 and 30 |
+| target flips A, B, A within 3 s, without the 19 at Power Sparks | 7 | 3 | 2 and 2 |
+| `malygos position` against `reach melee` in `suspects.py`, Phase 1 and 3 | 29 of 30 pulls | 4 of 30 | none |
 
-The biggest: the tank between `malygos position` and `reach melee` in Phase 1 (21 goal flips a normal pull); melee in
-Phase 2 between `set behind`, `reach melee` and `malygos board disk`; ranged between Malygos and a Power Spark (19). A raider
-without a drake in Phase 3 plays Phase 1 at height 0, where the platform was, for minutes (6 of 30 pulls).
+Round 1 must leave these figures as they are. The causes, the aim of each fix and what is right as it is:
+[eoe-rebuild.FLIPS.md](eoe-rebuild.FLIPS.md).
 
 Lists of the reference traces and the old figures: `build-toc-wt/perf/_pmon/eoe-refs/`.
 
