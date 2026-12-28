@@ -599,8 +599,8 @@ bool RunsAtZero(WaitingState const& state, Player* bot)
 WaitingBot const* HeldRecord(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    WaitingState const* state = OpenState(bot);
-    if (!state || state->row.ownPlaceReady || bot->IsInCombat())
+    WaitingState const* state = bot->IsInCombat() ? nullptr : OpenState(bot);
+    if (!state || state->row.ownPlaceReady)
         return nullptr;
 
     auto const found = state->bots.find(bot->GetGUID());
@@ -821,8 +821,8 @@ bool AnswerRaidReadyCheck(PlayerbotAI* botAI)
 void TickRaidWaiting(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    WaitingState* state = OpenState(bot);
-    if (!state || state->row.ownPlaceReady || IsSelfBot(bot) || !bot->IsAlive() || bot->IsInCombat())
+    WaitingState* state = bot->IsInCombat() || !bot->IsAlive() ? nullptr : OpenState(bot);
+    if (!state || state->row.ownPlaceReady || IsSelfBot(bot))
         return;
 
     WaitingBot& record = state->bots[bot->GetGUID()];
