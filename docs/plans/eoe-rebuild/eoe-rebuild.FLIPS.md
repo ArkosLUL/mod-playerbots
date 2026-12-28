@@ -25,6 +25,26 @@ every 0.1 to 0.5 s. The fix is to block the second mover while the first owns th
 | 7 | Phase 2 healers: Nexus Lord, other Lord, back, by the generic `dps assist` | normal 2.4 and 0.7 | under 0.5 | block `DpsAssist` for a healer whose target is a living Lord or Scion |
 | 8 | Phase 3: a raider whose drake died plays Phase 1 at height 0, since `GetMalygosPhase` answers P1 for anyone on foot | main tank, 6 of 30 pulls, up to 261 goal flips | none | answer P3 while drakes fly, so that he stands still. Check that no row, rule or note of Phase 3 then misreads a bot without a drake |
 | 9 | Phase 2 pets: while no Nexus Lord is up, the owner stops his pet again on every tick, which also resets its AI. Found by reading in round 1, not counted in a trace | not measured | one stop per change | stop the pet once, when the last Lord dies or the bot takes no Lord |
+| 10 | Phase 2 melee: `set behind` leads past 30 yd from the centre, `malygos position` walks him back in | 4.1 turnbacks in 10 pulls of normal, found in round 2 | under 0.5 | `set behind` blocked when the nearer spot behind the target lies past 30 yd |
+
+## Built in round 2, and when to take a fix out
+
+Each is its own commit on `rr/eoe`. 2, 3, 4, 7, 8 and 9 revert cleanly, 1, 5, 6 and 10 by hand.
+
+| # | Commit | Take it out if |
+|---|---|---|
+| 1 | `2b219997a` | still 10 or more turnbacks a pull; the replay on old traces gives about 5.7 |
+| 2 | `c1c6e0f31` | the damage dealers' share of time in a pool falls by over 5% (replay: 2.5%, 0.8 false starts a pull) |
+| 3 | `b65b775c7` | the main tank is over 5 yd off his spot in more than 3 of 10 pulls when Malygos takes a victim again |
+| 4 | `311ecd24b` | hits by the Phase 2 Surge rise |
+| 5 | `6b0b2fec0` | a bot stands beside a free disk over 3 s without boarding |
+| 6 | `b0e3b3d01` | ranged casts on Scions fall by over 5%, or more speed kills miss T0+54 |
+| 7 | `08d35c30f`, `889d2363d` | healers stay on a target they should have left |
+| 8 | `ed64b2a6d` | any bot reads Phase 3 outside it |
+| 9 | `9cd601ab5` | pets pull something or get lost |
+| 10 | `9020e2206` | melee damage on Lords falls by over 5% |
+
+Still possible: a pool at the edge of the breath cone or of the 25 yd stack limit has no margin and may be left and retaken.
 
 ## Leave as it is
 

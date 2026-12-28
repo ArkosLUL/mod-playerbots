@@ -17,7 +17,7 @@ Scope: `src/Ai/Raid/EoE/` (31 files, 6,516 lines, 5,044 of them code without bla
 | The user's go for "What the go covers" | given, 2026-12-28 |
 | Window 0, old code: results and timing | 60 result pulls done ("Limits" below), reports in `build-toc-wt/perf/_pmon/eoe-refs/`; timing runs into `build-toc-wt/perf/_pmon/eoe-before/{normal,speed}`: the first two made no pulls and are repeated, on `1831815cc` |
 | Round 1, rewrite and hot paths | done and reviewed 2026-12-28, `dff7bafb5` to `d3313bbd5` on `rr/eoe`: code lines 5,044 to 4,101. Merge `d3313bbd5` only once the loop's session writes that both timing runs are done |
-| Round 2, flip-flops | running since 2026-12-28, on top of `d3313bbd5` |
+| Round 2, flip-flops | done and reviewed 2026-12-28, `2b219997a` to `9020e2206` on `rr/eoe`; merged only after the verdict on round 1 |
 
 ## The loop
 
@@ -112,6 +112,9 @@ Copied by round 1. The first two are flip-flop causes, so round 2 fixes them (en
 - `FightAdds` stops the bot's pet again on every tick of Phase 2 while no Nexus Lord is up.
 - `GetMalygosPhase` answers Phase 1 for up to 500 ms after the speed kill's Phase 2 has begun; only the places at the adds are guarded against it.
 - `EndMalygosFight` resets the pet stuns through one bot only.
+- With nothing in reach, a ranged bot leaves a Scion just out of reach for a far Lord, then swaps back (`FightAdds`).
+- A melee bot that owes a disk ride and stands beside the beam can alternate between the dodge and the disk (`SurgeToDodge`).
+- A pet goes to the Lord nearest its owner on each tick, so it can swap between two (`SendPetToLord`).
 
 If a row stops running after round 1, look first at: `d3bc30f39` for the Phase 2 adds, `fdda45f1f` for Tricks, the brake and the
 drakes, `a90179d1d` for the speed kill's places and pet stuns, `bd21f99b4` for the cooldown and fire vetoes.
