@@ -56,12 +56,14 @@ registers it at 17.0 / 25.5, Balance's Faerie Fire at 29.5.
 - **A form is kept at or under 65% mana**: `CastCasterFormAction::isUseful`
   wants mana above `Playerbots.MediumHealth` (shipped 65). The user kept
   this shared line, but for Rebirth.
-- **Rebirth drops Moonkin and Cat Form at any mana**, never a tank's (user
-  call): `CastRebirthAction::CastOn` does both in one action, noted as
-  `raid.rebirthform`. A hold that must keep the form blocks `rebirth` beside
-  `caster form`. In a form `CanCastSpell` passes before sight, phase, range,
-  silence and reagents, and it never reads mana. So `CanRebirthOutOfForm`
-  asks the core again with only the form ignored, else a corpse in Halion's
-  other realm flips the form every GCD.
+- **Rebirth drops Moonkin and Cat Form below that line too**, once mana covers
+  Rebirth and the form again: `CastRebirthAction::CastOn` does both in one
+  action, noted as `raid.rebirthform`. The `rebirth` action goes back into the
+  form next (at low mana Innervate can come first); other callers of `CastOn`
+  leave that to the form's trigger. A hold that must keep the form blocks
+  `rebirth` beside `caster form`. In a form `CanCastSpell` passes before sight,
+  phase, range, silence and reagents, and it never reads mana. So
+  `CanRebirthOutOfForm` asks the core again with only the form ignored, else a
+  corpse in Halion's other realm flips the form every GCD.
 - **No shared bear-form hold for tank druids**: the user kept the holds per
   boss (Algalon's among them).

@@ -179,13 +179,10 @@ Once the PRs under "Sent" are merged, the next upstream merge into `Custom` repl
 | #3007 | Ritual of Souls | open |
 | #2988 | Holy Shield | merged |
 | AzerothCore #29158 | Banish on Malygos' Power Sparks | merged |
-| mod-individual-progression #1319 | Yogg-Saron's kill moves players on, not tested in game | open, 2026-12-27 |
-| mod-individual-progression #1320 | Level and health of seven 10-player adds | open, 2026-12-27 |
-| mod-individual-progression #1321 | Sapphiron's ice blocks and the Four Horsemen's marks on 10 and 25 | open, 2026-12-27 |
 | AzerothCore issue #29435 | Widow's Embrace does nothing to Faerlina with 25 players; fixed here by `34e8843f2` | open, 2026-12-27 |
 | AzerothCore issue #29436 | A Frost Sphere killed near the ground slides off its Permafrost. The user declined the fix on our server (2026-12-26) | open, 2026-12-27 |
 | #3188 | A bot forgets its attack order when it dies, from `1e29f574e`. Tested old against new on a separate server 2026-12-27 | draft, 2026-12-27 |
-| #3189 | Rebirth out of form at any mana, never on a player who can get up alone, from `23246e0f5`, `d9817f98c`, `ae7357f37`. Tested old against new on a separate server 2026-12-27. Our raid PRs change `PartyMemberToResurrect` too | draft, 2026-12-27 |
+| #3189 | Rebirth out of form with mana for it and the form, back into the form after it, never on a player who can get up alone, from `23246e0f5`, `d9817f98c`, `ae7357f37`. Tested old against new on a separate server 2026-12-27, brighton-chi's five points answered, tested there and brought to `Custom` 2026-12-28. Our raid PRs change `PartyMemberToResurrect` too | draft, 2026-12-27 |
 | #3190 | The same character can't log in twice, the cause of the server crash of 2026-09-04. `Custom` has the same code since 2026-12-27: a real player's login also logs out a bot that is still loading, between maps, without its AI yet, or whose master is not the player who added it. Tested old against new on a separate server 2026-12-27: a random bot in a group; an alt of a linked account is not tested | draft, 2026-12-27 |
 | #3191 | No pause after a bot's own near teleport in combat, from `e131b1990`. Tested old against new on a separate server 2026-12-27 | draft, 2026-12-27 |
 | #3192 | Knockbacks with a negative speed, and throws at outer walls, the same code as on `Custom` (`f7be4cbe4`, `9ff3ba8c2`, `003feac5d`). #3014 rewrites it but still loses the pull | draft, 2026-12-27 |
