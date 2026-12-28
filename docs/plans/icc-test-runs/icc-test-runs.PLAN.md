@@ -1498,13 +1498,34 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
       36 (43; aim 20) and 7 on a walk (24; aim 5), 4 long stays in the own patch with 5 dead (29, 17), outside tank dead within 25 s of 50% in 3 of 60. Raid deaths a
       minute in phase three 2.54 (2.77). Every failed pull ends in the Berserk after tank and raid deaths, a raid that stays whole kills him by 7:48 at the latest.
     - *Sartharion, read by its session:* a paladin tank keeps him 20 of 20, a warrior lost him to a frost mage's Deep Freeze in 2 of 10. Its next fix waits for the user there.
-  - **Merged, in window 267** (30 pulls each, LK at both sizes, Yogg-Saron without Keepers and with Freya): Yogg-Saron r6 `b1abac354` (fears and Death Rays dodged later, with
-    shorter walks), Lich King r67 `2ec4d1f28` (470's 3 and 4, the second storm left faster). Limits in the polish logs. Before its raids the 10 Malygos timing raids
-    with the speed kill off.
+  - **267**, 2026-12-28 16:11 to 16:39 on `2ec4d1f28`, 90 raids, no freeze, p95 gap 330 ms, 10 Malygos timing raids with the speed kill off before it (all valid), recording of the
+    Lich King at 25H:
+
+    | Boss | Kills (clean) | Median | Before |
+    |---|---|---|---|
+    | Yogg-Saron, no Keeper (r6) | 25: A 9, B 8, C 8 | 10:04 | 28 |
+    | Yogg-Saron, Freya (r6) | 26: A 9, B 7, C 10 | 9:45 | 28 |
+    | Lich King 25H (r67) | 0: 39% left, best 16%, 18 under 40% | | 39%, 21%, 17 (265) |
+    | Lich King 25N (r67) | 20 (4): A 7, B 6, C 7 | 11:42 to 12:50 | 18 (9) |
+
+    - *Yogg r6 stays, no limit crossed* (no Keeper / Freya): dodges on the platform a median 283 / 229 s (417 / 361; aim under 300 / 270), Malady jumps 2.6 / 2.7 a pull
+      (3.8), portals over 2 s late 4.4 / 4.0 (4.7 / 3.9). Hit by a Death Ray 17 / 21 (11 / 13, out over 22): the one to watch, so 30 more of both on the same code.
+    - *LK r67, half of it works.* Between two trips ranged walk 26% (33; aim 30), melee 43% (47). Into the spirits by the Quake 6.3M (5.8; aim 8M). Spirit Bursts 3.5 dead a clean window, 3.6
+      in 265 counted the same way.
+    - *What it did not mend or made worse:* the second storm's first 8 s 17 dead in 23 winters (20; aim 3): in 5 pulls traced 6 of 14 stood still 4.6 s or longer although told to go, the
+      other 8 ran at once, most from the far side through the middle, without boots. Ice Bursts there 41 dead (13), 42 of 184 spheres burst (18 of 160), the two shooters are too few or badly
+      placed. At 25N Spirit Bursts 321 dead, 1.24 a wave (248, 1.03; out over 1.5), hits on three or more at once 344 (174): the new camp beside the middle is the suspect. r69 looks into all three.
+    - *Fewer Infest deaths at 25H,* phase one 3 (22), phase two 0.59 a minute (0.85); no change of r67 explains it yet.
+  - **Merged, in window 268** (30 pulls each at 25H and 25N, recordings of both at 25H): Putricide r43 `10514eb06` (the receiver waits for his carrier, kiters leave a bomb about to go off),
+    Lich King r68 `64c2345b6` (470's 5: Bloodlust at the pull and in the first window after the debuff; raiders under 60% healed up before an Infest). Limits in the polish logs. With it
+    Malygos round 1 `54c9858d5` (its session's rebuild, the user's yes there): 10 timing raids, then 30 at 25N and 30 at 10N with the speed kill off; the same with it on in 269.
+    `5149ee4bc` is the contributions session's shared raid fix, first time in game.
+  - **Putricide r43's question, not asked yet:** may the called sharers wait within 8 yd of the green ooze during its 3 s cast at nobody? About 12 more walks a pull for one death in three
+    pulls; its builder advises against it for now.
   - **Plans ready:** Lich King r65 (`polish/plans/the-lich-king-r65-positions.md`, 463's round three) advises against the move, the user keeps it (471).
-  - **Lanes:** Putricide r43 in `rt-polish-professor-putricide`, Lich King r68 (470's 5, topping up hurt raiders before an Infest) in `rt-polish-the-lich-king`; briefs in the
-    scratchpad's `window266/lanes/` and `window267/lanes/`. Then Halion r15 `fix` (the two broken limits; in design B the paladin outside and the warrior inside: outside
-    warriors died 11 times in 52 min, inside paladins never), Yogg-Saron `fix` (his shaman's mana before the Brain), Rotface `positions`.
+  - **Lanes:** Halion r15 `fix` in `rt-polish-vezax` (the two broken limits; in design B the paladin outside and the warrior inside: outside warriors died 11 times in 52 min,
+    inside paladins never), Lich King r69 `fix` in `rt-polish-the-lich-king`; briefs in the scratchpad's `window267/lanes/` and `window268/lanes/`. Then Yogg-Saron `fix` (his
+    shaman's mana before the Brain), Rotface `positions`.
   - **Questions to the user:** none open, all six answered (471).
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
