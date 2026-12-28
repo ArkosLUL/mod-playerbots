@@ -29,6 +29,8 @@ shaman, druid; B paladin, disc and holy priest, shaman; C disc and holy priest, 
 
 | | Pulls | Kills | A | B | C |
 |---|---|---|---|---|---|
+| No Keeper, `3877c84c9`, 2026-12-28, window 271 | 30 | 26 | 10 | 8 | 8 |
+| Freya, `3877c84c9` | 30 | 30 | 10 | 10 | 10 |
 | No Keeper, `2ec4d1f28`, 2026-12-28 | 30 | 25 | 9 | 8 | 8 |
 | Freya, `2ec4d1f28`, two kills filed as `reset` counted | 30 | 28 | 10 | 8 | 10 |
 | No Keeper, `3fdde6d96`, 2026-12-27 | 30 | 28 | 9 | 9 | 10 |
@@ -40,15 +42,15 @@ shaman, druid; B paladin, disc and holy priest, shaman; C disc and holy priest, 
 | No Keeper, `9e5afc2f4` | 30 | 13 | 6 | 4 | 3 |
 | Freya, `7a4835dc6` | 30 | 24 | 7 | 8 | 9 |
 
-Every design is at the bar with both. The kill takes 9:56, 10:15 and 10:00 (A, B, C, no Keeper), 11-12% of the damage lost
-to walking. Only 25-man ran.
+Every design is at the bar with both. The kill takes 9:56, 10:06 and 9:53 (A, B, C, no Keeper), 9:40 to 9:47 with Freya.
+The four pulls lost in window 271 ended with Yogg at 3.9 to 5.9%. Only 25-man ran.
 
 **Open failures, ranked** (no Keeper)
 
 1. **A fourth Brain trip**, 4 of 30 pulls, 3 of them lost, against 2 of 26 on three trips. What makes the third trip short
    differs: its healer 9-13 s late in two (dealers under 40% wait for him), two weak trips in one. Round 7 mends the
    fourth trip itself and one cause of late entries.
-2. The first tank dies before Yogg: 8 pulls (A 1, B 4, C 3); before that 6, and 14.
+2. The first tank dies before Yogg: 5 of 30 pulls in window 271 (B 3, C 2); before that 8, 6 and 14.
 3. Raiders killed by a Guardian before that: 0.97 a pull, was 1.73. The rest arrives as both tanks' taunts go to
    returning marks: three marks and a spawn against three taunts, unsolved.
 4. Beacon draggers (`b41aa01fd`): 22 of 365 drags end in death (A 3, B 8, C 11). All had 3-4 healers within 40 yd; those
@@ -86,7 +88,7 @@ Leads, not picked: the boss doc's "Open leads".
 - Round 6: Malady of the Mind dodged only in its last 3 s, both fears, and Death Rays only when near or coming, in one
   node. Works, but the shorter dodge let the Brain Link walk pull bots back into the ray; verdict in round 7.
 - Round 7: no targets above the platform, no Brain Link walk into a ray, no early end of the Brain hold, no portal walk
-  given up after the bot had been there. Not yet played.
+  given up after the bot had been there. All work; verdict below its table.
 
 **Tried and rejected**
 
@@ -192,6 +194,11 @@ pulls, and a reflected hit kills.
 | Trips that let the held Brain go over 20 s early | 2 / 0 | 0 | 3: a fourth trip that ends over 30% |
 | Late into a portal; with the walk given up | 4.4, 1.13 / 4.0, 0.77 | 3.8, 0.4 / 3.5, 0.3 | 4: over 5.5 late |
 | Kills | 9, 8, 8 / 10, 8, 10 | 8 a design | a design under 8 with a line above crossed |
+
+**Verdict: it stays**, every aim met (window 271, 30 pulls each of `3877c84c9`; no Keeper / Freya): dealer-seconds above the
+platform 0 / 0; ray hits on a link walk 0 / 0; raiders hit by a ray 15 / 3; lowest Sanity 10 / 36, 0.03 / 0 drained; Brain let
+go early 0 / 0; late into a portal 3.6 / 3.1, with the walk given up 0.43 / 0.27; kills 10, 8, 8 / 10, 10, 10. The first
+tank dies before Yogg in 5 of 30 pulls with no Keeper (8).
 
 No new places on map 603. New probe: `yogg.raylink` (`clear` / `held`). Shared code: none. For others: Auriaya's
 `BelowFloor` teleports anyone under z 410 once she fights, the raid in Yogg's room too.
