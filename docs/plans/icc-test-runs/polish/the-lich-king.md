@@ -184,6 +184,8 @@ healer inside the sword (round 50).
 
 1. **Tank buttons by moment** (`67ee4e160`, proposal 2). Now a strong one runs at 21 of 61 strikes, 11 of 26 landings. Replayed with the real cooldowns: 53 of 54 strikes, 48 of 48
    hastes, 27 of 27 landings. Under half health a button saves nobody, so healers bring a holder under 60% up first in the 5 s before a strike.
+   The review put outside buttons above the walks too: a paladin tank on its way to a spirit lost its Hand of Sacrifice for the holder, and with it 3 s of its own buttons.
+   It also breaks off a giver's cast that outlasts the 0.8 s a booking waits.
 2. **The free tank meets the spirits** (`e0ea7d036`, proposal 3). Replayed on 19 landings: bursts on him alone 4.7 of 10 → 7.1 for a new wave, 5.5 → 8.7 for an old one; dead 2.2 → 0.8 and
    2.3 → 0.6. He takes 5 to 7 bursts in 4 s, not 3.4 to 4.2, so 2 needs 1: when 1 goes out, 2 goes too.
    Taking 2 out alone conflicts on one line of `LichKingState.h`: keep 3's `viaDone`.

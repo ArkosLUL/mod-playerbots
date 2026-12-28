@@ -149,8 +149,7 @@ replaces any booked move. A query reads a state as missing 1 s after its last sc
 - **Area taunts** never with him in reach: 22 of 23 Challenging Shouts and Roars took him too. The
   holder's area damage is held near a Shambling it may pull: 20 turned onto it after a Thunder Clap,
   Swipe or Shockwave.
-- **Buttons** in the winters: the reaper taker spends none on anything else from 15 s before
-  a due Soul Reaper unless under 40%; Anti-Magic Shell only on Soul Reaper, as Plague Siphon is physical.
+- **Buttons** in the winters: Anti-Magic Shell only on Soul Reaper, as Plague Siphon is physical.
   The sheet's Hand of Salvation and Divine Protection pairs are the tank's own button or threat, so they
   are skipped.
 - **Externals** (`lk.external`), winters: one per Soul Reaper victim, else per holder
@@ -190,8 +189,8 @@ tank was dead with two thirds of the raid up in 12 of 28 pulls. The shared part 
 - Nothing but a save presses a save spell (`save hold`), except the last resort under 25%.
 - **Phase three books saves by moment** (user call, 472): 1.5 s before Soul Reaper's strike on his victim, its haste on whoever he hits then, a landing of
   three or more Vile Spirits on the soaker, and any tank under 25%. One strong button each (a cut or health of 30% or more, no Anti-Magic Shell): the tank's
-  own that is ready again soonest, else Hand of Sacrifice, Pain Suppression, Guardian Spirit, Divine Sacrifice, else a weak own one. One still running
-  counts for all but the strike. Only bots' buttons are planned; a human tank is called 2.5 s ahead. Tank healers and the free one heal a holder under 60%
+  own that is ready again soonest, else Hand of Sacrifice, Pain Suppression, Guardian Spirit, Divine Sacrifice, else a weak own one. One that still runs
+  1.5 s past the moment counts, looked at again for the strike until it lands. Both rows sit above every walk of the phase, and a cast that outlasts the 0.8 s a booking waits is broken off. Only bots' buttons are planned; a human tank is called 2.5 s ahead. Tank healers and the free one heal a holder under 60%
   first in the 5 s before a strike: under half health a button saves nobody (4 of 4 died with one, 25H `fa6d0178e`), from half up 1 of 18 died with one, 5 of
   34 without.
 - **Phase three's heals and spike answers** are phase two's. The forecast adds the Spirit Bursts due on a tank (25N a median 11.7k, up to 20.2k): the spirit
@@ -588,7 +587,7 @@ User call (405): no snap puts a bot back on the platform.
   sits above his soak walk, which takes every tick while it runs. Nobody shoots them (user call, 465): ranged spent 16% of the
   phase on them and killed 8 of 1,848. Army of the Dead, stuns and knockbacks on them stay
   out (user call, 94); `vile stun hold` keeps the class's Intimidation, 61 of them in 30 pulls, for a Soul Rip. A player as the
-  other tank does the same job, told to press a button once one is within 10 yd.
+  other tank does the same job, told to press a button 2.5 s before one reaches it.
   A leftover Raging Spirit's tank crosses ahead of the raid (user call, 472): off at the Vile Spirits cast, first to a point 14 yd beside the middle (11 or 18
   if a puddle is there) on the side away from the casters, 8 s at most, so its Soul Shriek cone points off them.
   Without a living second tank the raid stands 6 yd apart. Divine Sacrifice once a spirit reaches

@@ -67,6 +67,8 @@ bool IccLichKingAsideDefensiveTrigger::IsActive()
 
 bool IccLichKingMomentSaveTrigger::IsActive() { return IsLkMomentSaveDue(botAI); }
 
+bool IccLichKingMomentExternalTrigger::IsActive() { return IsLkMomentExternalDue(botAI); }
+
 bool IccLichKingGhoulPickupTrigger::IsActive()
 {
     PickupDuty duty;

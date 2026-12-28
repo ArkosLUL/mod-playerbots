@@ -68,6 +68,7 @@ void DefineLichKing(EncounterBuilder& e)
     e.Node<IccLichKingAsideTauntTrigger, IccLichKingTauntAction>(ACTION_EMERGENCY + 6.5f);
     e.Node<IccLichKingAsideDefensiveTrigger, IccLichKingCastTankDefensiveAction>(ACTION_EMERGENCY + 6.25f);
     e.Node<IccLichKingMomentSaveTrigger, IccLichKingCastTankDefensiveAction>(ACTION_EMERGENCY + 6.25f);
+    e.Node<IccLichKingMomentExternalTrigger, IccLichKingReaperExternalAction>(ACTION_EMERGENCY + 6.2f);
     e.Node<IccLichKingQuakeTrigger, IccLichKingQuakeAction>(ACTION_EMERGENCY + 6, EncounterRow::Mover);
     e.Node<IccLichKingShadowTrapTrigger, IccLichKingShadowTrapAction>(ACTION_EMERGENCY + 5, EncounterRow::Mover);
     e.Node<IccLichKingReaperTauntTrigger, IccLichKingTauntAction>(ACTION_EMERGENCY + 4.5f);

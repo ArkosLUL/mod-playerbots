@@ -517,7 +517,7 @@ void AssignMomentSaves(LkState& st, Player* bot, std::vector<Player*> const& mem
             continue;
 
         BookSave(st, moment.tank, pick, moment.kind, LkMomentName(moment.kind), now);
-        CutCast(pick.by, moment.inMs);
+        CutCast(pick.by, std::min(moment.inMs, SAVE_WAIT_MS));
     }
 
     for (Player* tank : members)
@@ -677,6 +677,13 @@ Unit* GetLkReaperExternal(PlayerbotAI* botAI, uint32& spellId)
     }
 
     return target;
+}
+
+bool IsLkMomentExternalDue(PlayerbotAI* botAI)
+{
+    LkState const* st = LiveStateOf(botAI);
+    uint32 spellId = 0;
+    return st && st->phase == IccLichKingPhaseId::Three && GetLkReaperExternal(botAI, spellId);
 }
 
 bool IsLkExternalHeld(PlayerbotAI* botAI)

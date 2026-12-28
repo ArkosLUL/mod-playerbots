@@ -119,6 +119,15 @@ public:
     bool IsActive() override;
 };
 
+class IccLichKingMomentExternalTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lich king moment external";
+
+    IccLichKingMomentExternalTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccLichKingPlagueCureTrigger : public Trigger
 {
 public:

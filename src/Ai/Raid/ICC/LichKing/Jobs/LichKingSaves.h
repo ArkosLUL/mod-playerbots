@@ -30,6 +30,7 @@ uint32 OwnSave(LkState const& st, Player* tank);
 char const* HumanSaveCall(LkState const& st, Player* tank, Creature* boss, uint32 now);
 
 Unit* GetLkReaperExternal(PlayerbotAI* botAI, uint32& spellId);
+bool IsLkMomentExternalDue(PlayerbotAI* botAI);
 bool IsLkExternalHeld(PlayerbotAI* botAI);
 bool IsLkSaveHeld(PlayerbotAI* botAI);
 bool IsLkSacrificeHeld(PlayerbotAI* botAI);
