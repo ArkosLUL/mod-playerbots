@@ -72,10 +72,12 @@ bool FindRunSpot(LateState const& st, Player* finder, Player* target, Position& 
         circles.emplace_back(puddle.pos, puddle.radius + DEFILE_RUN_PUDDLES);
 
     Position const from = target->GetPosition();
+    float const toPile = std::min(from.GetExactDist2d(st.camp), from.GetExactDist2d(st.stackCentre));
+    bool const apart = StandsApart(st, target) && from.GetExactDist2d(st.apart) < toPile;
     bool const camped = st.stackValid && from.GetExactDist2d(st.camp) < from.GetExactDist2d(st.stackCentre);
-    Position const centre = !st.stackValid ? LK_CENTER : camped ? st.camp : st.stackCentre;
+    Position const centre = !st.stackValid ? LK_CENTER : apart ? st.apart : camped ? st.camp : st.stackCentre;
     Position const& prefer = camped && st.middle ? st.campOut : LK_CENTER;
-    bool const inward = CampOnEdge(st);
+    bool const inward = apart || CampOnEdge(st);
     float const sx = (inward ? LK_CENTER : from).GetPositionX() - centre.GetPositionX();
     float const sy = (inward ? LK_CENTER : from).GetPositionY() - centre.GetPositionY();
     bool const sided = std::sqrt(sx * sx + sy * sy) >= SIDE_UNDEFINED;
@@ -203,18 +205,21 @@ void LatchSpread(LateState& st, Player* bot)
 {
     std::vector<Player*> melee;
     std::vector<Player*> others;
+    std::vector<Player*> apart;
     for (Player* member : LkMembersOnMap(bot))
     {
         if (!IsLkDutyBot(member) || !member->IsAlive() || member->GetGUID() == st.holder ||
             member->GetGUID() == st.freeTank)
             continue;
 
-        (PlayerbotAI::IsRanged(member) || IsLkHealer(member) ? others : melee).push_back(member);
+        bool const camps = PlayerbotAI::IsRanged(member) || IsLkHealer(member);
+        (StandsApart(st, member) ? apart : camps ? others : melee).push_back(member);
     }
 
     st.spreadSpots.clear();
     DealSpread(st, bot, melee, st.stackCentre, st.anchor);
     DealSpread(st, bot, others, st.camp, st.middle ? st.camp : st.home);
+    DealSpread(st, bot, apart, st.apart, st.apart);
 }
 
 bool FindPuddleExit(LateState const& st, Player* bot, Position const* prefer, Position& out)

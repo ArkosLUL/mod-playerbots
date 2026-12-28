@@ -11,7 +11,7 @@ Reader `tools/botobs/bosses/the_lich_king.py` (sections in its docstring;
 `--summary` prints `--shamblings`, `--shockwave`, `--spirits`, `--shriek`
 and `--infest`; `--guide` judges the guides' tactics and the user's by plan
 decision number; `--ahead` lists 413's and 414's casts, spikes and saves; `--aims`
-measures 402, 403, 410, 413, 414, 416, 423, 433, 445, 447, 463, 465, 470, 471 and rounds 48 to 70, then what the heals ahead cost (424); `--window
+measures 402, 403, 410, 413, 414, 416, 423, 433, 445, 447, 463, 465, 470, 471 and rounds 48 to 71, then what the heals ahead cost (424); `--window
 <report>` sums both over a window),
 tests in `tools/botobs/tests/test_the_lich_king.py`.
 Mechanics and decisions: `docs/raids/icecrown-citadel/the-lich-king.md`.
@@ -25,7 +25,7 @@ and at 25h on one build, then the 10n and 10h checks. No done call yet.
 **Polishing** (decision 287): the stuck rule is waived (decision 177's form: rounds go on while each fix
 holds for its own cause) for `winter adds`, `308 plague`, `add tank` and `enrage`, and 323's per-difficulty
 back-out (332); 405 and 409g have none. Newest judged: round 68, 30 pulls a size on `5149ee4bc`: 25h no kill, best 17%; 25n 20 kills.
-69 and 70 have no pulls yet.
+69 and 70 run in window 271 and are not judged: their tables of what must show are the last two rounds of `history/`.
 
 **Fight model** (builds `71cd04ca2` to `aeb1f818d`):
 
@@ -96,38 +96,34 @@ At 25h A loses most to Val'kyr drops (4.5 a pull, 3.0 in B, C): no warrior or be
    114 on `5149ee4bc`, without Bloodlust in a wave.
 7. 25h, his tank dead in phase three with the raid up: 15 in 8 pulls, cause unknown.
 8. 25h, phase one Shockwave: 16 dead in 2 pulls, the raid walking past with no stun kept.
-9. 25h, Soul Shriek within 40 s of the second Quake (22 dead on `1831815cc`); in phase two and the first winter about 25 (`2aad9b056`): a lone tank at the plain holder spot,
-   the free tank leading in, `KeepReaperReach` pulling it between spirit and raid (one pull, 10 dead).
+9. 25h, Soul Shriek within 40 s of the second Quake (22 dead on `1831815cc`); in phase two and the first winter about 25 (`2aad9b056`): the doc's Known gaps,
+   and `KeepReaperReach` pulling the free tank between spirit and raid.
 10. Lost Harvests, 25n (`a3b22a94c`): 7 of 94 inside, 3 of 97 in the drain; a tank dead within 20 s of 5 of 10.
 11. Raging Spirits, 25n (`cae373483`): 2.7 dead a pull, nearly all after the sixth death (the doc's Known gaps).
-12. Guide misses, 25h: `386 ghouls`, `233a frenzy`, `386 front` (5% is too tight), `233e fm cover`, not costed.
+12. Guide misses, 25h, not costed: `386 ghouls`, `233a frenzy`, `233e fm cover`.
 
 **Fixes in place** (what each does: the boss doc's Duties):
 
 - r1-r48 work, but for the phase two heal hold, loose adds, ghouls on the death knight, `405 valkyr`, 25h's spheres, one line at 25n
   (47%), bursts on three or more and first swings.
-- r49 to r57 (Harvest Soul, Defile, heals ahead, area stuns, 447, Soul Rip): work. Missed: lost Harvests, bursts.
-- r58 to r61 (no fire on a Val'kyr past 50 yd, Bloodlust in wave two (replaced by r68, back by r70), a Defile's target kept off the raid, three classes back alone from a drop, nobody shoots
-  a Vile Spirit): work.
-- r62, the sword's bombs dodged by their landing times, a Shadowfury kept for the way out: work; barred from Frenzies: out (r64).
-- r63, heals over time before each Infest, group heals right after it: cover up, deaths not down (122, 152; 185 and 96 without it). It stays (471).
-- r64, nobody shoots a siphoner (134k a second on him with 13 or more up, 72k before), the second Quake's wait (1 dead in 21, 1.5 a winter before), Soul
-  Reaper's strike forecast (2 tanks lost, 9 before): work.
-- r66, bombs dodged across the whole sword, raises and raid heals inside, a Rebirth kept a trip (24 of 26 trips clean, 7 of 22 before); the first circle before the
-  first wave; the free tank stands for his own Shockwave: work.
+- r49 to r62 (Harvest Soul, Defile, heals ahead, area stuns, 447, Soul Rip, three classes back alone from a drop, nobody on a Vile Spirit, bombs dodged by
+  their landing times): work. Missed: lost Harvests, bursts.
+- r63, heals over time before each Infest, group heals right after it: cover up, deaths not down. It stays (471).
+- r64, nobody shoots a siphoner, the second Quake's wait, Soul Reaper's strike forecast: work.
+- r66, bombs dodged across the whole sword, raises and raid heals inside, a Rebirth kept a trip; the first circle before the first wave; the free tank stands for his own Shockwave: work.
 - r67, the second winter's one pile, leftovers first, one crossing between two trips, boots pressed as the storm starts: stay. Two sphere shooters: work until the Quake.
-  Its broken casts never ran, its casters beside the middle cost lives at 25n: both mended by r69.
+  Its broken casts and its casters beside the middle: mended by r69.
 - r68, Bloodlust at the pull and in the first window after his sword: out (r70). Weak raiders healed up before Infest: stays for one more judgement.
-- r69, casts broken as the second winter starts, its side picked by the shortest way out, spheres first before the walk in, casters beside the middle only after his
-  sword: no pulls yet.
-- r70, Bloodlust in the second Val'kyr wave again: no pulls yet.
+- No pulls yet: r69 (casts broken as the second winter starts, its side by the shortest way out, spheres first before the walk in, casters beside the middle only
+  after his sword), r70 (Bloodlust in the second Val'kyr wave again), r71 (hunters, mages and warlocks apart from the pile in phase two).
 
 **Ideas tried and rejected** (more in the boss doc's Duties and at the end of `history/the-lich-king.md`):
 
 - Everybody 28 yd out from 41% (r67): 12.7% of the damage on him. One shooter on the second winter's spheres: 52% burst.
-- Bloodlust at the pull and after his sword at 25h (r68): the verdict in round 70.
+- Bloodlust at the pull and after his sword at 25h (r68): 115k a second in phase two for 130k, 114 dead to Infest there for 64 (r70).
+- Of the seven only warlocks, mages or hunters apart, or all of them at (281, 30) or (240, 22): replayed, no better (r65's plan).
 - A third sphere shooter (r69): with two, 4% burst until the Quake. Standing 3 s at the second Quake: raiders in the Soul Shrieks.
-- Both tanks leaving 1.5 s after the second Quake's cast (r66): 29 hit in 51 shrieks, r64's waits 8.
+- Both tanks leaving 1.5 s after the second Quake's cast (r66): more hit by shrieks.
 
 **User answers in force:** the ICC decisions in
 `docs/plans/icc-test-runs/icc-test-runs.PLAN.md`: zone buff off but 30% on
@@ -154,7 +150,7 @@ first Val'kyrs come at 25h, and more speed after the first let-go (r53). 446: ar
 all three (r54). 447: phase one's groups step each for itself (r55).
 455: the free tank keeps leftover adds at the camp while he is dragged, with healers in reach, never his holder (r58).
 463: the four Val'kyr study proposals, one round each in its order: the first is round 60, the
-second (nobody shoots a siphoner, replaces 461) round 64.
+second (nobody shoots a siphoner, replaces 461) round 64, the third (kept against its plan's advice, 471) round 71.
 465: ranged stay on him through the Vile Spirits (r61). 470: the third study's proposals, 1 and 2 r66, 3 (replaces 410's gaps in the second winter) and 4 r67, 5 r68, judged out, so 460 holds again (r70).
 471: the free tank stands for his own running Shockwave on the way out (r66); r63's heals stay; raiders under 60% healed up before each Infest (r68). 467: heals over time before each Infest, group heals kept for right after it (r63).
 Every mechanic is polished until bots do it in every pull.
@@ -162,96 +158,50 @@ Every mechanic is polished until bots do it in every pull.
 **Open questions:** one healer an Infested member (r68); the edge stand with siphoners alive (r69); (150, 8) as the first camp (round 48); the test harness waiting during his outro (round 49); a video of a
 healer inside the sword (round 50).
 
-## Round 69 (the second winter's start and its last spheres, casters back in the stack at 25n)
+## Round 71 (463's round three: hunters, mages and warlocks apart from the pile in phase two)
 
-**Read:** 30 pulls a size on `2ec4d1f28` (window 267) against `1831815cc` (window 265); the second winters of both replayed tick by tick.
+**Read:** no new pulls; 30 a size on `5149ee4bc` (window 268) with this round's three reader lines, for the "before". The plan is
+`plans/the-lich-king-r65-positions.md`, "The move, if you want it all the same"; it advises against it, the user keeps it (471).
 
-**Verdict on round 67** (25h, A / B / C, before → now):
+**Verdict on rounds 69 and 70:** none yet, both run in window 271.
 
-| Figure | A | B | C | |
+**The change** (one code path for every size and difficulty; "the seven" are the hunter, mage and warlock dealers, however many there are):
+
+1. **Their place:** all at (238, 30), seats 1 yd apart, within 2 yd. A puddle on it: (281, 30), else slid up to 20 yd; back once it is clear. Healers, shamans, shadow priests
+   and moonkins stay in the pile. From 43%, at the edge, everybody stands as before.
+2. **Always in the healers' reach:** a place counts only within 34 yd of the camp, and with none they stand in the pile. The plan's fallback alone breaks this: (281, 30) is 38.9 yd
+   from the camp at (150, 12), and heals, the lift before Infest and the heals over time all end at 38.5. From (238, 30) the three camps are 22, 27 and 32 yd off. So nothing
+   in the heals themselves had to change.
+3. **The step in:** with him out of reach of the seat, a bot standing in his reach and within 36 yd of the camp stays there and casts; any other walks to 2 yd inside
+   his reach on the line to its seat, and back once the seat reaches him. Not while its target is a Val'kyr, on a circle walk or with a spell home due. After the called Val'kyr they walk as before.
+4. **Defile on one of them:** it runs toward the middle, off the pile, 12 yd clear of everybody. Running along the ring instead is no better in the replay (25h +1.3k a second for +1.4k, 25n -0.6k
+   for -0.4k), so the plan's rule stays. When the target can't run, they spread round their own place.
+5. **The circle** at (241, 32), at the second place (281, 30). The walk in goes winter, circle, 3 yd to the seat. The third camp's (125, 30) is gone.
+
+6. **A leftover Shambling** in phases two and three is now shot by ranged within 30 yd plus both combat reaches (33.5), as spirits are, not within 30. From (238, 30) its tank's spot is
+   on the edge of 30: in phase two at 25h on `5149ee4bc` 37% of a Shambling's time was within 30 yd of that place and 94% within 33.5, but it lives only 1.6 s a pull there.
+   A leftover Raging Spirit (21.5 s a pull) was within 33.5 yd for 69%. Farther ones they leave to the pile and shoot him.
+
+**Why anybody walks:** out of a puddle on the place, after the called Val'kyr, in to him. Replayed: 21 s more a pull for the seven together at 25h.
+
+**Next pulls must show** (30 a size, `--window`; the first three rows are the new lines, 12 or more alive):
+
+| Figure | `5149ee4bc` | Now (window 271) | Aim | Out |
 |---|---|---|---|---|
-| Into Raging Spirits by the Quake, M | 6.0 → 5.1 | 6.5 → 7.6 | 6.5 → 6.1 | one pile stays (all: 5.8 → 6.3, aim 8 missed) |
-| Dead in the storm's first 8 s | 1 → 11 | 0 → 0 | 2 → 6 | its broken casts never ran (1) |
-| Spheres burst, % | 20 → 23 | 6 → 18 | 10 → 27 | two shooters stay; the walk in is the cause (3) |
-| Walking between two trips, melee / ranged, % | 43/38 → 42/28 | 45/36 → 48/27 | 43/36 → 41/24 | one crossing stays: ranged met the 30 |
-| Spirit Burst dead a clean window | 4.3 → 3.4 | 3.1 → 3.4 | 3.9 → 3.5 | no change |
+| 25h, dead to Infest in phase two: the seven / the others | 40 / 74 | | no more | the seven over 5 more than Now |
+| 25h, healers within 38.5 yd of one of the seven as it lands; fewer than 3 | 4.7; 2% | | 4.3; 6% | under 3.8 |
+| 25h / 25n, they walk, of their time on foot | 11 / 12% | | 12 / 13% | |
+| the same, seconds a pull together | 204 / 147 | | 225 / 161 | over 300 at 25h |
+| 25h, one of them deals a second: on him / Val'kyrs / the rest | 6.7k / 9.6k / 0.4k | | +0.2k together | under Now by 1k |
+| 25n, the same | 4.9k / 3.3k / 0.3k | | no less | |
+| their time on a place apart (`p2 apart`) | 0% | 0% | over 50% | |
+| 25h, warlocks carried and called for `reach` | 16 of 75 | | 25 | |
+| 25h, others hit as a Defile lands | 0.03 | | 0.1 | over 0.3 |
 
-Leftovers first stays: all dead in 8 of 24 windows, at a median 45 s (aim 21). Boots pressed by 6 s went from 62 to 77%. Casters beside the middle: out at 25n (4).
+Read the seven's damage against Now, not against `5149ee4bc`: that build had no Bloodlust in a wave. Infest deaths at 25n are 0 on `5149ee4bc`, so only 25h judges them.
+The round goes back out as one commit; the reader lines stay.
 
-**Infest** (phase one 22 → 3 dead, phase two 0.85 → 0.59 a minute): most likely chance. No commit between the builds touches Infest or the healers, and 13 of the 22 fell in one pull.
-
-**The change**, one commit an item, each goes back alone:
-
-1. **Casts broken for the second winter** (`88cd8104a`). `BreakForWinter` had lost its call from the tick in `c56ff002b`, so round 67's break never ran: 6 of 15 dead were held by
-   Volley, Blizzard or Hurricane, 2 never moved. Called again, from the winter's start until the storm lands.
-2. **Out of it the shortest way** (`6340f6585`). A puddle anywhere on a way out ranked before the distance, so the side lay a median 63° off the raid's bearing and the runs were
-   40-53 yd; in 16 of 23 winters the raid stood towards 105-255°, where no side was allowed. Now puddles on the groups' places still rule a side out (433), then the
-   fewest yards inside the storm win, a puddle yard counting 2, and 105, 120, 240 and 255° are allowed as in the first winter.
-   Replayed: raiders with three ticks or more 140 → 48 at 25h, 94 → 34 on `1831815cc`, 22 → 2 at 25n; seconds in a puddle a raider 0.21 → 0.23. With item 1, 12 of the 15 dead get out. A dearer puddle yard, or the cost squared, left more of them in it.
-3. **Spheres before the walk in** (`21cb50f12`). The number of shooters is not the cause: 5 of 118 spheres burst before the Quake (4%, the replay said 7), 37 of 66 after it; the
-   same on `1831815cc` (0 of 113, 17 of 47). Ranged shot spirits up to the Quake with a sphere in reach, then walked in. Now all ranged take spheres first in the storm's last 8 s, and the
-   raid stops for one within 25 yd on this walk in too, as at the first Quake. Replayed: 33 bursts → 17.
-4. **Casters with the stack until his sword** (`9175f6f64`). At 25n bursts on the tank fell from 5.9 to 4.4 a wave, on others they rose from 3.0 to 4.7; how many one burst hits stayed the same
-   (28% on three or more). The soaker has 27 yd to catch them before the middle camp, 37 before the stack. So the camp by the middle waits for the raid's return from his sword, which normal never has.
-
-**Why anybody walks:** out of the storm, a median 5 yd less than before. At 25n casters cross with the stack again, 54 yd, not 32.
-
-**Next pulls must show** (30 a size, `--window`):
-
-| Figure | Now | Aim | Out |
-|---|---|---|---|
-| 25h, dead in the storm in its first 8 s | 17 in 23 winters | 5 | over 17: 2 |
-| 25h, hit by it three times or more in those 8 s | 66 | under 30 | over 66: 2 |
-| 25h, spheres burst in the second winter | 42 of 184 | under 12% | over 25%: 3 |
-| of those, after the Quake | 37 of 66 | under 1 in 4 | |
-| 25h, Ice Burst dead there | 41 | 15 | |
-| 25h, puddle dead there | 4 | 4 | over 8: 2 |
-| 25h, into Raging Spirits by the Quake | 6.3M | 8M | under 5.8M: 3 |
-| 25h, dead to Soul Shriek within 40 s of the second Quake (the stop for a sphere keeps raiders there longer) | 17 | 17 | over 22: 3 |
-| 25h, second winter deaths each | 3.9 | 2.5 | |
-| 25n, bursts on three or more | 344 | 175 | |
-| 25n, Spirit Burst dead a wave | 1.24 | 1.03 | over 1.24: 4 |
-| 25n, bursts on a tank | 54% | 65% | |
-
-Item 1 has no limit: it only does what round 67 meant.
-
-**Reader:** `--aims` counts spheres burst before and after the second Quake and the members the storm hit three times or more.
-**Places to check** (z 840.857; used only by the second winter): pile (478.19, -2073.65), (465.85, -2081.97), (465.85, -2167.35), (478.19, -2175.67), its tank 5 yd further out: (475.96, -2069.17),
-(462.54, -2078.22), (462.54, -2171.10), (475.96, -2180.15); groups (489.64, -2072.50), (476.62, -2077.89), (476.62, -2171.43), (489.64, -2176.82), on the pile's side (468.56, -2083.60), (459.13, -2094.07), (459.13, -2155.25), (468.56, -2165.72) and, across from the pile, (508.80, -2070.91),
-(494.71, -2071.40), (494.71, -2177.92), (508.80, -2178.41); free tank aside (465.76, -2127.97), (467.91, -2137.66), (467.91, -2111.66), (465.76, -2121.35).
-**Shared code:** none. No new probe.
-**Question:** 440's edge stand from 43 to 40% needs no living Val'kyr, but siphoners aren't shot (463), so at 25h one lived in all 43 second winters and the raid starts 10 yd from the
-middle. At 25n 46 of 60 start from the edge, 29 yd out, and nobody dies in the storm. May the raid go there with only siphoners alive? Recommended only if
-the storm still kills over 5; it replaces round 67's question about waiting 28 yd out.
-
-## Round 70 (Bloodlust back in the second Val'kyr wave)
-
-**Read:** 30 pulls a size on `5149ee4bc` (window 268) against `2ec4d1f28` (window 267), both with round 68's reader. A small build of its own, no lane.
-
-**Verdict on round 68** (25h):
-
-| Figure | Before | Now | Limit | |
-|---|---|---|---|---|
-| He loses in a first window after the sword, with / without one | 4.2% | 5.7 / 3.6% | aim 5.5 | met, but only 8 of 30 pulls had it |
-| 70% reached | 3:05 | 2 s earlier | | the pull's Bloodlust buys nothing |
-| Damage a second in phase two | 130k | 115k | | out |
-| Second winters begun with 20 or more alive | 19 (17 on `1831815cc`) | 13 | out under 13 | at the limit |
-| Dead to Infest in phase two | 64 (87) | 114 | out over 110 | out |
-| Dead in the second full wave | 1.08 | 0.88 | out over 0.75 | no worse: the 0.13 the limit rests on was luck |
-
-**The change:**
-
-1. **Bloodlust in the second wave** where the carriers' health asks for it (25h), by the rule of r58, inside r68's structure: one shaman, the next one in the first window
-   after a return or before the Berserk, long damage cooldowns kept for that. 25n and 10-man keep the pull's.
-2. **The lift before Infest stays.** 142 raiders under 60% got a healer, 18 were still under it at the hit. Infest deaths rose with the slower waves, so it is judged again with Bloodlust back.
-
-**Next pulls must show** (30 at 25h, `--window`, with round 69's):
-
-| Figure | Now | Aim | Out |
-|---|---|---|---|
-| Bloodlust in the second wave, of the pulls that reach it | 0 | 90% | |
-| Dead to Infest in phase two | 114 | 60 | over 87: the lift |
-| Damage a second in phase two | 115k | 130k | |
-| Second winters begun with 20 or more alive | 13 | 19 | |
-
-**Places, shared code, probes:** none new; `lk.lustplace` has 4 to 6 more.
+**Reader:** `--aims` and `--window` have three lines, on older traces too: Infest deaths of the seven and the others with the healers in reach, their walking, their damage by target.
+**Places to check** (z 840.857): (487.73, -2150.10), seats within 2 yd of it; the circle (488.12, -2152.65). (509.35, -2154.11) was checked in round 60.
+**Shared code:** none. No new probe; `lk.stack` has `p2 apart N` and a ` reach` at its end.
+**Question:** none.

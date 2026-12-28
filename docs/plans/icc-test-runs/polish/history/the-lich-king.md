@@ -5744,3 +5744,97 @@ later real one on weak raiders was lost (638 landings are 589; a shield 0.62% de
 after a hit land on somebody another is healing. That is where nine in ten of the dead are. Recommended as the next round on Infest.
 
 **Ideas tried and rejected, moved here from the State in round 69:** A strong save after a lost Harvest (r49, r57): 1.6 of 20 tanks kept at best. The free tank waiting for a Shockwave due before the way out (r58): he then leaves with the camp, 5 to 19 dead at 25n. Raid cooldowns saved for a carry (r58): none is ready for 84 of 87 uncovered Infests. Bloodlust as the raid returns, or under 20 s before the next trip (replayed, r68): 15% less on him than from +18 s, half of it wasted. Casters in the ring's middle after a crossing (r67): twice the raiders hit.
+
+## Round 69 (the second winter's start and its last spheres, casters back in the stack at 25n)
+
+**Read:** 30 pulls a size on `2ec4d1f28` (window 267) against `1831815cc` (window 265); the second winters of both replayed tick by tick.
+
+**Verdict on round 67** (25h, A / B / C, before → now):
+
+| Figure | A | B | C | |
+|---|---|---|---|---|
+| Into Raging Spirits by the Quake, M | 6.0 → 5.1 | 6.5 → 7.6 | 6.5 → 6.1 | one pile stays (all: 5.8 → 6.3, aim 8 missed) |
+| Dead in the storm's first 8 s | 1 → 11 | 0 → 0 | 2 → 6 | its broken casts never ran (1) |
+| Spheres burst, % | 20 → 23 | 6 → 18 | 10 → 27 | two shooters stay; the walk in is the cause (3) |
+| Walking between two trips, melee / ranged, % | 43/38 → 42/28 | 45/36 → 48/27 | 43/36 → 41/24 | one crossing stays: ranged met the 30 |
+| Spirit Burst dead a clean window | 4.3 → 3.4 | 3.1 → 3.4 | 3.9 → 3.5 | no change |
+
+Leftovers first stays: all dead in 8 of 24 windows, at a median 45 s (aim 21). Boots pressed by 6 s went from 62 to 77%. Casters beside the middle: out at 25n (4).
+
+**Infest** (phase one 22 → 3 dead, phase two 0.85 → 0.59 a minute): most likely chance. No commit between the builds touches Infest or the healers, and 13 of the 22 fell in one pull.
+
+**The change**, one commit an item, each goes back alone:
+
+1. **Casts broken for the second winter** (`88cd8104a`). `BreakForWinter` had lost its call from the tick in `c56ff002b`, so round 67's break never ran: 6 of 15 dead were held by
+   Volley, Blizzard or Hurricane, 2 never moved. Called again, from the winter's start until the storm lands.
+2. **Out of it the shortest way** (`6340f6585`). A puddle anywhere on a way out ranked before the distance, so the side lay a median 63° off the raid's bearing and the runs were
+   40-53 yd; in 16 of 23 winters the raid stood towards 105-255°, where no side was allowed. Now puddles on the groups' places still rule a side out (433), then the
+   fewest yards inside the storm win, a puddle yard counting 2, and 105, 120, 240 and 255° are allowed as in the first winter.
+   Replayed: raiders with three ticks or more 140 → 48 at 25h, 94 → 34 on `1831815cc`, 22 → 2 at 25n; seconds in a puddle a raider 0.21 → 0.23. With item 1, 12 of the 15 dead get out. A dearer puddle yard, or the cost squared, left more of them in it.
+3. **Spheres before the walk in** (`21cb50f12`). The number of shooters is not the cause: 5 of 118 spheres burst before the Quake (4%, the replay said 7), 37 of 66 after it; the
+   same on `1831815cc` (0 of 113, 17 of 47). Ranged shot spirits up to the Quake with a sphere in reach, then walked in. Now all ranged take spheres first in the storm's last 8 s, and the
+   raid stops for one within 25 yd on this walk in too, as at the first Quake. Replayed: 33 bursts → 17.
+4. **Casters with the stack until his sword** (`9175f6f64`). At 25n bursts on the tank fell from 5.9 to 4.4 a wave, on others they rose from 3.0 to 4.7; how many one burst hits stayed the same
+   (28% on three or more). The soaker has 27 yd to catch them before the middle camp, 37 before the stack. So the camp by the middle waits for the raid's return from his sword, which normal never has.
+
+**Why anybody walks:** out of the storm, a median 5 yd less than before. At 25n casters cross with the stack again, 54 yd, not 32.
+
+**Next pulls must show** (30 a size, `--window`):
+
+| Figure | Now | Aim | Out |
+|---|---|---|---|
+| 25h, dead in the storm in its first 8 s | 17 in 23 winters | 5 | over 17: 2 |
+| 25h, hit by it three times or more in those 8 s | 66 | under 30 | over 66: 2 |
+| 25h, spheres burst in the second winter | 42 of 184 | under 12% | over 25%: 3 |
+| of those, after the Quake | 37 of 66 | under 1 in 4 | |
+| 25h, Ice Burst dead there | 41 | 15 | |
+| 25h, puddle dead there | 4 | 4 | over 8: 2 |
+| 25h, into Raging Spirits by the Quake | 6.3M | 8M | under 5.8M: 3 |
+| 25h, dead to Soul Shriek within 40 s of the second Quake (the stop for a sphere keeps raiders there longer) | 17 | 17 | over 22: 3 |
+| 25h, second winter deaths each | 3.9 | 2.5 | |
+| 25n, bursts on three or more | 344 | 175 | |
+| 25n, Spirit Burst dead a wave | 1.24 | 1.03 | over 1.24: 4 |
+| 25n, bursts on a tank | 54% | 65% | |
+
+Item 1 has no limit: it only does what round 67 meant.
+
+**Reader:** `--aims` counts spheres burst before and after the second Quake and the members the storm hit three times or more.
+**Places to check** (z 840.857; used only by the second winter): pile (478.19, -2073.65), (465.85, -2081.97), (465.85, -2167.35), (478.19, -2175.67), its tank 5 yd further out: (475.96, -2069.17),
+(462.54, -2078.22), (462.54, -2171.10), (475.96, -2180.15); groups (489.64, -2072.50), (476.62, -2077.89), (476.62, -2171.43), (489.64, -2176.82), on the pile's side (468.56, -2083.60), (459.13, -2094.07), (459.13, -2155.25), (468.56, -2165.72) and, across from the pile, (508.80, -2070.91),
+(494.71, -2071.40), (494.71, -2177.92), (508.80, -2178.41); free tank aside (465.76, -2127.97), (467.91, -2137.66), (467.91, -2111.66), (465.76, -2121.35).
+**Shared code:** none. No new probe.
+**Question:** 440's edge stand from 43 to 40% needs no living Val'kyr, but siphoners aren't shot (463), so at 25h one lived in all 43 second winters and the raid starts 10 yd from the
+middle. At 25n 46 of 60 start from the edge, 29 yd out, and nobody dies in the storm. May the raid go there with only siphoners alive? Recommended only if
+the storm still kills over 5; it replaces round 67's question about waiting 28 yd out.
+
+## Round 70 (Bloodlust back in the second Val'kyr wave)
+
+**Read:** 30 pulls a size on `5149ee4bc` (window 268) against `2ec4d1f28` (window 267), both with round 68's reader. A small build of its own, no lane.
+
+**Verdict on round 68** (25h):
+
+| Figure | Before | Now | Limit | |
+|---|---|---|---|---|
+| He loses in a first window after the sword, with / without one | 4.2% | 5.7 / 3.6% | aim 5.5 | met, but only 8 of 30 pulls had it |
+| 70% reached | 3:05 | 2 s earlier | | the pull's Bloodlust buys nothing |
+| Damage a second in phase two | 130k | 115k | | out |
+| Second winters begun with 20 or more alive | 19 (17 on `1831815cc`) | 13 | out under 13 | at the limit |
+| Dead to Infest in phase two | 64 (87) | 114 | out over 110 | out |
+| Dead in the second full wave | 1.08 | 0.88 | out over 0.75 | no worse: the 0.13 the limit rests on was luck |
+
+**The change:**
+
+1. **Bloodlust in the second wave** where the carriers' health asks for it (25h), by the rule of r58, inside r68's structure: one shaman, the next one in the first window
+   after a return or before the Berserk, long damage cooldowns kept for that. 25n and 10-man keep the pull's.
+2. **The lift before Infest stays.** 142 raiders under 60% got a healer, 18 were still under it at the hit. Infest deaths rose with the slower waves, so it is judged again with Bloodlust back.
+
+**Next pulls must show** (30 at 25h, `--window`, with round 69's):
+
+| Figure | Now | Aim | Out |
+|---|---|---|---|
+| Bloodlust in the second wave, of the pulls that reach it | 0 | 90% | |
+| Dead to Infest in phase two | 114 | 60 | over 87: the lift |
+| Damage a second in phase two | 115k | 130k | |
+| Second winters begun with 20 or more alive | 13 | 19 | |
+
+**Places, shared code, probes:** none new; `lk.lustplace` has 4 to 6 more.

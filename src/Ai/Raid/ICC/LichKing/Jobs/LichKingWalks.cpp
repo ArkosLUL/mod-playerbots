@@ -88,6 +88,10 @@ constexpr float SHRIEK_FLANK_DEG = 20.0f;
 constexpr float SHRIEK_BEHIND = 3.0f;
 constexpr float SHRIEK_SAMPLE = 1.0f;
 constexpr float REAPER_REACH = 25.0f;
+constexpr float SEAT_SPARE = 1.0f;
+constexpr float STEP_IN_SPARE = 2.0f;
+constexpr float STEP_IN_SWEEP = 8.0f;
+constexpr float STEP_IN_HEALED = 36.0f;
 
 struct ShriekCone
 {
@@ -732,6 +736,31 @@ void KeepReaperReach(LateState const& st, Player* bot, Creature* boss, Position&
     note += " reaper";
 }
 
+void StepInToHim(LateState const& st, Player* bot, Creature* boss, Position& want, std::string& note)
+{
+    float const reach = RANGED_REACH + bot->GetCombatReach() + boss->GetCombatReach();
+    if (want.GetExactDist2d(boss) <= reach - SEAT_SPARE)
+        return;
+
+    if (!bot->isMoving() && InReach(bot, boss) && bot->GetExactDist2d(st.camp) <= STEP_IN_HEALED)
+    {
+        want = bot->GetPosition();
+        note += " reach";
+        return;
+    }
+
+    Accept const accept = [&](Position const& p)
+    { return p.GetExactDist2d(boss) <= reach - SEAT_SPARE && PlatformAccepts(bot, p) && !PuddleFouls(st, p); };
+    Position spot = Toward(boss->GetPosition(), want, reach - STEP_IN_SPARE);
+    spot.m_positionZ = FloorZ();
+    if (!accept(spot) &&
+        !Sweep(spot, std::vector<HazardCircle>(), STEP_IN_SWEEP, SWEEP_STEP, accept, &want, FloorZ(), spot))
+        return;
+
+    want = spot;
+    note += " reach";
+}
+
 void UpdateBot(LateState& st, LateBot& bs, PlayerbotAI* botAI, Creature* boss, IccLichKingPhaseId phase, bool inFm,
                uint32 now)
 {
@@ -873,6 +902,9 @@ void UpdateBot(LateState& st, LateBot& bs, PlayerbotAI* botAI, Creature* boss, I
             }
             else if (!bs.chase && assigned && !IsLkMovementOwned(botAI))
             {
+                if (StandsApart(st, bot) && !bs.circle && !bs.edgeCast && GetLkTarget(botAI) == boss)
+                    StepInToHim(st, bot, boss, want, stackNote);
+
                 Position target;
                 ShriekPath const path = ShriekDetour(st, bot, want, target);
                 if (path != ShriekPath::Clear)
