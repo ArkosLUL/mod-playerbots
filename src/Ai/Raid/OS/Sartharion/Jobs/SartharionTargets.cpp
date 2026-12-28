@@ -38,6 +38,7 @@ constexpr uint32 LOOSE_BLAZE_MS = 2000;
 
 constexpr float THREAT_CAP = 0.9f;
 constexpr float THREAT_RELEASE = 0.8f;
+constexpr float DRAG_THREAT_CAP = 0.5f;
 constexpr float DRAKE_THREAT_FLOOR = 8000.0f;
 constexpr float DRAKE_THREAT_END_PCT = 80.0f;
 
@@ -191,6 +192,22 @@ bool PullHoldsDealer(SartharionEncounterState const& state, Player* bot, Unit* b
 
     return boss->GetVictim() != tank ||
            boss->GetThreatMgr().GetThreat(tank) < SartharionTacticsOf(state).pullThreatFloor;
+}
+
+bool DragHolds(SartharionEncounterState const& state, Player* bot, Unit* boss, Player* tank)
+{
+    if (state.mainTankDragged || getMSTimeDiff(state.fightStartMs, getMSTime()) >= PULL_FALLBACK_MS)
+        return false;
+
+    if (PlayerbotAI::IsAssistTank(bot))
+        return true;
+
+    if (Player* human = HumanTankOn(boss))
+        tank = human;
+
+    float const own = boss->GetThreatMgr().GetThreat(bot);
+    return own > 0.0f && !tank->IsWithinMeleeRange(boss) &&
+           own >= DRAG_THREAT_CAP * boss->GetThreatMgr().GetThreat(tank);
 }
 
 bool OverDrakeShare(Player* bot, Unit* drake, bool held)
@@ -358,7 +375,7 @@ void UpdateBossThreatBrake(SartharionEncounterState& state, Player* bot)
         float const own = boss->GetThreatMgr().GetThreat(bot);
         float const share = state.threatBrake.count(bot->GetGUID()) ? THREAT_RELEASE : THREAT_CAP;
         braked = top > 0.0f && own > 0.0f && own >= share * top;
-        pullHeld = PullHoldsDealer(state, bot, boss, tank);
+        pullHeld = PullHoldsDealer(state, bot, boss, tank) || DragHolds(state, bot, boss, tank);
     }
 
     Mark(state.threatBrake, bot, braked);
