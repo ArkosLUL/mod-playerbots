@@ -99,13 +99,32 @@ Lists of the reference traces and the old figures: `build-toc-wt/perf/_pmon/eoe-
 - Everything a boss needs stays in his folder: no change to shared raid code or class code.
 - Names and results that `RaidPrePull.cpp`, `RaidStrategyContext.h`, `RaidObsConfig.cpp` and the configuration read stay as they
   are.
-- Upstream draft PR #2877 is not part of this.
+- Upstream draft PR #2877 comes right after this loop (the user, 2026-12-28: "prioritize this Malygos effort so that after it
+  finishes we can work on porting it to the upstream PR"). So Malygos' windows go first: 268 round 1 without the speed kill, 269
+  with it, 270 round 2 without, 271 with. See "Port to upstream".
 
 ## What the go covers
 
 Worktree `build-toc-wt/rr-eoe` with branch `rr/eoe` and commits there; the merge into `Custom` of each round that passed its
 review and checks; the server builds, restarts and windows above, timed with the progression loop's session. Not covered: a
 push, a revert, a tactic change.
+
+## Port to upstream
+
+The user (2026-12-28): the speed kill goes into #2877 too, the pull countdown gets a PR of its own, and RaidObs is the only thing in
+which upstream may differ from `Custom`. The tool that films boss fights stays local as well; no Malygos code touches it. Each branch,
+push, PR and text needs its own go.
+
+Order, each PR on the one before: #2876 framework, #2985 helpers, new countdown PR, #2877 Malygos (mirrors `Custom` `5a52d91ea` now).
+
+- **#2985** lacks `RaidRows`, `RaidFight` and `RaidGeometry`, and is behind `Custom` in `RaidCombatHelpers`, `RaidBurstWindow`,
+  `RaidSplash`, `RaidRedirectThreat`, `RaidDifficulty` and `EncounterHelpers`.
+- **Countdown:** `RaidPrePull*` and `RaidWaiting*` include headers of single raids (`EoEPrePull.h`, `ToCPrePullHelpers.h`,
+  `*WaitingBosses.h`, `OSData.h`, `OnyData.h`). Upstream needs the shared part without them; each raid's part goes into that raid's PR.
+  ICC, Naxxramas, Onyxia, Ruby Sanctum and AQ40 have no PR, so their part waits. State: `docs/plans/raid-pre-pull/`.
+- **Engineering tinkers** (`TinkerUtils`, `1869919de`) are only on `Custom`; the speed kill reads one cooldown through them. They need
+  a small PR of their own.
+- **RaidObs** goes out of the Malygos code: 16 lines name it.
 
 ## Old mistakes found
 
