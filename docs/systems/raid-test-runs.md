@@ -336,8 +336,8 @@ mode from the boss reader.
 pulls, designs never pooled:
 
 - the weakest design (fewest pulls meeting the done rule, then slowest
-  kills) and its main problem: too slow for the Berserk, or the mechanic
-  behind most of its failed pulls' first six deaths;
+  kills) and its main problem: too slow for the Berserk (wipes
+  whose sixth death came before it do not count), or the mechanic behind most of its failed pulls' first six deaths;
 - what the two bars ask for next, and the [next step](#the-next-step);
 - per design: clears, median kill time, time left before the Berserk, gap
   to the target kill time, largest loss of damage;

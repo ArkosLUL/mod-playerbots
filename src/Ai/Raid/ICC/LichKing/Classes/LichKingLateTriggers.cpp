@@ -29,7 +29,7 @@ bool IccLichKingDefileTrigger::IsActive()
 bool IccLichKingVileSpiritsTrigger::IsActive()
 {
     Position spot;
-    return GetLkSoakGuard(botAI) != 0 || IsLkTrapDue(botAI) || GetLkVileWalk(botAI, spot);
+    return IsLkTrapDue(botAI) || GetLkVileWalk(botAI, spot);
 }
 
 bool IccLichKingFrostmourneTrigger::IsActive()

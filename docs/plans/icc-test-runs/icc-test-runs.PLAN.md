@@ -1590,14 +1590,17 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
   - **276**, 21:48 to 22:20 on `fa6d0178e`, speed kill off, 90 raids, p95 gap 312 ms: 10 Malygos timing raids at 25N with pmon alone on the server, then the Lich King's r72 without r71, 25H 0
     (best 14%, median 39%), 25N 19 (A 6, B 5, C 8; 15 to 17 with r71); Malygos' round 4 at 10N 28, 8:00.
   - **277**, 22:26 to 22:33 on the same build, speed kill on: only the other 10 Malygos timing raids, all kills (`build-toc-wt/perf/_pmon/eoe-after4/speed`).
-  - **278:** speed kill off. Malygos 10N 30 again (his session wants 7:50) with `rr/eoe` merged, which changes healers in every raid: those without a target stay in combat mode while the group
-    fights. The Lich King 30 a size with 472's core fix.
-  - **The Lich King's r71 is out** (`fa6d0178e`, 471's own limit): Infest killed 45 and 36 of the seven at 25H, 27 before.
+  - **278**, from 23:18 on `41d2fb10d`, speed kill off: the Lich King's r72 30 a size with 472's core fix, Halion r17 60 at 25H and 30 at 25N.
+  - **279:** speed kill off. Malygos 30 at 10N (his session wants 7:50) and 30 at 25N with `rr/eoe` merged, which changes healers in every raid: those without a target stay in combat mode
+    while the group fights. The Lich King's r73 30 a size. **280:** the same build's Malygos 30 at 25N with the speed kill on.
+  - **The Lich King's r71 is out** (`fa6d0178e`, 471's own limit): Infest killed 45 and 36 of the seven at 25H, 27 before. 276 without it: 45 too, so that limit was chance. It stays out, since
+    standing apart costs a hunter, mage or warlock 0.8k of 17.2k damage a second.
   - **Merged:** a pull's trace ends only when its own boss resets (`d6ac4f7ee`). Putricide's walks home count as needed (`bb5091a02`); his r44 `positions` found no layout that saves clear walking.
     Known, not built: Auriaya's `BelowFloor` teleports everybody under z 410 once she fights, a raid in Yogg-Saron's room too.
   - **Lanes merged:** Halion r16 (`36609c68a`, plan `polish/plans/halion-r16-tactics.md`: inside dealers ease off from outside step 6, Curse of Weakness), Lich King r72 (`0ef28c485`: the Defile
-    at the return from his sword lands off the raid's way). **Run:** Halion r17 `fix` in `rt-polish-vezax` (why a lost tank ends the pull, and why warriors and druids outside die three times
-    as often as paladins), Lich King r73 `build` in `rt-polish-the-lich-king` (472's proposals 2 to 4); briefs in the scratchpad's `window276/lanes/` and `window278/lanes/`.
+    at the return from his sword lands off the raid's way), Halion r17 (`41d2fb10d`: one outside healer stands while the other crosses under a meteor), Lich King r73 (`215921d2f`: 472's
+    proposals 2 to 4). **Runs:** Lich King r74 `build` in `rt-polish-professor-putricide` (472's proposals 5 and 6, to be pulled a window after r73); brief in the scratchpad's
+    `window279/lanes/`.
   - **Questions to the user:** each raid healer of the Lich King heals a different member after an Infest, nearest to 90% first (asked at 18:45, recommended); Halion's design B with the paladin
     outside and the warrior inside; closing the bosses that win every pull.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the

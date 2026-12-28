@@ -17,6 +17,7 @@ class PlayerbotAI;
 
 namespace RsHalion
 {
+void DealCrossing(HalionState& state, std::vector<Player*> const& members, uint32 now);
 void PlanWalk(HalionState& state, Player* bot, uint32 now);
 void HurryCasters(HalionState& state, std::vector<Player*> const& members, uint32 now);
 

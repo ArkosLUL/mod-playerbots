@@ -149,14 +149,13 @@ replaces any booked move. A query reads a state as missing 1 s after its last sc
 - **Area taunts** never with him in reach: 22 of 23 Challenging Shouts and Roars took him too. The
   holder's area damage is held near a Shambling it may pull: 20 turned onto it after a Thunder Clap,
   Swipe or Shockwave.
-- **Buttons** outside phases one and two: the reaper taker spends none on anything else from 15 s before
-  a due Soul Reaper unless under 40%; Anti-Magic Shell only on Soul Reaper, as Plague Siphon is physical.
+- **Buttons** in the winters: Anti-Magic Shell only on Soul Reaper, as Plague Siphon is physical.
   The sheet's Hand of Salvation and Divine Protection pairs are the tank's own button or threat, so they
   are skipped.
-- **Externals** (`lk.external`), winters and phase three: one per Soul Reaper victim, else per holder
+- **Externals** (`lk.external`), winters: one per Soul Reaper victim, else per holder
   under 60%. Pain Suppression and Guardian Spirit wait for Soul Reaper from the first winter on: healers
   spent them 25-150 s before the first one, inside their 3 min cooldown. Hand of Sacrifice stays free.
-- **In Soul Reaper's haste** (433's pick 9), his tank presses its strongest damage cut at once, and one outside cooldown, Pain
+- **In Soul Reaper's haste** (433's pick 9), phases one and two, his tank presses its strongest damage cut at once, and one outside cooldown, Pain
   Suppression first, follows when no cut of its own runs or is ready. Not after a lost Harvest: his swings, 47k to 154k there,
   killed a tank in 14 of 16 even with that rule (25N), the button mostly spent before.
 - **No damage dealer tanks** a Shambling, a Raging Spirit, the swap or a siphoner: their swings kill one,
@@ -188,8 +187,13 @@ tank was dead with two thirds of the raid up in 12 of 28 pulls. The shared part 
 - A healer on a Shadow Trap or Defile run lets the walk win, or it would drop the heal every tick. A
   plague carrier gives only instants, so its walk goes on.
 - Nothing but a save presses a save spell (`save hold`), except the last resort under 25%.
-- **Phase three** has the heals and the spike answers but none of the predicted saves: externals and tank buttons wait
-  for Soul Reaper there. The forecast adds the Spirit Bursts due on a tank (25N a median 11.7k, up to 20.2k): the spirit
+- **Phase three books saves by moment** (user call, 472): 1.5 s before Soul Reaper's strike on his victim, its haste on whoever he hits then, a landing of
+  three or more Vile Spirits on the soaker, and any tank under 25%. One strong button each (a cut or health of 30% or more, no Anti-Magic Shell): the tank's
+  own that is ready again soonest, else Hand of Sacrifice, Pain Suppression, Guardian Spirit, Divine Sacrifice, else a weak own one. One that still runs
+  1.5 s past the moment counts, looked at again for the strike until it lands. Both rows sit above every walk of the phase, and a cast that outlasts the 0.8 s a booking waits is broken off. Only bots' buttons are planned; a human tank is called 2.5 s ahead. Tank healers and the free one heal a holder under 60%
+  first in the 5 s before a strike: under half health a button saves nobody (4 of 4 died with one, 25H `fa6d0178e`), from half up 1 of 18 died with one, 5 of
+  34 without.
+- **Phase three's heals and spike answers** are phase two's. The forecast adds the Spirit Bursts due on a tank (25N a median 11.7k, up to 20.2k): the spirit
   the soaker walks into and the woken ones chasing a tank, which close at about 4 yd/s and burst at 5. Harvest Soul's
   victim and its two healers are left out. No healer is held for a tank: one with a crossing or puddle walk due gives
   instants only, one casting ahead inside a puddle's reach breaks off. So a cast heal at about half of his hits is the
@@ -546,8 +550,8 @@ User call (405): no snap puts a bot back on the platform.
     Quake cast. 8 of 250 had one by then, 249 would when sent from the phase's start (25H).
 - **Hunters stand out of his melee reach** (user call, 463), on the pile's far side: a median 8.4 yd from him they cast 3.1 Steady Shots a minute
   under 10 yd and 7.1 beyond, 16.7 in phase one. On the seats 10.0 (`94687f26f`, 25H).
-  Not off the pile: with hunters, mages and warlocks at (238, 30) Infest killed 45 and 36 of them in 30 pulls each, 27 in it, for no more damage
-  (`bdce08680`, 25H).
+  Not off the pile: at (238, 30) hunters, mages and warlocks deal 16.4k a second each, 17.2k in it, the loss on the Val'kyrs, and Infest
+  kills as many (`bdce08680`, 25H).
 - **Edge casters** 36 yd out, 10° apart, so no two share a spot at a Defile. One that spent its spell coming home is called when carried.
 - **Him dragged toward the carrier** to cleave her (VG), at most 32 yd out, so the stack behind him stays on the
   floor. From 43% with the wave dead 34 yd out at 345°, so his walk back to C is damage.
@@ -573,16 +577,19 @@ User call (405): no snap puts a bot back on the platform.
   place, in any mode, the target runs to the nearest spot within 18 yd that is 12 yd off everyone's line to its place, away from the camp. Whoever is 14 yd clear of the
   landing before the cast ends on its own walk goes on, the soaker and a trap's walker aside. A puddle on the way over the middle cost his tank: his first swings
   land 4-8 s after the return, Soul Reaper's strike at 7-11, and with half the healers over later than 6 s he died in 5 of 7, sooner in 1 of 6 (25H, `3877c84c9`).
-- **The free tank takes the spirits** (user call, 433, after raids on video): 20-25 yd ahead of the stack, into each that wakes
-  within 25 yd of it and is down to 8 yd, 10 yd or more off the stack, a button of 12 s or longer once one is within
-  10 yd. The immune damage dealer 10 yd ahead before it left 95 of 445 bursts on three or more and 219 dead in 80
+- **The free tank takes the spirits** (user call, 433, after raids on video): 20-25 yd ahead of the stack. It meets them (user call, 472) on the line from
+  each to its victim's feet, where they are 4 yd up or lower and 9.5 yd or more off stack and camp, at a point it reaches first; the one whose line leaves
+  that zone soonest goes first, looked at every 0.5 s. Under 50% health, or with none to meet, it keeps its place. Running to the nearest one let half pass:
+  replayed on 19 landings of 25H `fa6d0178e`, 4.7-5.5 of 10 bursts on it alone → 7.1-8.7, 2.2 dead a landing → 0.8. The immune damage dealer 10 yd ahead before it left 95 of 445 bursts on three or more and 219 dead in 80
   waves at 25N. Meanwhile the other tank keeps him through a Soul Reaper, its button kept for that, and one tank healer
   goes with each. From his place he taunts (user call, 443) the woken spirit nearest the stack that chases somebody else,
-  within 30 yd of him and 10 yd or more off the stack, after any Raging Spirit; he never attacks or follows it. The row
+  within 30 yd of him and 10 yd or more off the stack, after any Raging Spirit; he never attacks it. The row
   sits above his soak walk, which takes every tick while it runs. Nobody shoots them (user call, 465): ranged spent 16% of the
   phase on them and killed 8 of 1,848. Army of the Dead, stuns and knockbacks on them stay
   out (user call, 94); `vile stun hold` keeps the class's Intimidation, 61 of them in 30 pulls, for a Soul Rip. A player as the
-  other tank does the same job, told to press a button once one is within 10 yd.
+  other tank does the same job, told to press a button 2.5 s before one reaches it.
+  A leftover Raging Spirit's tank crosses ahead of the raid (user call, 472): off at the Vile Spirits cast, first to a point 14 yd beside the middle (11 or 18
+  if a puddle is there) on the side away from the casters, 8 s at most, so its Soul Shriek cone points off them.
   Without a living second tank the raid stands 6 yd apart. Divine Sacrifice once a spirit reaches
   the stack (VG), Divine Guardian first since it covers the whole raid.
 - **Lust** (`lk.lustplace`): at 25H in the second Val'kyr wave, else on the pull; again in the first window after a return once three in four living
@@ -681,8 +688,9 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
   `cae373483`: a stand 6 yd apart takes 0-7% off the raid's hits, ranged DPS killing one spirit (260k health) after another 3-7%.
   At 25H (`3877c84c9`) 80 of 89 had an earlier burst within 8 s, a median 0.6 s, 49 with no heal between: ten spirits wake within 5 s, one soaker catches few. A looser
   stack: 0-14% fewer hit.
-- His tank in phase three, 25H: a swing and Soul Reaper's strike within a second kill him with healers standing, and no save goes up before that strike (12 of 61 strikes
-  killed him on `3877c84c9`).
+- His tank within 13 s of a return from his sword, 25H: 8 of 15 died, with half the healers over on time in 13. No strong button ran in any of the 12 deaths with the raid up on
+  `fa6d0178e`: 7 to Soul Reaper's strike, 5 to his first three or four swings, where
+  only the moment under 25% helps.
 - A Shambling whose emerge taunt misses emerges onto its top threat, often a healer: 6 of 60 at 25N
   on `3a80eba9f`. The reach cap leaves one spawning more than 39 yd from a free tank holding
   another untaunted (3 of 12 such at 25H on `f12edcb70`), and nobody taunts one emerging after the
@@ -798,7 +806,8 @@ the same plus `--traps` with no hit and `reach` over `hold`, Frenzy stuns and ta
 no ranged on a siphoner and 130k a second on him between waves with 13 or more up (`--aims`),
 bomb dodges with under 4 dead to bombs a trip, 8 of 10 trips entered with 15 or more ending with nobody dead (`--aims`), nobody under Z 1049 in there, a Shadowfury ready as the free tank leaves for the first winter (`--aims`) and no
 `winter2` after the return; in the second winter 8M into Raging Spirits by the Quake's landing, 5 dead in 30 pulls in the storm's first 8 s, under 12% of the spheres burst; after a clean return the
-leftovers dead by 21 s and dealers walking under 30%; at a return the raid crosses at, half the healers over by 5.5 s (all in `--aims`).
+leftovers dead by 21 s and dealers walking under 30%; at a return the raid crosses at, half the healers over by 5.5 s; a strong button on the tank at 85% of Soul Reaper's
+strikes and of the landings in phase three, 65% of bursts on tanks only, 1.5 dead to them between two trips (all in `--aims`).
 
 ## Test runs
 
@@ -910,6 +919,9 @@ pace since the pull he would die at 15:59 to 17:03, the Berserk comes at 15:00. 
 within 50 yd of the middle, and 177 lived; in the first wave 51 of 79. Before it 25 died in 12 pulls: 9 of 91 fresh Shamblings and
 9 of 83 Raging Spirits left their tank within 16 s.
 
+`fa6d0178e` (30 pulls a size): 25H no kill, the sixth death at 8:30, 10:55 and 9:45 with him at 45, 39 and 40% (A, B, C), best 14%; 25N 19 kills, 7 clean.
+Soul Reaper's strike in phase three met a strong button in 21 of 61 at 25H, 42 of 200 at 25N, and killed 14 and 6.
+
 25H on `3a9b15526` (30 pulls, a step a group and the way out): no kill, a median wipe at 54.5%, 70% at 2:55. 23 died in phase one, the free
 tank before phase two in 6 pulls; 45 of 48 Shambling kills came with or after its death. 42 Shamblings outlived phase one, 40 of them
 dead in the first winter.
@@ -955,11 +967,11 @@ raid), Raging Spirit melee at both, the Val'kyr drag and drops.
 | `lk.ahead` | per healer in `lk.healsahead` | `cast <tank> by <attacker> size <hit> left <health % it would leave>`, then `through`, `let go` or `broken <tank>` |
 | `lk.spike` | per healer | `<tank> with <spell> in <ms to the killing hit> short <health it lacks>` |
 | `lk.burst` | per DPS bot | the cooldown its Val'kyr row cast |
-| `lk.save` | per tank, phases one and two | `death`, `frenzy` or `siphon` (phase two: only `death`), then `<spell> by <giver>` |
+| `lk.save` | per tank, phases one to three | `death`, `frenzy` or `siphon` (phase two: only `death`), in phase three `strike`, `haste`, `landing`, `low` or `weak`, then `<spell> by <giver>` |
 | `lk.side` | traced value | `1` east, `2` west, `0` before phase three |
 | `lk.winterdeg` | traced value | the bearing the winter's groups stand on, the first winter's picked in phase one |
 | `lk.stand` | per bot | `opening`, `melee opening`, `holder <n>` (its outer stop, `slid` off a trap), `holder return` (up again, at the outer place), `addtank`, `addtank face` (past its Shamblings along `away`), `addtank reach` (to taunt range, forced), `addtank fetch` (to its far Shambling), `addtank pickup` (into its pickup spell's reach of the ghouls), `middle <n>` (its middle stop; `engage` at M2 while he engages, `wait` behind a step, `slid` off a trap), `cover <shambling>`, `winter group <n>`, `winter guard <n>`, `winter sphere`, `gap shock` (it stands for its own Shambling's Shockwave), `gap way` (the free tank's waypoint round the raid; like the other winter stands in phase one: on the way out), `gap` (a spirit tank facing its pile out), `gap lead` (leading it in), `gap fetch` (to a Shambling it doesn't hold), `gap reach` (to taunt range), `spirit` (melee by a held spirit or leftover), `quake` (standing, or the second winter's hold), `quake stay` (a tank whose spirits still have to shriek), `quake aside` (the free tank with the spirits), `quake in` (to the stack), `quake sphere` (stopped to shoot one), `none` |
-| `lk.stack` | per bot | `p2 holder`, `p2 holder leftover` (the holder while a spirit or Shambling is on it), `p2 free`, `p2 leftover` (the free tank while one lives), `p2 camp leftover` (one on it, he dragged away), `p2 aside` (it still waits for the first shrieks), `p2 <n>`, `p2 far <n>` (a hunter), `p2 circle` (a warlock on its way to lay one), `p2 spirit`, each `p2` but `spirit` also as `p2 drag …` (tanks and melee) or `p2 edge …`, `p3 east\|west holder\|holder leftover\|free\|leftover\|<n>\|middle <n>\|loose <n>\|spirit`, `p3 aside` (the free tank with the spirits after the second Quake), `fm`, `fm channel` (a healer standing for its raid heal), `none` (n from 1, nearest him); a free tank's spot pulled into taunt reach adds `reaper`, a walk detouring or held by a Soul Shriek cone ends `cone`, a healer's walk held to heal, in phase three only for a Harvest Soul's victim, ends `heal`, one stopped for an Ice Sphere `sphere` |
+| `lk.stack` | per bot | `p2 holder`, `p2 holder leftover` (the holder while a spirit or Shambling is on it), `p2 free`, `p2 leftover` (the free tank while one lives), `p2 camp leftover` (one on it, he dragged away), `p2 aside` (it still waits for the first shrieks), `p2 <n>`, `p2 far <n>` (a hunter), `p2 circle` (a warlock on its way to lay one), `p2 spirit`, each `p2` but `spirit` also as `p2 drag …` (tanks and melee) or `p2 edge …`, `p3 east\|west holder\|holder leftover\|free\|leftover\|<n>\|middle <n>\|loose <n>\|spirit`, `p3 aside` (the free tank with the spirits after the second Quake), `p3 east\|west cross aside` (a leftover spirit's tank ahead of the raid), `fm`, `fm channel` (a healer standing for its raid heal), `none` (n from 1, nearest him); a free tank's spot pulled into taunt reach adds `reaper`, a walk detouring or held by a Soul Shriek cone ends `cone`, a healer's walk held to heal, in phase three only for a Harvest Soul's victim, ends `heal`, one stopped for an Ice Sphere `sphere` |
 | `lk.taunt` | per tank, DK, paladin | `reaper`, `back`, `return`, `spirit`, `vile`, `add`, `emerge` with the unit, `none` |
 | `lk.pickup` | per tank, DPS DK | the ghoul holder's pickup: `dnd`, `boil`, `clap`, `swipe`, or `grip`, `shield`, `throw`, `faerie` with the ghoul, `defense` with the member; `walk <rule>` into its reach; `none` |
 | `lk.plague` | per bot | `walk <add>`, `delivered <add>`, `isolate`, a pile plague isolating: `far` (no run reaches the pile before the first tick), `stranded` (no walk found); `none` |
@@ -982,7 +994,7 @@ raid), Raging Spirit melee at both, the Val'kyr drag and drops.
 | `lk.raise` | traced map, druid | the member it raises inside Frostmourne |
 | `lk.rebirths` | traced value, heroic | the Rebirths ready now, those kept for a trip among them |
 | `lk.target` | per bot | rule and unit: `skull`, `outro`, `valkyr`, `early` (a Val'kyr before the grab), `warden`, `wicked`, `frostmourne`, `held`, `brake`, `winter`, `sphere`, `spirit`, `spiritbrake`, `leftover`, `walkback`, `redirect`, `boss`, `infeststop`, `emerge`, `loose`, `add`, `frenzy`, `help`, `none` |
-| `lk.defensive`, `lk.humancall` | per tank | the button (phases one and two: only a save's), `strong <button>` in Soul Reaper's haste, `idle`; the call to a human tank |
+| `lk.defensive`, `lk.humancall` | per tank | the button (outside the winters: only a save's), `strong <button>` in Soul Reaper's haste in phases one and two, `idle`; the call to a human tank |
 
 Change-only per bot; units are guid counters. Traces before plan decision 323 also carry the `focus`
 stand and target. Up to `c144511db` one `lk.step` counted the whole raid's steps, so `386 steps` and `--aims`' trap steps read

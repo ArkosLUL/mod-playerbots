@@ -46,6 +46,7 @@ constexpr size_t INFEST_GROUP = 6;
 constexpr uint32 SPELL_BEACON_OF_LIGHT = 53563;
 constexpr int32 BEACON_REFRESH_MS = 5000;
 constexpr float TOP_UP_PCT = 98.0f;
+constexpr float STRIKE_HEALTH_PCT = 60.0f;
 
 bool IsBeaconPaladin(Player* bot)
 {
@@ -88,6 +89,17 @@ Player* ReaperTaker(LkState const& st, Player* bot)
     return taker && taker->IsAlive() && !taker->GetVehicle() && !InFrostmourne(taker) &&
                    taker->GetHealthPct() < sPlayerbotAIConfig.AlmostFullHealth && InHealReach(bot, taker)
                ? taker
+               : nullptr;
+}
+
+Player* StruckHolder(LkState const& st, Player* bot)
+{
+    if (st.phase != IccLichKingPhaseId::Three || !IsReaperDue(st, getMSTime()))
+        return nullptr;
+
+    Player* holder = PlayerOf(bot, st.holder);
+    return holder && holder->IsAlive() && holder->GetHealthPct() < STRIKE_HEALTH_PCT && InHealReach(bot, holder)
+               ? holder
                : nullptr;
 }
 
@@ -321,6 +333,9 @@ Player* GetLkSplitHealTarget(PlayerbotAI* botAI)
 
     LkHealerRole const role = static_cast<LkHealerRole>(itr->second);
     bool const tanks = role == LkHealerRole::Tanks;
+    if (Player* struck = role != LkHealerRole::Raid ? StruckHolder(*st, bot) : nullptr)
+        return struck;
+
     if (!tanks)
         if (Player* infested = InfestedFirst(botAI, *st))
             return infested;

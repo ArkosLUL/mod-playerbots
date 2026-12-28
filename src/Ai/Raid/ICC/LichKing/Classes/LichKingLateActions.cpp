@@ -41,9 +41,6 @@ bool IccLichKingDefileAction::Execute(Event /*event*/)
 
 bool IccLichKingVileSpiritsAction::Execute(Event /*event*/)
 {
-    if (uint32 const guard = GetLkSoakGuard(botAI))
-        return botAI->CastSpell(guard, bot);
-
     if (IsLkTrapDue(botAI))
     {
         if (!botAI->CastSpell("frost trap", bot))

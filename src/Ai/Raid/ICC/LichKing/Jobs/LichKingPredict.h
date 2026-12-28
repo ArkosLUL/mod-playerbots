@@ -13,6 +13,7 @@ namespace IccLichKing
 {
 bool PredictsHits(IccLichKingPhaseId phase);
 bool PredictsSaves(IccLichKingPhaseId phase);
+bool BooksSaves(IccLichKingPhaseId phase);
 bool HealsWithInstantsOnly(LkState const& st, Player* healer);
 bool StandsToHeal(LkState const& st, Player* healer, bool stood);
 void UpdatePrediction(LkState& st, Player* bot, Creature* boss, uint32 now);
