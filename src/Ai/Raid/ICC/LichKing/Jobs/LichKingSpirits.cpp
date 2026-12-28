@@ -179,12 +179,6 @@ Position PileStand(LkState const& st, LkBotState& bs, Player* bot, Position cons
     return OnRing(Position(centroid.GetPositionX() + face * x, centroid.GetPositionY() + face * y, FLOOR_Z));
 }
 
-bool QuakeRecent(LkState const& st, uint32 now)
-{
-    IccLichKingPhaseId const after = st.quakeSecond ? IccLichKingPhaseId::Three : IccLichKingPhaseId::Two;
-    return st.quakeMs && (st.quake || st.phase == after) && getMSTimeDiff(st.quakeMs, now) < WALK_IN_MS;
-}
-
 bool SpiritsStayOut(LkState const& st, uint32 now)
 {
     return st.quake && st.quakeSecond && !st.spiritTank.empty() && getMSTimeDiff(st.quakeMs, now) < FREE_STAY_MS;
@@ -298,7 +292,8 @@ AddInfo const* HeldLeftover(LkState const& st, Player* bot)
 
 bool WalksIn(LkState const& st, uint32 now)
 {
-    return !st.quakeSecond && QuakeRecent(st, now);
+    IccLichKingPhaseId const after = st.quakeSecond ? IccLichKingPhaseId::Three : IccLichKingPhaseId::Two;
+    return st.quakeMs && (st.quake || st.phase == after) && getMSTimeDiff(st.quakeMs, now) < WALK_IN_MS;
 }
 
 void NoteShrieks(LkState& st, Creature* boss, std::vector<Player*> const& members, uint32 now)
@@ -319,7 +314,7 @@ void NoteShrieks(LkState& st, Creature* boss, std::vector<Player*> const& member
 
 bool IsAside(LkState const& st, uint32 now)
 {
-    if (!st.freeTank || !QuakeRecent(st, now) || SpiritsStayOut(st, now))
+    if (!st.freeTank || !WalksIn(st, now) || SpiritsStayOut(st, now))
         return false;
 
     if (st.quake)
@@ -355,11 +350,18 @@ uint8 SideAfterWinter(LkState const& st)
     return st.winterDeg.Get() > 0 && st.winterDeg.Get() < 180 ? SIDE_WEST : SIDE_EAST;
 }
 
-float PileTurn(LkState const& st) { return SideAfterWinter(st) == SIDE_WEST ? -1.0f : 1.0f; }
+float PileTurn(LkState const& st)
+{
+    float const deg = st.winterDeg.Get();
+    if (SideAfterWinter(st) == SIDE_WEST)
+        return deg > SideDeg(SIDE_WEST) ? 1.0f : -1.0f;
+
+    return deg > 0.0f && deg < SideDeg(SIDE_EAST) ? -1.0f : 1.0f;
+}
 
 Position AsideSpot(LkState const& st, Player* bot)
 {
-    bool const back = st.quakeSecond ? SideAfterWinter(st) == SIDE_WEST : st.out.gap != FREE_GAP;
+    bool const back = st.quakeSecond ? PileTurn(st) < 0.0f : st.out.gap != FREE_GAP;
     Position spot = PolarSpot({st.winterDeg.Get() + (back ? -ASIDE_TURN : ASIDE_TURN), ASIDE_R});
     if (!st.quakeSecond && spot.GetExactDist2d(FirstCamp()) > ASIDE_HEALED)
         spot = Toward(FirstCamp(), spot, ASIDE_HEALED);

@@ -144,6 +144,8 @@ What the generic views miss here:
   left after a clean return); its first 8 s (the dead, those with a storm tick, and what a damage dealer deals from 41%);
   and between two trips, after a return of 15 or more with nobody dead, the walking, the changes of side and the Spirit Burst deaths. `lk.stack` `p3 <side> middle` is
   a caster's place beside the ring's middle, `lk.stand` `winter guard` a sphere shooter.
+- **Round 69's lines in `--aims`:** the second winter's Ice Spheres burst before its Quake's cast and after it, and the
+  members its storm hit three times or more in its first 8 s.
 - **A Defile that lands on five or more** within 7 yd of its target, in `--aims`, is told with the target's own ability that
   moved it from 2.2 s before the cast on; one spot walked to or died at counts as `nothing`.
 - **`--round`'s first camp stand** for the first winter is mostly the free tank's own healer, who leaves with it, so it is no
@@ -2187,11 +2189,12 @@ def free_tank_on(trace: Trace, when: int) -> str:
     return FREE_ON.get(trace.entries.get(unit), "nothing")
 
 
-def sphere_ends(trace: Trace) -> list[tuple[int, bool, float | None]]:
-    """Per Ice Sphere `(born, burst, how far off its target in its last snapshot)`."""
+def sphere_ends(trace: Trace) -> list[tuple[int, bool, float | None, int]]:
+    """Per Ice Sphere `(born, burst, how far off its target in its last snapshot, when that was)`."""
     burst = {rec.get("s") for rec in trace.of("dmg") if rec.get("sp") in ICE_BURST}
     born: dict[int, int] = {}
     last: dict[int, float | None] = {}
+    seen: dict[int, int] = {}
     for rec in trace.of("snap"):
         rows = {row[0]: row for row in rec.get("u", []) if len(row) > SNAP_HEALTH}
         for guid, row in rows.items():
@@ -2200,14 +2203,16 @@ def sphere_ends(trace: Trace) -> list[tuple[int, bool, float | None]]:
             target = rows.get(row[SNAP_VICTIM]) if len(row) > SNAP_VICTIM else None
             born.setdefault(guid, rec["t"])
             last[guid] = dist2(row[1:3], target[1:3]) if target else last.get(guid)
-    return [(when, guid in burst, last[guid]) for guid, when in born.items()]
+            seen[guid] = rec["t"]
+    return [(when, guid in burst, last[guid], seen[guid]) for guid, when in born.items()]
 
 
 def winter_tolls(trace: Trace) -> list[dict]:
     """What decision 410 is judged by, per winter: `strips` (members hit per Pain and Suffering), `strip` (its deaths),
     `shambling` (deaths to one by free_tank_on), `spirit`, `burst`, `puddle` and `all` (deaths), `run` (those within
     WINTER_RUN_MS of its start), `shriek` and `up` (the spirit deaths by Soul Shriek and those by raid_up), `side` (its `lk.winterdeg`), `burst_spheres` and `killed` (how
-    far off its target each other sphere was in its last snapshot)."""
+    far off its target each other sphere was in its last snapshot), `late` (the spheres seen past its Quake's cast, and
+    those of them that burst)."""
     rows = []
     strips = None
     up = raid_up(trace)
@@ -2220,8 +2225,11 @@ def winter_tolls(trace: Trace) -> list[dict]:
         row = {"phase": phase, "strips": [hit for when, hit in strips if start <= when < stop], "strip": 0,
                "shambling": collections.Counter(), "spirit": 0, "shriek": 0, "up": 0, "burst": 0, "puddle": 0, "all": 0, "run": 0,
                "side": next((value for at, value in reversed(sides) if at < stop), None) if phase == "winter2" else None,
-               "burst_spheres": sum(burst for born, burst, _ in spheres if start <= born < stop),
-               "killed": [gap for born, burst, gap in spheres if start <= born < stop and not burst]}
+               "burst_spheres": sum(burst for born, burst, *_ in spheres if start <= born < stop),
+               "killed": [gap for born, burst, gap, _ in spheres if start <= born < stop and not burst]}
+        quake = next((rec["t"] for rec in trace.of("cast") if rec.get("sp") == QUAKE and start <= rec["t"] <= stop), None)
+        late = [burst for born, burst, _, end in spheres if quake is not None and start <= born < stop and end > quake]
+        row["late"] = (len(late), sum(late))
         for death in combat_deaths(trace):
             if not start <= death["t"] < stop:
                 continue
@@ -2265,21 +2273,25 @@ def second_winter_text(rows: list[dict]) -> str:
     """Round 48's figures over the second winters' tolls."""
     sides = collections.Counter(row["side"] for row in rows if row["side"] is not None)
     told = ", ".join(f"{side} deg {count}" for side, count in sorted(sides.items(), key=lambda item: int(item[0])))
+    late, late_burst = (sum(row["late"][index] for row in rows) for index in (0, 1))
+    early = sum(row["burst_spheres"] + len(row["killed"]) for row in rows) - late
     return (f"second winter deaths {sum(row['all'] for row in rows) / len(rows):.1f} each, {sum(row['run'] for row in rows)} in its"
             f" first {WINTER_RUN_MS // 1000} s, a puddle's {sum(row['puddle'] for row in rows)}; Raging Spirits killed {sum(row['spirit'] for row in rows)},"
             f" {sum(row['up'] for row in rows)} with two thirds of the raid up, {sum(row['shriek'] for row in rows)} by"
-            f" Soul Shriek; groups at {told or 'no lk.winterdeg'}")
+            f" Soul Shriek; {sum(row['burst_spheres'] for row in rows) - late_burst} of {early} sphere(s) burst before the"
+            f" Quake, {late_burst} of {late} after it; groups at {told or 'no lk.winterdeg'}")
 
 
 WINTER_STORM = frozenset({68983, 73791, 73792, 73793})
 STORM_FIRST_MS = 8000
 STORM_KILLS_MS = 2000
+STORM_LATE_TICKS = 3
 AHEAD_PCT = 41.0
 
 
 def storm_row(trace: Trace) -> dict | None:
     """The second winter's first seconds: `dead`, the deaths in its first STORM_FIRST_MS, `storm`, those with a tick of it
-    in the STORM_KILLS_MS before, and from his AHEAD_PCT to it `ms` and `rate`, the damage he lost a second for each
+    in the STORM_KILLS_MS before, `late`, the members with STORM_LATE_TICKS ticks or more of it by then, and from his AHEAD_PCT to it `ms` and `rate`, the damage he lost a second for each
     damage dealer alive as it starts, None without a drop; None without that winter."""
     start = next((start for value, start, _ in icc.phase_steps(trace) if value == "winter2"), None)
     if start is None:
@@ -2295,14 +2307,15 @@ def storm_row(trace: Trace) -> dict | None:
     band = [(when, pct) for when, pct in zip(*his_health(trace)) if when <= start and pct <= AHEAD_PCT]
     ms = start - band[0][0] if band else 0
     lost = (band[0][1] - band[-1][1]) / 100 * trace.maxhp.get(him, 0) if band else 0.0
-    return {"dead": len(dead), "ms": ms, "rate": lost / ms * 1000 / dealers if lost > 0 and ms and dealers else None,
+    return {"dead": len(dead), "late": sum(len(hits) >= STORM_LATE_TICKS for hits in ticks.values()), "ms": ms, "rate": lost / ms * 1000 / dealers if lost > 0 and ms and dealers else None,
             "storm": sum(any(0 <= rec["t"] - at <= STORM_KILLS_MS for at in ticks[rec["g"]]) for rec in dead)}
 
 
 def storm_text(rows: list[dict]) -> str:
     rates = [row["rate"] for row in rows if row["rate"]]
     return (f"second winter's first {STORM_FIRST_MS // 1000} s, {len(rows)} pull(s): {sum(row['dead'] for row in rows)} dead,"
-            f" {sum(row['storm'] for row in rows)} in the storm (20 in 30 pulls before, aim 3); from {AHEAD_PCT:.0f}% to it a"
+            f" {sum(row['storm'] for row in rows)} in the storm, {sum(row['late'] for row in rows)} hit by it"
+            f" {STORM_LATE_TICKS} times or more; from {AHEAD_PCT:.0f}% to it a"
             f" median {median([row['ms'] / 1000 for row in rows]):.1f} s, {median(rates) / 1000 if rates else 0:.1f}k a second"
             f" a damage dealer (10.5k before)")
 
@@ -6912,7 +6925,7 @@ def stretch_text(rows: list[dict]) -> str:
     return (f"between two trips, {len(rows)} clean return(s), {sum(row['ms'] for row in rows) / 1000 / count:.0f} s each:"
             f" dealers walk {walks} of it (47% and 33% before, aim under 30%); {sum(row['sides'] for row in rows) / count:.1f}"
             f" change(s) of side each; {sum(row['bursts'] for row in rows)} killed by a Spirit Burst,"
-            f" {sum(row['bursts'] for row in rows) / count:.1f} each (1.6 before, out above 2.2)")
+            f" {sum(row['bursts'] for row in rows) / count:.1f} each (3.5 before)")
 
 
 def circle_text(rows: list[dict]) -> str:

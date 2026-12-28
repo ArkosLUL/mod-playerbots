@@ -5678,3 +5678,69 @@ damage on him there and saves them the storm's 2 ticks. Recommended: only if the
 
 **Ideas tried and rejected, moved here from the State in round 68:** a safe angle for the free tank leading a spirit into the first winter (r64): too few such casts to tell.
 A looser stand against Spirit Bursts (replayed, r59): 0-7% fewer hits.
+
+## Round 68 (the third study's proposal 5, two Bloodlusts; 471's weak raiders before each Infest)
+
+**Read:** 30 pulls a size on `1831815cc` (window 265); 19 windows between two trips there replayed second by second.
+
+**Verdict on round 66: all of it stays** (30 pulls at 25h, the designs together; before on `a3b22a94c`):
+
+| Figure | Before | Now |
+|---|---|---|
+| Trips into his sword with 15 or more, nobody dead at the return | 7 of 22 | 24 of 26 |
+| Dead inside, all trips; raised there, dead again | | 56 of 670; 13, 0 |
+| Warlocks grabbed in wave one without a circle | 12 of 12 (`2aad9b056`) | 0 of 15 |
+| Free tank dead before phase two | 4 of 30 | 3 of 30 |
+| His own Shockwave into the raid on the way out | 3 | 1, 13 dead |
+
+25h: 0 of 30, median 39% left, best 21%; sixth death at 8:19, 9:12, 10:26 (A, B, C). 25n: 18 of 30. Round 67 runs in window 267 and is not judged here;
+nothing of it changed.
+
+**The change**, one commit an item, each goes back alone:
+
+1. **Two Bloodlusts** (`96033738a`, replaces 460). One at the pull; the next in the first window after a return once three in four living dealers are free of the first's debuff, 15 s after
+   the return, at the latest 22 s after it if a leftover spirit still lives.
+   - **Why then:** damage on him over 40 s, first windows (11): 2.86M from the return on, 3.29M from +15 s, 3.36M from +18, 3.31M from +21, 2.54M from +30. Later windows
+     (8) are best from +3 to +9 s (3.1M), but only a pull whose first window was missed uses one.
+   - **Replayed over the 30 pulls:** 14 of the 20 that see phase three get it, all in the first window at 10:32 to 11:52, with 20 s or more of it left in 13; the other six end first. At 25n 28 of 30, at 10:04 in most.
+   - **Due inside his sword:** the shaman waits for the return. **In a Quake, or under 20 s before a trip:** it waits for the next window, as most of its 40 s would be lost. **Debuff gone in
+     mid-window:** at once, if 20 s are left. **12 s after a Vile Spirits cast** it waits too: 60 to 90% walk.
+     So a window with a cast at 10 s opens at 22 s, spirit or not.
+   - **No window left before the Berserk:** it goes at once, in phase two (from about 12:20) or three.
+   - **One shaman** casts both. Dead, it is waited for; two or more, the lowest living one that is ready. A raised shaman no longer wastes one on a raid that can't take it (4 pulls).
+   - **Nobody casts in the first 2 minutes:** the first one waits for the window too.
+   - **Normal:** the same rule without trips: as the debuff ends in phase three, not in a crossing, spirits dead or 22 s after the Quake.
+   - **Long cooldowns** (2 to 3 min) wait for it from the second winter on, if that costs no use before the Berserk; trinkets too.
+2. **Weak raiders healed up before Infest** (`9d7caa5ef`, 471). In the 8 s before it lands each raider under 60% gets one free healer (`lk.lift`): the one already on it, one standing, no
+   tank healer, the nearest, and only one that has the mana and can cast now (on the walk: an instant). Power Word: Shield without Weakened Soul, else the class's big heal that
+   still lands in time, a late one if none does. Tank healers and the healer ahead only with every tank
+   in reach above 85% and nothing planned (413, 424). The other raid healers pick somebody else, and that healer gives no heal over time.
+   - **Who the dead were** (12 or more alive, no tanks): the brief's 87 are phase two's alone, about 120 in all. **Most could not have been lifted:** only 29 raiders were under 60% as an Infest
+     landed, 12 of them died. The other nine in ten stood mostly full and died 6 to 15 s after it, as its ticks outgrew the heals.
+   - **Of the 29**, 18 had been weak for 2 s or more with a healer within 40 yd, who healed others; 7 of those died, 5 at one Infest with two healers left. So it saves under 10 in 30 pulls.
+   - By health before the hit: under 40% all 6 died, 40 to 80% one in seven, above 80% 3%, full 0.4%.
+   - **Healers decide it:** with all five alive 309 Infests killed 19, with two to four 36 killed 62.
+
+**Why anybody walks:** neither item adds a walk.
+
+**Next pulls must show** (30 at 25h, `--aims`, `--window`; before on `1831815cc`):
+
+| Figure | Before | Aim | Out |
+|---|---|---|---|
+| Bloodlust at the pull; again in a window | 1; 2 | 28; every pull with one | |
+| What he loses, first window with 20 or more back | 4.2% (8 without one) | 5.5% with one | 4.2% or less over 8: 1 out |
+| Second winters begun with 20 or more alive | 17 of 30 | 17 | under 13: 1 out |
+| Dead in the second full wave's first 45 s | 0.13 | 0.5 | over 0.75: 1 out |
+| Raiders under 60% as an Infest lands | 29 | 15 | |
+| Dead to phase two's Infests, 12 or more alive | 87 | under 80 | over 110: 2 out |
+| Tank deaths by 6:15 | 16 | 16 | over 20: 2 out |
+
+**For round 67's verdict:** its Spirit Burst limit (out over 2.2 dead a clean window) rests on `a3b22a94c`; `1831815cc`, without it, has 3.6 in 24 windows, as more come back alive.
+
+**Reader:** lines for both in `--aims` and `--window`; probes `lk.lustplace` (for `lk.lust`) and `lk.lift`. Fixed: an Infest up for over 10 s was counted as a new landing, so a
+later real one on weak raiders was lost (638 landings are 589; a shield 0.62% dead, a heal over time 0.83%, neither 3.64%).
+**Places to check:** none. **Shared code:** none.
+**Question:** may the raid healers share the Infested members, one healer each, nearest to 90% first? Now every free healer takes the same lowest one, and about 30% of their single heals
+after a hit land on somebody another is healing. That is where nine in ten of the dead are. Recommended as the next round on Infest.
+
+**Ideas tried and rejected, moved here from the State in round 69:** A strong save after a lost Harvest (r49, r57): 1.6 of 20 tanks kept at best. The free tank waiting for a Shockwave due before the way out (r58): he then leaves with the camp, 5 to 19 dead at 25n. Raid cooldowns saved for a carry (r58): none is ready for 84 of 87 uncovered Infests. Bloodlust as the raid returns, or under 20 s before the next trip (replayed, r68): 15% less on him than from +18 s, half of it wasted. Casters in the ring's middle after a crossing (r67): twice the raiders hit.

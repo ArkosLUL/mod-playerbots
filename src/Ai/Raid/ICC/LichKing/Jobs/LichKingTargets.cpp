@@ -6,7 +6,9 @@
 
 #include "LichKingTargets.h"
 
+#include <algorithm>
 #include <functional>
+#include <iterator>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -29,6 +31,7 @@
 #include "RaidCombatHelpers.h"
 #include "RaidDirectTargeting.h"
 #include "RaidObs.h"
+#include "SpellAuras.h"
 #include "Timer.h"
 
 using namespace EncounterHelpers;
@@ -43,6 +46,7 @@ constexpr float SPHERE_DUE = 18.0f;
 constexpr float SPHERE_DUE_25H = 28.0f;
 constexpr float SPHERE_ANY = 1000.0f;
 constexpr float SPHERE_LAST = 12.0f;
+constexpr int32 SPHERES_FIRST_MS = 8000;
 
 struct TargetMemo
 {
@@ -117,6 +121,16 @@ Unit* OwedShambling(Player* bot, LkState const& st, char const*& rule)
     Unit* own = work.own ? FoeOf(bot, work.own->guid) : nullptr;
     rule = own ? "leftover" : rule;
     return own;
+}
+
+bool IsWinterEnding(Creature* boss)
+{
+    return std::any_of(std::begin(ICC_LK_SECOND_WINTER), std::end(ICC_LK_SECOND_WINTER),
+                       [&](uint32 spellId)
+                       {
+                           Aura const* storm = boss->GetAura(spellId);
+                           return storm && storm->GetDuration() <= SPHERES_FIRST_MS;
+                       });
 }
 
 Unit* WinterPick(Player* bot, LkState const& st, Creature* boss, char const*& rule)
@@ -240,7 +254,8 @@ Unit* WinterPick(Player* bot, LkState const& st, Creature* boss, char const*& ru
 
     bool const walkIn = st.quake && !st.quakeSecond;
     bool const shamblingFirst = ranged && st.phase == IccLichKingPhaseId::Winter1 && !IsSphereGuard(st, bot);
-    bool const spiritFirst = ranged && second && !st.quake && !IsSphereGuard(st, bot);
+    bool const spiritFirst = ranged && second && !st.quake && !IsSphereGuard(st, bot) &&
+                             !IsWinterEnding(boss);
     float const sphereDue = st.heroic && boss->GetMap()->Is25ManRaid() ? SPHERE_DUE_25H : SPHERE_DUE;
     if (ranged)
         if (Unit* unit = sphere(spiritFirst                  ? SPHERE_LAST

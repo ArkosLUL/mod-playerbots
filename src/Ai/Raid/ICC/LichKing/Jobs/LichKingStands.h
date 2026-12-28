@@ -16,7 +16,7 @@ namespace IccLichKing
 {
 bool InShockwave(Position const& add, Position const& victim, Position const& spot);
 bool TauntTurnsOnCamp(LkState const& st, Player* bot, AddInfo const& add, Position const& from);
-void PickWinterSide(LkState& st, Player* bot, Creature* boss, std::vector<Player*> const& members, bool first);
+void PickWinterSide(LkState& st, Player* bot, std::vector<Player*> const& members, bool first);
 void PickFirstSide(LkState& st, Player* bot, Creature* boss, std::vector<Player*> const& members);
 Position WinterSlotSpot(LkState const& st, WinterSlot const& slot);
 std::string WinterSlotNote(WinterSlot const& slot);

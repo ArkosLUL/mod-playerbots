@@ -1184,6 +1184,15 @@ class WinterTolls(unittest.TestCase):
         self.assertEqual((toll["killed"], toll["burst_spheres"]), ([], 1))
         self.assertIn("1 of 1 sphere(s) burst", lk.toll_text([toll]))
 
+    def test_the_spheres_left_at_the_quake_count_apart(self):
+        other = SPHERE + 1
+        named = {"t": 1, "e": "unit", "g": other, "en": 36633, "n": "Ice Sphere", "mhp": 20000}
+        toll = self.toll(named, frame(62000, ((SPHERE, spot(240, 20), 0, 100.0),)),
+                         cast(63000, LICH_KING, 72262), frame(64000, ((other, spot(240, 20), 0, 100.0),)),
+                         dmg(64500, SHIV, 73775, other))
+        self.assertEqual(toll["late"], (1, 1))
+        self.assertIn("0 of 1 sphere(s) burst before the Quake, 1 of 1 after it", lk.second_winter_text([toll]))
+
     def test_aims_sums_them(self):
         lines = lk.aims_text([lk.aims_row(load(winter_pull(dmg(62000, MEND, 73790), blow(62500, MEND, RAGING))))] * 2)
         self.assertIn("winter1, 2 pull(s): his strip hit a median 1 over 2 cast(s), killed 0; Shamblings killed 0,"
@@ -1203,7 +1212,8 @@ class SecondWinter(unittest.TestCase):
         self.assertEqual([toll[key] for key in ("all", "puddle", "spirit", "shriek", "up", "side")], [3, 1, 2, 1, 2, "90"])
         self.assertEqual(lk.second_winter_text([toll]),
                          "second winter deaths 3.0 each, 3 in its first 12 s, a puddle's 1; Raging Spirits killed 2, 2 with"
-                         " two thirds of the raid up, 1 by Soul Shriek; groups at 90 deg 1")
+                         " two thirds of the raid up, 1 by Soul Shriek; 0 of 0 sphere(s) burst before the Quake, 0 of 0 after it;"
+                         " groups at 90 deg 1")
 
     def test_only_the_first_seconds_deaths_are_the_way_outs(self):
         toll, = lk.winter_tolls(load(late_pull(
@@ -3688,7 +3698,10 @@ class Trips(unittest.TestCase):
             frame(12000, ((LICH_KING, CENTRE, 0, 40.0), (SHIV, spot(0, 8), 0, 90.0))),
             note(12000, BULWARK, "lk.phase", "winter2"), dmg(16000, SHIV, 73793, LICH_KING),
             blow(16500, SHIV, LICH_KING, 73793), blow(19000, ARCANE, LICH_KING, 72754))))
-        self.assertEqual((row["dead"], row["storm"], row["ms"]), (2, 1, 4000))
+        self.assertEqual((row["dead"], row["storm"], row["late"], row["ms"]), (2, 1, 0, 4000))
+        with mock.patch.object(lk, "STORM_LATE_TICKS", 1):
+            self.assertEqual(lk.storm_row(load(short_pull(
+                him, note(12000, BULWARK, "lk.phase", "winter2"), dmg(16000, SHIV, 73793, LICH_KING))))["late"], 1)
         self.assertGreater(row["rate"], 0)
         self.assertTrue(lk.storm_text([row]).startswith("second winter's first 8 s, 1 pull(s): 2 dead, 1 in the storm"))
         self.assertIsNone(lk.storm_row(load(short_pull())))
