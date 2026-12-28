@@ -1310,14 +1310,14 @@ void TrackTankHold(PlayerbotAI* botAI)
 bool TankHoldReleasesBurst(PlayerbotAI* botAI, Unit* target, bool isLust, bool buffsOthers)
 {
     Player* bot = botAI->GetBot();
-    if (!IsBossCreature(target) || !bot->GetGroup() || NoTankCanHoldBoss(target) ||
-        (!buffsOthers && PlayerbotAI::IsTank(bot) && PlayerbotAI::IsMainTank(bot)))
+    if (!IsBossCreature(target) || !bot->GetGroup() || NoTankCanHoldBoss(target))
         return true;
 
     BurstHoldState const& state =
         botAI->GetAiObjectContext()->GetValue<BurstHoldState>("boss tank hold")->RefGet();
-    return state.boss == target->GetGUID() && state.sinceMs &&
-           GetMSTimeDiffToNow(state.sinceMs) >= (isLust ? LUST_TANK_HOLD_MS : BURST_TANK_HOLD_MS);
+    bool const held = state.boss == target->GetGUID() && state.sinceMs &&
+                      GetMSTimeDiffToNow(state.sinceMs) >= (isLust ? LUST_TANK_HOLD_MS : BURST_TANK_HOLD_MS);
+    return held || (!buffsOthers && PlayerbotAI::IsMainTank(bot));
 }
 
 bool IsBlinkOrDisengage(Player* bot, Action* action)
