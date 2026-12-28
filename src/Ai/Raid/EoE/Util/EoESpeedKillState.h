@@ -6,26 +6,17 @@
 
 #ifndef PLAYERBOTS_EOESPEEDKILLSTATE_H
 #define PLAYERBOTS_EOESPEEDKILLSTATE_H
-
 #include "EoEEncounter_Malygos.h"
 #include "ObjectGuid.h"
-
 #include <map>
 #include <optional>
 #include <set>
 #include <string>
 #include <unordered_map>
-#include <utility>
 #include <vector>
 
-class Player;
-class PlayerbotAI;
-class Unit;
-
-namespace EoESpeedKill
+namespace EyeOfEternity
 {
-using Spot = std::pair<float, float>;
-
 enum class Job : uint8
 {
     Ready,
@@ -44,7 +35,7 @@ struct Order
     bool endsHold = false;
     bool forward = false;
     bool aside = false;
-    Spot stand;
+    Point stand;
 };
 
 struct SparkTrack
@@ -54,7 +45,6 @@ struct SparkTrack
     ObjectGuid next;
     ObjectGuid fetcher;
     ObjectGuid spentFor;
-    uint32 seenAt = 0;
     uint32 grippedAt = 0;
     uint32 endsAt = 0;
     uint32 freedAt = 0;
@@ -62,7 +52,7 @@ struct SparkTrack
     uint32 turnAt = 0;
     float bossDist = 0.0f;
     float spotDist = 0.0f;
-    Spot landing;
+    Point landing;
     bool aside = false;
     bool held = false;
     bool kept = false;
@@ -81,7 +71,19 @@ enum Missing : uint8
     MISSING_BANISH = 1 << 3,
 };
 
-struct State
+struct Places
+{
+    Point landing;
+    float bearing = 0.0f;
+    Point tank;
+    Point pool;
+    Point knight;
+    Point healer;
+    Point hunter;
+    Point flank;
+};
+
+struct SpeedKill
 {
     uint32 refreshedAt = 0;
     bool engaged = false;
@@ -102,7 +104,7 @@ struct State
     uint32 releasedAt = 0;
     uint32 burnAt = 0;
     uint32 halfAt = 0;
-    Spot burnSpot;
+    Point burnSpot;
     bool banishRefused = false;
 
     uint32 addsAt = 0;
@@ -121,22 +123,11 @@ struct State
     std::unordered_map<ObjectGuid, Order> orders;
     std::unordered_map<ObjectGuid, uint32> pulses;
     char const* step = nullptr;
+    Places places;
 };
 
-struct Places
-{
-    float bearing = 0.0f;
-    Spot tank;
-    Spot pool;
-    Spot knight;
-    Spot healer;
-    Spot hunter;
-    Spot flank;
-};
-
-State& StateOf(Player* bot);
-State* FindState(Player* bot);
-Places GetPlaces(Player* bot);
+SpeedKill* FindSpeedKill(Player* bot);
+Places const& PlacesOf(Player* bot);
 
 int32 Until(uint32 at, uint32 now);
 bool IsListed(std::vector<ObjectGuid> const& guids, Player* bot);
@@ -144,12 +135,12 @@ Player* ActingMember(Player* bot, ObjectGuid const& guid);
 uint32 BanishSpell(Player* warlock);
 bool IsHeldByBanish(Unit* spark);
 
-uint8 CountPools(Player* bot, Spot const& spot, uint32 minLeftMs, Spot* centre = nullptr);
+uint8 CountPools(Player* bot, Point const& spot, uint32 minLeftMs, Point* centre = nullptr);
 
-void PlanSparks(Player* bot, State& state, Unit* boss, uint32 now);
+void PlanSparks(Player* bot, SpeedKill& kill, Unit* boss, uint32 now);
 void NoteSpentCooldowns(Player* bot);
 
-void KeepPulsing(PlayerbotAI* botAI, State& state, uint32 now);
+void KeepPulsing(Player* bot, SpeedKill& kill, uint32 now);
 
 void Note(Player* bot, char const* key, std::string const& text);
 }

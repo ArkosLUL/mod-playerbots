@@ -9,66 +9,71 @@
 
 #include "EoEEncounter_Malygos.h"
 
-#include <string>
-#include <vector>
-
-class Player;
-class PlayerbotAI;
-class SpellInfo;
-class Unit;
-
-bool MalygosSpeedKillRuns(Player* bot);
-bool MalygosSpeedKillReleased(Player* bot);
-bool MalygosSpeedKillOpens(Player* bot);
-bool IsLeftBanishedByMalygosSpeedKill(Unit* spark);
-
-bool MalygosSpeedKillHoldsPetStuns(Player* bot);
-bool MalygosSpeedKillNoticeOpen(PlayerbotAI* botAI);
-void TickMalygosSpeedKill(PlayerbotAI* botAI);
-void EndMalygosSpeedKill(Player* bot);
-
-MalygosP1Hold ResolveMalygosSpeedKillHold(PlayerbotAI* botAI, bool intro);
-bool MalygosSpeedKillStandsStill(Player* bot);
-
-Unit* GetMalygosSpeedKillSpark(PlayerbotAI* botAI, Unit* currentTarget);
-bool IsMalygosSpeedKillSparkSpared(Player* bot, Unit* spark);
-bool MalygosSpeedKillHoldsFire(Player* bot);
-bool MalygosSpeedKillShieldsSparks(Player* bot);
-bool IsNearMalygosSpeedKillPool(Player* bot, Unit* unit, float reach);
-
-bool MalygosSpeedKillKeepsForDuty(Player* bot, SpellInfo const* info);
-
-enum class MalygosAddsStep : uint8
+namespace EyeOfEternity
 {
-    None,
+SpeedKill* RunningSpeedKill(Player* bot);
+SpeedKill* BurnedSpeedKill(Player* bot);
+bool SpeedKillNoticeOpen(PlayerbotAI* botAI);
+void TickSpeedKill(Player* bot);
+void EndSpeedKill(Player* bot);
+
+bool SpeedKillReleased(Player* bot);
+bool SpeedKillOpens(Player* bot);
+bool SpeedKillHoldsPetStuns(Player* bot);
+bool SpeedKillHoldsFire(Player* bot);
+bool SpeedKillStandsStill(Player* bot);
+MalygosP1Hold SpeedKillHold(Player* bot, SpeedKill const& kill, bool intro);
+Unit* SpeedKillSpark(Player* bot, SpeedKill const& kill, Unit* current);
+bool IsLeftBanished(Unit* spark);
+
+enum class AddsStep : uint8
+{
     Hold,
     Stand,
     Follow,
 };
 
-struct MalygosAddsHold
+struct AddsHold
 {
-    MalygosAddsStep step = MalygosAddsStep::None;
-    float x = 0.0f;
-    float y = 0.0f;
+    AddsStep step = AddsStep::Hold;
+    Point at;
 };
 
-bool MalygosSpeedKillBurned(Player* bot);
-MalygosAddsHold ResolveMalygosSpeedKillAddsHold(Player* bot, bool following);
-bool MalygosSpeedKillStaysUnsheltered(Player* bot);
-bool MalygosSpeedKillAllowsBubble(Player* bot, Unit* bubble);
-bool MalygosSpeedKillTakesScionFirst(Player* bot);
-bool MalygosSpeedKillFinishes(Player* bot);
+std::optional<AddsHold> SpeedKillAddsHold(Player* bot, bool following);
+bool SpeedKillStaysUnsheltered(Player* bot);
+bool SpeedKillAllowsBubble(Player* bot, Unit* bubble);
+bool SpeedKillTakesScionFirst(Player* bot);
+bool SpeedKillFinishes(Player* bot);
 
-struct MalygosBurstCooldown
+bool OwesBurst(Player* bot);
+bool PressBurst(Player* bot);
+
+struct ActionFacts
 {
-    char const* name;
-    bool needsMalygos = false;
+    std::string name;
+    bool summon = false;
+    bool cooldown = false;
+    bool control = false;
+    CastSpellAction* cast = nullptr;
+    RaidSpellIdRef spellId;
 };
 
-std::vector<MalygosBurstCooldown> const& MalygosBurstCooldowns(Player* bot);
-bool MalygosSpeedKillHoldsCooldown(PlayerbotAI* botAI, std::string const& action);
-bool MalygosSpeedKillBurstOpen(PlayerbotAI* botAI);
-char const* GetMalygosSpeedKillLust(PlayerbotAI* botAI);
+class SpeedKillVeto : public Multiplier
+{
+public:
+    using Vetoes = bool (*)(Player*, Action*, RaidActionCache<ActionFacts>&);
+
+    SpeedKillVeto(PlayerbotAI* botAI, char const* name, Vetoes vetoes) : Multiplier(botAI, name), _vetoes(vetoes) {}
+    float GetValue(Action* action) override { return _vetoes(bot, action, _facts) ? 0.0f : 1.0f; }
+
+private:
+    Vetoes _vetoes;
+    RaidActionCache<ActionFacts> _facts;
+};
+
+bool HoldsCooldown(Player* bot, Action* action, RaidActionCache<ActionFacts>& known);
+bool KeepsForDuty(Player* bot, Action* action, RaidActionCache<ActionFacts>& known);
+bool FireVetoes(Player* bot, Action* action, RaidSplashCache& splash);
+}
 
 #endif
