@@ -3,7 +3,6 @@
  * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
  * or (at your option) any later version.
  */
-
 #include "EoEPrePull.h"
 #include "Creature.h"
 #include "EncounterHelpers.h"
@@ -16,6 +15,8 @@
 #include "TemporarySummon.h"
 #include "Timer.h"
 #include <cmath>
+
+using namespace EyeOfEternity;
 
 namespace
 {
@@ -36,7 +37,7 @@ uint32 PortalLeftMs(Unit* boss)
 
 uint32 LandsInMs(Unit* boss)
 {
-    float const fromCenter = boss->GetExactDist2d(MALYGOS_CENTER_POSITION.first, MALYGOS_CENTER_POSITION.second);
+    float const fromCenter = boss->GetExactDist2d(MALYGOS_CENTER_POSITION.x, MALYGOS_CENTER_POSITION.y);
     float const flightYd = std::fabs(fromCenter - MALYGOS_LANDING_OFFSET);
     return PortalLeftMs(boss) + MALYGOS_LANDING_DROP_MS + static_cast<uint32>(flightYd * MALYGOS_LANDING_MS_PER_YARD);
 }
@@ -65,7 +66,7 @@ RaidPrePullJob EoEPrePullJob(PlayerbotAI* botAI, uint32 /*arrival*/, ObjectGuid 
         return {};
 
     Player* tank = EncounterHelpers::GetGroupMainTank(bot);
-    MalygosP1Hold const hold = ResolveMalygosP1Hold(botAI, true);
+    Point const place = P1HoldOf(bot, true).at;
 
     RaidPrePullJob job;
     job.ready = true;
@@ -74,10 +75,9 @@ RaidPrePullJob EoEPrePullJob(PlayerbotAI* botAI, uint32 /*arrival*/, ObjectGuid 
     job.takesBoss = tank == bot;
     job.leavesAtZero = true;
     job.stepsOff = MALYGOS_OFF;
-    if (bot->GetExactDist2d(hold.x, hold.y) > TOTEM_PLACE_TOLERANCE)
+    if (bot->GetExactDist2d(place.x, place.y) > TOTEM_PLACE_TOLERANCE)
         job.stepsOff |= StepBit(Step::Totems);
-
-    if (MalygosSpeedKillRuns(bot))
+    if (RunningSpeedKill(bot))
         job.stepsOff |= StepBit(Step::MirrorImage);
 
     return job;

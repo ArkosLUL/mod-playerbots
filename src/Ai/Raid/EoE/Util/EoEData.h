@@ -6,11 +6,9 @@
 
 #ifndef PLAYERBOTS_EOEDATA_H
 #define PLAYERBOTS_EOEDATA_H
-
 #include "Common.h"
-
+#include "RaidGeometry.h"
 #include <cmath>
-#include <utility>
 
 enum EyeOfEternityIDs
 {
@@ -64,10 +62,9 @@ inline constexpr float EOE_DIRECTION_EPSILON = 0.01f;
 
 inline constexpr uint32 EOE_LATCH_STALE_MS = 5 * MINUTE * IN_MILLISECONDS;
 
-inline constexpr std::pair<float, float> MALYGOS_CENTER_POSITION = {754.395f, 1301.27f};
+inline constexpr RaidRows::Point MALYGOS_CENTER_POSITION = {754.395f, 1301.27f};
 inline constexpr float MALYGOS_PLATFORM_Z = 266.10f;
 inline constexpr float MALYGOS_LANDING_ANGLES[] = {-2.3729f, 0.8117f, 2.3467f, -0.7783f};
-inline constexpr uint8 MALYGOS_LANDING_ANGLE_COUNT = 4;
 inline constexpr float MALYGOS_LANDING_OFFSET = 35.0f;
 inline constexpr float MALYGOS_LANDING_MS_PER_YARD = 69.0f;
 inline constexpr uint32 MALYGOS_LANDING_DROP_MS = 1900;
