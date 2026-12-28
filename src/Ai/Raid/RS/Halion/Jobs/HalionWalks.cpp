@@ -40,6 +40,7 @@ constexpr float HURRY_PORTAL = 1.0f;
 constexpr float CROSS_SPARE = 1.0f;
 constexpr float NO_HURRY = 60.0f;
 constexpr float DETOUR_BEFORE = 6.0f;
+constexpr float MOUTH_KEEP = 13.0f;
 constexpr uint32 FIRST_LEAD_MS = 9000;
 constexpr uint32 FIRST_LEAD_STARTS_MS = 3000;
 constexpr float FIRST_LEAD_ENDS = 5.0f;
@@ -77,6 +78,16 @@ bool WaitsForTheFirstLead(HalionState const& state, Player* bot, uint32 now)
     return !held || dragon.homing.leads || Distance(dragon.at, HALION_HOME) > FIRST_LEAD_ENDS;
 }
 
+std::vector<Circle> WithTheMouth(HalionState const& state, Player* bot, std::vector<Circle> circles = {})
+{
+    HalionDragon const& dragon = DragonIn(state, RealmOf(bot));
+    Player* tank = dragon.active ? PlayerOf(bot, dragon.victim) : nullptr;
+    if (tank && tank != bot && IsTankPlayer(tank))
+        circles.push_back({At(tank), MOUTH_KEEP});
+
+    return circles;
+}
+
 Walk Still(Player* bot) { return {bot->isMoving() ? HalionStep::Halt : HalionStep::None, At(bot)}; }
 
 Walk Lure(HalionMine& mine, Point from, Point to)
@@ -92,13 +103,15 @@ Walk PlanOutside(HalionState& state, Player* bot, uint32 now)
         return Lure(mine, from, TankStandOf(state, bot, now));
 
     if (HalionCarrier const* carrier = CarrierOf(state, bot))
-        return {Settled(mine, from, carrier->slot) ? HalionStep::None : HalionStep::Carry, carrier->slot};
+        return {Settled(mine, from, carrier->slot) ? HalionStep::None : HalionStep::Carry,
+                RsHalionPlan::AroundFires(from, carrier->slot, WithTheMouth(state, bot))};
 
     Point portal;
     bool waits = false;
     if (GetPortalWalk(state, bot, now, portal, waits))
         return {waits && Settled(mine, from, portal) ? HalionStep::None : HalionStep::Portal,
-                RsHalionPlan::AroundFires(from, portal, FiresIn(state, HalionRealm::Physical, now))};
+                RsHalionPlan::AroundFires(from, portal,
+                                          WithTheMouth(state, bot, FiresIn(state, HalionRealm::Physical, now)))};
 
     if (KeepsStill(state, bot, now) || WaitsForTheFirstLead(state, bot, now))
         return Still(bot);
@@ -116,7 +129,8 @@ Walk PlanOutside(HalionState& state, Player* bot, uint32 now)
     if (off > ESCAPE_FROM && !Clear(from, FiresIn(state, HalionRealm::Physical, now)))
         return {HalionStep::Escape, to};
 
-    return {settled ? HalionStep::None : HalionStep::Stand, to};
+    return {settled ? HalionStep::None : HalionStep::Stand,
+            RsHalionPlan::AroundFires(from, to, WithTheMouth(state, bot))};
 }
 
 Walk PlanInside(HalionState& state, Player* bot, uint32 now)
@@ -127,8 +141,11 @@ Walk PlanInside(HalionState& state, Player* bot, uint32 now)
         return Lure(mine, from, TwilightLurePlaceOf(state, bot, now));
 
     if (HalionCarrier const* carrier = CarrierOf(state, bot))
+    {
+        bool const calm = VolleyOf(state, now).startsIn > DETOUR_BEFORE;
         return {Settled(mine, from, carrier->slot, BEAM_START_OFF) ? HalionStep::None : HalionStep::Carry,
-                carrier->slot};
+                calm ? RsHalionPlan::AroundFires(from, carrier->slot, WithTheMouth(state, bot)) : carrier->slot};
+    }
 
     Point portal;
     bool waits = false;
@@ -136,7 +153,9 @@ Walk PlanInside(HalionState& state, Player* bot, uint32 now)
     {
         bool const calm = VolleyOf(state, now).startsIn > DETOUR_BEFORE;
         return {HalionStep::Portal,
-                calm ? RsHalionPlan::AroundFires(from, portal, FiresIn(state, HalionRealm::Twilight, now)) : portal};
+                calm ? RsHalionPlan::AroundFires(
+                           from, portal, WithTheMouth(state, bot, FiresIn(state, HalionRealm::Twilight, now)))
+                     : portal};
     }
 
     if (!state.clump.known)
@@ -159,7 +178,7 @@ Walk PlanInside(HalionState& state, Player* bot, uint32 now)
         return {HalionStep::Escape, to};
 
     bool const calm = VolleyOf(state, now).startsIn > DETOUR_BEFORE;
-    return {HalionStep::Stand, calm ? RsHalionPlan::AroundFires(from, to, fires) : to};
+    return {HalionStep::Stand, calm ? RsHalionPlan::AroundFires(from, to, WithTheMouth(state, bot, fires)) : to};
 }
 
 float SecondsToSpare(HalionState const& state, Player* bot, HalionMine const& mine, uint32 now)
