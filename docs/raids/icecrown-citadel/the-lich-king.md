@@ -96,11 +96,11 @@ is judged in 2D: its creatures hang up to 20 yd above the floor.
 | winter groups 1-3 | 0, 25.5, -25.5 from the winter's side; r 54 | everyone but the spirit tanks, on a 0.8 yd spiral within 3 yd of the group's centre: 1 the middle, 2 past the free tank's gap, 3 past the holder's. Healers and ranged split evenly, the first tank healers in 1, then 2; melee and other tanks in 1 |
 | second winter's pile | 11.5 from the winter's side, on the half away from phase three's first side; r 57 (46 ring down) | both spirit tanks and all their spirits, tanks 4 yd past them, facing out; the group across from it at 20.5, not 25.5 |
 | winter gaps, first winter | 12.75, -12.75 from the winter's side | a spirit tank, in the same gap all winter (alone, the last tank keeps its own): the free tank at 12.75, in the first winter in the gap its way out sweeps fewer raiders to: its pile at r 57, 12 yd from both groups, itself 4 yd past the outermost unit it holds there (62 with none), facing it out. Melee DPS 3 yd inward of a held spirit or leftover, further (to 0.5 yd inside their reach) until 4 yd off every Shambling, laid anew once that spot moves 1 yd |
-| winter side | 0, or every 15° on to 90 and 270, the first winter also 105, 120, 240, 255 | `lk.winterdeg`. First: the nearest to the outer place's bearing with floor over ±30° at r 46 and 54 and at r 62 in both gaps, picked within 22 s of 70%, laid anew as the outer group steps until somebody sets off (navprobe: none at r 54 from 160 to 195, at 57 from 160 to 200). Second, picked as it starts: the fewest places, at 38, 46 and 54 yd over ±30°, and ways out from the raid's middle within 5 yd of a puddle, then the nearest to the raid's bearing; left in its first second only for one with fewer. Any but 0 needs the floor to read at 46 yd over the whole ±30° |
+| winter side | 0, or every 15° on to 120 and 240 | `lk.winterdeg`. First: the nearest to the outer place's bearing with floor over ±30° at r 46 and 54 and at r 62 in both gaps, picked within 22 s of 70%, laid anew as the outer group steps until somebody sets off (navprobe: none at r 54 from 160 to 195, at 57 from 160 to 200). Second, picked as it starts: the fewest places, at 46 and 54 yd over ±30°, within 5 yd of a puddle, then the least cost of the way out, per raider but the tanks: its yards inside 45, and 2 for each within 1.5 yd of a puddle; left in its first second only for one with fewer or 5 yd less. Any but 0 needs the floor to read at 46 yd over the whole ±30° |
 | sphere step | own bearing ± 3-20°, own r held to 50-61 | an Ice Sphere's target once it is within 10 yd, ring standing: the nearest spot 11 yd off every other member, latched while that sphere chases it. Only a side group has one, on its far side |
 | spurs | stand's bearing, 46 | every winter stand while the ring is down or the floor gone |
 | Quake hold | own bearing, 38 | the second winter: anyone past 40 yd, a tank with spirits on it later (Winters) |
-| aside | the winter's side ± 80°, 38 | from the first Quake's cast, for 15.5 s at most: the free tank with every Raging Spirit, until each has shrieked; with only a Shambling, until phase two. With one still to take past 27 yd, that far from it, 28-40 yd out. First Quake: on its gap's side, pulled to 36 yd from K2, as healers there reach 41.5. Second: away from phase three's first side, its winter gap on that half, in phase three at most 30 yd from the stack |
+| aside | the winter's side ± 80°, 38 | from the first Quake's cast, for 15.5 s at most: the free tank with every Raging Spirit, until each has shrieked; with only a Shambling, until phase two. With one still to take past 27 yd, that far from it, 28-40 yd out. First Quake: on its gap's side, pulled to 36 yd from K2, as healers there reach 41.5. Second: on the pile's half, in phase three at most 30 yd from the stack |
 | phase two | camp K2 (240, 8), him 5 yd north of it at (278, 7); a puddle on it: (300, 12), then (150, 12) | about him: the holder (0, 3), the free tank (20, 4), while a Raging Spirit or Shambling lives on the leftover spot: B beside him at (90, 5), else (-90, 5), the tank 2.5 yd past the leftovers within 8 yd of B and not on its stack side (none: B) on the line from the stack centre through their centroid, so Soul Shriek points off the stack and the holder, the holder there too while one is on it and another tank, bot or player, can act, the rest on 19 nodes 1 yd apart within 2 yd of K2, melee nearest him, hunters on 7 round (173, 9) |
 | drag | called carrier's bearing, up to 32 | him, the tanks and melee while a Val'kyr carries: the phase two set turned to point 0° at it, him at most 34 yd from the camp so healers there reach his tank |
 | circle | (281, 30), with the camp at (150, 12) (125, 30) | a warlock dealer laying its Demonic Circle, on the walk in and in a calm |
@@ -109,7 +109,7 @@ is judged in 2D: its creatures hang up to 20 yd above the floor.
 | ledge | carrier's bearing, up to 43 | a chaser out of reach of a carrier past the broken ring |
 | Defile spread | 37 spots 8 yd apart within 24 yd of the stack centre, 5 yd or more off the holder and free tank spots; ranged and healers in a carry and at the middle camp: the same round the camp | only for a target that does not run: one each, dealt once per cast, melee nearest him then the rest, by guid, at the middle camp nearest the camp; 14 yd or more off the landing; a DPS bot in reach of the called carrier takes its spot pulled into that reach (ranged 27 yd, melee its reach less 1) |
 | phase three | east (270, 32), west (90, 32) | the phase two set, its nodes 2 yd apart within 4 yd, rotated so 0° points out along the side: spots 23-36 yd from C, up to 44 after a puddle slide. The first side is the one on the second winter's half, east for 0. A leftover spirit on phase two's spot beside him. In a Vile Spirits wave without a living second tank the nodes stand 6 yd apart, three rings (`loose`) |
-| middle camp | his side's bearing, 5 yd; after a crossing 16; 8 yd aside | ranged and healers in phase three from the first return or crossing on, 19 nodes 2 yd apart; the nearer of the two asides, the other when a puddle fouls it, else slid up to 12 yd |
+| middle camp | his side's bearing, 5 yd; after a crossing 16; 8 yd aside | ranged and healers in phase three from the first return from his sword on, so never on normal, 19 nodes 2 yd apart; the nearer of the two asides, the other when a puddle fouls it, else slid up to 12 yd |
 | soak spot | 22, 25 or 20 yd from the stack toward the old side, up to 30° off round a puddle | the free tank, a player as the other tank too; Frost Trap at the midpoint |
 
 Ground stands latch (park 1 yd, walk back past 2.5), latching again once what they hang off moves 2 yd; one
@@ -427,13 +427,17 @@ only the gaps between groups help; the 60° between the two clusters before boug
   every group land on them. Ranged and healers keep their groups. Its cones pass every group by 65° or more and the melee by 98 with two to four spirits.
   Nobody shoots him before the Quake, for almost no damage. It judges the leftovers too: first after the return, melee on them until a Vile Spirit wakes.
 - **Its sphere shooters**: two in the middle group, hunters first, else other ranged. Replayed over 336 spheres one lets 52% burst, two 7, two
-  non-hunters 16, two in the side groups 20; the rest help only within 12 yd of a sphere's target.
-- **Out before the storm lands**: its first tick comes 4.2 s after the cast, 38 yd from the camp. The raid breaks every cast and channel in the winter's
-  first 2.5 s (a bot mid-cast skips its own tick, so only the raid can), and all but the tanks press Nitro Boosts for any tick. Without boots
+  non-hunters 16, two in the side groups 20; the rest help only within 12 yd of a sphere's target. Up to the Quake two do hold: 4% burst (5 of 118, 25H).
+- **Its last spheres**: every ranged bot shoots spheres first in the storm's last 8 s, and the stop for a sphere on the walk in (Phase two) holds here too.
+  Before, 37 of the 66 alive at the Quake burst, as the raid walked into them with a sphere picked. Not built: standing 3 s first, as at the
+  first Quake, which puts raiders into the Soul Shrieks (replayed).
+- **Out before the storm lands**: its first tick comes 4.2 s after the cast, 38 yd from the camp. The raid breaks every cast and channel from the winter's
+  start until the storm lands (`BreakForWinter`, from the raid's tick: a bot mid-cast skips its own), and all but the tanks press Nitro Boosts for any tick. Without boots
   5.1 s of running is 2 ticks. Waiting 28 yd out from 41% on would cost 12.7% of the damage on him with everybody there.
 - **The second winter goes to his side, off the puddle** (user call, 433): always north, the last Defile, 20-30° off
-  his bearing at 32-40 yd, lay on the places in 7 of 27 at 25N and killed 150 there, 21 or more in 6. The ways out are
-  measured from the raid, as those from him sent it through a puddle in 2 of 29, 32 dead.
+  his bearing at 32-40 yd, lay on the places in 7 of 27 at 25N and killed 150 there, 21 or more in 6. Only
+  puddles on the places rule a side out. One on the way counts as yards: ruled out too, it sent the raid a median 63° off its bearing at 25H, 40-53 yd,
+  mostly through the middle. The ways are measured from each raider, as those from him led through a puddle in 2 of 29, 32 dead.
 - **Whose spirit**: the nearest living spirit tank's, each spirit held counting 10 yd, a Shambling 40. Dealt by count
   alone it went to a tank 20-38 yd off with the other at 3-16, and the taunt's 3 s ended on the way.
 - **The Quake**: the first one starts the walk in (Phase two). At the second everybody holds at 38 yd through its 5 s
@@ -558,7 +562,9 @@ User call (405): no snap puts a bot back on the platform.
   late crossing. Heroic has no healed drain, and its Harvest Souls puts the flying spirits to sleep, so it keeps the wait.
 - **No crossing before his sword** (user call, 470, heroic): a cast 20 s or less before Harvest Souls is due has its spirits down only 3.5 s after the
   return, so the raid crosses at the return, when dealers hit little anyway, or 25 s after the cast without a sword (it comes up to 21.5 s after it).
-- **Casters stand beside the middle** (user call, 470) so a crossing is 32 yd for them, not 54, and he is pulled past. Not in the middle
+- **Casters stand beside the middle** (user call, 470) so a crossing is 32 yd for them, not 54, and he is pulled past; only once the raid is back from his
+  sword. On normal, where one player goes, they stay in the stack: the soaker has 27 yd to catch spirits before the middle camp, 37 before the
+  stack, and with the camp bursts on the tank fell from 5.9 to 4.4 a wave, bursts on three or more doubled. Not in the middle
   itself: replayed, 5 to 6 raiders are hit a wave at (14, 5), 2.7 where they stand, 2.4 in one stack. The soaker is measured from the melee's stack for the same
   reason. A Defile's target there runs to its own side of the ring, as a puddle in the middle would take the camp.
 - **The free tank takes the spirits** (user call, 433, after raids on video): 20-25 yd ahead of the stack, into each that wakes
@@ -732,6 +738,8 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
 - Trap reach and the walk round a puddle have no cap like the stands' 15 s: one that never lands holds
   its bot until the pick moves 2 yd, the trap goes or the Val'kyr drops (`lk.trap` `reach`, `lk.valkyr`
   `round`).
+- The edge stand from 43% (440) never starts at 25H: it needs no living Val'kyr, and a siphoner nobody shoots (463) lived in all 43 second winters
+  on `1831815cc` and `2ec4d1f28`, so the raid starts out of the storm 10 yd from the middle. At 25N 46 of 60 start from the edge.
 - Humans hold no duty.
 - The second winter: the ring stays down until its cast, so bots wait on the spurs at 46 yd, 1 yd
   past its 45; at the old 42 yd hold its first ticks killed them on the way out (`f1cd37a61`, 25N:
@@ -776,7 +784,7 @@ bursts at 25N and no ranged aiming at a spirit;
 the same plus `--traps` with no hit and `reach` over `hold`, Frenzy stuns and tank buttons, siphon taunts,
 no ranged on a siphoner and 130k a second on him between waves with 13 or more up (`--aims`),
 bomb dodges with under 4 dead to bombs a trip, 8 of 10 trips entered with 15 or more ending with nobody dead (`--aims`), nobody under Z 1049 in there, a Shadowfury ready as the free tank leaves for the first winter (`--aims`) and no
-`winter2` after the return; in the second winter 8M into Raging Spirits by the Quake's landing and 3 dead in 30 pulls in the storm's first 8 s; after a clean return the
+`winter2` after the return; in the second winter 8M into Raging Spirits by the Quake's landing, 5 dead in 30 pulls in the storm's first 8 s, under 12% of the spheres burst; after a clean return the
 leftovers dead by 21 s and dealers walking under 30% (all in `--aims`).
 
 ## Test runs
@@ -790,9 +798,9 @@ Two tanks at 25 and 10, five healers at 25, two at 10.
 **Done** by the rule: 8 of 10 clean kills (at most 5 deaths) per roster design on one build at 25N
 (`iccn`) and 25H (`icch`), then one pull per pool at 10N and 10H.
 
-One hundred and fifty-one pulls have beaten him, all at 25N: one on `360f5758b`, 13 alive at 14:30, one on `e548a2feb` at 13:36, five of 30
+One hundred and seventy-one pulls have beaten him, all at 25N: one on `360f5758b`, 13 alive at 14:30, one on `e548a2feb` at 13:36, five of 30
 on `be4cc1a46` at a median 13:36, three of them clean, seven of 30 on `aeb1f818d` at 13:24 to 14:17, three clean, seven of 30 on `3a9b15526`
-at 13:15 to 13:34 (design medians), three clean, eight of 30 on `bffe98533`, twelve of 30 on `cae373483`, 16 of 30 on `7c35375cf`, nine of 30 on `94687f26f`, 17 of 30 on `0e72df4a2`, 15 of 30 each on `3f392d3a3` and `2aad9b056`, 20 of 30 on `a3b22a94c`, 18 of 30 on `1831815cc`. The harness calls a wipe 15 s after Fury of Frostmourne, so the
+at 13:15 to 13:34 (design medians), three clean, eight of 30 on `bffe98533`, twelve of 30 on `cae373483`, 16 of 30 on `7c35375cf`, nine of 30 on `94687f26f`, 17 of 30 on `0e72df4a2`, 15 of 30 each on `3f392d3a3` and `2aad9b056`, 20 of 30 on `a3b22a94c`, 18 of 30 on `1831815cc`, 20 of 30 on `2ec4d1f28`. The harness calls a wipe 15 s after Fury of Frostmourne, so the
 reader calls the kill. Best health and median wipe over 30 pulls a size, for the builds that changed the plan; the window
 reports hold the rest:
 
@@ -829,7 +837,11 @@ thirds of the raid up in 12; 12 pulls, the free one in 5; 0, a heal under way at
 two leftover Shamblings killed 24 at 25H, each once the free tank had died in phase two's first 5 s. The
 first wave let 17 of 67; 74 of 81 go in time, 8.8; 5.4 a pull went over the edge.
 
-**Now**, 30 pulls a size on `1831815cc` (the sword's bombs dodged across the whole room, raises and raid heals in there, a circle before the first wave). 25H: no kill, best
+**Now**, 30 pulls a size on `2ec4d1f28` (one pile in the second winter, one crossing between two trips, casters beside the middle). 25H: no kill, best 16%, a median
+39% left, the sixth death at 9:31, 8:54 and 9:24 with him at 40% (A, B, C). 23 reach the second winter, 3.9 dead each: 41 to Ice Burst, 17 in its storm's first 8 s.
+Spirit Bursts kill 3.5 a clean window between two trips, phase two's Infests 0.59 a minute. 25N: 20 kills, 4 clean; Spirit Burst kills 1.24 a wave, 344 on three or more at once.
+
+Before it, 30 pulls a size on `1831815cc` (the sword's bombs dodged across the whole room, raises and raid heals in there, a circle before the first wave). 25H: no kill, best
 21%, a median 39% left, the sixth death at 8:19, 9:12 and 10:26 (A, B, C); 130k a second on him in phase two. Trips into his sword with 15 or more that end with nobody dead: 24
 of 26; 56 of 670 died in there, 13 were raised and none of them died again. Dead: Val'kyr drops 3.3 a pull in waves one to six, phase two's Infests 87, Spirit Bursts 87 in the 24 windows
 between two trips. The second winter starts with 20 or more alive in 17. 25N: 18 kills.
@@ -960,4 +972,4 @@ none there and `386 end` does not apply.
 
 `tools/botobs/bosses/the_lich_king.py --help` says what each flag prints; `--guide` holds each tactic and
 plan decision against its threshold, and `--window <report>...` runs over every pull a window report
-lists. A Shambling's aura is not traced, so the plague on one is read off its health drops.
+lists. `--aims` counts the second winter's spheres burst before and after its Quake, and who the storm hit three times or more in its first 8 s. A Shambling's aura is not traced, so the plague on one is read off its health drops.
