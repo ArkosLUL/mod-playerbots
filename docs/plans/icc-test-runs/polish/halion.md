@@ -159,7 +159,8 @@ By round 15's gaps he casts six to nine times a pull, about five of them in phas
 leaves the dragon weakened about 93% of the time; aim 85% for his walks and casts.
 
 **The plan, checked.** Its "now" figures come out of the reader (step 7 or higher 12.8%, stopped 3 s, weakened 61, 0 and 79%, outside 0.28 a minute), but 47 pulls lose a tank, not 46. Its replay
-stops dealers for about 150 s a pull, not 190.
+stops dealers for about 150 s a pull, not 190. It also wanted change 1 at 25H only. Decision 30 allows that only for a mechanic that exists nowhere else, and corporeality
+exists in every size, so the stop runs everywhere: with 9 dealers inside at 25N three or six stop, with 3 at 10N one or two, with 2 at 10H none. Only 25H was replayed.
 
 **Places:** none new. **Shared code:** none. **New node:** `rs halion curse`.
 
