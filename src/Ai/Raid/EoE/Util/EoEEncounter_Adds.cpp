@@ -143,6 +143,17 @@ Unit* PickAdd(Player* bot, uint32 entry, bool inReach)
         [bot](Unit* unit) { return bot->GetExactDist(unit); });
 }
 
+void SendPetToLord(Player* bot)
+{
+    bool& sent = MemoryOf(bot).petOnLord;
+    Unit* lord = NearestCreature(bot, NPC_NEXUS_LORD);
+    if (lord)
+        CommandPetAttack(AiOf(bot), lord);
+    else if (sent)
+        StopPet(AiOf(bot));
+    sent = lord != nullptr;
+}
+
 bool KeepsAdd(Player* bot, Unit* current, Unit* other)
 {
     if (!current || !current->IsAlive() || current->GetEntry() != other->GetEntry())
@@ -300,14 +311,8 @@ bool RideDisk(RaidTankAction& act, Player* bot)
 
 bool FightAdds(RaidTankAction& act, Player* bot)
 {
-    PlayerbotAI* botAI = AiOf(bot);
     if (bot->GetGuardianPet())
-    {
-        if (Unit* lord = NearestCreature(bot, NPC_NEXUS_LORD))
-            CommandPetAttack(botAI, lord);
-        else
-            StopPet(botAI);
-    }
+        SendPetToLord(bot);
 
     if (PlayerbotAI::IsHeal(bot) || bot->GetVehicle())
         return false;

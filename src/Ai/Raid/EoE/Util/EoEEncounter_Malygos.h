@@ -97,6 +97,7 @@ struct MalygosMemory
     ObjectGuid pool;
     ObjectGuid bubble;
     bool diskDescends = false;
+    bool petOnLord = false;
     uint32 summonTriedMs = 0;
     std::map<std::string, uint32> burstTriedMs;
     uint32 drakeStackAtMs = 0;

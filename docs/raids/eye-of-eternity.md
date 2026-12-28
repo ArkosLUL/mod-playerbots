@@ -305,7 +305,9 @@ until both add kinds are gone.
   chase actions steer the *disk*, which dove ~25 yd each time. The two EoE actions must be named or
   riders board and sit there. **Open gap**: the dive's Z mechanism is unexplained.
 - **Pets go on Nexus Lords, always**, redirected at the top of the P2 branch, before every early
-  return: a pet would chase its owner's airborne target forever.
+  return: a pet would chase its owner's airborne target forever. With the last Lord dead they are
+  stopped once (`petOnLord`) and then follow their owner's attacks: a stop every tick also reset
+  their AI.
 
 ## P3 — the flight
 
