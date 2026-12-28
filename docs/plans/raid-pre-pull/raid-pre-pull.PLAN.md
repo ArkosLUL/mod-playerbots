@@ -374,6 +374,33 @@ All kills but one Malygos pull. Every fight began within 0.4 s of zero except at
   13 s, and aims at a tank for 97% of the first 8 s on the ground (84% without). The wipe (instance 317) came in Phase 3: the drakes were lost between 236
   and 300 s and he was at 32% at the enrage. Why the drakes died is not looked into.
 
+### Window 264
+
+2026-12-28, build `a3b22a94c`, 25 normal, 75 pulls with the countdown, traces from epoch 1798456968 on, all kills. The other
+columns are window 263's pulls. Kill time in seconds from the first hit, deaths a pull:
+
+| Boss | Pulls | Kill time: 264 / 263 / without | Deaths: 264 / 263 / without |
+|---|---|---|---|
+| Heigan | 30 | 121.2 ± 1.6 / 127.5 ± 2.7 / 125.5 ± 1.6 | 0.03 / 0.20 / 0 |
+| Sartharion | 30 | 237.9 ± 1.7 / 246.5 ± 7.1 / 238.9 ± 1.4 | 0.27 / 1.00 / 0 |
+| Iron Assembly | 15 | 253.6 ± 4.4 / 251.5 ± 3.0 / 249.5 ± 3.7 | 1.87 / 1.67 / 1.55 |
+
+- **Iron Assembly is fixed:** all 15 fights began 0.0 to 0.2 s after zero, on a tank.
+- **Heigan is fixed but for one pull:** he took a mage at 3.7 s in 1 of 10 pulls with a warrior tank (`533_90`, one death), 0 of 20
+  with a paladin.
+- **Sartharion still leaves the tank, later than before.** Two causes, both missed by the check that stopped at 9 s:
+  - The warrior now has threat for the first 3 s, then none until the dragon is back in reach at about 12 s. The damage dealers
+    are free from 3.3 s on (20,000 threat) and pass him in between: in 7 of 10 pulls he went for one at 8 to 13 s, which killed a
+    rogue in 94 and 116. The 90% brake came too late, since poison, swings and spells in flight go on. In 104 a warlock's early
+    cast took him at 3.1 s.
+  - The death knight off-tank runs in with the countdown and casts Icy Touch and Plague Strike at him in 7 of 20 pulls (never
+    without it). In 92 and 113, as in 167 and 160 of window 263, he passed the paladin, and the 6 s breath hit the melee.
+- **Fix, on `raid-waiting-places`, not run in game:** `DragHolds` (`SartharionTargets.cpp`) uses the pull hold until the drag is
+  done, at most 20 s: off-tanks leave him alone, and a damage dealer stops at 50% of the tank's threat while the tank is out of
+  his reach.
+- Look at in the next pulls: aims at damage dealers up to 20 s, off-tank spells on him before `sartharion.dragdone`, and the raid's
+  damage by 10 and 30 s (0.53M and 2.22M now).
+
 ## Verification
 
 - **Native test** `tools/nativetest/raid_prepull_schedule_test.cpp`: parsing (`pull`, `pull 10`, `pull 10 force`, `pull 0`,
