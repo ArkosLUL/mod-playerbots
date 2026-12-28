@@ -29,6 +29,7 @@ namespace IccLichKing
 namespace
 {
 constexpr float GAP_DEG[] = {12.75f, -12.75f};
+constexpr float SECOND_PILE_DEG = 11.5f;
 constexpr float PILE_RADIUS = 57.0f;
 constexpr float PILE_NEAR = 8.0f;
 constexpr float PILE_HOME = 2.0f;
@@ -56,9 +57,12 @@ constexpr uint32 HOLDER_STAY_MS = 2500;
 
 Position PileSpot(LkState const& st, ObjectGuid const& tank)
 {
+    float const r = st.ringStandable ? PILE_RADIUS : SPUR_HOLD;
+    if (st.phase == IccLichKingPhaseId::Winter2)
+        return PolarSpot({st.winterDeg.Get() + PileTurn(st) * SECOND_PILE_DEG, r});
+
     auto const itr = st.winterGap.find(tank);
-    return GapSpot(st.winterDeg.Get(), itr != st.winterGap.end() ? itr->second : FREE_GAP,
-                   st.ringStandable ? PILE_RADIUS : SPUR_HOLD);
+    return GapSpot(st.winterDeg.Get(), itr != st.winterGap.end() ? itr->second : FREE_GAP, r);
 }
 
 Position OnRing(Position const& pos)
@@ -68,8 +72,7 @@ Position OnRing(Position const& pos)
 
 void AssignGaps(LkState& st)
 {
-    uint8 const secondGap = SideAfterWinter(st) == SIDE_WEST ? HOLDER_GAP : FREE_GAP;
-    uint8 const freeGap = st.phase == IccLichKingPhaseId::Winter2 ? secondGap : st.out.gap;
+    uint8 const freeGap = st.out.gap;
     uint8 const holderGap = freeGap == FREE_GAP ? HOLDER_GAP : FREE_GAP;
     for (ObjectGuid const& tank : st.spiritTanks)
     {
@@ -352,6 +355,8 @@ uint8 SideAfterWinter(LkState const& st)
     return st.winterDeg.Get() > 0 && st.winterDeg.Get() < 180 ? SIDE_WEST : SIDE_EAST;
 }
 
+float PileTurn(LkState const& st) { return SideAfterWinter(st) == SIDE_WEST ? -1.0f : 1.0f; }
+
 Position AsideSpot(LkState const& st, Player* bot)
 {
     bool const back = st.quakeSecond ? SideAfterWinter(st) == SIDE_WEST : st.out.gap != FREE_GAP;
@@ -398,7 +403,7 @@ void AssignSpirits(LkState& st, Player* bot)
         itr = keep ? std::next(itr) : st.spiritTank.erase(itr);
     }
 
-    if (IsWinter(st.phase) || (st.phase == IccLichKingPhaseId::One && st.out.tank))
+    if (st.phase == IccLichKingPhaseId::Winter1 || (st.phase == IccLichKingPhaseId::One && st.out.tank))
         AssignGaps(st);
     else
         st.winterGap.clear();

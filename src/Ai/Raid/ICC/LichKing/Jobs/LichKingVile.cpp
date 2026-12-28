@@ -124,6 +124,11 @@ uint32 SacrificeReady(Player* member)
     return spellId && KnownReady(member, spellId) && member->GetHealthPct() >= SACRIFICE_MIN_PCT ? spellId : 0;
 }
 
+bool VilesWoken(LateState const& st)
+{
+    return std::any_of(st.viles.begin(), st.viles.end(), [](LateSpiritInfo const& vile) { return vile.woken; });
+}
+
 bool SpiritAtRaid(LateState const& st)
 {
     return std::any_of(st.viles.begin(), st.viles.end(), [&](LateSpiritInfo const& vile)
@@ -171,10 +176,8 @@ bool CrossWaits(LateState const& st, Player* bot, uint32 now)
     if (lk && !lk->heroic && IsLkHarvestDue(*lk, now, CROSS_BEFORE_HARVEST_MS))
         return false;
 
-    bool const flying =
-        std::any_of(st.viles.begin(), st.viles.end(), [](LateSpiritInfo const& vile) { return vile.woken; });
-    return flying && std::none_of(st.nodes.begin(), st.nodes.end(),
-                                  [&st](Position const& node) { return PuddleFouls(st, node); });
+    return VilesWoken(st) &&
+           std::none_of(st.nodes.begin(), st.nodes.end(), [&st](Position const& node) { return PuddleFouls(st, node); });
 }
 
 void Cross(LateState& st)
@@ -221,7 +224,7 @@ void UpdateVileWave(LateState& st, Player* bot, std::vector<Player*> const& memb
         st.trapSpot = Position((st.stackCentre.GetPositionX() + st.soakSpot.GetPositionX()) / 2.0f,
                                (st.stackCentre.GetPositionY() + st.soakSpot.GetPositionY()) / 2.0f, FloorZ());
 
-    Player* soaker = VileSoaker(st, bot);
+    Player* soaker = VilesWoken(st) ? VileSoaker(st, bot) : nullptr;
     st.soaker = soaker ? soaker->GetGUID() : ObjectGuid::Empty;
 
     Player* trapper = PlayerOf(bot, st.trapper);
@@ -350,8 +353,7 @@ bool VileWalk(LateState const& st, LateBot& bs, PlayerbotAI* botAI, LateWalkKind
         return true;
     }
 
-    if (bot->GetGUID() != st.trapper || st.trapDropped || !st.soakValid ||
-        std::none_of(st.viles.begin(), st.viles.end(), [](LateSpiritInfo const& vile) { return vile.woken; }))
+    if (bot->GetGUID() != st.trapper || st.trapDropped || !st.soakValid || !VilesWoken(st))
         return false;
 
     if (bot->GetExactDist2d(st.trapSpot) <= TRAP_DROP)

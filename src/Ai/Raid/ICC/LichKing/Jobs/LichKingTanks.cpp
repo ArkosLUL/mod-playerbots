@@ -845,7 +845,8 @@ void UpdateBrake(LkState& st, LkBotState& bs, Player* bot, Creature* boss)
 
 bool BrakedOnBoss(LkState const& st, Player* bot)
 {
-    return st.brake.count(bot->GetGUID()) || (st.infestStop.Get() && IsRaidDpsBot(bot));
+    bool const winter = st.phase == IccLichKingPhaseId::Winter2 && !st.quake;
+    return st.brake.count(bot->GetGUID()) || ((winter || st.infestStop.Get()) && IsRaidDpsBot(bot));
 }
 
 void CallHumanTank(LkState& st, Player* sender, Creature* boss, uint32 now)
