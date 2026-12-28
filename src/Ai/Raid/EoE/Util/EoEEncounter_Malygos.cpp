@@ -80,6 +80,12 @@ GuidVector SearchCreatures(Player* bot)
                                     NPC_SURGE_OF_POWER, NPC_STATIC_FIELD, NPC_HOVER_DISK});
 }
 
+bool AnyDrakeFlies(Player* bot)
+{
+    return std::ranges::any_of(LivingRaiders(bot), [](Player* member)
+                               { return MountOf(member, NPC_WYRMREST_SKYTALON) != nullptr; });
+}
+
 MainTankLook const& LookAtMainTank(Player* bot)
 {
     MainTankLook& known = StateFor(bot).mainTank;
@@ -402,8 +408,10 @@ MalygosPhase GetMalygosPhase(Player* bot)
         state.phase = MalygosPhase::None;
     else if (!FindCreatures(bot, NPC_NEXUS_LORD).empty() || !FindCreatures(bot, NPC_SCION_OF_ETERNITY).empty())
         state.phase = MalygosPhase::P2;
-    else
-        state.phase = boss->HasUnitFlag(UNIT_FLAG_NON_ATTACKABLE) ? MalygosPhase::Transition : MalygosPhase::P1;
+    else if (boss->HasUnitFlag(UNIT_FLAG_NON_ATTACKABLE))
+        state.phase = MalygosPhase::Transition;
+    else if (state.phase != MalygosPhase::P3)
+        state.phase = AnyDrakeFlies(bot) ? MalygosPhase::P3 : MalygosPhase::P1;
     return state.phase;
 }
 

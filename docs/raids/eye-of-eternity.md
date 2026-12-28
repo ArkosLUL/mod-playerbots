@@ -36,10 +36,12 @@ Verified against `boss_malygos.cpp`:
 ## Phase model
 
 P1 = Malygos attackable and no adds. P2 = disc adds (`NPC_NEXUS_LORD` / `NPC_SCION_OF_ETERNITY`) up.
-P3 = on a Wyrmrest Skytalon (30161). **P4 = transition** (`MalygosPhase::Transition`): in combat,
-Malygos non-attackable, not mounted. P4 exists because with no phase every override lifted and **the
-default raid strategy resumed on a collapsing platform**. It also catches the **pull intro**, which
-wants the P1 hold spots instead; full health tells the two apart.
+P3 = on a Wyrmrest Skytalon (30161), or on foot once a living raider rides one, latched until the
+phase changes: a raider whose drake had died played P1 at height 0. **P4 = transition**
+(`MalygosPhase::Transition`): in combat, Malygos non-attackable, not mounted. P4 exists because with
+no phase every override lifted and **the default raid strategy resumed on a collapsing platform**.
+It also catches the **pull intro**, which wants the P1 hold spots instead; full health tells the two
+apart.
 
 `GetMalygos` falls back to `FindNearestCreature` so detection survives the non-attackable flag.
 
