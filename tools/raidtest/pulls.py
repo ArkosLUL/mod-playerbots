@@ -179,7 +179,7 @@ def boss_reader(boss: str) -> pathlib.Path | None:
     return None
 
 
-READER_HOOKS = ("pull_outcome", "pull_progress", "death_mechanics", "walk_areas")
+READER_HOOKS = ("pull_outcome", "pull_progress", "death_mechanics", "walk_areas", "WALK_JOBS")
 
 
 @functools.lru_cache(maxsize=None)
@@ -188,7 +188,7 @@ def hook_reader(boss: str):
     if path is None:
         return None
     module = importlib.import_module(f"bosses.{path.stem}")
-    return module if any(callable(getattr(module, hook, None)) for hook in READER_HOOKS) else None
+    return module if any(hasattr(module, hook) for hook in READER_HOOKS) else None
 
 
 def reader_hook(boss: str, hook: str):

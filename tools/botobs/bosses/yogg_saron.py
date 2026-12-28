@@ -8681,12 +8681,6 @@ def brain_lust(waves: list[int], brain: list[list], casts: list[int], stop: int)
             "fourth": len(waves) > BRAIN_LUST_TRIP}
 
 
-def walk_areas(trace: Trace) -> list:
-    """None beyond the learned ones. raidtest's `hook_reader` skips a reader without such a function, and WALK_JOBS
-    with it."""
-    return []
-
-
 def ray_hits(trace: Trace) -> int:
     """How often a Death Ray caught a raider, ticks within DEATH_RAY_LOOK_MS of the last counted once."""
     roster, last, caught = roster_guids(trace), {}, 0

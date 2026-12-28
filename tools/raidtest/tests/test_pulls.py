@@ -223,6 +223,9 @@ class OutcomeTest(unittest.TestCase):
         self.assertEqual(self.outcome("xt-002-deconstructor", [self.CHEST]), "reset")
         self.assertEqual(self.outcome("auriaya", [self.CHEST]), "reset")
 
+    def test_a_reader_with_only_walk_jobs_is_a_hook_reader(self):
+        self.assertTrue(pulls.hook_reader("sindragosa").WALK_JOBS)
+
     def test_editing_a_hook_reader_reads_the_boss_again(self):
         source = self.dir / "reader.py"
         source.write_text("one", encoding="utf-8")
