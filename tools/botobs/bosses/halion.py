@@ -37,7 +37,8 @@ What the generic views miss here:
 - **The cutter's beam is no unit and no cast on anyone.** `hal.cutter` is 1 while an orb pulses, from the
   first bot tick that saw it.
 - **What weakens a dragon is read off the casts**: Demoralizing Shout and Roar 30 s, Curse of Weakness 120 s and
-  Vindication 10 s from each cast, on the dragon it names, else on the one in the caster's realm.
+  Vindication 10 s from each cast, on the dragon it names, else on the one in the caster's realm. The stronger
+  Vindication throws the curse off, so that ends there.
 - **Damage out is a running total per player.** The clock differences it between snapshots; what went into
   adds comes from the single hits on them, pets and all.
 """
@@ -181,7 +182,9 @@ SHOUT_TURNS_MS = 3000
 OPENING_MS = 9000
 OPENING_LOOSE_MS = 600
 HEALERS_WITHIN_MS = 6500
-WEAKENS = {"Demoralizing Shout": 30_000, "Demoralizing Roar": 30_000, "Curse of Weakness": 120_000, "Vindication": 10_000}
+CURSE = "Curse of Weakness"
+VINDICATION = "Vindication"
+WEAKENS = {"Demoralizing Shout": 30_000, "Demoralizing Roar": 30_000, CURSE: 120_000, VINDICATION: 10_000}
 PATCH_GAP_MS = 2500
 PATCH_SOON_MS = 5000
 PATCH_OWN_MS = 3500
@@ -1371,15 +1374,17 @@ def by_the_mouth(trace: Trace, death: dict) -> bool:
 
 def weakened_spans(trace: Trace, realms: Realms) -> dict[str, list[tuple[int, int]]]:
     """When something cut each dragon's attack power, off the casts: no trace holds an aura on a creature."""
-    spans: dict[str, list[tuple[int, int]]] = {PHYSICAL: [], TWILIGHT: []}
+    spans: dict[str, list[tuple[str, int, int]]] = {PHYSICAL: [], TWILIGHT: []}
     for rec in trace.of("cast"):
         lasts = WEAKENS.get(trace.spells.get(rec.get("sp")))
         if not lasts or not is_player(rec.get("s")):
             continue
         realm = DRAGONS.get(trace.entries.get(rec.get("tgt"))) or realms.at(rec["s"], rec["t"])
         if realm in spans:
-            spans[realm].append((rec["t"], rec["t"] + lasts))
-    return spans
+            spans[realm].append((trace.spells.get(rec["sp"]), rec["t"], rec["t"] + lasts))
+    ends = {realm: [start for name, start, _ in found if name == VINDICATION] for realm, found in spans.items()}
+    return {realm: [(start, min([when for when in ends[realm] if when > start] + [stop]) if name == CURSE else stop)
+                    for name, start, stop in found] for realm, found in spans.items()}
 
 
 def carried(trace: Trace, name: str) -> dict[int, list[tuple[int, int]]]:
@@ -1473,6 +1478,7 @@ def figure_row(trace: Trace, _row: dict | None = None) -> dict:
         "entered": entry is not None, "third": third is not None, "low": low,
         "early": entry is not None and entry["fell"] is not None and
                  (third is None or entry["t"] + entry["fell"] < third[0]),
+        "curses": sum(trace.spells.get(rec.get("sp")) == CURSE and is_player(rec.get("s")) for rec in trace.of("cast")),
         "casts": casts, **holding(trace, fell), "front": front_half(trace, until),
         "handover": third is not None and any(
             death.get("g") in outside and trace.role(death.get("g")) == "tank"
@@ -1855,7 +1861,8 @@ def figure_lines(rows: list[dict]) -> list[str]:
         if kinds:
             lines.append(f"{realm} dragon weakened in phase {phase}, by his tank: " + ", ".join(
                 f"{kind} {share(weak[phase, realm, kind], weak_of[phase, realm, kind])}" for kind in kinds)
-                + "; aim 90% on a warrior, was 70% in phase 1, else 0 to 20%")
+                + WEAK_WAS.get((phase, realm), ""))
+    lines.append(f"{CURSE}: {total_of(rows, 'curses') / max(len(rows), 1):.1f} casts a pull; was none")
     return lines + raid_lines(rows)
 
 
@@ -2011,7 +2018,7 @@ def guard_lines(rows: list[dict]) -> list[str]:
     grown, judged = both("grown")
     return [f"of those tanks dead from 60% or more: {sum(bursts)} before 8:00, in {sum(any(row['bursts']) for row in rows)} "
             f"pulls, {len(bursts) - sum(bursts)} at the Berserk; tank deaths in phase three before 8:00 "
-            f"{total_of(rows, 'tanks')}" + GUARD_WAS["bursts"],
+            f"{total_of(rows, 'tanks')}, in {sum(row['tanks'] > 0 for row in rows)} pulls" + GUARD_WAS["bursts"],
             f"killed by a Cleave while a tank held that dragon, before 8:00, no tanks: {total_of(rows, 'cleaved')}"
             + GUARD_WAS["cleaved"],
             f"a dragon at step {GROWN_STEP} or higher with {GROWN_UP} or more up: {grown / max(judged, 1):.1%} of phase three"
@@ -2442,11 +2449,12 @@ def left_row(trace: Trace, frames: list) -> dict:
 def left_lines(rows: list[dict]) -> list[str]:
     """`left_row` over pulls, each figure with its aim and what it was before round 15."""
     left = [when for row in rows for when in row["left"]]
-    held = collections.defaultdict(lambda: [0, 0])
+    held, either = (collections.defaultdict(lambda: [0, 0]) for _ in range(2))
     for row in rows:
         for key, (fell, span) in row["held"].items():
-            held[key][0] += fell
-            held[key][1] += span
+            for count in (held[key], either[key[0]]):
+                count[0] += fell
+                count[1] += span
     thirds = max(total_of(rows, "third"), 1)
     return [f"after 50%: a dealer had Halion in the first {LEFT_SOON_MS // 1000} s in {total_of(rows, 'soon')} of {thirds} pulls; "
             "the dealers who left did so at " + (f"{statistics.median(left) / 1000:.1f} s" if left else "-")
@@ -2455,7 +2463,10 @@ def left_lines(rows: list[dict]) -> list[str]:
             f"Righteous Defense: {total_of(rows, 'saved')} casts" + LEFT_WAS["saved"],
             f"tanks lost a minute of holding a dragon after 50%, {RAID_UP} or more up: "
             + ", ".join(f"{realm} {TANK_CLASSES.get(kind, "other")} {fell * 60_000 / max(span, 1):.2f} (n {fell})"
-                        for (realm, kind), (fell, span) in sorted(held.items(), key=str)) + LEFT_WAS["held"]]
+                        for (realm, kind), (fell, span) in sorted(held.items(), key=str)) + LEFT_WAS["held"],
+            "the same over all tanks: "
+            + ", ".join(f"{realm} {fell * 60_000 / max(span, 1):.2f} (n {fell})"
+                        for realm, (fell, span) in sorted(either.items())) + LEFT_WAS["either"]]
 
 
 def taken_lines(rows: list[dict]) -> list[str]:
@@ -2508,14 +2519,13 @@ RACE_WAS = {"held": "; was 0 s and 0 s, before that 109 s",
             "armor": "; aim 85%, was 81% and 73%, 80% and 72%, before that 79% and 69%",
             "embers": "; aim 1.45 in phase 3, back out over 1.50, was 1.54 and 1.39, 1.46 and 1.43",
             "left": "; aim all dead, was 0.2%, 0.6%, 0.9%, 1.0%, 2.7%, 4.7%"}
-GUARD_WAS = {"bursts": "; aim 15 before 8:00 in 60 pulls, was 26 and 142, before that 15 and 80, 20 and 91 in 30",
-             "cleaved": "; aim 20 in 60 pulls, back out at 43, was 43, before that 37",
+GUARD_WAS = {"bursts": "; aim a tank lost in 40 of 60 pulls, back out over 48, was 38, 164 and 47",
+             "cleaved": "; aim 38 in 60 pulls, was 49, before that 36",
              "grown": "; aim 0.5%, was 1.8% and 1.9%",
              "externals": "; aim 25%, was 31% and 27%, before that 50%",
              "sacrificed": "; aim none, was 3 of 67 and 3 of 70"}
-BALANCE_WAS = {"far": "; aim 7% and 5 of 40, back out over 10%, or over 12 in 60 pulls, was 19.9% and 10 of 41, "
-                      "before that 9.3% and 6 of 37",
-               "eased": "; aim 40 s and 4 s, back out over 73 s or over 20 s inside, was 9 s and 4 s, before that 73 s and 0 s",
+BALANCE_WAS = {"far": "; aim 6%, back out at 12% or more, was 12.8% and 10 of 44, before that 19.9% and 10 of 41",
+               "eased": "; aim 9 s and 150 s, back out over 73 s or over 280 s inside, was 9 s and 3 s",
                "waves": "; aim 6% and 5 in 30 pulls, back out over 20%, was 20% (n 221), 215 of 285, 23 in 60 pulls",
                "shots": "; aim 75%, back out at 48% or less, was 48% and 17%; aim 80% for the pull, back out under 50%",
                "relief": "; aim 5.5 s, back out over 10 dead in 60 pulls, was 8.1 s (n 27) and 8",
@@ -2533,9 +2543,14 @@ TAKEN_WAS = {"took": "; aim 0, 0, 2, 18 and 6 in 60 pulls, back out at 8, 22, 10
              "stays": "; aim 4 and 5 in 60 pulls, back out at 29 and 17, was 4 of 296 and 5, before that 29 of 304 and 17",
              "walked": "; aim 5 in 60 pulls, back out at 20, was 7, before that 24",
              "inside": "; aim 7, was 7, before that 6"}
+WEAK_WAS = {("1", PHYSICAL): "; no aim, was 82% on a paladin and 94% on a warrior",
+            ("2", TWILIGHT): "; aim 80% on a death knight, back out under 50%, was 0%",
+            ("3", PHYSICAL): "; aim 85% on a paladin and 79% on a warrior, back out under 70% or 72%, was 61% and 79%",
+            ("3", TWILIGHT): "; no aim, was 0% on a death knight, 61% on a paladin and 97% on a warrior"}
 LEFT_WAS = {"left": "; aim 8 in 60 pulls, 5 s and 4, back out at 20 pulls or over 7 s, was 20, 3.6 s and 20, before that 13, 3.3 s "
                     "and 8",
             "saved": "; aim 10 in 60 pulls, was none",
+            "either": "; aim 0.21 outside, back out over 0.30, was 0.28 and 0.08",
             "held": "; no aim, was 0.23 for a paladin and 0.36 for a warrior outside, 0.00 and 0.12 inside"}
 AHEAD_WAS = {"bursts": "was 11 of 30 pulls, 16 deaths, 8 with one under way",
              "kills": "aim 24 of 30, was 8 of 30, before that 0 of 30",
