@@ -344,6 +344,10 @@ living hunter 39-57 yd off. Anesthetic Poison needs weapon poisons bots don't ma
   healers stay out unless no other healer has such a spell; a healer named in `lk.healsahead`, at 25 the druid, gives them
   only while every tank in reach is above 85%; nobody under 25% mana or with a member in reach under half health. The holy priest
   alone can't pay for them: he ends phase two at 19% mana, the druid at 61%.
+- **Raiders under 60% before the hit** (`lk.lift`, user call, 471): in the same window each, lowest first, gets one free healer: the one already on it, then one that
+  stands, no tank healer, the nearest. Power Word: Shield without Weakened Soul, else the class's heals that still land in time. Tank healers and `lk.healsahead` only with
+  every tank in reach above 85% and nothing planned. The other raid healers leave that member alone. It helps few: 29 in 30 pulls were under 60% as an Infest
+  landed and 12 of them died (25H), of about 120 dead; the others stood mostly full and died to its ticks 6 to 15 s later.
 - **One raid cooldown an Infest**, in turn (VG); the sheet's three paladins are one holy paladin here, so
   Anti-Magic Zone, Tranquility and, from phase two, Divine Hymn join the turn. Hymns stay out of the shield
   window and of any Infest up until the first winter ends. With 12 or more alive (25H) an Infest in a carry kills 0.4 with one and 1.0
@@ -569,11 +573,16 @@ User call (405): no snap puts a bot back on the platform.
   other tank does the same job, told to press a button once one is within 10 yd.
   Without a living second tank the raid stands 6 yd apart. Divine Sacrifice once a spirit reaches
   the stack (VG), Divine Guardian first since it covers the whole raid.
-- **Lust** (`lk.lust`) on the pull, while Plague Siphon ramps, and again in phase three once every spirit is dead. It is
-  kept for the second Val'kyr wave where the carriers' health to the let-go is over dealers x 10k x 21 s: 25H, 5.84M
-  against 3.8M, not 25N (2.7M) nor 10-man. Its elected shaman casts it itself (`wave lust`, over its heals ahead), as the class row needs a
-  tank holding the target. Missed, any later wave with 14 dealers takes it. Phase one gets it after all from 90 s on if the pace puts 70% past
-  the fourth Shambling. At 25H the first wave saves 2.5 of 3, the second 1.3; replayed, 20% more damage there saves 0.4-0.8 more.
+- **Two Lusts** (`lk.lustplace`, user call, 470): one on the pull, one in the first window after a return once three in four living
+  dealers are free of its debuff, which death takes off: 15 s after the return, or 22 s after it with a Raging Spirit still alive. Damage on him over the next
+  40 s is best from 18 s after a first return (3.36M; 2.86M at the return, 2.54M from 30 s on). His elected shaman casts it itself (`late lust`, over its heals
+  ahead), as the class row needs a tank holding the target; the class row only has the pull, its first 2 min.
+  - It waits for the next window during a trip, a Quake, the 12 s of a crossing and the last 20 s before a heroic Harvest Souls. One that comes due with
+    20 s left goes at once.
+  - With no window left before the Berserk it goes at once, in phase two or three.
+  - Normal has no trips: it goes as the debuff ends in phase three.
+  - Nobody casts it at the pull: the first one waits for the window too. One shaman casts both, a dead one is waited for.
+  - **Long damage cooldowns wait for it** from the second winter on (`wave hold`), each only where that costs no use before the Berserk.
 - **Harvest Soul's drain, normal**: priests shield non-tanks before it, two raid healers (one at 10) heal the victim alone, even
   at full health (`lk.drainheal`), and it gets a Hand of Sacrifice, else Pain Suppression, while another outside cooldown stays
   ready for his tank (`lk.drainsave`). Unhealed it is dead in 3-5 s. The two healers stand still meanwhile: walking on
@@ -759,7 +768,7 @@ in the second Quake's first 4 s, no tank killed by a Soul Reaper's strike in pha
 phase two under 3 deaths and 3 Soul Shriek hits on non-tanks a pull, an Ice Burst in 1 pull of 3, no
 healer-less second for the free tank; `--valkyrs` chained stuns, `inferno` in waves 1-3, no drop, `round` only
 beside a puddle, and in `--aims` 70% of full waves on one line, one freed in the first wave (every one at 25N)
-and no 2-3 min damage cooldown cast in the first winter, at 25H Bloodlust in the second wave, 70% of the warlocks', hunters' and mages' drops back on the floor, under 6 dead by a drop in waves one to six and 12 Steady Shots a minute on him between waves; `--defile` runs with no puddle hits, a
+and no 2-3 min damage cooldown cast in the first winter, at 25H Bloodlust at the pull and once more in the first window after his sword (`--guide` `lust`), 70% of the warlocks', hunters' and mages' drops back on the floor, under 6 dead by a drop in waves one to six and 12 Steady Shots a minute on him between waves; `--defile` runs with no puddle hits, a
 target caught casting off within 0.3 s, none carried back onto five or more (`--aims`), nobody else walking but a step off it; `--vile` one soaker, still there 5 s in and
 alive, 85% of bursts on a tank before the next cast, none on the stack, and in `--aims` under 1.33 of the raid dead to a wave's
 bursts at 25N and no ranged aiming at a spirit;
@@ -781,9 +790,9 @@ Two tanks at 25 and 10, five healers at 25, two at 10.
 **Done** by the rule: 8 of 10 clean kills (at most 5 deaths) per roster design on one build at 25N
 (`iccn`) and 25H (`icch`), then one pull per pool at 10N and 10H.
 
-One hundred and thirty-three pulls have beaten him, all at 25N: one on `360f5758b`, 13 alive at 14:30, one on `e548a2feb` at 13:36, five of 30
+One hundred and fifty-one pulls have beaten him, all at 25N: one on `360f5758b`, 13 alive at 14:30, one on `e548a2feb` at 13:36, five of 30
 on `be4cc1a46` at a median 13:36, three of them clean, seven of 30 on `aeb1f818d` at 13:24 to 14:17, three clean, seven of 30 on `3a9b15526`
-at 13:15 to 13:34 (design medians), three clean, eight of 30 on `bffe98533`, twelve of 30 on `cae373483`, 16 of 30 on `7c35375cf`, nine of 30 on `94687f26f`, 17 of 30 on `0e72df4a2`, 15 of 30 each on `3f392d3a3` and `2aad9b056`, 20 of 30 on `a3b22a94c`. The harness calls a wipe 15 s after Fury of Frostmourne, so the
+at 13:15 to 13:34 (design medians), three clean, eight of 30 on `bffe98533`, twelve of 30 on `cae373483`, 16 of 30 on `7c35375cf`, nine of 30 on `94687f26f`, 17 of 30 on `0e72df4a2`, 15 of 30 each on `3f392d3a3` and `2aad9b056`, 20 of 30 on `a3b22a94c`, 18 of 30 on `1831815cc`. The harness calls a wipe 15 s after Fury of Frostmourne, so the
 reader calls the kill. Best health and median wipe over 30 pulls a size, for the builds that changed the plan; the window
 reports hold the rest:
 
@@ -820,7 +829,12 @@ thirds of the raid up in 12; 12 pulls, the free one in 5; 0, a heal under way at
 two leftover Shamblings killed 24 at 25H, each once the free tank had died in phase two's first 5 s. The
 first wave let 17 of 67; 74 of 81 go in time, 8.8; 5.4 a pull went over the edge.
 
-**Now**, 30 pulls a size on `a3b22a94c` (nobody shoots a siphoner, the tanks' wait at the second Quake, Soul Reaper's strike in the forecast). 25H: no kill, best
+**Now**, 30 pulls a size on `1831815cc` (the sword's bombs dodged across the whole room, raises and raid heals in there, a circle before the first wave). 25H: no kill, best
+21%, a median 39% left, the sixth death at 8:19, 9:12 and 10:26 (A, B, C); 130k a second on him in phase two. Trips into his sword with 15 or more that end with nobody dead: 24
+of 26; 56 of 670 died in there, 13 were raised and none of them died again. Dead: Val'kyr drops 3.3 a pull in waves one to six, phase two's Infests 87, Spirit Bursts 87 in the 24 windows
+between two trips. The second winter starts with 20 or more alive in 17. 25N: 18 kills.
+
+Before it, 30 pulls a size on `a3b22a94c` (nobody shoots a siphoner, the tanks' wait at the second Quake, Soul Reaper's strike in the forecast). 25H: no kill, best
 33%, the median best point of a pull at 39% in each design, the sixth death at 8:51, 9:21 and 9:49 with him at 40% (A, B, C); 126k a second on him in phase
 two, 134k between waves with 13 or more siphoners up (72k before). 22 reach the second winter, where 20 die in its storm in the first 8 s, 19 to Ice Burst and 17 to his strip. Trips into his sword
 with 15 or more that end with nobody dead: 7 of 22. 25N: 20 kills, 6, 6 and 8 of 10, clean 3, 4 and 2, at 13:01, 11:59 and 12:21; Spirit Burst kills 1.11 a wave.
@@ -895,10 +909,11 @@ raid), Raging Spirit melee at both, the Val'kyr drag and drops.
 | `lk.outerstep`, `lk.middlestep`, `lk.innerstep`, `lk.stepfor` | traced value | how many ring steps each group took; the Shadow Trap the newest one was for |
 | `lk.outer`, `lk.middle`, `lk.inner` | traced value | the three groups' places in force; the inner one following its Shamblings is no step |
 | `lk.healer` | traced map, healer bot | `1` on the tanks, `2` free, `3` on the raid |
-| `lk.lust`, `lk.lustby` | traced value | `0` lust at the pull, `1` kept for a Val'kyr wave, `2` kept, then let go in phase one; the shaman a wave has it from |
+| `lk.lustplace`, `lk.lustby` | traced value | `0` held, `1` the pull, `2` a window open, `3` the last chance before the Berserk; the shaman it is due from |
 | `lk.brake`, `lk.addbrake`, `lk.spiritbrake`, `lk.spiritwait` | traced set | `1` braked on him by threat; on a Shambling; on a Raging Spirit; on one not yet settled; `0` free |
 | `lk.infest` | traced value | the shield window before `1` a phase one or two Infest, `2` a Harvest Soul or Harvest Souls, `3` a landing of the Vile Spirits; `0` |
 | `lk.hot` | traced map, healer bot | the member its heal over time goes on before an Infest |
+| `lk.lift` | traced map, healer bot | the raider under 60% it heals up before an Infest |
 | `lk.infeststop` | traced value | `1` while DPS are off him at 71% for an Infest, `0` |
 | `lk.help` | traced value | the Shambling ranged DPS help kill, `0` |
 | `lk.stun` | traced map, bot | the Shambling its stun goes on: an Enrage cast, a Shockwave cast into the raid, an unanswered Enrage, heroic Frenzy |

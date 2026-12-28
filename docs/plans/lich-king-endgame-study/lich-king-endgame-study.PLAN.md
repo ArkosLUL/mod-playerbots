@@ -14,7 +14,9 @@ outer ring goes 6.5 s after the cast begins, 5 s after the Quake lands. Its verd
 
 Built in round 67: 3 and 4. Two sphere shooters, not one, as one lets half the spheres burst. Casters wait beside the ring's middle and pass it by 16 yd: in the
 middle itself twice as many are hit by Spirit Bursts. One crossing holds for the first window only: in later ones the first cast's spirits burst before the
-sword, so that cast still has its own. 5 is open.
+sword, so that cast still has its own.
+
+Built in round 68: 5. The second one goes 15 to 22 s after the first return past 10:05; what happens when it comes due elsewhere: the polish log.
 
 Sheets: [our pulls after 40%](facts/ours-late.md), [real raids after 40%](facts/videos.md).
 
