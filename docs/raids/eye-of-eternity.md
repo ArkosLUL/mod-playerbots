@@ -36,10 +36,12 @@ Verified against `boss_malygos.cpp`:
 ## Phase model
 
 P1 = Malygos attackable and no adds. P2 = disc adds (`NPC_NEXUS_LORD` / `NPC_SCION_OF_ETERNITY`) up.
-P3 = on a Wyrmrest Skytalon (30161). **P4 = transition** (`MalygosPhase::Transition`): in combat,
-Malygos non-attackable, not mounted. P4 exists because with no phase every override lifted and **the
-default raid strategy resumed on a collapsing platform**. It also catches the **pull intro**, which
-wants the P1 hold spots instead; full health tells the two apart.
+P3 = on a Wyrmrest Skytalon (30161), or on foot once a living raider rides one, latched until the
+phase changes: a raider whose drake had died played P1 at height 0. **P4 = transition**
+(`MalygosPhase::Transition`): in combat, Malygos non-attackable, not mounted. P4 exists because with
+no phase every override lifted and **the default raid strategy resumed on a collapsing platform**.
+It also catches the **pull intro**, which wants the P1 hold spots instead; full health tells the two
+apart.
 
 `GetMalygos` falls back to `FindNearestCreature` so detection survives the non-attackable flag.
 
@@ -72,6 +74,11 @@ its buff at 12 yd, centre to centre.
   dealers shift into a pool near him**: melee at most 5 yd and only in reach of him, casters any;
   never tanks, healers, hunters or the grip DK. A spot counts only on the platform, clear of the
   tank and flank spots and the breath cone, and in the healers' reach.
+- **A pool is kept, by GUID, while its spot counts**, and left at once when it stops counting. A new
+  one must fit with 0.5 yd of the 5 to spare. While he walks to the main tank it must also fit from
+  11 yd short of the tank spot, the nearest he comes to rest (`NextStand`), and none is taken in a
+  Vortex, on his way to anyone else or as he rises at 50%. Judged afresh every tick, 9 pools a pull
+  were left again within 3 s; waiting until he stands costs more time in them.
 - **The DK walks out to grip, then back.** Death Grip lands the spark *on the caster*, so where he
   stands decides who gets the corpse's buff and whether it lands inside the 12 yd handover.
   `POWER_SPARK_GRIP_OFFSET` is **+4.5 yd**; the window is 1.5 yd wide and both bounds are hard:
@@ -122,6 +129,8 @@ ping-ponged, sweeping the cone through the raid. A bot corrects only past 5 yd.
   RunAway, Blink and Disengage are blocked. `AttackAction` is a `MovementAction`, so the EoE attack
   actions must be named. His victim's Reach and ReachHeal are blocked too: he parks just outside
   what `ReachMeleeAction` calls melee, so reach would walk the tank in every tick.
+- **The main tank waits on his spot while nobody holds Malygos** (`MainTankWaits`: Reach, Charge),
+  as through every Vortex, and in the speed kill also while another tank does.
 - `malygos position` returns false once a bot is on its spot, or it would outrank the rotation and
   stop the tank attacking.
 - **Only the assigned tank pulls him back.** The Taunt family is zeroed for anyone not `IsMainTank`,
@@ -261,17 +270,27 @@ a bubble below 35% of its size. **The model does not shrink**: the only honest s
 tick count of its aura 56432. It is never in `"possible targets"`: read it from the EoE creature
 cache.
 
-- `malygos seek bubble` outranks `avoid surge of power`, which is only the fallback for a bot that
-  cannot reach one. The bubble is **latched by GUID** and spread by group slot, or bots hop between
-  bubbles as they shrink. Melee and tanks skip it while a Nexus Lord is near or a free disk waits:
-  they owe the raid a dead Lord and then a ride.
+- `avoid surge of power` is only the fallback for a bot with no bubble to go to. It waits while
+  there is one (`OwesBubble`): outranked by `malygos seek bubble` alone, it still turned the bot
+  round every other tick. The bubble is **latched by GUID** and spread by group slot, or bots hop
+  between bubbles as they shrink. Melee and tanks skip it while a Nexus Lord is near or a free disk
+  waits: they owe the raid a dead Lord and then a ride.
 - **Targets**: a Nexus Lord or Scion only inside `spellDistance` by **`IsWithinCombatRange`**, as
   the Scions hover 20–30 yd up. A held add is kept **by GUID**: matching on entry welded bots to an
   add they could never reach, and re-picking flipped two equidistant Scions forever. Lords come
   first for everyone, except for half the ranged [after a speed kill's
   burn](#after-the-burn-the-adds-from-the-pools).
+- **A ranged bot keeps its Scion up to 3 yd past its reach** (`SCION_REACH_MARGIN`) unless another
+  is 3 yd inside it: their circle runs along that line, and with one limit for taking and keeping,
+  bots swapped back and forth.
+- **A healer keeps the add it targets until that dies or is 8 yd past its reach** (`TargetsAdd`
+  blocks `dps assist`): the generic pick takes one up to 5 yd past, and swapped between two Lords.
 - `AimsAtScion` zeroes `tank assist` onto a Scion: that tank ends up standing under it. A `Block` on
   `Flee` keeps bots off the edge.
+- **Nobody walks behind a Nexus Lord while his disk moves** (`TargetSlides`). He rides it, so his
+  own `isMoving()` stays off and `set behind` ran to where he had been.
+- **Nor when the spot behind the target is past 30 yd** (`BehindIsPastEdge`): `malygos position` walks
+  everyone past that line back in, and the two took turns.
 - **Mages steal the Nexus Lords' Haste** (57060) with `malygos spellsteal`, off the nearest Lord in
   range, never touching the bot's target: the generic trigger only looks at the current one.
 
@@ -282,11 +301,15 @@ Boarding needs a Scion alive. A rider dismounts only once the disk is back at th
 off at Scion altitude is a 20–30 yd drop. Ending the ride is manual, as the core keeps the disks
 until both add kinds are gone.
 
+- **A bot that owes a ride (`OwesDisk`) has its Reach and `set behind` blocked**: they walked it
+  back to the Lord between two steps to the disk.
 - **Nothing but the EoE actions moves a disk rider** (`Exclusive`, plus `leave vehicle`): a rider's
   chase actions steer the *disk*, which dove ~25 yd each time. The two EoE actions must be named or
   riders board and sit there. **Open gap**: the dive's Z mechanism is unexplained.
 - **Pets go on Nexus Lords, always**, redirected at the top of the P2 branch, before every early
-  return: a pet would chase its owner's airborne target forever.
+  return: a pet would chase its owner's airborne target forever. With the last Lord dead they are
+  stopped once (`petOnLord`) and then follow their owner's attacks: a stop every tick also reset
+  their AI.
 
 ## P3 — the flight
 

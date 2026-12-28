@@ -81,6 +81,9 @@ inline constexpr float MALYGOS_FLANK_LATERAL = 24.0f;
 inline constexpr float MALYGOS_FLANK_TOLERANCE = 3.0f;
 inline constexpr float MALYGOS_PLATFORM_SPOT_RADIUS = 47.0f;
 inline constexpr float NEXUS_LORD_GROUNDED_HEIGHT = 4.0f;
+inline constexpr float SCION_REACH_MARGIN = 3.0f;
+inline constexpr float HEALER_ADD_REACH_MARGIN = 8.0f;
+inline constexpr float SET_BEHIND_DEGREES = 108.0f;
 inline constexpr uint32 MALYGOS_SUMMON_RETRY_MS = 1000;
 
 inline constexpr float MALYGOS_THREAT_CAP = 0.9f;
@@ -90,7 +93,10 @@ inline constexpr float MALYGOS_AREA_THREAT_REACH = 30.0f;
 inline constexpr float MALYGOS_BREATH_RANGE = 40.0f;
 inline constexpr float MALYGOS_BREATH_HALF_ANGLE = static_cast<float>(M_PI) / 6.0f;
 
+inline constexpr float MALYGOS_NEAREST_STAND = 11.0f;
+
 inline constexpr float POWER_SPARK_POOL_SHIFT = 5.0f;
+inline constexpr float POWER_SPARK_POOL_TAKE_MARGIN = 0.5f;
 inline constexpr float POWER_SPARK_POOL_TOLERANCE = 2.0f;
 inline constexpr float POWER_SPARK_POOL_MELEE_MARGIN = 0.5f;
 inline constexpr float POWER_SPARK_POOL_CLEARANCE = 15.0f;

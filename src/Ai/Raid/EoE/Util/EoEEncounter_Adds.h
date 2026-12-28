@@ -25,6 +25,7 @@ bool RideDisk(RaidTankAction& act, Player* bot);
 
 bool FightAdds(RaidTankAction& act, Player* bot);
 bool AimsAtScion(Player* bot, Action* action, RaidSplashCache& splash);
+bool OwesSteal(Player* bot);
 bool StealHaste(Player* bot);
 
 bool HoldsSummons(Player* bot);

@@ -43,7 +43,7 @@ Unit* SurgeToDodge(Player* bot)
         return nullptr;
 
     Unit* surge = NearestCreature(bot, NPC_SURGE_OF_POWER, EOE_SURGE_SEARCH_RADIUS);
-    return surge && bot->GetExactDist2d(surge) < SURGE_BEAM_CLEAR_DISTANCE ? surge : nullptr;
+    return surge && bot->GetExactDist2d(surge) < SURGE_BEAM_CLEAR_DISTANCE && !OwesBubble(bot) ? surge : nullptr;
 }
 
 class AvoidSurgeAction : public MovementAction
@@ -51,6 +51,7 @@ class AvoidSurgeAction : public MovementAction
 public:
     using MovementAction::MovementAction;
 
+    bool isUseful() override { return SurgeToDodge(bot) != nullptr; }
     bool Execute(Event /*event*/) override
     {
         Unit* surge = SurgeToDodge(bot);
@@ -130,7 +131,25 @@ std::vector<Unit*> const& AttackableAdds(Player* bot)
                 });
 }
 
-bool InSpellReach(Player* bot, Unit* unit) { return bot->IsWithinCombatRange(unit, sPlayerbotAIConfig.SpellDistance); }
+bool InSpellReach(Player* bot, Unit* unit, float margin = 0.0f)
+{
+    return bot->IsWithinCombatRange(unit, sPlayerbotAIConfig.SpellDistance + margin);
+}
+
+Unit* HastedLord(Player* bot)
+{
+    if (!bot->IsClass(CLASS_MAGE) || bot->GetVehicle() || !InPhase<MalygosPhase::P2>(bot))
+        return nullptr;
+
+    return Lowest(
+        AttackableAdds(bot),
+        [bot](Unit* unit)
+        {
+            return unit->GetEntry() == NPC_NEXUS_LORD && unit->IsAlive() && unit->HasAura(SPELL_HASTE) &&
+                   InSpellReach(bot, unit);
+        },
+        [bot](Unit* unit) { return bot->GetExactDist(unit); });
+}
 
 Unit* PickAdd(Player* bot, uint32 entry, bool inReach)
 {
@@ -138,6 +157,28 @@ Unit* PickAdd(Player* bot, uint32 entry, bool inReach)
         AttackableAdds(bot),
         [&](Unit* unit) { return unit->GetEntry() == entry && (!inReach || InSpellReach(bot, unit)); },
         [bot](Unit* unit) { return bot->GetExactDist(unit); });
+}
+
+void SendPetToLord(Player* bot)
+{
+    bool& sent = MemoryOf(bot).petOnLord;
+    Unit* lord = NearestCreature(bot, NPC_NEXUS_LORD);
+    if (lord)
+        CommandPetAttack(AiOf(bot), lord);
+    else if (sent)
+        StopPet(AiOf(bot));
+    sent = lord != nullptr;
+}
+
+bool KeepsAdd(Player* bot, Unit* current, Unit* other)
+{
+    if (!current || !current->IsAlive() || current->GetEntry() != other->GetEntry())
+        return false;
+    if (!PlayerbotAI::IsRanged(bot) || InSpellReach(bot, current))
+        return true;
+
+    return current->GetEntry() == NPC_SCION_OF_ETERNITY && InSpellReach(bot, current, SCION_REACH_MARGIN) &&
+           !InSpellReach(bot, other, -SCION_REACH_MARGIN);
 }
 
 char const* LordSummon(Player* bot)
@@ -286,14 +327,8 @@ bool RideDisk(RaidTankAction& act, Player* bot)
 
 bool FightAdds(RaidTankAction& act, Player* bot)
 {
-    PlayerbotAI* botAI = AiOf(bot);
     if (bot->GetGuardianPet())
-    {
-        if (Unit* lord = NearestCreature(bot, NPC_NEXUS_LORD))
-            CommandPetAttack(botAI, lord);
-        else
-            StopPet(botAI);
-    }
+        SendPetToLord(bot);
 
     if (PlayerbotAI::IsHeal(bot) || bot->GetVehicle())
         return false;
@@ -310,12 +345,7 @@ bool FightAdds(RaidTankAction& act, Player* bot)
     bool const scionFirst = scion && SpeedKillTakesScionFirst(bot) && !(lord && OwesSummon(bot));
     Unit* target = scionFirst || (!lord && PlayerbotAI::IsRangedDps(bot)) ? scion : lord;
     Unit* current = CurrentTargetOf(bot);
-    if (!target || current == target)
-        return false;
-
-    bool const keeps = current && current->IsAlive() && current->GetEntry() == target->GetEntry() &&
-                       (!ranged || InSpellReach(bot, current));
-    return !keeps && act.Attack(target);
+    return target && current != target && !KeepsAdd(bot, current, target) && act.Attack(target);
 }
 
 bool AimsAtScion(Player* bot, Action* action, RaidSplashCache& /*splash*/)
@@ -324,19 +354,11 @@ bool AimsAtScion(Player* bot, Action* action, RaidSplashCache& /*splash*/)
     return target && target->GetEntry() == NPC_SCION_OF_ETERNITY;
 }
 
+bool OwesSteal(Player* bot) { return HastedLord(bot) != nullptr; }
+
 bool StealHaste(Player* bot)
 {
-    if (!bot->IsClass(CLASS_MAGE) || bot->GetVehicle() || !InPhase<MalygosPhase::P2>(bot))
-        return false;
-
-    Unit* lord = Lowest(
-        AttackableAdds(bot),
-        [bot](Unit* unit)
-        {
-            return unit->GetEntry() == NPC_NEXUS_LORD && unit->IsAlive() && unit->HasAura(SPELL_HASTE) &&
-                   InSpellReach(bot, unit);
-        },
-        [bot](Unit* unit) { return bot->GetExactDist(unit); });
+    Unit* lord = HastedLord(bot);
     PlayerbotAI* botAI = AiOf(bot);
     return lord && botAI->CanCastSpell("spellsteal", lord) && botAI->CastSpell("spellsteal", lord);
 }

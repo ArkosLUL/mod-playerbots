@@ -66,6 +66,7 @@ struct MalygosAggro
     bool mainTank = false;
     bool victim = false;
     bool victimIsTank = false;
+    bool unheld = false;
 };
 
 struct MalygosView
@@ -93,8 +94,10 @@ struct PetStuns
 struct MalygosMemory
 {
     std::optional<Point> follow;
+    ObjectGuid pool;
     ObjectGuid bubble;
     bool diskDescends = false;
+    bool petOnLord = false;
     uint32 summonTriedMs = 0;
     std::map<std::string, uint32> burstTriedMs;
     uint32 drakeStackAtMs = 0;
@@ -139,7 +142,9 @@ bool FightMalygos(RaidTankAction& act, Player* bot);
 bool IsLivePowerSpark(Unit* spark);
 bool SparkInReach(Player* bot, Unit* spark, Unit* current);
 bool AnyLiveSpark(Player* bot);
+bool OwesSparkPull(Player* bot);
 bool PullPowerSpark(Player* bot);
+bool OwesSparkKill(Player* bot);
 bool KillPowerSpark(RaidTankAction& act, Player* bot);
 
 void UpdateThreatBrake(Player* bot);
