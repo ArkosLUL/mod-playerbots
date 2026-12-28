@@ -680,18 +680,17 @@ void TickLkLate(PlayerbotAI* botAI)
         RefreshFrostmourneDuties(st, botAI, now);
     }
     else
-    {
         ScanPlatform(st, bot, now);
-        DetectDefileCast(st, bot, now);
-    }
 
-    UpdateValkyrDue(st, bot, now);
     DetectVileCast(st, bot, boss, phase, now);
     if (!inFm)
     {
         RefreshPlatformDuties(st, botAI, boss, phase, now);
+        DetectDefileCast(st, bot, now);
         UpdateSpread(st, bot, phase);
     }
+
+    UpdateValkyrDue(st, bot, now);
 
     if (!IsLkDutyBot(bot))
         return;

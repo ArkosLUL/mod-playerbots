@@ -10,6 +10,7 @@
 #include <cmath>
 #include <list>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "Creature.h"
@@ -38,6 +39,12 @@ constexpr float DEFILE_RUN_MEMBERS = 12.0f;
 constexpr float DEFILE_RUN_PUDDLES = 12.0f;
 constexpr float DEFILE_RUN_SWEEP = 30.0f;
 constexpr float DEFILE_RUN_FALLBACK[] = {12.0f, 8.0f};
+constexpr float DEFILE_WAY = 12.0f;
+constexpr float DEFILE_WAY_SWEEP = 18.0f;
+constexpr float DEFILE_WALKS_FROM = 10.0f;
+constexpr float DEFILE_CAMP_MOVED = 5.0f;
+constexpr uint32 DEFILE_RETHINK_MS = 1000;
+constexpr uint32 DEFILE_WALK_SPARE_MS = 300;
 constexpr float DEFILE_CLEAR = 13.0f;
 constexpr float DEFILE_CLEAR_SWEEP = 20.0f;
 constexpr float PUDDLE_SWEEP = 25.0f;
@@ -61,8 +68,49 @@ int32 Ahead(uint32 from, uint32 to) { return static_cast<int32>(to - from); }
 
 uint32 Later(uint32 when, int32 ms) { return when + static_cast<uint32>(ms); }
 
+bool FindRunOffWay(LateState const& st, Player* finder, Player* target, Position& out)
+{
+    if (!st.side.Get() || !st.stackValid)
+        return false;
+
+    std::vector<std::pair<Position, Position>> ways;
+    size_t walking = 0;
+    for (Player* member : LkMembersOnMap(finder))
+    {
+        if (member == target || !member->IsAlive() || !OnPlatform(member))
+            continue;
+
+        Position want = member->GetPosition();
+        std::string note;
+        StackSpotOf(st, member, IccLichKingPhaseId::Three, want, note);
+        ways.emplace_back(member->GetPosition(), want);
+        walking += member->GetExactDist2d(want) >= DEFILE_WALKS_FROM ? 1 : 0;
+    }
+
+    if (walking * 2 <= ways.size())
+        return false;
+
+    std::vector<HazardCircle> circles;
+    for (PuddleInfo const& puddle : st.puddles)
+        circles.emplace_back(puddle.pos, puddle.radius + DEFILE_RUN_PUDDLES);
+
+    Position const from = target->GetPosition();
+    Position const away = Toward(from, st.camp, -DEFILE_RUN_SWEEP);
+    Accept const accept = [&](Position const& p)
+    {
+        return p.GetExactDist2d(LK_CENTER) <= ANCHOR_MAX_R &&
+               std::none_of(ways.begin(), ways.end(), [&p](std::pair<Position, Position> const& way)
+                            { return SegmentCrossesCircle(way.first, way.second, HazardCircle(p, DEFILE_WAY)); }) &&
+               SegmentClear(st.puddles, from, p, &from) && PlatformAccepts(finder, p);
+    };
+    return Sweep(from, circles, DEFILE_WAY_SWEEP, SWEEP_STEP, accept, &away, FloorZ(), out);
+}
+
 bool FindRunSpot(LateState const& st, Player* finder, Player* target, Position& out)
 {
+    if (FindRunOffWay(st, finder, target, out))
+        return true;
+
     std::vector<HazardCircle> circles;
     for (Player* member : LkMembersOnMap(finder))
         if (member != target && member->IsAlive() && OnPlatform(member))
@@ -136,6 +184,19 @@ bool FindClearSpot(LateState const& st, Player* bot, Position const& landing, Po
     Accept const accept = [&](Position const& p)
     { return SegmentClear(st.puddles, from, p, &from) && PlatformAccepts(bot, p); };
     return Sweep(from, circles, DEFILE_CLEAR_SWEEP, SWEEP_STEP, accept, prefer, FloorZ(), out);
+}
+
+bool ClearsOnTheWay(LateState const& st, Player* bot, Position const& landing, Position const& want, uint32 now)
+{
+    uint32 const since = getMSTimeDiff(st.defileCastMs, now) + DEFILE_WALK_SPARE_MS;
+    if (since >= DEFILE_CAST_MS || !st.side.Get() || bot->GetGUID() == st.soaker || bot->GetGUID() == st.trapper)
+        return false;
+
+    float const run = bot->GetSpeed(MOVE_RUN) * static_cast<float>(DEFILE_CAST_MS - since) / 1000.0f;
+    Position const from = bot->GetPosition();
+    Position const there = from.GetExactDist2d(want) <= run ? want : Toward(from, want, run);
+    return SegmentClear(st.puddles, from, there, &from) &&
+           !SegmentCrossesCircle(there, want, HazardCircle(landing, DEFILE_CLEAR + PARK));
 }
 
 bool SpreadSpot(LateState const& st, Player* bot, Creature* carrier, Position const& landing, Position& out)
@@ -343,9 +404,18 @@ void DetectDefileCast(LateState& st, Player* bot, uint32 now)
 {
     IcecrownHelpers::DefileCastInfo const& cast = IcecrownHelpers::IccState(bot->GetInstanceId()).defileCast;
     uint32 const window = DEFILE_CAST_MS + DEFILE_CAST_GRACE_MS;
-    if (cast.targetGuid && cast.castTime != st.defileCastMs && getMSTimeDiff(cast.castTime, now) <= window)
+    uint32 const since = getMSTimeDiff(cast.castTime, now);
+    bool const fresh = cast.castTime != st.defileCastMs;
+    bool const campMoved = !fresh && st.side.Get() && since <= DEFILE_RETHINK_MS &&
+                           st.camp.GetExactDist2d(st.defileCamp) > DEFILE_CAMP_MOVED;
+    if (campMoved)
+        for (auto& entry : st.bots)
+            entry.second.defileFor = 0;
+
+    if (cast.targetGuid && (fresh || campMoved) && since <= window)
     {
         st.defileCastMs = cast.castTime;
+        st.defileCamp = st.camp;
         st.defileTarget = cast.targetGuid;
         st.defileDueMs = cast.castTime + DEFILE_EVERY_MS;
         st.defileRunValid = false;
@@ -459,7 +529,7 @@ bool DefileWalk(LateState& st, LateBot& bs, Player* bot, Position const* prefer,
             bool const atDefile = bot->GetExactDist2d(landing) < DEFILE_CLEAR;
             bool const retry = bs.defileFor != st.defileCastMs || !bs.defileBlockedMs ||
                                getMSTimeDiff(bs.defileBlockedMs, now) >= SWEEP_RETRY_MS;
-            if (atDefile && retry)
+            if (atDefile && retry && !(prefer && ClearsOnTheWay(st, bot, landing, *prefer, now)))
             {
                 bs.defileFor = st.defileCastMs;
                 bs.defileSpread = false;

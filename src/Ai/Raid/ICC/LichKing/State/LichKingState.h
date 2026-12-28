@@ -584,6 +584,7 @@ struct LateState
     bool defileActive = false;
     bool defileRunValid = false;
     Position defileRunSpot;
+    Position defileCamp;
     uint32 quakeMs = 0;
     uint32 valkyrDueMs = 0;
     bool spreading = false;

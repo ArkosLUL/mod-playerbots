@@ -5838,3 +5838,51 @@ the storm still kills over 5; it replaces round 67's question about waiting 28 y
 | Second winters begun with 20 or more alive | 13 | 19 | |
 
 **Places, shared code, probes:** none new; `lk.lustplace` has 4 to 6 more.
+
+## Round 71 (463's round three: hunters, mages and warlocks apart from the pile in phase two)
+
+**Read:** no new pulls; 30 a size on `5149ee4bc` (window 268) with this round's three reader lines, for the "before". The plan is
+`plans/the-lich-king-r65-positions.md`, "The move, if you want it all the same"; it advises against it, the user keeps it (471).
+
+**Verdict on rounds 69 and 70:** in round 72.
+
+**The change** (one code path for every size and difficulty; "the seven" are the hunter, mage and warlock dealers, however many there are):
+
+1. **Their place:** all at (238, 30), seats 1 yd apart, within 2 yd. A puddle on it: (281, 30), else slid up to 20 yd; back once it is clear. Healers, shamans, shadow priests
+   and moonkins stay in the pile. From 43%, at the edge, everybody stands as before.
+2. **Always in the healers' reach:** a place counts only within 34 yd of the camp, and with none they stand in the pile. The plan's fallback alone breaks this: (281, 30) is 38.9 yd
+   from the camp at (150, 12), and heals, the lift before Infest and the heals over time all end at 38.5. From (238, 30) the three camps are 22, 27 and 32 yd off. So nothing
+   in the heals themselves had to change.
+3. **The step in:** with him out of reach of the seat, a bot standing in his reach and within 36 yd of the camp stays there and casts; any other walks to 2 yd inside
+   his reach on the line to its seat, and back once the seat reaches him. Not while its target is a Val'kyr, on a circle walk or with a spell home due. After the called Val'kyr they walk as before.
+4. **Defile on one of them:** it runs toward the middle, off the pile, 12 yd clear of everybody. Running along the ring instead is no better in the replay (25h +1.3k a second for +1.4k, 25n -0.6k
+   for -0.4k), so the plan's rule stays. When the target can't run, they spread round their own place.
+5. **The circle** at (241, 32), at the second place (281, 30). The walk in goes winter, circle, 3 yd to the seat. The third camp's (125, 30) is gone.
+
+6. **A leftover Shambling** in phases two and three is now shot by ranged within 30 yd plus both combat reaches (33.5), as spirits are, not within 30. From (238, 30) its tank's spot is
+   on the edge of 30: in phase two at 25h on `5149ee4bc` 37% of a Shambling's time was within 30 yd of that place and 94% within 33.5, but it lives only 1.6 s a pull there.
+   A leftover Raging Spirit (21.5 s a pull) was within 33.5 yd for 69%. Farther ones they leave to the pile and shoot him.
+
+**Why anybody walks:** out of a puddle on the place, after the called Val'kyr, in to him. Replayed: 21 s more a pull for the seven together at 25h.
+
+**Next pulls must show** (30 a size, `--window`; the first three rows are the new lines, 12 or more alive):
+
+| Figure | `5149ee4bc` | Now (`3877c84c9`) | Aim | Out |
+|---|---|---|---|---|
+| 25h, dead to Infest in phase two: the seven / the others | 40 / 74 | 27 / 48 | no more | the seven over 5 more than Now |
+| 25h, healers within 38.5 yd of one of the seven as it lands; fewer than 3 | 4.7; 2% | 4.7; 2% | 4.3; 6% | under 3.8 |
+| 25h / 25n, they walk, of their time on foot | 11 / 12% | 10 / 12% | 12 / 13% | |
+| the same, seconds a pull together | 204 / 147 | 191 / 146 | 225 / 161 | over 300 at 25h |
+| 25h, one of them deals a second: on him / Val'kyrs / the rest | 6.7k / 9.6k / 0.4k | 6.9k / 9.9k / 0.4k | +0.2k together | under Now by 1k |
+| 25n, the same | 4.9k / 3.3k / 0.3k | 4.9k / 3.3k / 0.3k | no less | |
+| their time on a place apart (`p2 apart`) | 0% | 0% | over 50% | |
+| 25h, warlocks carried and called for `reach` | 16 of 75 | 10 of 69 | 25 | |
+| 25h, others hit as a Defile lands | 0.03 | 0.03 | 0.1 | over 0.3 |
+
+Read the seven's damage against Now, not against `5149ee4bc`: that build had no Bloodlust in a wave. Infest deaths at 25n are 0 on `5149ee4bc`, so only 25h judges them.
+The round goes back out as one commit; the reader lines stay.
+
+**Reader:** `--aims` and `--window` have three lines, on older traces too: Infest deaths of the seven and the others with the healers in reach, their walking, their damage by target.
+**Places to check** (z 840.857): (487.73, -2150.10), seats within 2 yd of it; the circle (488.12, -2152.65). (509.35, -2154.11) was checked in round 60.
+**Shared code:** none. No new probe; `lk.stack` has `p2 apart N` and a ` reach` at its end.
+**Question:** none.
