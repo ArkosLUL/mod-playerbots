@@ -729,6 +729,12 @@ bool YoggSaronSetDpsPriorityAction::Execute(Event /*event*/)
         currentTarget = nullptr;
     }
 
+    if (currentTarget && YoggSaronAbovePlatform(currentTarget))
+    {
+        DropTarget(currentTarget, YoggSaronCastingAt(bot, currentTarget));
+        currentTarget = nullptr;
+    }
+
     Unit* target = phaseOne ? YoggSaronPhase1Focus(botAI) : ResolveTarget(botAI, bot, currentTarget);
 
     if (target && currentTarget && target != currentTarget && currentTarget->GetEntry() == NPC_IMMORTAL_GUARDIAN)
@@ -991,6 +997,16 @@ bool YoggSaronBrainLinkAction::Execute(Event /*event*/)
                                          : crusher->GetAngle(bot);
         x = crusher->GetPositionX() + std::cos(heading) * ULDUAR_YOGG_SARON_CRUSH_RANGE;
         y = crusher->GetPositionY() + std::sin(heading) * ULDUAR_YOGG_SARON_CRUSH_RANGE;
+    }
+
+    bool const blocked = YoggSaronWalkMeetsDeathRay(bot, x, y);
+    if (RaidObs::Active())
+        RaidObs::NoteDerived(bot, "yogg.raylink", blocked ? "held" : "clear");
+
+    if (blocked)
+    {
+        YoggSaronHoldWalkForDeathRay(botAI);
+        return false;
     }
 
     return MoveNear(bot->GetMapId(), x, y, bot->GetPositionZ(), sPlayerbotAIConfig.ContactDistance,

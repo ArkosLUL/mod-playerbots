@@ -352,6 +352,8 @@ bool YoggSaronInBodyKnockback(Player* player)
                ULDUAR_YOGG_SARON_BODY_KNOCKBACK_RADIUS;
 }
 
+bool YoggSaronAbovePlatform(Unit* unit) { return unit->GetPositionZ() > ULDUAR_YOGG_SARON_PLATFORM_MAX_Z; }
+
 namespace
 {
 float ClosestApproach(float fromX, float fromY, float toX, float toY, Position const& to)

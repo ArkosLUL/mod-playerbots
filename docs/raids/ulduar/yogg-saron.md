@@ -270,6 +270,10 @@ same read (`YoggSaronEncounterActive`, [why](../../engine/action-selection.md#mu
 still wins; `rti` is only a per-bot room tag. A direct `Attack()` has no distance cap, only line of sight, which is what
 makes the Brain reachable.
 
+- **Never a target above z 340** (`YoggSaronAbovePlatform`; nothing bots fight here stands over 334): Thorim's Captured
+  Mercenary Soldiers can chase a healer and hang at z 380-420 over the platform. Through the `dps target` fallback 14
+  raiders climbed to them and pulled Auriaya, whose own floor rule then teleports everyone below z 410 up to her. One that
+  gets down is fought when nothing else is there.
 - **Phase 1**: one Guardian for the whole raid, no two deaths inside 6 s, never beside a lower one
   ([below](#threat-the-redirects-are-fine-the-taunt-budget-does-not-stretch)). A double nova killed all eight melee in
   16 ms.
@@ -470,7 +474,8 @@ to stand on its spot before any portal exists, so never read them off live creat
   (`spreadWave`): asked fresh, the lead shrank with the distance and stopped it. It takes over any walk booked
   elsewhere. `yogg-saron portal spot hold` blocks reach, set behind, rear flank, formation, charges, follow, random
   moves **and the body detour** from the first step to the click: the detour is reach by another name and had half the
-  holders off their spot. Yogg's dodges still move the bot. A walk that gave up lifts both.
+  holders off their spot. Yogg's dodges still move the bot. A walk that gave up lifts both, so the latch starts over
+  for a bot pushed off a place it had reached: measured against the yard it once stood at, every way back read as stuck.
 - The out-of-phase-2 reset clears the clock and the plan's wave but not `waveOrdinal`: read `yogg.wave` as a session
   counter. A rule that asks which trip of the pull it is reads `pullWaves`, which starts over with each phase 2.
 - **The plan is rebuilt once more on the tick the portals are first seen**, since the ordinal is the same before and
@@ -509,6 +514,9 @@ apart costs damage and 2 Sanity a second (63803), else 63804.
 - Both walk to their **midpoint**, to 15 yd: one chasing another moving away at the same speed never arrives. A midpoint
   inside the body's ring is pushed out of it. `ACTION_RAID + 1.5`: over the resolver and the well walk, under the hazard
   dodges and the fear counter.
+- **It never walks closer to a Death Ray** (`yogg.raylink` `held`), like every other walk here: it ranks under the dodge,
+  so it took bots back the moment the dodge ended. 9 of the 10 it led to a hit would have stood still, for 16% of its
+  walks held. A held link also stops a walk under way into the ray, as rays move, and leaves the tick to casts.
 - It stands down for a brain team bot with a portal walk pending (closing cost one wave its healer), and in phase 3
   stops at Crush range of a live unstunned Crusher.
 - **A pair that goes below together keeps its link**: only 10 yd of height breaks it. So below, a bot takes its
@@ -670,10 +678,11 @@ spot is used only once a ray from it reaches the Brain's hit sphere, else the mi
 **The brain team holds short of 30% while the platform has a tentacle** (`YoggSaronTickBrainHold`; the guides' "~32% and
 wait"): phase 3 ends the stun and leaves every tentacle alive, and pushing through carried ~3M of them into it. New DoTs
 stop at 36%, all damage at 32%. The finish starts when the platform is clear or the time left is down to the exit, a 1 s
-restart and what this cast's pace needs to reach 30%, 8 s at least. A team that close to the end holds nothing: held
-DoTs with 8-10 s left ended waves at 30.5-31.6%. While a hold is in force and the Brain is over 31%,
-`YoggSaronCrusherStunHolds` drops its 35% floor so platform melee keep the stunned Crushers. It is enforced in the
-resolver, its `dps target` fallback, `DropTarget`, the `brain hold` / `brain dot hold` blocks and `yogg-saron held
+restart and what this cast's pace needs to reach 30%, 8 s at least; **the pace counts only from 2% lost**, as the first
+arrivals' 0.3% read as 0.05% a second and let a fourth trip go some 20 s early, its Crusher at 66%. A team that close to
+the end holds nothing: held DoTs with 8-10 s left ended waves at 30.5-31.6%. While a hold is in force and the Brain is
+over 31%, `YoggSaronCrusherStunHolds` drops its 35% floor so platform melee keep the stunned Crushers. It is enforced in
+the resolver, its `dps target` fallback, `DropTarget`, the `brain hold` / `brain dot hold` blocks and `yogg-saron held
 target cast multiplier`.
 
 ### The way out
@@ -1089,6 +1098,7 @@ aura.
   Crusher's cone on the melee stack at wave 1; a nova gap gated on health; pet splash on stasis Guardians; a fresh spawn
   finding both taunts spent on returns; the 11/13 yd Crusher avoid circle, sized for its 8 yd reach before core
   `2026_11_06_01` (4.5 since), keeps melee ~3.7 yd farther out than needed.
+- Why Thorim's mercenaries join: always on the first trip's priest, 8 of 60 pulls.
 - Some designs lack a duty's class: a rogue's nova Feint (not in A), drag lanes and hunter drags.
 
 ## Test runs
@@ -1104,18 +1114,18 @@ damage on Yogg is its roster's (no beast mastery hunter, no cat).
 comes back and nothing stands in for a Keeper's passive, so no rule here may need one. Baselines (`--survival` and
 `--ahead`, both `--window`):
 
-| A pull | Freya, 60 pulls to `9aed8c1b4` | Freya, 30 on `7a4835dc6` | Freya, 30 on `476b865af` | Freya, 30 on `b41aa01fd` | None, 30 on `9e5afc2f4` | None, 57 on `476b865af` | None, 30 on `b41aa01fd` | None, 30 on `3fdde6d96` | Freya, 30 on `177bcd0c2` |
-|---|---|---|---|---|---|---|---|---|---|
-| Kills | 46 | 24 | 29 | 29 | 13 | 40 | 22 | 28 | 28 |
-| Skull hits walking / standing | 142 / 41 | 63 / 40 | 51 / 35 | 51 / 33 | 67 / 39 | 64 / 35 | 65 / 38 | 60 / 28 | 60 / 34 |
-| Median Sanity at phase 3, the lowest raider's | 88, 40 | 88, 48 | 100, 52 | 96, 50 | 73, 34 | 74, 38 | 73, 37 | 76, 38 | 92, 48 |
-| Gaze hits a raider and gaze, ranged / melee | 1.18 / 0.87 | 0.59 / 0.97 | 0.67 / 0.97 | 0.64 / 0.92 | 0.43 / 0.84 | 0.51 / 0.88 | 0.53 / 0.86 | 0.63 / 0.90 | 0.61 / 0.93 |
-| Guardians off a tank onto the ranged, those dead in 4 s | 3.6, 0.26 (50 pulls) | 7.3, 1.10 | 1.9, 0.07 | 1.4, 0.07 | 7.0, 1.23 | 2.2, 0.18 | 2.2, 0.20 | 1.8, 0.10 | 1.5, 0.03 |
-| Area taunts | 0 | 0 | 0.97 | 1.20 | 0 | 1.70 | 2.23 | 1.83 | 1.20 |
-| First tank death | +181 s | +193 s, in 10 | none | +234 s, in 1 | +201 s, in 22 | +177 s, in 24 | +204 s, in 14 | +194 s, in 6 | +196 s, in 2 |
-| Yogg at 12%, dead after | +148, 44 s | +143, 47 s | +130, 41 s | +129, 41 s | +158, 48 s | +147, 46 s | +164, 53 s | +140, 46 s | +131, 42 s |
-| Pulls with a tank dead in 4 s from 60%+ | 28 | 5 | - | - | 12 | - | - | - | - |
-| Guardian hits of 8k+ with a cast heal under way | 37% | 48% | - | - | 50% | - | - | - | - |
+| A pull | Freya, 60 pulls to `9aed8c1b4` | Freya, 30 on `7a4835dc6` | Freya, 30 on `476b865af` | Freya, 30 on `b41aa01fd` | None, 30 on `9e5afc2f4` | None, 57 on `476b865af` | None, 30 on `b41aa01fd` | None, 30 on `3fdde6d96` | Freya, 30 on `177bcd0c2` | None, 30 on `2ec4d1f28` | Freya, 30 on `2ec4d1f28` |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Kills | 46 | 24 | 29 | 29 | 13 | 40 | 22 | 28 | 28 | 25 | 28 |
+| Skull hits walking / standing | 142 / 41 | 63 / 40 | 51 / 35 | 51 / 33 | 67 / 39 | 64 / 35 | 65 / 38 | 60 / 28 | 60 / 34 | 61 / 32 | 56 / 34 |
+| Median Sanity at phase 3, the lowest raider's | 88, 40 | 88, 48 | 100, 52 | 96, 50 | 73, 34 | 74, 38 | 73, 37 | 76, 38 | 92, 48 | 76, 37 | 97, 48 |
+| Gaze hits a raider and gaze, ranged / melee | 1.18 / 0.87 | 0.59 / 0.97 | 0.67 / 0.97 | 0.64 / 0.92 | 0.43 / 0.84 | 0.51 / 0.88 | 0.53 / 0.86 | 0.63 / 0.90 | 0.61 / 0.93 | 0.58 / 0.89 | 0.69 / 0.91 |
+| Guardians off a tank onto the ranged, those dead in 4 s | 3.6, 0.26 (50 pulls) | 7.3, 1.10 | 1.9, 0.07 | 1.4, 0.07 | 7.0, 1.23 | 2.2, 0.18 | 2.2, 0.20 | 1.8, 0.10 | 1.5, 0.03 | 1.7, 0.17 | 1.1, 0.07 |
+| Area taunts | 0 | 0 | 0.97 | 1.20 | 0 | 1.70 | 2.23 | 1.83 | 1.20 | 1.77 | 1.14 |
+| First tank death | +181 s | +193 s, in 10 | none | +234 s, in 1 | +201 s, in 22 | +177 s, in 24 | +204 s, in 14 | +194 s, in 6 | +196 s, in 2 | +184 s, in 8 | +184 s, in 2 |
+| Yogg at 12%, dead after | +148, 44 s | +143, 47 s | +130, 41 s | +129, 41 s | +158, 48 s | +147, 46 s | +164, 53 s | +140, 46 s | +131, 42 s | +137, 48 s | +132, 41 s |
+| Pulls with a tank dead in 4 s from 60%+ | 28 | 5 | - | - | 12 | - | - | - | - | - | - |
+| Guardian hits of 8k+ with a cast heal under way | 37% | 48% | - | - | 50% | - | - | - | - | - | - |
 
 The first column is before the sideways walks, early turns, places beside Yogg, area taunts and heals ahead; the area
 taunts first fired on `476b865af`. Of its 57 pulls with no Keeper a server freeze voided 27 for the kill count.
@@ -1155,7 +1165,7 @@ recorder dropped it, not proof the thing never happened.
 | Phase and pull | `phase`, `engaged`, `handover` (`clearing` a tank / `away` / `lead` / `holding` / `clear`), `leftover`, `tankrez` |
 | Phase 1 | `p1dodge`, `p1station` (`door` / `band` / `stack`), `p1leash`, `p1pull`, `p1focus`, `p1taunt` (`counts` / `beyond`: whether the death would still count for Sara), `p1leave`, `cloudreach`, `novaraid`, `novadef`, `novaext`, `sachold`, `humancall` |
 | Platform | `knockback`, `crush`, `deathray`, `castcut`, `rayportal` (`clear` / `side` / `dash` / `held`), `raydetour` / `raymelee` / `rayspell` / `rayheal`, `levelwalk`, `detour`, `stunned`, `petguard`, `judgement`, `powerbreak`, `walk`, `walkstep` |
-| Portals, Sanity | `wave`, `brainlust` (`brain` / `burn`: where Heroism goes, one a wave), `portal` (`notteam` / `waiting` / `spreading` / `holding` / `late` / `clicking`), `portalslot`, `brainteam`, `benched`, `portalcancel`, `brainlink`, `sanity` (`low` / `topping` / `refill` / `idle`: the walk's reason, not a level), `squeeze` |
+| Portals, Sanity | `raylink` (Brain Link's walk: `clear` / `held`), `wave`, `brainlust` (`brain` / `burn`: where Heroism goes, one a wave), `portal` (`notteam` / `waiting` / `spreading` / `holding` / `late` / `clicking`), `portalslot`, `brainteam`, `benched`, `portalcancel`, `brainlink`, `sanity` (`low` / `topping` / `refill` / `idle`: the walk's reason, not a level), `squeeze` |
 | Brain level | `room` (what the bot read), `roomstate` (`walkingin` / `fighting` / `doorshut` / `tobrain` / `atbrain` / `reprisal` / `staged`), `tentacle`, `spread`, `share`, `reprisal`, `reprisalwait`, `reprisalheal`, `regroup`, `skull`, `skullturn`, `skullwalk`, `brainspot`, `brainhold` (`open` / `dots` / `hold` / `finish` / `clear`), `charge`, `dash`, `nitro`, `exit`, `exitcancel` |
 | Phase 3 | `station`, `gaze`, `earlyturn`, `burn`, `meleeburn`, `areaduty`, `areacover`, `arearefused` (the spell the core turned down), `areataunt`, `army`, `armyturn`, `p3area`, `p3reach`, `p3dot`, `p3pile`, `ahead`, `spike`, `lust`, `lustready` (`burn` / `brain`), `mortalstrike`, `healcut`, `kicknudge`, `markkick`, `roar`, `warlockpet`, `petautocast`, `healerengine` |
 | Phase 3 tanks | `tankhold` (what guardian control did), `flip` (on the raider a Guardian turned to: its guid, the tank's threat, the raider's, ms held), `pilespot`, `pileface` (covered before, after), `tankswap`, `swapdefer`, `tankshed`, `saveturn`, `tanksave`, `raidsave`, `tankloh`, `vigilance` |
