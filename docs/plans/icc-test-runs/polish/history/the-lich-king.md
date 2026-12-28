@@ -5553,3 +5553,60 @@ Shamblings swing at a tank 0.17 times a second on all three builds.
 **Reader:** in `--aims` and `--window` the siphoner line, the Soul Reaper strikes and the second Quake's first 4 s. `reaper deaths` and
 phase two's deaths within 10 s of a Soul Reaper now count strikes that kill: they leave no aura, so both missed them.
 **Places:** none. **Shared code:** none. **Question:** the running Shockwave (State).
+
+## Round 66 (the third study's proposals 1 and 2, the warlocks' circle, the free tank's stop)
+
+**Read:** 30 pulls each at 25h on `94687f26f`, `3f392d3a3` and `2aad9b056` (windows 260, 261, 263) with the new reader, and the study's replays.
+**Verdict on round 64:** none, its pulls run now (window 264). This round is built on top of it.
+
+**The change**, one commit an item, so each goes back alone; one code path, the sword's part heroic only, as the whole raid goes in only there:
+
+1. **Nobody dead at the return from his sword.** Each one dead then feeds him 15 s of +500%; the reader's dead and his Harvested Souls agree in every trip that somebody came back from.
+   - a. Bomb dodges reach 28 yd from the room's middle, not 20: the bombs fall up to 25 out, so near the rim there was one side to step to. Height as before.
+   - b. Healers on the move cast one instant a global cooldown. Divine Hymn and Tranquility go at 9 and 24 s after the cast, where the raid is lowest;
+     the caster stands only where no blast lands.
+   - c. Every druid with a Rebirth raises inside, healers' bodies first, until 6 s before the return. The raised one is healed first for 10 s: 15 of
+     38 raised so far died again.
+   - d. In the 8 s before the cast the raid and free healers fill every non-tank under 98%; on the move anybody under 95%, tanks too.
+   - e. From the review: the Rebirth hold also covers the second after the return, when he still reads as phase Frostmourne; a druid out of a body's reach
+     gives it up for one in reach; the raid heal cuts the healer's cast only once it can stand; a dead player master no longer blocks the raise of a tank or healer.
+2. **Second Quake: nothing changed.** 51 shrieks replayed, raiders hit: tanks leaving at once 300, the study's 1.5 s for both 29, round 64's
+   1.5 and 2.5 s 8. The study's worry, the ring, goes 6.5 s after the cast begins, not 5: a tank leaving at 2.5 s is within 44 yd at 5.3 s.
+3. **The first circle** goes down on the way into phase two. It asked for time to walk back too, and any grab "coming" barred it, so 8 of 250 warlocks had one. Replayed,
+   249 have it before the Val'kyrs appear at 21.2 s; the first grab comes at 24.0 s at the earliest. A Val'kyr's edge duty can't take the bot off first.
+4. **The free tank stands on the way out** while his own Shambling's Shockwave is being cast (471), 1.25 s at most. Trap, plague and boundary walks still win.
+5. The boss doc's lost souls rule is right now: dead at the return counts, whenever it happened; raised inside before it, or dead in the cast's 6 s, does not.
+
+**What keeping a Rebirth a trip costs in phase two** (one kept, dealers only; tanks and healers are raised as before, a median 1 s after they fall):
+
+| | Pulls |
+|---|---|
+| Dealers raised with the last Rebirth, who now stay dead | 3 in 30 on `2aad9b056`, 8 in all 90 |
+| Tanks; healers raised in phase two, as before | 6; 1 in 30 on `2aad9b056` |
+| Second winter, dealers who now stay dead | 5 in 30 on `2aad9b056`, 14 in the 60 before |
+| No Rebirth ready at the first, second, third trip | 11 of 39, 7 of 13, 3 of 4 |
+
+**Next pulls must show** (30 at 25h, `--aims` and `--window`; before: `94687f26f`; `3f392d3a3`; `2aad9b056`):
+
+| Figure | Before | Aim | Out |
+|---|---|---|---|
+| Trips entered with 15 or more, nobody dead at the return | 3 of 7; 7 of 17; 9 of 12 | 8 in 10 | under 7 in 10: look at who died and to what |
+| Dead at the return, a trip | 5.7; 2.8; 0.9 | 0.3 | |
+| Blasts on half the raid, a trip | 1.14; 0.88; 0.42 | 0.1 | |
+| Snapshots under Z 1049, or past 28 yd | 0 | 0 | 1: a out |
+| Raised inside; dead again | 7; 5 — 21; 5 — 10; 5 | under 1 in 3 | over 1 in 2: c's raises only for healers |
+| Trips with a Rebirth ready | 8 of 10; 14 of 26; 13 of 19 | every first trip | |
+| Raid heal at 8-16 s; 22-31 s | 1; 0 — 5; 1 — 2; 0 trips | 8 in 10; 5 in 10 | a healer dead while it stands for one, twice: b's raid heals out |
+| Health at the cast | 86; 90; 94% | 97% | |
+| Casts a minute by a healer that walks | 15 | 25 | |
+| Dead to a Soul Shriek at the second Quake, a pull | 1.7 (study) | under 0.5 | a tank falls with the ring |
+| Warlocks of wave one called for want of a circle | 12 of 15; 14 of 14; 12 of 12 | 2 | over 5: 3 out |
+| The free tank's own Shockwaves into the raid on the way out; dead | 1; 7 — 1; 12 — 3; 5 | 0 | |
+| Free tank dead before phase two | 1; 6; 4 | 1 | over 4: 4 out |
+
+**Where the plan and the brief were off:** the ring goes 6.5 s after the cast begins; walking healers cast 15 a minute, not 5; "10 of 29 clean, 3.9 dead a trip"
+is from before `2aad9b056`, on which it is 9 of 12 and 0.9; "7 Shockwaves killed 12" counts every one on the way out.
+
+**Reader:** the trip, circle and own Shockwave lines in `--aims` and `--window`; new probes `lk.raise`, `lk.rebirths`, `fm channel` in `lk.stack`, `gap shock` in `lk.stand`.
+**Places to check:** the Frostmourne room between 20 and 28 yd round (495.71, -2523.76, 1049.95): navprobe has no floor there and nobody has stood past 20 yd.
+**Shared code:** none. **Question:** none.

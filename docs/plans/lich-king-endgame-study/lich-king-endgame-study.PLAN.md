@@ -12,6 +12,10 @@ and 4 in the next, then 5. The user was shown the kill rates at a lower health m
 Built in round 66: 1. For 2 round 64's waits (1.5 s the free tank, 2.5 s the holder) stay: replayed over 51 shrieks they hit 8 raiders, 1.5 s for both 29. The
 outer ring goes 6.5 s after the cast begins, 5 s after the Quake lands. Its verdict: the [polish log](../icc-test-runs/polish/the-lich-king.md).
 
+Built in round 67: 3 and 4. Two sphere shooters, not one, as one lets half the spheres burst. Casters wait beside the ring's middle and pass it by 16 yd: in the
+middle itself twice as many are hit by Spirit Bursts. One crossing holds for the first window only: in later ones the first cast's spirits burst before the
+sword, so that cast still has its own. 5 is open.
+
 Sheets: [our pulls after 40%](facts/ours-late.md), [real raids after 40%](facts/videos.md).
 
 ## Result
