@@ -17,7 +17,8 @@ Scope: `src/Ai/Raid/EoE/` (31 files, 6,516 lines, 5,044 of them code without bla
 | The user's go for "What the go covers" | given, 2026-12-28 |
 | Window 0, old code: results and timing | 60 result pulls done ("Limits" below), reports in `build-toc-wt/perf/_pmon/eoe-refs/`; timing runs done, `build-toc-wt/perf/_pmon/eoe-before/{normal,speed}` (`2ec4d1f28`, `cc967baf5`) |
 | Round 1, rewrite and hot paths | done and reviewed 2026-12-28, `dff7bafb5` to `d3313bbd5` on `rr/eoe`: code lines 5,044 to 4,101. Merged as `54c9858d5`; its pulls are ordered, timing goes to `build-toc-wt/perf/_pmon/eoe-after1/{normal,speed}` |
-| Round 2, flip-flops | done and reviewed 2026-12-28, `2b219997a` to `9020e2206` on `rr/eoe`; merged only after the verdict on round 1 |
+| Round 1, result, speed kill off | 25N (window 268): 29 of 30 clean, median 6:10, flip-flops as before. **Server time missed:** Malygos' rows cost 5 to 6% more a bot pass than before (`malygos target` -47%, but +0.6 executed actions and +23 multiplier calls a pass, because four rows found nothing to do only in `Execute`). Fix: `74555e935`, goes in with round 2. `malygos tick` +1 µs a pass stays: it builds the view that the other rows read |
+| Round 2, flip-flops | done and reviewed 2026-12-28, `2b219997a` to `9020e2206` on `rr/eoe`, plus `74555e935` and `772f188f1` (also reviewed); merge `772f188f1`, only after the verdict on round 1 and once window 269's server is up |
 
 ## The loop
 
@@ -116,6 +117,8 @@ which upstream may differ from `Custom`. The tool that films boss fights stays l
 push, PR and text needs its own go.
 
 Order, each PR on the one before: #2876 framework, #2985 helpers, new countdown PR, #2877 Malygos (mirrors `Custom` `5a52d91ea` now).
+The countdown branch also merges the potion PRs #3175 and #3176 (`offensive-potions`), the user's idea of 2026-12-28: the countdown's
+potion step and the speed kill need them. #2877 also needs the tinker PR (branch `tinker-usage`).
 
 - **#2985** lacks `RaidRows`, `RaidFight` and `RaidGeometry`, and is behind `Custom` in `RaidCombatHelpers`, `RaidBurstWindow`,
   `RaidSplash`, `RaidRedirectThreat`, `RaidDifficulty` and `EncounterHelpers`.

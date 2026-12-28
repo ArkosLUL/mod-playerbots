@@ -42,7 +42,7 @@ Each is its own commit on `rr/eoe`. 2, 3, 4, 7, 8 and 9 revert cleanly, 1, 5, 6 
 | 7 | `08d35c30f`, `889d2363d` | healers stay on a target they should have left |
 | 8 | `ed64b2a6d` | any bot reads Phase 3 outside it |
 | 9 | `9cd601ab5` | pets pull something or get lost |
-| 10 | `9020e2206` | melee damage on Lords falls by over 5% |
+| 10 | `9020e2206`, `772f188f1` | melee damage on Lords falls by over 5% |
 
 Still possible: a pool at the edge of the breath cone or of the 25 yd stack limit has no margin and may be left and retaken.
 
