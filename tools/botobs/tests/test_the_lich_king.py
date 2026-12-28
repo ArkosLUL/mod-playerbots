@@ -3660,6 +3660,18 @@ class Trips(unittest.TestCase):
             self.assertTrue(lk.pile_text([row]).startswith("second winter's one pile: a median 2.4M into Raging Spirits"))
         self.assertEqual(lk.pile_row(load(records)), {"into": None, "left": []})
 
+    def test_the_second_winters_first_seconds(self):
+        him = {"t": 1, "e": "unit", "g": LICH_KING, "en": 36597, "n": "The Lich King", "mhp": 1000000}
+        row = lk.storm_row(load(short_pull(
+            him, frame(8000, ((LICH_KING, CENTRE, 0, 41.0), (SHIV, spot(0, 8), 0, 90.0))),
+            frame(12000, ((LICH_KING, CENTRE, 0, 40.0), (SHIV, spot(0, 8), 0, 90.0))),
+            note(12000, BULWARK, "lk.phase", "winter2"), dmg(16000, SHIV, 73793, LICH_KING),
+            blow(16500, SHIV, LICH_KING, 73793), blow(19000, ARCANE, LICH_KING, 72754))))
+        self.assertEqual((row["dead"], row["storm"], row["ms"]), (2, 1, 4000))
+        self.assertGreater(row["rate"], 0)
+        self.assertTrue(lk.storm_text([row]).startswith("second winter's first 8 s, 1 pull(s): 2 dead, 1 in the storm"))
+        self.assertIsNone(lk.storm_row(load(short_pull())))
+
     def test_the_walks_between_two_trips(self):
         records = short_pull(
             cast(self.START, LICH_KING, 74297), note(self.START - 9000, BULWARK, "lk.phase", "three"),

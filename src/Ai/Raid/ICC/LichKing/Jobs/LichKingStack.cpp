@@ -17,6 +17,8 @@
 #include "ICCSharedHelpers.h"
 #include "LichKingDefile.h"
 #include "LichKingReturns.h"
+#include "LichKingRound.h"
+#include "LichKingStands.h"
 #include "LichKingValkyrs.h"
 #include "LichKingVile.h"
 #include "Player.h"
@@ -59,6 +61,10 @@ constexpr float MIDDLE_PAST = 16.0f;
 constexpr float MIDDLE_ASIDE = 8.0f;
 constexpr float MIDDLE_OUT = 32.0f;
 constexpr float MIDDLE_SWEEP = 12.0f;
+constexpr int32 AHEAD_FROM_PCT = 41;
+constexpr float AHEAD_R = 28.0f;
+constexpr float AHEAD_REACH = 35.0f;
+constexpr size_t AHEAD_SEATS = 12;
 constexpr float DRAG_MIN = 0.5f;
 constexpr float DRAG_MAX_R = 32.0f;
 constexpr float DRAG_FROM_CAMP = 34.0f;
@@ -310,11 +316,11 @@ void PlaceMiddle(LateState& st, Player* bot, Position const& was, Position const
         st.camp = clear;
 }
 
-bool StandsInCamp(Player* member) { return PlayerbotAI::IsRanged(member) || IsLkHealer(member); }
+bool StandsWithCamp(Player* member) { return PlayerbotAI::IsRanged(member) || IsLkHealer(member); }
 
 bool StandsFar(LateState const& st, Player* member)
 {
-    return !st.farNodes.empty() && member->getClass() == CLASS_HUNTER && StandsInCamp(member);
+    return !st.farNodes.empty() && member->getClass() == CLASS_HUNTER && StandsWithCamp(member);
 }
 }
 
@@ -416,7 +422,7 @@ void UpdateStack(LateState& st, Player* bot, Creature* boss, std::vector<Player*
             member->GetGUID() == st.freeTank)
             continue;
 
-        std::vector<Player*>& group = StandsFar(st, member) ? hunters : StandsInCamp(member) ? others : melee;
+        std::vector<Player*>& group = StandsFar(st, member) ? hunters : StandsWithCamp(member) ? others : melee;
         group.push_back(member);
     }
 
@@ -459,7 +465,7 @@ bool StackSpotOf(LateState const& st, Player* bot, IccLichKingPhaseId phase, Pos
     else
     {
         auto const itr = st.node.find(bot->GetGUID());
-        inCamp = StandsInCamp(bot);
+        inCamp = StandsWithCamp(bot);
         bool const seatFar = StandsFar(st, bot);
         std::vector<Position> const& nodes = seatFar ? st.farNodes : inCamp ? st.campNodes : st.nodes;
         if (itr == st.node.end() || nodes.empty())
@@ -473,6 +479,33 @@ bool StackSpotOf(LateState const& st, Player* bot, IccLichKingPhaseId phase, Pos
     char const* mode = st.frameFor == FRAME_DRAG ? (inCamp ? "" : "drag ") : st.frameFor == FRAME_EDGE ? "edge " : "";
     note = phase == IccLichKingPhaseId::Two ? std::string("p2 ") + mode + tag
                                             : std::string("p3 ") + SideName(st.side.Get()) + " " + tag;
+    return true;
+}
+
+void UpdateWinterAhead(LateState& st, Player* bot, Creature* boss, IccLichKingPhaseId phase)
+{
+    if (phase != IccLichKingPhaseId::Two || !st.stackValid || CampOnEdge(st) || boss->HealthAbovePct(AHEAD_FROM_PCT))
+    {
+        st.aheadDeg.reset();
+        return;
+    }
+
+    st.aheadDeg = WinterSideFrom(bot, st.camp, st.aheadDeg ? &*st.aheadDeg : nullptr);
+}
+
+bool WinterAheadSpot(LateState const& st, Player* bot, Creature* boss, bool out, Position& want)
+{
+    auto const itr = st.node.find(bot->GetGUID());
+    if (!st.aheadDeg || st.frameFor == FRAME_DRAG || itr == st.node.end() || !StandsWithCamp(bot) ||
+        (!out && NitroBoostsReady(bot)))
+        return false;
+
+    Position const spot =
+        SpiralSpot(PolarSpot({*st.aheadDeg, AHEAD_R}), static_cast<uint8>(itr->second % AHEAD_SEATS), CAMP_STEP);
+    if (PointFouled(st, bot, spot) || spot.GetExactDist2d(boss) > AHEAD_REACH)
+        return false;
+
+    want = spot;
     return true;
 }
 

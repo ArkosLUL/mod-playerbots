@@ -14,6 +14,8 @@
 
 namespace IccLichKing
 {
+void UpdateWinterAhead(LateState& st, Player* bot, Creature* boss, IccLichKingPhaseId phase);
+bool WinterAheadSpot(LateState const& st, Player* bot, Creature* boss, bool out, Position& want);
 void UpdateStack(LateState& st, Player* bot, Creature* boss, std::vector<Player*> const& members,
                  IccLichKingPhaseId phase);
 bool StackSpotOf(LateState const& st, Player* bot, IccLichKingPhaseId phase, Position& want,

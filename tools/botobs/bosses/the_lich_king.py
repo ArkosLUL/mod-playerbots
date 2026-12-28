@@ -133,6 +133,11 @@ What the generic views miss here:
   `fm channel` a healer that stands for its raid heal. Then the warlocks the first Val'kyr wave grabs with no circle down
   (`lk.alone` `called circle`), and the free tank's own Shockwaves into the raid on the way out, where `lk.stand`
   `gap shock` is the stop for one.
+- **Round 67's lines in `--aims`:** the second winter's one pile (what Raging Spirits lost by the Quake's landing, those
+  left after a clean return); its first 8 s (the dead, those with a storm tick, and what a damage dealer deals from 41%,
+  where `lk.stack` `p2 winter` is one without Nitro Boosts that waits outside); and between two trips, after a return of 15
+  or more with nobody dead, the walking, the changes of side and the Spirit Burst deaths. `lk.stack` `p3 <side> middle` is
+  a caster's place beside the ring's middle, `lk.stand` `winter guard` a sphere shooter.
 - **A Defile that lands on five or more** within 7 yd of its target, in `--aims`, is told with the target's own ability that
   moved it from 2.2 s before the cast on; one spot walked to or died at counts as `nothing`.
 - **`--round`'s first camp stand** for the first winter is mostly the free tank's own healer, who leaves with it, so it is no
@@ -2248,6 +2253,42 @@ def second_winter_text(rows: list[dict]) -> str:
             f" first {WINTER_RUN_MS // 1000} s, a puddle's {sum(row['puddle'] for row in rows)}; Raging Spirits killed {sum(row['spirit'] for row in rows)},"
             f" {sum(row['up'] for row in rows)} with two thirds of the raid up, {sum(row['shriek'] for row in rows)} by"
             f" Soul Shriek; groups at {told or 'no lk.winterdeg'}")
+
+
+WINTER_STORM = frozenset({68983, 73791, 73792, 73793})
+STORM_FIRST_MS = 8000
+STORM_KILLS_MS = 2000
+AHEAD_PCT = 41.0
+
+
+def storm_row(trace: Trace) -> dict | None:
+    """The second winter's first seconds: `dead`, the deaths in its first STORM_FIRST_MS, `storm`, those with a tick of it
+    in the STORM_KILLS_MS before, and from his AHEAD_PCT to it `ms` and `rate`, the damage he lost a second for each
+    damage dealer alive as it starts, None without a drop; None without that winter."""
+    start = next((start for value, start, _ in icc.phase_steps(trace) if value == "winter2"), None)
+    if start is None:
+        return None
+    ticks: dict[int, list[int]] = collections.defaultdict(list)
+    for rec in trace.of("dmg"):
+        if rec.get("sp") in WINTER_STORM and start <= rec["t"] <= start + STORM_FIRST_MS:
+            ticks[rec.get("d")].append(rec["t"])
+    dead = [rec for rec in combat_deaths(trace) if start <= rec["t"] <= start + STORM_FIRST_MS]
+    alive = alive_check(trace, roster_guids(trace))
+    dealers = sum(alive(guid, start) for guid in roster_guids(trace) if trace.role(guid) in ("melee", "ranged"))
+    him = next((row[0] for _, row in samples_of(trace, THE_LICH_KING)), None)
+    band = [(when, pct) for when, pct in zip(*his_health(trace)) if when <= start and pct <= AHEAD_PCT]
+    ms = start - band[0][0] if band else 0
+    lost = (band[0][1] - band[-1][1]) / 100 * trace.maxhp.get(him, 0) if band else 0.0
+    return {"dead": len(dead), "ms": ms, "rate": lost / ms * 1000 / dealers if lost > 0 and ms and dealers else None,
+            "storm": sum(any(0 <= rec["t"] - at <= STORM_KILLS_MS for at in ticks[rec["g"]]) for rec in dead)}
+
+
+def storm_text(rows: list[dict]) -> str:
+    rates = [row["rate"] for row in rows if row["rate"]]
+    return (f"second winter's first {STORM_FIRST_MS // 1000} s, {len(rows)} pull(s): {sum(row['dead'] for row in rows)} dead,"
+            f" {sum(row['storm'] for row in rows)} in the storm (20 in 30 pulls before, aim 3); from {AHEAD_PCT:.0f}% to it a"
+            f" median {median([row['ms'] / 1000 for row in rows]):.1f} s, {median(rates) / 1000 if rates else 0:.1f}k a second"
+            f" a damage dealer (10.5k before, out under 10.2k)")
 
 
 def late_shrieks(trace: Trace) -> dict | None:
@@ -6790,9 +6831,9 @@ def stretch_text(rows: list[dict]) -> str:
     walks = ", ".join(f"{role} {share(aims[f'{role} walk'], aims[role])}" for role in ("melee", "ranged"))
     count = max(len(rows), 1)
     return (f"between two trips, {len(rows)} clean return(s), {sum(row['ms'] for row in rows) / 1000 / count:.0f} s each:"
-            f" dealers walk {walks} of it (48% and 34% before, aim under 30%); {sum(row['sides'] for row in rows) / count:.1f}"
+            f" dealers walk {walks} of it (47% and 33% before, aim under 30%); {sum(row['sides'] for row in rows) / count:.1f}"
             f" change(s) of side each; {sum(row['bursts'] for row in rows)} killed by a Spirit Burst,"
-            f" {sum(row['bursts'] for row in rows) / count:.1f} each (2.2 before, out above it)")
+            f" {sum(row['bursts'] for row in rows) / count:.1f} each (1.6 before, out above 2.2)")
 
 
 def circle_text(rows: list[dict]) -> str:
@@ -6950,7 +6991,7 @@ def aims_row(trace: Trace) -> dict:
             "pets": winter_pets(trace), "tolls": winter_tolls(trace), "ahead": ahead_row(trace),
             "two": two_row(trace), "three": three_row(trace), "defiles": defile_starts(trace),
             "crowds": defile_crowds(trace), "fury": fury_row(trace), "bombs": bomb_rows(trace),
-            "trips": trip_rows(trace), "pile": pile_row(trace), "stretches": stretch_rows(trace),
+            "trips": trip_rows(trace), "pile": pile_row(trace), "stretches": stretch_rows(trace), "storm": storm_row(trace),
             "prep": prep_row(trace),
             "carry": carry_row(trace), "ready": wave_ready_row(trace), "still": still_row(trace),
             "siphoners": siphoner_row(trace), "strikes": strike_rows(trace), "moves": move_shockwaves(trace),
@@ -7010,6 +7051,7 @@ def aims_text(rows: list[dict]) -> list[str]:
         if tolls and phase == "winter2":
             lines.append(second_winter_text(tolls))
             lines.append(pile_text([row["pile"] for row in rows]))
+            lines.append(storm_text([row["storm"] for row in rows if row["storm"]]))
     lines.append(f"sixth death after the second winter in {sum(row['sixth'] is True for row in rows)} of {len(rows)} pull(s)")
     shrieks = [row["shrieks"] for row in rows if row["shrieks"]]
     if shrieks:

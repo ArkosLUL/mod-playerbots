@@ -796,9 +796,8 @@ void PickFirstSide(LkState& st, Player* bot, Creature* boss, std::vector<Player*
     st.winterDeg = static_cast<uint16>(best);
 }
 
-void PickWinterSide(LkState& st, Player* bot, Creature* boss, std::vector<Player*> const& members, bool first)
+float WinterSideFrom(Player* bot, Position const& from, float const* kept)
 {
-    Position const from = RaidMiddle(members, boss->GetPosition());
     float const held = from.GetExactDist2d(LK_CENTER) >= HELD_BEARING_MIN
                            ? LK_CENTER.GetAbsoluteAngle(from) * 180.0f / static_cast<float>(M_PI)
                            : 0.0f;
@@ -806,9 +805,9 @@ void PickWinterSide(LkState& st, Player* bot, Creature* boss, std::vector<Player
     float best = WINTER_SIDES[0];
     std::pair<uint32, float> bestRank;
     bool found = false;
-    if (!first)
+    if (kept)
     {
-        best = static_cast<float>(st.winterDeg.Get());
+        best = *kept;
         bestRank = {SideFouls(puddles, from, best), 0.0f};
         found = true;
     }
@@ -828,7 +827,14 @@ void PickWinterSide(LkState& st, Player* bot, Creature* boss, std::vector<Player
         bestRank = rank;
     }
 
-    st.winterDeg = static_cast<uint16>(best);
+    return best;
+}
+
+void PickWinterSide(LkState& st, Player* bot, Creature* boss, std::vector<Player*> const& members, bool first)
+{
+    float const kept = static_cast<float>(st.winterDeg.Get());
+    st.winterDeg =
+        static_cast<uint16>(WinterSideFrom(bot, RaidMiddle(members, boss->GetPosition()), first ? nullptr : &kept));
 }
 
 void AssignWinterSlots(LkState& st, std::vector<Player*> const& members)
