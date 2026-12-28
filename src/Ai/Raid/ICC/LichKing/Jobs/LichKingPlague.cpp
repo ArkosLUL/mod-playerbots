@@ -17,6 +17,7 @@
 #include "LichKingRound.h"
 #include "LichKingSight.h"
 #include "LichKingTanks.h"
+#include "LichKingTargets.h"
 #include "LichKingTraps.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
@@ -463,6 +464,9 @@ bool IsLkChannelSplashing(PlayerbotAI* botAI)
     float const radius = info ? ChannelRadius(info) : 0.0f;
     if (radius <= 0.0f)
         return false;
+
+    if (IsLkAreaHeld(botAI))
+        return true;
 
     Position centre = bot->GetPosition();
     if (WorldLocation const* dst = channel->m_targets.HasDst() ? channel->m_targets.GetDstPos() : nullptr)

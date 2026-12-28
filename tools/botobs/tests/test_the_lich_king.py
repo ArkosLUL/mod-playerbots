@@ -3377,6 +3377,41 @@ class Still(unittest.TestCase):
                          " (0.0 min), 13 or more 300k (0.0 min); ranged aim at a siphoner 0%; Life Siphon kills 1, 0 with"
                          " 12 or more alive")
 
+    def test_area_spells_in_the_calm_and_the_last_waves(self):
+        siphoner = CREATURE | 990
+
+        def scene(when: int, his: float, *rows: tuple) -> dict:
+            row = frame(when, ((LICH_KING, CENTRE, 0, his), (siphoner, CENTRE, 0, 40.0), (siphoner + 1, CENTRE, 0, 40.0),
+                               *rows))
+            for unit in row["u"][1:3]:
+                unit[3] = 852.0
+            return row
+
+        both = ((VALKYR_A, CENTRE, 0, 100.0), (VALKYR_B, CENTRE, 0, 100.0))
+        records = two_pull(
+            {"t": 1, "e": "spell", "sp": 42938, "n": "Blizzard"},
+            {"t": 1, "e": "unit", "g": LICH_KING, "en": 36597, "n": "The Lich King"},
+            *({"t": 1, "e": "unit", "g": siphoner + index, "en": 36609, "n": "Val'kyr Shadowguard"} for index in range(2)),
+            scene(35000, 50.0), scene(41500, 43.0, *both), scene(55000, 42.0, (GHOUL, CENTRE, 0, 50.0)),
+            *carried(VALKYR_A, MEND, 42000, 50000), *carried(VALKYR_B, SHIV, 42000, 50000), blow(50500, SHIV, VALKYR_B),
+            cast(35500, ARCANE, 42938), cast(36000, MEND, 42938), {**cast(36500, ARCANE, 42938), "tr": 1},
+            cast(39500, ARCANE, 42938), cast(55500, ARCANE, 42938), note(80000, BULWARK, "lk.phase", "winter2"))
+        row = lk.area_row(load(records))
+        self.assertEqual((row["ms"], row["won"]), (50000, True))
+        self.assertEqual([cast_[1:] for cast_ in row["casts"]], [(True, 2, 0), (False, 2, 0), (True, 2, 1)])
+        self.assertEqual(row["waves"], [{"pct": 43.0, "ignored": True, "ms": 38000, "dead": 1}])
+        told = lk.area_text([row])
+        self.assertEqual(told[0], "phase two's length: a median 50 s, 50 on average, in the 1 of 1 pull(s) the second winter"
+                                  " ends it in")
+        self.assertIn("coming or carried: 2.0 a pull (warrior 2.0)", told[1])
+        self.assertIn("100% with two or more siphoners within 16 yd of him, 1 with a leftover add alive; else 1.0 a pull",
+                      told[1])
+        self.assertTrue(told[2].endswith("ignored at 41% or less 0; ignored above it 1, a median 38 s to the winter, 1 dead"
+                                         " (1.00 each); fought 0"))
+        fought = lk.area_row(load([*records, note(42500, 0, "lk.focus", str(VALKYR_A))]))
+        self.assertFalse(fought["waves"][0]["ignored"])
+        self.assertIsNone(lk.area_row(load(short_pull())))
+
     def test_a_soul_reaper_that_kills_is_told_from_his_cast(self):
         records = two_pull({"t": 1, "e": "unit", "g": LICH_KING, "en": 36597, "n": "The Lich King"},
                            cast(45000, LICH_KING, 73799, BULWARK), blow(45020, BULWARK, LICH_KING, 73799),

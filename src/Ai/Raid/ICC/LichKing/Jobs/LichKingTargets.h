@@ -18,6 +18,7 @@ bool IsLkAddDotHeld(PlayerbotAI* botAI);
 bool IsLkHealerTargetHeld(PlayerbotAI* botAI);
 bool IsLkArmyHeld(PlayerbotAI* botAI);
 bool IsLkChannelHeld(PlayerbotAI* botAI);
+bool IsLkAreaHeld(PlayerbotAI* botAI);
 Unit* GetLkLateTarget(PlayerbotAI* botAI, char const*& rule);
 bool IsLkLateTargetHeld(PlayerbotAI* botAI);
 }

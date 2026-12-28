@@ -508,8 +508,10 @@ User call (405): no snap puts a bot back on the platform.
   kills her passenger anyway, one with a healer first. With none left inside they hit him.
   At 25H a wave takes 286k a second and the raid does 190k, so split over three it freed 33 of 142, none in 34
   of 59 pulls. The class rotations' own area spells go into three carriers within 8 yd: 29-70% of a class's casts.
-  From 41% a wave already carrying is finished first and a later one ignored (`push`): at the second winter's cast, a
-  median 5-6 s on, the living ones despawn where they are. Of those carried before 41% and dropped for the push 13 of 15
+  The last wave is ignored (`push`), one already carrying finished first: from 41%, or when the raid takes him to 40% within
+  20 s of the grab on heroic, 12 s on normal, at 0.8 of its own damage between this pull's waves. Replayed on 103 25H pulls that
+  adds 12 waves, 9 s sooner each, 10 dead for 11; at 25N 16 s would cost 2 lives in 2 waves. At the second winter's cast the
+  living ones despawn where they are. Of those carried before 41% and dropped for the push 13 of 15
   died, 50-67 yd out; of those grabbed after it 0 of 18, 12-41 yd out (25N). Stuns and slows go on.
 - **Ranged shoot a Val'kyr from the moment she appears** (`early` in `lk.target`), 2.9 s before the grab, from where they
   stand; melee only one in reach. One of the three until somebody is carried, then 416's rule picks. The cooldowns and his
@@ -530,6 +532,10 @@ User call (405): no snap puts a bot back on the platform.
   second, and she is over the edge at 21. Freed a wave with 14 or more dealers alive 1.65, 10 to 13 0.48, fewer none
   (`94dc0dac7`). At 2.99M, without the modifier, 15 would free all three. Area spells are not the leak: their
   casters give the called one as much as the others do. Nor is the start: 93-97% are on her 1-2 s after the grab.
+- **No area spells between waves** (`area hold`): all they add there goes into the siphoners round him, so casters use their
+  single-target spells, and one still running at the last let-go is cut off. Allowed while a wave to be freed comes or is
+  carried, an ignored one too, and while a Shambling, ghoul or spirit is left. Replayed on `fa6d0178e`, phase two gets
+  6.0 s shorter at 25H, in all 20 finished pulls; 0.4 s at 25N, which has no siphoners.
 - **Ranged and healers stand while one is carried** (user call, 433), a ranged until she is 38 yd off; out of its
   reach it shoots him. Healers and shields count a carried member like any other.
 - **Damage cooldowns wait for a carrier** (`wave hold`, user calls, 416 and 423): 55 and 59 of the 2-3 min ones

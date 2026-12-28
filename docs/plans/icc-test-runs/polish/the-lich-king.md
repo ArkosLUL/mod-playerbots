@@ -11,7 +11,7 @@ Reader `tools/botobs/bosses/the_lich_king.py` (sections in its docstring;
 `--summary` prints `--shamblings`, `--shockwave`, `--spirits`, `--shriek`
 and `--infest`; `--guide` judges the guides' tactics and the user's by plan
 decision number; `--ahead` lists 413's and 414's casts, spikes and saves; `--aims`
-measures 402, 403, 410, 413, 414, 416, 423, 433, 445, 447, 463, 465, 470, 471 and rounds 48 to 73, then what the heals ahead cost (424); `--window
+measures 402, 403, 410, 413, 414, 416, 423, 433, 445, 447, 463, 465, 470, 471 and rounds 48 to 74, then what the heals ahead cost (424); `--window
 <report>` sums both over a window),
 tests in `tools/botobs/tests/test_the_lich_king.py`.
 Mechanics and decisions: `docs/raids/icecrown-citadel/the-lich-king.md`.
@@ -217,3 +217,51 @@ replay counted it, hence its 28 of 54.
 meeting points are picked live on accepted floor.
 **Shared code:** none.
 **Question:** round 72 passed two of its limits. Recommended: keep it until these pulls. If his tank still dies within 13 s of a return in 6 of 13 or more with a button on, take it out.
+
+## Round 74 (area spells and the last wave in phase two, proposals 5 and 6 of the race study)
+
+**Read:** 30 pulls a size on `fa6d0178e` (window 276: round 72 in, 71 out), 25h and 25n; four older 25h windows (265, 267, 268, 271) for the replays. No verdict on round 73, whose pulls are not
+flown yet; round 72's is in round 73's entry.
+
+**1. Area spells between waves.** With nobody to be freed coming or carried, the dealers of a 25h pull cast 58 area spells (mage 19, hunter 11, druid 11, rogue 10, priest 8), 77% of them with two or more
+siphoners within 16 yd of him. Two siphoners and he already are the three targets the class rotations want, and nobody needs a siphoner dead. A caster gives him less by it than by its single-target spells.
+
+- **Change** (`2e603c157`): the class rotations' Blizzard, Hurricane, Volley, Mind Sear, Rain of Fire, Flamestrike, Fan of Knives and cat Swipe are held in phase two between waves, and one still channelled at the last
+  let-go is cut (`splash stop`). Free again once a Val'kyr of the next wave can be attacked, a median 2.6 s before the grab; in 3 of 67 waves (12 pulls) none could before it.
+- **Never during a carry,** an ignored wave included. **Leftover adds:** the hold is off while a Shambling, ghoul or spirit lives. Replayed: 1 of 123 calm seconds a pull has one alive, and leaving area spells on for it
+  costs nothing (6.0 s stays 6.0). At 25h two or more never stood in the pile.
+- **Replayed, phase two's length** at each spec's own rates: 6.0 s shorter at 25h, better in 20 of 20 finished pulls (A 9.1, B 3.5, C 5.1); 4.6 to 9.3 s in the older windows. 25n 0.4 s: no siphoners there, 2 casts a pull.
+
+**2. The last wave.** Waves fought from 41.3 to 43.4% took 20-48 s to the winter, the 4 ignored ones 1.4-10.8 s with nobody dead.
+
+- **Change** (`57b6433f0`, `e46ecd30a`): a wave is ignored as well when the raid takes him to 40% within 20 s of the grab on heroic, 12 s on normal. The rate is this pull's own: his loss between its waves for each living dealer on foot,
+  times 0.8, less one dealer for each Val'kyr of a wave, three at 25 man and one at 10. 41% stays as the floor, a wave already carrying is still finished, stuns and slows go on.
+- **Review** (`e46ecd30a`): it is judged from the first Val'kyr shown, attackable or not, as in the replay. Before, a wave none of which could be attacked before the grab was always fought, and the first of three
+  counted as one, so more waves than replayed would have been ignored. The choice also holds now while everybody carried comes back alone.
+- **Why not 10.8k a dealer:** the sheet's number is 25h's; between waves a dealer gives 12.6k there and the like of 16.3k at 25n. The 0.8 is what ignored waves gave of the calm's rate (a median 0.84), less what change 1 adds to that calm.
+- **Replayed as built:** 25h window 276: 3 more waves in 20 finished pulls, 8.9 s each, 0 dead for 0. All 103 finished 25h pulls: 12 waves, 9.1 s each, 10 dead for 11, so 0.8 a wave, over the plan's aim of 0.3; most in window 267.
+- **25 normal:** 16 s would ignore 2 waves in 26 pulls and kill 3 for 1, 20 s kills more. At 12 s none of the 26 changes, so nothing is gained or lost there yet.
+
+**Why anybody walks:** nobody walks for either change. In an ignored wave the ranged no longer step after a Val'kyr and he is not dragged.
+
+**Next pulls must show** (30 a size, `--window`):
+
+| Figure | Now | Aim | Out |
+|---|---|---|---|
+| 25h, area spells between waves, a minute | 25.8 | under 5 | |
+| 25h, on him between waves, up to 6 / 7-12 siphoners | 186k / 188k | 195k / 197k | change 1: under 180k in both |
+| 25h, phase two's length in the pulls that finish it | 269 s, median 279 | 262 s | change 1: longer, with the damage above not up |
+| 25h, waves ignored above 41% | 0 | 3 to 5 | |
+| 25h, dead in each of those | - | 0.3 | change 2: over 1 |
+| 25h, second winters begun with 20 or more alive | 17 of 30 | 17 | |
+| 25n, phase two's length | 183 s | no longer | change 1: over 190 s |
+| 25n, waves ignored above 41%, dead in each | 0 | 0.3 | change 2 on normal: over 1 |
+| 25n, kills | 19 of 30 | 19 | under 15 |
+
+Each change comes out alone, change 2 as `e46ecd30a` and `57b6433f0` together. 25h's phase two also moves with round 73, so judge change 1 by the casts and the damage between waves first.
+
+**Reader:** `--aims` and `--window` say phase two's length, the area spells between waves by class with the siphoners in reach, and the waves grabbed at 43.5% or less, ignored or fought, with their seconds and dead. Traces log
+no damage on creatures, so what an area spell hit is read from who stood in its reach.
+**Places to check:** none new.
+**Shared code:** none. No new probe: an ignored wave has a passenger to free and no `lk.focus`.
+**Question:** none.
