@@ -130,7 +130,10 @@ std::vector<Unit*> const& AttackableAdds(Player* bot)
                 });
 }
 
-bool InSpellReach(Player* bot, Unit* unit) { return bot->IsWithinCombatRange(unit, sPlayerbotAIConfig.SpellDistance); }
+bool InSpellReach(Player* bot, Unit* unit, float margin = 0.0f)
+{
+    return bot->IsWithinCombatRange(unit, sPlayerbotAIConfig.SpellDistance + margin);
+}
 
 Unit* PickAdd(Player* bot, uint32 entry, bool inReach)
 {
@@ -138,6 +141,17 @@ Unit* PickAdd(Player* bot, uint32 entry, bool inReach)
         AttackableAdds(bot),
         [&](Unit* unit) { return unit->GetEntry() == entry && (!inReach || InSpellReach(bot, unit)); },
         [bot](Unit* unit) { return bot->GetExactDist(unit); });
+}
+
+bool KeepsAdd(Player* bot, Unit* current, Unit* other)
+{
+    if (!current || !current->IsAlive() || current->GetEntry() != other->GetEntry())
+        return false;
+    if (!PlayerbotAI::IsRanged(bot) || InSpellReach(bot, current))
+        return true;
+
+    return current->GetEntry() == NPC_SCION_OF_ETERNITY && InSpellReach(bot, current, SCION_REACH_MARGIN) &&
+           !InSpellReach(bot, other, -SCION_REACH_MARGIN);
 }
 
 char const* LordSummon(Player* bot)
@@ -310,12 +324,7 @@ bool FightAdds(RaidTankAction& act, Player* bot)
     bool const scionFirst = scion && SpeedKillTakesScionFirst(bot) && !(lord && OwesSummon(bot));
     Unit* target = scionFirst || (!lord && PlayerbotAI::IsRangedDps(bot)) ? scion : lord;
     Unit* current = CurrentTargetOf(bot);
-    if (!target || current == target)
-        return false;
-
-    bool const keeps = current && current->IsAlive() && current->GetEntry() == target->GetEntry() &&
-                       (!ranged || InSpellReach(bot, current));
-    return !keeps && act.Attack(target);
+    return target && current != target && !KeepsAdd(bot, current, target) && act.Attack(target);
 }
 
 bool AimsAtScion(Player* bot, Action* action, RaidSplashCache& /*splash*/)

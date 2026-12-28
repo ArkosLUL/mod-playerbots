@@ -278,6 +278,9 @@ cache.
   add they could never reach, and re-picking flipped two equidistant Scions forever. Lords come
   first for everyone, except for half the ranged [after a speed kill's
   burn](#after-the-burn-the-adds-from-the-pools).
+- **A ranged bot keeps its Scion up to 3 yd past its reach** (`SCION_REACH_MARGIN`) unless another
+  is 3 yd inside it: their circle runs along that line, and with one limit for taking and keeping,
+  bots swapped back and forth.
 - `AimsAtScion` zeroes `tank assist` onto a Scion: that tank ends up standing under it. A `Block` on
   `Flee` keeps bots off the edge.
 - **Nobody walks behind a Nexus Lord while his disk moves** (`TargetSlides`). He rides it, so his
