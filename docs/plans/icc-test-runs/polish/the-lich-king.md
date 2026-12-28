@@ -235,7 +235,9 @@ meeting points are picked live on accepted floor.
 
 - With 18 in 25 alive he takes 143k a second in phase three, 117k before.
 - Round 72: his tank dead within 13 s of a return in 7 of 29, 1 of 19 before; under its 6 of 13.
-- 25n: 21 kills before, 19 now, out under 15. Its other figures are not read yet: the reader over window 279's 25n report.
+- 25n: 21 kills before, 19 now, out under 15. Buttons at strikes / landings 20 / 25% → 71 / 74%, bursts on tanks only 66 → 74%, dead a landing 0.84 → 0.74, free tank dead 9 of 221 → 4 of 199,
+  shriek hits 133 → 63.
+- **Watch at 25n:** led spirits on somebody else 2 of 37 → 6 of 37, over change 3's 1 in 10; his tank dead with the raid up 10 → 19. Window 281 decides: over 1 in 10 again, change 3 goes out.
 
 ## Round 74 (area spells and the last wave in phase two, proposals 5 and 6 of the race study)
 

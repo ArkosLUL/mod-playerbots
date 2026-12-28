@@ -11,7 +11,7 @@ table with its `(lane may tune)` marks: `docs/plans/rs-rebuild/tactics/halion.md
 ## State
 
 Newest pulls read: `ec5f27c32`, round 16, 60 at 25H and 30 at 25N: 27 kills of 60, 30 of 30 at 25N, 4:32. Round 15 with the same shared code
-(`c534348a3`) also gave 27 of 60. Round 17 is built on them and not pulled yet.
+(`c534348a3`) also gave 27 of 60. Round 17: 27 of 60 on `41d2fb10d` (window 278), 14 of 30 on `ded1e7e6a` (window 280), 25N 30 of 30, 4:36.
 
 **Verdict on round 16: stays.** Its figures were met, kills did not rise; table in round 17.
 
@@ -172,6 +172,9 @@ the bot beside him is the one who stands (review).
 **3. Whoever cannot get through in time walks round.** 7 died at 3:42 in `724_43_halion_1798486414`: just out of the twilight realm, clear of the mark, their straight way led through it as it fell.
 
 **4. The ball crosses too when the marked tank stands beside it.** 9 died at 6:20 in `724_54_halion_1798485871`: a new tank had just taken over there, the mark counted as his alone, and no place within the ball was clear.
+
+**First verdict (window 278, 60 pulls): its cause is mended, one limit is passed.** Both outside healers cross at once in 1.1% of the time (6.3% before, aim 2%), 1 tank died then (13 before); outside about 0.14 tanks
+are lost a minute held (0.20). But meteors killed 30, 11 of them healers (36 and 3 before; out at 7 healers). Open: is it the healer who stands and leaves last? Mend that or take change 1 out.
 
 **Scoreboard.** "Too slow" counted every wipe that lasted past 8:00. Now only one whose sixth death came later (`score.py`): for B 2 of 14, not 13.
 

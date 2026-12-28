@@ -1594,8 +1594,8 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     25H 27 of 60 (25 clean: A 10, B 8, C 9), 7:26, 27 before too, 25N 30 (30), 4:36.
   - **279**, 23:49 to 00:13 on `215921d2f`, 60 raids, p95 gap 314 ms: only the Lich King's r73. 25H **1 kill, his first** (`icch29`, design B, 16:14, 1:14 past the Berserk, 33 deaths), median
     29% left, 19 of 30 under 40%; 25N 19 (A 6, B 5, C 8). r73 stays (its log).
-  - **280**, from 00:30 on `ded1e7e6a` (`rr/eoe`, which keeps healers without a target in combat mode in every raid, and the Lich King's r74), speed kill off, cut to what ends before the PC goes
-    off at 01:00: Malygos 30 at 10N (his session wants 7:50) and 30 at 25N, Halion r17 30 at 25H.
+  - **280**, 00:30 to 00:52 on `ded1e7e6a` (`rr/eoe`, which keeps healers without a target in combat mode in every raid, and the Lich King's r74), speed kill off, 90 raids, cut short because the PC
+    went off at 01:00: Malygos 10N 29, 8:02 (his session wants 7:50), 25N 29, 6:09; Halion r17 25H 14 of 30 (A 8, B 2, C 4), 7:26, so the healer rule costs him nothing.
   - **281, first in the next session,** the same build, speed kill on: Malygos 30 at 25N, the Lich King's r74 30 a size with a 25H recording, Halion r17 30 more at 25H. Ready in the scratchpad's
     `window281/` (`start.sh`, `rec.sh`). Tell the Malygos session before and after; it builds its test server after it.
   - **472's core fix works** (277 and before without it): the second winter's first Raging Spirit came 1.0 to 1.7 s after its cast in all 52 pulls of 278, on the platform; without it 47 of 49 were
@@ -1606,7 +1606,7 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     Known, not built: Auriaya's `BelowFloor` teleports everybody under z 410 once she fights, a raid in Yogg-Saron's room too.
   - **Lanes merged:** Halion r16 (`36609c68a`, plan `polish/plans/halion-r16-tactics.md`: inside dealers ease off from outside step 6, Curse of Weakness), Lich King r72 (`0ef28c485`: the Defile
     at the return from his sword lands off the raid's way), Halion r17 (`41d2fb10d`: one outside healer stands while the other crosses under a meteor), Lich King r73 (`215921d2f`: 472's
-    proposals 2 to 4), r74 (`f1305a8f3`: 5 and 6). None runs. **Next:** Halion `tactics` (three rounds at 27 of 60); 472's proposal 7 once 281 meets proposal 2's limit, 279 just missed it.
+    proposals 2 to 4), r74 (`f1305a8f3`: 5 and 6). None runs. **Next:** Halion: first why 11 healers died to meteors (r17's limit is 7, its log), then `tactics` (three rounds at 27 of 60); 472's proposal 7 once 281 meets proposal 2's limit, 279 just missed it.
   - **Questions to the user:** each raid healer of the Lich King heals a different member after an Infest, nearest to 90% first (asked at 18:45, recommended); Halion's design B with the paladin
     outside and the warrior inside; closing the bosses that win every pull; committing the core's floor line.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
