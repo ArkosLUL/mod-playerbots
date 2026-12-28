@@ -31,7 +31,7 @@ name that is not the whole 3.3.5 DBC name resolves to id 0. `tools/pblint/pblint
 - **A strategy that removes its siblings.** In a context built with `supportsSiblings` true (`RaidStrategyContext`,
   `DungeonStrategyContext`, movement, assist, quest, the class factories) `Engine::addStrategy` drops every other
   strategy of that context. pblint sees it inside one `addStrategies` call, not across two. A strategy meant to stack
-  goes in a context without siblings (`RaidHealerEngineStrategyContext`).
+  goes in a context without siblings (`RaidPrePullStrategyContext`).
 - **A constructor parameter spelled `ai`**: `ctor-name` and `trigger-interval` match only `AI` and `botAI`.
 
 ## A moving bot cannot cast

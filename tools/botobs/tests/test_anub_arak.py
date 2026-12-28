@@ -1522,7 +1522,6 @@ class FrostPull(unittest.TestCase):
         self.assertEqual(ab.spot_changes(self.trace), [])
         self.assertEqual(ab.hstand_time(self.trace), {})
         self.assertEqual(ab.engine_passes(self.trace), {})
-        self.assertEqual(ab.healer_engine_coverage(self.trace), {})
         self.assertEqual(ab.healer_follows(self.trace), {})
         self.assertEqual(ab.defensive_rows(self.trace), [])
         self.assertEqual([row["step"] for row in ab.grip_rows(self.trace)], [None, None])
@@ -1530,7 +1529,7 @@ class FrostPull(unittest.TestCase):
         with contextlib.redirect_stdout(out):
             ab.show_healers(self.trace)
             ab.show_tanks(self.trace)
-        self.assertIn("no cov records, so no engine passes and no raid healer engine coverage\n", out.getvalue())
+        self.assertIn("no cov records, so no engine passes\n", out.getvalue())
         self.assertIn("anub.hstand: no rows\n", out.getvalue())
         self.assertIn("no tank defensive cast\n", out.getvalue())
 
@@ -1726,8 +1725,8 @@ def refill_pull() -> list[dict]:
         {"t": 12000, "e": "unit", "g": SCARAB, "en": ab.NPC_SCARAB, "n": "Swarm Scarab"},
         {"e": "covdef", "d": [[1, "timer", "nc", "n"], [2, "party member low health", "holy", "c"],
                               [3, "party member medium health", "holy", "c"], [5, "often", "holy", "c"],
-                              [6, "raid healer combat engine trigger", ab.HEALER_ENGINE, "c"],
-                              [7, "raid healer combat engine trigger", ab.HEALER_ENGINE, "n"]]},
+                              [6, "party member critical health", "holy", "c"],
+                              [7, "often", "nc", "n"]]},
 
         *(note(when, MAIN, "anub.phase", value) for when, value in ((0, 1), (20000, 2), (40000, 1))),
         note(0, MAIN, "anub.side0", SIDE0),
@@ -1904,11 +1903,6 @@ class RefillPull(unittest.TestCase):
     def test_engine_passes_take_the_most_common_node_sum(self):
         self.assertEqual(ab.engine_passes(self.trace), {HEAL: {"n": 60, "c": 300}, PALADIN: {"n": 30, "c": 250}})
 
-    def test_raid_healer_engine_coverage_per_engine(self):
-        self.assertEqual(ab.healer_engine_coverage(self.trace),
-                         {"c": {"bots": {HEAL, PALADIN}, "checks": 550, "fires": 4, "won": 3},
-                          "n": {"bots": {HEAL}, "checks": 60, "fires": 2, "won": 2}})
-
     def test_hstand_seconds_per_value(self):
         self.assertEqual(ab.hstand_time(self.trace), {HEAL: {"walk": 3000, "hold": 16000}, PALADIN: {"hold": 19000}})
 
@@ -2054,8 +2048,6 @@ class RefillPull(unittest.TestCase):
                       " (0:30.000-0:31.000)", text)
         self.assertIn("Justice combat 250, non-combat 30 (11%), dead 0; Mercy combat 300, non-combat 60 (17%),"
                       " dead 0\n", text)
-        self.assertIn("raid healer engine in the coverage: combat 2 bot(s), 550 checks, 4 fires, 3 won; non-combat"
-                      " 1 bot(s), 60 checks, 2 fires, 2 won\n", text)
         self.assertIn("anub.hstand: Justice hold 1; Mercy walk 1, hold 1\n", text)
         self.assertIn("anub.hstand seconds: Justice hold 19.0 s; Mercy walk 3.0 s, hold 16.0 s\n", text)
         self.assertRegex(text, r"\n    side 1 Felesta +P1 5\.0 s\n")

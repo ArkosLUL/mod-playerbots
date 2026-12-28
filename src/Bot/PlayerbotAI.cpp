@@ -16,6 +16,7 @@
 #include "CreatureData.h"
 #include "DBCStores.h"
 #include "EmoteAction.h"
+#include "EncounterHelpers.h"
 #include "Engine.h"
 #include "EventProcessor.h"
 #include "ExternalEventHelper.h"
@@ -75,6 +76,7 @@ constexpr uint32 SPELL_GRAVITY_LAPSE_TK = 39432;
 constexpr uint32 SPELL_GRAVITY_LAPSE_MGT = 44226;
 constexpr uint32 SPELL_DREAM_STATE = 70766;  // Valithria's dreamers heal each other while flying
 constexpr uint32 VEHICLE_FLAG_FIXED_POSITION = 0x00200000;
+constexpr uint32 HEALER_TARGET_WAIT_MS = 2000;
 
 bool CanCastWhileFlying(Player* bot)
 {
@@ -1773,6 +1775,17 @@ void PlayerbotAI::DoNextAction(bool min)
         }
     }
 
+    // don't switch at once, some raids let healers pick a target only in the non-combat engine
+    if (currentEngine == engines[BOT_STATE_NON_COMBAT] && EncounterHelpers::KeepsHealerInCombat(bot))
+    {
+        if (!_healerWaitStartMs)
+            _healerWaitStartMs = getMSTime();
+        else if (GetMSTimeDiffToNow(_healerWaitStartMs) >= HEALER_TARGET_WAIT_MS)
+            ChangeEngine(BOT_STATE_COMBAT);
+    }
+    else
+        _healerWaitStartMs = 0;
+
     bool minimal = !this->AllowActivity();
 
     currentEngine->DoNextAction(nullptr, 0, (minimal || min));
@@ -1941,7 +1954,7 @@ std::vector<std::string> const& PlayerbotAI::GetInstanceStrategies()
 {
     static std::vector<std::string> const allInstanceStrategies = []()
     {
-        std::vector<std::string> names = {"raid healer engine", "raid prepull"};
+        std::vector<std::string> names = {"raid prepull"};
         for (auto const& entry : InstanceStrategyByMap())
             names.push_back(entry.second);
         return names;
@@ -1968,8 +1981,6 @@ void PlayerbotAI::ApplyInstanceStrategies(uint32 mapId, bool tellMaster)
     MapEntry const* mapEntry = sMapStore.LookupEntry(mapId);
     if (mapEntry && mapEntry->IsRaid())
     {
-        engines[BOT_STATE_COMBAT]->addStrategy("raid healer engine");
-        engines[BOT_STATE_NON_COMBAT]->addStrategy("raid healer engine");
         engines[BOT_STATE_COMBAT]->addStrategy("raid prepull");
         engines[BOT_STATE_NON_COMBAT]->addStrategy("raid prepull");
     }

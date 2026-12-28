@@ -30,7 +30,7 @@ Verified against `boss_malygos.cpp`:
   1 s, less than any heal, and the tank was at full health before 93-98% of the breaths.
 - **The normal P1 suppresses no heal or buff cast.** "Disc priests never shield on Malygos" was a
   generic priest bug ([../classes/priest.md](../classes/priest.md)). P1 leaves healers targetless;
-  only `raid healer engine` ([README.md](README.md#targeting-the-whole-fight)) keeps them on the
+  only `KeepsHealerInCombat` ([README.md](README.md#targeting-the-whole-fight)) keeps them on the
   combat engine, where the shield lives.
 
 ## Phase model
